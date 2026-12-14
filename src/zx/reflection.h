@@ -123,7 +123,8 @@ static int set_parent(ZxRuntime *r, ZxValue obj, ZxValue parent) {
 
 static ZxValue property_storage(ZxRuntime *r, ZxValue target, int create) {
   if (target.type == ZX_FUNCTION) {
-    return function_fields(r, target, create);
+    /* Reflection must see the lazy own properties even on the first read. */
+    return function_fields(r, target, 1);
   }
   if (zx_is_promise(target)) {
     ZxValue *fields = target.heap->items;
@@ -199,12 +200,9 @@ static int own_property(ZxRuntime *r, ZxValue target, ZxValue key, PropertyState
     *value = raw_field(r, fields, key);
     return 1;
   }
-  if (target.type == ZX_FUNCTION &&
-      (named(key, "name") || named(key, "length") || named(key, "prototype"))) {
+  if (target.type == ZX_FUNCTION && named(key, "prototype")) {
     *value = function_member(r, target, key);
-    state->flags = named(key, "prototype")
-                       ? (target.heap->builtin >= 0 ? 0 : PROP_WRITE)
-                       : PROP_CONFIG;
+    state->flags = target.heap->builtin >= 0 ? 0 : PROP_WRITE;
     return value->type != ZX_VOID;
   }
   return 0;
@@ -497,14 +495,6 @@ static ZxValue object_tag(ZxRuntime *r, ZxValue target) {
 static ZxValue object_method_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                   size_t n) {
   ZxValue target = fn.heap->items[0], name = fn.heap->items[1];
-  int explicit_receiver = fn.heap->items[2].type == ZX_BOOLEAN;
-  if (explicit_receiver) {
-    if (!n) {
-      property_error(r, "missing method receiver");
-    }
-    target = *args++;
-    n--;
-  }
   ZxValue arg = n ? args[0] : zx_void();
   if (named(name, "isPrototypeOf")) {
     if (!proxy_object(arg)) {
@@ -570,13 +560,9 @@ static ZxValue object_member(ZxRuntime *r, ZxValue obj, ZxValue key) {
   if (!object_method_name(key)) {
     return zx_void();
   }
-  ZxValue captured[] = {obj, key, zx_boolean(1)};
-  ZxValue call = zx_native_closure(r, object_method_call, captured, 3);
-  ZxValue name = zx_utf8(r, "call");
-  captured[2] = zx_object(r, &name, &call, 1);
-  ZxValue method = zx_native_closure(r, object_method_call, captured, 3);
-  method.heap->function_properties = method.heap->items + 2;
-  return method;
+  /* Use the inherited Function.prototype.call like other built-in methods. */
+  ZxValue captured[] = {obj, key};
+  return zx_native_closure(r, object_method_call, captured, 2);
 }
 
 static const char *const reflect_names[] = {"get",
@@ -1123,6 +1109,19 @@ static ZxValue primitive_function(ZxRuntime *r, ZxValue kind, const char *name,
   return fn;
 }
 
+typedef struct {
+  const char *name;
+  unsigned arity;
+} PrototypeMethod;
+
+static void define_prototype_method(ZxRuntime *r, ZxValue holder,
+                                    PrototypeMethod method, ZxValue fn) {
+  ZxValue fields = function_fields(r, fn, 1);
+  builtin_field(r, fields, "length", zx_number(method.arity), PROP_CONFIG);
+  builtin_field(r, fields, "name", zx_utf8(r, method.name), PROP_CONFIG);
+  builtin_field(r, holder, method.name, fn, PROP_WRITE | PROP_CONFIG);
+}
+
 static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
   const int method = PROP_WRITE | PROP_CONFIG;
   if (proto.type == ZX_ARRAY) {
@@ -1144,8 +1143,8 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
   if (named(name, "Function")) {
     ZxValue members = function_fields(r, proto, 1);
     object_info(r, members)->prototype = intrinsic_prototype(r, zx_utf8(r, "Object"));
-    builtin_field(r, members, "name", zx_utf8(r, ""), PROP_CONFIG);
     builtin_field(r, members, "length", zx_number(0), PROP_CONFIG);
+    builtin_field(r, members, "name", zx_utf8(r, ""), PROP_CONFIG);
     ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
     if (r->function_constructor && document.type == ZX_FUNCTION &&
         document.heap->builtin == ZX_HEAP_NATIVE) {
@@ -1153,15 +1152,15 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
        * user-defined accessors during window initialization. */
       ZxValue ctor = zx_native_closure(r, r->function_constructor, &document, 1);
       ZxValue fields = function_fields(r, ctor, 1);
-      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
       builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
       builtin_field(r, fields, "prototype", proto, 0);
       builtin_field(r, members, "constructor", ctor, method);
     } else {
       ZxValue fields = zx_object(r, NULL, NULL, 0);
-      builtin_field(r, fields, "prototype", proto, 0);
-      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
       builtin_field(r, fields, "length", zx_number(1), PROP_CONFIG);
+      builtin_field(r, fields, "name", zx_utf8(r, "Function"), PROP_CONFIG);
+      builtin_field(r, fields, "prototype", proto, 0);
       ZxValue captures[] = {fields, intrinsic_prototype(r, zx_utf8(r, "Object")),
                             r->prototypes};
       ZxValue ctor = zx_native_closure(r, standalone_function, captures, 3);
@@ -1169,11 +1168,12 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
       builtin_field(r, members, "constructor", ctor, method);
     }
     proto.heap->items[0] = raw_field(r, members, zx_utf8(r, "constructor"));
-    const char *const names[] = {"call", "apply", "bind", "toString"};
-    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-      ZxValue capture[] = {proto, zx_utf8(r, names[i])};
-      builtin_field(r, members, names[i],
-                    zx_native_closure(r, function_method, capture, 2), method);
+    const PrototypeMethod methods[] = {
+        {"call", 1}, {"apply", 2}, {"bind", 1}, {"toString", 0}};
+    for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+      ZxValue capture[] = {proto, zx_utf8(r, methods[i].name)};
+      define_prototype_method(r, members, methods[i],
+                              zx_native_closure(r, function_method, capture, 2));
     }
     ZxValue key = well_known_key(r, "hasInstance");
     ZxValue check = zx_native_closure(r, function_has_instance, NULL, 0);
@@ -1316,12 +1316,17 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     save_state(r, proto, key,
                (PropertyState){PROP_CONFIG | PROP_ACCESSOR, prototype_method(r, 0),
                                prototype_method(r, 1)});
-    const char *const names[] = {
-        "__lookupGetter__",     "__lookupSetter__", "hasOwnProperty", "isPrototypeOf",
-        "propertyIsEnumerable", "toLocaleString",   "toString",       "valueOf"};
-    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-      builtin_field(r, proto, names[i], object_member(r, proto, zx_utf8(r, names[i])),
-                    method);
+    const PrototypeMethod methods[] = {{"__lookupGetter__", 1},
+                                       {"__lookupSetter__", 1},
+                                       {"hasOwnProperty", 1},
+                                       {"isPrototypeOf", 1},
+                                       {"propertyIsEnumerable", 1},
+                                       {"toLocaleString", 0},
+                                       {"toString", 0},
+                                       {"valueOf", 0}};
+    for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+      define_prototype_method(r, proto, methods[i],
+                              object_member(r, proto, zx_utf8(r, methods[i].name)));
     }
   } else if (named(name, "Date")) {
     initialize_date_prototype(r, proto);

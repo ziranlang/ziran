@@ -120,6 +120,14 @@ static const StaticMethod string_statics[] = {
     {"fromCodePoint", ZX_BUILTIN_FROM_CODE_POINT},
     {"raw", ZX_BUILTIN_STRING_RAW}};
 
+static const StaticMethod global_functions[] = {
+    {"isNaN", ZX_BUILTIN_GLOBAL_NAN},
+    {"isFinite", ZX_BUILTIN_GLOBAL_FINITE},
+    {"encodeURI", ZX_BUILTIN_ENCODE_URI},
+    {"encodeURIComponent", ZX_BUILTIN_ENCODE_COMPONENT},
+    {"decodeURI", ZX_BUILTIN_DECODE_URI},
+    {"decodeURIComponent", ZX_BUILTIN_DECODE_COMPONENT}};
+
 static const StaticMethod object_statics[] = {
     {"assign", ZX_BUILTIN_OBJECT_ASSIGN},
     {"create", ZX_BUILTIN_OBJECT_CREATE},
@@ -171,6 +179,8 @@ static ZxValue promise_keyed(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue promise_combine(ZxRuntime *, int, ZxValue, ZxValue, int);
 #endif
 
+static ZxValue call_wrapped_function(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
   ZxHeap *h = fn.heap;
   if (h->builtin == ZX_HEAP_NATIVE && h->function_properties) {
@@ -183,7 +193,25 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
       (create || species || h->builtin == 2 || h->builtin == ZX_BUILTIN_OBJECT ||
        h->builtin == ZX_BUILTIN_NUMBER || h->builtin == ZX_BUILTIN_DATE)) {
     ZxValue fields = zx_object(r, NULL, NULL, 0);
+    /* Materialize the lazy signature once, in property creation order.
+     * From here on the record is authoritative, including after deletion. */
+    const char *const signature[] = {"length", "name"};
+    for (size_t i = 0; i < sizeof signature / sizeof *signature; i++) {
+      ZxValue key = zx_utf8(r, signature[i]);
+      ZxValue value = function_member(r, fn, key);
+      if (value.type != ZX_VOID) {
+        put_field(r, fields, key, value);
+        save_state(r, fields, key, (PropertyState){.flags = PROP_CONFIG});
+      }
+    }
     h->data = fields.heap;
+    if (h->builtin == ZX_HEAP_CLOSURE ||
+        native_function_is(r, fn, call_wrapped_function)) {
+      ZxValue proto = function_member(r, fn, zx_utf8(r, "prototype"));
+      if (proto.type != ZX_VOID) {
+        builtin_field(r, fields, "prototype", proto, PROP_WRITE);
+      }
+    }
     if (species) {
       define_species(r, fields);
     }
@@ -401,6 +429,7 @@ static ZxValue function_has_instance(ZxRuntime *r, ZxValue receiver,
 }
 
 static ZxValue function_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue get_descriptor(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue function_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
                                  size_t);
 
@@ -513,8 +542,7 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (native_function_is(r, fn, species_getter)) {
     return receiver;
   }
-  if (native_function_is(r, fn, object_method_call) &&
-      fn.heap->items[2].type != ZX_BOOLEAN) {
+  if (native_function_is(r, fn, object_method_call)) {
     ZxValue method = object_member(r, receiver, fn.heap->items[1]);
     return zx_call(r, method, args, n);
   }
@@ -591,7 +619,29 @@ static ZxValue function_dispatch(ZxRuntime *r, ZxValue fn, ZxValue key,
   size_t count = n ? n - 1 : 0;
   if (named(key, "bind")) {
     ZxValue captures[] = {fn, receiver, zx_array(r, params, count)};
-    return zx_native_closure(r, call_bound_function, captures, 3);
+    ZxValue live[] = {zx_native_closure(r, call_bound_function, captures, 3),
+                      zx_utf8(r, "length")};
+    ZxRoots roots = {r->roots, live, 2};
+    r->roots = &roots;
+    /* Bind snapshots the target's own length, then reads its name. Both
+     * operations can invoke guest accessors and terminate abruptly. */
+    double arity = 0;
+    if (get_descriptor(r, fn, live[1]).type != ZX_VOID) {
+      ZxValue value = zx_get(r, fn, live[1]);
+      if (value.type == ZX_NUMBER) {
+        arity = fmax(0, trunc(value.number) - count);
+      }
+    }
+    ZxValue name = zx_get(r, fn, zx_utf8(r, "name"));
+    if (name.type != ZX_STRING) {
+      name = zx_utf8(r, "");
+    }
+    ZxValue fields = function_fields(r, live[0], 1);
+    builtin_field(r, fields, "length", zx_number(arity), PROP_CONFIG);
+    builtin_field(r, fields, "name", zx_binary(r, 0, zx_utf8(r, "bound "), name),
+                  PROP_CONFIG);
+    r->roots = roots.parent;
+    return live[0];
   }
   if (named(key, "toString")) {
     ZxValue name = zx_get(r, fn, zx_utf8(r, "name"));
@@ -685,6 +735,9 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     return object_member(r, fn, key);
   }
   if (named(key, "name") || named(key, "length")) {
+    if (fn.heap->data) {
+      return zx_void();
+    }
 #ifndef ZX_NO_ASYNC
     if (zx_promise_resolver(r, fn) || native_function_is(r, fn, capture_resolvers)) {
       return named(key, "name") ? zx_utf8(r, "")
@@ -698,13 +751,15 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
       return named(key, "name") ? zx_utf8(r, "isError") : zx_number(1);
     }
     const StaticMethod *tables[] = {object_statics,  string_statics, array_statics,
-                                    promise_statics, date_statics,   number_statics};
+                                    promise_statics, date_statics,   number_statics,
+                                    global_functions};
     size_t counts[] = {sizeof object_statics / sizeof *object_statics,
                        sizeof string_statics / sizeof *string_statics,
                        sizeof array_statics / sizeof *array_statics,
                        sizeof promise_statics / sizeof *promise_statics,
                        sizeof date_statics / sizeof *date_statics,
-                       sizeof number_statics / sizeof *number_statics};
+                       sizeof number_statics / sizeof *number_statics,
+                       sizeof global_functions / sizeof *global_functions};
     for (size_t t = 0; t < sizeof tables / sizeof *tables; t++) {
       for (size_t i = 0; i < counts[t]; i++) {
         if (fn.heap->builtin == tables[t][i].id) {
@@ -752,16 +807,6 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
         }
       }
     }
-  }
-  if (native_function_is(r, fn, call_bound_function)) {
-    if (named(key, "name")) {
-      return zx_binary(r, 0, zx_utf8(r, "bound "), zx_get(r, fn.heap->items[0], key));
-    }
-    if (named(key, "length")) {
-      return zx_number(fmax(0, zx_get(r, fn.heap->items[0], key).number -
-                                   fn.heap->items[2].heap->length));
-    }
-    return zx_void();
   }
   int wrapped = native_function_is(r, fn, call_wrapped_function);
   ZxValue raw = wrapped ? fn.heap->items[0] : fn;

@@ -8,7 +8,8 @@ Java bytecode or JAR loader.
 
 ## Run the example
 
-From the SDK checkout, try [Catch.java](../examples/gdx/Catch.java). Its console entry
+With the [SDK modules ready](libgdx.md#prepare-the-sdk), try
+[Catch.java](../examples/gdx/Catch.java). Its console entry
 sets the drop to height 24 and falls four units per tick. The rectangle includes its
 top edge at height 8, so each run prints `4`.
 
@@ -35,7 +36,7 @@ An explicit import such as `import com.badlogic.gdx.math.Vector2;` selects
 an export from a portable module. The SDK reads `java.bindings` in its
 module directories. Each row names a qualified class and the C entry that
 exports it, or a `.d.ts` file for an interface such as `ApplicationListener`.
-An unknown or ambiguous import stops compilation. The framework owns [its import table](https://git.waozi.xyz/kryon/gdx/src/branch/master/java.bindings)
+An unknown or ambiguous import stops compilation. The framework owns [its import table](https://git.waozi.xyz/ziran/gdx/src/branch/master/java.bindings)
 and typed API. A game can also use [these bindings](libgdx.md) from TypeScript,
 JavaScript, Lua or C. Other Java programs need no game framework.
 

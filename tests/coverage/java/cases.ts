@@ -2101,3 +2101,233 @@ types(
   "Resource.trace",
   "Resource r = new Resource(4); try(r) { throw new RuntimeException(); } catch(Exception ex) { Resource.trace *= 2; }"
 );
+
+types(
+  "8.1.1.4",
+  "static-class-without-outer-instance",
+  "class Outer { static class Part { int n = 19; } }",
+  "new Outer.Part().n"
+);
+types(
+  "8.1.3",
+  "two-enclosing-instances",
+  "class Box { int n; Box(int x){ n=x; } class View { int value() { return n; } } View view(){return new View();} }",
+  "a.view().value()*10+b.view().value()",
+  "Box a=new Box(3); Box b=new Box(9);"
+);
+types(
+  "8.5",
+  "qualified-member-type",
+  "class Outer { static class Value { int x; Value(int n) { x=n; } } }",
+  "v.x",
+  "Outer.Value v = new Outer.Value(31);"
+);
+types(
+  "9.1.1.3",
+  "static-interface-in-class",
+  "class Outer { static interface Op { int eval(); } } class Act implements Outer.Op { public int eval(){ return 4; } }",
+  "a.eval()",
+  "Outer.Op a=new Act();"
+);
+types(
+  "9.3.1",
+  "interface-initialization-order",
+  "interface Constants { int x=7; int y=x*3; }",
+  "Constants.y"
+);
+types(
+  "9.4.3",
+  "interface-static-method-body",
+  "interface MathOp { static int triple(int n) { return n*3; } }",
+  "MathOp.triple(6)"
+);
+types(
+  "9.5",
+  "implicitly-static-member-type",
+  "interface Api { class Value { int n=17; } }",
+  "new Api.Value().n"
+);
+check(
+  "14.3",
+  "local-type-captures-parameter",
+  "new Local().read()",
+  "int x=args.length+7; class Local { int read() { return x*2; } }"
+);
+types(
+  "15.8.4",
+  "qualified-this-shadowed-field",
+  "class Outer { int n=7; class Inner { int n=3; int sum(){return Outer.this.n+n;} } }",
+  "o.new Inner().sum()",
+  "Outer o=new Outer();"
+);
+types(
+  "15.9.2",
+  "explicit-outer-constructor",
+  "class Box { int n=4; class Entry { int i; Entry(int x){ i=x; } int sum(){return i+n;} } }",
+  "box.new Entry(7).sum()",
+  "Box box=new Box();"
+);
+types(
+  "15.9.5.1",
+  "anonymous-superclass-arguments",
+  "class Base { int n; Base(int x){ n=x; } int read(){ return n; } }",
+  "b.read() + i",
+  "int i=5; Base b=new Base(i++) { int read() { return super.read()*2; } };"
+);
+check(
+  "16.2.3",
+  "local-class-captures-assigned-blank",
+  "new Local().read()",
+  "final int n; n=8; class Local { int read() { return n; } }"
+);
+types(
+  "16.6",
+  "anonymous-capture-after-branches",
+  "interface Read { int get(); }",
+  "r.get()",
+  "final int n; if (args.length == 0) n=7; else n=3; Read r=new Read(){ public int get(){return n;} };"
+);
+types(
+  "16.7",
+  "member-class-reads-blank-final",
+  "class Box { final int n; Box(int x){ n=x; } class Inner { int get(){return n;} } }",
+  "b.new Inner().get()",
+  "Box b=new Box(13);"
+);
+types(
+  "8.8.8",
+  "constructor-selection-by-arity",
+  "class Pair { int k; Pair() { k=1; } Pair(int n){ k=n*2; } Pair(int a, int b) { k=a+b; } }",
+  "new Pair().k+new Pair(4).k+new Pair(3,7).k"
+);
+evolve(
+  "13.4.23",
+  "old-client-with-overloaded-constructor",
+  "public class Library { int n; public Library(int x) {n=x;} public int read() {return n;} }",
+  "public class Library { int n; public Library(int x){n=x;} public Library(){n=8;} public int read(){return n;} }",
+  "return item.read()+new Library(2).read();"
+);
+evolveInterface(
+  "13.5.6",
+  "add-interface-field",
+  api,
+  "public interface Library { int offset=9; int read(); }",
+  "class Provider implements Library { public int read() {return Library.offset + 8;} }"
+);
+types(
+  "10.5",
+  "covariant-reference-array-store",
+  "class Parent {} class Child extends Parent {}",
+  "n + (a[0] instanceof Child ? 3 : 0)",
+  "Parent[] a=new Child[1]; a[0]=new Child(); int n=0; try { a[0]=new Parent(); } catch(ArrayStoreException ex){n++;}"
+);
+check(
+  "10.8",
+  "array-class-and-component-identity",
+  "a.getClass()==int[].class && a.getClass().getComponentType()==int.class && int[].class.isArray()",
+  "int[] a={1,2};"
+);
+types(
+  "15.8.2",
+  "class-literal-and-runtime-subclass",
+  "class Base {} class Child extends Base {}",
+  "c == Child.class && c != Base.class && Base.class.isInstance(b)",
+  "Base b=new Child(); Class<?> c=b.getClass();"
+);
+check(
+  "12.1.1",
+  "load-entry-by-binary-name",
+  "loaded",
+  'boolean loaded=false; try { loaded=Class.forName("$PACKAGE.Main")==Main.class; } catch (ClassNotFoundException e) {}'
+);
+types(
+  "12.2.2",
+  "consistent-type-across-lookups",
+  "class Type {}",
+  "same",
+  "Type a=new Type(); boolean same=false; try { same=Class.forName(a.getClass().getName())==Type.class && Type.class==new Type().getClass(); } catch(ClassNotFoundException e) {}"
+);
+const javaTags = "import java.lang.annotation.*; ";
+const runtime = "@Retention(RetentionPolicy.RUNTIME) ";
+const repeatTags =
+  javaTags +
+  runtime +
+  "@Repeatable(Tags.class) @interface Tag { int value(); } " +
+  runtime +
+  "@interface Tags { Tag[] value(); } ";
+types(
+  "9.6.3",
+  "repeatable-container-elements",
+  repeatTags + "@Tag(5) @Tag(8) class Item {}",
+  "Item.class.getAnnotation(Tags.class).value()[1].value()"
+);
+types(
+  "9.6.4.1",
+  "type-target-runtime-marker",
+  javaTags +
+    runtime +
+    "@Target(ElementType.TYPE) @interface OnType {} @OnType class Item {}",
+  "Item.class.isAnnotationPresent(OnType.class)"
+);
+types(
+  "9.6.4.2",
+  "runtime-versus-class-retention",
+  javaTags +
+    runtime +
+    "@interface Visible {} @Retention(RetentionPolicy.CLASS) @interface Hidden {} @Hidden @Visible class Item {}",
+  "Item.class.isAnnotationPresent(Visible.class) && !Item.class.isAnnotationPresent(Hidden.class)"
+);
+types(
+  "9.6.4.3",
+  "inherited-annotation-shadowing",
+  javaTags +
+    runtime +
+    "@Inherited @interface Rank { int value(); } @Rank(2) class A {} class B extends A {} @Rank(7) class C extends B {}",
+  "B.class.getAnnotation(Rank.class).value()*10+C.class.getAnnotation(Rank.class).value()"
+);
+types(
+  "9.6.4.8",
+  "repeatable-synthetic-container",
+  repeatTags + "@Tag(1) @Tag(2) class A {} @Tag(3) class B {}",
+  "A.class.isAnnotationPresent(Tags.class) && !A.class.isAnnotationPresent(Tag.class) && B.class.isAnnotationPresent(Tag.class)"
+);
+types(
+  "9.7.5",
+  "multiple-annotations-source-order",
+  repeatTags + "@Tag(2) @Tag(5) class Item {}",
+  "Item.class.getAnnotationsByType(Tag.class)[0].value()*10+Item.class.getAnnotationsByType(Tag.class)[1].value()"
+);
+check(
+  "12.8",
+  "return-from-last-running-thread",
+  "0",
+  "if(args.length == 0) { try { System.out.println(7); return; } finally { System.out.println(5); } }"
+);
+const rankedLibrary = (rank: number) =>
+  javaTags +
+  runtime +
+  `@interface Rank { int value() default ${rank}; } @Rank public class Library { public int read() { return Library.class.getAnnotation(Rank.class).value(); } }`;
+evolve("13.5.8", "changed-annotation-default", rankedLibrary(3), rankedLibrary(8));
+
+types(
+  "18.5.3",
+  "infer-wildcard-lambda-parameter",
+  "class Text { int n=6; } interface Size<T> { int length(T text); }",
+  "size.length(new Text())",
+  "Size<? super Text> size = (Text s) -> s.n;"
+);
+check(
+  "18.5.4",
+  "bounded-generic-overload",
+  'choose(new Leaf())+choose("hi")',
+  "",
+  "static <T> int choose(T t){return 2;} static <T extends Root> int choose(T t){ return t.x; }",
+  hierarchy
+);
+types(
+  "18.5.5",
+  "generic-record-deconstruction",
+  "record Parcel<T>(T item, int count) {}",
+  'p instanceof Parcel(var item,var n) && item == "yes" ? n : 0',
+  'Parcel<String> p=new Parcel<>("yes",7);'
+);

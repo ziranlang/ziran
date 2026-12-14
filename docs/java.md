@@ -69,7 +69,10 @@ ambiguous. Keep the generated `.zx.d.ts` alongside the image.
 
 - Classes can have fields, initializer blocks, constructors, static and
   instance methods, inheritance and overrides. The frontend accepts abstract
-  classes and methods. An entry `static void main(String[] args)` receives an
+  classes and methods. Member classes can be static or have an enclosing
+  instance. Local and anonymous classes can capture method locals. Support for
+  nested types is limited to the same source file. Interface fields and static
+  methods have a separate runtime value. An entry `static void main(String[] args)` receives an
   empty array. Records support components, accessors, and explicit or compact
   canonical constructors. Enums support simple constants, `name()`, `ordinal()`
   and `values()`. Constant-specific class bodies and generated record equality
@@ -77,6 +80,7 @@ ambiguous. Keep the generated `.zx.d.ts` alongside the image.
 - Base classes and interfaces can live in separate files. Use `this.x` for an
   inherited field and `super.step()` to call a base method. A derived constructor
   can start with `super(args)` and otherwise calls `super()` implicitly.
+  Ordinary base classes can overload constructors with distinct fixed arities.
 - Primitive declarations include `byte`, `short`, `char`, `int`, `float`,
   `double` and `boolean`. Character literals produce a UTF-16 code unit.
   Unicode escapes are translated before comments and tokens. Integer literals
@@ -85,8 +89,7 @@ ambiguous. Keep the generated `.zx.d.ts` alongside the image.
 - Local variables can use `var`. Array initializers can nest. Statements include
   `if`, `while`, `do`, basic and enhanced `for`, labeled jumps and `switch`.
   Switch rules can match type patterns with guards, return expressions or use
-  `yield` in a block. Switch
-  expressions require a `default`. Assertions are disabled, as in an ordinary
+  `yield` in a block. Switch expressions require a `default`. Assertions are disabled, as in an ordinary
   Java launch. Java flow analysis recognizes assignments on conditional paths,
   on loop exits and in switch arms. It does not implement every rule for
   definite assignment and unassignment.
@@ -97,15 +100,23 @@ ambiguous. Keep the generated `.zx.d.ts` alongside the image.
   boundaries can differ from Java. `System.out.println(value)` uses ZX output.
 - Classes, interfaces and methods can declare type parameters. Simple wildcard
   arguments and raw types use the shared structural type checker. Its constraints
-  differ from Java capture conversion and inference. Single-argument overloads can select exact parameter
-  types, reference supertypes or boxing conversions. Calls can pass trailing arguments to a varargs method.
+  differ from Java capture conversion and inference. Single-argument overloads
+  can select exact parameter types, reference supertypes or boxing conversions.
+  Calls can pass trailing arguments to a varargs method.
   Zero- and one-parameter lambdas and method references can target an earlier
   single-method interface in the same file. `Integer` supports boxing and
   unboxing. Wrapper caching and full overload resolution remain unsupported.
 - Source classes carry qualified markers for casts, `instanceof`, type patterns
   and directly implemented interfaces. This does not cover every pattern scope,
-  array type or framework type. Local array accesses check bounds. Array stores,
-  null handling, string identity and class initialization can differ from Java.
+  array type or framework type. Local array accesses check bounds. Simple
+  assignments through a local reference array check the allocation type.
+  More complex stores, null handling, string identity and class initialization
+  can differ from Java.
+- Class literals, `getClass()` and `Class.forName()` use descriptors within
+  one source unit. Lookup by name only finds registered types. It cannot load
+  new code. Class annotations support runtime retention, inheritance, marker
+  annotations and repeated integer values. Other reflection APIs and general
+  annotation element types are unsupported.
   `throw`, a single `catch` and `finally` use ZX exceptions. Selected runtime
   exceptions are distinguished by name. Catch clauses do not implement the
   full Java subtype hierarchy. Try-with-resources closes initialized resources

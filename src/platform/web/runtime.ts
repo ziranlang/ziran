@@ -1579,6 +1579,13 @@ export class Runtime {
             args[3]
           );
         case 193: {
+          if (args[1]) {
+            return (function* () {
+              for (const key in args[0]) {
+                yield key;
+              }
+            })();
+          }
           const keys: string[] = [];
           for (const key in args[0]) {
             defineElement(keys, keys.length, key);

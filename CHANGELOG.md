@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Check JavaScript `for…in` properties as the loop advances so deleted
+  properties are skipped. Inherit restricted function accessors so membership
+  checks avoid getters and both reads and writes throw as required.
 - Respect line breaks and escaped identifiers when parsing JavaScript async
   arrows and function declarations.
 - Validate JavaScript private brand receivers and expose the immutable

@@ -1382,6 +1382,16 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     object_info(r, members)->prototype = intrinsic_prototype(r, zx_utf8(r, "Object"));
     builtin_field(r, members, "length", zx_number(0), PROP_CONFIG);
     builtin_field(r, members, "name", zx_utf8(r, ""), PROP_CONFIG);
+    /* Restricted properties are inherited accessors. Membership checks must
+     * not invoke their getter, while both reads and writes call the thrower. */
+    ZxValue deny = zx_native_closure(r, restricted_function_property, NULL, 0);
+    const char *const restricted[] = {"caller", "arguments"};
+    for (size_t i = 0; i < sizeof restricted / sizeof *restricted; i++) {
+      ZxValue key = zx_utf8(r, restricted[i]);
+      put_field(r, members, key, zx_void());
+      save_state(r, members, key,
+                 (PropertyState){PROP_CONFIG | PROP_ACCESSOR, deny, deny});
+    }
     ZxValue document = r->builtins[ZX_BUILTIN_DOCUMENT];
     if (r->function_constructor && document.type == ZX_FUNCTION &&
         document.heap->builtin == ZX_HEAP_NATIVE) {

@@ -3032,9 +3032,11 @@ static void statement(Function *f, Node *n, int global) {
       allocate_pattern(f, pattern, 0);
     }
     uint32_t collection = expression(f, n->b);
+    uint32_t next_key = 0;
     if (n->kind == N_FOR_IN) {
       uint32_t keys = TEMP(f, BUILTIN, ZX_BUILTIN_FOR_IN_KEYS);
-      collection = TEMP(f, CALL, keys, collection);
+      collection = TEMP(f, CALL, keys, collection, TEMP(f, BOOLEAN, 1));
+      next_key = TEMP(f, GET, collection, string(f, "next"));
     }
     Type *source =
         n->kind == N_FOR_OF ? frontend_infer(f->frontend, n->scope, n->b) : NULL;
@@ -3075,11 +3077,19 @@ static void statement(Function *f, Node *n, int global) {
     }
     uint32_t index = number(f, 0), one = number(f, 1);
     uint32_t length_name = string(f, "length"), start = output(f)->length;
-    /* Re-read the length each time, including after mutation in the body. */
-    uint32_t length = TEMP(f, GET, collection, length_name);
-    uint32_t more = TEMP(f, BINARY, binary_id("<"), index, length);
+    uint32_t more, record = 0;
+    if (n->kind == N_FOR_IN) {
+      record = iterator_call(f, collection, next_key, 0);
+      uint32_t done = TEMP(f, GET, record, string(f, "done"));
+      more = TEMP(f, UNARY, 0, done);
+    } else {
+      /* Re-read the length each time, including after mutation in the body. */
+      uint32_t length = TEMP(f, GET, collection, length_name);
+      more = TEMP(f, BINARY, binary_id("<"), index, length);
+    }
     uint32_t skip = EMIT(f, BRANCH, more, 0);
-    uint32_t item = TEMP(f, GET, collection, index);
+    uint32_t item = n->kind == N_FOR_IN ? TEMP(f, GET, record, string(f, "value"))
+                                        : TEMP(f, GET, collection, index);
     if (n->kind == N_FOR_OF && frontend_kind(n->b->type) == ZX_STRING) {
       /* A string iterator consumes a valid UTF-16 surrogate pair as one
        * value, but yields lone surrogates unchanged. */

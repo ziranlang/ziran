@@ -90,6 +90,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   including custom species objects, inherited indices and Proxy reads.
   Async line-terminator parsing recovers three genuine files. All six related
   files and 13 additional Node assertions pass on all three runners.
+  Restricted function property accessors recover four genuine files. All
+  234 related files and 54 Node assertions pass on all three runners.
+  Lazy for-in enumeration recovers one more file; all 17 related files and
+  12 additional Node assertions pass on all three runners.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

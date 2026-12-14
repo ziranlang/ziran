@@ -195,11 +195,61 @@ static ZxValue for_in_keys(ZxRuntime *r, ZxValue source) {
   return live[2];
 }
 
+/* Keep the current key list, but check each descriptor immediately before
+ * yielding it. Deletions during the body therefore affect the next step. */
+static ZxValue for_in_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)args;
+  (void)n;
+  ZxValue live[] = {fn, zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  ZxValue *state = fn.heap->items;
+  while (state[0].type != ZX_VOID && state[0].type != ZX_NULL) {
+    if (state[2].type == ZX_VOID) {
+      state[2] = own_string_keys(r, state[0]);
+      state[3] = zx_number(0);
+    }
+    while (state[3].number < state[2].heap->length) {
+      ZxValue key = state[2].heap->items[(size_t)state[3].number++];
+      if (own_field(r, state[1], key)) {
+        continue;
+      }
+      live[1] = get_descriptor(r, state[0], key);
+      if (live[1].type == ZX_VOID) {
+        continue;
+      }
+      put_field(r, state[1], key, zx_boolean(1));
+      if (zx_truth(read_field(r, live[1], "enumerable"))) {
+        ZxValue result = iterator_step(r, 0, key);
+        r->roots = roots.parent;
+        return result;
+      }
+    }
+    state[0] = builtin_call(r, ZX_BUILTIN_GET_PROTOTYPE_OF, state, 1);
+    state[2] = zx_void();
+  }
+  r->roots = roots.parent;
+  return iterator_step(r, 1, zx_void());
+}
+
+static ZxValue for_in_iterator(ZxRuntime *r, ZxValue source) {
+  ZxValue state[] = {source, zx_object(r, NULL, NULL, 0), zx_void(), zx_number(0)};
+  state[1].heap->builtin = ZX_NULL_PROTOTYPE;
+  ZxValue next = zx_native_closure(r, for_in_next, state, 4);
+  ZxRoots roots = {r->roots, &next, 1};
+  r->roots = &roots;
+  ZxValue key = zx_utf8(r, "next");
+  ZxValue result = zx_object(r, &key, &next, 1);
+  r->roots = roots.parent;
+  return result;
+}
+
 static ZxValue object_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   ZxValue source = n ? args[0] : zx_void(), second = n > 1 ? args[1] : zx_void();
   switch (id) {
   case ZX_BUILTIN_FOR_IN_KEYS:
-    return for_in_keys(r, n ? args[0] : zx_void());
+    return n > 1 && zx_truth(args[1]) ? for_in_iterator(r, source)
+                                      : for_in_keys(r, source);
   case 21: /* Object.keys */
   case ZX_BUILTIN_OBJECT_VALUES:
   case ZX_BUILTIN_OBJECT_NAMES:

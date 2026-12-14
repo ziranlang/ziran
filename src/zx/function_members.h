@@ -797,9 +797,6 @@ static size_t lambda_marker(ZxValue name) {
 }
 
 static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
-  if (named(key, "arguments") || named(key, "caller")) {
-    return restricted_function_property(r, fn, NULL, 0);
-  }
   if (named(key, "apply") || named(key, "call") || named(key, "bind") ||
       named(key, "toString")) {
     /* Resolve inherited methods through Function.prototype. */

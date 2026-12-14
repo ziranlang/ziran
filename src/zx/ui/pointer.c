@@ -190,16 +190,51 @@ static Node *pointer_capture(void) {
   return index >= 0 ? &zx_ui.bundle->node[index] : NULL;
 }
 
+/* Only the synchronous dispatch owns this contact snapshot. Single-pointer
+ * events retain their small payload and their existing mouse semantics. */
+static struct {
+  float points[32 * 3];
+  int count, changed, phase;
+} contacts;
+
+static void pointer_contacts(ZxRuntime *r, ZxValue packet) {
+  ZxValue touches[32], changed[32];
+  size_t n = 0, m = 0;
+  for (int i = 0; i < contacts.count; i++) {
+    const float *point = contacts.points + i * 3;
+    ZxValue keys[] = {zx_utf8(r, "identifier"), zx_utf8(r, "pageX"),
+                      zx_utf8(r, "pageY")};
+    ZxValue values[] = {zx_number(point[0]), zx_number(point[1]), zx_number(point[2])};
+    ZxValue record = zx_object(r, keys, values, 3);
+    if (contacts.phase != 3 && (contacts.phase != 2 || i != contacts.changed)) {
+      touches[n++] = record;
+    }
+    if (contacts.phase == 1 || contacts.phase == 3 || i == contacts.changed) {
+      changed[m++] = record;
+    }
+  }
+  zx_set(r, packet, zx_utf8(r, "touches"), zx_array(r, touches, n));
+  zx_set(r, packet, zx_utf8(r, "changedTouches"), zx_array(r, changed, m));
+  zx_set(r, packet, zx_utf8(r, "touchPhase"), zx_number(contacts.phase));
+}
+
+ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type) {
+  ZxValue packet =
+      zx_pointer_event(zx_ui.runtime, x, y, button, platform_modifiers(), type);
+  if (contacts.count) {
+    pointer_contacts(zx_ui.runtime, packet);
+  }
+  return packet;
+}
+
 static int pointer_call(Node *node, int kind, int x, int y) {
   if (!node || node->pointer_event[kind] == 0xffff ||
       zx_ui_node_flag(node, SEM_DISABLED) || zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
     return 0;
   }
   ZxValue handler = zx_ui.events.heap->items[node->pointer_event[kind]];
-  ZxValue result =
-      zx_event_call(zx_ui.runtime, handler,
-                    zx_pointer_event(zx_ui.runtime, x, y, zx_ui.pointer_button,
-                                     platform_modifiers(), zx_ui.pointer_type));
+  ZxValue packet = zx_ui_pointer_packet(x, y, zx_ui.pointer_button, zx_ui.pointer_type);
+  ZxValue result = zx_event_call(zx_ui.runtime, handler, packet);
   return result.type != ZX_BOOLEAN || zx_truth(result);
 }
 
@@ -437,11 +472,32 @@ void zx_ui_press(int x, int y, const char *type) {
   }
 }
 
+void zx_ui_pointer_contacts(const float *points, int count, int changed, int phase) {
+  if (!zx_ui.pointer.down || count < 1 || count > 32 || changed < 0 ||
+      changed >= count) {
+    return;
+  }
+  contacts.count = count;
+  contacts.phase = phase;
+  contacts.changed = changed;
+  memcpy(contacts.points, points, (size_t)count * 3 * sizeof *points);
+  int primary = phase == 2 && changed == 0 && count > 1 ? 1 : 0;
+  int x = (int)roundf(points[primary * 3 + 1]),
+      y = (int)roundf(points[primary * 3 + 2]);
+  if (phase == 3 || (phase == 2 && count == 1)) {
+    zx_ui_pointer_up(x, y, phase == 3);
+  } else {
+    zx_ui_pointer_move(x, y);
+  }
+  contacts.count = 0;
+}
+
 void zx_ui_pointer_move(int x, int y) {
   if (zx_ui.backdrop != BACKDROP_IDLE) {
     return;
   }
-  if (zx_ui.pointer.valid && zx_ui.pointer.x == x && zx_ui.pointer.y == y) {
+  if (!contacts.count && zx_ui.pointer.valid && zx_ui.pointer.x == x &&
+      zx_ui.pointer.y == y) {
     return;
   }
   if (zx_ui.pointer.down && ((double)x - zx_ui.pointer.click_x < -4 ||

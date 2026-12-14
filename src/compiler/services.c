@@ -588,6 +588,15 @@ char *driver_web_natives(Driver *d) {
   return text(d, zx_json_stringify(r, zx_object(r, keys, values, 6)));
 }
 
+/* DLL and executable builds must link the same host implementation. */
+const char *driver_windows_clipboard_source(const char *initializer) {
+  if (!strcmp(initializer, "zx_timed_clipboard_prepare") ||
+      !strcmp(initializer, "zx_love_register")) {
+    return "src/platform/windows/clipboard.c";
+  }
+  return NULL;
+}
+
 static void services(Driver *d, const char *target, const char *output,
                      int append_sources, HostProviders *providers) {
   ZxProgram *p = &d->runtime->program;
@@ -825,8 +834,13 @@ static void services(Driver *d, const char *target, const char *output,
   fputs("static inline void zx_prepare_services(ZxRuntime *r,void "
         "*platform){(void)r;(void)platform;\n",
         header);
+  const char *clipboard = NULL;
   for (size_t i = 0; i < initializers.heap->length; i++) {
-    fprintf(header, "%s(r,platform);\n", text(d, initializers.heap->items[i]));
+    const char *initializer = text(d, initializers.heap->items[i]);
+    fprintf(header, "%s(r,platform);\n", initializer);
+    if (d->windows && !clipboard) {
+      clipboard = driver_windows_clipboard_source(initializer);
+    }
   }
   fputs("}\n#define ZIRAN_PREPARE_SERVICES zx_prepare_services\n#endif\n", header);
   if (fclose(header)) {
@@ -849,6 +863,9 @@ static void services(Driver *d, const char *target, const char *output,
     }
   }
   if (append_sources) {
+    if (clipboard) {
+      driver_argument(d, driver_path(d, d->root, clipboard));
+    }
     driver_argument(d, "-I");
     driver_argument(d, driver_path(d, d->root, "modules/host"));
     for (size_t i = 0; i < includes.heap->length; i++) {

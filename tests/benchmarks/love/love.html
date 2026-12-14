@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>LÖVE benchmark</title>
+<canvas id="canvas" width="800" height="600"></canvas>
+<script src="love.js"></script>
+<script type="module">
+  const response = await fetch("comparison.love");
+  if (!response.ok) throw Error(response.statusText);
+  const game = new Uint8Array(await response.arrayBuffer());
+  const options = {
+    arguments: ["./game.love"],
+    INITIAL_MEMORY: 134217728,
+    canvas: document.getElementById("canvas"),
+    print: console.log.bind(console),
+    printErr: console.error.bind(console),
+    preRun: [() => options.FS_createDataFile("/", "game.love", game, true, false, true)]
+  };
+  await Love(options);
+</script>

@@ -15,6 +15,7 @@ struct HostProviders {
 
 void driver_add_provider(HostProviders *, HostProvider);
 void driver_host_providers(Driver *, HostProviders *);
+const char *driver_windows_clipboard_source(const char *initializer);
 void driver_ui_core_sources(Driver *, ZxValue sources);
 void driver_ui_sources(Driver *);
 void driver_ui_libraries(Driver *compile, Driver *link);

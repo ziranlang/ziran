@@ -216,13 +216,17 @@ end, string.rep(black .. white, 128 * 128 / 2))
 
 -- Read back every canvas so the measurement includes completion of rendering.
 local function render(draw)
-    local canvas = graphics.newCanvas(256, 256)
+    local canvas = graphics.newCanvas(256, 256, {dpiscale = 1})
     graphics.setCanvas(canvas)
     graphics.clear(0, 0, 0, 1)
     graphics.setColor(1, 1, 1, 1)
     draw()
     graphics.setCanvas()
-    return canvas:newImageData():getString()
+    local pixels = canvas:newImageData():getString()
+    if #pixels ~= #frame then
+        error("expected 262144 RGBA8 bytes, read " .. #pixels)
+    end
+    return pixels
 end
 
 benchmark("Rendering", "Tiled geometry", "Fill 1,024 rectangles and read back the canvas", function()
@@ -280,26 +284,41 @@ local function sample(case)
     return string.format("%.9f", elapsed * 1000)
 end
 
+-- Keep a complete line together on hosts that log each print separately.
+-- Android NativeActivity has no readable stdout, so also save the finished run.
+local lines = {}
+local function emit(...)
+    local fields = {...}
+    for i = 1, #fields do fields[i] = tostring(fields[i]) end
+    local line = table.concat(fields, "\t")
+    lines[#lines + 1] = line
+    print(line)
+end
+
 function love.load()
-    print("SAVE", love.filesystem.getSaveDirectory())
-    print("RENDERER", graphics.getRendererInfo())
-    print("VERSION", love.getVersion())
-    print("ENGINE", jit and jit.version or _VERSION)
+    love.filesystem.setIdentity("ziran-love-benchmark")
+    emit("SAVE", love.filesystem.getSaveDirectory())
+    emit("RENDERER", graphics.getRendererInfo())
+    emit("VERSION", love.getVersion())
+    emit("ENGINE", jit and jit.version or _VERSION)
     for _, case in ipairs(cases) do
         local samples = {}
         for iteration = 1, 7 do
             local ok, result = pcall(sample, case)
             if not ok then
                 graphics.setCanvas()
-                print("ERROR", case.group, case.name, case.work, tostring(result):gsub("[\r\n\t]", " ") .. "")
+                emit("ERROR", case.group, case.name, case.work, tostring(result):gsub("[\r\n\t]", " ") .. "")
                 break
             end
             if iteration > 2 then samples[#samples + 1] = result end
         end
         if #samples == 5 then
-            print("RESULT", case.group, case.name, case.work, table.concat(samples, "\t"))
+            emit("RESULT", case.group, case.name, case.work, table.concat(samples, "\t"))
         end
     end
-    print("FINISHED", #cases)
+    emit("FINISHED", #cases)
+    if love.system.getOS() == "Android" then
+        assert(love.filesystem.write("results.tsv", table.concat(lines, "\n")))
+    end
     love.event.quit(0)
 end

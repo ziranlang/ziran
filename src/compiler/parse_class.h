@@ -1011,9 +1011,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         for (Node *param = method->items; param; param = param->next) {
           if (!param->annotation && !param->b && param->a->kind == N_NAME &&
               !(param->flags & F_REST)) {
-            source_error(l->source, param->start,
-                         "TS7006: Parameter '%s' implicitly has an 'any' type.",
-                         param->a->text);
+            source_diagnostic(l->source, param->start,
+                              "TS7006: Parameter '%s' implicitly has an 'any' type.",
+                              param->a->text);
+            /* A constructor may be inlined into a derived class. Carry its
+             * implicit type into the generated factory and report it once. */
+            param->annotation = source_node(param->source, N_TYPE_NAME, param->start);
+            param->annotation->text = "any";
           }
         }
       }
@@ -1121,7 +1125,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             source_error(l->source, param->start, "expected parameter property name");
           }
           Node *field = class_node(param, N_PROPERTY, param->a->text);
-          field->flags = param->flags & (F_READONLY | F_OPTIONAL);
+          field->flags = param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE);
           field->annotation = param->annotation;
           field->b = class_node(param, N_NAME, field->text);
           parse_append(&shape->items, &properties, field);

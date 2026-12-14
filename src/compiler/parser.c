@@ -151,9 +151,9 @@ static Node *ambient_binding(Node *name, Node *annotation) {
 void signature_parameters(Node *params) {
   for (Node *param = params; param; param = param->next) {
     if (param->flags & F_PARAMETER_PROPERTY) {
-      source_error(param->source, param->start,
-                   "TS2369: A parameter property is only allowed in a constructor "
-                   "implementation.");
+      source_diagnostic(param->source, param->start,
+                        "TS2369: A parameter property is only allowed in a constructor "
+                        "implementation.");
     }
     if (param->b) {
       source_error(
@@ -205,6 +205,8 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (l->token.kind == TOK_NAME) {
     if (declaration || frontend_javascript_source(l->source)) {
       parse_binding_name(p);
+    } else {
+      parse_strict_identifier(p);
     }
     name_start = l->token.start;
     n->text = parse_name(p);
@@ -1378,25 +1380,28 @@ static Node *primary(Parser *p) {
   if (l->token.kind == TOK_NAME && !token_is(l, "finally") && !token_is(l, "else") &&
       !token_is(l, "catch") && !token_is(l, "case") && !token_is(l, "return") &&
       !token_is(l, "throw") && !token_is(l, "break") && !token_is(l, "continue")) {
+    parse_strict_identifier(p);
     /* Strict code cannot reference the ES5 future reserved words. */
     if (frontend_javascript_source(l->source) && p->strict) {
-      static const char *const restricted[] = {
-          "implements", "interface", "package", "private", "protected", "public",
-          "static", NULL};
+      static const char *const restricted[] = {"implements", "interface", "package",
+                                               "private",    "protected", "public",
+                                               "static",     NULL};
       for (size_t i = 0; restricted[i]; i++) {
         if (token_is(l, restricted[i])) {
-          const char *raw = source_text(l->source->arena,
-                                        l->source->text + l->token.start,
-                                        l->token.end - l->token.start);
+          const char *raw =
+              source_text(l->source->arena, l->source->text + l->token.start,
+                          l->token.end - l->token.start);
           if (p->module) {
             source_error(
                 l->source, n->start,
                 "TS1214: Identifier expected. '%s' is a reserved word in strict "
-                "mode. Modules are automatically in strict mode.", raw);
+                "mode. Modules are automatically in strict mode.",
+                raw);
           }
           source_error(l->source, n->start,
                        "TS1212: Identifier expected. '%s' is a reserved word in "
-                       "strict mode.", raw);
+                       "strict mode.",
+                       raw);
         }
       }
     }
@@ -2453,7 +2458,14 @@ static Node *parse_statement_body(Parser *p) {
       return parse_enum(p, 0, 1);
     }
   }
-  if (token_is(l, "const") || token_is(l, "let") || token_is(l, "var") ||
+  int lexical = token_is(l, "let");
+  if (lexical && !frontend_javascript_source(l->source)) {
+    Lexer after = *l;
+    lex_next(&after);
+    lexical =
+        after.token.kind == TOK_NAME || token_is(&after, "[") || token_is(&after, "{");
+  }
+  if (token_is(l, "const") || lexical || token_is(l, "var") ||
       using_declaration(p, 0)) {
     return variables(p, 1);
   }
@@ -2532,7 +2544,7 @@ static Node *parse_statement_body(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  if (token_take(l, "interface")) {
+  if (!type_look.token.line_break_before && token_take(l, "interface")) {
     static const char *const reserved[] = {
         "any",       "number", "string",  "boolean", "symbol", "bigint", "object",
         "undefined", "never",  "unknown", "void",    "null",   NULL};
@@ -2727,8 +2739,8 @@ static Node *parse_statement_body(Parser *p) {
       n->kind = token_is(l, "of") ? N_FOR_OF : N_FOR_IN;
       /* The head reference is rewritten below; reject import.meta first. */
       if (n->kind == N_FOR_OF && frontend_javascript_source(l->source) && n->a &&
-          n->a->kind == N_GET && n->a->text && !strcmp(n->a->text, "meta") &&
-          n->a->a && n->a->a->kind == N_NAME && n->a->a->text &&
+          n->a->kind == N_GET && n->a->text && !strcmp(n->a->text, "meta") && n->a->a &&
+          n->a->a->kind == N_NAME && n->a->a->text &&
           !strcmp(n->a->a->text, "import")) {
         source_error(
             l->source, n->a->start,

@@ -173,6 +173,20 @@ int check_statement(Check *c, Node *n) {
         require_type(n, returned, expected);
       }
     }
+    if (n->a && expected && expected->kind != ZX_VOID) {
+      /* A constructor return must also be compatible with the instance.
+       * The diagnostic belongs to the source return, not the class factory. */
+      Scope *function = c->scope;
+      while (function && (!function->owner || function->owner->kind != N_FUNCTION)) {
+        function = function->parent;
+      }
+      if (function && (function->owner->flags & F_CLASS) &&
+          !check_assignable(returned, expected, 0)) {
+        source_diagnostic(n->source, n->start,
+                          "TS2409: Return type of constructor signature must be "
+                          "assignable to the instance type of the class.");
+      }
+    }
     c->result = check_union(c->frontend, c->result, returned);
     terminal = 1;
     break;
@@ -396,6 +410,12 @@ void frontend_check(Frontend *f, SourceModule *module) {
     return;
   }
   Check check = {.frontend = f, .scope = module->scope};
+  for (Node *item = module->tree->items; item; item = item->next) {
+    if (item->kind == N_IMPORT || item->kind == N_EXPORT || (item->flags & F_EXPORT)) {
+      check.external_module = 1;
+      break;
+    }
+  }
   /* Resolve forward references on demand. Eagerly walking the reverse
    * symbol list can report errors from later declarations before earlier ones. */
   f->checking = 1;

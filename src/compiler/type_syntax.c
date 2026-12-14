@@ -19,6 +19,31 @@ void parse_append(Node **head, Node **tail, Node *node) {
 
 /* TypeScript sources are always strict, so future reserved words cannot bind
  * names. Property names and member accesses use parse_name directly. */
+static const char *const strict_names[] = {
+    "implements", "interface", "let",    "package", "private",
+    "protected",  "public",    "static", "yield",   NULL};
+
+/* TypeScript checks strict identifiers at both binding and reference sites.
+ * Keep parsing after a reserved word so a later statement can be checked. */
+void parse_strict_identifier(Parser *p) {
+  Lexer *l = &p->lex;
+  if (frontend_javascript_source(l->source) || l->token.kind != TOK_NAME) {
+    return;
+  }
+  for (size_t i = 0; strict_names[i]; i++) {
+    if (token_is(l, strict_names[i])) {
+      source_diagnostic(
+          l->source, l->token.start,
+          p->class_depth
+              ? "TS1213: Identifier expected. '%s' is reserved in strict mode within a "
+                "class."
+              : "TS1212: Identifier expected. '%s' is a reserved word in strict mode.",
+          strict_names[i]);
+      return;
+    }
+  }
+}
+
 void parse_binding_name(Parser *p) {
   static const char *const words[] = {
       "break",      "case",    "catch", "class",    "const", "continue", "debugger",
@@ -27,9 +52,6 @@ void parse_binding_name(Parser *p) {
       "instanceof", "new",     "null",  "return",   "super", "switch",   "this",
       "throw",      "true",    "try",   "typeof",   "var",   "void",     "while",
       "with",       NULL};
-  static const char *const reserved[] = {"implements", "interface", "let",    "package",
-                                         "private",    "protected", "public", "static",
-                                         "yield",      NULL};
   if (p->lex.token.kind != TOK_NAME) {
     return;
   }
@@ -54,8 +76,8 @@ void parse_binding_name(Parser *p) {
     if (!p->strict) {
       return;
     }
-    for (size_t i = 0; reserved[i]; i++) {
-      if (token_is(&p->lex, reserved[i])) {
+    for (size_t i = 0; strict_names[i]; i++) {
+      if (token_is(&p->lex, strict_names[i])) {
         if (p->module) {
           source_error(p->lex.source, p->lex.token.start,
                        "TS1214: Identifier expected. '%s' is a reserved word in strict "
@@ -80,14 +102,7 @@ void parse_binding_name(Parser *p) {
     }
     return;
   }
-  for (size_t i = 0; reserved[i]; i++) {
-    if (token_is(&p->lex, reserved[i])) {
-      source_error(p->lex.source, p->lex.token.start,
-                   "TS1212: Identifier expected. '%s' is a reserved word in "
-                   "strict mode.",
-                   reserved[i]);
-    }
-  }
+  parse_strict_identifier(p);
   /* Class static blocks own their 'arguments' binding, unlike function
    * bodies; the reference compiler accepts the identifier there. */
   if ((token_is(&p->lex, "eval") || token_is(&p->lex, "arguments")) &&
@@ -619,13 +634,7 @@ static Node *type_atom(Parser *p) {
       p->synthetic_imports = request;
     }
   } else {
-    if (p->class_depth &&
-        (token_is(l, "public") || token_is(l, "private") || token_is(l, "protected"))) {
-      source_error(l->source, l->token.start,
-                   "TS1213: Identifier expected. '%s' is reserved in strict mode "
-                   "within a class.",
-                   l->token.text);
-    }
+    parse_strict_identifier(p);
     n->text = parse_name(p);
     while (token_take(l, ".")) {
       if (l->token.kind != TOK_NAME) {
@@ -806,17 +815,43 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     if (rest) {
       n->flags |= F_REST;
     }
-    if (constructor) {
-      if (token_take(l, "public") || token_take(l, "private") ||
-          token_take(l, "protected")) {
-        n->flags |= F_PARAMETER_PROPERTY;
-      }
-      if (token_take(l, "readonly")) {
-        n->flags |= F_PARAMETER_PROPERTY | F_READONLY;
-        if (token_is(l, "readonly")) {
-          source_error(l->source, l->token.start,
-                       "TS1030: 'readonly' modifier already seen.");
+    if (!frontend_javascript_source(l->source)) {
+      int visibility = 0;
+      while (token_is(l, "public") || token_is(l, "private") ||
+             token_is(l, "protected") || token_is(l, "readonly")) {
+        Lexer after = *l;
+        lex_next(&after);
+        /* A modifier followed by punctuation is itself the parameter name. */
+        if (after.token.kind != TOK_NAME && !token_is(&after, "[") &&
+            !token_is(&after, "{")) {
+          break;
         }
+        if (!constructor) {
+          source_diagnostic(l->source, l->token.start,
+                            "TS2369: A parameter property is only allowed in a "
+                            "constructor implementation.");
+        } else if (token_is(l, "readonly")) {
+          if (n->flags & F_READONLY) {
+            source_diagnostic(l->source, l->token.start,
+                              "TS1030: 'readonly' modifier already seen.");
+          }
+          n->flags |= F_PARAMETER_PROPERTY | F_READONLY;
+        } else {
+          if (visibility) {
+            source_diagnostic(l->source, l->token.start,
+                              "TS1028: Accessibility modifier already seen.");
+          } else if (n->flags & F_READONLY) {
+            source_diagnostic(l->source, l->token.start,
+                              "TS1029: '%s' modifier must precede 'readonly' modifier.",
+                              l->token.text);
+          }
+          visibility = 1;
+          n->flags |= F_PARAMETER_PROPERTY;
+          if (token_is(l, "private")) {
+            n->flags |= F_PRIVATE;
+          }
+        }
+        *l = after;
       }
     }
     n->a = parse_pattern(p);

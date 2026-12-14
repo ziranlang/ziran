@@ -1,5 +1,6 @@
 #ifndef APP_H
 #define APP_H
+#include <math.h>
 #include <stddef.h>
 #include <string.h>
 #include "ui/text_layout.h"
@@ -10,7 +11,7 @@
 #define MAX_RECT 2048
 #define MAX_IMAGE 512
 #define MAX_PAINT_ITEMS (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
-#define MAX_PAINT (MAX_PAINT_ITEMS + 2 * BUNDLE_MAX_NODE)
+#define MAX_PAINT (MAX_PAINT_ITEMS + 4 * BUNDLE_MAX_NODE)
 
 enum {
   PaintRect,
@@ -19,7 +20,9 @@ enum {
   PaintImage,
   PaintBackdrop,
   PaintOpacityBegin,
-  PaintOpacityEnd
+  PaintOpacityEnd,
+  PaintTransformBegin,
+  PaintTransformEnd
 };
 
 enum {
@@ -76,26 +79,121 @@ static inline int app_shape_contains(const AppShape *shape, float px, float py) 
   if (r <= 0) {
     return 1;
   }
-  float dx = px < shape->x + r               ? shape->x + r - px
+  float dx = px < shape->x + r              ? shape->x + r - px
              : px > shape->x + shape->w - r ? px - (shape->x + shape->w - r)
                                             : 0;
-  float dy = py < shape->y + r               ? shape->y + r - py
+  float dy = py < shape->y + r              ? shape->y + r - py
              : py > shape->y + shape->h - r ? py - (shape->y + shape->h - r)
                                             : 0;
   return !(dx > 0 && dy > 0 && dx * dx + dy * dy > (float)r * r);
 }
 
+/* A transform group runs from PaintTransformBegin to PaintTransformEnd. Its
+ * commands, their clips and shapes keep the coordinates of the transformed
+ * element; the opening command's TRANSFORM maps them into the enclosing
+ * coordinates, x' = a x + c y + e and y' = b x + d y + f, where its own clip
+ * and shape apply. Layout reserves the opening before it knows the final
+ * matrix and leaves it unused, with index zero, for an exact pixel move. */
 typedef struct {
   int kind, index, clipped;
   AppClip clip;
   unsigned char shape_count;
   AppShape shape;
+  float transform[6];
 } AppPaint;
+
+static inline int app_transform_group(const AppPaint *p) {
+  return p->kind == PaintTransformBegin && p->index;
+}
+
+/* Moving a transformed element together with its enclosing coordinates
+ * keeps the mapping between them. */
+static inline void app_transform_shift(float *m, float dx, float dy) {
+  m[4] += dx - (m[0] * dx + m[2] * dy);
+  m[5] += dy - (m[1] * dx + m[3] * dy);
+}
+
+static inline void app_transform_point(const float *m, double x, double y,
+                                       double *out_x, double *out_y) {
+  *out_x = m[0] * x + m[2] * y + m[4];
+  *out_y = m[1] * x + m[3] * y + m[5];
+}
+
+static inline double app_transform_determinant(const float *m) {
+  return (double)m[0] * m[3] - (double)m[1] * m[2];
+}
+
+/* Maps a point back into the transformed coordinates. A singular matrix
+ * flattens the element, so nothing maps back. */
+static inline int app_transform_inverse_point(const float *m, double x, double y,
+                                              double *out_x, double *out_y) {
+  double det = app_transform_determinant(m);
+  if (det == 0) {
+    return 0;
+  }
+  x -= m[4];
+  y -= m[5];
+  *out_x = (m[3] * x - m[2] * y) / det;
+  *out_y = (m[0] * y - m[1] * x) / det;
+  return 1;
+}
+
+/* Combines OUTER after INNER: the result maps inner coordinates directly
+ * into the outer element's enclosing coordinates. */
+static inline void app_transform_multiply(const float *outer, const float *inner,
+                                          float *out) {
+  float result[6] = {outer[0] * inner[0] + outer[2] * inner[1],
+                     outer[1] * inner[0] + outer[3] * inner[1],
+                     outer[0] * inner[2] + outer[2] * inner[3],
+                     outer[1] * inner[2] + outer[3] * inner[3],
+                     outer[0] * inner[4] + outer[2] * inner[5] + outer[4],
+                     outer[1] * inner[4] + outer[3] * inner[5] + outer[5]};
+  memcpy(out, result, sizeof result);
+}
+
+/* Whole-pixel bounds of a mapped box, widened by WIDEN pixels. */
+static inline AppClip app_transform_extent(const float *m, AppClip box, int widen) {
+  if (box.w <= 0 || box.h <= 0 || !app_transform_determinant(m)) {
+    return (AppClip){0};
+  }
+  double left = 1e300, top = 1e300, right = -1e300, bottom = -1e300;
+  for (int corner = 0; corner < 4; corner++) {
+    double x, y;
+    app_transform_point(m, box.x + (corner & 1 ? (double)box.w : 0),
+                        box.y + (corner & 2 ? (double)box.h : 0), &x, &y);
+    left = x < left ? x : left;
+    top = y < top ? y : top;
+    right = x > right ? x : right;
+    bottom = y > bottom ? y : bottom;
+  }
+  if (!(left <= right && top <= bottom)) {
+    return (AppClip){0};
+  }
+  /* Unbounded clips stay far outside any window without overflowing. */
+  const double limit = 1 << 28;
+  if (left > limit || top > limit || right < -limit || bottom < -limit) {
+    return (AppClip){0};
+  }
+  left = left < -limit ? -limit : left;
+  top = top < -limit ? -limit : top;
+  right = right > limit ? limit : right;
+  bottom = bottom > limit ? limit : bottom;
+  /* Rounding noise in the matrix must not add a pixel to an exact edge. */
+  int x0 = (int)floor(left + 1e-4) - widen, y0 = (int)floor(top + 1e-4) - widen;
+  int x1 = (int)ceil(right - 1e-4) + widen, y1 = (int)ceil(bottom - 1e-4) + widen;
+  return (AppClip){x0, y0, x1 > x0 ? x1 - x0 : 0, y1 > y0 ? y1 - y0 : 0};
+}
+
+/* Bounds of a mapped box including the pixels its antialiased edges touch. */
+static inline AppClip app_transform_bounds(const float *m, AppClip box) {
+  return app_transform_extent(m, box, 1);
+}
 
 typedef struct {
   int visible, x, y, w, h, size, font, weight, italic, scroll;
-  int clipped;
+  int clipped, transformed;
   AppClip clip;
+  float transform[6];
   int multiline, scroll_y, upstream;
   int line_height;
   float letter_spacing;

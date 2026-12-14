@@ -1,4 +1,6 @@
 #include "gradient.h"
+#include "../../ui/masks.h"
+#include <stdlib.h>
 #include "../../ui/css/gradient.h"
 #include <cairo/cairo-xlib.h>
 #include <math.h>
@@ -75,6 +77,132 @@ static cairo_surface_t *solid_box(const AppRect *r) {
   return image;
 }
 
+static cairo_surface_t *gradient_surface(const AppRect *rect) {
+  if (rect->w <= 0 || rect->h <= 0 || rect->w > 16384 || rect->h > 16384 ||
+      (long long)rect->w * rect->h > 16 * 1024 * 1024) {
+    return NULL;
+  }
+  if (rect->css_box.active && !rect->background_gradient && rect->w <= 4096 &&
+      rect->h <= 4096 && rect->w * rect->h <= BOX_PIXELS / 2) {
+    cairo_surface_t *cached = solid_box(rect);
+    return cached ? cairo_surface_reference(cached) : NULL;
+  }
+  CssGradientPaint paint;
+  if (!rect->css_box.active &&
+      !css_gradient_prepare(rect->background_gradient, rect->w, rect->h, &paint)) {
+    return NULL;
+  }
+  cairo_surface_t *image =
+      cairo_image_surface_create(CAIRO_FORMAT_ARGB32, rect->w, rect->h);
+  if (cairo_surface_status(image) != CAIRO_STATUS_SUCCESS) {
+    cairo_surface_destroy(image);
+    return NULL;
+  }
+  cairo_surface_flush(image);
+  uint32_t *pixels = (uint32_t *)cairo_image_surface_get_data(image);
+  unsigned stride = (unsigned)cairo_image_surface_get_stride(image) / 4;
+  for (int ty = 0; ty < rect->h; ty += 64) {
+    for (int tx = 0; tx < rect->w; tx += 64) {
+      unsigned tw = rect->w - tx < 64 ? rect->w - tx : 64;
+      unsigned th = rect->h - ty < 64 ? rect->h - ty : 64;
+      uint32_t *tile = pixels + (size_t)ty * stride + tx;
+      if (rect->css_box.active) {
+        if (!css_border_raster(rect, tx, ty, tw, th, tile, stride, 1)) {
+          cairo_surface_destroy(image);
+          return NULL;
+        }
+      } else {
+        css_gradient_raster(&paint, tx, ty, tw, th, tile, stride, 1);
+      }
+    }
+  }
+  cairo_surface_mark_dirty(image);
+  return image;
+}
+
+void x11_round_path(cairo_t *cr, double x, double y, double w, double h,
+                    double radius) {
+  if (radius <= 0) {
+    cairo_rectangle(cr, x, y, w, h);
+    return;
+  }
+  radius = fmin(radius, fmin(w, h) / 2);
+  const double pi = 3.14159265358979323846;
+  cairo_new_sub_path(cr);
+  cairo_arc(cr, x + w - radius, y + radius, radius, -pi / 2, 0);
+  cairo_arc(cr, x + w - radius, y + h - radius, radius, 0, pi / 2);
+  cairo_arc(cr, x + radius, y + h - radius, radius, pi / 2, pi);
+  cairo_arc(cr, x + radius, y + radius, radius, pi, 3 * pi / 2);
+  cairo_close_path(cr);
+}
+
+static void color(cairo_t *cr, unsigned long rgb, unsigned alpha) {
+  cairo_set_source_rgba(cr, ((rgb >> 16) & 255) / 255.0, ((rgb >> 8) & 255) / 255.0,
+                        (rgb & 255) / 255.0, alpha / 255.0);
+}
+
+/* Simple outlines are paths in local units. Rasterize complex CSS paints once
+ * across the whole box so filtering never samples a transparent tile seam. */
+int x11_transformed_box(cairo_t *cr, const AppRect *r) {
+  if (r->w <= 0 || r->h <= 0) {
+    return 1;
+  }
+  for (int i = r->shadows.count - 1; i >= 0; i--) {
+    const BoxShadow *shadow = &r->shadows.layers[i];
+    int w, h;
+    unsigned char *mask =
+        ui_mask_shadow(r->w, r->h, r->radius, shadow, UI_MASK_SAMPLES_4, &w, &h);
+    if (!mask) {
+      return 0;
+    }
+    cairo_surface_t *alpha = cairo_image_surface_create(CAIRO_FORMAT_A8, w, h);
+    if (cairo_surface_status(alpha) != CAIRO_STATUS_SUCCESS) {
+      free(mask);
+      cairo_surface_destroy(alpha);
+      return 0;
+    }
+    unsigned char *data = cairo_image_surface_get_data(alpha);
+    int stride = cairo_image_surface_get_stride(alpha);
+    for (int row = 0; row < h; row++) {
+      memcpy(data + row * stride, mask + row * w, w);
+    }
+    free(mask);
+    cairo_surface_mark_dirty(alpha);
+    color(cr, shadow->color, shadow->color >> 24);
+    cairo_mask_surface(cr, alpha, r->x + shadow->x - (w - r->w) / 2,
+                       r->y + shadow->y - (h - r->h) / 2);
+    cairo_surface_destroy(alpha);
+  }
+  if (!r->css_box.active && r->color != STYLE_TRANSPARENT) {
+    x11_round_path(cr, r->x, r->y, r->w, r->h, r->radius);
+    color(cr, r->color, style_background_alpha(r->color));
+    cairo_fill(cr);
+  }
+  if (r->css_box.active || r->background_gradient) {
+    cairo_surface_t *image = gradient_surface(r);
+    if (!image) {
+      return 0;
+    }
+    cairo_set_source_surface(cr, image, r->x, r->y);
+    cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
+    x11_round_path(cr, r->x, r->y, r->w, r->h, r->css_box.active ? 0 : r->radius);
+    cairo_fill(cr);
+    cairo_surface_destroy(image);
+  }
+  if (!r->css_box.active && r->border) {
+    int line = r->border;
+    x11_round_path(cr, r->x, r->y, r->w, r->h, r->radius);
+    if (2 * line < r->w && 2 * line < r->h) {
+      x11_round_path(cr, r->x + line, r->y + line, r->w - 2 * line, r->h - 2 * line,
+                     r->radius - line);
+    }
+    cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD);
+    color(cr, r->border_color, style_background_alpha(r->border_color));
+    cairo_fill(cr);
+  }
+  return cairo_status(cr) == CAIRO_STATUS_SUCCESS;
+}
+
 int x11_gradient_draw(Display *display, Drawable target, int width, int height,
                       const AppRect *rect, const AppClip *clip) {
   if (rect->w <= 0 || rect->h <= 0 || clip->w <= 0 || clip->h <= 0) {
@@ -103,15 +231,7 @@ int x11_gradient_draw(Display *display, Drawable target, int width, int height,
   cairo_rectangle(cr, left, top, right - left, bottom - top);
   cairo_clip(cr);
   if (!rect->css_box.active) {
-    double radius = fmin(rect->radius, fmin(rect->w, rect->h) / 2.0);
-    double x = rect->x, y = rect->y, w = rect->w, h = rect->h;
-    const double pi = 3.14159265358979323846;
-    cairo_new_path(cr);
-    cairo_arc(cr, x + w - radius, y + radius, radius, -pi / 2, 0);
-    cairo_arc(cr, x + w - radius, y + h - radius, radius, 0, pi / 2);
-    cairo_arc(cr, x + radius, y + h - radius, radius, pi / 2, pi);
-    cairo_arc(cr, x + radius, y + radius, radius, pi, 3 * pi / 2);
-    cairo_close_path(cr);
+    x11_round_path(cr, rect->x, rect->y, rect->w, rect->h, rect->radius);
     cairo_clip(cr);
   }
   if (rect->css_box.active && !rect->background_gradient && rect->w <= 4096 &&

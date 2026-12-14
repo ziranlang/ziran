@@ -45,7 +45,10 @@ void layout_clear_clips(Bundle *b, int index);
 /* Paint-time transform and basic-shape clip application. */
 void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
                          LayoutMark all_from);
-void ui_layout_transform(Bundle *b, int index, int first_paint, int end_paint);
+int ui_layout_transform_reserve(const Bundle *b, int index);
+void ui_layout_transform(Bundle *b, int index, int reserved, LayoutMark from);
+/* The PaintTransformEnd closing the transform group opened at OPEN. */
+int layout_group_end(const Bundle *b, int open);
 void ui_shape_propagate(Bundle *b, int index, const AppShape *shape);
 void layout_scroll_contents(Bundle *, int index, LayoutContents);
 int layout_scroll_reveal(Bundle *, int index);

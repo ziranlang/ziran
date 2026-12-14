@@ -3,6 +3,7 @@
 #include "scene3d.h"
 #include "text_layout.h"
 #include "../platform.h"
+#include <limits.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -56,7 +57,8 @@ static void box_paint(UiPaintState *state, const CssBorderPaint *border,
 static UiPaintState paint(const App *a, AppPaint p) {
   UiPaintState result = {
       .content = UINT64_C(14695981039346656037), .kind = p.kind, .index = p.index};
-  if (p.kind == PaintOpacityBegin || p.kind == PaintOpacityEnd) {
+  if (p.kind == PaintOpacityBegin || p.kind == PaintOpacityEnd ||
+      p.kind == PaintTransformBegin || p.kind == PaintTransformEnd) {
     result.content = hash(result.content, &p.index, sizeof p.index);
     return result;
   }
@@ -179,8 +181,8 @@ static UiPaintState paint(const App *a, AppPaint p) {
   if (p.shape_count) {
     AppShape shape = p.shape;
     result.content = hash(result.content, &shape, sizeof shape);
-    result.box = app_clip_intersect(result.box, (AppClip){shape.x, shape.y, shape.w,
-                                                          shape.h});
+    result.box =
+        app_clip_intersect(result.box, (AppClip){shape.x, shape.y, shape.w, shape.h});
     result.edge = 0;
   }
   return result;
@@ -227,13 +229,64 @@ static int slot(int kind, int index) {
   return MAX_PAINT_ITEMS;
 }
 
-static int opacity_marker(int kind) {
-  return kind == PaintOpacityBegin || kind == PaintOpacityEnd;
+static int group_marker(int kind) {
+  return kind == PaintOpacityBegin || kind == PaintOpacityEnd ||
+         kind == PaintTransformBegin || kind == PaintTransformEnd;
+}
+
+typedef struct TransformSpace {
+  float matrix[6];
+  AppClip clip;
+} TransformSpace;
+
+/* A transform group's commands keep their own coordinates. Their retained
+ * boxes are the window bounds of those boxes under every enclosing matrix,
+ * within the groups' own clips; the matrix joins their content. */
+static void transform_state(UiPaintState *state, const TransformSpace *space) {
+  state->content = hash(state->content, space->matrix, sizeof space->matrix);
+  /* Different local positions can round to the same device bounds. */
+  state->content = hash(state->content, &state->box, sizeof state->box);
+  if (state->box.w > 0 && state->box.h > 0) {
+    state->box = app_clip_intersect(app_transform_bounds(space->matrix, state->box),
+                                    space->clip);
+  }
+  state->edge = 0;
+}
+
+/* The window area a transform group may paint: its clip and shape bounds in
+ * the enclosing coordinates, mapped by the enclosing matrix. */
+static TransformSpace open_space(const TransformSpace *outer, const AppPaint *p,
+                                 int width, int height) {
+  TransformSpace space;
+  AppClip limit = {INT_MIN / 4, INT_MIN / 4, INT_MAX / 2, INT_MAX / 2};
+  if (p->clipped) {
+    limit = app_clip_intersect(limit, p->clip);
+  }
+  if (p->shape_count) {
+    limit = app_clip_intersect(
+        limit, (AppClip){p->shape.x, p->shape.y, p->shape.w, p->shape.h});
+  }
+  if (outer) {
+    app_transform_multiply(outer->matrix, p->transform, space.matrix);
+    space.clip = outer->clip;
+    if (p->clipped || p->shape_count) {
+      space.clip =
+          app_clip_intersect(space.clip, app_transform_bounds(outer->matrix, limit));
+    }
+  } else {
+    memcpy(space.matrix, p->transform, sizeof space.matrix);
+    space.clip = app_clip_intersect((AppClip){0, 0, width, height}, limit);
+  }
+  if (limit.w <= 0 || limit.h <= 0 || !app_transform_determinant(p->transform)) {
+    space.clip = (AppClip){0};
+  }
+  return space;
 }
 
 void ui_damage_dispose(UiDamage *state) {
   free(state->paints);
   free(state->pending);
+  free(state->spaces);
   *state = (UiDamage){0};
 }
 
@@ -254,14 +307,44 @@ static int paint_scene(UiDamage *state, const App *scene) {
                  "paint positions must fit the shared scratch space");
   UiPaintState *paints = state->pending;
   int16_t *layers = state->positions;
-  int depth = 0, aligned = scene->npaint == state->count;
+  int depth = 0, spaces = 0, aligned = scene->npaint == state->count;
   for (int i = 0; i < scene->npaint; i++) {
-    UiPaintState next = paint(scene, scene->paint[i]);
-    if (next.kind == PaintOpacityBegin) {
+    const AppPaint *command = &scene->paint[i];
+    UiPaintState next = paint(scene, *command);
+    if (spaces && command->kind < PaintBackdrop) {
+      transform_state(&next, &state->spaces[spaces - 1]);
+    }
+    if (next.kind == PaintOpacityBegin || app_transform_group(command)) {
+      if (app_transform_group(command)) {
+        if (spaces == state->space_capacity) {
+          int capacity = spaces ? spaces * 2 : 8;
+          TransformSpace *grown =
+              realloc(state->spaces, (size_t)capacity * sizeof *state->spaces);
+          if (!grown) {
+            abort();
+          }
+          state->spaces = grown;
+          state->space_capacity = capacity;
+        }
+        state->spaces[spaces] = open_space(spaces ? &state->spaces[spaces - 1] : NULL,
+                                           command, scene->w, scene->h);
+        next.content = hash(next.content, state->spaces[spaces].matrix,
+                            sizeof state->spaces[spaces].matrix);
+        if (command->clipped) {
+          next.content = hash(next.content, &command->clip, sizeof command->clip);
+        }
+        if (command->shape_count) {
+          next.content = hash(next.content, &command->shape, sizeof command->shape);
+        }
+        spaces++;
+      }
       layers[depth++] = i;
     } else {
-      if (next.kind == PaintOpacityEnd) {
+      if (next.kind == PaintOpacityEnd || next.kind == PaintTransformEnd) {
         next.box = paints[layers[--depth]].box;
+        if (next.kind == PaintTransformEnd) {
+          spaces--;
+        }
       }
       if (depth) {
         add(&paints[layers[depth - 1]].box, next.box);
@@ -311,7 +394,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
     memset(previous_index, 0, sizeof state->positions);
     for (int i = 0; i < previous_count; i++) {
       const UiPaintState *prior = &state->paints[i];
-      if (!opacity_marker(prior->kind) && prior->kind != PaintBackdrop) {
+      if (!group_marker(prior->kind) && prior->kind != PaintBackdrop) {
         previous_index[slot(prior->kind, prior->index)] = i + 1;
       }
     }
@@ -322,6 +405,9 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
                            : (AppClip){0};
   if (editor->visible && editor->clipped) {
     editor_box = app_clip_intersect(editor_box, editor->clip);
+  }
+  if (editor->visible && editor->transformed) {
+    editor_box = app_transform_bounds(editor->transform, editor_box);
   }
   *out = (AppClip){0};
   add(out, state->editor);
@@ -335,10 +421,10 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
       }
       continue;
     }
-    if (opacity_marker(next.kind)) {
+    if (group_marker(next.kind)) {
       UiPaintState previous = n < previous_count ? state->paints[n] : (UiPaintState){0};
       if (!same_paint(&previous, &next)) {
-        if (opacity_marker(previous.kind)) {
+        if (group_marker(previous.kind)) {
           add(out, previous.box);
         }
         add(out, next.box);
@@ -394,8 +480,8 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
           !same_paint(&state->paints[i], &next_paints[i])) {
         full = 1;
       }
-    } else if (opacity_marker(state->paints[i].kind)) {
-      if (i >= next_count || !opacity_marker(next_paints[i].kind)) {
+    } else if (group_marker(state->paints[i].kind)) {
+      if (i >= next_count || !group_marker(next_paints[i].kind)) {
         add(out, state->paints[i].box);
       }
     } else if (previous_index[slot(state->paints[i].kind, state->paints[i].index)] >

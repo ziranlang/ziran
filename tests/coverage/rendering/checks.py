@@ -1,5 +1,7 @@
 """Independent geometry and pixel expectations for the native fixtures."""
 
+from math import cos, radians, sin
+
 from PIL import Image, ImageChops
 
 SCOPE = (
@@ -18,6 +20,18 @@ def bounds(image, color):
     delta = ImageChops.difference(image, Image.new('RGB', image.size, color))
     mask = delta.convert('L', (1, 1, 1, 0)).point([255] + [0] * 255)
     return mask.getbbox(), mask.histogram()[255]
+
+
+def edge_distance(box, degrees, x, y):
+    """Distance from the center of pixel (x, y) to the nearest edge of BOX
+    turned about its center, positive inside."""
+    left, top, right, bottom = box
+    angle = radians(degrees)
+    dx = x + 0.5 - (left + right) / 2
+    dy = y + 0.5 - (top + bottom) / 2
+    along = dx * cos(angle) + dy * sin(angle)
+    across = dy * cos(angle) - dx * sin(angle)
+    return min((right - left) / 2 - abs(along), (bottom - top) / 2 - abs(across))
 
 
 def runs(values):
@@ -60,6 +74,45 @@ class Cases:
             passed &= actual == color
         self.record(name, passed, 'Pixels ' + ', '.join(observed))
 
+    def mapped(self, image, name, color, box, degrees):
+        """A box under a non-pixel-aligned transform. Pixels at least 1px inside
+        its mapped edges are the fill and pixels 1px outside are white. Pixels
+        whose centers lie on an edge are partly covered, so they blend both."""
+        left, top, right, bottom = box
+        reach = ((right - left) * abs(cos(radians(degrees))) +
+                 (bottom - top) * abs(sin(radians(degrees)))) / 2 + 3
+        tall = ((right - left) * abs(sin(radians(degrees))) +
+                (bottom - top) * abs(cos(radians(degrees)))) / 2 + 3
+        cx, cy = (left + right) / 2, (top + bottom) / 2
+        fill = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+        white = (255, 255, 255)
+        inside = outside = edges = blends = 0
+        wrong = []
+        for y in range(int(cy - tall), int(cy + tall) + 1):
+            for x in range(int(cx - reach), int(cx + reach) + 1):
+                distance = edge_distance(box, degrees, x, y)
+                rgb = image.getpixel((x, y))
+                if distance >= 1:
+                    inside += 1
+                    if rgb != fill:
+                        wrong.append((x, y, '#%02x%02x%02x' % rgb))
+                elif distance <= -1:
+                    outside += 1
+                    if rgb != white:
+                        wrong.append((x, y, '#%02x%02x%02x' % rgb))
+                elif abs(distance) <= 0.2:
+                    edges += 1
+                    blends += rgb not in (fill, white) and all(
+                        min(a, b) - 2 <= c <= max(a, b) + 2 for a, b, c in zip(fill, white, rgb))
+        self.record(name + '-interior', not wrong,
+                    f'{inside} interior and {outside} surrounding pixels, {len(wrong)} differ'
+                    + (f', first {wrong[:3]}' if wrong else '')
+                    + f'. Expected {color} 1px inside the mapped box {box} turned '
+                    f'{degrees}° about its center and white 1px outside.')
+        self.record(name + '-edge', edges > 0 and blends >= 0.9 * edges,
+                    f'{blends} of {edges} pixels centered within 0.2px of an edge blend '
+                    f'{color} with white. Expected antialiased edges, at least 90%.')
+
     def layout(self, image):
         w = self.width
         self.rectangle(image, 'flex-cross-axis-center', '#c13540', 12, 20, 52, 40)
@@ -78,6 +131,12 @@ class Cases:
         self.rectangle(image, 'transform-translate', '#cc5511', 28, 202, 68, 222)
         self.rectangle(image, 'transform-rotate-center', '#54aa31', 130, 180, 150, 220)
         self.rectangle(image, 'transform-scale-origin', '#5555ee', 220, 190, 300, 220)
+        # A 60 x 30 box at (140,500) turns 30° about its center (170,515).
+        self.mapped(image, 'transform-rotate-30deg', '#e8a33d', (140, 500, 200, 530), 30)
+        # scale(1.3) about the center (255,515) of a 50 x 30 box at (230,500)
+        # puts its edges on half pixels: 65 x 39 from (222.5,495.5).
+        self.mapped(image, 'transform-scale-fractional', '#6fc3df',
+                    (222.5, 495.5, 287.5, 534.5), 0)
         self.rectangle(image, 'overflow-hidden', '#992266', 12, 260, 72, 320)
         white = '#ffffff'
         self.pixels(image, 'rounded-overflow-clip', [
@@ -118,6 +177,17 @@ class Cases:
         self.record('text-wrap-line-height', passed,
                     f'Ink rows {lines} from y=530, glyph counts {[len(word) for word in words]}. '
                     'Expected two aligned four-glyph words, 28px apart, inside x=[12,76).')
+        # rotate(90deg) turns the 48 x 28 line at (290,616) about (314,630), so
+        # the glyphs stack downwards and the ink keeps the line's measurements.
+        turned = ink.crop((290, 596, 340, 664))
+        box = turned.getbbox()
+        glyphs = runs(turned.getprojection()[1])
+        upright = (box and 13 <= box[2] - box[0] <= 17 and 44 <= box[3] - box[1] <= 48
+                   and abs(290 + (box[0] + box[2]) / 2 - 314) <= 5
+                   and abs(596 + (box[1] + box[3]) / 2 - 630) <= 3)
+        self.record('transform-rotate-text', bool(upright) and len(glyphs) == 4,
+                    f'Ink {box} in the crop from (290,596), {len(glyphs)} glyph rows. '
+                    'Expected four glyphs stacked downwards, 13–17 by 44–48 px around (314,630).')
 
     def animation(self, frame, samples):
         self.rectangle(frame, 'animation-forwards-fill', '#006699', 12, 620, 132, 640)

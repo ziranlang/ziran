@@ -283,7 +283,8 @@ void select_paint(SelectMenu *menu, Bundle *b) {
     return;
   }
   Node *field = &b->node[index];
-  if (select_flag(field, SEM_DISABLED) || field->w <= 0 || field->h <= 0) {
+  AppClip anchor = ui_node_window_box(b, index);
+  if (select_flag(field, SEM_DISABLED) || anchor.w <= 0 || anchor.h <= 0) {
     menu->open = 0;
     return;
   }
@@ -304,7 +305,7 @@ void select_paint(SelectMenu *menu, Bundle *b) {
     return;
   }
   menu->row = button->h < 24 ? 24 : button->h;
-  int below = b->scene.h - field->y - field->h, above = field->y;
+  int below = b->scene.h - anchor.y - anchor.h, above = anchor.y;
   if (below < 0) {
     below = 0;
   }
@@ -326,16 +327,16 @@ void select_paint(SelectMenu *menu, Bundle *b) {
   if (visible > rows.count) {
     visible = rows.count;
   }
-  menu->w = field->w > b->scene.w ? b->scene.w : field->w;
+  menu->w = anchor.w > b->scene.w ? b->scene.w : anchor.w;
   menu->h = visible * menu->row + 2;
-  menu->x = field->x;
+  menu->x = anchor.x;
   if (menu->x + menu->w > b->scene.w) {
     menu->x = b->scene.w - menu->w;
   }
   if (menu->x < 0) {
     menu->x = 0;
   }
-  menu->y = down ? field->y + field->h : field->y - menu->h;
+  menu->y = down ? anchor.y + anchor.h : anchor.y - menu->h;
   if (menu->y + menu->h > b->scene.h) {
     menu->y = b->scene.h - menu->h;
   }

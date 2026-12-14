@@ -45,6 +45,12 @@ typedef struct {
   AppClip clip;
   unsigned char shape_count;
   AppShape shape;
+  /* A transformed element keeps its box, its own shape and its descendants
+   * in its own coordinates. TRANSFORM maps them into its parent's, where
+   * its clip and outer shape apply. */
+  unsigned char transformed, outer_shape_count;
+  AppShape outer_shape;
+  float transform[6];
   SemAttr sem[BUNDLE_MAX_SEM];
   int nsem;
   struct Bundle *child;

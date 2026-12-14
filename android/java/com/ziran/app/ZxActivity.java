@@ -184,6 +184,7 @@ public class ZxActivity extends ResultActivity {
     private FrameLayout root;
     private SceneView view;
     private EditText editor;
+    private EditorLayer editorLayer;
     private String[] editorLayout;
     private float editorScale, editorOffsetX, editorOffsetY;
     private int textChangeDepth, editorRevision;
@@ -756,22 +757,34 @@ public class ZxActivity extends ResultActivity {
     }
 
     public void paintClip(Canvas canvas, int x, int y, int w, int h, boolean clipped,
-        int shapeKind, int shapeRadius) {
+        int shapeKind, int shapeRadius, int sx, int sy, int sw, int sh) {
         canvas.restoreToCount(paintClipSave);
         paintClipSave = canvas.save();
+        if (clipped)
+            canvas.clipRect(x, y, x + w, y + h);
         if (shapeKind == 2) {
             Path oval = new Path();
-            oval.addOval(x, y, x + w, y + h, Path.Direction.CW);
+            oval.addOval(sx, sy, sx + sw, sy + sh, Path.Direction.CW);
             canvas.clipPath(oval);
         } else if (shapeKind == 1) {
             Path round = new Path();
             round.addRoundRect(
-                x, y, x + w, y + h, shapeRadius, shapeRadius, Path.Direction.CW);
+                sx, sy, sx + sw, sy + sh, shapeRadius, shapeRadius, Path.Direction.CW);
             canvas.clipPath(round);
-        } else if (clipped)
-            canvas.clipRect(x, y, x + w, y + h);
+        }
     }
-    public void paintOpacity(Canvas canvas, int alpha) {
+
+    // The current clip belongs to the parent. Keep its save as the group
+    // boundary and start a fresh clip stack in the child's coordinates.
+    public void paintTransform(
+        Canvas canvas, float a, float b, float c, float d, float e, float f) {
+        Matrix transform = new Matrix();
+        transform.setValues(new float[] {a, c, e, b, d, f, 0, 0, 1});
+        canvas.concat(transform);
+        paintClipSave = canvas.save();
+    }
+
+    public void paintLayer(Canvas canvas, int alpha) {
         canvas.restoreToCount(paintClipSave);
         if (alpha < 0) {
             canvas.restore();
@@ -1228,7 +1241,8 @@ public class ZxActivity extends ResultActivity {
             return false;
         // Value, caret requests and rich runs are applied independently.
         for (int i = 0; i < input.length; i++) {
-            if (i != 1 && (i < 33 || i == 38) && !input[i].equals(editorLayout[i]))
+            if (i != 1 && (i < 33 || i == 38 || i == 40)
+                && !input[i].equals(editorLayout[i]))
                 return false;
         }
         return true;
@@ -1245,7 +1259,8 @@ public class ZxActivity extends ResultActivity {
             if (editor != null) {
                 ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
                     .hideSoftInputFromWindow(editor.getWindowToken(), 0);
-                root.removeView(editor);
+                root.removeView(editorLayer);
+                editorLayer = null;
                 editor = null;
                 editorLayout = null;
                 editorStyles.clear();
@@ -1308,7 +1323,9 @@ public class ZxActivity extends ResultActivity {
                     updateSelectionColor();
                 }
             });
-            root.addView(editor);
+            editorLayer = new EditorLayer();
+            editorLayer.addView(editor);
+            root.addView(editorLayer, new FrameLayout.LayoutParams(-1, -1));
         }
         if (layoutChanged)
             configureEditor(input);
@@ -1454,6 +1471,61 @@ public class ZxActivity extends ResultActivity {
         updateSelectionColor();
     }
 
+    // Keep the platform editor in layout coordinates. Map its canvas and
+    // touch events as a pair, including on Android versions before API 29.
+    private final class EditorLayer extends FrameLayout {
+        private final Matrix forward = new Matrix(), inverse = new Matrix();
+        private boolean invertible = true;
+
+        EditorLayer() {
+            super(ZxActivity.this);
+            setClipChildren(false);
+        }
+
+        void setTransform(String encoded, int x, int y) {
+            forward.reset();
+            if (!encoded.isEmpty()) {
+                String[] components = encoded.split(",");
+                float[] values = new float[9];
+                for (int i = 0; i < 6; i++)
+                    values[i] = Float.parseFloat(components[i]);
+                values[2] *= scale;
+                values[5] *= scale;
+                values[8] = 1;
+                forward.setValues(values);
+                forward.preTranslate(-x, -y);
+                forward.postTranslate(x, y);
+            }
+            invertible = forward.invert(inverse);
+            invalidate();
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            if (!invertible)
+                return;
+            int saved = canvas.save();
+            canvas.concat(forward);
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(saved);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            if (!invertible)
+                return false;
+            if (forward.isIdentity())
+                return super.dispatchTouchEvent(event);
+            MotionEvent local = MotionEvent.obtain(event);
+            try {
+                local.transform(inverse);
+                return super.dispatchTouchEvent(local);
+            } finally {
+                local.recycle();
+            }
+        }
+    }
+
     private void positionEditor(String[] input) {
         editor.setHint(input[3]);
         int size = Integer.parseInt(input[17]);
@@ -1484,6 +1556,7 @@ public class ZxActivity extends ResultActivity {
         params.leftMargin = x;
         params.topMargin = y;
         editor.setLayoutParams(params);
+        editorLayer.setTransform(input[40], x, y);
         int clipX = Math.round(Integer.parseInt(input[26]) * scale),
             clipY = Math.round(Integer.parseInt(input[27]) * scale);
         editor.setClipBounds(new Rect(clipX, clipY,

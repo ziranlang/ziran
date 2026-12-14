@@ -18,6 +18,8 @@ export default (
       <div className="translate" />
       <div className="rotate" />
       <div className="scale" />
+      <div className="spin" />
+      <div className="zoom" />
       <div className="clip">
         <div />
       </div>
@@ -41,6 +43,7 @@ export default (
       <div className="type center">HHHH</div>
       <div className="type spacing">HHHH</div>
       <div className="type wrap">HHHH HHHH</div>
+      <div className="type turn">HHHH</div>
       <div className="grow" />
       <div className="paused" />
     </main>

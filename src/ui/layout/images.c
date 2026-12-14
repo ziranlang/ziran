@@ -36,14 +36,46 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
   App *dst = &parent->scene;
   const App *src = &child->scene;
   int bases[] = {dst->nrect, dst->ntext, dst->nbutton, dst->nimage};
+  for (int i = 0; i < src->nrect; i++) {
+    AppRect *r;
+    if (dst->nrect >= MAX_RECT) {
+      bundle_fatal("too many rects");
+    }
+    r = &dst->rect[dst->nrect++];
+    *r = src->rect[i];
+    r->x += ox;
+    r->y += oy;
+  }
   for (int i = 0; i < src->npaint; i++) {
     AppPaint command = src->paint[i];
     if (command.kind < PaintBackdrop) {
       command.index += bases[command.kind];
+    } else if (command.kind == PaintBackdrop) {
+      /* The embedded window's backdrop covers its own viewport. A box
+       * follows the enclosing transforms and clips on both renderers. */
+      if (dst->nrect >= MAX_RECT) {
+        bundle_fatal("too many rects");
+      }
+      unsigned rgba = command.index;
+      command.kind = PaintRect;
+      command.index = dst->nrect++;
+      dst->rect[command.index] =
+          (AppRect){.x = ox,
+                    .y = oy,
+                    .w = src->w,
+                    .h = src->h,
+                    .color = style_background_color(rgba >> 8, rgba & 255)};
     }
     if (command.clipped) {
       command.clip.x += ox;
       command.clip.y += oy;
+    }
+    if (command.shape_count) {
+      command.shape.x += ox;
+      command.shape.y += oy;
+    }
+    if (app_transform_group(&command)) {
+      app_transform_shift(command.transform, (float)ox, (float)oy);
     }
     if (dst->npaint >= MAX_PAINT) {
       bundle_fatal("too many paint commands");
@@ -62,16 +94,6 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     image->y += oy;
   }
 
-  for (int i = 0; i < src->nrect; i++) {
-    AppRect *r;
-    if (dst->nrect >= MAX_RECT) {
-      bundle_fatal("too many rects");
-    }
-    r = &dst->rect[dst->nrect++];
-    *r = src->rect[i];
-    r->x += ox;
-    r->y += oy;
-  }
   for (int i = 0; i < src->ntext; i++) {
     AppText *t;
     if (dst->ntext >= MAX_TEXT) {

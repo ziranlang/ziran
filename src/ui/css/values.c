@@ -500,8 +500,8 @@ static int transform_number(const char **cursor, double *value, int *kind) {
  * functions produced, so points see the list from right to left. */
 static void transform_compose(float *m, float a, float b, float c, float d, float e,
                               float f) {
-  float result[6] = {m[0] * a + m[2] * b, m[1] * a + m[3] * b,
-                     m[0] * c + m[2] * d, m[1] * c + m[3] * d,
+  float result[6] = {m[0] * a + m[2] * b,        m[1] * a + m[3] * b,
+                     m[0] * c + m[2] * d,        m[1] * c + m[3] * d,
                      m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]};
   memcpy(m, result, sizeof result);
 }
@@ -510,8 +510,8 @@ static int transform_parse(Style *style, const char *v) {
   const char *cursor = v;
   CssLexeme token;
   float matrix[6] = {1, 0, 0, 1, 0, 0};
-  float percent[2] = {0, 0};
-  int translation_only = 1, functions = 0;
+  float percent[4] = {0};
+  int functions = 0;
   for (;;) {
     if (!transform_read(&cursor, &token)) {
       return 0;
@@ -532,7 +532,7 @@ static int transform_parse(Style *style, const char *v) {
     char name[16];
     strcpy(name, token.text);
     double arg[6];
-    int unit[6];
+    int unit[6] = {0};
     int count = 0;
     for (;;) {
       if (!transform_number(&cursor, &arg[count], &unit[count])) {
@@ -550,23 +550,29 @@ static int transform_parse(Style *style, const char *v) {
       }
     }
     int rotate = !strcasecmp(name, "rotate") && count == 1 && unit[0] == 2;
-    int skew = !strcasecmp(name, "skew") && count >= 1 && count <= 2 &&
-               unit[0] == 2 && (count < 2 || unit[1] == 2);
-    int scale = !strcasecmp(name, "scale") && count >= 1 && count <= 2 &&
-                !unit[0] && !unit[1];
+    int skew = !strcasecmp(name, "skew") && count >= 1 && count <= 2 && unit[0] == 2 &&
+               (count < 2 || unit[1] == 2);
+    int skew_axis = (!strcasecmp(name, "skewx") || !strcasecmp(name, "skewy")) &&
+                    count == 1 && unit[0] == 2;
+    int scale =
+        !strcasecmp(name, "scale") && count >= 1 && count <= 2 && !unit[0] && !unit[1];
     int scale_axis = (!strcasecmp(name, "scalex") || !strcasecmp(name, "scaley")) &&
                      count == 1 && !unit[0];
     int translate = !strcasecmp(name, "translate") && count >= 1 && count <= 2 &&
                     unit[0] != 2 && (count < 2 || unit[1] != 2);
-    int translate_axis = (!strcasecmp(name, "translatex") ||
-                          !strcasecmp(name, "translatey")) &&
-                         count == 1 && unit[0] != 2;
-    int full = !strcasecmp(name, "matrix") && count == 6 &&
-               !unit[0] && !unit[1] && !unit[2] && !unit[3] && !unit[4] && !unit[5];
+    int translate_axis =
+        (!strcasecmp(name, "translatex") || !strcasecmp(name, "translatey")) &&
+        count == 1 && unit[0] != 2;
+    int full = !strcasecmp(name, "matrix") && count == 6 && !unit[0] && !unit[1] &&
+               !unit[2] && !unit[3] && !unit[4] && !unit[5];
     if (rotate) {
       double radians = arg[0] * TRANSFORM_PI / 180;
       transform_compose(matrix, (float)cos(radians), (float)sin(radians),
                         (float)-sin(radians), (float)cos(radians), 0, 0);
+    } else if (skew_axis) {
+      int vertical = name[4] == 'y' || name[4] == 'Y';
+      float slope = (float)tan(arg[0] * TRANSFORM_PI / 180);
+      transform_compose(matrix, 1, vertical ? slope : 0, vertical ? 0 : slope, 1, 0, 0);
     } else if (skew) {
       transform_compose(matrix, 1,
                         (float)(count > 1 ? tan(arg[1] * TRANSFORM_PI / 180) : 0),
@@ -580,27 +586,15 @@ static int transform_parse(Style *style, const char *v) {
       } else {
         transform_compose(matrix, 1, 0, 0, (float)arg[0], 0, 0);
       }
-    } else if (translate) {
-      if (unit[0] == 1) {
-        percent[0] += (float)arg[0];
-      } else {
-        matrix[4] += (float)arg[0];
-      }
-      if (count > 1) {
-        if (unit[1] == 1) {
-          percent[1] += (float)arg[1];
-        } else {
-          matrix[5] += (float)arg[1];
-        }
-      }
-    } else if (translate_axis) {
-      int vertical = name[9] == 'y' || name[9] == 'Y';
-      if (unit[0] == 1) {
-        percent[vertical] += (float)arg[0];
-      } else if (vertical) {
-        matrix[5] += (float)arg[0];
-      } else {
-        matrix[4] += (float)arg[0];
+    } else if (translate || translate_axis) {
+      /* A translation acts along the axes established by earlier functions.
+       * Keep percentage contributions separate until layout knows both sizes. */
+      int vertical = translate_axis && (name[9] == 'y' || name[9] == 'Y');
+      for (int k = 0; k < count; k++) {
+        int column = 2 * (vertical ? 1 : k);
+        float *offset = unit[k] == 1 ? percent + column : matrix + 4;
+        offset[0] += matrix[column] * (float)arg[k];
+        offset[1] += matrix[column + 1] * (float)arg[k];
       }
     } else if (full) {
       transform_compose(matrix, (float)arg[0], (float)arg[1], (float)arg[2],
@@ -609,17 +603,10 @@ static int transform_parse(Style *style, const char *v) {
       return 0;
     }
     functions++;
-    if (!translate && !translate_axis) {
-      translation_only = 0;
-    }
-    if (!translation_only && (percent[0] || percent[1])) {
-      return 0;
-    }
   }
   style->transform_set = 1;
   memcpy(style->transform, matrix, sizeof matrix);
-  style->translate_percent[0] = percent[0];
-  style->translate_percent[1] = percent[1];
+  memcpy(style->translate_percent, percent, sizeof percent);
   return 1;
 }
 
@@ -655,8 +642,8 @@ static int position_component(CssLexeme *token, float *value, unsigned char *mod
 
 /* A one or two component position. Mode zero keeps the 50% default, one
  * stores pixels and two a percentage of the box. */
-static int position_pair(const char **cursor, float *x, unsigned char *x_mode,
-                         float *y, unsigned char *y_mode, int *count, int paren) {
+static int position_pair(const char **cursor, float *x, unsigned char *x_mode, float *y,
+                         unsigned char *y_mode, int *count, int paren) {
   CssLexeme token;
   int assigned[2] = {0, 0}, centers = 0;
   float values[2] = {50, 50};
@@ -679,10 +666,11 @@ static int position_pair(const char **cursor, float *x, unsigned char *x_mode,
     if (*count == 2) {
       return 0;
     }
-    int vertical = token.kind == CSS_TOKEN_IDENT &&
-                   (!strcasecmp(token.text, "top") || !strcasecmp(token.text, "bottom"));
-    int horizontal = token.kind == CSS_TOKEN_IDENT &&
-                     (!strcasecmp(token.text, "left") || !strcasecmp(token.text, "right"));
+    int vertical = token.kind == CSS_TOKEN_IDENT && (!strcasecmp(token.text, "top") ||
+                                                     !strcasecmp(token.text, "bottom"));
+    int horizontal =
+        token.kind == CSS_TOKEN_IDENT &&
+        (!strcasecmp(token.text, "left") || !strcasecmp(token.text, "right"));
     if (token.kind == CSS_TOKEN_IDENT && !strcasecmp(token.text, "center")) {
       centers++;
       (*count)++;

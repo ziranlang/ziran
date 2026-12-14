@@ -143,6 +143,9 @@ void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int d
       b->scene.paint[i].shape.x += dx;
       b->scene.paint[i].shape.y += dy;
     }
+    if (app_transform_group(&b->scene.paint[i])) {
+      app_transform_shift(b->scene.paint[i].transform, (float)dx, (float)dy);
+    }
   }
   for (int i = from.text; i < to.text; i++) {
     b->scene.text[i].x += dx;
@@ -177,6 +180,11 @@ void layout_shift_nodes(Bundle *b, int index, int dx, int dy) {
   if (n->shape_count) {
     n->shape.x += dx;
     n->shape.y += dy;
+  }
+  if (n->transformed) {
+    app_transform_shift(n->transform, (float)dx, (float)dy);
+    n->outer_shape.x += dx;
+    n->outer_shape.y += dy;
   }
   for (int i = 0; i < n->nkids; i++) {
     layout_shift_nodes(b, n->kids[i], dx, dy);
@@ -217,6 +225,17 @@ static void clip_node(Bundle *b, int index, AppClip clip, ScrollBox *port,
       remember_clip(b, port, index, n->clip);
     }
   }
+  if (n->transformed) {
+    /* The clip applies in the parent's coordinates. The element's own
+     * shape and its descendants' clips stay in its own. */
+    if (inherit && inherit->kind && !n->outer_shape_count) {
+      n->outer_shape = *inherit;
+      n->outer_shape_count = 1;
+    }
+    n->clip = n->clipped ? app_clip_intersect(n->clip, clip) : clip;
+    n->clipped = 1;
+    return;
+  }
   if (inherit && inherit->kind && !n->shape_count) {
     n->shape = *inherit;
     n->shape_count = 1;
@@ -232,6 +251,7 @@ void layout_clear_clips(Bundle *b, int index) {
   Node *n = &b->node[index];
   n->clipped = 0;
   n->shape_count = 0;
+  n->outer_shape_count = 0;
   for (int i = 0; i < n->nkids; i++) {
     layout_clear_clips(b, n->kids[i]);
   }
@@ -332,6 +352,11 @@ void layout_clip_contents(Bundle *b, int index, int first_paint) {
                             .h = clip.h,
                             .radius = radius};
       p->shape_count = 1;
+    }
+    /* A transform group takes the clip as a whole; its commands keep the
+     * clips of their own coordinates. */
+    if (app_transform_group(p)) {
+      i = layout_group_end(b, i);
     }
   }
   if (port) {

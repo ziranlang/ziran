@@ -3,6 +3,7 @@
 #include "dialog.h"
 #include "select.h"
 #include "tree.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,26 +12,22 @@ int ui_pointer_hit(const Bundle *b, int x, int y) {
   int popup = -1, order = 0;
   for (int i = 0; i < b->nnode; i++) {
     const Node *n = &b->node[i];
-    if (n->popover_order > order && ui_dialog_allows(b, i) && n->w > 0 && n->h > 0 &&
-        x >= n->x && y >= n->y && (double)x < (double)n->x + n->w &&
-        (double)y < (double)n->y + n->h && ui_node_pointer_hit(b, i, x, y) >= 0) {
+    if (n->popover_order > order && ui_dialog_allows(b, i) &&
+        ui_node_box_hit(b, i, x, y) && ui_node_pointer_hit(b, i, x, y) >= 0) {
       popup = i;
       order = n->popover_order;
     }
   }
   for (int i = b->nnode - 1; i >= 0; i--) {
     const Node *n = &b->node[i];
-    if (n->clipped && !app_clip_contains(n->clip, x, y)) {
-      continue;
-    }
-    if (n->shape_count &&
-        !app_shape_contains(&n->shape, x + 0.5f, y + 0.5f)) {
+    double px, py;
+    if (!ui_node_hit_point(b, i, x, y, &px, &py)) {
       continue;
     }
     if (!b->style[n->style_id].pointer_events && ui_dialog_allows(b, i) &&
-        (popup < 0 || ui_node_contains(b, popup, i)) && x >= n->x && y >= n->y &&
-        (double)x < (double)n->x + n->w && (double)y < (double)n->y + n->h &&
-        (!n->scene3d || scene3d_hit(b, i, x, y))) {
+        (popup < 0 || ui_node_contains(b, popup, i)) && px >= n->x && py >= n->y &&
+        px < (double)n->x + n->w && py < (double)n->y + n->h &&
+        (!n->scene3d || scene3d_hit(b, i, (int)floor(px), (int)floor(py)))) {
       return i;
     }
   }

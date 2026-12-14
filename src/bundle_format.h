@@ -293,7 +293,8 @@ typedef struct {
    * default (50%), one pixels and two a percentage of the border box. */
   unsigned char transform_set;
   float transform[6];
-  float translate_percent[2];
+  /* Two columns map percentages of box width and height into x and y. */
+  float translate_percent[4];
   unsigned char origin_x_mode, origin_y_mode;
   float origin_x, origin_y;
   unsigned char clip_shape;

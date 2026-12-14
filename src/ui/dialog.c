@@ -224,7 +224,9 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
     radius = 255;
   }
   AppClip ring = {n->x - outset, n->y - outset, n->w + outset * 2, n->h + outset * 2};
-  if (n->clipped) {
+  /* A transformed element's clip belongs to the group around its ring. */
+  int clipped = n->clipped && !n->transformed;
+  if (clipped) {
     ring = app_clip_intersect(ring, n->clip);
   }
   if (ring.w <= 0 || ring.h <= 0) {
@@ -233,6 +235,7 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
   if (b->scene.nrect >= MAX_RECT || b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many focus rectangles");
   }
+  int groups = ui_node_transform_open(b, index);
   int rect = b->scene.nrect++;
   b->scene.rect[rect] = (AppRect){
       .x = ring.x,
@@ -246,8 +249,12 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
                       : (style->flags & STYLE_OUTLINE) && !style->outline_css.set
                           ? style->outline_color
                           : 0x00864b};
-  b->scene.paint[b->scene.npaint++] = (AppPaint){
-      .kind = PaintRect, .index = rect, .clipped = n->clipped, .clip = n->clip};
+  if (b->scene.npaint >= MAX_PAINT) {
+    bundle_fatal("too many focus rectangles");
+  }
+  b->scene.paint[b->scene.npaint++] =
+      (AppPaint){.kind = PaintRect, .index = rect, .clipped = clipped, .clip = n->clip};
+  ui_node_transform_close(b, groups);
 }
 
 void ui_dialog_dispose(DialogState *state) {

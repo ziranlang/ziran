@@ -118,10 +118,7 @@ int ui_popover_hit(const PopoverState *state, const Bundle *b, int x, int y) {
     if (at < 0) {
       continue;
     }
-    const Node *n = &b->node[at];
-    if (n->w > 0 && n->h > 0 && x >= n->x && y >= n->y &&
-        (double)x < (double)n->x + n->w && (double)y < (double)n->y + n->h &&
-        ui_node_pointer_hit(b, at, x, y) >= 0) {
+    if (ui_node_box_hit(b, at, x, y) && ui_node_pointer_hit(b, at, x, y) >= 0) {
       return at;
     }
   }

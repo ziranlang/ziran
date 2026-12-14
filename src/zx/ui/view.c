@@ -29,8 +29,15 @@ static void shift_scene(Bundle *bundle, int dy) {
     bundle->scene.button[i].y += dy;
   }
   for (int i = 0; i < bundle->scene.npaint; i++) {
-    if (bundle->scene.paint[i].clipped) {
-      bundle->scene.paint[i].clip.y += dy;
+    AppPaint *paint = &bundle->scene.paint[i];
+    if (paint->clipped) {
+      paint->clip.y += dy;
+    }
+    if (paint->shape_count) {
+      paint->shape.y += dy;
+    }
+    if (app_transform_group(paint)) {
+      app_transform_shift(paint->transform, 0, (float)dy);
     }
   }
   for (int i = 0; i < bundle->nnode; i++) {
@@ -38,6 +45,13 @@ static void shift_scene(Bundle *bundle, int dy) {
     n->y += dy;
     if (n->clipped) {
       n->clip.y += dy;
+    }
+    if (n->shape_count) {
+      n->shape.y += dy;
+    }
+    if (n->transformed) {
+      app_transform_shift(n->transform, 0, (float)dy);
+      n->outer_shape.y += dy;
     }
   }
 }

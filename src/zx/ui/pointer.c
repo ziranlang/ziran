@@ -24,8 +24,7 @@ void zx_ui_popover_outside(int x, int y) {
       return;
     }
     if (anchor >= 0) {
-      Node *a = &zx_ui.bundle->node[anchor];
-      if (x >= a->x && y >= a->y && x < a->x + a->w && y < a->y + a->h) {
+      if (ui_node_box_hit(zx_ui.bundle, anchor, x, y)) {
         return;
       }
     }
@@ -41,18 +40,29 @@ void zx_ui_popover_outside(int x, int y) {
   }
 }
 
-static AppButton *click_target(int x, int y) {
+/* Buttons keep the coordinates of their element, which a transform maps
+ * into the window. LX and LY receive the pixel in those coordinates. */
+static int button_hit(const AppButton *b, int x, int y, int *lx, int *ly) {
+  double px, py;
+  if (b->arg < 0 || b->arg >= zx_ui.bundle->nnode ||
+      !ui_node_hit_point(zx_ui.bundle, b->arg, x, y, &px, &py) || px < b->x ||
+      py < b->y || px >= (double)b->x + b->w || py >= (double)b->y + b->h) {
+    return 0;
+  }
+  *lx = (int)floor(px);
+  *ly = (int)floor(py);
+  return 1;
+}
+
+static AppButton *click_target(int x, int y, int *lx, int *ly) {
   zx_ui_popover_outside(x, y);
   int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &zx_ui.bundle->scene.button[i];
-    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) {
+    if (!button_hit(b, x, y, lx, ly)) {
       continue;
     }
     Node *hit = &zx_ui.bundle->node[b->arg];
-    if (hit->clipped && !app_clip_contains(hit->clip, x, y)) {
-      continue;
-    }
     if (zx_ui.bundle->style[hit->style_id].pointer_events) {
       continue;
     }
@@ -60,10 +70,10 @@ static AppButton *click_target(int x, int y) {
         (popup >= 0 && !ui_node_contains(zx_ui.bundle, popup, b->arg))) {
       continue;
     }
-    if (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, x, y)) {
+    if (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, *lx, *ly)) {
       continue;
     }
-    if (b->kind == 10 && !scene3d_hit(zx_ui.bundle, b->arg, x, y)) {
+    if (b->kind == 10 && !scene3d_hit(zx_ui.bundle, b->arg, *lx, *ly)) {
       continue;
     }
     return b;
@@ -89,7 +99,8 @@ void zx_ui_click(int x, int y) {
     zx_ui_update();
     return;
   }
-  AppButton *b = click_target(x, y);
+  int lx, ly;
+  AppButton *b = click_target(x, y, &lx, &ly);
   if (b) {
     if (click_disabled(b)) {
       zx_ui.pointer.click_count = 0;
@@ -103,7 +114,7 @@ void zx_ui_click(int x, int y) {
     if (b->kind == 3) {
       int clicks = ui_pointer_click(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
                                     zx_frame_clock());
-      zx_ui_input_position(b, x, y, (platform_modifiers() & PlatformShift) != 0,
+      zx_ui_input_position(b, lx, ly, (platform_modifiers() & PlatformShift) != 0,
                            clicks);
       zx_ui.selecting = zx_ui.focused_input != NULL;
     } else {
@@ -117,7 +128,7 @@ void zx_ui_click(int x, int y) {
     }
     if (b->kind == 8) {
       Node *node = &zx_ui.bundle->node[b->arg];
-      double value = range_pointer(node, x);
+      double value = range_pointer(node, lx);
       if (value != node->range->value) {
         zx_ui_range_publish(node, value, 1, 1);
       }
@@ -166,7 +177,8 @@ void zx_ui_context_menu(int x, int y) {
     zx_ui_update();
     return;
   }
-  AppButton *b = click_target(x, y);
+  int lx, ly;
+  AppButton *b = click_target(x, y, &lx, &ly);
   if (b && !click_disabled(b)) {
     zx_ui_dispatch_context_menu(b->arg, x, y);
   }
@@ -231,8 +243,7 @@ static int modal_outside(int x, int y) {
     return 0;
   }
   Node *dialog = &zx_ui.bundle->node[zx_ui.bundle->modal_root - 1];
-  if ((x >= dialog->x && y >= dialog->y && (double)x < (double)dialog->x + dialog->w &&
-       (double)y < (double)dialog->y + dialog->h) ||
+  if (ui_node_box_hit(zx_ui.bundle, zx_ui.bundle->modal_root - 1, x, y) ||
       ui_pointer_hit(zx_ui.bundle, x, y) >= 0) {
     return 0;
   }
@@ -325,17 +336,15 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &zx_ui.bundle->scene.button[i];
-    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h ||
-        !ui_dialog_allows(zx_ui.bundle, b->arg)) {
+    int lx, ly;
+    if (!button_hit(b, x, y, &lx, &ly) || !ui_dialog_allows(zx_ui.bundle, b->arg) ||
+        (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, lx, ly))) {
       continue;
     }
     if (popup >= 0 && !ui_node_contains(zx_ui.bundle, popup, b->arg)) {
       continue;
     }
     Node *node = &zx_ui.bundle->node[b->arg];
-    if (node->clipped && !app_clip_contains(node->clip, x, y)) {
-      continue;
-    }
     if (zx_ui.bundle->style[node->style_id].pointer_events) {
       continue;
     }
@@ -343,7 +352,7 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
       zx_ui.pointer.click_count = 0;
     }
     if (b->kind == 10) {
-      if (!scene3d_hit(zx_ui.bundle, b->arg, x, y)) {
+      if (!scene3d_hit(zx_ui.bundle, b->arg, lx, ly)) {
         continue;
       }
       int clickable = 0;
@@ -369,7 +378,7 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
       zx_ui.dropdown.open = 0;
       zx_ui.ranges.start = node->range->value;
       zx_ui.ranges.changed = 0;
-      double value = range_pointer(node, x);
+      double value = range_pointer(node, lx);
       if (value != node->range->value) {
         zx_ui.ranges.changed = 1;
         zx_ui_range_publish(node, value, 1, 0);
@@ -462,9 +471,12 @@ void zx_ui_pointer_move(int x, int y) {
   }
   if (captured && range_kind(captured)) {
     int changed = 0;
+    int lx, ly;
     if (!zx_ui_node_flag(captured, SEM_DISABLED) &&
-        !zx_ui_node_flag(captured, SEM_ARIA_DISABLED)) {
-      double value = range_pointer(captured, x);
+        !zx_ui_node_flag(captured, SEM_ARIA_DISABLED) &&
+        ui_node_local_point(zx_ui.bundle, (int)(captured - zx_ui.bundle->node), x, y,
+                            &lx, &ly)) {
+      double value = range_pointer(captured, lx);
       if (value != captured->range->value) {
         changed = zx_ui.ranges.changed = 1;
         zx_ui_range_publish(captured, value, 1, 0);
@@ -483,7 +495,11 @@ void zx_ui_pointer_move(int x, int y) {
       for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
         AppButton *b = &zx_ui.bundle->scene.button[i];
         if (b->kind == 3 && b->arg == node - zx_ui.bundle->node) {
-          zx_ui_input_position(b, x, y, 1, 0);
+          int lx, ly;
+          if (!ui_node_local_point(zx_ui.bundle, b->arg, x, y, &lx, &ly)) {
+            return;
+          }
+          zx_ui_input_position(b, lx, ly, 1, 0);
           zx_ui_update();
           return;
         }
@@ -553,9 +569,12 @@ static void release_pointer(int x, int y, int cancelled, int published) {
     zx_ui.pointer.valid = 0;
   }
   if (captured && range_kind(captured)) {
+    int lx, ly;
     if (!cancelled && !zx_ui_node_flag(captured, SEM_DISABLED) &&
-        !zx_ui_node_flag(captured, SEM_ARIA_DISABLED)) {
-      double value = range_pointer(captured, x);
+        !zx_ui_node_flag(captured, SEM_ARIA_DISABLED) &&
+        ui_node_local_point(zx_ui.bundle, (int)(captured - zx_ui.bundle->node), x, y,
+                            &lx, &ly)) {
+      double value = range_pointer(captured, lx);
       int input = value != captured->range->value;
       zx_ui_range_publish(captured, value, input,
                           (zx_ui.ranges.changed || input) &&

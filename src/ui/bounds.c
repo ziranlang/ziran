@@ -1,5 +1,6 @@
 #include "bounds.h"
 #include "scroll.h"
+#include "tree.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -128,7 +129,8 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
         continue;
       }
       UiMeasurement *item = measurement(cache, attr->str);
-      UiBox box = {node->x, node->y, node->w, node->h};
+      AppClip window = ui_node_window_box(bundle, n);
+      UiBox box = {window.x, window.y, window.w, window.h};
       if (!item->seen && item->read &&
           ((!item->found && !item->predicted) || box.x != item->box.x ||
            box.y != item->box.y || box.width != item->box.width ||
@@ -179,9 +181,9 @@ void ui_bounds_reposition(UiBounds *cache, const Bundle *bundle) {
   for (size_t i = 0; i < cache->count; i++) {
     UiMeasurement *item = &cache->items[i];
     if (item->found) {
-      const Node *node = &bundle->node[item->node_index];
-      item->box.x = node->x;
-      item->box.y = node->y + cache->scroll;
+      AppClip box = ui_node_window_box(bundle, item->node_index);
+      item->box.x = box.x;
+      item->box.y = box.y + cache->scroll;
     }
   }
 }

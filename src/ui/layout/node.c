@@ -278,7 +278,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
   /* Positioned elements become the containing block for their descendants;
    * the height stays unresolved until the flush knows the final box. */
-  if (st->position != POSITION_STATIC) {
+  if (st->position != POSITION_STATIC || st->transform_set) {
     cb_x = bx;
     cb_y = by;
     cb_w = bw;
@@ -587,11 +587,20 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   } else {
     containing_height = -1;
   }
+  /* The transform maps the whole element, including its opacity group. */
+  n->transformed = 0;
+  n->outer_shape_count = 0;
+  LayoutMark transform_from = layout_scene_mark(b);
+  int transform_paint = -1;
+  if (layout_node_visible(b, idx) && ui_layout_transform_reserve(b, idx)) {
+    transform_paint = b->scene.npaint;
+    layout_paint(b, PaintTransformBegin, 0);
+  }
   int group = style->opacity_set && style->opacity < 1 && layout_node_visible(b, idx);
   if (group) {
     layout_paint(b, PaintOpacityBegin, (int)(style->opacity * 65535 + 0.5f));
   }
-  int first_paint = b->scene.npaint;
+  const int first_paint = b->scene.npaint;
   int hit = -1;
   if ((n->event != 0xffff || n->pointer_event[0] != 0xffff ||
        n->context_event != 0xffff) &&
@@ -687,8 +696,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   /* Children recorded while this subtree laid out paint above it now. */
   flush_deferred(b, idx);
   if (style->visibility == VISIBILITY_HIDDEN) {
-    /* visibility:hidden keeps the box in flow but paints nothing. */
-    layout_scene_restore(b, all_from);
+    /* Remove the opening group markers along with the hidden contents. */
+    layout_scene_restore(b, transform_from);
     cb_x = saved_cb_x;
     cb_y = saved_cb_y;
     cb_w = saved_cb_w;
@@ -701,14 +710,15 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
       layout_node_visible(b, idx)) {
     /* An element's own background, border and shadow remain outside its
      * content clip. Descendant paint commands keep any narrower clip. */
+    int first_content = first_paint;
     if (first_paint < b->scene.npaint &&
         ((kind == ELEM_BUTTON && b->scene.paint[first_paint].kind == PaintButton) ||
          (b->scene.paint[first_paint].kind == PaintRect &&
           (((style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT) ||
            style->shadows.count || style->border || style->background_gradient)))) {
-      first_paint++;
+      first_content++;
     }
-    layout_clip_contents(b, idx, first_paint);
+    layout_clip_contents(b, idx, first_content);
   }
   if (!(style->border_css.radius_set || style->border_css.style_set ||
         style->border_css.current_color || style->border_css.shape_set ||
@@ -764,11 +774,8 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
   }
   /* The clip applies in the element's own space and the transform maps the
    * whole clipped group, so both run over the finished command range. */
-  int painted_end = b->scene.npaint;
   if (layout_node_visible(b, idx)) {
-    ui_layout_clip_path(b, idx, first_paint, painted_end, all_from);
-    painted_end = b->scene.npaint;
-    ui_layout_transform(b, idx, first_paint, painted_end);
+    ui_layout_clip_path(b, idx, first_paint, b->scene.npaint, all_from);
   }
   if (group) {
     if (b->scene.npaint > first_paint) {
@@ -776,6 +783,13 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
     } else {
       b->scene.npaint--;
     }
+  }
+  if (transform_paint >= 0 && b->scene.npaint == transform_paint + 1) {
+    b->scene.npaint--;
+    transform_paint = -1;
+  }
+  if (layout_node_visible(b, idx)) {
+    ui_layout_transform(b, idx, transform_paint, transform_from);
   }
   cb_x = saved_cb_x;
   cb_y = saved_cb_y;
@@ -788,8 +802,9 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
 typedef struct {
   int x, y, w, h, clipped;
   AppClip clip;
-  unsigned char shape_count;
-  AppShape shape;
+  unsigned char shape_count, transformed, outer_shape_count;
+  AppShape shape, outer_shape;
+  float transform[6];
   int scrolling, sx, sy, max_x, max_y;
   Style style;
 } CachedGeometry;
@@ -926,13 +941,17 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
                                           .clipped = node->clipped,
                                           .clip = node->clip,
                                           .shape_count = node->shape_count,
+                                          .transformed = node->transformed,
+                                          .outer_shape_count = node->outer_shape_count,
                                           .shape = node->shape,
+                                          .outer_shape = node->outer_shape,
                                           .scrolling = scroll != NULL,
                                           .sx = scroll ? scroll->x : 0,
                                           .sy = scroll ? scroll->y : 0,
                                           .max_x = scroll ? scroll->max_x : 0,
                                           .max_y = scroll ? scroll->max_y : 0,
                                           .style = b->style[node->style_id]};
+    memcpy(cache->geometry[i].transform, node->transform, sizeof node->transform);
   }
   cache->text =
       copy_layout(b->scene.text + from.text, (size_t)count.text, sizeof *cache->text);
@@ -1012,6 +1031,10 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
     if (box->shape_count) {
       node->shape = box->shape;
     }
+    node->transformed = box->transformed;
+    node->outer_shape_count = box->outer_shape_count;
+    node->outer_shape = box->outer_shape;
+    memcpy(node->transform, box->transform, sizeof node->transform);
     if (node->scroll) {
       node->scroll->max_x = box->max_x;
       node->scroll->max_y = box->max_y;
@@ -1147,6 +1170,8 @@ void bundle_layout_all(Bundle *b) {
   for (int i = 0; i < b->nnode; i++) {
     b->node[i].clipped = 0;
     b->node[i].shape_count = 0;
+    b->node[i].transformed = 0;
+    b->node[i].outer_shape_count = 0;
     if (b->node[i].scroll) {
       b->node[i].scroll->retained = 0;
     }

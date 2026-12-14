@@ -216,10 +216,14 @@ static void zx_module_init(void) {
           <p>
             Place <code>zxv_export</code> calls directly in <code>zx_module_init</code>.
             The compiler allocates one export slot per name. C imports, Lua
-            <code>require</code> and TypeScript imports all read those same slots. For
-            named interfaces, add <code>zxv_types("./example.types.d.ts")</code> to the
-            initializer. That file can contain interfaces, type aliases and type-only
-            imports. Its declarations are read at compile time.
+            <code>require</code> and TypeScript imports all read those same slots. To
+            define names used by signatures, call
+            <code>zxv_type_source("export type Unit = string;")</code> directly in the
+            initializer. Each literal argument can supply interfaces, type aliases or
+            type-only imports. The compiler reads them at compile time and emits them in
+            editor bindings. Modules with separate declaration files use
+            <code>zxv_types("./example.types.d.ts")</code>. Use one source of type
+            information per entry.
           </p>
           <p>
             <code>./ziran bindings example.c</code> prints the editor declarations. In

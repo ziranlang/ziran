@@ -2262,11 +2262,32 @@ static void module_bindings(C99 *c, CFn *fn) {
         call->a->kind != CX_NAME) {
       continue;
     }
-    if (!strcmp(call->a->text, "__zxv_types")) {
-      if (c->declarations) {
+    if (!strcmp(call->a->text, "__zxv_types") ||
+        !strcmp(call->a->text, "__zxv_type_source")) {
+      if (c->declarations || c->type_source) {
         c99_error(c, call->line, call->file, "duplicate module type declarations");
       }
-      c->declarations = binding_literal(c, call->args);
+      if (!strcmp(call->a->text, "__zxv_types")) {
+        c->declarations = binding_literal(c, call->args);
+      } else {
+        /* Join separate literal arguments so each declaration can stay within
+         * the C99 string literal limit, even for large module interfaces. */
+        size_t size = 1;
+        for (CExpr *arg = call->args; arg; arg = arg->next) {
+          size += arg->length + 2;
+        }
+        char *text = node_memory(c, size);
+        c->type_source = text;
+        for (CExpr *arg = call->args; arg; arg = arg->next) {
+          memcpy(text, binding_literal(c, arg), arg->length);
+          text += arg->length;
+          *text++ = '\n';
+          if (arg->next) {
+            *text++ = '\n';
+          }
+        }
+        *text = 0;
+      }
       call->integer = 1;
     } else if (!strcmp(call->a->text, "__zxv_export")) {
       CExport *binding = node_memory(c, sizeof *binding);

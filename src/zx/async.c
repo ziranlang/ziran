@@ -20,7 +20,7 @@
 
 enum { PROMISE_PENDING, PROMISE_ADOPTING, PROMISE_FULFILLED, PROMISE_REJECTED };
 
-enum { TASK_RUNNING, TASK_RUNNABLE, TASK_SUSPENDED, TASK_DONE };
+enum { TASK_RUNNING, TASK_RUNNABLE, TASK_SUSPENDED, TASK_DEFERRED, TASK_DONE };
 
 /* Reuse a parent/child pair only within one pump. */
 enum { IDLE_FIBERS = 2 };
@@ -786,7 +786,7 @@ static ZxValue defer_reaction(ZxRuntime *r, ZxValue source, ZxValue fulfilled,
   task->count = 3;
   memcpy(task->arguments, reaction, sizeof reaction);
   task->promise = zx_promise_new(r);
-  task->state = TASK_SUSPENDED;
+  task->state = TASK_DEFERRED;
   Async *async = state(r);
   task->next = async->tasks;
   if (task->next) {
@@ -836,7 +836,20 @@ unsigned zx_async_wait_us(ZxRuntime *r) {
 
 int zx_async_pending(ZxRuntime *r) {
   Async *async = r->async;
-  return async && (async->tasks || async->delays);
+  if (!async) {
+    return 0;
+  }
+  if (async->ready || async->delays || (async->hooks && async->tasks)) {
+    return 1;
+  }
+  /* A registered .then handler alone cannot make progress or keep the
+   * process alive. Settlement moves it to the runnable queue as usual. */
+  for (Task *task = async->tasks; task; task = task->next) {
+    if (task->state != TASK_DEFERRED) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 void zx_async_advance(ZxRuntime *r, void (*advance)(void *), void *host,

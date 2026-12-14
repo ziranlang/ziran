@@ -6,11 +6,41 @@
   hidden `WeakSet` brand that its constructor adds every instance to, and
   answers `@@hasInstance` from it; a derived instance carries every level's
   brand. It failed with `value is not callable`.
+- Fix JavaScript optional chains through private fields, repeated private
+  method initialization and access to `super` before a derived constructor
+  initializes `this`. Enforce `super()` in Promise subclasses.
+- Support stacked JavaScript decorators on classes, public methods and fields.
+  Public `accessor` declarations now use private storage per receiver.
+
+## [0.11.0] - 2026-12-13
+
+### Highlights
+
+- Compile an experimental subset of Java directly to ZX. Try [Petal Catch](https://ziran-lang.org/docs/libgdx) with the shared math and libGDX bindings. Running the game requires no JVM.
+- Use Java array initializers, enhanced loops, switch expressions, numeric casts, text blocks and simple generic classes. The [Java guide](https://ziran-lang.org/docs/java) explains the supported forms of overloading, boxing, lambdas and class checks.
+- Translate a saved ZX image into C with the standalone `zx2c` tool. Java, TypeScript, JavaScript, Lua and C programs share the ZX execution model.
+- Explore separate [Java](https://ziran-lang.org/coverage/java) and [libGDX](https://ziran-lang.org/coverage/libgdx) reports. The [coverage page](https://ziran-lang.org/coverage) links to individual failures, identifies overlapping TypeScript checks and shows SDK and platform results.
+- See multiple TypeScript errors in one run, including uninitialized fields, implicit parameter types and reads before assignment. Material controls expose consistent accessible names, and CSS scale factors accept percentages and reject lengths.
+
+### All changes
 
 - Spread TypeScript generators in array literals and calls, such as
   `[...g()]` and `Math.max(...g())`, on the native and browser runtimes.
   They expose `next()` without an iterator method, which `for...of` already
   accepted.
+
+- Reject null bases before converting computed assignment keys and reuse the
+  converted key for the write. Convert computed binding and class keys without
+  reading inherited property descriptor fields.
+
+- Use the same capitalization for visible and accessible Material buttons and
+  tabs. Accept percentages in CSS scale transforms and reject length units in
+  scale factors and matrix coefficients.
+
+- Report the correct names and lengths for the four URI encoding and decoding
+  functions on portable web. Using `new` with any of them now throws a
+  `TypeError` on all runners. Link `AsyncFunction` and its prototype to the
+  guest realm’s `Function` and `Function.prototype`.
 
 - Expose a shared `Date.prototype.toTemporalInstant` method on the portable
   runner. Validate buffer lengths and maximum lengths before reading a
@@ -48,6 +78,9 @@
 - Require `new` for JavaScript `Promise` construction and check the executor
   before reading `newTarget.prototype`. Preserve the receiver of static
   Promise methods, including when a method is detached or called indirectly.
+  Support deleting Promise properties, expose callback names and lengths in
+  the correct order, and recognize `Promise.any` errors in the web runtime.
+  Let command-line programs exit when only unscheduled Promise handlers remain.
 
 - Read array-like arguments in order for `Reflect.apply`, `Reflect.construct`
   and `Function.prototype.apply`. Validate constructors before reading the list
@@ -72,6 +105,11 @@
 - Preserve computed keys, accessors and method receivers when generators
   yield inside object literals. Copy spread properties in key order before
   later yields, without calling inherited setters.
+
+- Evaluate JavaScript class keys once, preserve getter and setter order, and
+  use the actual receiver for inherited static accessors. Validate the base
+  class before computing member names and follow the prototype chain for
+  built-in subclasses, including promises and generator functions.
 
 - Infer the results of Promise callbacks, including asynchronous returns and
   error recovery. Check spread arguments to `push`, `unshift` and `splice`
@@ -162,6 +200,10 @@
 - Paint CSS rotations, skews and fractional scales on native boxes, borders,
   text and images. X11 and Android now follow the transformed edges for
   rendering and pointer input, and repaint the moved bounds.
+
+- Recognize nested JavaScript destructuring defaults, keep `using` names
+  uninitialized while evaluating a `for-of` iterable, and stop reading
+  regular expression flags at Unicode whitespace.
 
 - Close JavaScript iterators when helper argument validation fails, preserving
   the original error. Reject reentry while closing a helper after its first

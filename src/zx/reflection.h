@@ -1004,7 +1004,8 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
       target = (ZxValue){ZX_OBJECT, 0, target.heap->data};
     }
     if (target.type == ZX_FUNCTION || zx_userdata_data(target, &date_class) ||
-        buffer_or_data_view(target) || zx_collection_kind(target) || view) {
+        zx_is_promise(target) || buffer_or_data_view(target) ||
+        zx_collection_kind(target) || view) {
       target = property_storage(r, target, 0);
       if (target.type == ZX_VOID) {
         return zx_boolean(1);

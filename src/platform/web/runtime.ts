@@ -159,7 +159,11 @@ const intrinsicFunctions: Record<number, Function> = {
   165: Reflect.setPrototypeOf,
   166: Reflect.isExtensible,
   167: reflectIntegrity.preventExtensions,
-  168: Reflect.apply
+  168: Reflect.apply,
+  180: encodeURI,
+  181: encodeURIComponent,
+  182: decodeURI,
+  183: decodeURIComponent
 };
 
 // Indexed by the ZX builtin IDs. Share the table across calls and runtimes.
@@ -319,7 +323,7 @@ function sumPrecise(values: Iterable<number>) {
   return Number(sum < 0n ? -significand : significand) * 2 ** (Number(shift) - 1074);
 }
 
-const asyncFunctionPrototype = Object.getPrototypeOf(async function () {});
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const asyncIteratorPrototype = Object.getPrototypeOf(
   Object.getPrototypeOf(async function* () {}.prototype)
 );
@@ -409,6 +413,10 @@ export class Runtime {
     }
   );
   private functionConstructor: Function;
+  private asyncFunctionPrototype = Object.create(
+    this.functionPrototype,
+    Object.getOwnPropertyDescriptors(AsyncFunction.prototype)
+  );
   private objectConstructor: Function;
   private stringConstructor: Function;
   private promiseCatch: Function;
@@ -421,6 +429,7 @@ export class Runtime {
   });
   private resourcesAPI: ReturnType<typeof resourceIntrinsics>;
   private errors = new Map<string, Function>();
+  private errorPrototypes = new Map<Function, object>();
   private moduleNamespaces?: ModuleNamespaces;
   private reflectNamespace?: object;
   private mathNamespace?: object;
@@ -553,6 +562,19 @@ export class Runtime {
         );
       }
     );
+    // AsyncFunction inherits from the realm's Function on both sides of the
+    // constructor/prototype pair. Dynamically created functions share that chain.
+    const asyncConstructor = this.realmConstructor(
+      AsyncFunction,
+      this.asyncFunctionPrototype,
+      function (...args: unknown[]) {
+        return Reflect.construct(AsyncFunction, args, new.target ?? asyncConstructor);
+      }
+    );
+    Object.setPrototypeOf(asyncConstructor, this.functionConstructor);
+    Object.defineProperty(this.asyncFunctionPrototype, "constructor", {
+      writable: false
+    });
     for (const intrinsic of errorConstructors) {
       const proto =
         intrinsic === Error
@@ -572,6 +594,7 @@ export class Runtime {
         Object.setPrototypeOf(ctor, this.errors.get("Error"));
       }
       this.errors.set(intrinsic.name, ctor);
+      this.errorPrototypes.set(ctor, proto);
     }
     this.resourcesAPI = resourceIntrinsics(
       this.objectPrototype,
@@ -627,6 +650,8 @@ export class Runtime {
         }
       }.toString
     });
+    // Async host methods produce native promises in the same guest realm.
+    this.prototypes.set(Promise.prototype, promiseConstructor.prototype);
     this.promiseCatch = {
       catch(this: unknown, rejected: unknown) {
         return Reflect.apply(runtime.readProperty(this, "then"), this, [
@@ -726,7 +751,9 @@ export class Runtime {
               ? runtime.stringPrototype
               : this === runtime.objectConstructor
                 ? runtime.objectPrototype
-                : undefined;
+                : this === promiseConstructor
+                  ? promiseConstructor.prototype
+                  : runtime.errorPrototypes.get(this);
         if (prototype) {
           return Object(value) === value && runtime.hasPrototype(value, prototype);
         }
@@ -974,14 +1001,6 @@ export class Runtime {
           return isNaN(args[0]);
         case 179:
           return isFinite(args[0]);
-        case 180:
-          return encodeURI(args[0]);
-        case 181:
-          return encodeURIComponent(args[0]);
-        case 182:
-          return decodeURI(args[0]);
-        case 183:
-          return decodeURIComponent(args[0]);
         case 188:
           return Reflect.apply(String.raw, String, args);
         case 190:
@@ -1109,6 +1128,18 @@ export class Runtime {
         case 103:
           return this.prototypeOf(args[0]);
         case 104: {
+          if (args[0] === "PropertyKey" && (args.length === 2 || args.length === 3)) {
+            if (args.length === 3 && args[2] == null) {
+              throw new TypeError("cannot convert null or undefined to object");
+            }
+            return Reflect.ownKeys({ [args[1]]: undefined })[0];
+          }
+          if (args[0] === "ClassPrototype" && args.length === 2) {
+            // Native class heritage checks constructibility before reading
+            // the prototype, including for bound functions and proxies.
+            const derived = class extends args[1] {};
+            return Object.getPrototypeOf(derived.prototype);
+          }
           if (args[0] === "ShadowRealmConstructor") {
             this.shadowRealm ??= shadowRealmIntrinsic();
             return this.shadowRealm.constructor;
@@ -1644,6 +1675,12 @@ export class Runtime {
       return Reflect.get(this.objectPrototype, key, obj);
     }
     const member = getProperty(obj, key);
+    if (
+      obj === promiseConstructor &&
+      member === Function.prototype[Symbol.hasInstance]
+    ) {
+      return this.functionPrototype[Symbol.hasInstance];
+    }
     return member === promiseCatchIntrinsic ? this.promiseCatch : member;
   };
   private writeProperty = (obj, key, value) => {
@@ -1736,7 +1773,7 @@ export class Runtime {
       : this.synchronousFunction(id, captures, !lambda);
     if (async) {
       // The tag and constructor are inherited and may be redefined there.
-      Object.setPrototypeOf(fn, asyncFunctionPrototype);
+      Object.setPrototypeOf(fn, this.asyncFunctionPrototype);
     } else {
       Object.setPrototypeOf(fn, this.functionPrototype);
       weakMapSet.call(this.thunks, fn, frame);

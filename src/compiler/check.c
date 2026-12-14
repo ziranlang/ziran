@@ -139,8 +139,9 @@ int check_statement(Check *c, Node *n) {
         c->in_async && value->kind == TYPE_PROMISE ? value->element : value;
     if (expected && expected->kind != ZX_VOID &&
         !check_assignable(returned, expected, 0)) {
-      source_error(n->source, n->start,
-                   "TS2322: return value is not assignable to the declared result");
+      source_diagnostic(
+          n->source, n->start,
+          "TS2322: return value is not assignable to the declared result");
     }
     c->result = check_union(c->frontend, c->result, returned);
     terminal = 1;

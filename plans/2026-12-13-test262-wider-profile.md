@@ -18,10 +18,11 @@ passes on ZX, native and portable web, so the public number does not regress.
 - [ ] **Genuine assert harness profile.** 14,918 more files become eligible
   when the Ziran wrapper compiles the genuine `sta.js` and `assert.js` and both
   sides count every completed `assert` call. The latest full local ZX and
-  portable snapshot passes 14,055 / 14,918 files (94.2%): 463 throw on ZX,
-  172 fail compilation, 125 have no reference result and 103 throw on web.
-  This snapshot precedes the focused array, Object, disposal, constructor and
-  destructuring fixes below; a fresh integrated measurement is still needed.
+  portable snapshot passes 14,380 / 14,918 files (96.4%): 276 throw on ZX,
+  129 fail compilation, 125 have no reference result and eight throw on web.
+  This is a frozen comparison with the earlier 14,055 passes. It precedes the
+  latest class, parser, Promise and computed-reference fixes below, and retains
+  the extra wrapper block. A fresh corrected measurement is still needed.
   All 1,596 reference-resolved Temporal files pass on ZX, native and portable;
   seven more have no reference result. Eight typed and JavaScript constructor
   probes agree on ZX, native and portable runners. A separate catch-pattern
@@ -36,11 +37,14 @@ passes on ZX, native and portable web, so the public number does not regress.
   21 more failures. Constructor validation and array-like arguments now pass
   all 23 focused Reflect and Array cases on ZX, emitted native and portable web.
   Together with `Function.prototype.apply`, these changes recover six failures.
-  Promise construction and static method fixes recover ten cases. ZX, emitted
-  native and portable web now pass 102 of 109 cases with Node 26 results and
-  retain all 51 published Promise cases. Ten more lack Node 26 results. The
-  seven remaining failures involve `then` with an undefined constructor,
-  callback property order and portable `AggregateError` identity.
+  The three runners pass all 109 Promise cases with Node 26 results, recovering
+  17 failures, and retain all 51 published Promise cases. Ten additional cases
+  lack a Node 26 reference result. A separate 33-line comparison covers callback
+  metadata, property deletion and `AggregateError` identity on all three.
+  ZX, emitted native and portable web pass all 80 URI and `AsyncFunction`
+  cases, including four portable function lengths, `AsyncFunction` subclassing
+  and four URI calls with `new`. All three match Node 26 on 44 lines of
+  function metadata and behavior.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases
@@ -49,14 +53,28 @@ passes on ZX, native and portable web, so the public number does not regress.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
   recovering 22 failures. All 23 `using` statement cases pass, including the
   three closures that read a binding before initialization.
+  All 2,319 class cases with Node 26 results pass on ZX and portable web.
+  All 111 earlier class failures now run successfully on ZX, emitted native
+  and portable web. Of the final 26, ten match Node 26 on private access,
+  repeated initialization and derived constructors. The 16 decorator and
+  auto-accessor syntax cases have no Node 26 reference. They run without
+  throwing on all three runners, which also agree on a separate probe of
+  decorator order, replacements, accessor storage and private access.
+  Direct class invocation and async disposal returning a Promise also pass
+  on all three runners.
   All nine generator object-literal regressions pass on ZX, emitted native
   and portable web. All 58 selected spread cases pass on ZX and portable.
   The 691-case ZX sample retains all 652 earlier passes and reaches 673.
-  The ZX destructuring sample passes 4,066 of 4,072 cases. All 54 earlier
-  recoveries and 14 more cases involving uninitialized bindings pass on ZX,
-  emitted native and portable web. Six nested object patterns still fail to
-  parse. The separate `for (using x of [x])` case still reads the outer `x`
-  when evaluating the iterable.
+  The earlier ZX destructuring sample passed 4,066 of 4,072 cases. All 54
+  earlier recoveries and 14 more cases involving uninitialized bindings pass
+  on ZX, emitted native and portable web. A subsequent run of 69 focused
+  cases passed on all three, including the six remaining nested patterns,
+  `for (using x of [x])` and 19 Unicode whitespace cases after RegExp literals.
+  All 110 selected published cases passed on ZX and portable web.
+  Of the 172 earlier compile failures, 112 passed a separate rerun on all
+  three runtimes. A comparison using the same compiler identified 68 adapter
+  corrections. Removing the extra `try` block restored function scope for 28
+  files and supplying the original Test262 import fixtures resolved 40 more.
   All 552 RegExp cases and one related Proxy case pass on ZX, emitted native
   and portable web, recovering 29 ZX failures and 70 portable failures.
   The published profile retains all 602 files mentioning RegExp on ZX and
@@ -66,6 +84,14 @@ passes on ZX, native and portable web, so the public number does not regress.
   validation. Two buffer constructor ordering cases and a 72-assertion Node 26
   probe pass on all three runners; 16 additional checks verify ToIndex error
   ordering against the specification where Node 26 differs.
+  Computed assignment references reject null bases before key coercion and
+  retain the converted key for the write. A 178-assertion specification probe
+  passes on all three runners, including inherited descriptor hooks and keys
+  that would change on a second conversion. Node 26 still converts compound
+  reference keys twice, unlike the current specification and pinned tests.
+  All 264 selected assignment files pass on all three runners, recovering 22
+  failures from the frozen wider snapshot. The published 6,633-file profile
+  also passes on ZX and portable web after these and the class fixes.
   All 317 reference-backed Iterator cases pass on ZX, emitted native and
   portable web, including the 15 failures from the wider snapshot. The other
   75 Iterator files complete their original Test262 assertions on all three

@@ -1,5 +1,5 @@
-/* Direct access to portable ZX values. These operations lower to shared ZX
- * instructions; they do not load a native or WebAssembly provider. */
+/* Direct access to portable ZX values through shared ZX instructions.
+ * zxv_native explicitly requests a target-specific host operation. */
 #ifndef ZIRAN_PORTABLE_VALUE_H
 #define ZIRAN_PORTABLE_VALUE_H
 
@@ -60,6 +60,8 @@ zx_value __zxv_to_string(zx_value value);
 zx_value __zxv_keys(zx_value object);
 zx_value __zxv_service(const char *name);
 zx_value __zxv_value_service(const char *name);
+/* Explicit host operation. The provider must be available on the target. */
+zx_value __zxv_native(const char *name);
 zx_value __zxv_json_parse_safe(zx_value text);
 zx_value __zxv_json_stringify(zx_value value);
 double __zxv_now(void);
@@ -144,6 +146,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_keys __zxv_keys
 #define zxv_service __zxv_service
 #define zxv_value_service __zxv_value_service
+#define zxv_native __zxv_native
 #define zxv_json_parse_safe __zxv_json_parse_safe
 #define zxv_json_stringify __zxv_json_stringify
 #define zxv_now __zxv_now

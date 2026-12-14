@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Expose Linux syscalls to C99 and ZX with explicit byte-buffer and pointer-field
+  arguments, lossless integer results and an ABI query. Measure real kernel
+  behavior in interpreted and native builds and publish Linux coverage evidence.
+
 - Paint live web images directly and reuse Android image bounds between scene
   changes. Keep practice clocks running while configuring and switching tabs.
 - Improve Breeze practice controls, character previews, profile spacing, guide

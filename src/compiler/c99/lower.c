@@ -2356,6 +2356,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"bind", 2},
                     {"partial", 2},
                     {"value_service", 1},
+                    {"native", 1},
                     {"json_parse_safe", 1},
                     {"json_stringify", 1},
                     {"call", 2},
@@ -2535,18 +2536,20 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                        : !strcmp(op, "bounds")          ? 28
                                                         : ZX_BUILTIN_FOCUS;
     result = call_closure(e, TEMP(e, BUILTIN, builtin), &args);
-  } else if (!strcmp(op, "service") || !strcmp(op, "value_service") ||
-             !strncmp(op, "method", 6)) {
-    int service = !strcmp(op, "service") || !strcmp(op, "value_service");
+  } else if (!strcmp(op, "native") || !strcmp(op, "service") ||
+             !strcmp(op, "value_service") || !strncmp(op, "method", 6)) {
+    int service =
+        !strcmp(op, "native") || !strcmp(op, "service") || !strcmp(op, "value_service");
     CExpr *name_argument = argument_at(expr->args, service ? 0 : 1);
     if (name_argument->kind != CX_STRING) {
       c99_error(e->m->c, expr->line, expr->file,
-                "ZX service and method names require a string literal");
+                "ZX native, service and method names require a string literal");
     }
     uint32_t index = string_index(e, name_argument->text, name_argument->length);
     if (service) {
-      result = !strcmp(op, "value_service") ? TEMP(e, VALUE_SERVICE, index)
-                                            : TEMP(e, SERVICE, index);
+      result = !strcmp(op, "native")          ? TEMP(e, NATIVE, index)
+               : !strcmp(op, "value_service") ? TEMP(e, VALUE_SERVICE, index)
+                                              : TEMP(e, SERVICE, index);
     } else {
       CWords operands = {0};
       result = fresh(e);

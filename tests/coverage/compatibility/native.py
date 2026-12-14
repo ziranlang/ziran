@@ -1,4 +1,4 @@
-"""Rebuild pinned native symbol inventories from installed toolchains."""
+"""Measure Linux behavior and rebuild pinned native symbol inventories."""
 
 import argparse
 from hashlib import sha256
@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 
@@ -125,11 +126,35 @@ if __name__ == "__main__":
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--symbols", action="store_true")
     parser.add_argument("--refresh-pin", action="store_true")
+    parser.add_argument("--inventory-only", action="store_true")
+    parser.add_argument("--report", type=Path)
+    parser.add_argument("--generate-linux-table", action="store_true")
     args = parser.parse_args()
-    result = inventory(args.suite, args.refresh_pin, args.symbols)
+    result = inventory(args.suite, args.refresh_pin, args.symbols or args.suite == 'linux')
+    inventory_symbols = result.get('symbols')
+    if args.generate_linux_table:
+        if args.suite != 'linux':
+            parser.error("--generate-linux-table requires linux")
+        names = sorted({entry.split(':', 1)[1].split('=', 1)[0] for entry in result['symbols']})
+        lines = ['/* Generated from the pinned Linux syscall inventory by native.py. */']
+        for name in names:
+            lines.extend([f'#ifdef SYS_{name}', f'ZX_LINUX_SYSCALL({name})', '#endif'])
+        target = HERE.parents[2] / 'src/platform/posix/linux_syscalls.h'
+        target.write_text('\n'.join(lines) + '\n')
+    elif args.suite == 'linux' and not args.inventory_only and not args.refresh_pin:
+        from linux_behavior import measure
+        result = measure(result)
+    if args.symbols:
+        result['symbols'] = inventory_symbols
+    else:
+        result.pop('symbols', None)
+    if args.report:
+        args.report.write_text(json.dumps(result, indent=2) + '\n')
     if args.json or args.symbols:
         print(json.dumps(result))
     else:
         print(
             f"{args.suite} {result['version']} — {result['total']} inventory entries, {result['verified']} behaviorally verified"
         )
+
+    sys.exit(bool(result.get("failed")))

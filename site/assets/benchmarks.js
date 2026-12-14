@@ -777,6 +777,12 @@ function showGameProfile(data) {
   addRow(times, "First draw", "startup_first_draw_completed_ms");
   addRow(times, "Startup JSON", json);
   addRow(times, "Level solve", "solve_ms");
+  addRow(times, "Solve minus file writes", (key) =>
+    perRun(
+      key,
+      (run) => run.solve_ms - run.moves_ms.reduce((sum, move) => sum + move.write, 0)
+    )
+  );
   addRow(times, "Move frame", "move_frame_ms");
   const sumMoves = (measure) => (key) =>
     perRun(key, (run) =>
@@ -828,7 +834,7 @@ function showGameProfile(data) {
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${pairs} pairs · Matching saves`;
   byId("application-summary").textContent =
-    `Stock LÖVE runs the game in LuaJIT with a bridge for Ziran services. Its costs are included. Each run rendered ${game.frames} frames, including ${game.result_frames} on the result screen. Lower is better. Expand a row for samples.`;
+    `Stock LÖVE runs the game in LuaJIT with a bridge for Ziran services. Its costs are included. “Solve minus file writes” subtracts time inside filesystem writes from each completed run before taking the median. Every run saved normally and rendered ${game.frames} frames, including ${game.result_frames} on the result screen. Lower is better. Expand a row for samples.`;
   byId("game-profile").hidden = false;
 }
 

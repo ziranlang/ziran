@@ -66,7 +66,7 @@ export function popoverHost(
     const vw = window.innerWidth,
       vh = window.innerHeight;
     const style = element.style,
-      margin = vw > 16 ? 8 : 0;
+      margin = !positioned && vw > 16 ? 8 : 0;
     style.position = "fixed";
     style.inset = "auto";
     style.margin = "0";

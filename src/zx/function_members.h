@@ -437,6 +437,8 @@ static ZxValue function_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
 
 static ZxValue collection_create(ZxRuntime *, int, ZxValue, const ZxValue *, size_t);
 static ZxValue temporal_new(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static int is_constructor(ZxRuntime *, ZxValue);
+static ZxValue argument_list(ZxRuntime *, ZxValue);
 static ZxValue disposal_create(ZxRuntime *, int, ZxValue, ZxValue);
 static ZxValue disposal_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
                                  size_t);
@@ -486,7 +488,7 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return array_from_constructor(r, receiver, args, n);
   }
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_BUILTIN_ARRAY_OF &&
-      receiver.type == ZX_FUNCTION && receiver.heap->builtin != ZX_BUILTIN_ARRAY) {
+      is_constructor(r, receiver) && receiver.heap->builtin != ZX_BUILTIN_ARRAY) {
     /* Array.of uses its constructor receiver and defines each element on the
      * resulting object, which may be an ordinary object from another realm. */
     ZxValue length = zx_number(n);
@@ -667,26 +669,11 @@ static ZxValue function_dispatch(ZxRuntime *r, ZxValue fn, ZxValue key,
   if (!count || params[0].type == ZX_NULL || params[0].type == ZX_VOID) {
     return invoke_with_receiver(r, fn, receiver, NULL, 0);
   }
-  ZxValue list = params[0];
-  if (list.type == ZX_ARRAY) {
-    return invoke_with_receiver(r, fn, receiver, list.heap->items, list.heap->length);
-  }
-  if (list.type != ZX_OBJECT && list.type != ZX_USERDATA) {
-    property_error(r, "apply requires an array-like object");
-  }
-  ZxValue length = zx_get(r, list, zx_utf8(r, "length"));
-  double size = length.type == ZX_VOID ? 0 : zx_builtin_number(r, &length, 1).number;
-  if (size > 65535) {
-    property_error(r, "too many applied arguments");
-  }
-  size_t total = size > 0 ? (size_t)size : 0;
-  ZxValue values = heap(r, ZX_ARRAY, total);
+  ZxValue values = argument_list(r, params[0]);
   ZxRoots roots = {r->roots, &values, 1};
   r->roots = &roots;
-  for (size_t i = 0; i < total; i++) {
-    values.heap->items[i] = zx_get(r, list, zx_number(i));
-  }
-  ZxValue result = invoke_with_receiver(r, fn, receiver, values.heap->items, total);
+  ZxValue result =
+      invoke_with_receiver(r, fn, receiver, values.heap->items, values.heap->length);
   r->roots = roots.parent;
   return result;
 }

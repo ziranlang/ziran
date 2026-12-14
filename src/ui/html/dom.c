@@ -1465,7 +1465,50 @@ static void queue_rejection(ZxRuntime *r, ZxValue promise, int handled) {
                 zx_array(r, pair, 2), 0, 0, 0);
 }
 
+/* Classify host constructors by entry point without looking up mutable
+ * properties on a window or exposing HTML dependencies to the ZX core. */
+static int html_constructor(ZxNative entry) {
+  static const ZxNative constructors[] = {dom_parser,
+                                          realm_array,
+                                          mutation_constructor,
+                                          abort_controller,
+                                          websocket_constructor,
+                                          vtt_cue,
+                                          sanitizer,
+                                          data_transfer,
+                                          image_constructor,
+                                          message_channel,
+                                          form_data,
+                                          search_params,
+                                          option_constructor,
+                                          response_constructor,
+                                          worker_error_object,
+                                          worker_constructor,
+                                          event_constructor,
+                                          event_target,
+                                          close_watcher,
+                                          custom_construct,
+                                          new_registry,
+                                          canvas_constructor,
+                                          illegal_constructor,
+                                          url_constructor,
+                                          blob_constructor,
+                                          event_source,
+                                          xml_serializer,
+                                          new_memory,
+                                          broadcast_channel,
+                                          offline_context,
+                                          audio_node};
+  for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
+    if (entry == constructors[i]) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 void html_dom_install(ZxRuntime *r) {
+  r->host_constructor = html_constructor;
   r->function_constructor = function_constructor;
   r->promise_rejection = queue_rejection;
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);

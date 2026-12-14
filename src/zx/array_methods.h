@@ -544,7 +544,7 @@ static ZxValue array_from_fill(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue receiver = n > 2 ? args[2] : zx_void();
   ZxValue constructor = state[0];
   int custom =
-      constructor.type == ZX_FUNCTION && constructor.heap->builtin != ZX_BUILTIN_ARRAY;
+      is_constructor(r, constructor) && constructor.heap->builtin != ZX_BUILTIN_ARRAY;
   ZxValue method = state[1] = zx_get(r, source, well_known_key(r, "iterator"));
   int iterable = method.type != ZX_VOID && method.type != ZX_NULL;
   if (iterable && method.type != ZX_FUNCTION) {

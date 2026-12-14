@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Read array-like arguments in order for `Reflect.apply`, `Reflect.construct`
+  and `Function.prototype.apply`. Validate constructors before reading the list
+  and use ordinary arrays for non-constructor `Array.of` and `Array.from` receivers.
+
 - Keep `keyof` names in inferred records, preserve iterable element types and
   avoid adding `undefined` to optional reads of required values. Merge repeated
   primitive types when indexing large tables. Honor derived methods on typed

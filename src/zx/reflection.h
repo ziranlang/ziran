@@ -628,9 +628,110 @@ static void reflect_namespace(ZxRuntime *r, ZxValue object) {
                 attributes);
 }
 
+static ZxValue reflect_operation(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue dynamic_function_constructor(ZxRuntime *, ZxValue, const ZxValue *,
+                                            size_t);
+#if defined(ZX_ICU_ZONE) && U_ICU_VERSION_MAJOR_NUM >= 74
+static ZxValue intl_construct(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+#endif
 #include "proxy.h"
 
+/* [[Construct]] is independent of public name, prototype and proxy traps. */
+static int is_constructor(ZxRuntime *r, ZxValue fn) {
+  while (native_function_is(r, fn, call_bound_function) ||
+         native_function_is(r, fn, call_wrapped_function)) {
+    fn = fn.heap->items[0];
+  }
+  if (fn.type != ZX_FUNCTION) {
+    return 0;
+  }
+  int id = fn.heap->builtin;
+  if (id == ZX_HEAP_CLOSURE) {
+    ZxFunction *body = &r->program.functions[fn.heap->function];
+    return body->result != ZX_RESULT_ASYNC &&
+           !lambda_marker(r->program.strings[body->name]);
+  }
+  if (id != ZX_HEAP_NATIVE) {
+    for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
+      if (constructors[i].id == id) {
+        return 1;
+      }
+    }
+    return id == ZX_BUILTIN_PROXY || id == ZX_BUILTIN_DOM_PARSER;
+  }
+  ProxyData *proxy = proxy_data(fn);
+  if (proxy) {
+    return proxy->constructible;
+  }
+  if (fn.heap->function >= r->native_count) {
+    return 0;
+  }
+  ZxNative entry = r->natives[fn.heap->function].function;
+#if defined(ZX_ICU_ZONE) && U_ICU_VERSION_MAJOR_NUM >= 74
+  if (entry == intl_construct) {
+    return 1;
+  }
+#endif
+  return entry == construct_numeric || entry == abstract_typed_array ||
+         entry == empty_function || entry == standalone_function ||
+         entry == dynamic_function_constructor || entry == r->function_constructor ||
+         entry == iterator_constructor || entry == shadow_constructor ||
+         entry == temporal_construct ||
+         (r->host_constructor && r->host_constructor(entry));
+}
+
+/* CreateListFromArrayLike snapshots the length once and performs Get for
+ * every index. Even a real array may have holes, accessors or inherited data. */
+static ZxValue argument_list(ZxRuntime *r, ZxValue source) {
+  if (!proxy_object(source)) {
+    property_error(r, "expected an array-like argument list");
+  }
+  size_t length = array_like_length(r, source);
+  /* Bound scratch space for sparse and synthetic lists. Read the prefix
+   * before reporting overflow so a throwing getter wins. Dense input already
+   * has storage for every argument and need not be artificially shortened. */
+  size_t limit =
+      source.type == ZX_ARRAY && source.heap->length == length ? length : 128 * 1024;
+  ZxValue values = heap(r, ZX_ARRAY, length < limit ? length : limit);
+  ZxRoots roots = {r->roots, &values, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < values.heap->length; i++) {
+    values.heap->items[i] = array_like_item(r, source, i);
+  }
+  if (length > limit) {
+    numeric_range_error(r, "too many applied arguments");
+  }
+  r->roots = roots.parent;
+  return values;
+}
+
 static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id != ZX_BUILTIN_REFLECT_CONSTRUCT && id != ZX_BUILTIN_REFLECT_APPLY) {
+    return reflect_operation(r, id, args, n);
+  }
+  int construct = id == ZX_BUILTIN_REFLECT_CONSTRUCT;
+  ZxValue target = n ? args[0] : zx_void();
+  ZxValue third = n > 2 ? args[2] : construct ? target : zx_void();
+  if (construct) {
+    if (!is_constructor(r, target) || !is_constructor(r, third)) {
+      property_error(r, "expected a constructor");
+    }
+  } else if (target.type != ZX_FUNCTION) {
+    property_error(r, "expected a callable target");
+  }
+  /* Validate both functions before touching the list, and materialize it
+   * before asking a proxy handler for its apply or construct trap. */
+  ZxValue call[] = {target, n > 1 ? args[1] : zx_void(), third};
+  ZxRoots roots = {r->roots, call, 3};
+  r->roots = &roots;
+  size_t index = construct ? 1 : 2;
+  call[index] = argument_list(r, call[index]);
+  ZxValue result = reflect_operation(r, id, call, 3);
+  r->roots = roots.parent;
+  return result;
+}
+
+static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   ZxValue target = n ? args[0] : zx_void(), arg = n > 1 ? args[1] : zx_void(),
           third = n > 2 ? args[2] : zx_void();
   if (id == ZX_BUILTIN_OBJECT) {
@@ -845,22 +946,10 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     return zx_boolean(1);
   }
   case ZX_BUILTIN_REFLECT_CONSTRUCT: {
-    ZxValue constructor = n > 2 ? third : target;
-    if (target.type != ZX_FUNCTION || constructor.type != ZX_FUNCTION ||
-        arg.type != ZX_ARRAY) {
-      property_error(r, "expected a constructor and argument list");
-    }
-    /* Built-in functions that are not constructors have no [[Construct]]. */
-    int non_constructor = native_function_is(r, target, iterator_call) ||
-                          native_function_is(r, target, numeric_member) ||
-                          native_function_is(r, constructor, numeric_member);
-#ifndef ZX_NO_ASYNC
-    non_constructor = non_constructor || zx_promise_resolver(r, target) ||
-                      native_function_is(r, target, promise_element) ||
-                      native_function_is(r, target, promise_method);
-#endif
-    if (non_constructor) {
-      property_error(r, "target is not a constructor");
+    ZxValue constructor = third;
+    if (target.heap->builtin == ZX_BUILTIN_BIGINT ||
+        target.heap->builtin == ZX_BUILTIN_SYMBOL) {
+      property_error(r, "cannot construct a BigInt or Symbol");
     }
     /* BoundFunction.[[Construct]] prepends the captured arguments, ignores
      * bound this and substitutes newTarget at every matching bound layer. */
@@ -883,8 +972,7 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
                           equal(constructor, target) ? saved[0] : constructor};
       ZxRoots bound = {r->roots, params, 3};
       r->roots = &bound;
-      ZxValue result =
-          zx_call(r, zx_builtin(r, ZX_BUILTIN_REFLECT_CONSTRUCT), params, 3);
+      ZxValue result = reflect_operation(r, id, params, 3);
       r->roots = bound.parent;
       return result;
     }
@@ -983,9 +1071,6 @@ static ZxValue reflection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
     return proxy_object(result) ? result : receiver;
   }
   case ZX_BUILTIN_REFLECT_APPLY:
-    if (target.type != ZX_FUNCTION || third.type != ZX_ARRAY) {
-      property_error(r, "expected a callable and argument list");
-    }
     return invoke_with_receiver(r, target, arg, third.heap->items, third.heap->length);
   default:
     zx_error("invalid reflection operation");

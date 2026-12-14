@@ -669,14 +669,15 @@ export class Runtime {
     const runtime = this;
     return {
       [Symbol.hasInstance](this: Function, value: unknown) {
-        // Host intrinsics create functions and box string receivers on the
-        // host prototypes, which stand for the guest ones.
+        // Values created with host prototypes still belong to the guest realm.
         const prototype =
           this === runtime.functionConstructor
             ? runtime.functionPrototype
             : this === runtime.stringConstructor
               ? runtime.stringPrototype
-              : undefined;
+              : this === runtime.objectConstructor
+                ? runtime.objectPrototype
+                : undefined;
         if (prototype) {
           return Object(value) === value && runtime.hasPrototype(value, prototype);
         }
@@ -1020,7 +1021,8 @@ export class Runtime {
           return record;
         }
         case 170: {
-          const [target, items, newTarget = target] = args;
+          const [target, items] = args;
+          const newTarget = args.length > 2 ? args[2] : target;
           if (target === this.regexpConstructor && newTarget !== target) {
             return Reflect.construct(RegExp, items, newTarget);
           }

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Show distinct character previews side by side on Android. Keep the selected
+  appearance steady while saving and adjust layout spacing with density.
+- Report real download progress in Habits and Diary and retain the download
+  position when sync is rate limited. Swipe between diary days.
+
 - Keep optional callbacks safe when a guide step has no action. Include ZX
   function locations in Android error reports.
 

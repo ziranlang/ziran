@@ -4,10 +4,21 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 
 /** Pixel decoding and Canvas presentation for the shared C GLES renderer. */
 public final class ThreeSurface {
+    // Hardware Canvas records references to mutable bitmaps. Do not overwrite
+    // an earlier 3D draw while recording a second canvas in the same frame.
+    private static final ArrayList<Bitmap> frames = new ArrayList<>();
+    private static int used;
     private static Bitmap frame;
+
+    static void beginFrame() {
+        while (frames.size() > used)
+            frames.remove(frames.size() - 1);
+        used = 0;
+    }
 
     public static Bitmap decode(byte[] bytes) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
@@ -38,13 +49,29 @@ public final class ThreeSurface {
     }
 
     private static void update(ByteBuffer pixels, int width, int height) {
+        // Native can replay its last scene without another GL readback.
+        if (pixels == null) {
+            if (used == 0) {
+                int last = frames.indexOf(frame);
+                if (last < 0) {
+                    frames.add(0, frame);
+                } else if (last > 0) {
+                    frames.set(last, frames.get(0));
+                    frames.set(0, frame);
+                }
+                used++;
+            }
+            return;
+        }
+        if (used == frames.size())
+            frames.add(null);
+        frame = frames.get(used);
         if (frame == null || frame.getWidth() != width || frame.getHeight() != height) {
-            close();
             frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            frames.set(used, frame);
         }
-        if (pixels != null) {
-            frame.copyPixelsFromBuffer(pixels);
-        }
+        used++;
+        frame.copyPixelsFromBuffer(pixels);
     }
 
     public static void draw(
@@ -66,9 +93,9 @@ public final class ThreeSurface {
     }
 
     public static void close() {
-        if (frame != null) {
-            frame.recycle();
-            frame = null;
-        }
+        // A retained Android display list can outlive the activity draw.
+        frames.clear();
+        frame = null;
+        used = 0;
     }
 }

@@ -1976,6 +1976,7 @@ public class ZxActivity extends ResultActivity {
         protected void dispatchDraw(Canvas canvas) {
             presentingInput = false;
             if (started) {
+                ThreeSurface.beginFrame();
                 int mode = Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
                     ? nativeLayers(frame.metadata)
                     : 0;

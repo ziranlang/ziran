@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Cache string hashes for indexed object properties and update ordinary fields
+  in one lookup. Reuse Android gauge paints, counter metrics and tick geometry
+  between animation frames.
+
 - Share object spread and rest field rules in a dedicated compiler unit. Exclude
   private members, read setter-only fields correctly, defer checks on overwritten
   initializers and reject incompatible generic rest arguments.

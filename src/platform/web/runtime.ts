@@ -159,7 +159,11 @@ const intrinsicFunctions: Record<number, Function> = {
   165: Reflect.setPrototypeOf,
   166: Reflect.isExtensible,
   167: reflectIntegrity.preventExtensions,
-  168: Reflect.apply
+  168: Reflect.apply,
+  180: encodeURI,
+  181: encodeURIComponent,
+  182: decodeURI,
+  183: decodeURIComponent
 };
 
 // Indexed by the ZX builtin IDs. Share the table across calls and runtimes.
@@ -319,7 +323,7 @@ function sumPrecise(values: Iterable<number>) {
   return Number(sum < 0n ? -significand : significand) * 2 ** (Number(shift) - 1074);
 }
 
-const asyncFunctionPrototype = Object.getPrototypeOf(async function () {});
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const asyncIteratorPrototype = Object.getPrototypeOf(
   Object.getPrototypeOf(async function* () {}.prototype)
 );
@@ -409,6 +413,10 @@ export class Runtime {
     }
   );
   private functionConstructor: Function;
+  private asyncFunctionPrototype = Object.create(
+    this.functionPrototype,
+    Object.getOwnPropertyDescriptors(AsyncFunction.prototype)
+  );
   private objectConstructor: Function;
   private stringConstructor: Function;
   private promiseCatch: Function;
@@ -554,6 +562,19 @@ export class Runtime {
         );
       }
     );
+    // AsyncFunction inherits from the realm's Function on both sides of the
+    // constructor/prototype pair. Dynamically created functions share that chain.
+    const asyncConstructor = this.realmConstructor(
+      AsyncFunction,
+      this.asyncFunctionPrototype,
+      function (...args: unknown[]) {
+        return Reflect.construct(AsyncFunction, args, new.target ?? asyncConstructor);
+      }
+    );
+    Object.setPrototypeOf(asyncConstructor, this.functionConstructor);
+    Object.defineProperty(this.asyncFunctionPrototype, "constructor", {
+      writable: false
+    });
     for (const intrinsic of errorConstructors) {
       const proto =
         intrinsic === Error
@@ -980,14 +1001,6 @@ export class Runtime {
           return isNaN(args[0]);
         case 179:
           return isFinite(args[0]);
-        case 180:
-          return encodeURI(args[0]);
-        case 181:
-          return encodeURIComponent(args[0]);
-        case 182:
-          return decodeURI(args[0]);
-        case 183:
-          return decodeURIComponent(args[0]);
         case 188:
           return Reflect.apply(String.raw, String, args);
         case 190:
@@ -1760,7 +1773,7 @@ export class Runtime {
       : this.synchronousFunction(id, captures, !lambda);
     if (async) {
       // The tag and constructor are inherited and may be redefined there.
-      Object.setPrototypeOf(fn, asyncFunctionPrototype);
+      Object.setPrototypeOf(fn, this.asyncFunctionPrototype);
     } else {
       Object.setPrototypeOf(fn, this.functionPrototype);
       weakMapSet.call(this.thunks, fn, frame);

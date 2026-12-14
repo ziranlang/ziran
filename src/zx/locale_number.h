@@ -153,63 +153,36 @@ static ZxValue decimal_number(ZxRuntime *r, double number,
   return zx_utf8_bytes(r, result, used);
 }
 
-static ZxValue localized_text(ZxRuntime *r, ZxValue value, const DecimalFormat *format,
-                              const JoinPath *parent) {
-  if (big_data(value)) {
-    char *digits = big_digits(big_data(value), 10);
-    size_t sign = digits[0] == '-', length = strlen(digits) - sign;
-    if (length > (SIZE_MAX - 104) / 4) {
-      free(digits);
-      zx_error("formatted integer is too long");
-    }
-    char *text = allocate(length * 4 + 104);
-    size_t used = 0;
-    if (sign) {
-      text[used++] = '-';
-    }
-    for (size_t i = 0; i < length; i++) {
-      size_t left = length - i;
-      if (format->grouping && i && length >= (size_t)format->min_group && left >= 3 &&
-          (left - 3) % format->secondary == 0) {
-        size_t width = strlen(format->group);
-        memcpy(text + used, format->group, width);
-        used += width;
-      }
-      text[used++] = digits[sign + i];
-    }
-    if (format->minimum) {
-      text[used++] = *format->decimal;
-      memset(text + used, '0', format->minimum);
-      used += format->minimum;
-    }
-    ZxValue result = zx_utf8_bytes(r, text, used);
+static ZxValue localized_bigint(ZxRuntime *r, ZxValue value,
+                                const DecimalFormat *format) {
+  char *digits = big_digits(big_data(value), 10);
+  size_t sign = digits[0] == '-', length = strlen(digits) - sign;
+  if (length > (SIZE_MAX - 104) / 4) {
     free(digits);
-    free(text);
-    return result;
+    zx_error("formatted integer is too long");
   }
-  if (value.type == ZX_NUMBER) {
-    return decimal_number(r, value.number, format);
+  char *text = allocate(length * 4 + 104);
+  size_t used = 0;
+  if (sign) {
+    text[used++] = '-';
   }
-  if (value.type != ZX_ARRAY && !as_view(value)) {
-    return value.type == ZX_OBJECT ? zx_utf8(r, "[object Object]") : zx_text(r, value);
-  }
-  unsigned depth = 0;
-  for (const JoinPath *p = parent; p; p = p->parent) {
-    if (p->array == value.heap) {
-      return zx_utf8(r, "");
-    }
-    if (++depth > 256) {
-      zx_error("array nesting too deep to localize");
-    }
-  }
-  JoinPath path = {value.heap, parent};
-  size_t length = sequence_length(value);
-  ZxValue parts = heap(r, ZX_ARRAY, length);
   for (size_t i = 0; i < length; i++) {
-    ZxValue item = sequence_item(value, i);
-    if (item.type != ZX_NULL && item.type != ZX_VOID) {
-      parts.heap->items[i] = localized_text(r, item, format, &path);
+    size_t left = length - i;
+    if (format->grouping && i && length >= (size_t)format->min_group && left >= 3 &&
+        (left - 3) % format->secondary == 0) {
+      size_t width = strlen(format->group);
+      memcpy(text + used, format->group, width);
+      used += width;
     }
+    text[used++] = digits[sign + i];
   }
-  return array_join(r, parts, zx_void(), NULL);
+  if (format->minimum) {
+    text[used++] = *format->decimal;
+    memset(text + used, '0', format->minimum);
+    used += format->minimum;
+  }
+  ZxValue result = zx_utf8_bytes(r, text, used);
+  free(digits);
+  free(text);
+  return result;
 }

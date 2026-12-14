@@ -10,6 +10,9 @@
 - Recheck array length writability after both numeric conversions. Copying
   array methods validate their result length before reading elements and
   read inherited indices and holes in order on array-like receivers.
+- Preserve JavaScript array method identity across reads. Array
+  `toLocaleString` calls each element’s method in order and forwards the
+  locale and options.
 - Read `buffer`, `byteLength`, `byteOffset` and `length` through shared
   TypedArray getters. They check the receiver and reflect buffer resizing
   and detachment.

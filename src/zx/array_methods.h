@@ -783,8 +783,27 @@ static ZxValue concat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *ar
   return result;
 }
 
+static ZxValue array_string_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
+                                   const ZxValue *args, size_t n) {
+  if (named(name, "join")) {
+    return array_join(r, receiver, n ? args[0] : zx_void(), NULL);
+  }
+  if (named(name, "toLocaleString")) {
+    return array_locale_string(r, receiver, args, n);
+  }
+  ZxValue join = zx_get(r, receiver, zx_utf8(r, "join"));
+  return join.type == ZX_FUNCTION ? invoke_with_receiver(r, join, receiver, NULL, 0)
+                                  : object_tag(r, receiver);
+}
+
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                             size_t n) {
+  if (named(name, "join") || named(name, "toString") || named(name, "toLocaleString")) {
+    return array_string_method(r, v, name, args, n);
+  }
+  if (named(name, "keys") || named(name, "values") || named(name, "entries")) {
+    return array_iterator(r, v, name);
+  }
   if (named(name, "with") || named(name, "toSpliced")) {
     return copy_array_like(r, v, name, args, n);
   }
@@ -1076,6 +1095,9 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
 
 static ZxValue generic_array_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
                                     const ZxValue *args, size_t n) {
+  if (named(name, "join") || named(name, "toString") || named(name, "toLocaleString")) {
+    return array_string_method(r, receiver, name, args, n);
+  }
   if (named(name, "with") || named(name, "toSpliced")) {
     return copy_array_like(r, receiver, name, args, n);
   }
@@ -1084,14 +1106,6 @@ static ZxValue generic_array_method(ZxRuntime *r, ZxValue receiver, ZxValue name
   }
   if (named(name, "reverse") || named(name, "toReversed")) {
     return reverse_array_like(r, receiver, named(name, "toReversed"));
-  }
-  if (named(name, "join")) {
-    return array_join(r, receiver, n ? args[0] : zx_void(), NULL);
-  }
-  if (named(name, "toString")) {
-    ZxValue join = zx_get(r, receiver, zx_utf8(r, "join"));
-    return join.type == ZX_FUNCTION ? invoke_with_receiver(r, join, receiver, NULL, 0)
-                                    : object_tag(r, receiver);
   }
   if (named(name, "concat")) {
     return concat_array_like(r, receiver, args, n);
@@ -1118,7 +1132,10 @@ static ZxValue call_sequence_method(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (receiver.type == ZX_VOID || receiver.type == ZX_NULL) {
     property_error(r, "missing method receiver");
   }
-  /* A borrowed sort must not look up the method again on its receiver. */
+  /* A borrowed method must not look up its name again on the receiver. */
+  if (kind == ZX_ARRAY && receiver.type == ZX_ARRAY) {
+    return array_method(r, receiver, name, args, n);
+  }
   if (kind == ZX_ARRAY && (named(name, "sort") || named(name, "toSorted"))) {
     return sort_array(r, receiver, n ? args[0] : zx_void(), named(name, "toSorted"),
                       false);

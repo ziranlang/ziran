@@ -4,10 +4,10 @@
   "groups": 3,
   "total": 1223,
   "sha256": "3dda85514a4585c08f1466be897e1126738bec5e2081eb05d67f45f0eaf65606",
-  "verified": 209,
-  "missing": 1014,
+  "verified": 266,
+  "missing": 957,
   "failed": 0,
-  "untested": 1014,
+  "untested": 957,
   "host": "7.2.12+deb13-amd64",
   "abi": "x86_64 LP64",
   "executors": [
@@ -63,7 +63,7 @@
   "sources": [
     {
       "path": "tests/coverage/compatibility/linux-cases.c",
-      "sha256": "f1c5fd517bfa85b7a4cc115e6fcd84ba2247c698893582757da3cab717f2d1b6"
+      "sha256": "276dad8814e48d9837c0592cc4114fc98f0fb40bb9e1637b5a337cd8530db128"
     },
     {
       "path": "tests/coverage/compatibility/linux-boundary.c",
@@ -75,15 +75,15 @@
     },
     {
       "path": "tests/coverage/compatibility/native.py",
-      "sha256": "bbcc2d808d5087af8da481f97c52a0cee19dc6ad192597528d4b8404ee6bf4d8"
+      "sha256": "35413a4c8df2ba56a9c258e1630c7806741b05bf5be25a884f23509d077635da"
     },
     {
       "path": "src/platform/posix/linux.h",
-      "sha256": "84a763318058a33bcad8e24590ea549531223e4aad700d683c294dc81ae75ee2"
+      "sha256": "5a667de3e6c8a35f27c9f3c8a41904b53cf2246d7fba6f5aa7038d43b968c589"
     },
     {
       "path": "src/platform/posix/linux_syscalls.h",
-      "sha256": "8d063c15a257e7e54f506186676338d0649ad06ef189a6453aa941ed4a92bfd3"
+      "sha256": "ee5dec0febb18984694e409e53203a47bc0eab8d48049a5ab14dcb6bdb766f72"
     },
     {
       "path": "src/compiler/c99/include/ziran_linux.h",
@@ -3901,8 +3901,23 @@
       "abi": "64",
       "name": "adjtimex",
       "number": "159",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "adjtimex",
+            "passed": 1,
+            "detail": "success(RUN(\"adjtimex\", bytes(208)))"
+          }
+        ],
+        "native": [
+          {
+            "name": "adjtimex",
+            "passed": 1,
+            "detail": "success(RUN(\"adjtimex\", bytes(208)))"
+          }
+        ]
+      }
     },
     {
       "id": "64:afs_syscall=183",
@@ -3994,8 +4009,23 @@
       "abi": "64",
       "name": "brk",
       "number": "12",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "brk",
+            "passed": 1,
+            "detail": "value(RUN(\"brk\", 0)) > 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "brk",
+            "passed": 1,
+            "detail": "value(RUN(\"brk\", 0)) > 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:cachestat=451",
@@ -4010,16 +4040,46 @@
       "abi": "64",
       "name": "capget",
       "number": "125",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "capget",
+            "passed": 1,
+            "detail": "success(RUN(\"capget\", header, capabilities))"
+          }
+        ],
+        "native": [
+          {
+            "name": "capget",
+            "passed": 1,
+            "detail": "success(RUN(\"capget\", header, capabilities))"
+          }
+        ]
+      }
     },
     {
       "id": "64:capset=126",
       "abi": "64",
       "name": "capset",
       "number": "126",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "capset",
+            "passed": 1,
+            "detail": "success(RUN(\"capset\", header, capabilities))"
+          }
+        ],
+        "native": [
+          {
+            "name": "capset",
+            "passed": 1,
+            "detail": "success(RUN(\"capset\", header, capabilities))"
+          }
+        ]
+      }
     },
     {
       "id": "64:chdir=80",
@@ -4103,8 +4163,23 @@
       "abi": "64",
       "name": "clock_adjtime",
       "number": "305",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "clock_adjtime",
+            "passed": 1,
+            "detail": "success(RUN(\"clock_adjtime\", 0, bytes(208)))"
+          }
+        ],
+        "native": [
+          {
+            "name": "clock_adjtime",
+            "passed": 1,
+            "detail": "success(RUN(\"clock_adjtime\", 0, bytes(208)))"
+          }
+        ]
+      }
     },
     {
       "id": "64:clock_getres=229",
@@ -4188,16 +4263,46 @@
       "abi": "64",
       "name": "clone3",
       "number": "435",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "clone3",
+            "passed": 1,
+            "detail": "child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == (42 << 8)"
+          }
+        ],
+        "native": [
+          {
+            "name": "clone3",
+            "passed": 1,
+            "detail": "child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == (42 << 8)"
+          }
+        ]
+      }
     },
     {
       "id": "64:clone=56",
       "abi": "64",
       "name": "clone",
       "number": "56",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "clone",
+            "passed": 1,
+            "detail": "child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == (41 << 8)"
+          }
+        ],
+        "native": [
+          {
+            "name": "clone",
+            "passed": 1,
+            "detail": "child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == (41 << 8)"
+          }
+        ]
+      }
     },
     {
       "id": "64:close=3",
@@ -4227,8 +4332,23 @@
       "abi": "64",
       "name": "close_range",
       "number": "436",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "close_range",
+            "passed": 1,
+            "detail": "reserved >= 512 && success(RUN(\"close_range\", reserved, reserved, 0)) && error(RUN(\"fcntl\", reserved, 1)) == 9"
+          }
+        ],
+        "native": [
+          {
+            "name": "close_range",
+            "passed": 1,
+            "detail": "reserved >= 512 && success(RUN(\"close_range\", reserved, reserved, 0)) && error(RUN(\"fcntl\", reserved, 1)) == 9"
+          }
+        ]
+      }
     },
     {
       "id": "64:connect=42",
@@ -4589,32 +4709,92 @@
       "abi": "64",
       "name": "execve",
       "number": "59",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "execve",
+            "passed": 1,
+            "detail": "child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "execve",
+            "passed": 1,
+            "detail": "child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:execveat=322",
       "abi": "64",
       "name": "execveat",
       "number": "322",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "execveat",
+            "passed": 1,
+            "detail": "executable >= 0 && child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "execveat",
+            "passed": 1,
+            "detail": "executable >= 0 && child > 0 && value(RUN(\"wait4\", child, status, 0, 0)) == child && word(status, 0) == 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:exit=60",
       "abi": "64",
       "name": "exit",
       "number": "60",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "exit",
+            "passed": 1,
+            "detail": "word(status, 0) == (37 << 8)"
+          }
+        ],
+        "native": [
+          {
+            "name": "exit",
+            "passed": 1,
+            "detail": "word(status, 0) == (37 << 8)"
+          }
+        ]
+      }
     },
     {
       "id": "64:exit_group=231",
       "abi": "64",
       "name": "exit_group",
       "number": "231",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "exit_group",
+            "passed": 1,
+            "detail": "word(info, 24) == 39"
+          }
+        ],
+        "native": [
+          {
+            "name": "exit_group",
+            "passed": 1,
+            "detail": "word(info, 24) == 39"
+          }
+        ]
+      }
     },
     {
       "id": "64:faccessat2=439",
@@ -5014,8 +5194,23 @@
       "abi": "64",
       "name": "fork",
       "number": "57",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "fork",
+            "passed": 1,
+            "detail": "child > 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "fork",
+            "passed": 1,
+            "detail": "child > 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:fremovexattr=199",
@@ -5286,8 +5481,23 @@
       "abi": "64",
       "name": "get_robust_list",
       "number": "274",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "get_robust_list",
+            "passed": 1,
+            "detail": "success(RUN(\"get_robust_list\", 0, robust, length)) && word(length, 0) == 24"
+          }
+        ],
+        "native": [
+          {
+            "name": "get_robust_list",
+            "passed": 1,
+            "detail": "success(RUN(\"get_robust_list\", 0, robust, length)) && word(length, 0) == 24"
+          }
+        ]
+      }
     },
     {
       "id": "64:get_thread_area=211",
@@ -5931,8 +6141,23 @@
       "abi": "64",
       "name": "getxattrat",
       "number": "464",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "getxattrat",
+            "passed": 1,
+            "detail": "value(RUN(\"getxattrat\", -100, \"attributes\", 0, \"user.ziran\", args, 16)) == 2 && word(data, 0) % 65536 == 0x585a"
+          }
+        ],
+        "native": [
+          {
+            "name": "getxattrat",
+            "passed": 1,
+            "detail": "value(RUN(\"getxattrat\", -100, \"attributes\", 0, \"user.ziran\", args, 16)) == 2 && word(data, 0) % 65536 == 0x585a"
+          }
+        ]
+      }
     },
     {
       "id": "64:init_module=175",
@@ -6150,16 +6375,46 @@
       "abi": "64",
       "name": "ioprio_get",
       "number": "252",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "ioprio_get",
+            "passed": 1,
+            "detail": "io_priority >= 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "ioprio_get",
+            "passed": 1,
+            "detail": "io_priority >= 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:ioprio_set=251",
       "abi": "64",
       "name": "ioprio_set",
       "number": "251",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "ioprio_set",
+            "passed": 1,
+            "detail": "success(RUN(\"ioprio_set\", 1, 0, io_priority))"
+          }
+        ],
+        "native": [
+          {
+            "name": "ioprio_set",
+            "passed": 1,
+            "detail": "success(RUN(\"ioprio_set\", 1, 0, io_priority))"
+          }
+        ]
+      }
     },
     {
       "id": "64:kcmp=312",
@@ -6399,8 +6654,23 @@
       "abi": "64",
       "name": "listxattrat",
       "number": "465",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "listxattrat",
+            "passed": 1,
+            "detail": "value(RUN(\"listxattrat\", -100, \"attributes\", 0, data, 256)) >= 11"
+          }
+        ],
+        "native": [
+          {
+            "name": "listxattrat",
+            "passed": 1,
+            "detail": "value(RUN(\"listxattrat\", -100, \"attributes\", 0, data, 256)) >= 11"
+          }
+        ]
+      }
     },
     {
       "id": "64:llistxattr=195",
@@ -6920,48 +7190,138 @@
       "abi": "64",
       "name": "mq_getsetattr",
       "number": "245",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "mq_getsetattr",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_getsetattr\", mailbox, 0, attr)) && word(attr, 8) == 4 && word(attr, 16) == 16"
+          }
+        ],
+        "native": [
+          {
+            "name": "mq_getsetattr",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_getsetattr\", mailbox, 0, attr)) && word(attr, 8) == 4 && word(attr, 16) == 16"
+          }
+        ]
+      }
     },
     {
       "id": "64:mq_notify=244",
       "abi": "64",
       "name": "mq_notify",
       "number": "244",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "mq_notify",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_notify\", mailbox, notification)) && success(RUN(\"mq_notify\", mailbox, 0))"
+          }
+        ],
+        "native": [
+          {
+            "name": "mq_notify",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_notify\", mailbox, notification)) && success(RUN(\"mq_notify\", mailbox, 0))"
+          }
+        ]
+      }
     },
     {
       "id": "64:mq_open=240",
       "abi": "64",
       "name": "mq_open",
       "number": "240",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "mq_open",
+            "passed": 1,
+            "detail": "mailbox >= 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "mq_open",
+            "passed": 1,
+            "detail": "mailbox >= 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:mq_timedreceive=243",
       "abi": "64",
       "name": "mq_timedreceive",
       "number": "243",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "mq_timedreceive",
+            "passed": 1,
+            "detail": "value(RUN(\"mq_timedreceive\", mailbox, received, 16, priority, 0)) == 2 && word(received, 0) % 65536 == 0x585a && word(priority, 0) == 3"
+          }
+        ],
+        "native": [
+          {
+            "name": "mq_timedreceive",
+            "passed": 1,
+            "detail": "value(RUN(\"mq_timedreceive\", mailbox, received, 16, priority, 0)) == 2 && word(received, 0) % 65536 == 0x585a && word(priority, 0) == 3"
+          }
+        ]
+      }
     },
     {
       "id": "64:mq_timedsend=242",
       "abi": "64",
       "name": "mq_timedsend",
       "number": "242",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "mq_timedsend",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_timedsend\", mailbox, \"ZX\", 2, 3, 0))"
+          }
+        ],
+        "native": [
+          {
+            "name": "mq_timedsend",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_timedsend\", mailbox, \"ZX\", 2, 3, 0))"
+          }
+        ]
+      }
     },
     {
       "id": "64:mq_unlink=241",
       "abi": "64",
       "name": "mq_unlink",
       "number": "241",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "mq_unlink",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_unlink\", name))"
+          }
+        ],
+        "native": [
+          {
+            "name": "mq_unlink",
+            "passed": 1,
+            "detail": "success(RUN(\"mq_unlink\", name))"
+          }
+        ]
+      }
     },
     {
       "id": "64:mremap=25",
@@ -6999,32 +7359,92 @@
       "abi": "64",
       "name": "msgctl",
       "number": "71",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "msgctl",
+            "passed": 1,
+            "detail": "success(RUN(\"msgctl\", queue, 2, metadata)) && word(metadata, 80) == 0 && word(metadata, 88) >= 2"
+          }
+        ],
+        "native": [
+          {
+            "name": "msgctl",
+            "passed": 1,
+            "detail": "success(RUN(\"msgctl\", queue, 2, metadata)) && word(metadata, 80) == 0 && word(metadata, 88) >= 2"
+          }
+        ]
+      }
     },
     {
       "id": "64:msgget=68",
       "abi": "64",
       "name": "msgget",
       "number": "68",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "msgget",
+            "passed": 1,
+            "detail": "queue >= 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "msgget",
+            "passed": 1,
+            "detail": "queue >= 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:msgrcv=70",
       "abi": "64",
       "name": "msgrcv",
       "number": "70",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "msgrcv",
+            "passed": 1,
+            "detail": "value(RUN(\"msgrcv\", queue, received, 8, 0, 2048)) == 2 && word(received, 0) == 1 && word(received, 8) == 0x585a"
+          }
+        ],
+        "native": [
+          {
+            "name": "msgrcv",
+            "passed": 1,
+            "detail": "value(RUN(\"msgrcv\", queue, received, 8, 0, 2048)) == 2 && word(received, 0) == 1 && word(received, 8) == 0x585a"
+          }
+        ]
+      }
     },
     {
       "id": "64:msgsnd=69",
       "abi": "64",
       "name": "msgsnd",
       "number": "69",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "msgsnd",
+            "passed": 1,
+            "detail": "success(RUN(\"msgsnd\", queue, message, 2, 0))"
+          }
+        ],
+        "native": [
+          {
+            "name": "msgsnd",
+            "passed": 1,
+            "detail": "success(RUN(\"msgsnd\", queue, message, 2, 0))"
+          }
+        ]
+      }
     },
     {
       "id": "64:msync=26",
@@ -8077,8 +8497,23 @@
       "abi": "64",
       "name": "removexattrat",
       "number": "466",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "removexattrat",
+            "passed": 1,
+            "detail": "success(RUN(\"removexattrat\", -100, \"attributes\", 0, \"user.ziran\"))"
+          }
+        ],
+        "native": [
+          {
+            "name": "removexattrat",
+            "passed": 1,
+            "detail": "success(RUN(\"removexattrat\", -100, \"attributes\", 0, \"user.ziran\"))"
+          }
+        ]
+      }
     },
     {
       "id": "64:rename=82",
@@ -8432,8 +8867,23 @@
       "abi": "64",
       "name": "sched_getattr",
       "number": "315",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "sched_getattr",
+            "passed": 1,
+            "detail": "success(RUN(\"sched_getattr\", 0, attributes, 56, 0)) && word(attributes, 0) >= 48"
+          }
+        ],
+        "native": [
+          {
+            "name": "sched_getattr",
+            "passed": 1,
+            "detail": "success(RUN(\"sched_getattr\", 0, attributes, 56, 0)) && word(attributes, 0) >= 48"
+          }
+        ]
+      }
     },
     {
       "id": "64:sched_getparam=143",
@@ -8486,8 +8936,23 @@
       "abi": "64",
       "name": "sched_rr_get_interval",
       "number": "148",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "sched_rr_get_interval",
+            "passed": 1,
+            "detail": "success(RUN(\"sched_rr_get_interval\", 0, bytes(16)))"
+          }
+        ],
+        "native": [
+          {
+            "name": "sched_rr_get_interval",
+            "passed": 1,
+            "detail": "success(RUN(\"sched_rr_get_interval\", 0, bytes(16)))"
+          }
+        ]
+      }
     },
     {
       "id": "64:sched_setaffinity=203",
@@ -8517,8 +8982,23 @@
       "abi": "64",
       "name": "sched_setattr",
       "number": "314",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "sched_setattr",
+            "passed": 1,
+            "detail": "success(RUN(\"sched_setattr\", 0, attributes, 0))"
+          }
+        ],
+        "native": [
+          {
+            "name": "sched_setattr",
+            "passed": 1,
+            "detail": "success(RUN(\"sched_setattr\", 0, attributes, 0))"
+          }
+        ]
+      }
     },
     {
       "id": "64:sched_setparam=142",
@@ -8594,8 +9074,23 @@
       "abi": "64",
       "name": "seccomp",
       "number": "317",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "seccomp",
+            "passed": 1,
+            "detail": "success(RUN(\"seccomp\", 2, 0, action))"
+          }
+        ],
+        "native": [
+          {
+            "name": "seccomp",
+            "passed": 1,
+            "detail": "success(RUN(\"seccomp\", 2, 0, action))"
+          }
+        ]
+      }
     },
     {
       "id": "64:security=185",
@@ -8633,32 +9128,92 @@
       "abi": "64",
       "name": "semctl",
       "number": "66",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "semctl",
+            "passed": 1,
+            "detail": "success(RUN(\"semctl\", semaphore, 0, 16, 7)) && value(RUN(\"semctl\", semaphore, 0, 12, 0)) == 7"
+          }
+        ],
+        "native": [
+          {
+            "name": "semctl",
+            "passed": 1,
+            "detail": "success(RUN(\"semctl\", semaphore, 0, 16, 7)) && value(RUN(\"semctl\", semaphore, 0, 12, 0)) == 7"
+          }
+        ]
+      }
     },
     {
       "id": "64:semget=64",
       "abi": "64",
       "name": "semget",
       "number": "64",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "semget",
+            "passed": 1,
+            "detail": "semaphore >= 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "semget",
+            "passed": 1,
+            "detail": "semaphore >= 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:semop=65",
       "abi": "64",
       "name": "semop",
       "number": "65",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "semop",
+            "passed": 1,
+            "detail": "success(RUN(\"semop\", semaphore, operation, 1)) && value(RUN(\"semctl\", semaphore, 0, 12, 0)) == 6"
+          }
+        ],
+        "native": [
+          {
+            "name": "semop",
+            "passed": 1,
+            "detail": "success(RUN(\"semop\", semaphore, operation, 1)) && value(RUN(\"semctl\", semaphore, 0, 12, 0)) == 6"
+          }
+        ]
+      }
     },
     {
       "id": "64:semtimedop=220",
       "abi": "64",
       "name": "semtimedop",
       "number": "220",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "semtimedop",
+            "passed": 1,
+            "detail": "success(RUN(\"semtimedop\", semaphore, operation, 1, bytes(16))) && value(RUN(\"semctl\", semaphore, 0, 12, 0)) == 5"
+          }
+        ],
+        "native": [
+          {
+            "name": "semtimedop",
+            "passed": 1,
+            "detail": "success(RUN(\"semtimedop\", semaphore, operation, 1, bytes(16))) && value(RUN(\"semctl\", semaphore, 0, 12, 0)) == 5"
+          }
+        ]
+      }
     },
     {
       "id": "64:sendfile=40",
@@ -8789,8 +9344,23 @@
       "abi": "64",
       "name": "set_tid_address",
       "number": "218",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "set_tid_address",
+            "passed": 1,
+            "detail": "got == 8 && word(markers, 4) == 1"
+          }
+        ],
+        "native": [
+          {
+            "name": "set_tid_address",
+            "passed": 1,
+            "detail": "got == 8 && word(markers, 4) == 1"
+          }
+        ]
+      }
     },
     {
       "id": "64:setdomainname=171",
@@ -8805,24 +9375,69 @@
       "abi": "64",
       "name": "setfsgid",
       "number": "123",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setfsgid",
+            "passed": 1,
+            "detail": "value(RUN(\"setfsgid\", filesystem_gid)) == filesystem_gid"
+          }
+        ],
+        "native": [
+          {
+            "name": "setfsgid",
+            "passed": 1,
+            "detail": "value(RUN(\"setfsgid\", filesystem_gid)) == filesystem_gid"
+          }
+        ]
+      }
     },
     {
       "id": "64:setfsuid=122",
       "abi": "64",
       "name": "setfsuid",
       "number": "122",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setfsuid",
+            "passed": 1,
+            "detail": "value(RUN(\"setfsuid\", filesystem_uid)) == filesystem_uid"
+          }
+        ],
+        "native": [
+          {
+            "name": "setfsuid",
+            "passed": 1,
+            "detail": "value(RUN(\"setfsuid\", filesystem_uid)) == filesystem_uid"
+          }
+        ]
+      }
     },
     {
       "id": "64:setgid=106",
       "abi": "64",
       "name": "setgid",
       "number": "106",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setgid",
+            "passed": 1,
+            "detail": "success(RUN(\"setgid\", gid)) && value(RUN0(\"getgid\")) == gid"
+          }
+        ],
+        "native": [
+          {
+            "name": "setgid",
+            "passed": 1,
+            "detail": "success(RUN(\"setgid\", gid)) && value(RUN0(\"getgid\")) == gid"
+          }
+        ]
+      }
     },
     {
       "id": "64:setgroups=116",
@@ -8876,8 +9491,23 @@
       "abi": "64",
       "name": "setpgid",
       "number": "109",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setpgid",
+            "passed": 1,
+            "detail": "got == 8 && word(markers, 0) == 1"
+          }
+        ],
+        "native": [
+          {
+            "name": "setpgid",
+            "passed": 1,
+            "detail": "got == 8 && word(markers, 0) == 1"
+          }
+        ]
+      }
     },
     {
       "id": "64:setpriority=141",
@@ -8907,32 +9537,92 @@
       "abi": "64",
       "name": "setregid",
       "number": "114",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setregid",
+            "passed": 1,
+            "detail": "success(RUN(\"setregid\", gid, egid))"
+          }
+        ],
+        "native": [
+          {
+            "name": "setregid",
+            "passed": 1,
+            "detail": "success(RUN(\"setregid\", gid, egid))"
+          }
+        ]
+      }
     },
     {
       "id": "64:setresgid=119",
       "abi": "64",
       "name": "setresgid",
       "number": "119",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setresgid",
+            "passed": 1,
+            "detail": "success(RUN(\"setresgid\", word(ids, 0), word(ids, 4), word(ids, 8)))"
+          }
+        ],
+        "native": [
+          {
+            "name": "setresgid",
+            "passed": 1,
+            "detail": "success(RUN(\"setresgid\", word(ids, 0), word(ids, 4), word(ids, 8)))"
+          }
+        ]
+      }
     },
     {
       "id": "64:setresuid=117",
       "abi": "64",
       "name": "setresuid",
       "number": "117",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setresuid",
+            "passed": 1,
+            "detail": "success(RUN(\"setresuid\", word(ids, 0), word(ids, 4), word(ids, 8)))"
+          }
+        ],
+        "native": [
+          {
+            "name": "setresuid",
+            "passed": 1,
+            "detail": "success(RUN(\"setresuid\", word(ids, 0), word(ids, 4), word(ids, 8)))"
+          }
+        ]
+      }
     },
     {
       "id": "64:setreuid=113",
       "abi": "64",
       "name": "setreuid",
       "number": "113",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setreuid",
+            "passed": 1,
+            "detail": "success(RUN(\"setreuid\", uid, euid))"
+          }
+        ],
+        "native": [
+          {
+            "name": "setreuid",
+            "passed": 1,
+            "detail": "success(RUN(\"setreuid\", uid, euid))"
+          }
+        ]
+      }
     },
     {
       "id": "64:setrlimit=160",
@@ -8962,8 +9652,23 @@
       "abi": "64",
       "name": "setsid",
       "number": "112",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setsid",
+            "passed": 1,
+            "detail": "child > 0 && got == 4 && word(markers, 0) == 1"
+          }
+        ],
+        "native": [
+          {
+            "name": "setsid",
+            "passed": 1,
+            "detail": "child > 0 && got == 4 && word(markers, 0) == 1"
+          }
+        ]
+      }
     },
     {
       "id": "64:setsockopt=54",
@@ -9001,8 +9706,23 @@
       "abi": "64",
       "name": "setuid",
       "number": "105",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setuid",
+            "passed": 1,
+            "detail": "success(RUN(\"setuid\", uid)) && value(RUN0(\"getuid\")) == uid"
+          }
+        ],
+        "native": [
+          {
+            "name": "setuid",
+            "passed": 1,
+            "detail": "success(RUN(\"setuid\", uid)) && value(RUN0(\"getuid\")) == uid"
+          }
+        ]
+      }
     },
     {
       "id": "64:setxattr=188",
@@ -9032,40 +9752,115 @@
       "abi": "64",
       "name": "setxattrat",
       "number": "463",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "setxattrat",
+            "passed": 1,
+            "detail": "success(RUN(\"setxattrat\", -100, \"attributes\", 0, \"user.ziran\", args, 16))"
+          }
+        ],
+        "native": [
+          {
+            "name": "setxattrat",
+            "passed": 1,
+            "detail": "success(RUN(\"setxattrat\", -100, \"attributes\", 0, \"user.ziran\", args, 16))"
+          }
+        ]
+      }
     },
     {
       "id": "64:shmat=30",
       "abi": "64",
       "name": "shmat",
       "number": "30",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "shmat",
+            "passed": 1,
+            "detail": "success(mapping)"
+          }
+        ],
+        "native": [
+          {
+            "name": "shmat",
+            "passed": 1,
+            "detail": "success(mapping)"
+          }
+        ]
+      }
     },
     {
       "id": "64:shmctl=31",
       "abi": "64",
       "name": "shmctl",
       "number": "31",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "shmctl",
+            "passed": 1,
+            "detail": "success(RUN(\"shmctl\", shared, 2, metadata)) && word(metadata, 48) == 4096"
+          }
+        ],
+        "native": [
+          {
+            "name": "shmctl",
+            "passed": 1,
+            "detail": "success(RUN(\"shmctl\", shared, 2, metadata)) && word(metadata, 48) == 4096"
+          }
+        ]
+      }
     },
     {
       "id": "64:shmdt=67",
       "abi": "64",
       "name": "shmdt",
       "number": "67",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "shmdt",
+            "passed": 1,
+            "detail": "success(RUN(\"shmdt\", zx_list(zx_get(mapping, \"low\"), zx_get(mapping, \"high\"))))"
+          }
+        ],
+        "native": [
+          {
+            "name": "shmdt",
+            "passed": 1,
+            "detail": "success(RUN(\"shmdt\", zx_list(zx_get(mapping, \"low\"), zx_get(mapping, \"high\"))))"
+          }
+        ]
+      }
     },
     {
       "id": "64:shmget=29",
       "abi": "64",
       "name": "shmget",
       "number": "29",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "shmget",
+            "passed": 1,
+            "detail": "shared >= 0"
+          }
+        ],
+        "native": [
+          {
+            "name": "shmget",
+            "passed": 1,
+            "detail": "shared >= 0"
+          }
+        ]
+      }
     },
     {
       "id": "64:shutdown=48",
@@ -9095,8 +9890,23 @@
       "abi": "64",
       "name": "sigaltstack",
       "number": "131",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "sigaltstack",
+            "passed": 1,
+            "detail": "success(RUN(\"sigaltstack\", 0, bytes(24)))"
+          }
+        ],
+        "native": [
+          {
+            "name": "sigaltstack",
+            "passed": 1,
+            "detail": "success(RUN(\"sigaltstack\", 0, bytes(24)))"
+          }
+        ]
+      }
     },
     {
       "id": "64:signalfd4=289",
@@ -9365,8 +10175,23 @@
       "abi": "64",
       "name": "sync_file_range",
       "number": "277",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "sync_file_range",
+            "passed": 1,
+            "detail": "success(RUN(\"sync_file_range\", fd, 0, 5, 7))"
+          }
+        ],
+        "native": [
+          {
+            "name": "sync_file_range",
+            "passed": 1,
+            "detail": "success(RUN(\"sync_file_range\", fd, 0, 5, 7))"
+          }
+        ]
+      }
     },
     {
       "id": "64:syncfs=306",
@@ -9808,6 +10633,11 @@
             "name": "uname",
             "passed": 1,
             "detail": "success(RUN(\"uname\", name)) && word(name, 0) == 0x756e694c"
+          },
+          {
+            "name": "uname",
+            "passed": 1,
+            "detail": "intact"
           }
         ],
         "native": [
@@ -9820,6 +10650,11 @@
             "name": "uname",
             "passed": 1,
             "detail": "success(RUN(\"uname\", name)) && word(name, 0) == 0x756e694c"
+          },
+          {
+            "name": "uname",
+            "passed": 1,
+            "detail": "intact"
           }
         ]
       }
@@ -10039,16 +10874,46 @@
       "abi": "64",
       "name": "wait4",
       "number": "61",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "wait4",
+            "passed": 1,
+            "detail": "value(RUN(\"wait4\", child, status, 0, bytes(144))) == child"
+          }
+        ],
+        "native": [
+          {
+            "name": "wait4",
+            "passed": 1,
+            "detail": "value(RUN(\"wait4\", child, status, 0, bytes(144))) == child"
+          }
+        ]
+      }
     },
     {
       "id": "64:waitid=247",
       "abi": "64",
       "name": "waitid",
       "number": "247",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "waitid",
+            "passed": 1,
+            "detail": "success(RUN(\"waitid\", 1, child, info, 4, 0)) && word(info, 16) == child && word(info, 8) == 1"
+          }
+        ],
+        "native": [
+          {
+            "name": "waitid",
+            "passed": 1,
+            "detail": "success(RUN(\"waitid\", 1, child, info, 4, 0)) && word(info, 16) == child && word(info, 8) == 1"
+          }
+        ]
+      }
     },
     {
       "id": "64:write=1",

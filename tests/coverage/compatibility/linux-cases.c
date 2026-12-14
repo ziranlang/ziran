@@ -131,6 +131,180 @@ static void clocks(void) {
   CHECK("read", value(RUN("read", timer, bytes(8), 8)) == 8);
   CHECK("timerfd_gettime", success(RUN("timerfd_gettime", timer, bytes(32))));
   RUN("close", timer);
+  /* modes == 0 queries clock discipline without changing the host clock. */
+  CHECK("adjtimex", success(RUN("adjtimex", bytes(208))));
+  CHECK("clock_adjtime", success(RUN("clock_adjtime", 0, bytes(208))));
+}
+
+static void credentials(void) {
+  int uid = value(RUN0("getuid")), gid = value(RUN0("getgid"));
+  int euid = value(RUN0("geteuid")), egid = value(RUN0("getegid"));
+  CHECK("setuid", success(RUN("setuid", uid)) && value(RUN0("getuid")) == uid);
+  CHECK("setgid", success(RUN("setgid", gid)) && value(RUN0("getgid")) == gid);
+  CHECK("setreuid", success(RUN("setreuid", uid, euid)));
+  CHECK("setregid", success(RUN("setregid", gid, egid)));
+  zx_value ids = bytes(12);
+  RUN("getresuid", ids, pointer(ids, 4), pointer(ids, 8));
+  CHECK("setresuid",
+        success(RUN("setresuid", word(ids, 0), word(ids, 4), word(ids, 8))));
+  RUN("getresgid", ids, pointer(ids, 4), pointer(ids, 8));
+  CHECK("setresgid",
+        success(RUN("setresgid", word(ids, 0), word(ids, 4), word(ids, 8))));
+  int filesystem_uid = value(RUN("setfsuid", -1));
+  int filesystem_gid = value(RUN("setfsgid", -1));
+  CHECK("setfsuid", value(RUN("setfsuid", filesystem_uid)) == filesystem_uid);
+  CHECK("setfsgid", value(RUN("setfsgid", filesystem_gid)) == filesystem_gid);
+  zx_value header = bytes(8), capabilities = bytes(24);
+  put(header, 0, 0x20080522);
+  CHECK("capget", success(RUN("capget", header, capabilities)));
+  CHECK("capset", success(RUN("capset", header, capabilities)));
+  zx_value attributes = bytes(56);
+  CHECK("sched_getattr", success(RUN("sched_getattr", 0, attributes, 56, 0)) &&
+                             word(attributes, 0) >= 48);
+  CHECK("sched_setattr", success(RUN("sched_setattr", 0, attributes, 0)));
+  CHECK("sched_rr_get_interval", success(RUN("sched_rr_get_interval", 0, bytes(16))));
+  int io_priority = value(RUN("ioprio_get", 1, 0));
+  CHECK("ioprio_get", io_priority >= 0);
+  CHECK("ioprio_set", success(RUN("ioprio_set", 1, 0, io_priority)));
+  zx_value robust = bytes(8), length = bytes(8);
+  CHECK("get_robust_list",
+        success(RUN("get_robust_list", 0, robust, length)) && word(length, 0) == 24);
+  CHECK("sigaltstack", success(RUN("sigaltstack", 0, bytes(24))));
+  zx_value action = bytes(4);
+  put(action, 0, 0x7fff0000);
+  CHECK("seccomp", success(RUN("seccomp", 2, 0, action)));
+}
+
+static void processes(void) {
+  zx_value pipe = bytes(8), markers = bytes(8), status = bytes(4);
+  RUN("pipe", pipe);
+  int reader = word(pipe, 0), writer = word(pipe, 4);
+  int child = value(RUN0("fork"));
+  if (child == 0) {
+    int pid = value(RUN0("getpid"));
+    put(markers, 0, success(RUN("setpgid", 0, 0)) && value(RUN0("getpgrp")) == pid);
+    put(markers, 4, value(RUN("set_tid_address", bytes(4))) == pid);
+    RUN("write", writer, markers, 8);
+    RUN("exit", 37);
+  }
+  CHECK("fork", child > 0);
+  int got = child > 0 ? value(RUN("read", reader, markers, 8)) : 0;
+  CHECK("setpgid", got == 8 && word(markers, 0) == 1);
+  CHECK("set_tid_address", got == 8 && word(markers, 4) == 1);
+  CHECK("wait4", value(RUN("wait4", child, status, 0, bytes(144))) == child);
+  CHECK("exit", word(status, 0) == (37 << 8));
+  child = value(RUN0("fork"));
+  if (child == 0) {
+    put(markers, 0, value(RUN0("setsid")) == value(RUN0("getpid")));
+    RUN("write", writer, markers, 4);
+    RUN("exit_group", 39);
+  }
+  got = child > 0 ? value(RUN("read", reader, markers, 4)) : 0;
+  CHECK("setsid", child > 0 && got == 4 && word(markers, 0) == 1);
+  zx_value info = bytes(128);
+  CHECK("waitid", success(RUN("waitid", 1, child, info, 4, 0)) &&
+                      word(info, 16) == child && word(info, 8) == 1);
+  CHECK("exit_group", word(info, 24) == 39);
+  RUN("close", reader);
+  RUN("close", writer);
+  /* A zero-stack clone without CLONE_VM has fork's independent memory model. */
+  child = value(RUN("clone", 17, 0, 0, 0, 0));
+  if (child == 0) {
+    RUN("exit_group", 41);
+  }
+  CHECK("clone", child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+                     word(status, 0) == (41 << 8));
+  zx_value clone_arguments = bytes(88);
+  put(clone_arguments, 32, 17);
+  child = value(RUN("clone3", clone_arguments, 88));
+  if (child == 0) {
+    RUN("exit_group", 42);
+  }
+  CHECK("clone3", child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+                      word(status, 0) == (42 << 8));
+  zx_value argv =
+      zx_props("buffer", bytes(16), "pointers", zx_list(zx_list(0, zx("true"))));
+  zx_value environment = bytes(8);
+  child = value(RUN0("fork"));
+  if (child == 0) {
+    RUN("execve", "/usr/bin/true", argv, environment);
+    RUN("exit_group", 99);
+  }
+  CHECK("execve", child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+                      word(status, 0) == 0);
+  int executable = value(RUN("open", "/usr/bin/true", 0));
+  child = value(RUN0("fork"));
+  if (child == 0) {
+    RUN("execveat", executable, "", argv, environment, 4096);
+    RUN("exit_group", 99);
+  }
+  CHECK("execveat", executable >= 0 && child > 0 &&
+                        value(RUN("wait4", child, status, 0, 0)) == child &&
+                        word(status, 0) == 0);
+  RUN("close", executable);
+  int descriptor = value(RUN("open", "close-range", 578, 384));
+  int reserved = value(RUN("fcntl", descriptor, 1030, 512));
+  CHECK("close_range", reserved >= 512 &&
+                           success(RUN("close_range", reserved, reserved, 0)) &&
+                           error(RUN("fcntl", reserved, 1)) == 9);
+  RUN("close", descriptor);
+}
+
+static void ipc(void) {
+  int semaphore = value(RUN("semget", 0, 1, 512 | 384));
+  CHECK("semget", semaphore >= 0);
+  CHECK("semctl", success(RUN("semctl", semaphore, 0, 16, 7)) &&
+                      value(RUN("semctl", semaphore, 0, 12, 0)) == 7);
+  zx_value operation = bytes(6);
+  put(operation, 2, 65535);
+  CHECK("semop", success(RUN("semop", semaphore, operation, 1)) &&
+                     value(RUN("semctl", semaphore, 0, 12, 0)) == 6);
+  CHECK("semtimedop", success(RUN("semtimedop", semaphore, operation, 1, bytes(16))) &&
+                          value(RUN("semctl", semaphore, 0, 12, 0)) == 5);
+  RUN("semctl", semaphore, 0, 0, 0);
+  int queue = value(RUN("msgget", 0, 512 | 384));
+  CHECK("msgget", queue >= 0);
+  zx_value message = bytes(16), received = bytes(16);
+  put(message, 0, 1);
+  put(message, 8, 0x585a);
+  CHECK("msgsnd", success(RUN("msgsnd", queue, message, 2, 0)));
+  CHECK("msgrcv", value(RUN("msgrcv", queue, received, 8, 0, 2048)) == 2 &&
+                      word(received, 0) == 1 && word(received, 8) == 0x585a);
+  zx_value metadata = bytes(256);
+  CHECK("msgctl", success(RUN("msgctl", queue, 2, metadata)) &&
+                      word(metadata, 80) == 0 && word(metadata, 88) >= 2);
+  RUN("msgctl", queue, 0, 0);
+  int shared = value(RUN("shmget", 0, 4096, 512 | 384));
+  CHECK("shmget", shared >= 0);
+  zx_value mapping = RUN("shmat", shared, 0, 0);
+  CHECK("shmat", success(mapping));
+  CHECK("shmctl",
+        success(RUN("shmctl", shared, 2, metadata)) && word(metadata, 48) == 4096);
+  CHECK("shmdt", success(RUN("shmdt", zx_list(zx_get(mapping, "low"),
+                                              zx_get(mapping, "high")))));
+  RUN("shmctl", shared, 0, 0);
+  /* Kernel mqueue names omit the leading slash used by libc mq_open. */
+  zx_value name =
+      zxv_concat(zx("ziran-coverage-"), zxv_to_string(zx_get(RUN0("getpid"), "value")));
+  zx_value attr = bytes(64);
+  put(attr, 8, 4);
+  put(attr, 16, 16);
+  int mailbox = value(RUN("mq_open", name, 524482, 384, attr));
+  CHECK("mq_open", mailbox >= 0);
+  /* Unlink immediately so even a later failure leaves no named queue behind. */
+  CHECK("mq_unlink", success(RUN("mq_unlink", name)));
+  CHECK("mq_getsetattr", success(RUN("mq_getsetattr", mailbox, 0, attr)) &&
+                             word(attr, 8) == 4 && word(attr, 16) == 16);
+  CHECK("mq_timedsend", success(RUN("mq_timedsend", mailbox, "ZX", 2, 3, 0)));
+  zx_value priority = bytes(4);
+  CHECK("mq_timedreceive",
+        value(RUN("mq_timedreceive", mailbox, received, 16, priority, 0)) == 2 &&
+            word(received, 0) % 65536 == 0x585a && word(priority, 0) == 3);
+  zx_value notification = bytes(64);
+  put(notification, 12, 1);
+  CHECK("mq_notify", success(RUN("mq_notify", mailbox, notification)) &&
+                         success(RUN("mq_notify", mailbox, 0)));
+  RUN("close", mailbox);
 }
 
 static void files(void) {
@@ -165,6 +339,7 @@ static void files(void) {
   CHECK("fchownat", success(RUN("fchownat", -100, path, -1, -1, 0)));
   CHECK("fsync", success(RUN("fsync", fd)));
   CHECK("fdatasync", success(RUN("fdatasync", fd)));
+  CHECK("sync_file_range", success(RUN("sync_file_range", fd, 0, 5, 7)));
   CHECK("ftruncate",
         success(RUN("ftruncate", fd, 3)) && value(RUN("lseek", fd, 0, 2)) == 3);
   CHECK("truncate",
@@ -424,6 +599,20 @@ static void attributes(void) {
   CHECK("fgetxattr", value(RUN("fgetxattr", fd, "user.ziran", data, 256)) == 2);
   CHECK("flistxattr", value(RUN("flistxattr", fd, data, 256)) >= 11);
   CHECK("fremovexattr", success(RUN("fremovexattr", fd, "user.ziran")));
+  zx_value setting = bytes(16);
+  put(setting, 8, 2);
+  zx_value args =
+      zx_props("buffer", setting, "pointers", zx_list(zx_list(0, zx("ZX"))));
+  CHECK("setxattrat",
+        success(RUN("setxattrat", -100, "attributes", 0, "user.ziran", args, 16)));
+  args = zx_props("buffer", setting, "pointers", zx_list(zx_list(0, data)));
+  CHECK("getxattrat",
+        value(RUN("getxattrat", -100, "attributes", 0, "user.ziran", args, 16)) == 2 &&
+            word(data, 0) % 65536 == 0x585a);
+  CHECK("listxattrat",
+        value(RUN("listxattrat", -100, "attributes", 0, data, 256)) >= 11);
+  CHECK("removexattrat",
+        success(RUN("removexattrat", -100, "attributes", 0, "user.ziran")));
   RUN("close", fd);
   CHECK("mknod", success(RUN("mknod", "fifo", 4096 | 384, 0)));
   CHECK("mknodat", success(RUN("mknodat", -100, "fifo-at", 4096 | 384, 0)));
@@ -446,6 +635,7 @@ static void attributes(void) {
 }
 
 static void memory(void) {
+  CHECK("brk", value(RUN("brk", 0)) > 0);
   zx_value mapping = RUN("mmap", 0, 4096, 3, 34, -1, 0);
   CHECK("mmap", success(mapping));
   zx_value address = zx_list(zx_get(mapping, "low"), zx_get(mapping, "high"));
@@ -523,9 +713,26 @@ static void signals(void) {
   CHECK("timer_delete", success(RUN("timer_delete", id)));
 }
 
+static void allocation_churn(void) {
+  /* Cross normal collection thresholds while allocating ABI records, property
+     keys and descriptors. Returned strings and borrowed buffers must stay live. */
+  int intact = 1;
+  for (int i = 0; i < 2000; i++) {
+    zx_value abi = zx_linux_abi(), name = bytes(390);
+    if (!zxv_equal(zx_get(abi, "architecture"), zx("x86_64")) ||
+        !success(RUN("uname", pointer(name, 0))) || word(name, 0) != 0x756e694c) {
+      intact = 0;
+    }
+  }
+  CHECK("uname", intact);
+}
+
 int main(void) {
   identity();
   clocks();
+  credentials();
+  processes();
+  ipc();
   files();
   polling();
   sockets();
@@ -533,5 +740,6 @@ int main(void) {
   attributes();
   memory();
   signals();
+  allocation_churn();
   return 0;
 }

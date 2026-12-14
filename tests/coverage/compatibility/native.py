@@ -138,7 +138,7 @@ if __name__ == "__main__":
         names = sorted({entry.split(':', 1)[1].split('=', 1)[0] for entry in result['symbols']})
         lines = ['/* Generated from the pinned Linux syscall inventory by native.py. */']
         for name in names:
-            lines.extend([f'#ifdef SYS_{name}', f'ZX_LINUX_SYSCALL({name})', '#endif'])
+            lines.extend([f'#ifdef __NR_{name}', f'ZX_LINUX_SYSCALL({name})', '#endif'])
         target = HERE.parents[2] / 'src/platform/posix/linux_syscalls.h'
         target.write_text('\n'.join(lines) + '\n')
     elif args.suite == 'linux' and not args.inventory_only and not args.refresh_pin:

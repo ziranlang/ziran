@@ -133,8 +133,12 @@ static int chain_member(Node *n) {
                n->kind == N_NON_NULL || n->kind == N_CAST);
 }
 
+static Node *chain_base(Node *n) {
+  return n->kind == N_CALL && (n->flags & F_PRIVATE_RECEIVER) ? n->items : n->a;
+}
+
 static int chain_optional(Node *n) {
-  for (; chain_member(n); n = n->a) {
+  for (; chain_member(n); n = chain_base(n)) {
     if (n->flags & F_OPTIONAL) {
       return 1;
     }
@@ -235,15 +239,19 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
   if (n->kind == N_NON_NULL || n->kind == N_CAST) {
     return chain_expr(f, n->a, chain);
   }
-  if (n->kind == N_CALL) {
+  if (n->kind == N_CALL && !(n->flags & F_PRIVATE_RECEIVER)) {
     return chain_call(f, n, chain);
   }
   /* Preserve intrinsic and namespace lookup on the ordinary prefix. Only
    * optional links need to share the chain's exit jumps. */
-  uint32_t base =
-      chain_optional(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
+  Node *receiver = chain_base(n);
+  uint32_t base = chain_optional(receiver) ? chain_expr(f, receiver, chain)
+                                           : expression(f, receiver);
   if (n->flags & F_OPTIONAL) {
     chain_guard(f, base, chain);
+  }
+  if (n->kind == N_CALL) {
+    return TEMP(f, CALL, expression(f, n->a), base);
   }
   if (n == chain->deletion) {
     if (n->c) {
@@ -2443,6 +2451,14 @@ static uint32_t expression(Function *f, Node *n) {
       }
     }
     uint32_t value = expression(f, n->a);
+    if (!strcmp(n->text, "[[DerivedThis]]")) {
+      uint32_t missing = TEMP(f, BINARY, 6, value, undefined(f));
+      uint32_t ready = EMIT(f, BRANCH, missing, 0);
+      uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
+      EMIT(f, THROW, TEMP(f, CALL, error, string(f, "Must call super before this")));
+      output(f)->code[ready].args[1] = output(f)->length;
+      return value;
+    }
     if (!strcmp(n->text, "[[PatternIterator]]")) {
       return pattern_iterator(f, value);
     }

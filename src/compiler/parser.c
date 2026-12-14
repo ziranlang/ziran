@@ -792,7 +792,9 @@ static Node *primary(Parser *p) {
     fn->a = binding->b;
     return n;
   }
-  if (token_is(l, "class")) {
+  if (token_is(l, "class") ||
+      (token_is(l, "@") && frontend_javascript_source(l->source) &&
+       !web_script(l->source))) {
     return parse_class(p, 0, 0);
   }
   if (token_is(l, "new")) {
@@ -1197,6 +1199,12 @@ static Node *primary(Parser *p) {
        * The prototype lookup must occur each time the expression runs. */
       *l = look;
       n->a = class_node(n, N_NAME, "this");
+      if (p->constructor && p->derived) {
+        /* GetThisBinding precedes evaluation of a computed super key. */
+        Node *receiver = class_node(n, N_UNARY, "[[DerivedThis]]");
+        receiver->a = n->a;
+        n->a = receiver;
+      }
       n->c = class_node(n, N_NAME, p->home->text);
       if (token_take(l, ".")) {
         n->kind = N_GET;
@@ -1558,6 +1566,15 @@ Node *parse_expression(Parser *p, int minimum) {
     }
     if (token_is(l, "?.")) {
       lex_next(l);
+      if (token_take(l, "#")) {
+        const char *name = private_name(p);
+        left = private_use(p, name, left, 0);
+        left->flags |= F_OPTIONAL;
+        if (p->class_depth) {
+          private_slot(p, name)->shared = 1;
+        }
+        continue;
+      }
       if (token_is(l, "[")) {
         lex_next(l);
         Node *get = source_node(l->source, N_INDEX, left->start);
@@ -2170,6 +2187,10 @@ static Node *parse_statement_body(Parser *p) {
     n = parse_statement(p);
     n->flags |= F_EXPORT;
     return n;
+  }
+  if (token_is(l, "@") && frontend_javascript_source(l->source) &&
+      !web_script(l->source)) {
+    return parse_class(p, 1, 0);
   }
   if (token_take(l, "@")) {
     Node *decorator = parse_expression(p, 2);

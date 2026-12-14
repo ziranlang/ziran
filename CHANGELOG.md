@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Fix JavaScript optional chains through private fields, repeated private
+  method initialization and access to `super` before a derived constructor
+  initializes `this`. Enforce `super()` in Promise subclasses.
+- Support stacked JavaScript decorators on classes, public methods and fields.
+  Public `accessor` declarations now use private storage per receiver.
+
 ## [0.11.0] - 2026-12-13
 
 ### Highlights

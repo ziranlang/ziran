@@ -1009,6 +1009,88 @@ static void class_abstract_overloads(ClassMethodSignature *signatures) {
   }
 }
 
+/* Check the original constructor before lowering extracts its super call.
+ * A nested function has its own execution time. Its body cannot initialize
+ * the enclosing receiver, even when the function is an arrow. */
+typedef struct {
+  int called, initialized;
+  Node *base_type;
+} ConstructorFlow;
+
+static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
+                             unsigned depth) {
+  if (!n || depth > 512) {
+    return;
+  }
+  if (n->kind == N_FUNCTION) {
+    if (!(n->flags & F_CLASS)) {
+      constructor_flow(n->a, flow, 1, depth + 1);
+    }
+    return;
+  }
+  if (n->kind == N_CALL && n->a && n->a->kind == N_NAME &&
+      !strcmp(n->a->text, "super")) {
+    for (Node *arg = n->items; arg; arg = arg->next) {
+      constructor_flow(arg, flow, nested, depth + 1);
+    }
+    if (nested) {
+      source_diagnostic(n->source, n->start,
+                        "TS2337: Super calls are not permitted outside constructors or "
+                        "in nested functions inside constructors.");
+      n->a->flags |= F_INVALID_SUPER;
+    } else {
+      flow->called = flow->initialized = 1;
+    }
+    return;
+  }
+  if (n->kind == N_NAME) {
+    if (!nested && !flow->initialized && n->text) {
+      if (!strcmp(n->text, "this")) {
+        source_diagnostic(n->source, n->start,
+                          "TS17009: 'super' must be called before accessing 'this' in "
+                          "the constructor of a derived class.");
+      } else if (!strcmp(n->text, "super")) {
+        n->flags |= F_INVALID_SUPER;
+        n->annotation = flow->base_type;
+        source_diagnostic(n->source, n->start,
+                          "TS17011: 'super' must be called before accessing a property "
+                          "of 'super' in the constructor of a derived class.");
+      }
+    }
+    return;
+  }
+  constructor_flow(n->a, flow, nested, depth + 1);
+  if (n->kind == N_IF || n->kind == N_CONDITIONAL) {
+    ConstructorFlow other = *flow;
+    constructor_flow(n->b, flow, nested, depth + 1);
+    constructor_flow(n->c, &other, nested, depth + 1);
+    flow->called |= other.called;
+    flow->initialized &= other.initialized;
+    return;
+  }
+  constructor_flow(n->b, flow, nested, depth + 1);
+  constructor_flow(n->c, flow, nested, depth + 1);
+  constructor_flow(n->d, flow, nested, depth + 1);
+  for (Node *item = n->items; item; item = item->next) {
+    constructor_flow(item, flow, nested, depth + 1);
+  }
+}
+
+/* Only a block containing one statement can be unwrapped without moving
+ * unrelated operations across the base constructor. */
+static Node *single_super_call(Node *node) {
+  while (node && node->kind == N_BLOCK && node->items && !node->items->next) {
+    node = node->items;
+  }
+  if (node && node->kind == N_EXPR) {
+    node = node->a;
+  }
+  return node && node->kind == N_CALL && node->a->kind == N_NAME &&
+                 !strcmp(node->a->text, "super")
+             ? node
+             : NULL;
+}
+
 static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                               Node **allocation) {
   Lexer *l = &p->lex;
@@ -1038,7 +1120,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   factory->type_parameters = parse_type_parameters(p);
   Node *base = NULL, *parent = NULL, *base_arguments = NULL;
-  Node *inline_base = NULL;
+  Node *inline_base = NULL, *before_super = NULL, *super_branch = NULL;
   int js_class = frontend_javascript_source(l->source) && !web_script(l->source);
   int deferred_super = 0;
   if (token_take(l, "extends")) {
@@ -1052,7 +1134,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       base = parse_expression(p, 15);
     } else if (js_class && token_is(l, "function")) {
       base = function(p, 0, 0);
-    } else if (js_class && token_is(l, "class")) {
+    } else if (token_is(l, "class")) {
       inline_base = parse_class_impl(p, 0, 0, &parent);
       char *key = source_alloc(l->source->arena, 48);
       snprintf(key, 48, "[[Base%zu]]", factory->start);
@@ -1091,7 +1173,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
    * bases use the extend(initializer) convention. */
   const char *extension = strrchr(l->source->path, '.');
   int java_base = base && extension && !strcmp(extension, ".java");
-  int source_base = parent || java_base;
+  int source_base =
+      parent || java_base ||
+      (!js_class && base && base->kind == N_NAME && !strcmp(base->text, "Object"));
   int element =
       base && base->text &&
       (!strcmp(base->text, "HTMLElement") || !strcmp(base->text, "HTMLButtonElement"));
@@ -1168,10 +1252,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (element_decorators) {
         source_error(l->source, l->token.start, "cannot decorate a static block");
       }
-      if ((!js_class && (!name || (base && !source_base && !error_base))) ||
-          p->ambient) {
+      if ((!js_class && base && !source_base && !error_base) || p->ambient) {
         source_error(l->source, l->token.start,
-                     "expected a named source class for a static block");
+                     "expected a source class for a static block");
       }
       if (js_class || static_home->annotation) {
         p->home = static_home;
@@ -1698,19 +1781,68 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         } else if (base) {
           /* A source base receives the super arguments. Host adapters own
            * construction and require a leading, argument-free super(). */
-          Node *first = method->a->items;
-          Node *call = first && first->kind == N_EXPR ? first->a : NULL;
-          int explicit_super = call && call->kind == N_CALL &&
-                               call->a->kind == N_NAME &&
-                               !strcmp(call->a->text, "super");
-          if (explicit_super &&
-              (source_base || error_base || (!method->items && !call->items))) {
+          int check_receiver = !java_base && !frontend_javascript_source(l->source) &&
+                               !(base->kind == N_NAME && !strcmp(base->text, "null"));
+          ConstructorFlow flow = {.base_type = shape->c};
+          if (check_receiver) {
+            for (Node *param = method->items; param; param = param->next) {
+              constructor_flow(param->b, &flow, 0, 0);
+            }
+            constructor_flow(method->a, &flow, 0, 0);
+            if (!flow.called) {
+              source_diagnostic(l->source, member_start,
+                                "TS2377: Constructors for derived classes must contain "
+                                "a 'super' call.");
+            }
+          }
+          Node **slot = &method->a->items;
+          Node *call = NULL, *binding = NULL;
+          while (*slot) {
+            Node *stmt = *slot;
+            if (stmt->kind == N_EXPR && (call = single_super_call(stmt))) {
+              break;
+            }
+            if (!check_receiver || !(source_base || error_base)) {
+              break;
+            }
+            if ((call = single_super_call(stmt))) {
+              break;
+            }
+            if (stmt->kind == N_VARIABLES && stmt->items && !stmt->items->next &&
+                (call = single_super_call(stmt->items->b))) {
+              binding = stmt;
+              break;
+            }
+            Node *branch = stmt->kind == N_EXPR ? stmt->a : stmt;
+            if ((branch->kind == N_IF || branch->kind == N_CONDITIONAL) &&
+                single_super_call(branch->b) && single_super_call(branch->c)) {
+              super_branch = branch;
+              call = single_super_call(branch->b);
+              break;
+            }
+            slot = &(*slot)->next;
+          }
+          if (call && (source_base || error_base || (!method->items && !call->items))) {
+            /* Keep local declarations and side effects in source order. The
+             * base arguments can refer to bindings in this prefix. */
             base_arguments = call->items;
-            method->a->items = first->next;
-          } else if (!java_base) {
+            Node *after = (*slot)->next;
+            if (binding) {
+              /* The initialized receiver is the runtime result of a super
+               * expression. Its public TypeScript type is void. */
+              Node *value = class_node(call, N_CAST, "as");
+              value->annotation = class_node(call, N_TYPE_NAME, "void");
+              value->a = class_node(call, N_NAME, "this");
+              binding->items->b = value;
+              after = binding;
+            }
+            *slot = NULL;
+            before_super = method->a->items;
+            method->a->items = after;
+          } else if (!java_base && !(check_receiver && !flow.called)) {
             source_error(l->source, member->start,
-                         "expected a derived constructor beginning with a compatible "
-                         "super() call");
+                         "expected a compatible top-level super() call in the derived "
+                         "constructor");
           }
           /* A Java constructor without an explicit invocation calls super(). */
         }
@@ -1959,6 +2091,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     return binding;
   }
   Node *body = factory->a = class_node(factory, N_BLOCK, NULL), *tail = NULL;
+  parse_append(&body->items, &tail, before_super);
   Node *value = factory;
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
@@ -2163,6 +2296,25 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       receiver->a->flags = F_CONSTRUCT;
       receiver->a->a = base;
       receiver->a->items = base_arguments;
+      if (super_branch) {
+        Node *other = single_super_call(super_branch->c);
+        Node *choice = class_node(super_branch, N_CONDITIONAL, NULL);
+        choice->a = super_branch->a;
+        choice->b = receiver->a;
+        choice->c = class_node(other, N_CALL, NULL);
+        choice->c->flags = F_CONSTRUCT;
+        choice->c->a = class_node(base, N_NAME, base->text);
+        choice->c->a->annotation = base->annotation;
+        choice->c->items = other->items;
+        if (parent && (parent->flags & F_NEW_TARGET)) {
+          Node **end = &choice->c->items;
+          while (*end) {
+            end = &(*end)->next;
+          }
+          *end = class_node(base, N_NAME, "[[NewTarget]]");
+        }
+        receiver->a = choice;
+      }
     } else if (js_class) {
       Node *target = class_node(factory, N_NAME, "[[NewTarget]]");
       receiver->a = class_call(factory, "Object", "create", class_prototype(target));

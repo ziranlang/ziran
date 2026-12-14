@@ -15,6 +15,9 @@
   frame timings, startup and peak process memory. Keep unavailable references
   explicit in the separate games and apps benchmark view.
 
+- Resolve source-relative Lua imports in the full-game LÖVE benchmark package,
+  including delayed callbacks, and refresh the five-run gameplay measurements.
+
 - Link the Windows clipboard host in native LÖVE executables, sharing the
   provider selection with DLL builds while keeping console programs independent.
 

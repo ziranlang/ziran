@@ -1699,7 +1699,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   }
 #ifndef ZX_NO_ASYNC
   if (id == ZX_BUILTIN_ASYNC_GET || id == ZX_BUILTIN_ASYNC_RUN ||
-      id == ZX_BUILTIN_ARRAY_FROM_ASYNC ||
+      id == ZX_BUILTIN_DELAY || id == ZX_BUILTIN_ARRAY_FROM_ASYNC ||
       (id >= ZX_BUILTIN_PROMISE && id <= ZX_BUILTIN_TASK_PROMISE) ||
       (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_TRY)) {
     return zx_promise_builtin(r, id, args, n);

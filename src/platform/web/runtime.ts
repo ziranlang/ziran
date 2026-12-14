@@ -724,7 +724,7 @@ export class Runtime {
   }
 
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 196 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 197 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     // Return the intrinsic itself where identity is observable through a
@@ -1416,6 +1416,21 @@ export class Runtime {
           collect().then(
             (value) => promiseState(target).settle({ ok: true, value }),
             (value) => promiseState(target).settle({ ok: false, value })
+          );
+          return target;
+        }
+        case 196: {
+          const milliseconds = args[0];
+          if (
+            typeof milliseconds !== "number" ||
+            !(milliseconds >= 0 && milliseconds <= 2147483647)
+          ) {
+            throw Error("invalid promise delay");
+          }
+          const target = new ZxPromise();
+          setTimeout(
+            () => promiseState(target).settle({ ok: true, value: undefined }),
+            milliseconds
           );
           return target;
         }

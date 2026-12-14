@@ -118,16 +118,6 @@ static const char *atomic_sleep(void *address, unsigned width, uint64_t expected
 #endif
 
 #ifndef ZX_NO_ASYNC
-static double atomic_time(void) {
-  struct timespec t;
-#ifdef ZX_PORTABLE
-  timespec_get(&t, TIME_UTC);
-#else
-  clock_gettime(CLOCK_MONOTONIC, &t);
-#endif
-  return (double)t.tv_sec * 1000 + t.tv_nsec / 1000000.0;
-}
-
 /* The runtime traces each pending [buffer, byte offset, deadline, promise].
  * Remove expired or notified entries without disturbing FIFO order. */
 static unsigned atomic_wake(ZxRuntime *r, NumericBuffer *target, size_t offset,
@@ -138,7 +128,7 @@ static unsigned atomic_wake(ZxRuntime *r, NumericBuffer *target, size_t offset,
   ZxHeap *queue = r->atomic_waiters.heap;
   size_t kept = 0;
   unsigned woken = 0;
-  double now = atomic_time();
+  double now = zx_async_time();
   for (size_t i = 0; i < queue->length; i++) {
     ZxValue item = queue->items[i];
     ZxValue *entry = item.heap->items;
@@ -167,7 +157,7 @@ static ZxValue atomic_park(ZxRuntime *r, ZxValue buffer, size_t offset,
     r->atomic_waiters = zx_array(r, NULL, 0);
     zx_async_advance(r, atomic_advance, r, NULL);
   }
-  ZxValue entry[] = {buffer, zx_number(offset), zx_number(atomic_time() + timeout),
+  ZxValue entry[] = {buffer, zx_number(offset), zx_number(zx_async_time() + timeout),
                      zx_promise_new(r)};
   zx_set(r, r->atomic_waiters, zx_number(r->atomic_waiters.heap->length),
          zx_array(r, entry, 4));

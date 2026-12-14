@@ -114,7 +114,7 @@ void zx2c_emit_host(FILE *out, const ZxProgram *p, unsigned features,
        including an async main, runs before the process exits. */
     fputs("  while (zx_async_pending(&r)) {\n"
           "    if (!zx_async_pump(&r)) {\n"
-          "      usleep(20000);\n"
+          "      usleep(zx_async_wait_us(&r));\n"
           "    }\n"
           "  }\n",
           out);

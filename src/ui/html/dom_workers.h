@@ -295,7 +295,7 @@ static ZxValue run_worker(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   if (zx_async_ready(r)) {
     return zx_number(0);
   }
-  return zx_number(html_dom_pump(r));
+  return zx_number(zx_async_delay_ms(r, html_dom_pump(r)));
 }
 
 static ZxValue worker_turn(ZxRuntime *r, ZxValue fn, const ZxValue *args,

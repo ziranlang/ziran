@@ -43,6 +43,10 @@
   with typed errors. Preserve exact duration totals and relative-date arithmetic,
   and require construction with `new` in JavaScript and typed sources.
 
+- Schedule promise timers in headless, native and web programs through
+  `ziran/process/timers-promises`. Expose the Lucide `Clock3` icon with
+  its two CSS classes in `ziran/icons/lucide-react`.
+
 - Read and write gzip buffers with `ziran/zip/zlib`. Check all concatenated
   members against one output limit. Await optional promises and unions
   consistently in inferred and checked code.

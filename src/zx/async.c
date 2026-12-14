@@ -3,6 +3,7 @@
 #include "runtime.h"
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* Promises, async tasks and awaited values.
 
@@ -62,7 +63,14 @@ struct Hook {
   void (*dispose)(void *);
 };
 
+typedef struct Delay {
+  struct Delay *next;
+  double deadline;
+  ZxValue promise;
+} Delay;
+
 struct Async {
+  Delay *delays, *last_delay;
   ZxValue context;
   Task *tasks, *ready, *tail;
   ZxFiber idle[IDLE_FIBERS];
@@ -104,6 +112,9 @@ void zx_async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
     return;
   }
   mark(async->context);
+  for (Delay *delay = async->delays; delay; delay = delay->next) {
+    mark(delay->promise);
+  }
   for (Task *task = async->tasks; task; task = task->next) {
     mark(task->context);
     mark(task->promise);
@@ -478,7 +489,51 @@ static ZxValue context_binding(ZxRuntime *r, int id, const ZxValue *args,
   return result;
 }
 
+double zx_async_time(void) {
+  struct timespec t;
+#ifdef ZX_PORTABLE
+  timespec_get(&t, TIME_UTC);
+#else
+  clock_gettime(CLOCK_MONOTONIC, &t);
+#endif
+  return (double)t.tv_sec * 1000 + t.tv_nsec / 1000000.0;
+}
+
+/* Keep deadlines in order, including registration order for ties. The
+ * common case of appending equal-duration timers takes constant time. */
+static ZxValue delay_promise(ZxRuntime *r, double milliseconds) {
+  Async *async = state(r);
+  Delay *delay = calloc(1, sizeof *delay);
+  if (!delay) {
+    zx_error("out of memory");
+  }
+  delay->deadline = zx_async_time() + milliseconds;
+  delay->promise = zx_promise_new(r);
+  if (async->last_delay && async->last_delay->deadline <= delay->deadline) {
+    async->last_delay->next = delay;
+    async->last_delay = delay;
+  } else {
+    Delay **position = &async->delays;
+    while (*position && (*position)->deadline <= delay->deadline) {
+      position = &(*position)->next;
+    }
+    delay->next = *position;
+    *position = delay;
+    if (!delay->next) {
+      async->last_delay = delay;
+    }
+  }
+  return delay->promise;
+}
+
 ZxValue zx_promise_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t count) {
+  if (id == ZX_BUILTIN_DELAY) {
+    if (count != 1 || args[0].type != ZX_NUMBER ||
+        !(args[0].number >= 0 && args[0].number <= 2147483647)) {
+      zx_error("invalid promise delay");
+    }
+    return delay_promise(r, args[0].number);
+  }
   if (id == ZX_BUILTIN_ASYNC_GET || id == ZX_BUILTIN_ASYNC_RUN) {
     return context_binding(r, id, args, count);
   }
@@ -761,9 +816,27 @@ ZxValue zx_promise_react(ZxRuntime *r, ZxValue source, ZxValue fulfilled,
   return zx_async_call(r, zx_native_closure(r, promise_reaction, NULL, 0), reaction, 3);
 }
 
+/* A host delay of -1 means no other work is scheduled. */
+double zx_async_delay_ms(ZxRuntime *r, double host_delay) {
+  Async *async = r->async;
+  if (async && async->delays) {
+    double left = async->delays->deadline - zx_async_time();
+    if (host_delay < 0 || left < host_delay) {
+      return left > 0 ? left : 0;
+    }
+  }
+  return host_delay;
+}
+
+/* Cap the sleep so that other host callbacks still get polled. */
+unsigned zx_async_wait_us(ZxRuntime *r) {
+  double left = zx_async_delay_ms(r, 20);
+  return left > 0 ? (unsigned)(left * 1000 + 0.999) : 0;
+}
+
 int zx_async_pending(ZxRuntime *r) {
   Async *async = r->async;
-  return async && async->tasks;
+  return async && (async->tasks || async->delays);
 }
 
 void zx_async_advance(ZxRuntime *r, void (*advance)(void *), void *host,
@@ -781,7 +854,8 @@ void zx_async_advance(ZxRuntime *r, void (*advance)(void *), void *host,
 
 int zx_async_ready(ZxRuntime *r) {
   Async *async = r->async;
-  return async && (async->ready || (async->tasks && async->hooks));
+  return async && (async->ready || (async->tasks && async->hooks) ||
+                   (async->delays && async->delays->deadline <= zx_async_time()));
 }
 
 int zx_async_pump(ZxRuntime *r) {
@@ -798,6 +872,19 @@ int zx_async_step(ZxRuntime *r, size_t limit) {
   while (limit > 0) {
     for (Hook *hook = async->hooks; hook; hook = hook->next) {
       hook->advance(hook->host);
+    }
+    /* Drain microtasks between consecutive timer callbacks. */
+    if (!async->ready && async->delays && async->delays->deadline <= zx_async_time()) {
+      Delay *delay = async->delays;
+      async->delays = delay->next;
+      if (!async->delays) {
+        async->last_delay = NULL;
+      }
+      zx_promise_resolve(r, delay->promise, zx_void());
+      free(delay);
+      progress = 1;
+      limit--;
+      continue;
     }
     Task *runnable = async->ready;
     if (!runnable) {
@@ -822,6 +909,11 @@ void zx_async_dispose(ZxRuntime *r) {
   Async *async = r->async;
   if (!async) {
     return;
+  }
+  while (async->delays) {
+    Delay *delay = async->delays;
+    async->delays = delay->next;
+    free(delay);
   }
   while (async->hooks) {
     Hook *hook = async->hooks;

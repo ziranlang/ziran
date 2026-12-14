@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve ordinary own properties and accessor receivers on collections and
+  typed arrays when sealing or freezing them. Keep typed-array indices separate
+  from named properties and reject non-extensibility for resizable-buffer views.
+
 - Read array-like arguments in order for `Reflect.apply`, `Reflect.construct`
   and `Function.prototype.apply`. Validate constructors before reading the list
   and use ordinary arrays for non-constructor `Array.of` and `Array.from` receivers.

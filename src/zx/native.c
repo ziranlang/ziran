@@ -391,10 +391,11 @@ ZxValue zx_userdata(ZxRuntime *r, const ZxClass *class_info, void *data,
   if (!class_info) {
     zx_error("userdata requires a class");
   }
-  /* The optional prototype override belongs to this object, independently
-   * of its backing storage. Both slots are traced by the collector. */
-  ZxValue value = zx_heap_value(r, ZX_USERDATA, 2);
+  /* Methods, the optional prototype override and ordinary own properties
+   * belong to this object. All three slots are traced by the collector. */
+  ZxValue value = zx_heap_value(r, ZX_USERDATA, 3);
   value.heap->items[1] = zx_void();
+  value.heap->items[2] = zx_void();
   value.heap->data = data;
   value.heap->userdata_class = class_info;
   value.heap->builtin = methods.type == ZX_FUNCTION ? ZX_USERDATA_ACCESSOR : 0;

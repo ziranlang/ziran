@@ -17,9 +17,11 @@ passes on ZX, native and portable web, so the public number does not regress.
 
 - [ ] **Genuine assert harness profile.** 14,918 more files become eligible
   when the Ziran wrapper compiles the genuine `sta.js` and `assert.js` and both
-  sides count every completed `assert` call. The full local ZX baseline
-  passes 13,935 / 14,918 files (93.4%): 646 throw, 183 fail compilation,
-  125 have no reference result, 28 fail at runtime and one differs in count.
+  sides count every completed `assert` call. The latest full local ZX and
+  portable snapshot passes 14,055 / 14,918 files (94.2%): 463 throw on ZX,
+  172 fail compilation, 125 have no reference result and 103 throw on web.
+  This snapshot precedes the focused array, Object, disposal, constructor and
+  destructuring fixes below; a fresh integrated measurement is still needed.
   All 1,596 reference-resolved Temporal files pass on ZX, native and portable;
   seven more have no reference result. Eight typed and JavaScript constructor
   probes agree on ZX, native and portable runners. A separate catch-pattern
@@ -36,6 +38,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   Together with `Function.prototype.apply`, these changes recover six failures.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
+  Collection and typed-array integrity operations pass all 98 selected cases
+  on ZX, emitted native and portable web, recovering 17 failures. A separate
+  115-assertion property and integrity probe agrees with Node 26 on all three.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
   recovering 22 failures. The three existing `using` failures still involve
   closures reading a binding before initialization.
@@ -47,6 +52,7 @@ passes on ZX, native and portable web, so the public number does not regress.
   patterns still fail to parse and 14 cases miss a ReferenceError when a
   closure accesses an uninitialized binding.
   Remaining work includes:
+  - Portable non-extensibility of tracking views on growable shared buffers.
   - Measure the full wider profile on portable and native before publishing.
   - RegExp modifiers: early errors for `(?i-i:)`, `(?-:)` and repeated flags,
     and portable must not hand modifier syntax to the host RegExp.

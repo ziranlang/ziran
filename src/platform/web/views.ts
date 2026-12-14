@@ -109,11 +109,36 @@ export const numericViewConstructors = Object.fromEntries(
 const typed = Object.getPrototypeOf(Uint8Array.prototype);
 const typedLength = Object.getOwnPropertyDescriptor(typed, "length").get;
 const typedName = Object.getOwnPropertyDescriptor(typed, Symbol.toStringTag).get;
+const typedBuffer = Object.getOwnPropertyDescriptor(typed, "buffer").get;
+const bufferResizable = Object.getOwnPropertyDescriptor(
+  ArrayBuffer.prototype,
+  "resizable"
+).get;
 const { values, entries, keys, fill, includes, with: withValue } = typed;
 const { from, of } = Uint8Array;
 
 function lengthOf(view: unknown): number {
   return Reflect.apply(typedLength, view, []);
+}
+
+export function typedArrayLength(value: unknown): number | undefined {
+  return Reflect.apply(typedName, value, []) === undefined
+    ? undefined
+    : lengthOf(value);
+}
+
+export function typedArrayResizable(value: unknown): boolean {
+  if (Reflect.apply(typedName, value, []) === undefined) {
+    return false;
+  }
+  const buffer = Reflect.apply(typedBuffer, value, []);
+  try {
+    return Reflect.apply(bufferResizable, buffer, []);
+  } catch {
+    // SharedArrayBuffer has no ArrayBuffer slots. Fixed-length views of a
+    // growable shared buffer can still become non-extensible.
+    return false;
+  }
 }
 
 function validate(view: unknown) {

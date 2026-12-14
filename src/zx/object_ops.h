@@ -131,21 +131,38 @@ static ZxValue object_group(ZxRuntime *r, ZxValue source, ZxValue callback) {
   return live[0];
 }
 
-static ZxValue object_from_entries(ZxRuntime *r, ZxValue source) {
-  ZxValue live[] = {zx_object(r, NULL, NULL, 0), iterator_open(r, source, 1),
-                    zx_void()};
-  ZxRoots roots = {r->roots, live, 3};
+static ZxValue object_fill_entries(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t n) {
+  (void)fn;
+  (void)n;
+  ZxValue out = args[0], record = args[1];
+  ZxValue item[] = {zx_void(), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, item, 3};
   r->roots = &roots;
-  while (iterator_read(r, live[1], &live[2])) {
-    ZxValue item = live[2];
-    if (item.type != ZX_OBJECT && item.type != ZX_ARRAY) {
+  while (iterator_read(r, record, &item[0])) {
+    if (!proxy_object(item[0])) {
       property_error(r, "expected a key-value entry");
     }
-    ZxValue key = property_key(r, zx_get(r, item, zx_number(0)));
-    zx_set(r, live[0], key, zx_get(r, item, zx_number(1)));
+    /* Read both fields before key coercion, then define an own data property. */
+    item[1] = zx_get(r, item[0], zx_utf8(r, "0"));
+    item[2] = zx_get(r, item[0], zx_utf8(r, "1"));
+    put_field(r, out, property_key(r, item[1]), item[2]);
   }
   r->roots = roots.parent;
-  return live[0];
+  return out;
+}
+
+static ZxValue object_from_entries(ZxRuntime *r, ZxValue source) {
+  ZxValue live[] = {zx_object(r, NULL, NULL, 0), zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  live[1] = iterator_open(r, source, 1);
+  ZxValue fill = zx_native_closure(r, object_fill_entries, NULL, 0), result;
+  if (!zx_protected_call(r, fill, live, 2, &result)) {
+    close_records(r, zx_void(), live[1], 1, result);
+  }
+  r->roots = roots.parent;
+  return result;
 }
 
 /* Unlike Object.keys, for-in skips nullish sources, walks the prototype

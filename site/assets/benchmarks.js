@@ -839,22 +839,17 @@ function showApplication(data) {
   byId("status").hidden = true;
 }
 
-async function select(id, platform, kind, execution) {
+async function select(id, platform, kind) {
   request?.abort();
   request = new AbortController();
   const { signal } = request;
-  selection = `${kind}/${id}/${platform}/${execution}`;
+  selection = `${kind}/${id}/${platform}`;
+  const execution = platform === "windows" ? "wine" : "native";
   const { key, title, intro } = suites[id];
   byId("framework").value = id;
   byId("framework-label").hidden = kind === "applications";
   byId("benchmark-kind").value = kind;
   byId("platform").value = platform;
-  byId("platform").querySelector('[value="windows"]').textContent =
-    platform === "windows" && execution === "native"
-      ? "Windows · Native"
-      : "Windows · Wine";
-  byId("execution").value = execution;
-  byId("execution-label").hidden = platform !== "windows";
   byId("application-label").hidden = kind !== "applications";
   for (const node of document.querySelectorAll("[data-suite]")) {
     node.hidden = node.dataset.suite !== id;
@@ -942,6 +937,10 @@ async function select(id, platform, kind, execution) {
 
 async function fromLocation() {
   const url = new URL(location.href);
+  if (url.searchParams.has("execution")) {
+    url.searchParams.delete("execution");
+    history.replaceState(null, "", url);
+  }
   const kind =
     url.searchParams.get("kind") === "applications" ? "applications" : "workloads";
   const id =
@@ -958,16 +957,8 @@ async function fromLocation() {
       throw new Error("Unknown benchmark platform");
     }
     const platform = requested || index.suites[id].defaultPlatform;
-    const execution =
-      url.searchParams.get("execution") || (platform === "windows" ? "wine" : "native");
-    if (
-      !["native", "wine"].includes(execution) ||
-      (execution === "wine" && platform !== "windows")
-    ) {
-      throw new Error("Wine results require the Windows platform");
-    }
-    if (selection !== `${kind}/${id}/${platform}/${execution}`) {
-      select(id, platform, kind, execution);
+    if (selection !== `${kind}/${id}/${platform}`) {
+      select(id, platform, kind);
     }
   } catch (error) {
     byId("status").hidden = false;
@@ -984,16 +975,7 @@ function navigate(change) {
 }
 
 byId("platform").onchange = () =>
-  navigate((params) => {
-    params.set("platform", byId("platform").value);
-    if (byId("platform").value === "windows") {
-      params.set("execution", "wine");
-    } else {
-      params.delete("execution");
-    }
-  });
-byId("execution").onchange = () =>
-  navigate((params) => params.set("execution", byId("execution").value));
+  navigate((params) => params.set("platform", byId("platform").value));
 byId("benchmark-kind").onchange = () =>
   navigate((params) => {
     params.set("kind", byId("benchmark-kind").value);

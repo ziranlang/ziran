@@ -25,10 +25,10 @@ static Type *logical_left(Frontend *f, Type *t, const char *op) {
     return frontend_union(f, logical_left(f, t->element, op),
                           logical_left(f, t->result, op));
   }
-  if (!strcmp(op, "??")) {
+  if (!strncmp(op, "??", 2)) {
     return t->kind == ZX_VOID || t->kind == ZX_NULL ? NULL : t;
   }
-  int truthy = strcmp(op, "&&") != 0;
+  int truthy = strncmp(op, "&&", 2) != 0;
   if (t->kind == TYPE_LITERAL) {
     int kind = t->element->kind;
     int value = kind == ZX_STRING    ? *t->name != 0
@@ -61,8 +61,10 @@ Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
   // An empty array literal adds no possible elements to a typed array.
   // Keep a distinct empty branch for tuple and readonly array receivers.
   Node *other = expression->b;
-  if (frontend_kind(keep) == ZX_ARRAY && other->kind == N_ARRAY && !other->items &&
-      !other->b && right->kind == ZX_ARRAY && !right->syntax) {
+  // Logical assignments already supply the target's contextual element type.
+  if (expression->text[2] != '=' && frontend_kind(keep) == ZX_ARRAY &&
+      other->kind == N_ARRAY && !other->items && !other->b && right->kind == ZX_ARRAY &&
+      !right->syntax) {
     right = frontend_primitive(f, ZX_ARRAY);
     right->element = frontend_primitive(f, TYPE_NEVER);
   }

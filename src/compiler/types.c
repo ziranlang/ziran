@@ -3663,7 +3663,8 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
         !strcmp(op, ">=")) {
       t = frontend_primitive(f, ZX_BOOLEAN);
-    } else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
+    } else if (!strncmp(op, "&&", 2) || !strncmp(op, "||", 2) ||
+               !strncmp(op, "??", 2)) {
       t = frontend_logical(f, a, b, n);
     } else if (!strcmp(op, "=") || !strcmp(op, ",")) {
       t = b;

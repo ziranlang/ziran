@@ -2343,6 +2343,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       n->a->type = a;
     }
     if (assign) {
+      Type *read = a;
       if (n->a->kind == N_NAME) {
         Symbol *s = frontend_resolve(n->a->symbol);
         if (s->declaration->flags & F_CONST) {
@@ -2355,6 +2356,24 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       }
       if ((n->flags & F_GENERATOR) && c->yield_context && c->yield_context->result) {
         a = c->yield_context->result;
+      }
+      if (!strncmp(op, "??", 2) || !strncmp(op, "&&", 2) || !strncmp(op, "||", 2)) {
+        Check branch = *c;
+        if (op[0] != '?') {
+          check_narrow(&branch, n->a, op[0] == '&');
+        }
+        Type *right = check_expression(&branch, n->b, a);
+        require_type(n, right, a);
+        // Keep contextual element and field types when initializing an
+        // empty collection. The left value may already have been narrowed.
+        if (a->kind == ZX_ARRAY || a->kind == ZX_OBJECT) {
+          right = a;
+        } else if (a->kind == TYPE_UNION) {
+          right = assigned_union(c->frontend, a, right);
+        }
+        t = frontend_logical(c->frontend, read, right, n);
+        check_remember(c, n->a, t);
+        break;
       }
       Type *b = check_expression(c, n->b, a);
       t = b;
@@ -2668,6 +2687,13 @@ void check_binding(Check *c, Node *n) {
       }
       return;
     }
+  }
+  if (!declared && !n->b && n->a->kind == N_NAME && !(n->flags & F_AMBIENT)) {
+    // An unannotated let can take different types over its lifetime. Reads
+    // see undefined until an assignment supplies its current value.
+    pattern(c, n->a, primitive(c, TYPE_UNKNOWN));
+    check_remember(c, n->a, frontend_undefined(c->frontend));
+    return;
   }
   // A const binding keeps its initializer's literal alternatives. Widen only
   // mutable bindings, whose later writes need the primitive type.

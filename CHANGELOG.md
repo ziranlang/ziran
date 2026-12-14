@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reject null bases before converting computed assignment keys and reuse the
+  converted key for the write. Convert computed binding and class keys without
+  reading inherited property descriptor fields.
+
 - Use the same capitalization for visible and accessible Material buttons and
   tabs. Accept percentages in CSS scale transforms and reject length units in
   scale factors and matrix coefficients.

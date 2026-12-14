@@ -3152,11 +3152,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-await-ident.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/built-ins/Promise/prototype/finally/subclass-resolve-count.js",
@@ -3250,11 +3251,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/indirect-resolution.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '4' · ZX '4'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "4"
         },
         {
           "id": "test/built-ins/Promise/any/reject-all-mixed.js",
@@ -3277,7 +3279,7 @@
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-with-type-text.js",
           "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "detail": "No completed reference observation from Node. TypeError [ERR_IMPORT_ATTRIBUTE_UNSUPPORTED]: Import attribute \"type\" with value \"text\" is not supported in test/language/expressions/dynamic-import/import-attributes/2nd-param_FIXTURE.json",
           "backends": {
             "zx": "unresolved"
           }
@@ -3320,11 +3322,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-await-expr.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/language/expressions/async-function/try-return-finally-throw.js",
@@ -3337,19 +3340,21 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/trailing-comma-fulfill.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/language/expressions/dynamic-import/reuse-namespace-object.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/built-ins/Promise/all/resolve-ignores-late-rejection-deferred.js",
@@ -3362,11 +3367,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-yield-expr.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '2' · ZX '2'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "2"
         },
         {
           "id": "test/language/statements/async-function/evaluation-body-that-returns-after-await.js",
@@ -3523,11 +3529,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/assignment-expression/this.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '2' · ZX '2'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "2"
         },
         {
           "id": "test/built-ins/AsyncGeneratorPrototype/next/request-queue-order.js",
@@ -3585,11 +3592,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/reuse-namespace-object-from-script.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/built-ins/Atomics/waitAsync/bigint/undefined-for-timeout.js",
@@ -3656,11 +3664,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-trailing-comma-fulfill.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/language/expressions/async-function/try-reject-finally-return.js",
@@ -3952,11 +3961,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-with-enumeration.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/language/expressions/async-function/try-throw-finally-reject.js",
@@ -4059,11 +4069,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/namespace/default-property-not-set-own.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/built-ins/AsyncGeneratorPrototype/return/return-suspendedYield-broken-promise-try-catch.js",
@@ -4148,11 +4159,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-with-undefined.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '2' · ZX '2'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "2"
         },
         {
           "id": "test/built-ins/Promise/all/S25.4.4.1_A2.3_T2.js",
@@ -4165,11 +4177,12 @@
         },
         {
           "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-in.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/language/statements/async-generator/yield-star-return-missing-value-is-awaited.js",
@@ -4235,13 +4248,13 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-14T03:08:15.942585+00:00",
-      "base": "4d42da7ee947ac092e272cfed8e9eabef35adcd3",
+      "measured": "2026-12-14T04:31:51.667240+00:00",
+      "base": "839f734543dcf87a261f55d05e94caaa88fb1202",
       "inputs": {
-        "compiler": "ab94400b1cc6cc9d12394171050466e89f92481ce39ad8da1cd212a658a1e606",
-        "runtime": "f9b9110bdd721ec28770237bb918ffe73356469a866fee238c1fb23a79a2a362",
+        "compiler": "449f4d58f9414ef2034b1660147ca307c34b7a38f0b125f7432f1a8b65cae9ed",
+        "runtime": "e91ce9948deb20eb6770796506ec90d3e4dbab186d2d24d4438a183850c3f3fb",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
-        "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
+        "runner": "910df133b7db9d78eedc3a810ea676e0aab4c43f2b06836a19b6ecb79f549774",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "generator": "e3ab1e18b6cc7e9a72f473606a1b1871a478265607e630e5987063dbf1fa2ae0",
         "corpus": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -4257,18 +4270,10 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T02:36:07.451641+00:00",
-        "compared": 114,
+        "previous": "2026-12-14T04:28:10.300308+00:00",
+        "compared": 127,
         "regressed": [],
-        "recovered": [
-          "test/built-ins/AsyncFromSyncIteratorPrototype/next/iterator-result-unwrap-promise.js",
-          "test/built-ins/AsyncGeneratorPrototype/return/return-suspendedYield-broken-promise-try-catch.js",
-          "test/built-ins/Promise/prototype/finally/species-constructor.js",
-          "test/built-ins/Promise/prototype/finally/subclass-resolve-count.js",
-          "test/language/expressions/async-generator/expression-await-thenable-as-yield-operand.js",
-          "test/language/statements/async-generator/yield-star-return-notdone-iter-value-throws.js",
-          "test/language/statements/class/definition/methods-async-super-call-param.js"
-        ],
+        "recovered": [],
         "added": 0,
         "removed": 0
       }
@@ -36524,13 +36529,13 @@
           "expected": "-27,-27,0,false,,31"
         }
       ],
-      "measured": "2026-12-14T03:08:15.942585+00:00",
-      "base": "4d42da7ee947ac092e272cfed8e9eabef35adcd3",
+      "measured": "2026-12-14T04:31:51.667240+00:00",
+      "base": "839f734543dcf87a261f55d05e94caaa88fb1202",
       "inputs": {
-        "compiler": "ab94400b1cc6cc9d12394171050466e89f92481ce39ad8da1cd212a658a1e606",
-        "runtime": "f9b9110bdd721ec28770237bb918ffe73356469a866fee238c1fb23a79a2a362",
+        "compiler": "449f4d58f9414ef2034b1660147ca307c34b7a38f0b125f7432f1a8b65cae9ed",
+        "runtime": "e91ce9948deb20eb6770796506ec90d3e4dbab186d2d24d4438a183850c3f3fb",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
-        "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
+        "runner": "910df133b7db9d78eedc3a810ea676e0aab4c43f2b06836a19b6ecb79f549774",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "generator": "e3ab1e18b6cc7e9a72f473606a1b1871a478265607e630e5987063dbf1fa2ae0",
         "corpus": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -36546,7 +36551,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T02:36:07.451641+00:00",
+        "previous": "2026-12-14T04:28:10.300308+00:00",
         "compared": 512,
         "regressed": [],
         "recovered": [],
@@ -37366,13 +37371,13 @@
         }
       ],
       "scope": "Two- and three-file ES module programs. Compare binding updates, aliases, re-exports and shared objects against Node.",
-      "measured": "2026-12-14T03:08:15.942585+00:00",
-      "base": "4d42da7ee947ac092e272cfed8e9eabef35adcd3",
+      "measured": "2026-12-14T04:31:51.667240+00:00",
+      "base": "839f734543dcf87a261f55d05e94caaa88fb1202",
       "inputs": {
-        "compiler": "ab94400b1cc6cc9d12394171050466e89f92481ce39ad8da1cd212a658a1e606",
-        "runtime": "f9b9110bdd721ec28770237bb918ffe73356469a866fee238c1fb23a79a2a362",
+        "compiler": "449f4d58f9414ef2034b1660147ca307c34b7a38f0b125f7432f1a8b65cae9ed",
+        "runtime": "e91ce9948deb20eb6770796506ec90d3e4dbab186d2d24d4438a183850c3f3fb",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
-        "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
+        "runner": "910df133b7db9d78eedc3a810ea676e0aab4c43f2b06836a19b6ecb79f549774",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "generator": "e3ab1e18b6cc7e9a72f473606a1b1871a478265607e630e5987063dbf1fa2ae0",
         "corpus": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -37388,7 +37393,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T02:36:07.451641+00:00",
+        "previous": "2026-12-14T04:28:10.300308+00:00",
         "compared": 6,
         "regressed": [],
         "recovered": [],
@@ -38426,13 +38431,13 @@
           }
         }
       ],
-      "measured": "2026-12-14T03:08:15.942585+00:00",
-      "base": "4d42da7ee947ac092e272cfed8e9eabef35adcd3",
+      "measured": "2026-12-14T04:31:51.667240+00:00",
+      "base": "839f734543dcf87a261f55d05e94caaa88fb1202",
       "inputs": {
-        "compiler": "ab94400b1cc6cc9d12394171050466e89f92481ce39ad8da1cd212a658a1e606",
-        "runtime": "f9b9110bdd721ec28770237bb918ffe73356469a866fee238c1fb23a79a2a362",
+        "compiler": "449f4d58f9414ef2034b1660147ca307c34b7a38f0b125f7432f1a8b65cae9ed",
+        "runtime": "e91ce9948deb20eb6770796506ec90d3e4dbab186d2d24d4438a183850c3f3fb",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
-        "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
+        "runner": "910df133b7db9d78eedc3a810ea676e0aab4c43f2b06836a19b6ecb79f549774",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "generator": "e3ab1e18b6cc7e9a72f473606a1b1871a478265607e630e5987063dbf1fa2ae0",
         "corpus": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -38448,7 +38453,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T02:36:07.451641+00:00",
+        "previous": "2026-12-14T04:28:10.300308+00:00",
         "compared": 128,
         "regressed": [],
         "recovered": [],
@@ -48264,18 +48269,19 @@
         {
           "id": "test/built-ins/Uint8Array/prototype/setFromBase64/trailing-garbage.js",
           "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "detail": "No completed reference observation from Node. SyntaxError: Found a character that cannot be part of a valid base64 string.",
           "backends": {
             "zx": "unresolved"
           }
         },
         {
           "id": "test/built-ins/Proxy/ownKeys/return-not-list-object-throws-realm.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/built-ins/Iterator/prototype/take/next-method-returns-throwing-value.js",
@@ -48595,7 +48601,7 @@
         {
           "id": "test/language/global-code/script-decl-func-err-non-configurable.js",
           "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "detail": "No completed reference observation from Node. TypeError: Object.defineProperty called on non-object",
           "backends": {
             "zx": "unresolved"
           }
@@ -48611,11 +48617,12 @@
         },
         {
           "id": "test/built-ins/Proxy/apply/null-handler-realm.js",
-          "status": "unresolved",
-          "detail": "No completed reference observation from Node.",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "unresolved"
-          }
+            "zx": "pass"
+          },
+          "expected": "1"
         },
         {
           "id": "test/built-ins/Temporal/PlainTime/prototype/equals/argument-string-with-utc-designator.js",
@@ -48861,13 +48868,13 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-14T03:08:15.942585+00:00",
-      "base": "4d42da7ee947ac092e272cfed8e9eabef35adcd3",
+      "measured": "2026-12-14T04:31:51.667240+00:00",
+      "base": "839f734543dcf87a261f55d05e94caaa88fb1202",
       "inputs": {
-        "compiler": "ab94400b1cc6cc9d12394171050466e89f92481ce39ad8da1cd212a658a1e606",
-        "runtime": "f9b9110bdd721ec28770237bb918ffe73356469a866fee238c1fb23a79a2a362",
+        "compiler": "449f4d58f9414ef2034b1660147ca307c34b7a38f0b125f7432f1a8b65cae9ed",
+        "runtime": "e91ce9948deb20eb6770796506ec90d3e4dbab186d2d24d4438a183850c3f3fb",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
-        "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
+        "runner": "910df133b7db9d78eedc3a810ea676e0aab4c43f2b06836a19b6ecb79f549774",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "generator": "e3ab1e18b6cc7e9a72f473606a1b1871a478265607e630e5987063dbf1fa2ae0",
         "corpus": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -48883,13 +48890,10 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T02:36:07.451641+00:00",
-        "compared": 124,
+        "previous": "2026-12-14T04:28:10.300308+00:00",
+        "compared": 126,
         "regressed": [],
-        "recovered": [
-          "test/language/expressions/class/elements/private-fields-proxy-default-handler-throws.js",
-          "test/language/statements/class/elements/privatefieldset-typeerror-1.js"
-        ],
+        "recovered": [],
         "added": 0,
         "removed": 0
       }

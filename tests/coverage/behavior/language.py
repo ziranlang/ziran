@@ -77,10 +77,33 @@ const assert = {
   }
 };
 function $DONE(error) {
-  if (error !== undefined) throw new Error('Async rejection');
+  if (error !== undefined) throw error;
   print(__checks);
 }
 '''
+
+
+def prepare_fixtures(work, profiles):
+    """Keep selected tests' relative imports beside the pinned fixture files."""
+    directories = {str(Path(key).parent) + '/' for _, _, entries in profiles
+                   for key, _, _ in entries}
+    url = f"https://codeload.github.com/{PIN['repo']}/tar.gz/{PIN['revision']}"
+    with tarfile.open(fetch(url, PIN['archive']), 'r|gz') as archive:
+        for entry in archive:
+            name = entry.name.partition('/')[2]
+            path = Path(name)
+            if (not entry.isfile() or '_FIXTURE' not in path.name
+                    or not any(name.startswith(directory) for directory in directories)):
+                continue
+            if path.is_absolute() or '..' in path.parts:
+                raise ValueError('Invalid Test262 fixture path')
+            target = work / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(archive.extractfile(entry).read())
+    # Test262 fixture .js files use ECMAScript module syntax.
+    (work / 'package.json').write_text('{"type":"module"}\n')
+
+
 MODULES = {
     'live-binding': ('export let n=1; export function add(){n+=2;}',
                      'import {n,add} from "./lib.mjs";', 'add(); print(n);'),
@@ -112,11 +135,26 @@ def run(work, limit, iterations):
                  corpus=HERE.parent / 'conformance/corpus.py', pins=HERE.parent / 'conformance/sources.json')
     inputs = {name: digest(file) for name, file in files.items()}
     source = work / 'case.mjs'
-    reference = work / 'reference.mjs'
+    profiles = list(select(limit))
+    prepare_fixtures(work, profiles)
 
     def execute(name, body, imports='', *, assertions=False):
-        reference.write_text(f'const print = x => console.log(String(x));\n{imports}\nfunction main() {{\n{body}\n}}\nmain();\n')
-        source.write_text(f'import {{print}} from "ziran";\n{imports}\nexport function main() {{\n{body}\n}}\n')
+        script = name.startswith('test/')
+        directory = work / Path(name).parent if script else work
+        directory.mkdir(parents=True, exist_ok=True)
+        reference = directory / ('reference.cjs' if script else 'reference.mjs')
+        case_source = directory / ('case.js' if script else 'case.mjs')
+        reference_host = ('const vm = require("node:vm");\n' if script else 'import vm from "node:vm";\n') + '''const $262 = {createRealm() {
+  const context = vm.createContext({});
+  return {global: vm.runInContext("this", context)};
+}};
+'''
+        target_host = 'const $262 = {createRealm() {return {global: createRealm()};}};\n'
+        # Strict Script code still permits identifiers such as await outside
+        # async functions. An .mjs wrapper would impose extra Module errors.
+        directive = '"use strict";\n' if script else ''
+        reference.write_text(f'{reference_host}const print = x => console.log(String(x));\n{imports}\nfunction main() {{\n{directive}{body}\n}}\nmain();\n')
+        case_source.write_text(f'import {{print, createRealm}} from "ziran";\n{target_host}{imports}\nexport function main() {{\n{directive}{body}\n}}\n')
         # The reference gets its own print binding outside the test function.
         try:
             code, text = check([node, '--max-old-space-size=192', reference], work)
@@ -124,10 +162,13 @@ def run(work, limit, iterations):
             code, text = 1, ''
         expected = text.removesuffix('\n')
         if code or not text or (assertions and not re.fullmatch('[1-9][0-9]*', expected)):
-            return dict(id=name, status='unresolved', detail='No completed reference observation from Node.',
+            error = re.search(r'^\w*Error(?: \[[A-Z0-9_]+\])?:[^\n]*', text, re.M)
+            reason = (error[0].replace(work.as_uri() + '/', '').replace(str(work) + '/', '')[:250]
+                      if error else 'No positive assertion count.' if assertions else 'No output.')
+            return dict(id=name, status='unresolved', detail='No completed reference observation from Node. ' + reason,
                         backends={'zx':'unresolved'})
         try:
-            code, text = check([compiler, 'run', source], work)
+            code, text = check([compiler, 'run', case_source], work)
             actual = text.removesuffix('\n').replace(str(work)+'/', '').replace(str(ROOT)+'/', '')
         except subprocess.TimeoutExpired:
             code, actual = 1, 'Time limit exceeded'
@@ -161,7 +202,7 @@ def run(work, limit, iterations):
     if execute('control', HARNESS + 'assert.throws(TypeError,()=>{throw new TypeError();}); $DONE();')['status'] != 'pass':
         raise ValueError('Failed exception harness control')
     suites = []
-    for name, count, entries in select(limit):
+    for name, count, entries in profiles:
         if name == 'parse':
             results = [negative(*case) for case in entries]
             title = 'Test262 · syntax errors'

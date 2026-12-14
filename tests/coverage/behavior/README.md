@@ -43,7 +43,11 @@ env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
   Script negatives use `vm.Script` and module negatives use `node --check`.
   Syntax rejection requires a source diagnostic in the specified code families.
   Exception and async profiles compare nonzero successful assertion counts in
-  strict wrappers. A failed reference gets no passing credit. Separate module
+  strict Script wrappers, preserving Script grammar rather than imposing
+  Module-only syntax restrictions. Relative imports use the original pinned Test262 fixtures
+  beside each test. Cross-realm checks use Node VM contexts and Ziran's
+  `createRealm` implementation. A failed reference gets no passing credit;
+  its error remains visible in the result. Separate module
   cases and generated programs compare ordered output with the pinned Node.
 - Web checks run identical bodies in fresh Chromium documents and Ziran's
   native HTML runtime. A private HTTP and WebSocket origin serves both.

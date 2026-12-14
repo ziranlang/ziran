@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Spread TypeScript generators in array literals and calls, such as
+  `[...g()]` and `Math.max(...g())`, on the native and browser runtimes.
+  They expose `next()` without an iterator method, which `for...of` already
+  accepted.
+
 - Reject null bases before converting computed assignment keys and reuse the
   converted key for the write. Convert computed binding and class keys without
   reading inherited property descriptor fields.

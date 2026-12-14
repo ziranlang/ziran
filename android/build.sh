@@ -501,9 +501,20 @@ javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
 "$BT/d8" --release --min-api 21 --lib "$JAR" \
     --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
 
+if [ "$EDITION" = fdroid ]; then
+    # ZIP stores local DOS timestamps. Normalize only staged build outputs.
+    export TZ=UTC
+    find "$BUILD/apk" -type f -exec touch -t 198001010000 {} +
+    touch -t 198001010000 "$BUILD/dex/classes.dex"
+fi
 if [ "$COMPRESSION" = maximum ]; then
-    cp "$BUILD/dex/classes.dex" "$BUILD/apk/classes.dex"
-    set -- classes.dex lib
+    cp -p "$BUILD/dex/classes.dex" "$BUILD/apk/classes.dex"
+    # apksigner drops directory entries. Their removal moves stored resources
+    # and changes the ZIP padding that F-Droid must reproduce. Pack only files.
+    set -- classes.dex
+    for abi in $ABIS; do
+        set -- "$@" "lib/$abi/libziran.so"
+    done
     if [ "$RUNNER" != 1 ]; then
         set -- assets/app.zx "$@"
     fi
@@ -511,10 +522,15 @@ if [ "$COMPRESSION" = maximum ]; then
         ../ziran-unsigned.apk "$@")
 else
     (cd "$BUILD/dex" && zip -q -9 ../ziran-unsigned.apk classes.dex)
-    (cd "$BUILD/apk" && zip -q -9 -r ../ziran-unsigned.apk lib)
+    (cd "$BUILD/apk" && zip -q -9 -D -r ../ziran-unsigned.apk lib)
 fi
 
-"$BT/zipalign" -f 4 $BUILD/ziran-unsigned.apk $BUILD/ziran-aligned.apk
+if [ "$EDITION" = fdroid ]; then
+    sh android/align-fdroid.sh "$BUILD/ziran-unsigned.apk" "$BUILD/ziran-aligned.apk" "$PROJECT_CACHE/dependencies"
+    "$BT/zipalign" -c -P 16 4 "$BUILD/ziran-aligned.apk"
+else
+    "$BT/zipalign" -f 4 "$BUILD/ziran-unsigned.apk" "$BUILD/ziran-aligned.apk"
+fi
 
 if [ "$SIGNING" = unsigned ]; then
     cp "$BUILD/ziran-aligned.apk" "$APK"

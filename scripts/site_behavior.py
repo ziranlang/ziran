@@ -13,6 +13,28 @@ from urllib.parse import urlencode
 SITE = Path(__file__).resolve().parents[1] / 'site'
 REPORT = SITE / 'assets/behavior.json'
 STATES = ('pass', 'fail', 'unresolved')
+DIFFERENCES = {
+    'extra-rejection': 'Ziran rejected a valid program',
+    'missed-rejection': 'Ziran accepted an invalid program',
+    'first-code': 'Different first error code',
+    'no-code': 'Rejection without a TypeScript code',
+    'full-list': 'Same first code, different errors or locations',
+    'interrupted': 'Checker interrupted',
+}
+
+
+def diagnostic_difference(row):
+    """Classify each failed program once, using the complete reference observation."""
+    expected, observed = (row[key].split()[0] for key in ('expected', 'observed'))
+    if observed == 'timeout' or observed.startswith('signal-'):
+        return 'interrupted'
+    if expected == 'accept':
+        return 'extra-rejection'
+    if observed == 'accept':
+        return 'missed-rejection'
+    if not re.fullmatch(r'TS[0-9]+', observed):
+        return 'no-code'
+    return 'full-list' if expected == observed else 'first-code'
 
 
 def compare(previous, current, measured):
@@ -83,6 +105,10 @@ def update(paths):
                     suite[field] = report[field]
             validate(suite)
             name = suite['name']
+            if name == 'diagnostics':
+                for row in suite['results']:
+                    if row['status'] == 'fail':
+                        row['difference'] = diagnostic_difference(row)
             if name in seen:
                 raise ValueError(f'Duplicate profile {name}')
             seen.add(name)
@@ -154,6 +180,9 @@ def render(suites, write_page):
     targets = sorted({key for s in suites.values() for row in s['results'] for key in row['backends']})
     target_options = ''.join(f'<option>{escape(key)}</option>' for key in targets)
     options = ''.join(f'<option value="{name}">{escape(s["title"])}</option>' for name,s in suites.items())
+    differences = {r.get('difference') for r in suites['diagnostics']['results']}
+    categories = ''.join(f'<option value="{key}">{escape(label)}</option>'
+                         for key, label in DIFFERENCES.items() if key in differences)
     digest = sha256(REPORT.read_bytes()).hexdigest()[:12]
     content = f'''<section id="behavior">
         <p class="eyebrow"><a href="/coverage">All suites</a> / Local tests</p>
@@ -171,7 +200,8 @@ def render(suites, write_page):
           <label>Target<select id="behavior-target"><option value="all">All targets</option>{target_options}</select></label>
           <label>Result<select id="behavior-state"><option value="all">All results</option>
             <option value="pass">Passed</option><option value="fail">Failed</option><option value="unresolved">Unresolved</option>
-            <option value="regressed">Case regressed</option><option value="recovered">Case recovered</option></select></label>
+            <option value="regressed">Case regressed</option><option value="recovered">Case recovered</option>
+            <optgroup label="TypeScript diagnostic differences">{categories}</optgroup></select></label>
           <button type="button" id="behavior-reset">Reset</button>
         </div>
         <p id="profile-scope" class="muted"></p>

@@ -1014,6 +1014,24 @@ static void pattern(Check *c, Node *n, Type *t, int annotated) {
  * before assignment remains an error even if a later path assigns it. */
 enum { FIELD_PENDING = 1, FIELD_EARLY_RETURN = 2 };
 
+/* A private access may have been lowered to a local slot or a map lookup. */
+static Node *private_access(Node *n) {
+  if (n->kind == N_NAME && n->declaring_class && n->text && n->text[0] == '#') {
+    return n;
+  }
+  if (n->kind != N_GET) {
+    return NULL;
+  }
+  if (n->flags & F_PRIVATE) {
+    return n;
+  }
+  Node *base = n->a;
+  if (base->kind == N_CAST) {
+    base = base->a;
+  }
+  return base->kind == N_CALL && (base->flags & F_PRIVATE_RECEIVER) ? base : NULL;
+}
+
 static int field_paths(Node *n, const char *key) {
   if (!n) {
     return FIELD_PENDING;
@@ -1043,6 +1061,12 @@ static int field_paths(Node *n, const char *key) {
     Node *expr = n->a;
     if (expr->kind == N_BINARY && !strcmp(expr->text, "=")) {
       Node *left = expr->a;
+      Node *slot = private_access(left);
+      if (slot && !strcmp(slot->text, key) &&
+          (slot->kind == N_NAME || (slot->items && slot->items->kind == N_NAME &&
+                                    !strcmp(slot->items->text, "this")))) {
+        return 0;
+      }
       const char *name = left->kind == N_GET ? left->text
                          : left->kind == N_INDEX && left->b->kind == N_STRING
                              ? left->b->text
@@ -1235,6 +1259,16 @@ static void check_class_fields(Check *c, Node *n) {
             field->source, field->name_start ? field->name_start : field->start,
             "TS7032: Setter '%s' implicitly has an 'any' type.", field->text);
       }
+    }
+  }
+  for (Node *key = shape->b; key; key = key->next) {
+    if (key->annotation && field_paths(n->a, key->text) &&
+        !check_assignable(frontend_undefined(c->frontend),
+                          frontend_type(c->frontend, n->scope, key->annotation), 0)) {
+      source_diagnostic(key->source, key->start,
+                        "TS2564: property %s has no initializer and is not definitely "
+                        "assigned in the constructor",
+                        key->text);
     }
   }
   for (Node *field = shape->items; field; field = field->next) {
@@ -2765,7 +2799,8 @@ static Type *call(Check *c, Node *n, Type *context) {
         at = at->next;
       }
     }
-    source_diagnostic(at->source, at->start,
+    size_t position = at == n && private_access(n->a) ? n->a->name_start : at->start;
+    source_diagnostic(at->source, position,
                       overload_gap ? "TS2575: No overload expects this number of "
                                      "arguments."
                                    : "TS2554: invalid argument count");
@@ -3360,18 +3395,21 @@ static int unknown_global(Check *c, Node *receiver, const char *key) {
 
 /* Only an instance inherits its base's private slots. Static private
  * declarations belong to the constructor that introduced them. */
-static int has_private_name(Type *receiver, const char *name) {
-  int constructor = receiver->constructor;
+static Node *private_shape(Type *receiver) {
   Node *shape = receiver->syntax;
-  if (constructor && shape && shape->kind == N_FUNCTION) {
-    shape = shape->annotation;
-  }
+  return receiver->constructor && shape && shape->kind == N_FUNCTION ? shape->annotation
+                                                                     : shape;
+}
+
+static Node *private_owner(Type *receiver, const char *name) {
+  Node *shape = private_shape(receiver);
+  int constructor = shape != receiver->syntax;
   for (unsigned depth = 0;
        depth < 128 && shape && shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS);
        depth++) {
     for (Node *key = shape->b; key; key = key->next) {
       if (!!(key->flags & F_CONSTRUCT) == constructor && !strcmp(key->text, name)) {
-        return 1;
+        return shape;
       }
     }
     if (constructor || !shape->c || !shape->c->type) {
@@ -3379,7 +3417,43 @@ static int has_private_name(Type *receiver, const char *name) {
     }
     shape = shape->c->type->syntax;
   }
-  return 0;
+  return NULL;
+}
+
+static void check_private_receiver(Check *c, Node *n, Type *receiver) {
+  Node *shape = private_shape(receiver);
+  if (!shape || shape->kind != N_TYPE_OBJECT || !(shape->flags & F_CLASS) ||
+      !n->declaring_class || receiver->kind == TYPE_ANY) {
+    return;
+  }
+  Node *owner = private_owner(receiver, n->text);
+  /* Direct this accesses were already validated in their static or instance
+   * context before lowering. A derived instance retains its base slots even
+   * if it introduces another private member with the same spelling. */
+  if ((n->items->kind == N_NAME && !strcmp(n->items->text, "this") &&
+       same_class(shape, n->declaring_class)) ||
+      same_class(owner, n->declaring_class) ||
+      (shape == receiver->syntax && owner && derives_from(owner, n->declaring_class))) {
+    return;
+  }
+  if (!owner) {
+    source_diagnostic(n->source, n->name_start,
+                      "TS2339: Property '%s' does not exist on this type.", n->text);
+    return;
+  }
+  for (Scope *scope = c->scope; scope; scope = scope->parent) {
+    if (same_class(enclosing_class(scope), owner)) {
+      source_diagnostic(
+          n->source, n->name_start,
+          "TS18014: The property '%s' cannot be accessed here because it is shadowed "
+          "by another private identifier with the same spelling.",
+          n->text);
+      return;
+    }
+  }
+  source_diagnostic(
+      n->source, n->name_start,
+      "TS18013: Property '%s' is not accessible outside its declaring class.", n->text);
 }
 
 static Type *check_part(Check *c, Node *n, Type *expected) {
@@ -3629,7 +3703,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       if (receiver->kind == TYPE_UNKNOWN) {
         present_operand(c, n->a, n->a->start, receiver);
       }
-      if (has_private_name(receiver, n->text)) {
+      if (private_owner(receiver, n->text)) {
         source_diagnostic(
             n->source, n->name_start,
             "TS18013: Property '%s' is not accessible outside its declaring class.",
@@ -3822,6 +3896,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         source_diagnostic(n->source, n->name_start,
                           "TS2339: Property '%s' does not exist on type 'never'.",
                           n->text);
+      } else {
+        check_private_receiver(c, n, receiver);
       }
     }
     break;
@@ -4157,7 +4233,16 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       }
       t = present && present->kind == TYPE_BIGINT ? present : primitive(c, ZX_NUMBER);
     } else if (!strcmp(n->text, "delete")) {
-      if (!member) {
+      if (private_access(operand)) {
+        if (value->kind != TYPE_ANY && value->kind != TYPE_UNKNOWN &&
+            !check_assignable(frontend_undefined(c->frontend), value, 0)) {
+          source_diagnostic(n->source, operand->start,
+                            "TS2790: delete requires an optional property");
+        }
+        source_diagnostic(n->source, operand->start,
+                          "TS18011: The operand of a 'delete' operator cannot be a "
+                          "private identifier.");
+      } else if (!member) {
         if (operand->kind == N_NAME && strcmp(operand->text, "this")) {
           source_diagnostic(
               n->source, operand->start,

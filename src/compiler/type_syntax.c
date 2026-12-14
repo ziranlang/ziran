@@ -817,6 +817,9 @@ static Node *type_atom(Parser *p) {
   if (n->kind == N_TYPE_NAME && token_take(l, "<")) {
     Node *tail = NULL;
     do {
+      if (l->token.kind == TOK_END) {
+        source_syntax_error(l->source, l->token.start, "TS1005: '>' expected.");
+      }
       parse_append(&n->items, &tail, parse_type(p));
     } while (token_take(l, ","));
     /* A nested generic close can share a shift token. */

@@ -221,6 +221,21 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
             "TS18024: An enum member cannot be named with a private identifier.");
         member->name_start = hash_at;
         member->text = key ? key : "?";
+      } else if (token_take(l, "[")) {
+        Node *key = element_index(p);
+        if (key->kind == N_STRING) {
+          member->text = key->text;
+        } else {
+          /* Keep the initializer in scope even when the name is invalid. */
+          numeric_name = key->kind == N_NUMBER;
+          source_diagnostic(
+              l->source, member->start,
+              numeric_name
+                  ? "TS2452: An enum member cannot have a numeric name."
+                  : "TS1164: Computed property names are not allowed in enums.");
+          member->text = source_text(l->source->arena, l->source->text + member->start,
+                                     l->token.start - member->start);
+        }
       } else {
         member->text = parse_name(p);
       }
@@ -308,7 +323,7 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
               l->source, l->token.start,
               "TS1357: An enum member name must be followed by a ',', '=', or '}'.");
           p->syntax_error = 1;
-          if (l->token.kind == TOK_END) {
+          if (l->token.kind == TOK_END || token_is(l, "[")) {
             break;
           }
           if (token_take(l, ";")) {

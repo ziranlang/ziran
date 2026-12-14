@@ -17,14 +17,18 @@ passes on ZX, native and portable web, so the public number does not regress.
 
 - [ ] **Genuine assert harness profile.** 14,918 more files become eligible
   when the Ziran wrapper compiles the genuine `sta.js` and `assert.js` and both
-  sides count every completed `assert` call. The current local ZX measurement
+  sides count every completed `assert` call. The full local ZX baseline
   passes 13,935 / 14,918 files (93.4%): 646 throw, 183 fail compilation,
   125 have no reference result, 28 fail at runtime and one differs in count.
   All 1,596 reference-resolved Temporal files pass on ZX, native and portable;
   seven more have no reference result. Eight typed and JavaScript constructor
   probes agree on ZX, native and portable runners. A separate catch-pattern
   fix passes all 125 try-statement cases locally on ZX, native and portable, recovering
-  13 failures from the full baseline. Remaining work includes:
+  13 failures from the full baseline. Sort and collection fixes pass all 345
+  selected cases on ZX and portable and 94 focused native cases. String
+  coercion and constructor fixes recover 28 ZX cases without regressions;
+  497 of 528 string cases pass on all three runners, with 22 ZX failures and
+  nine additional portable failures. Remaining work includes:
   - Measure the full wider profile on portable and native before publishing.
   - Nine generator cases that passed in `result-g[1-6].json` now fail lowering
     (`yield-spread-obj.js` variants and the computed-property yield case).
@@ -38,9 +42,6 @@ passes on ZX, native and portable web, so the public number does not regress.
   - `DisposableStack`, `AsyncDisposableStack` and resizable buffer methods that
     are still missing (`adopt`, `ArrayBuffer.prototype.resize`,
     `SharedArrayBuffer.prototype.grow`).
-  - `Array.prototype.sort` crashes on `S15.4.4.11_A3_T2.js` and
-    `S15.4.4.11_A4_T3.js`. `Map` and `WeakMap` `iterator-close-*-failure.js`
-    time out.
   - String errors that have no runtime at hand: BigInt allocation and
     exponent limits in `src/zx/bigint.h`, `zx_collection_insert`, the call
     depth limit.

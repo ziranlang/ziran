@@ -125,16 +125,20 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     *result = string_concat(r, value, args, n);
     return 1;
   }
-  if (named(name, "lastIndexOf") && n && args[0].type == ZX_STRING) {
-    size_t width = args[0].heap->length;
-    size_t from = n < 2 || args[1].type == ZX_VOID || isnan(args[1].number)
-                      ? length
-                      : string_position(r, args, n, 1, length, length);
+  if (named(name, "lastIndexOf")) {
+    ZxValue search = zx_text(r, n ? args[0] : zx_void());
+    ZxRoots roots = {r->roots, &search, 1};
+    r->roots = &roots;
+    size_t width = search.heap->length;
+    double position = n > 1 ? property_number(r, args[1]) : NAN;
+    size_t from = isnan(position) || position >= length ? length
+                  : position <= 0                       ? 0
+                                                        : (size_t)position;
     *result = zx_number(-1);
     if (width <= length) {
       size_t at = from > length - width ? length - width : from;
       for (;;) {
-        if (!memcmp(text + at, args[0].heap->text, width * sizeof *text)) {
+        if (!memcmp(text + at, search.heap->text, width * sizeof *text)) {
           *result = zx_number((double)at);
           break;
         }
@@ -143,6 +147,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
         }
       }
     }
+    r->roots = roots.parent;
     return 1;
   }
   if (named(name, "repeat")) {

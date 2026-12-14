@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Coerce `String.prototype.lastIndexOf` search values and positions in order,
+  and reject construction of string and array prototype methods.
+
+- Dispatch borrowed array sorts directly and consume collection constructor
+  iterators incrementally, closing them on errors while preserving the original
+  exception. Keep web closure metadata independent of guest WeakMap overrides.
+
 - Resolve recursive class fields and retain individual element types in nested
   destructuring assignments. Keep namespace interface members separate when
   merging repeated declarations so type checking terminates.

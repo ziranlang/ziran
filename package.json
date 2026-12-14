@@ -28,6 +28,7 @@
     "bench:mui": "node tests/benchmarks/mui/run.ts",
     "bench:three": "node tests/benchmarks/three/run.ts",
     "bench:cui": "tests/benchmarks/cui/run",
+    "coverage:libgdx": "python3 tests/coverage/libgdx/run.py",
     "coverage:love": "node tests/coverage/love/run.ts",
     "coverage:lua": "node tests/coverage/run.ts lua",
     "coverage:c": "node tests/coverage/run.ts c",

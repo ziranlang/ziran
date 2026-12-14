@@ -358,3 +358,7 @@
 	path = modules/tray
 	url = https://git.waozi.xyz/ziran/tray.git
 	branch = master
+[submodule "modules/gdx"]
+	path = modules/gdx
+	url = https://git.waozi.xyz/kryon/gdx.git
+	branch = master

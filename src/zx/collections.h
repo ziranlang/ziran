@@ -618,8 +618,19 @@ static ZxValue collection_fill(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return out;
 }
 
+static void collection_input(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  ZxValue input = n ? args[0] : zx_void();
+  if (id == ZX_BUILTIN_WEAK_REF && !weak_key(input)) {
+    property_error(r, "a weak reference requires an object or unregistered symbol");
+  }
+  if (id == ZX_BUILTIN_FINALIZATION_REGISTRY && input.type != ZX_FUNCTION) {
+    property_error(r, "expected a finalizer");
+  }
+}
+
 static ZxValue collection_create(ZxRuntime *r, int id, ZxValue prototype,
                                  const ZxValue *args, size_t n) {
+  collection_input(r, id, args, n);
   ZxValue input = n ? args[0] : zx_void();
   int group = id == ZX_BUILTIN_MAP_GROUP_BY;
   ZxValue out = zx_collection_new(r, group ? ZX_BUILTIN_MAP : id);
@@ -629,9 +640,6 @@ static ZxValue collection_create(ZxRuntime *r, int id, ZxValue prototype,
   }
   Collection *c = out.heap->data;
   if (id == ZX_BUILTIN_FINALIZATION_REGISTRY) {
-    if (input.type != ZX_FUNCTION) {
-      property_error(r, "expected a finalizer");
-    }
     c->cleanup = input;
     return out;
   }
@@ -668,7 +676,7 @@ static ZxValue collection_create(ZxRuntime *r, int id, ZxValue prototype,
 }
 
 static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
-  if (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_WEAK_SET) {
+  if (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) {
     property_error(r, "collection constructor requires new");
   }
   return collection_create(r, id, zx_void(), args, n);

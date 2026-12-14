@@ -47,6 +47,9 @@
   without invoking inherited indexed setters. Throw `TypeError` for null and
   undefined `Object.getOwnPropertySymbols` arguments.
 
+- Require `new` for weak-reference and finalization constructors. Validate
+  weak targets and cleanup callbacks before reading `newTarget.prototype`.
+
 ### TypeScript
 
 - Support `instanceof` for TypeScript classes and their subclasses. Instances

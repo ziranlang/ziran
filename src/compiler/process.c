@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "../platform/compat.h"
 
 void driver_argument(Driver *d, const char *arg) {
   if (d->count + 1 >= d->capacity) {

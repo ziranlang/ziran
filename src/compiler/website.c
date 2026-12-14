@@ -11,6 +11,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include "../platform/compat.h"
 
 typedef struct File File;
 

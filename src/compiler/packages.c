@@ -8,6 +8,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "../platform/compat.h"
 
 ZxValue package_field(ZxRuntime *runtime, ZxValue object, const char *name) {
   return object.type == ZX_OBJECT ? zx_get(runtime, object, zx_utf8(runtime, name))
@@ -76,7 +77,7 @@ char *package_path(Arena *arena, const char *directory, const char *name) {
 }
 
 static int package_open(const char *path, size_t *length) {
-  int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | O_BINARY);
   struct stat status;
   if (fd < 0 || fstat(fd, &status) || !S_ISREG(status.st_mode) || status.st_size < 0 ||
       (uint64_t)status.st_size > SIZE_MAX - 1) {

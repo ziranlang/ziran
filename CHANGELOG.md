@@ -14,6 +14,9 @@
   initializes `this`. Enforce `super()` in Promise subclasses.
 - Support stacked JavaScript decorators on classes, public methods and fields.
   Public `accessor` declarations now use private storage per receiver.
+- Check JavaScript private fields on the actual receiver, including proxies.
+  Reject writes to private methods and uninitialized fields. Resolve `super`
+  calls in default parameters from the method's home object.
 
 ## [0.11.0] - 2026-12-13
 

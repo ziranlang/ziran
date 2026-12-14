@@ -206,15 +206,25 @@ static uint32_t constructor_value(Function *f, Symbol *ctor, uint32_t value) {
   return value;
 }
 
+static Node *private_lookup(Node *member) {
+  return member->kind == N_GET && (member->flags & F_PRIVATE_RECEIVER)
+             ? (member->c ? member->c : member->b)
+             : NULL;
+}
+
 static uint32_t member_read(Function *f, Node *member, uint32_t receiver) {
   uint32_t key =
       member->kind == N_GET ? string(f, member->text) : expression(f, member->b);
+  Node *lookup = private_lookup(member);
+  uint32_t base = lookup ? TEMP(f, CALL, expression(f, lookup), receiver) : receiver;
   if (member->c) {
-    uint32_t base = super_base(f, member);
+    if (!lookup) {
+      base = super_base(f, member);
+    }
     uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_GET);
     return TEMP(f, CALL, get, base, key, receiver);
   }
-  uint32_t value = TEMP(f, GET, receiver, key);
+  uint32_t value = TEMP(f, GET, base, key);
   return constructor_value(f, member->symbol, value);
 }
 
@@ -282,6 +292,11 @@ static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
 /* Numbers, strings and arrays call their built-in methods by name. A method
  * that an interface declares on an array type is a property of the value. */
 static int builtin_method(Function *f, Node *call) {
+  /* Named built-in calls look up the method on the receiver itself. Keep
+   * the separate lookup base for super and private calls, even in defaults. */
+  if (call->a->c || private_lookup(call->a)) {
+    return 0;
+  }
   Type *receiver = frontend_infer(f->frontend, call->scope, call->a->a);
   int kind = frontend_kind(receiver);
   return (kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY) &&
@@ -811,7 +826,7 @@ static uint32_t iterator_call(Function *f, uint32_t iterator, uint32_t method,
 
 typedef struct {
   Symbol *symbol;
-  Node *node;
+  Node *node, *private_reader;
   uint32_t object, key, receiver;
 } Reference;
 
@@ -1316,10 +1331,13 @@ static Reference reference(Function *f, Node *n) {
   }
   if (n->kind == N_GET || n->kind == N_INDEX) {
     ref.object = expression(f, n->a);
+    ref.private_reader = private_lookup(n);
     ref.key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
     if (n->c) {
       ref.receiver = ref.object;
-      ref.object = super_base(f, n);
+      if (!ref.private_reader) {
+        ref.object = super_base(f, n);
+      }
     }
     return ref;
   }
@@ -1339,7 +1357,17 @@ static uint32_t unresolved_name(Function *f, Node *n) {
   return undefined(f);
 }
 
+/* Evaluate the receiver once. A simple private write checks the brand after
+ * the RHS, while a compound assignment needs the slot for its initial read. */
+static void private_reference(Function *f, Reference *ref) {
+  if (ref->private_reader) {
+    ref->object = TEMP(f, CALL, expression(f, ref->private_reader), ref->object);
+    ref->private_reader = NULL;
+  }
+}
+
 static uint32_t read_reference(Function *f, Reference *ref) {
+  private_reference(f, ref);
   if (ref->node->kind == N_NAME && !ref->symbol) {
     return unresolved_name(f, ref->node);
   }
@@ -1359,6 +1387,7 @@ static uint32_t read_reference(Function *f, Reference *ref) {
 }
 
 static void write_reference(Function *f, Reference r, uint32_t value) {
+  private_reference(f, &r);
   if (r.node->kind == N_NAME && !r.symbol) {
     unresolved_name(f, r.node);
     return;
@@ -1380,13 +1409,18 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
       return;
     }
     write_symbol(f, r.symbol, value, r.node);
+  } else if (private_lookup(r.node) && (r.node->flags & F_READONLY)) {
+    uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+    EMIT(f, THROW, TEMP(f, CALL, error, string(f, "Cannot assign to private method")));
   } else if (r.node->c) {
     uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_SET);
     uint32_t ok = TEMP(f, CALL, set, r.object, r.key, value, r.receiver);
     uint32_t failed = TEMP(f, UNARY, 0, ok);
     uint32_t skip = EMIT(f, BRANCH, failed, 0);
     uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
-    EMIT(f, THROW, TEMP(f, CALL, error, string(f, "Cannot set super property")));
+    const char *message = private_lookup(r.node) ? "Cannot set private accessor"
+                                                 : "Cannot set super property";
+    EMIT(f, THROW, TEMP(f, CALL, error, string(f, message)));
     output(f)->code[skip].args[1] = output(f)->length;
   } else {
     EMIT(f, SET, r.object, r.key, value);

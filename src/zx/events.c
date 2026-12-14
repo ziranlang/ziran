@@ -58,6 +58,22 @@ ZxValue zx_wheel_event(ZxRuntime *r, int x, int y, int pixels, unsigned modifier
   return event(r, names, values, 9);
 }
 
+ZxValue zx_scroll_event(ZxRuntime *r, int x, int y, int width, int height, int max_x,
+                        int max_y) {
+  const char *names[] = {"scrollLeft",   "scrollTop",   "clientWidth",
+                         "clientHeight", "scrollWidth", "scrollHeight"};
+  ZxValue values[] = {zx_number(x),
+                      zx_number(y),
+                      zx_number(width),
+                      zx_number(height),
+                      zx_number((double)width + max_x),
+                      zx_number((double)height + max_y)};
+  ZxValue target = event(r, names, values, 6);
+  const char *fields[] = {"currentTarget", "target"};
+  ZxValue targets[] = {target, target};
+  return event(r, fields, targets, 2);
+}
+
 ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
                      unsigned modifiers) {
   const char *name = text ? text : "";

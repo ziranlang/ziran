@@ -19,6 +19,7 @@ typedef struct ScrollBox {
   ScrollClip *clips;
   int clip_count, paint_clips, clip_capacity;
   int layout_x, layout_y;
+  int reported_x, reported_y, reported_w, reported_h, observing;
   AppClip viewport;
   struct ScrollBox *next;
 } ScrollBox;

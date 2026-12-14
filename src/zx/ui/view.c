@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../events.h"
 #include "../../accessibility.h"
 #include "../../ui/layout/internal.h"
 #include "../../ui/tree.h"
@@ -6,6 +7,44 @@
 #include <string.h>
 
 static unsigned long update_count;
+
+/* Report only committed changes. ScrollBox survives keyed scene rebuilds, so
+ * rendering the new window cannot recursively report the same position. */
+static int publish_scroll(ScrollBox *box, int layout) {
+  Node *node = &zx_ui.bundle->node[box->index];
+  int moved = box->reported_x != box->x || box->reported_y != box->y;
+  box->reported_x = box->x;
+  box->reported_y = box->y;
+  if (node->scroll_layout_event == EVENT_ENTRY) {
+    box->observing = 0;
+  }
+  if ((!moved || node->scroll_event == EVENT_ENTRY) &&
+      (!layout || node->scroll_layout_event == EVENT_ENTRY)) {
+    return 0;
+  }
+  const Style *style = &zx_ui.bundle->style[node->style_id];
+  int border = (style->flags & STYLE_BORDER) ? style->border : 0;
+  int width = node->w - 2 * border, height = node->h - 2 * border;
+  int resized =
+      layout && node->scroll_layout_event != EVENT_ENTRY &&
+      (!box->observing || box->reported_w != width || box->reported_h != height);
+  if (!resized && (!moved || node->scroll_event == EVENT_ENTRY)) {
+    return 0;
+  }
+  ZxValue payload = zx_scroll_event(zx_ui.runtime, box->x, box->y, width, height,
+                                    box->max_x, box->max_y);
+  if (resized) {
+    box->observing = 1;
+    box->reported_w = width;
+    box->reported_h = height;
+    zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->scroll_layout_event],
+                  payload);
+  }
+  if (moved && node->scroll_event != EVENT_ENTRY) {
+    zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->scroll_event], payload);
+  }
+  return 1;
+}
 
 unsigned long zx_ui_update_count(void) {
   return update_count;
@@ -244,6 +283,9 @@ static void update_frame(double time, enum Refresh refresh) {
     ui_scroll_commit(&zx_ui.scrolling);
     int bounds_changed =
         ui_bounds_commit(&zx_ui.measurements, zx_ui.bundle, zx_ui.scroll_y);
+    for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+      bounds_changed |= publish_scroll(box, 1);
+    }
     int old_y = zx_ui.pointer.y;
     zx_ui.pointer.y += zx_ui.scroll_y;
     int states_changed = ui_pointer_sync(
@@ -464,6 +506,11 @@ static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
     zx_ui_scroll_by(zx_ui.runtime, y);
   }
   int scrollport_moved = x != input_x || y != input_y;
+  if (scrollport_moved) {
+    for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+      handled |= publish_scroll(box, 0);
+    }
+  }
   int saved = 0;
   if (!handled && (!layer || before == layer->scroll)) {
     if (scrollport_moved && zx_ui.scroll_y == previous) {

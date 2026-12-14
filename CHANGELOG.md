@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Resolve pinned Android integer and string constants in Java. Measure 24,080
+  passing fields against the full 99,518-entry API inventory and publish the
+  individual reference, ZX, native and portable results.
+- Keep Lua scalar caches separate from traced function properties, preventing
+  double frees when Java and TypeScript closures carry property objects.
+
 - Show distinct character previews side by side on Android. Keep the selected
   appearance steady while saving and adjust layout spacing with density.
 - Report real download progress in Habits and Diary and retain the download

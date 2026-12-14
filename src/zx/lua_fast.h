@@ -4,6 +4,7 @@
 #include "heap.h"
 #include "lua_ops.h"
 #include "lua_scalar.h"
+#include "closure.h"
 #include <math.h>
 
 /* Shared by the interpreter and the generated C instruction bodies. Only
@@ -165,13 +166,14 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
   }
   ZxScalarEntry *entry = NULL;
   unsigned key = 0;
-  if (fn.heap->builtin == ZX_HEAP_CLOSURE && fn.heap->data && count == 1 &&
-      args[0].type == ZX_NUMBER && args[0].number >= 0 && args[0].number < 256 &&
-      !signbit(args[0].number) && args[0].number == (unsigned)args[0].number &&
-      !r->lua_debug_event && r->depth < 512 && r->heap_count <= r->next_collection &&
+  if (fn.heap->builtin == ZX_HEAP_CLOSURE && ((ZxClosureHeap *)fn.heap)->scalar_cache &&
+      count == 1 && args[0].type == ZX_NUMBER && args[0].number >= 0 &&
+      args[0].number < 256 && !signbit(args[0].number) &&
+      args[0].number == (unsigned)args[0].number && !r->lua_debug_event &&
+      r->depth < 512 && r->heap_count <= r->next_collection &&
       (!r->next_collection_bytes || r->allocation_bytes < r->next_collection_bytes) &&
-      zx_scalar_valid(r, fn.heap, fn.heap->data)) {
-    ZxScalarCache *cache = fn.heap->data;
+      zx_scalar_valid(r, fn.heap, ((ZxClosureHeap *)fn.heap)->scalar_cache)) {
+    ZxScalarCache *cache = ((ZxClosureHeap *)fn.heap)->scalar_cache;
     key = (unsigned)args[0].number;
     entry = &cache->entries[key % (sizeof cache->entries / sizeof *cache->entries)];
     if (entry->type && entry->key == key) {

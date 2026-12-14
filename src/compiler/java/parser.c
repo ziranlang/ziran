@@ -177,6 +177,7 @@ static void declare(Java *j, Name **names, const char *name, const char *type,
 }
 
 static void wrap(Java *j, size_t start, const char *prefix, const char *suffix);
+#include "android_sdk.h"
 #include "module_info.h"
 
 /* A named package describes its directory below the source root. */
@@ -430,6 +431,9 @@ static void binding(Java *j, const char *name, const char *simple, size_t at) {
   }
   free(names);
   if (!target) {
+    if (android_class(j, name)) {
+      return;
+    }
     source_error(j->l.source, at, "Java: unsupported import %s", name);
   }
   emit_import(j, simple, target);
@@ -449,6 +453,18 @@ static void path(Java *j, int imported) {
     if (is_static && (token_is(&j->l, "*") || after(j, ";"))) {
       if (take(j, "*")) {
         const char *file = source_import(j, name, at);
+        if (!file && android_class(j, name)) {
+          const char *prefix = format(j, "%s#", name);
+          size_t length = strlen(prefix);
+          for (size_t index = android_lower_bound(prefix);
+               index < sizeof android_constants / sizeof *android_constants &&
+               !strncmp(android_constants[index].name, prefix, length);
+               index++) {
+            declare(j, &j->static_imports, android_constants[index].name + length,
+                    simple, 1);
+          }
+          break;
+        }
         if (!file) {
           error(j, "static wildcard import requires a source class");
         }
@@ -990,8 +1006,11 @@ static const char *operand(Java *j) {
   qualify(j);
   Token t = j->l.token;
   const char *kind = "";
-  if (token_is(&j->l, "ServiceLoader") && !lookup(j->declared_types, "ServiceLoader") &&
-      after(j, ".")) {
+  const char *android_type = android_expression(j);
+  if (android_type) {
+    kind = android_type;
+  } else if (token_is(&j->l, "ServiceLoader") &&
+             !lookup(j->declared_types, "ServiceLoader") && after(j, ".")) {
     service_loader(j);
   } else if (literal_ahead(j)) {
     const char *name = type(j);

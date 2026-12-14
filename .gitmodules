@@ -275,6 +275,10 @@
 	path = modules/qr
 	url = https://git.waozi.xyz/ziran/qr.git
 	branch = master
+[submodule "apps/waozi/apps"]
+	path = apps/waozi/apps
+	url = https://git.waozi.xyz/waozi/apps.git
+	branch = master
 [submodule "apps/waozi/practice"]
 	path = apps/waozi/practice
 	url = https://git.waozi.xyz/waozi/practice.git

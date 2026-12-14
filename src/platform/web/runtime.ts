@@ -74,6 +74,7 @@ const intrinsicFunctions: Record<number, Function> = {
   109: WeakRef,
   110: FinalizationRegistry,
   111: Map.groupBy,
+  114: BigInt,
   128: Symbol,
   129: Symbol.for,
   130: Symbol.keyFor,
@@ -1394,8 +1395,6 @@ export class Runtime {
             throw new TypeError("host object cannot hold private elements");
           }
           return undefined;
-        case 114:
-          return BigInt(args[0]);
         case 115:
           return BigInt.asIntN(args[0], args[1]);
         case 116:
@@ -2751,6 +2750,45 @@ function canBeHeldWeakly(value: unknown) {
   );
 }
 
+// Keep the portable methods unbound. The first intrinsic lookup checks the
+// actual receiver's internal slots, even for calls borrowed from an instance.
+function insertionMethods(weak: boolean) {
+  const prototype = weak ? WeakMap.prototype : Map.prototype;
+  const { has, get, set } = prototype;
+  function insert(receiver, key, value, computed: boolean) {
+    const present = has.call(receiver, key);
+    if (computed && typeof value !== "function") {
+      throw new TypeError("Expected a callable initializer");
+    }
+    if (weak && !canBeHeldWeakly(key)) {
+      throw new TypeError("Invalid weak map key");
+    }
+    if (present) {
+      return get.call(receiver, key);
+    }
+    const result = computed ? value(key === 0 ? 0 : key) : value;
+    set.call(receiver, key, result);
+    return result;
+  }
+  const methods = {
+    getOrInsert(key, value) {
+      return insert(this, key, value, false);
+    },
+    getOrInsertComputed(key, callback) {
+      return insert(this, key, callback, true);
+    }
+  };
+  // A guest deletion of an existing intrinsic must stay observable.
+  return {
+    getOrInsert: "getOrInsert" in prototype ? undefined : methods.getOrInsert,
+    getOrInsertComputed:
+      "getOrInsertComputed" in prototype ? undefined : methods.getOrInsertComputed
+  };
+}
+
+const mapInsertions = insertionMethods(false);
+const weakMapInsertions = insertionMethods(true);
+
 // Primitive-method wrappers remember their method name so Function.prototype
 // call/apply/bind can move the receiver into the real dispatch.
 // ZX images carry a function's declared name but no source text. Keep that
@@ -2868,26 +2906,21 @@ function getProperty(obj, key) {
       ? member.bind(obj)
       : member;
   }
-  if (
-    (key === "getOrInsert" || key === "getOrInsertComputed") &&
-    (obj instanceof Map || obj instanceof WeakMap) &&
-    !Object.hasOwn(obj, key)
-  ) {
-    return (entry, value) => {
-      const computed = key === "getOrInsertComputed";
-      if (computed && typeof value !== "function") {
-        throw new TypeError("Expected a callable initializer");
-      }
-      if (obj.has(entry)) {
-        return obj.get(entry);
-      }
-      if (obj instanceof WeakMap && !canBeHeldWeakly(entry)) {
-        throw new TypeError("Invalid weak map key");
-      }
-      const result = computed ? value(Object.is(entry, -0) ? 0 : entry) : value;
-      obj.set(entry, result);
-      return result;
-    };
+  if ((key === "getOrInsert" || key === "getOrInsertComputed") && value === undefined) {
+    if (
+      mapInsertions[key] &&
+      (obj === Map.prototype || obj instanceof Map) &&
+      !(key in obj)
+    ) {
+      return mapInsertions[key];
+    }
+    if (
+      weakMapInsertions[key] &&
+      (obj === WeakMap.prototype || obj instanceof WeakMap) &&
+      !(key in obj)
+    ) {
+      return weakMapInsertions[key];
+    }
   }
   if (key === "toTemporalInstant" && obj instanceof Date) {
     return temporalCall(obj, temporal().toTemporalInstant);

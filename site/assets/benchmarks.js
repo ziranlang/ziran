@@ -33,7 +33,7 @@ const suites = {
   shovey: {
     key: "love",
     title: "Shovey · Full game",
-    intro: "Startup, frames, memory and size."
+    intro: "Classic 1 · Startup, gameplay and memory"
   },
   wasm4: {
     key: "wasm4",
@@ -720,9 +720,87 @@ function metricValue(value, unit) {
   return displayTime(value);
 }
 
+function showGameProfile(data) {
+  const runs = data.scenarios[0].runs;
+  const pairs = runs.zx.length;
+  const game = data.validation.checks.end_state;
+  const engines = ["zx", "love"];
+  if (
+    !pairs ||
+    !engines.every(
+      (key) =>
+        runs[key].length === pairs &&
+        runs[key].every(
+          (run) =>
+            run.validation.passed &&
+            run.game.checkpoint_sha256 === game.checkpoint_sha256
+        )
+    )
+  ) {
+    throw new Error("Incomplete Shovey run pairs");
+  }
+  const metrics = new Map(data.metrics.map((metric) => [metric.id, metric]));
+  for (const metric of metrics.values()) {
+    const count = metric.group === "size" ? 1 : pairs;
+    if (
+      metric.error ||
+      !engines.every(
+        (key) =>
+          metric[key]?.length === count &&
+          metric[key].every((value) => Number.isFinite(value) && value >= 0)
+      )
+    ) {
+      throw new Error(`Missing verified measurements for ${metric.name}`);
+    }
+  }
+  const times = byId("game-times");
+  times.replaceChildren();
+  const perRun = (key, select) => median(runs[key].map(select));
+  const json = (key) =>
+    perRun(key, (run) => run.startup.parts_ms.json + run.startup.parts_ms.atlasJson);
+  const value = (id, key) => median(metrics.get(id)[key]);
+  for (const [name, measure] of [
+    ["First draw", "startup_first_draw_completed_ms"],
+    ["Startup JSON", json],
+    ["Level solve", "solve_ms"],
+    ["Move frame", "move_frame_ms"],
+    ["Encode saves", "move_encode_ms"],
+    ["Write saves", "move_write_ms"],
+    ["Draw on move", "move_draw_ms"]
+  ]) {
+    const row = element("tr");
+    const heading = element("th", name);
+    heading.scope = "row";
+    row.append(heading);
+    for (const key of engines) {
+      const ms = typeof measure === "function" ? measure(key) : value(measure, key);
+      row.append(element("td", `${ms.toFixed(ms >= 100 ? 1 : 2)} ms`, key));
+    }
+    times.append(row);
+  }
+  const encodes = perRun("zx", (run) =>
+    run.moves_ms.reduce((sum, move) => sum + move.encodes, 0)
+  );
+  const share = perRun(
+    "zx",
+    (run) =>
+      (100 * run.moves_ms.reduce((sum, move) => sum + move.encode, 0)) / run.solve_ms
+  );
+  byId("game-finding").textContent =
+    `Shovey encodes ${encodes} checkpoints in ${game.moves} moves. Each encode reloads the original board to compare tiles. Encoding takes ${share.toFixed(0)}% of the Ziran solve. Startup JSON includes campaign and sprite data.`;
+  byId("intro").textContent =
+    `Classic ${game.level} · ${game.moves} moves · ${pairs} pairs · Matching saves`;
+  byId("application-summary").textContent =
+    `Stock LÖVE runs the game in LuaJIT with a bridge for Ziran services. Its costs are included. Each run rendered ${game.frames} frames, including ${game.result_frames} on the result screen. Lower is better. Expand a row for samples.`;
+  byId("game-profile").hidden = false;
+}
+
 function showApplication(data) {
   if (
     data.validation?.passed !== true ||
+    data.validation?.comparisonComputed !== true ||
+    data.participants?.love?.status !== "measured" ||
+    data.participants?.zx?.status !== "measured" ||
     data.application?.id !== "shovey" ||
     !Array.isArray(data.metrics) ||
     !data.metrics.length
@@ -730,16 +808,8 @@ function showApplication(data) {
     throw new Error("Invalid application measurement");
   }
   byId("application-date").textContent = measurementDate(data.measured);
-  byId("application-summary").textContent =
-    data.description || "Same game, assets and scenarios.";
-  const reference = data.participants?.love;
-  if (reference?.status === "unavailable") {
-    byId("application-summary").textContent = "ZX measured · .love unavailable";
-  }
-  byId("application-reference").textContent =
-    reference?.status === "unavailable"
-      ? "The full game currently cannot run in stock LÖVE. See the samples for the recorded error."
-      : "Both runtimes run the complete game.";
+  showGameProfile(data);
+  byId("application-reference").textContent = data.participants.love.instrumentation;
   for (const metric of data.metrics) {
     if (!["ms", "bytes", "percent"].includes(metric.unit)) {
       throw new Error("Unknown application metric unit");
@@ -758,63 +828,49 @@ function showApplication(data) {
     if (metric.samplesNote) {
       breakdown.append(element("p", metric.samplesNote, "muted"));
     }
-    const keys = ["zx", "love"].filter(
-      (key) =>
-        Array.isArray(metric[key]) &&
-        metric[key].length &&
-        metric[key].every((value) => Number.isFinite(value) && value >= 0)
-    );
-    if (metric.error || !keys.length) {
-      verdict.append(element("strong", "Not measured"));
-      breakdown.append(element("p", metric.error || "No verified samples."));
-    } else {
-      const medians = Object.fromEntries(keys.map((key) => [key, median(metric[key])]));
-      const scale = Math.max(...Object.values(medians));
-      for (const key of keys) {
-        const bar = element("span", "", `bar ${key}`);
-        const track = element("i");
-        track.setAttribute("aria-hidden", "true");
-        const line = element("b");
-        line.style.width = `${scale ? (100 * medians[key]) / scale : 0}%`;
-        track.append(line);
-        bar.append(
-          element("span", labels[key]),
-          track,
-          element("span", metricValue(medians[key], metric.unit))
-        );
-        times.append(bar);
-      }
-      breakdown.append(
-        sampleDetails(
-          Object.fromEntries(keys.map((key) => [key, metric[key]])),
-          metric.unit
-        )
+    const keys = ["zx", "love"];
+    const names = { zx: "Ziran", love: "LÖVE" };
+    const medians = Object.fromEntries(keys.map((key) => [key, median(metric[key])]));
+    const scale = Math.max(...Object.values(medians));
+    for (const key of keys) {
+      const bar = element("span", "", `bar ${key}`);
+      const track = element("i");
+      track.setAttribute("aria-hidden", "true");
+      const line = element("b");
+      line.style.width = `${scale ? (100 * medians[key]) / scale : 0}%`;
+      track.append(line);
+      bar.append(
+        element("span", names[key]),
+        track,
+        element("span", metricValue(medians[key], metric.unit))
       );
-      if (keys.length === 2) {
-        const lower = metric.lowerIsBetter !== false;
-        const winner =
-          medians.zx === medians.love
-            ? null
-            : medians.zx < medians.love === lower
-              ? "zx"
-              : "love";
-        if (!winner) {
-          verdict.append(element("strong", `ZX matches ${labels.love}`));
-        } else {
-          const loser = winner === "zx" ? "love" : "zx";
-          const base = medians[loser];
-          const difference = base
-            ? `${((100 * Math.abs(medians[winner] - base)) / base).toFixed(1)}% ${lower ? "lower" : "higher"}`
-            : `${lower ? "Lower" : "Higher"}`;
-          verdict.append(
-            element(
-              "strong",
-              `${labels[winner]} ${difference} than ${labels[loser]}`,
-              winner
-            )
-          );
-        }
-      }
+      times.append(bar);
+    }
+    breakdown.append(
+      sampleDetails(
+        Object.fromEntries(keys.map((key) => [key, metric[key]])),
+        metric.unit
+      )
+    );
+
+    const lower = metric.lowerIsBetter !== false;
+    const winner =
+      medians.zx === medians.love
+        ? null
+        : medians.zx < medians.love === lower
+          ? "zx"
+          : "love";
+    if (!winner) {
+      verdict.append(element("strong", "Equal medians"));
+    } else {
+      const loser = winner === "zx" ? "love" : "zx";
+      const base = medians[loser];
+      const difference = base
+        ? `${((100 * Math.abs(medians[winner] - base)) / base).toFixed(1)}% ${lower ? "lower" : "higher"}`
+        : `${lower ? "Lower" : "Higher"}`;
+      verdict.append(
+        element("strong", `${names[winner]} ${difference} than ${names[loser]}`, winner)
+      );
     }
     summary.append(work, times, verdict);
     details.append(summary, breakdown);
@@ -865,7 +921,7 @@ async function select(id, platform, kind) {
   byId("other-faster").textContent = `${labels[key]} faster`;
   byId("raw").hidden = true;
   document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `.zx vs ${labels[key]}`} benchmarks`;
-  for (const name of ["score", "results", "application-results"]) {
+  for (const name of ["score", "results", "application-results", "game-profile"]) {
     byId(name).hidden = true;
   }
   byId("platform-note").textContent = "";

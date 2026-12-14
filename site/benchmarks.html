@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=57c975a12256" />
-    <script defer src="assets/benchmarks.js?v=60bd64ec1f12"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=48123fab5cfe" />
+    <script defer src="assets/benchmarks.js?v=8b5179d49ca2"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=cc63b5708cce"></script>
   </head>
@@ -136,7 +136,9 @@
                 ><span class="zx">.zx</span> vs
                 <span class="love" id="opponent">.love</span></span
               >
-              <span id="app-heading" hidden>Shovey</span>
+              <span id="app-heading" hidden
+                ><span class="zx">Ziran</span> vs <span class="love">LÖVE</span></span
+              >
             </h1>
             <p id="intro">Same Lua. Verified results.</p>
             <p class="links">
@@ -145,6 +147,20 @@
               <a href="assets/love-benchmarks.json" id="raw" download>Samples ↓</a>
             </p>
           </div>
+          <section id="game-profile" aria-label="Shovey timing breakdown" hidden>
+            <h2>Where time goes</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Median</th>
+                  <th class="zx">Ziran</th>
+                  <th class="love">LÖVE</th>
+                </tr>
+              </thead>
+              <tbody id="game-times"></tbody>
+            </table>
+            <p class="muted" id="game-finding"></p>
+          </section>
           <div id="score" hidden>
             <p class="eyebrow" id="metric-title">Performance</p>
             <div id="aggregate-charts"></div>
@@ -383,21 +399,23 @@
           </div>
           <div class="notes" data-suite="shovey" hidden>
             <div>
-              <h3>The complete game</h3>
+              <h3>Shovey on Linux</h3>
               <p id="application-reference"></p>
               <p>
-                Scripted scenarios exercise the current Shovey game and assets with
-                fresh save folders. Startup, frame pacing and memory are measured
-                separately from focused workloads. A comparison requires both runtimes
-                to run the complete game and pass the same checks.
+                Each pair alternates launch order. Both games run on private Xvfb with
+                software GL and a fixed 1/60 second simulation step. Timings use wall
+                clocks. Each run starts with an empty save folder, solves Classic 1
+                through keyboard events and renders the result screen.
               </p>
             </div>
             <div>
-              <h3>Compare within one platform</h3>
+              <h3>How to read the timings</h3>
               <p>
-                Frame times and process memory apply to the measured device, renderer
-                and scenario. Lower values are better. Raw samples include the run
-                configuration and validation. Missing platform results stay unmeasured.
+                Move frames include the key handler, update, draw and loop overhead.
+                Encoding and file writes happen inside the key handler. Loading includes
+                JSON parsing and image creation. These timings overlap. The frame median
+                also includes the result screen. Profile and Island are outside this
+                run.
               </p>
             </div>
           </div>

@@ -84,6 +84,7 @@ h1 {
   font-size: 0.9rem;
 }
 #score,
+#game-profile,
 #rows,
 #method {
   padding: 1.5rem;
@@ -485,5 +486,38 @@ dd {
   .benchmark-controls:has(#execution-label:not([hidden])) #framework-label,
   .benchmark-controls:has(#execution-label:not([hidden])) #application-label {
     grid-column: auto;
+  }
+}
+
+#game-profile h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+#game-profile table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+#game-profile :is(th, td) {
+  padding: 0.38rem 0;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+#game-profile th:first-child {
+  text-align: left;
+}
+#game-profile tbody th {
+  font-weight: 500;
+}
+#game-finding {
+  margin: 0.8rem 0 0;
+}
+@media (max-width: 540px) {
+  #game-profile {
+    padding: 0.9rem;
+  }
+  #game-profile table {
+    font-size: 0.8rem;
   }
 }

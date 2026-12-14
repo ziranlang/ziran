@@ -4189,14 +4189,23 @@ static void init_char_string(Emit *e, uint32_t base, CType *type, CExpr *init) {
 
 /* Dense literal tables can be encoded once, including nested arrays and
  * structs such as Unicode interval pairs. Use the target layout and byte
- * order. A first pass with no output rejects partial or nonliteral tables
+ * order. A first pass with no output rejects unsupported or nonliteral tables
  * before allocating storage or emitting any instructions. */
 static int pack_integer_initializer(C99 *c, CType *type, CExpr *init,
                                     unsigned char *bytes) {
-  if (type->kind >= C_CHAR && type->kind <= C_ULONG && init->kind == CX_INT) {
+  if (type->kind >= C_CHAR && type->kind <= C_ULONG) {
+    uint64_t value;
+    if (init->kind == CX_INT) {
+      value = init->integer;
+    } else if (init->kind == CX_UNARY && init->op == '-' && init->a->kind == CX_INT &&
+               init->a->integer <= INT32_MAX && init->type->kind == C_INT) {
+      value = 0 - (uint64_t)init->a->integer;
+    } else {
+      return 0;
+    }
     if (bytes) {
       for (size_t i = 0; i < c99_width(type); i++) {
-        bytes[i] = (unsigned char)(init->integer >> (8 * i));
+        bytes[i] = (unsigned char)(value >> (8 * i));
       }
     }
     return 1;
@@ -4207,21 +4216,35 @@ static int pack_integer_initializer(C99 *c, CType *type, CExpr *init,
   CExpr *item = init->args;
   if (type->kind == C_ARRAY && type->count) {
     size_t stride = c99_sizeof(c, type->base);
-    for (size_t i = 0; i < type->count; i++) {
-      if (!item || !pack_integer_initializer(c, type->base, item,
-                                             bytes ? bytes + i * stride : NULL)) {
+    for (size_t i = 0; i < type->count && item; i++) {
+      if (!pack_integer_initializer(c, type->base, item,
+                                    bytes ? bytes + i * stride : NULL)) {
         return 0;
       }
       item = item->next;
     }
   } else if (type->kind == C_RECORD && !type->record->is_union) {
-    for (CMember *m = type->record->members; m; m = m->next) {
-      if (!item || !m->name || m->bit_field ||
-          !pack_integer_initializer(c, m->type, item,
+    /* Omitted members and array tails retain their static zero fill.
+     * Only accept designators in declaration order. This excludes overrides
+     * and leaves all other layouts to the normal initializer emitter. */
+    CMember *m = type->record->members;
+    for (; item; item = item->next) {
+      CExpr *value = item;
+      if (item->kind == CX_DESIGNATED) {
+        if (item->a == (CExpr *)1) {
+          return 0;
+        }
+        while (m && (!m->name || strcmp(m->name, item->text))) {
+          m = m->next;
+        }
+        value = item->c;
+      }
+      if (!m || !m->name || m->bit_field ||
+          !pack_integer_initializer(c, m->type, value,
                                     bytes ? bytes + m->offset : NULL)) {
         return 0;
       }
-      item = item->next;
+      m = m->next;
     }
   } else {
     return 0;
@@ -4231,8 +4254,9 @@ static int pack_integer_initializer(C99 *c, CType *type, CExpr *init,
 
 static int init_integer_table(Emit *e, uint32_t base, CType *type, CExpr *init) {
   C99 *c = e->m->c;
-  if (type->kind != C_ARRAY || type->count < 8 ||
-      !pack_integer_initializer(c, type, init, NULL)) {
+  if (type->kind != C_ARRAY || !type->count ||
+      (type->count < 8 && type->base->kind != C_ARRAY) ||
+      c99_sizeof(c, type) > 1048576 || !pack_integer_initializer(c, type, init, NULL)) {
     return 0;
   }
   size_t size = c99_sizeof(c, type);
@@ -4242,6 +4266,55 @@ static int init_integer_table(Emit *e, uint32_t base, CType *type, CExpr *init) 
   uint32_t arguments[] = {base, byte_string(e, (const char *)bytes, size, 0)};
   free(bytes);
   helper_call(e, HELPER_STRING_COPY, arguments, 2);
+  return 1;
+}
+
+/* A static string pointer is a pair of slots in the module's own block.
+ * Use the known destination and source offsets directly for tables such as
+ * the locale list. Keep each literal visible to static-data liveness. */
+static int init_string_table(Emit *e, uint32_t block, CStatic *table) {
+  CType *type = table->var->type;
+  if (type->kind != C_ARRAY || type->count < 8 || type->base->kind != C_RECORD ||
+      type->base->record->is_union || table->init->kind != CX_INITIALIZER) {
+    return 0;
+  }
+  CMember *members = type->base->record->members;
+  size_t rows = 0;
+  for (CExpr *row = table->init->args; row; row = row->next) {
+    if (row->kind != CX_INITIALIZER || ++rows > type->count) {
+      return 0;
+    }
+    CExpr *item = row->args;
+    for (CMember *m = members; m; m = m->next) {
+      if (!item || !m->name || m->bit_field || m->type->kind != C_POINTER ||
+          m->type->base->kind != C_CHAR || item->kind != CX_STRING ||
+          c99_width(item->type->base) != 1) {
+        return 0;
+      }
+      item = item->next;
+    }
+    if (item) {
+      return 0;
+    }
+  }
+  size_t offset = table->offset, stride = c99_sizeof(e->m->c, type->base);
+  uint32_t data = block_data(e, block), watermark = e->registers;
+  for (CExpr *row = table->init->args; row; row = row->next) {
+    CExpr *item = row->args;
+    for (CMember *m = members; m; m = m->next) {
+      CStatic *source = static_intern_string(e->m, item);
+      use_static(e, source);
+      size_t slot = (offset + m->offset) / 4;
+      uint32_t first = const32(e, (double)slot);
+      EMIT(e, SET, data, first, block);
+      uint32_t second = const32(e, (double)(slot + 1));
+      uint32_t position = const32(e, (double)source->offset);
+      EMIT(e, SET, data, second, position);
+      clear_above(e, watermark);
+      item = item->next;
+    }
+    offset += stride;
+  }
   return 1;
 }
 
@@ -4650,7 +4723,8 @@ void c99_lower(C99 *c) {
         begin_static(&e, s);
       }
       uint32_t base = make_object(&e, block, const32(&e, (double)s->offset));
-      if (!init_integer_table(&e, base, s->var->type, s->init)) {
+      if (!init_integer_table(&e, base, s->var->type, s->init) &&
+          !init_string_table(&e, block, s)) {
         init_aggregate(&e, base, s->var->type, s->init);
       }
       clear_above(&e, block + 1);

@@ -325,6 +325,11 @@ compile_source() {
     if [ -n "$CRYPTO_PREFIX" ]; then
         set -- "$@" "-ffile-prefix-map=$CRYPTO_PREFIX=/ziran-android-openssl"
     fi
+    # Very large generated functions can take minutes in the ARM ThinLTO
+    # optimizer. Development builds can compile just this unit directly.
+    if [ "$source" = "$BUILD/app.c" ] && [ "${ZIRAN_ANDROID_DEBUG_APP:-0}" = 1 ]; then
+        set -- "$@" -O0 -fno-lto
+    fi
     object_count=$((object_count + 1))
     objects="$objects $object_count.o"
     (

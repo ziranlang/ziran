@@ -68,6 +68,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   genuine files and 249 additional Node assertions on all three runners.
   This recovers two inherited-index definition failures and corrects the
   error type for null `Object.getOwnPropertySymbols` arguments.
+  Weak-reference constructor validation recovers three genuine files on all
+  three runners. Another 132 Node assertions pass on all three, including
+  prototype getter ordering, subclasses and unregistered symbols. All 136
+  selected weak-reference and weak-collection files pass on ZX and portable.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

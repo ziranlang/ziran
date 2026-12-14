@@ -1051,6 +1051,8 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     if (promise && (!arg.heap->length || arg.heap->items[0].type != ZX_FUNCTION)) {
       property_error(r, "Promise needs an executor");
     }
+    /* These argument checks precede GetPrototypeFromConstructor. */
+    collection_input(r, target.heap->builtin, arg.heap->items, arg.heap->length);
     /* BoundFunction.[[Construct]] prepends the captured arguments, ignores
      * bound this and substitutes newTarget at every matching bound layer. */
     if (native_function_is(r, target, call_bound_function)) {

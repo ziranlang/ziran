@@ -2,16 +2,10 @@
  * big-endian. Reuse the numeric view conversions on a single local element. */
 static const ZxClass data_view_class = {"DataView", free, trace_view};
 
-static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  NumericView *view = zx_userdata_data(fn.heap->items[0], &data_view_class);
-  int kind = (int)fn.heap->items[1].number;
-  int writing = zx_truth(fn.heap->items[2]);
+static ZxValue data_view_method(ZxRuntime *r, NumericView *view, int kind, int writing,
+                                const ZxValue *args, size_t count) {
   size_t required = writing ? 2 : 1;
   unsigned width = zx_typed_bytes(kind);
-  if (!view) {
-    property_error(r, "invalid DataView receiver");
-  }
   size_t offset = count ? buffer_index(r, args[0]) : 0;
   int little = count > required && zx_truth(args[required]);
   const uint16_t one = 1;
@@ -39,30 +33,7 @@ static ZxValue data_view_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return writing ? zx_void() : view_read(&element, 0);
 }
 
-static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  (void)fn;
-  if (count != 2) {
-    zx_error("DataView metadata is read only");
-  }
-  NumericView *view = zx_userdata_data(args[0], &data_view_class);
-  ZxValue key = args[1];
-  if (named(key, "constructor")) {
-    return zx_get(r, object_prototype(r, args[0]), key);
-  }
-  if (named(key, "buffer")) {
-    return view->buffer;
-  }
-  if ((named(key, "byteLength") || named(key, "byteOffset")) && !refresh_view(view)) {
-    property_error(r, "out-of-bounds DataView");
-  }
-  if (named(key, "byteLength")) {
-    return zx_number((double)view->length);
-  }
-  if (named(key, "byteOffset")) {
-    return zx_number((double)view->offset);
-  }
-
+static void initialize_data_view(ZxRuntime *r, ZxValue proto) {
   static const struct {
     const char *read, *write;
     int kind;
@@ -79,16 +50,15 @@ static ZxValue data_view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                  {"getBigUint64", "setBigUint64", ZX_TA_BIG_U64}};
 
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
-    int write = named(key, methods[i].write);
-    if (write || named(key, methods[i].read)) {
-      ZxValue captures[] = {args[0], zx_number(methods[i].kind), zx_boolean(write)};
-      return zx_native_closure(r, data_view_method, captures, 3);
-    }
+    define_numeric_member(r, proto, ZX_TA_DATA_VIEW, methods[i].read, 1,
+                          methods[i].kind);
+    define_numeric_member(r, proto, ZX_TA_DATA_VIEW, methods[i].write, 2,
+                          methods[i].kind);
   }
-  zx_error("unsupported DataView member");
 }
 
-static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
+static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count,
+                             ZxValue new_target) {
   NumericBuffer *buffer = count ? as_buffer(args[0]) : NULL;
   if (!buffer) {
     property_error(r, "DataView requires a buffer");
@@ -100,25 +70,29 @@ static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count) {
   if (offset > buffer->size) {
     numeric_range_error(r, "invalid DataView offset");
   }
-  size_t length = count > 2 && args[2].type != ZX_VOID ? buffer_index(r, args[2])
-                                                       : buffer->size - offset;
+  /* ToIndex(byteLength) may resize the buffer. The first bounds check
+   * uses the snapshot taken before conversion, the second uses live bounds
+   * after GetPrototypeFromConstructor has also had a chance to run. */
+  size_t available = buffer->size - offset;
+  int omitted = count < 3 || args[2].type == ZX_VOID;
+  int tracking = omitted && buffer->resizable;
+  size_t length = omitted ? available : buffer_index(r, args[2]);
+  if (length > available) {
+    numeric_range_error(r, "invalid DataView length");
+  }
+  ZxValue proto = numeric_prototype(r, new_target, ZX_TA_DATA_VIEW);
   if (buffer->detached) {
     property_error(r, "detached DataView buffer");
   }
-  if (offset > buffer->size || length > buffer->size - offset) {
+  if (offset > buffer->size || (!tracking && length > buffer->size - offset)) {
     numeric_range_error(r, "invalid DataView length");
   }
   NumericView *view = allocate(sizeof *view);
-  *view = (NumericView){args[0],
-                        offset,
-                        length,
-                        buffer->shared ? NULL : buffer->bytes + offset,
-                        ZX_TA_DATA_VIEW,
-                        1,
-                        r,
-                        offset,
-                        length,
-                        buffer->resizable && (count < 3 || args[2].type == ZX_VOID)};
-  return zx_userdata(r, &data_view_class, view,
-                     zx_native_closure(r, data_view_access, NULL, 0));
+  *view = (NumericView){
+      args[0],         offset,  length, buffer->shared ? NULL : buffer->bytes + offset,
+      ZX_TA_DATA_VIEW, 1,       r,      offset,
+      length,          tracking};
+  ZxValue result = zx_userdata(r, &data_view_class, view, zx_void());
+  result.heap->items[1] = proto;
+  return result;
 }

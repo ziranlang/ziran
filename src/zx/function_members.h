@@ -341,6 +341,8 @@ static ZxValue promise_invoke(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, si
 static ZxValue promise_static(ZxRuntime *, int, ZxValue, const ZxValue *, size_t);
 #endif
 
+static ZxValue numeric_member(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue numeric_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
 static ZxValue typed_static(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue typed_create(ZxRuntime *, int, int, ZxValue, const ZxValue *, size_t);
 static ZxValue collection_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -482,6 +484,9 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (is_proxy(fn)) {
     ZxValue params[] = {fn, receiver, zx_array(r, args, n)};
     return proxy_reflect(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
+  }
+  if (native_function_is(r, fn, numeric_member)) {
+    return numeric_dispatch(r, fn, receiver, args, n);
   }
   if (native_function_is(r, fn, typed_static)) {
     return typed_create(r, 0, (int)fn.heap->items[0].number, receiver, args, n);

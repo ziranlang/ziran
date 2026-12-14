@@ -52,6 +52,11 @@ static inline int zx_buffer_kind(int kind) {
   return kind == ZX_TA_BUFFER || kind == ZX_TA_SHARED_BUFFER;
 }
 
+/* These constructors validate their arguments before prototype lookup. */
+static inline int zx_buffer_or_data_view(int kind) {
+  return zx_buffer_kind(kind) || kind == ZX_TA_DATA_VIEW;
+}
+
 static inline unsigned zx_typed_bytes(int kind) {
   static const unsigned char sizes[ZX_TA_COUNT] = {0, 1, 1, 1, 1, 2, 2, 4,
                                                    4, 4, 8, 2, 0, 8, 8, 0};

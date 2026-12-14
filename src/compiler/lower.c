@@ -172,8 +172,9 @@ static int needs_receiver(Function *f, Node *call) {
     return 1;
   }
   Type *method = frontend_infer(f->frontend, call->scope, call->a);
+  Type *owner = frontend_infer(f->frontend, call->scope, call->a->a);
   return method->receiver || method->implicit_receiver || method->kind == TYPE_ANY ||
-         frontend_infer(f->frontend, call->scope, call->a->a)->kind == TYPE_PROMISE;
+         owner->kind == TYPE_PROMISE || zx_buffer_or_data_view(owner->numeric_view);
 }
 
 /* SuperProperty retains the method's receiver independently of the object
@@ -1912,7 +1913,10 @@ static uint32_t expression(Function *f, Node *n) {
   case N_CALL: {
     int op;
     int view = frontend_view_call(n->a, &op);
-    if (view) {
+    /* Ordinary calls must reach the constructor's [[Call]] entry, which
+     * rejects a missing newTarget before converting the arguments. */
+    if (view && (op != ZX_TA_NEW || !zx_buffer_or_data_view(view) ||
+                 (n->flags & F_CONSTRUCT))) {
       Words values = {0};
       push(&values, TEMP(f, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY));
       push(&values, number(f, view));

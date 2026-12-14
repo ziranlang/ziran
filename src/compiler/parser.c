@@ -725,7 +725,7 @@ static Node *literal_accessors(Node *object, Node *prototype) {
           member->flags |= F_READONLY;
         }
       } else {
-        member->annotation = prop->a->items->annotation;
+        member->annotation = prop->a->items ? prop->a->items->annotation : NULL;
         member->flags &= ~F_READONLY;
       }
     }
@@ -1244,16 +1244,9 @@ static Node *primary(Parser *p) {
         }
         if (accessor) {
           int setter = !strcmp(accessor, "set");
-          if (setter && method->items && (method->items->flags & F_REST)) {
-            source_error(l->source, method->items->start,
-                         "TS1053: A 'set' accessor cannot have rest parameter.");
-          }
-          if (setter ? (!method->items || method->items->next || method->annotation)
-                     : !!method->items) {
-            source_error(l->source, prop->start,
-                         setter
-                             ? "TS1049: A set accessor must have exactly one parameter."
-                             : "TS1054: A get accessor cannot have parameters.");
+          parse_check_accessor(method, property_start, setter);
+          if (setter) {
+            method->annotation = NULL;
           }
           if (!frontend_javascript_source(l->source) && !setter && !method->a->items) {
             source_diagnostic(l->source, property_start,
@@ -1310,7 +1303,25 @@ static Node *primary(Parser *p) {
     }
     if (accessors && !frontend_javascript_source(l->source)) {
       for (Node *prop = n->items; prop; prop = prop->next) {
-        if (!prop->c || strcmp(prop->c->text, "set") || prop->a->items->annotation) {
+        if (!prop->c) {
+          continue;
+        }
+        for (Node *prior = n->items; prior != prop; prior = prior->next) {
+          if (prior->c && !strcmp(prior->c->text, prop->c->text) &&
+              !strcmp(prior->text, prop->text) &&
+              literal_accessor_pair(prior->b, prop->b)) {
+            source_diagnostic(l->source, prior->name_start,
+                              "TS2300: Duplicate identifier '%s'.", prop->text);
+            source_diagnostic(l->source, prop->name_start,
+                              "TS2300: Duplicate identifier '%s'.", prop->text);
+            source_diagnostic(l->source, prop->name_start,
+                              "TS1118: An object literal cannot have multiple get/set "
+                              "accessors with the same name.");
+            break;
+          }
+        }
+        if (strcmp(prop->c->text, "set") ||
+            (prop->a->items && prop->a->items->annotation)) {
           continue;
         }
         Node *getter = n->items;
@@ -1328,7 +1339,9 @@ static Node *primary(Parser *p) {
                             prop->text);
           continue;
         }
-        prop->a->items->annotation = getter_type(getter->a);
+        if (prop->a->items) {
+          prop->a->items->annotation = getter_type(getter->a);
+        }
       }
     }
     /* Assignment patterns read ordinary properties, including repeated

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve JavaScript getter and setter pairs when building object literals.
+  Check TypeScript accessor signatures consistently in classes, objects and
+  interfaces, and report independent errors on duplicate declarations.
 - Keep Lua source and package discovery in the build compiler. Web and native
   programs can use the Lua chunk loader without linking compiler filesystem
   functions. Both paths share the Lua parser and ZX emitter.

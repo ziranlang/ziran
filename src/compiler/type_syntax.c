@@ -118,8 +118,8 @@ void parse_binding_name(Parser *p) {
    * bodies; the reference compiler accepts the identifier there. */
   if ((token_is(&p->lex, "eval") || token_is(&p->lex, "arguments")) &&
       !p->static_block) {
-    source_error(p->lex.source, p->lex.token.start,
-                 "TS1100: Invalid use of '%s' in strict mode.", p->lex.token.text);
+    source_diagnostic(p->lex.source, p->lex.token.start,
+                      "TS1100: Invalid use of '%s' in strict mode.", p->lex.token.text);
   }
 }
 
@@ -310,6 +310,49 @@ void parse_member_name(Parser *p, Node *member) {
   token_expect(l, "]");
 }
 
+/* Check the source signature before adding synthetic receivers or pairing
+ * descriptors. JavaScript arity errors must also stop dynamic compilation. */
+void parse_check_accessor(Node *fn, size_t name_start, int setter) {
+  int signature = fn->kind == N_TYPE_FUNCTION;
+  Node *param = fn->items;
+  int javascript = frontend_javascript_source(fn->source);
+  void (*report)(Source *, size_t, const char *, ...) =
+      javascript ? source_syntax_error : source_diagnostic;
+  if (fn->type_parameters) {
+    report(fn->source, name_start, "TS1094: An accessor cannot have type parameters.");
+    if (signature) {
+      fn->a = source_node(fn->source, N_TYPE_NAME, name_start);
+      fn->a->text = "any";
+    }
+  } else if (!setter && param) {
+    report(fn->source, name_start, "TS1054: A 'get' accessor cannot have parameters.");
+  } else if (setter) {
+    if (!param || param->next) {
+      report(fn->source, name_start,
+             "TS1049: A 'set' accessor must have exactly one parameter.");
+    } else if (param->flags & F_REST) {
+      report(fn->source, param->start,
+             "TS1053: A 'set' accessor cannot have rest parameter.");
+    } else if (javascript && param->b) {
+      /* A default value is legal in a JavaScript setter. */
+      return;
+    } else if (param->b) {
+      report(fn->source, name_start,
+             "TS1052: A 'set' accessor parameter cannot have an initializer.");
+      if (signature) {
+        report(fn->source, param->start,
+               "TS2371: A parameter initializer is only allowed in an implementation.");
+      }
+    } else if (param->flags & F_OPTIONAL) {
+      report(fn->source, param->name_start,
+             "TS1051: A 'set' accessor cannot have an optional parameter.");
+    } else if (signature ? fn->a : fn->annotation) {
+      report(fn->source, name_start,
+             "TS1095: A 'set' accessor cannot have a return type annotation.");
+    }
+  }
+}
+
 /* Accessors are one property, even when other members separate the two
  * declarations. Keep their signatures until both read and write types are
  * known. A method actually named get or set is still an ordinary method. */
@@ -318,41 +361,11 @@ static int accessor_signature(Parser *p, Node *object, Node *prop, int setter) {
   prop->start = prop->name_start;
   Node *fn = source_node(l->source, N_TYPE_FUNCTION, prop->start);
   fn->type_parameters = parse_type_parameters(p);
-  Node *param = fn->items = parse_parameters(p, 1);
+  fn->items = parse_parameters(p, 1);
   if (token_take(l, ":")) {
     fn->a = parse_type(p);
   }
-  if (fn->type_parameters) {
-    source_diagnostic(l->source, prop->start,
-                      "TS1094: An accessor cannot have type parameters.");
-    fn->a = source_node(l->source, N_TYPE_NAME, prop->start);
-    fn->a->text = "any";
-  } else if (!setter && param) {
-    source_diagnostic(l->source, prop->start,
-                      "TS1054: A 'get' accessor cannot have parameters.");
-  } else if (setter) {
-    if (!param || param->next) {
-      source_diagnostic(l->source, prop->start,
-                        "TS1049: A 'set' accessor must have exactly one parameter.");
-    } else if (param->flags & F_REST) {
-      source_diagnostic(l->source, param->start,
-                        "TS1053: A 'set' accessor cannot have rest parameter.");
-    } else if (param->b) {
-      source_diagnostic(
-          l->source, prop->start,
-          "TS1052: A 'set' accessor parameter cannot have an initializer.");
-      source_diagnostic(
-          l->source, param->start,
-          "TS2371: A parameter initializer is only allowed in an implementation.");
-    } else if (param->flags & F_OPTIONAL) {
-      source_diagnostic(l->source, param->name_start,
-                        "TS1051: A 'set' accessor cannot have an optional parameter.");
-    } else if (fn->a) {
-      source_diagnostic(
-          l->source, prop->start,
-          "TS1095: A 'set' accessor cannot have a return type annotation.");
-    }
-  }
+  parse_check_accessor(fn, prop->start, setter);
   for (Node *prior = object->items; prior; prior = prior->next) {
     if (!strcmp(prior->text, prop->text) && (prior->b || prior->c) &&
         !(setter ? prior->c : prior->b)) {

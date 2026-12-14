@@ -179,8 +179,9 @@ enum {
   F_MISSING_INDEX_TYPE = 1 << 18,
   /* N_PROPERTY for a computed overload group without a method body. */
   F_MISSING_IMPLEMENTATION = 1 << 21,
-  /* A generated Object.defineProperty call for a literal member. */
-  F_LITERAL_DESCRIPTOR = 1 << 19,
+  /* Generated N_CALL for a literal member. The call can itself be an array
+   * element or argument, so it must never share the array hole flag. */
+  F_LITERAL_DESCRIPTOR = 1 << 23,
   /* A concise method or accessor in an object literal. */
   F_METHOD_NAME = 1 << 18,
   F_TEMPLATE = 1 << 18,

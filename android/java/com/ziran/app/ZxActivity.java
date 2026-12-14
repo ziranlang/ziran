@@ -52,6 +52,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -1633,7 +1634,7 @@ public class ZxActivity extends ResultActivity {
             clipY + Math.round(Integer.parseInt(input[29]) * scale)));
     }
 
-    private final class SceneView extends View {
+    private final class SceneView extends ViewGroup {
         private final SceneFrame frame = new SceneFrame();
         private final SceneFrame.Renderer renderer = ZxActivity.this::nativeDraw;
         private final Choreographer displayClock = Choreographer.getInstance();
@@ -1641,9 +1642,74 @@ public class ZxActivity extends ResultActivity {
         private boolean attached, callbackPending, delayed, presentingInput;
         private int unchanged;
 
+        // The parent display list keeps both static paint ranges in order.
+        // Invalidating just this child lets Android reuse the parent and track
+        // damage in device pixels, even on Android 9 without public RenderNode.
+        private boolean live;
+        private int liveRevision;
+        private final View liveImages = new View(ZxActivity.this) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                if (!started || !live)
+                    return;
+                drawRange(canvas, 5);
+            }
+        };
+
         SceneView() {
             super(ZxActivity.this);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            liveImages.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(liveImages);
+        }
+
+        @Override
+        protected void onLayout(
+            boolean changed, int left, int top, int right, int bottom) {
+            if (live)
+                layoutImages();
+        }
+
+        private void layoutImages() {
+            int[] bounds = frame.metadata;
+            // Round outward and preserve the antialiased fringe at fractional scales.
+            int left = Math.max(0, (int) Math.floor(bounds[1] * scale) - 1);
+            int top = Math.max(0, (int) Math.floor(bounds[2] * scale) - 1);
+            int right = Math.min(getWidth(), (int) Math.ceil(bounds[3] * scale) + 1);
+            int bottom = Math.min(getHeight(), (int) Math.ceil(bounds[4] * scale) + 1);
+            liveImages.measure(MeasureSpec.makeMeasureSpec(
+                                   Math.max(0, right - left), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(
+                    Math.max(0, bottom - top), MeasureSpec.EXACTLY));
+            liveImages.layout(left, top, Math.max(left, right), Math.max(top, bottom));
+        }
+
+        private void drawRange(Canvas canvas, int part) {
+            int saved = canvas.save();
+            try {
+                if (part == 5)
+                    canvas.translate(-liveImages.getLeft(), -liveImages.getTop());
+                canvas.scale(scale, scale);
+                renderer.draw(canvas, part, 0);
+            } finally {
+                canvas.restoreToCount(saved);
+            }
+        }
+
+        private void presentImages() {
+            if (Build.VERSION.SDK_INT >= 28 && isHardwareAccelerated()
+                && nativeLayers(frame.metadata) == 2) {
+                if (!live || liveRevision != frame.metadata[0]) {
+                    live = true;
+                    liveRevision = frame.metadata[0];
+                    layoutImages();
+                    invalidate();
+                }
+                liveImages.invalidate();
+            } else {
+                live = false;
+                invalidate();
+            }
         }
 
         private boolean canDispatchFrame() {
@@ -1709,11 +1775,14 @@ public class ZxActivity extends ResultActivity {
             int change = nativeFrame(now);
             if (change != 0) {
                 unchanged = 0;
-                if (change != FRAME_PIXELS) {
+                if (change == FRAME_PIXELS) {
+                    presentImages();
+                } else {
+                    live = false;
                     syncEditor();
                     notifySceneChanged();
+                    invalidate();
                 }
-                invalidate();
             } else if (unchanged < Integer.MAX_VALUE) {
                 unchanged++;
             }
@@ -1881,6 +1950,7 @@ public class ZxActivity extends ResultActivity {
         }
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            live = false;
             // Layout can draw before the posted frame callback runs. Apply the
             // measured viewport and density together before that first draw.
             if (started)
@@ -1888,13 +1958,21 @@ public class ZxActivity extends ResultActivity {
             requestFrame();
         }
         @Override
-        protected void onDraw(Canvas canvas) {
+        protected void dispatchDraw(Canvas canvas) {
             presentingInput = false;
             if (started) {
-                frame.draw(canvas, getWidth(), getHeight(), scale, renderer,
-                    Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
-                        ? nativeLayers(frame.metadata)
-                        : 0);
+                int mode = Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
+                    ? nativeLayers(frame.metadata)
+                    : 0;
+                if (live && mode == 2 && liveRevision == frame.metadata[0]) {
+                    frame.close();
+                    drawRange(canvas, 4);
+                    super.dispatchDraw(canvas);
+                    drawRange(canvas, 6);
+                } else {
+                    live = false;
+                    frame.draw(canvas, getWidth(), getHeight(), scale, renderer, mode);
+                }
                 frameDrawn = true;
                 if (!iconsScheduled) {
                     iconsScheduled = true;

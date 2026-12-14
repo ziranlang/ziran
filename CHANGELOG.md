@@ -18,8 +18,9 @@
   conditional object spreads and global object types. Share member lookup and
   spelling suggestions in a dedicated compiler unit.
 
-- Reuse Android display lists around live images so animation frames skip
-  unchanged labels, icons and controls while preserving their paint order.
+- Draw live images in a separate Android view so animation frames reuse the
+  surrounding controls in paint order. Limit redraws to the image bounds for
+  a single untransformed image, including the breathing gauge.
 
 - Dismiss modal backdrops on release so a cancelled back gesture cannot also activate the screen underneath.
 

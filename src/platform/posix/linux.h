@@ -74,9 +74,14 @@ static ZxValue linux_read_property(ZxRuntime *runtime, ZxValue function,
 static ZxValue linux_property(LinuxArguments *arguments, ZxValue object,
                               const char *name) {
   ZxRuntime *runtime = arguments->runtime;
-  ZxValue values[] = {object, zx_utf8(runtime, name)}, result;
+  ZxValue values[] = {object, zx_void()}, result;
+  ZxRoots roots = {runtime->roots, values, 2};
+  runtime->roots = &roots;
+  values[1] = zx_utf8(runtime, name);
   ZxValue getter = zx_native_closure(runtime, linux_read_property, NULL, 0);
-  if (!zx_protected_call(runtime, getter, values, 2, &result)) {
+  int ok = zx_protected_call(runtime, getter, values, 2, &result);
+  runtime->roots = roots.parent;
+  if (!ok) {
     linux_arguments_free(arguments);
     zx_throw(runtime, result);
   }
@@ -201,7 +206,7 @@ static long linux_number(ZxRuntime *runtime, ZxValue name) {
     long number;
   } calls[] = {
 
-#define ZX_LINUX_SYSCALL(symbol) {#symbol, SYS_##symbol},
+#define ZX_LINUX_SYSCALL(symbol) {#symbol, __NR_##symbol},
 #include "linux_syscalls.h"
 #undef ZX_LINUX_SYSCALL
   };
@@ -249,12 +254,20 @@ static ZxValue linux_abi(ZxRuntime *runtime, ZxValue function, const ZxValue *va
   const char *architecture = "unknown";
 #endif
   unsigned int endian = 1;
-  ZxValue keys[] = {zx_utf8(runtime, "architecture"), zx_utf8(runtime, "pointerBytes"),
-                    zx_utf8(runtime, "longBytes"), zx_utf8(runtime, "byteOrder")};
-  ZxValue fields[] = {zx_utf8(runtime, architecture), zx_number(sizeof(void *)),
-                      zx_number(sizeof(long)),
-                      zx_utf8(runtime, *(unsigned char *)&endian ? "little" : "big")};
-  return zx_object(runtime, keys, fields, 4);
+  ZxValue fields[8] = {0};
+  ZxRoots roots = {runtime->roots, fields, 8};
+  runtime->roots = &roots;
+  fields[0] = zx_utf8(runtime, "architecture");
+  fields[1] = zx_utf8(runtime, "pointerBytes");
+  fields[2] = zx_utf8(runtime, "longBytes");
+  fields[3] = zx_utf8(runtime, "byteOrder");
+  fields[4] = zx_utf8(runtime, architecture);
+  fields[5] = zx_number(sizeof(void *));
+  fields[6] = zx_number(sizeof(long));
+  fields[7] = zx_utf8(runtime, *(unsigned char *)&endian ? "little" : "big");
+  ZxValue result = zx_object(runtime, fields, fields + 4, 4);
+  runtime->roots = roots.parent;
+  return result;
 }
 
 static ZxValue linux_syscall(ZxRuntime *runtime, ZxValue function,
@@ -304,14 +317,22 @@ static ZxValue linux_syscall(ZxRuntime *runtime, ZxValue function,
   }
   linux_arguments_free(&arguments);
   uint64_t bits = (uint64_t)result;
-  ZxValue keys[] = {zx_utf8(runtime, "value"), zx_utf8(runtime, "error"),
-                    zx_utf8(runtime, "low"), zx_utf8(runtime, "high")};
-  ZxValue fields[] = {result >= -9007199254740991LL && result <= 9007199254740991LL
-                          ? zx_number((double)result)
-                          : zx_void(),
-                      zx_number(error), zx_number((uint32_t)bits),
-                      zx_number((uint32_t)(bits >> 32))};
-  return zx_object(runtime, keys, fields, 4);
+  ZxValue fields[8] = {0};
+  ZxRoots roots = {runtime->roots, fields, 8};
+  runtime->roots = &roots;
+  fields[0] = zx_utf8(runtime, "value");
+  fields[1] = zx_utf8(runtime, "error");
+  fields[2] = zx_utf8(runtime, "low");
+  fields[3] = zx_utf8(runtime, "high");
+  fields[4] = result >= -9007199254740991LL && result <= 9007199254740991LL
+                  ? zx_number((double)result)
+                  : zx_void();
+  fields[5] = zx_number(error);
+  fields[6] = zx_number((uint32_t)bits);
+  fields[7] = zx_number((uint32_t)(bits >> 32));
+  ZxValue object = zx_object(runtime, fields, fields + 4, 4);
+  runtime->roots = roots.parent;
+  return object;
 }
 
 #endif

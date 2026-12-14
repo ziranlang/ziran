@@ -1,1420 +1,1420 @@
 /* Generated from the pinned Linux syscall inventory by native.py. */
-#ifdef SYS__llseek
+#ifdef __NR__llseek
 ZX_LINUX_SYSCALL(_llseek)
 #endif
-#ifdef SYS__newselect
+#ifdef __NR__newselect
 ZX_LINUX_SYSCALL(_newselect)
 #endif
-#ifdef SYS__sysctl
+#ifdef __NR__sysctl
 ZX_LINUX_SYSCALL(_sysctl)
 #endif
-#ifdef SYS_accept
+#ifdef __NR_accept
 ZX_LINUX_SYSCALL(accept)
 #endif
-#ifdef SYS_accept4
+#ifdef __NR_accept4
 ZX_LINUX_SYSCALL(accept4)
 #endif
-#ifdef SYS_access
+#ifdef __NR_access
 ZX_LINUX_SYSCALL(access)
 #endif
-#ifdef SYS_acct
+#ifdef __NR_acct
 ZX_LINUX_SYSCALL(acct)
 #endif
-#ifdef SYS_add_key
+#ifdef __NR_add_key
 ZX_LINUX_SYSCALL(add_key)
 #endif
-#ifdef SYS_adjtimex
+#ifdef __NR_adjtimex
 ZX_LINUX_SYSCALL(adjtimex)
 #endif
-#ifdef SYS_afs_syscall
+#ifdef __NR_afs_syscall
 ZX_LINUX_SYSCALL(afs_syscall)
 #endif
-#ifdef SYS_alarm
+#ifdef __NR_alarm
 ZX_LINUX_SYSCALL(alarm)
 #endif
-#ifdef SYS_arch_prctl
+#ifdef __NR_arch_prctl
 ZX_LINUX_SYSCALL(arch_prctl)
 #endif
-#ifdef SYS_bdflush
+#ifdef __NR_bdflush
 ZX_LINUX_SYSCALL(bdflush)
 #endif
-#ifdef SYS_bind
+#ifdef __NR_bind
 ZX_LINUX_SYSCALL(bind)
 #endif
-#ifdef SYS_bpf
+#ifdef __NR_bpf
 ZX_LINUX_SYSCALL(bpf)
 #endif
-#ifdef SYS_break
+#ifdef __NR_break
 ZX_LINUX_SYSCALL(break)
 #endif
-#ifdef SYS_brk
+#ifdef __NR_brk
 ZX_LINUX_SYSCALL(brk)
 #endif
-#ifdef SYS_cachestat
+#ifdef __NR_cachestat
 ZX_LINUX_SYSCALL(cachestat)
 #endif
-#ifdef SYS_capget
+#ifdef __NR_capget
 ZX_LINUX_SYSCALL(capget)
 #endif
-#ifdef SYS_capset
+#ifdef __NR_capset
 ZX_LINUX_SYSCALL(capset)
 #endif
-#ifdef SYS_chdir
+#ifdef __NR_chdir
 ZX_LINUX_SYSCALL(chdir)
 #endif
-#ifdef SYS_chmod
+#ifdef __NR_chmod
 ZX_LINUX_SYSCALL(chmod)
 #endif
-#ifdef SYS_chown
+#ifdef __NR_chown
 ZX_LINUX_SYSCALL(chown)
 #endif
-#ifdef SYS_chown32
+#ifdef __NR_chown32
 ZX_LINUX_SYSCALL(chown32)
 #endif
-#ifdef SYS_chroot
+#ifdef __NR_chroot
 ZX_LINUX_SYSCALL(chroot)
 #endif
-#ifdef SYS_clock_adjtime
+#ifdef __NR_clock_adjtime
 ZX_LINUX_SYSCALL(clock_adjtime)
 #endif
-#ifdef SYS_clock_adjtime64
+#ifdef __NR_clock_adjtime64
 ZX_LINUX_SYSCALL(clock_adjtime64)
 #endif
-#ifdef SYS_clock_getres
+#ifdef __NR_clock_getres
 ZX_LINUX_SYSCALL(clock_getres)
 #endif
-#ifdef SYS_clock_getres_time64
+#ifdef __NR_clock_getres_time64
 ZX_LINUX_SYSCALL(clock_getres_time64)
 #endif
-#ifdef SYS_clock_gettime
+#ifdef __NR_clock_gettime
 ZX_LINUX_SYSCALL(clock_gettime)
 #endif
-#ifdef SYS_clock_gettime64
+#ifdef __NR_clock_gettime64
 ZX_LINUX_SYSCALL(clock_gettime64)
 #endif
-#ifdef SYS_clock_nanosleep
+#ifdef __NR_clock_nanosleep
 ZX_LINUX_SYSCALL(clock_nanosleep)
 #endif
-#ifdef SYS_clock_nanosleep_time64
+#ifdef __NR_clock_nanosleep_time64
 ZX_LINUX_SYSCALL(clock_nanosleep_time64)
 #endif
-#ifdef SYS_clock_settime
+#ifdef __NR_clock_settime
 ZX_LINUX_SYSCALL(clock_settime)
 #endif
-#ifdef SYS_clock_settime64
+#ifdef __NR_clock_settime64
 ZX_LINUX_SYSCALL(clock_settime64)
 #endif
-#ifdef SYS_clone
+#ifdef __NR_clone
 ZX_LINUX_SYSCALL(clone)
 #endif
-#ifdef SYS_clone3
+#ifdef __NR_clone3
 ZX_LINUX_SYSCALL(clone3)
 #endif
-#ifdef SYS_close
+#ifdef __NR_close
 ZX_LINUX_SYSCALL(close)
 #endif
-#ifdef SYS_close_range
+#ifdef __NR_close_range
 ZX_LINUX_SYSCALL(close_range)
 #endif
-#ifdef SYS_connect
+#ifdef __NR_connect
 ZX_LINUX_SYSCALL(connect)
 #endif
-#ifdef SYS_copy_file_range
+#ifdef __NR_copy_file_range
 ZX_LINUX_SYSCALL(copy_file_range)
 #endif
-#ifdef SYS_creat
+#ifdef __NR_creat
 ZX_LINUX_SYSCALL(creat)
 #endif
-#ifdef SYS_create_module
+#ifdef __NR_create_module
 ZX_LINUX_SYSCALL(create_module)
 #endif
-#ifdef SYS_delete_module
+#ifdef __NR_delete_module
 ZX_LINUX_SYSCALL(delete_module)
 #endif
-#ifdef SYS_dup
+#ifdef __NR_dup
 ZX_LINUX_SYSCALL(dup)
 #endif
-#ifdef SYS_dup2
+#ifdef __NR_dup2
 ZX_LINUX_SYSCALL(dup2)
 #endif
-#ifdef SYS_dup3
+#ifdef __NR_dup3
 ZX_LINUX_SYSCALL(dup3)
 #endif
-#ifdef SYS_epoll_create
+#ifdef __NR_epoll_create
 ZX_LINUX_SYSCALL(epoll_create)
 #endif
-#ifdef SYS_epoll_create1
+#ifdef __NR_epoll_create1
 ZX_LINUX_SYSCALL(epoll_create1)
 #endif
-#ifdef SYS_epoll_ctl
+#ifdef __NR_epoll_ctl
 ZX_LINUX_SYSCALL(epoll_ctl)
 #endif
-#ifdef SYS_epoll_ctl_old
+#ifdef __NR_epoll_ctl_old
 ZX_LINUX_SYSCALL(epoll_ctl_old)
 #endif
-#ifdef SYS_epoll_pwait
+#ifdef __NR_epoll_pwait
 ZX_LINUX_SYSCALL(epoll_pwait)
 #endif
-#ifdef SYS_epoll_pwait2
+#ifdef __NR_epoll_pwait2
 ZX_LINUX_SYSCALL(epoll_pwait2)
 #endif
-#ifdef SYS_epoll_wait
+#ifdef __NR_epoll_wait
 ZX_LINUX_SYSCALL(epoll_wait)
 #endif
-#ifdef SYS_epoll_wait_old
+#ifdef __NR_epoll_wait_old
 ZX_LINUX_SYSCALL(epoll_wait_old)
 #endif
-#ifdef SYS_eventfd
+#ifdef __NR_eventfd
 ZX_LINUX_SYSCALL(eventfd)
 #endif
-#ifdef SYS_eventfd2
+#ifdef __NR_eventfd2
 ZX_LINUX_SYSCALL(eventfd2)
 #endif
-#ifdef SYS_execve
+#ifdef __NR_execve
 ZX_LINUX_SYSCALL(execve)
 #endif
-#ifdef SYS_execveat
+#ifdef __NR_execveat
 ZX_LINUX_SYSCALL(execveat)
 #endif
-#ifdef SYS_exit
+#ifdef __NR_exit
 ZX_LINUX_SYSCALL(exit)
 #endif
-#ifdef SYS_exit_group
+#ifdef __NR_exit_group
 ZX_LINUX_SYSCALL(exit_group)
 #endif
-#ifdef SYS_faccessat
+#ifdef __NR_faccessat
 ZX_LINUX_SYSCALL(faccessat)
 #endif
-#ifdef SYS_faccessat2
+#ifdef __NR_faccessat2
 ZX_LINUX_SYSCALL(faccessat2)
 #endif
-#ifdef SYS_fadvise64
+#ifdef __NR_fadvise64
 ZX_LINUX_SYSCALL(fadvise64)
 #endif
-#ifdef SYS_fadvise64_64
+#ifdef __NR_fadvise64_64
 ZX_LINUX_SYSCALL(fadvise64_64)
 #endif
-#ifdef SYS_fallocate
+#ifdef __NR_fallocate
 ZX_LINUX_SYSCALL(fallocate)
 #endif
-#ifdef SYS_fanotify_init
+#ifdef __NR_fanotify_init
 ZX_LINUX_SYSCALL(fanotify_init)
 #endif
-#ifdef SYS_fanotify_mark
+#ifdef __NR_fanotify_mark
 ZX_LINUX_SYSCALL(fanotify_mark)
 #endif
-#ifdef SYS_fchdir
+#ifdef __NR_fchdir
 ZX_LINUX_SYSCALL(fchdir)
 #endif
-#ifdef SYS_fchmod
+#ifdef __NR_fchmod
 ZX_LINUX_SYSCALL(fchmod)
 #endif
-#ifdef SYS_fchmodat
+#ifdef __NR_fchmodat
 ZX_LINUX_SYSCALL(fchmodat)
 #endif
-#ifdef SYS_fchmodat2
+#ifdef __NR_fchmodat2
 ZX_LINUX_SYSCALL(fchmodat2)
 #endif
-#ifdef SYS_fchown
+#ifdef __NR_fchown
 ZX_LINUX_SYSCALL(fchown)
 #endif
-#ifdef SYS_fchown32
+#ifdef __NR_fchown32
 ZX_LINUX_SYSCALL(fchown32)
 #endif
-#ifdef SYS_fchownat
+#ifdef __NR_fchownat
 ZX_LINUX_SYSCALL(fchownat)
 #endif
-#ifdef SYS_fchroot
+#ifdef __NR_fchroot
 ZX_LINUX_SYSCALL(fchroot)
 #endif
-#ifdef SYS_fcntl
+#ifdef __NR_fcntl
 ZX_LINUX_SYSCALL(fcntl)
 #endif
-#ifdef SYS_fcntl64
+#ifdef __NR_fcntl64
 ZX_LINUX_SYSCALL(fcntl64)
 #endif
-#ifdef SYS_fdatasync
+#ifdef __NR_fdatasync
 ZX_LINUX_SYSCALL(fdatasync)
 #endif
-#ifdef SYS_fgetxattr
+#ifdef __NR_fgetxattr
 ZX_LINUX_SYSCALL(fgetxattr)
 #endif
-#ifdef SYS_file_getattr
+#ifdef __NR_file_getattr
 ZX_LINUX_SYSCALL(file_getattr)
 #endif
-#ifdef SYS_file_setattr
+#ifdef __NR_file_setattr
 ZX_LINUX_SYSCALL(file_setattr)
 #endif
-#ifdef SYS_finit_module
+#ifdef __NR_finit_module
 ZX_LINUX_SYSCALL(finit_module)
 #endif
-#ifdef SYS_flistxattr
+#ifdef __NR_flistxattr
 ZX_LINUX_SYSCALL(flistxattr)
 #endif
-#ifdef SYS_flock
+#ifdef __NR_flock
 ZX_LINUX_SYSCALL(flock)
 #endif
-#ifdef SYS_fork
+#ifdef __NR_fork
 ZX_LINUX_SYSCALL(fork)
 #endif
-#ifdef SYS_fremovexattr
+#ifdef __NR_fremovexattr
 ZX_LINUX_SYSCALL(fremovexattr)
 #endif
-#ifdef SYS_fsconfig
+#ifdef __NR_fsconfig
 ZX_LINUX_SYSCALL(fsconfig)
 #endif
-#ifdef SYS_fsetxattr
+#ifdef __NR_fsetxattr
 ZX_LINUX_SYSCALL(fsetxattr)
 #endif
-#ifdef SYS_fsmount
+#ifdef __NR_fsmount
 ZX_LINUX_SYSCALL(fsmount)
 #endif
-#ifdef SYS_fsopen
+#ifdef __NR_fsopen
 ZX_LINUX_SYSCALL(fsopen)
 #endif
-#ifdef SYS_fspick
+#ifdef __NR_fspick
 ZX_LINUX_SYSCALL(fspick)
 #endif
-#ifdef SYS_fstat
+#ifdef __NR_fstat
 ZX_LINUX_SYSCALL(fstat)
 #endif
-#ifdef SYS_fstat64
+#ifdef __NR_fstat64
 ZX_LINUX_SYSCALL(fstat64)
 #endif
-#ifdef SYS_fstatat64
+#ifdef __NR_fstatat64
 ZX_LINUX_SYSCALL(fstatat64)
 #endif
-#ifdef SYS_fstatfs
+#ifdef __NR_fstatfs
 ZX_LINUX_SYSCALL(fstatfs)
 #endif
-#ifdef SYS_fstatfs64
+#ifdef __NR_fstatfs64
 ZX_LINUX_SYSCALL(fstatfs64)
 #endif
-#ifdef SYS_fsync
+#ifdef __NR_fsync
 ZX_LINUX_SYSCALL(fsync)
 #endif
-#ifdef SYS_ftime
+#ifdef __NR_ftime
 ZX_LINUX_SYSCALL(ftime)
 #endif
-#ifdef SYS_ftruncate
+#ifdef __NR_ftruncate
 ZX_LINUX_SYSCALL(ftruncate)
 #endif
-#ifdef SYS_ftruncate64
+#ifdef __NR_ftruncate64
 ZX_LINUX_SYSCALL(ftruncate64)
 #endif
-#ifdef SYS_futex
+#ifdef __NR_futex
 ZX_LINUX_SYSCALL(futex)
 #endif
-#ifdef SYS_futex_requeue
+#ifdef __NR_futex_requeue
 ZX_LINUX_SYSCALL(futex_requeue)
 #endif
-#ifdef SYS_futex_time64
+#ifdef __NR_futex_time64
 ZX_LINUX_SYSCALL(futex_time64)
 #endif
-#ifdef SYS_futex_wait
+#ifdef __NR_futex_wait
 ZX_LINUX_SYSCALL(futex_wait)
 #endif
-#ifdef SYS_futex_waitv
+#ifdef __NR_futex_waitv
 ZX_LINUX_SYSCALL(futex_waitv)
 #endif
-#ifdef SYS_futex_wake
+#ifdef __NR_futex_wake
 ZX_LINUX_SYSCALL(futex_wake)
 #endif
-#ifdef SYS_futimesat
+#ifdef __NR_futimesat
 ZX_LINUX_SYSCALL(futimesat)
 #endif
-#ifdef SYS_get_kernel_syms
+#ifdef __NR_get_kernel_syms
 ZX_LINUX_SYSCALL(get_kernel_syms)
 #endif
-#ifdef SYS_get_mempolicy
+#ifdef __NR_get_mempolicy
 ZX_LINUX_SYSCALL(get_mempolicy)
 #endif
-#ifdef SYS_get_robust_list
+#ifdef __NR_get_robust_list
 ZX_LINUX_SYSCALL(get_robust_list)
 #endif
-#ifdef SYS_get_thread_area
+#ifdef __NR_get_thread_area
 ZX_LINUX_SYSCALL(get_thread_area)
 #endif
-#ifdef SYS_getcpu
+#ifdef __NR_getcpu
 ZX_LINUX_SYSCALL(getcpu)
 #endif
-#ifdef SYS_getcwd
+#ifdef __NR_getcwd
 ZX_LINUX_SYSCALL(getcwd)
 #endif
-#ifdef SYS_getdents
+#ifdef __NR_getdents
 ZX_LINUX_SYSCALL(getdents)
 #endif
-#ifdef SYS_getdents64
+#ifdef __NR_getdents64
 ZX_LINUX_SYSCALL(getdents64)
 #endif
-#ifdef SYS_getegid
+#ifdef __NR_getegid
 ZX_LINUX_SYSCALL(getegid)
 #endif
-#ifdef SYS_getegid32
+#ifdef __NR_getegid32
 ZX_LINUX_SYSCALL(getegid32)
 #endif
-#ifdef SYS_geteuid
+#ifdef __NR_geteuid
 ZX_LINUX_SYSCALL(geteuid)
 #endif
-#ifdef SYS_geteuid32
+#ifdef __NR_geteuid32
 ZX_LINUX_SYSCALL(geteuid32)
 #endif
-#ifdef SYS_getgid
+#ifdef __NR_getgid
 ZX_LINUX_SYSCALL(getgid)
 #endif
-#ifdef SYS_getgid32
+#ifdef __NR_getgid32
 ZX_LINUX_SYSCALL(getgid32)
 #endif
-#ifdef SYS_getgroups
+#ifdef __NR_getgroups
 ZX_LINUX_SYSCALL(getgroups)
 #endif
-#ifdef SYS_getgroups32
+#ifdef __NR_getgroups32
 ZX_LINUX_SYSCALL(getgroups32)
 #endif
-#ifdef SYS_getitimer
+#ifdef __NR_getitimer
 ZX_LINUX_SYSCALL(getitimer)
 #endif
-#ifdef SYS_getpeername
+#ifdef __NR_getpeername
 ZX_LINUX_SYSCALL(getpeername)
 #endif
-#ifdef SYS_getpgid
+#ifdef __NR_getpgid
 ZX_LINUX_SYSCALL(getpgid)
 #endif
-#ifdef SYS_getpgrp
+#ifdef __NR_getpgrp
 ZX_LINUX_SYSCALL(getpgrp)
 #endif
-#ifdef SYS_getpid
+#ifdef __NR_getpid
 ZX_LINUX_SYSCALL(getpid)
 #endif
-#ifdef SYS_getpmsg
+#ifdef __NR_getpmsg
 ZX_LINUX_SYSCALL(getpmsg)
 #endif
-#ifdef SYS_getppid
+#ifdef __NR_getppid
 ZX_LINUX_SYSCALL(getppid)
 #endif
-#ifdef SYS_getpriority
+#ifdef __NR_getpriority
 ZX_LINUX_SYSCALL(getpriority)
 #endif
-#ifdef SYS_getrandom
+#ifdef __NR_getrandom
 ZX_LINUX_SYSCALL(getrandom)
 #endif
-#ifdef SYS_getresgid
+#ifdef __NR_getresgid
 ZX_LINUX_SYSCALL(getresgid)
 #endif
-#ifdef SYS_getresgid32
+#ifdef __NR_getresgid32
 ZX_LINUX_SYSCALL(getresgid32)
 #endif
-#ifdef SYS_getresuid
+#ifdef __NR_getresuid
 ZX_LINUX_SYSCALL(getresuid)
 #endif
-#ifdef SYS_getresuid32
+#ifdef __NR_getresuid32
 ZX_LINUX_SYSCALL(getresuid32)
 #endif
-#ifdef SYS_getrlimit
+#ifdef __NR_getrlimit
 ZX_LINUX_SYSCALL(getrlimit)
 #endif
-#ifdef SYS_getrusage
+#ifdef __NR_getrusage
 ZX_LINUX_SYSCALL(getrusage)
 #endif
-#ifdef SYS_getsid
+#ifdef __NR_getsid
 ZX_LINUX_SYSCALL(getsid)
 #endif
-#ifdef SYS_getsockname
+#ifdef __NR_getsockname
 ZX_LINUX_SYSCALL(getsockname)
 #endif
-#ifdef SYS_getsockopt
+#ifdef __NR_getsockopt
 ZX_LINUX_SYSCALL(getsockopt)
 #endif
-#ifdef SYS_gettid
+#ifdef __NR_gettid
 ZX_LINUX_SYSCALL(gettid)
 #endif
-#ifdef SYS_gettimeofday
+#ifdef __NR_gettimeofday
 ZX_LINUX_SYSCALL(gettimeofday)
 #endif
-#ifdef SYS_getuid
+#ifdef __NR_getuid
 ZX_LINUX_SYSCALL(getuid)
 #endif
-#ifdef SYS_getuid32
+#ifdef __NR_getuid32
 ZX_LINUX_SYSCALL(getuid32)
 #endif
-#ifdef SYS_getxattr
+#ifdef __NR_getxattr
 ZX_LINUX_SYSCALL(getxattr)
 #endif
-#ifdef SYS_getxattrat
+#ifdef __NR_getxattrat
 ZX_LINUX_SYSCALL(getxattrat)
 #endif
-#ifdef SYS_gtty
+#ifdef __NR_gtty
 ZX_LINUX_SYSCALL(gtty)
 #endif
-#ifdef SYS_idle
+#ifdef __NR_idle
 ZX_LINUX_SYSCALL(idle)
 #endif
-#ifdef SYS_init_module
+#ifdef __NR_init_module
 ZX_LINUX_SYSCALL(init_module)
 #endif
-#ifdef SYS_inotify_add_watch
+#ifdef __NR_inotify_add_watch
 ZX_LINUX_SYSCALL(inotify_add_watch)
 #endif
-#ifdef SYS_inotify_init
+#ifdef __NR_inotify_init
 ZX_LINUX_SYSCALL(inotify_init)
 #endif
-#ifdef SYS_inotify_init1
+#ifdef __NR_inotify_init1
 ZX_LINUX_SYSCALL(inotify_init1)
 #endif
-#ifdef SYS_inotify_rm_watch
+#ifdef __NR_inotify_rm_watch
 ZX_LINUX_SYSCALL(inotify_rm_watch)
 #endif
-#ifdef SYS_io_cancel
+#ifdef __NR_io_cancel
 ZX_LINUX_SYSCALL(io_cancel)
 #endif
-#ifdef SYS_io_destroy
+#ifdef __NR_io_destroy
 ZX_LINUX_SYSCALL(io_destroy)
 #endif
-#ifdef SYS_io_getevents
+#ifdef __NR_io_getevents
 ZX_LINUX_SYSCALL(io_getevents)
 #endif
-#ifdef SYS_io_pgetevents
+#ifdef __NR_io_pgetevents
 ZX_LINUX_SYSCALL(io_pgetevents)
 #endif
-#ifdef SYS_io_pgetevents_time64
+#ifdef __NR_io_pgetevents_time64
 ZX_LINUX_SYSCALL(io_pgetevents_time64)
 #endif
-#ifdef SYS_io_setup
+#ifdef __NR_io_setup
 ZX_LINUX_SYSCALL(io_setup)
 #endif
-#ifdef SYS_io_submit
+#ifdef __NR_io_submit
 ZX_LINUX_SYSCALL(io_submit)
 #endif
-#ifdef SYS_io_uring_enter
+#ifdef __NR_io_uring_enter
 ZX_LINUX_SYSCALL(io_uring_enter)
 #endif
-#ifdef SYS_io_uring_register
+#ifdef __NR_io_uring_register
 ZX_LINUX_SYSCALL(io_uring_register)
 #endif
-#ifdef SYS_io_uring_setup
+#ifdef __NR_io_uring_setup
 ZX_LINUX_SYSCALL(io_uring_setup)
 #endif
-#ifdef SYS_ioctl
+#ifdef __NR_ioctl
 ZX_LINUX_SYSCALL(ioctl)
 #endif
-#ifdef SYS_ioperm
+#ifdef __NR_ioperm
 ZX_LINUX_SYSCALL(ioperm)
 #endif
-#ifdef SYS_iopl
+#ifdef __NR_iopl
 ZX_LINUX_SYSCALL(iopl)
 #endif
-#ifdef SYS_ioprio_get
+#ifdef __NR_ioprio_get
 ZX_LINUX_SYSCALL(ioprio_get)
 #endif
-#ifdef SYS_ioprio_set
+#ifdef __NR_ioprio_set
 ZX_LINUX_SYSCALL(ioprio_set)
 #endif
-#ifdef SYS_ipc
+#ifdef __NR_ipc
 ZX_LINUX_SYSCALL(ipc)
 #endif
-#ifdef SYS_kcmp
+#ifdef __NR_kcmp
 ZX_LINUX_SYSCALL(kcmp)
 #endif
-#ifdef SYS_kexec_file_load
+#ifdef __NR_kexec_file_load
 ZX_LINUX_SYSCALL(kexec_file_load)
 #endif
-#ifdef SYS_kexec_load
+#ifdef __NR_kexec_load
 ZX_LINUX_SYSCALL(kexec_load)
 #endif
-#ifdef SYS_keyctl
+#ifdef __NR_keyctl
 ZX_LINUX_SYSCALL(keyctl)
 #endif
-#ifdef SYS_kill
+#ifdef __NR_kill
 ZX_LINUX_SYSCALL(kill)
 #endif
-#ifdef SYS_landlock_add_rule
+#ifdef __NR_landlock_add_rule
 ZX_LINUX_SYSCALL(landlock_add_rule)
 #endif
-#ifdef SYS_landlock_create_ruleset
+#ifdef __NR_landlock_create_ruleset
 ZX_LINUX_SYSCALL(landlock_create_ruleset)
 #endif
-#ifdef SYS_landlock_restrict_self
+#ifdef __NR_landlock_restrict_self
 ZX_LINUX_SYSCALL(landlock_restrict_self)
 #endif
-#ifdef SYS_lchown
+#ifdef __NR_lchown
 ZX_LINUX_SYSCALL(lchown)
 #endif
-#ifdef SYS_lchown32
+#ifdef __NR_lchown32
 ZX_LINUX_SYSCALL(lchown32)
 #endif
-#ifdef SYS_lgetxattr
+#ifdef __NR_lgetxattr
 ZX_LINUX_SYSCALL(lgetxattr)
 #endif
-#ifdef SYS_link
+#ifdef __NR_link
 ZX_LINUX_SYSCALL(link)
 #endif
-#ifdef SYS_linkat
+#ifdef __NR_linkat
 ZX_LINUX_SYSCALL(linkat)
 #endif
-#ifdef SYS_listen
+#ifdef __NR_listen
 ZX_LINUX_SYSCALL(listen)
 #endif
-#ifdef SYS_listmount
+#ifdef __NR_listmount
 ZX_LINUX_SYSCALL(listmount)
 #endif
-#ifdef SYS_listns
+#ifdef __NR_listns
 ZX_LINUX_SYSCALL(listns)
 #endif
-#ifdef SYS_listxattr
+#ifdef __NR_listxattr
 ZX_LINUX_SYSCALL(listxattr)
 #endif
-#ifdef SYS_listxattrat
+#ifdef __NR_listxattrat
 ZX_LINUX_SYSCALL(listxattrat)
 #endif
-#ifdef SYS_llistxattr
+#ifdef __NR_llistxattr
 ZX_LINUX_SYSCALL(llistxattr)
 #endif
-#ifdef SYS_lock
+#ifdef __NR_lock
 ZX_LINUX_SYSCALL(lock)
 #endif
-#ifdef SYS_lookup_dcookie
+#ifdef __NR_lookup_dcookie
 ZX_LINUX_SYSCALL(lookup_dcookie)
 #endif
-#ifdef SYS_lremovexattr
+#ifdef __NR_lremovexattr
 ZX_LINUX_SYSCALL(lremovexattr)
 #endif
-#ifdef SYS_lseek
+#ifdef __NR_lseek
 ZX_LINUX_SYSCALL(lseek)
 #endif
-#ifdef SYS_lsetxattr
+#ifdef __NR_lsetxattr
 ZX_LINUX_SYSCALL(lsetxattr)
 #endif
-#ifdef SYS_lsm_get_self_attr
+#ifdef __NR_lsm_get_self_attr
 ZX_LINUX_SYSCALL(lsm_get_self_attr)
 #endif
-#ifdef SYS_lsm_list_modules
+#ifdef __NR_lsm_list_modules
 ZX_LINUX_SYSCALL(lsm_list_modules)
 #endif
-#ifdef SYS_lsm_set_self_attr
+#ifdef __NR_lsm_set_self_attr
 ZX_LINUX_SYSCALL(lsm_set_self_attr)
 #endif
-#ifdef SYS_lstat
+#ifdef __NR_lstat
 ZX_LINUX_SYSCALL(lstat)
 #endif
-#ifdef SYS_lstat64
+#ifdef __NR_lstat64
 ZX_LINUX_SYSCALL(lstat64)
 #endif
-#ifdef SYS_madvise
+#ifdef __NR_madvise
 ZX_LINUX_SYSCALL(madvise)
 #endif
-#ifdef SYS_map_shadow_stack
+#ifdef __NR_map_shadow_stack
 ZX_LINUX_SYSCALL(map_shadow_stack)
 #endif
-#ifdef SYS_mbind
+#ifdef __NR_mbind
 ZX_LINUX_SYSCALL(mbind)
 #endif
-#ifdef SYS_membarrier
+#ifdef __NR_membarrier
 ZX_LINUX_SYSCALL(membarrier)
 #endif
-#ifdef SYS_memfd_create
+#ifdef __NR_memfd_create
 ZX_LINUX_SYSCALL(memfd_create)
 #endif
-#ifdef SYS_memfd_secret
+#ifdef __NR_memfd_secret
 ZX_LINUX_SYSCALL(memfd_secret)
 #endif
-#ifdef SYS_migrate_pages
+#ifdef __NR_migrate_pages
 ZX_LINUX_SYSCALL(migrate_pages)
 #endif
-#ifdef SYS_mincore
+#ifdef __NR_mincore
 ZX_LINUX_SYSCALL(mincore)
 #endif
-#ifdef SYS_mkdir
+#ifdef __NR_mkdir
 ZX_LINUX_SYSCALL(mkdir)
 #endif
-#ifdef SYS_mkdirat
+#ifdef __NR_mkdirat
 ZX_LINUX_SYSCALL(mkdirat)
 #endif
-#ifdef SYS_mknod
+#ifdef __NR_mknod
 ZX_LINUX_SYSCALL(mknod)
 #endif
-#ifdef SYS_mknodat
+#ifdef __NR_mknodat
 ZX_LINUX_SYSCALL(mknodat)
 #endif
-#ifdef SYS_mlock
+#ifdef __NR_mlock
 ZX_LINUX_SYSCALL(mlock)
 #endif
-#ifdef SYS_mlock2
+#ifdef __NR_mlock2
 ZX_LINUX_SYSCALL(mlock2)
 #endif
-#ifdef SYS_mlockall
+#ifdef __NR_mlockall
 ZX_LINUX_SYSCALL(mlockall)
 #endif
-#ifdef SYS_mmap
+#ifdef __NR_mmap
 ZX_LINUX_SYSCALL(mmap)
 #endif
-#ifdef SYS_mmap2
+#ifdef __NR_mmap2
 ZX_LINUX_SYSCALL(mmap2)
 #endif
-#ifdef SYS_modify_ldt
+#ifdef __NR_modify_ldt
 ZX_LINUX_SYSCALL(modify_ldt)
 #endif
-#ifdef SYS_mount
+#ifdef __NR_mount
 ZX_LINUX_SYSCALL(mount)
 #endif
-#ifdef SYS_mount_setattr
+#ifdef __NR_mount_setattr
 ZX_LINUX_SYSCALL(mount_setattr)
 #endif
-#ifdef SYS_move_mount
+#ifdef __NR_move_mount
 ZX_LINUX_SYSCALL(move_mount)
 #endif
-#ifdef SYS_move_pages
+#ifdef __NR_move_pages
 ZX_LINUX_SYSCALL(move_pages)
 #endif
-#ifdef SYS_mprotect
+#ifdef __NR_mprotect
 ZX_LINUX_SYSCALL(mprotect)
 #endif
-#ifdef SYS_mpx
+#ifdef __NR_mpx
 ZX_LINUX_SYSCALL(mpx)
 #endif
-#ifdef SYS_mq_getsetattr
+#ifdef __NR_mq_getsetattr
 ZX_LINUX_SYSCALL(mq_getsetattr)
 #endif
-#ifdef SYS_mq_notify
+#ifdef __NR_mq_notify
 ZX_LINUX_SYSCALL(mq_notify)
 #endif
-#ifdef SYS_mq_open
+#ifdef __NR_mq_open
 ZX_LINUX_SYSCALL(mq_open)
 #endif
-#ifdef SYS_mq_timedreceive
+#ifdef __NR_mq_timedreceive
 ZX_LINUX_SYSCALL(mq_timedreceive)
 #endif
-#ifdef SYS_mq_timedreceive_time64
+#ifdef __NR_mq_timedreceive_time64
 ZX_LINUX_SYSCALL(mq_timedreceive_time64)
 #endif
-#ifdef SYS_mq_timedsend
+#ifdef __NR_mq_timedsend
 ZX_LINUX_SYSCALL(mq_timedsend)
 #endif
-#ifdef SYS_mq_timedsend_time64
+#ifdef __NR_mq_timedsend_time64
 ZX_LINUX_SYSCALL(mq_timedsend_time64)
 #endif
-#ifdef SYS_mq_unlink
+#ifdef __NR_mq_unlink
 ZX_LINUX_SYSCALL(mq_unlink)
 #endif
-#ifdef SYS_mremap
+#ifdef __NR_mremap
 ZX_LINUX_SYSCALL(mremap)
 #endif
-#ifdef SYS_mseal
+#ifdef __NR_mseal
 ZX_LINUX_SYSCALL(mseal)
 #endif
-#ifdef SYS_msgctl
+#ifdef __NR_msgctl
 ZX_LINUX_SYSCALL(msgctl)
 #endif
-#ifdef SYS_msgget
+#ifdef __NR_msgget
 ZX_LINUX_SYSCALL(msgget)
 #endif
-#ifdef SYS_msgrcv
+#ifdef __NR_msgrcv
 ZX_LINUX_SYSCALL(msgrcv)
 #endif
-#ifdef SYS_msgsnd
+#ifdef __NR_msgsnd
 ZX_LINUX_SYSCALL(msgsnd)
 #endif
-#ifdef SYS_msync
+#ifdef __NR_msync
 ZX_LINUX_SYSCALL(msync)
 #endif
-#ifdef SYS_munlock
+#ifdef __NR_munlock
 ZX_LINUX_SYSCALL(munlock)
 #endif
-#ifdef SYS_munlockall
+#ifdef __NR_munlockall
 ZX_LINUX_SYSCALL(munlockall)
 #endif
-#ifdef SYS_munmap
+#ifdef __NR_munmap
 ZX_LINUX_SYSCALL(munmap)
 #endif
-#ifdef SYS_name_to_handle_at
+#ifdef __NR_name_to_handle_at
 ZX_LINUX_SYSCALL(name_to_handle_at)
 #endif
-#ifdef SYS_nanosleep
+#ifdef __NR_nanosleep
 ZX_LINUX_SYSCALL(nanosleep)
 #endif
-#ifdef SYS_newfstatat
+#ifdef __NR_newfstatat
 ZX_LINUX_SYSCALL(newfstatat)
 #endif
-#ifdef SYS_nfsservctl
+#ifdef __NR_nfsservctl
 ZX_LINUX_SYSCALL(nfsservctl)
 #endif
-#ifdef SYS_nice
+#ifdef __NR_nice
 ZX_LINUX_SYSCALL(nice)
 #endif
-#ifdef SYS_oldfstat
+#ifdef __NR_oldfstat
 ZX_LINUX_SYSCALL(oldfstat)
 #endif
-#ifdef SYS_oldlstat
+#ifdef __NR_oldlstat
 ZX_LINUX_SYSCALL(oldlstat)
 #endif
-#ifdef SYS_oldolduname
+#ifdef __NR_oldolduname
 ZX_LINUX_SYSCALL(oldolduname)
 #endif
-#ifdef SYS_oldstat
+#ifdef __NR_oldstat
 ZX_LINUX_SYSCALL(oldstat)
 #endif
-#ifdef SYS_olduname
+#ifdef __NR_olduname
 ZX_LINUX_SYSCALL(olduname)
 #endif
-#ifdef SYS_open
+#ifdef __NR_open
 ZX_LINUX_SYSCALL(open)
 #endif
-#ifdef SYS_open_by_handle_at
+#ifdef __NR_open_by_handle_at
 ZX_LINUX_SYSCALL(open_by_handle_at)
 #endif
-#ifdef SYS_open_tree
+#ifdef __NR_open_tree
 ZX_LINUX_SYSCALL(open_tree)
 #endif
-#ifdef SYS_open_tree_attr
+#ifdef __NR_open_tree_attr
 ZX_LINUX_SYSCALL(open_tree_attr)
 #endif
-#ifdef SYS_openat
+#ifdef __NR_openat
 ZX_LINUX_SYSCALL(openat)
 #endif
-#ifdef SYS_openat2
+#ifdef __NR_openat2
 ZX_LINUX_SYSCALL(openat2)
 #endif
-#ifdef SYS_pause
+#ifdef __NR_pause
 ZX_LINUX_SYSCALL(pause)
 #endif
-#ifdef SYS_perf_event_open
+#ifdef __NR_perf_event_open
 ZX_LINUX_SYSCALL(perf_event_open)
 #endif
-#ifdef SYS_personality
+#ifdef __NR_personality
 ZX_LINUX_SYSCALL(personality)
 #endif
-#ifdef SYS_pidfd_getfd
+#ifdef __NR_pidfd_getfd
 ZX_LINUX_SYSCALL(pidfd_getfd)
 #endif
-#ifdef SYS_pidfd_open
+#ifdef __NR_pidfd_open
 ZX_LINUX_SYSCALL(pidfd_open)
 #endif
-#ifdef SYS_pidfd_send_signal
+#ifdef __NR_pidfd_send_signal
 ZX_LINUX_SYSCALL(pidfd_send_signal)
 #endif
-#ifdef SYS_pipe
+#ifdef __NR_pipe
 ZX_LINUX_SYSCALL(pipe)
 #endif
-#ifdef SYS_pipe2
+#ifdef __NR_pipe2
 ZX_LINUX_SYSCALL(pipe2)
 #endif
-#ifdef SYS_pivot_root
+#ifdef __NR_pivot_root
 ZX_LINUX_SYSCALL(pivot_root)
 #endif
-#ifdef SYS_pkey_alloc
+#ifdef __NR_pkey_alloc
 ZX_LINUX_SYSCALL(pkey_alloc)
 #endif
-#ifdef SYS_pkey_free
+#ifdef __NR_pkey_free
 ZX_LINUX_SYSCALL(pkey_free)
 #endif
-#ifdef SYS_pkey_mprotect
+#ifdef __NR_pkey_mprotect
 ZX_LINUX_SYSCALL(pkey_mprotect)
 #endif
-#ifdef SYS_poll
+#ifdef __NR_poll
 ZX_LINUX_SYSCALL(poll)
 #endif
-#ifdef SYS_ppoll
+#ifdef __NR_ppoll
 ZX_LINUX_SYSCALL(ppoll)
 #endif
-#ifdef SYS_ppoll_time64
+#ifdef __NR_ppoll_time64
 ZX_LINUX_SYSCALL(ppoll_time64)
 #endif
-#ifdef SYS_prctl
+#ifdef __NR_prctl
 ZX_LINUX_SYSCALL(prctl)
 #endif
-#ifdef SYS_pread64
+#ifdef __NR_pread64
 ZX_LINUX_SYSCALL(pread64)
 #endif
-#ifdef SYS_preadv
+#ifdef __NR_preadv
 ZX_LINUX_SYSCALL(preadv)
 #endif
-#ifdef SYS_preadv2
+#ifdef __NR_preadv2
 ZX_LINUX_SYSCALL(preadv2)
 #endif
-#ifdef SYS_prlimit64
+#ifdef __NR_prlimit64
 ZX_LINUX_SYSCALL(prlimit64)
 #endif
-#ifdef SYS_process_madvise
+#ifdef __NR_process_madvise
 ZX_LINUX_SYSCALL(process_madvise)
 #endif
-#ifdef SYS_process_mrelease
+#ifdef __NR_process_mrelease
 ZX_LINUX_SYSCALL(process_mrelease)
 #endif
-#ifdef SYS_process_vm_readv
+#ifdef __NR_process_vm_readv
 ZX_LINUX_SYSCALL(process_vm_readv)
 #endif
-#ifdef SYS_process_vm_writev
+#ifdef __NR_process_vm_writev
 ZX_LINUX_SYSCALL(process_vm_writev)
 #endif
-#ifdef SYS_prof
+#ifdef __NR_prof
 ZX_LINUX_SYSCALL(prof)
 #endif
-#ifdef SYS_profil
+#ifdef __NR_profil
 ZX_LINUX_SYSCALL(profil)
 #endif
-#ifdef SYS_pselect6
+#ifdef __NR_pselect6
 ZX_LINUX_SYSCALL(pselect6)
 #endif
-#ifdef SYS_pselect6_time64
+#ifdef __NR_pselect6_time64
 ZX_LINUX_SYSCALL(pselect6_time64)
 #endif
-#ifdef SYS_ptrace
+#ifdef __NR_ptrace
 ZX_LINUX_SYSCALL(ptrace)
 #endif
-#ifdef SYS_putpmsg
+#ifdef __NR_putpmsg
 ZX_LINUX_SYSCALL(putpmsg)
 #endif
-#ifdef SYS_pwrite64
+#ifdef __NR_pwrite64
 ZX_LINUX_SYSCALL(pwrite64)
 #endif
-#ifdef SYS_pwritev
+#ifdef __NR_pwritev
 ZX_LINUX_SYSCALL(pwritev)
 #endif
-#ifdef SYS_pwritev2
+#ifdef __NR_pwritev2
 ZX_LINUX_SYSCALL(pwritev2)
 #endif
-#ifdef SYS_query_module
+#ifdef __NR_query_module
 ZX_LINUX_SYSCALL(query_module)
 #endif
-#ifdef SYS_quotactl
+#ifdef __NR_quotactl
 ZX_LINUX_SYSCALL(quotactl)
 #endif
-#ifdef SYS_quotactl_fd
+#ifdef __NR_quotactl_fd
 ZX_LINUX_SYSCALL(quotactl_fd)
 #endif
-#ifdef SYS_read
+#ifdef __NR_read
 ZX_LINUX_SYSCALL(read)
 #endif
-#ifdef SYS_readahead
+#ifdef __NR_readahead
 ZX_LINUX_SYSCALL(readahead)
 #endif
-#ifdef SYS_readdir
+#ifdef __NR_readdir
 ZX_LINUX_SYSCALL(readdir)
 #endif
-#ifdef SYS_readlink
+#ifdef __NR_readlink
 ZX_LINUX_SYSCALL(readlink)
 #endif
-#ifdef SYS_readlinkat
+#ifdef __NR_readlinkat
 ZX_LINUX_SYSCALL(readlinkat)
 #endif
-#ifdef SYS_readv
+#ifdef __NR_readv
 ZX_LINUX_SYSCALL(readv)
 #endif
-#ifdef SYS_reboot
+#ifdef __NR_reboot
 ZX_LINUX_SYSCALL(reboot)
 #endif
-#ifdef SYS_recvfrom
+#ifdef __NR_recvfrom
 ZX_LINUX_SYSCALL(recvfrom)
 #endif
-#ifdef SYS_recvmmsg
+#ifdef __NR_recvmmsg
 ZX_LINUX_SYSCALL(recvmmsg)
 #endif
-#ifdef SYS_recvmmsg_time64
+#ifdef __NR_recvmmsg_time64
 ZX_LINUX_SYSCALL(recvmmsg_time64)
 #endif
-#ifdef SYS_recvmsg
+#ifdef __NR_recvmsg
 ZX_LINUX_SYSCALL(recvmsg)
 #endif
-#ifdef SYS_remap_file_pages
+#ifdef __NR_remap_file_pages
 ZX_LINUX_SYSCALL(remap_file_pages)
 #endif
-#ifdef SYS_removexattr
+#ifdef __NR_removexattr
 ZX_LINUX_SYSCALL(removexattr)
 #endif
-#ifdef SYS_removexattrat
+#ifdef __NR_removexattrat
 ZX_LINUX_SYSCALL(removexattrat)
 #endif
-#ifdef SYS_rename
+#ifdef __NR_rename
 ZX_LINUX_SYSCALL(rename)
 #endif
-#ifdef SYS_renameat
+#ifdef __NR_renameat
 ZX_LINUX_SYSCALL(renameat)
 #endif
-#ifdef SYS_renameat2
+#ifdef __NR_renameat2
 ZX_LINUX_SYSCALL(renameat2)
 #endif
-#ifdef SYS_request_key
+#ifdef __NR_request_key
 ZX_LINUX_SYSCALL(request_key)
 #endif
-#ifdef SYS_restart_syscall
+#ifdef __NR_restart_syscall
 ZX_LINUX_SYSCALL(restart_syscall)
 #endif
-#ifdef SYS_rmdir
+#ifdef __NR_rmdir
 ZX_LINUX_SYSCALL(rmdir)
 #endif
-#ifdef SYS_rseq
+#ifdef __NR_rseq
 ZX_LINUX_SYSCALL(rseq)
 #endif
-#ifdef SYS_rseq_slice_yield
+#ifdef __NR_rseq_slice_yield
 ZX_LINUX_SYSCALL(rseq_slice_yield)
 #endif
-#ifdef SYS_rt_sigaction
+#ifdef __NR_rt_sigaction
 ZX_LINUX_SYSCALL(rt_sigaction)
 #endif
-#ifdef SYS_rt_sigpending
+#ifdef __NR_rt_sigpending
 ZX_LINUX_SYSCALL(rt_sigpending)
 #endif
-#ifdef SYS_rt_sigprocmask
+#ifdef __NR_rt_sigprocmask
 ZX_LINUX_SYSCALL(rt_sigprocmask)
 #endif
-#ifdef SYS_rt_sigqueueinfo
+#ifdef __NR_rt_sigqueueinfo
 ZX_LINUX_SYSCALL(rt_sigqueueinfo)
 #endif
-#ifdef SYS_rt_sigreturn
+#ifdef __NR_rt_sigreturn
 ZX_LINUX_SYSCALL(rt_sigreturn)
 #endif
-#ifdef SYS_rt_sigsuspend
+#ifdef __NR_rt_sigsuspend
 ZX_LINUX_SYSCALL(rt_sigsuspend)
 #endif
-#ifdef SYS_rt_sigtimedwait
+#ifdef __NR_rt_sigtimedwait
 ZX_LINUX_SYSCALL(rt_sigtimedwait)
 #endif
-#ifdef SYS_rt_sigtimedwait_time64
+#ifdef __NR_rt_sigtimedwait_time64
 ZX_LINUX_SYSCALL(rt_sigtimedwait_time64)
 #endif
-#ifdef SYS_rt_tgsigqueueinfo
+#ifdef __NR_rt_tgsigqueueinfo
 ZX_LINUX_SYSCALL(rt_tgsigqueueinfo)
 #endif
-#ifdef SYS_sched_get_priority_max
+#ifdef __NR_sched_get_priority_max
 ZX_LINUX_SYSCALL(sched_get_priority_max)
 #endif
-#ifdef SYS_sched_get_priority_min
+#ifdef __NR_sched_get_priority_min
 ZX_LINUX_SYSCALL(sched_get_priority_min)
 #endif
-#ifdef SYS_sched_getaffinity
+#ifdef __NR_sched_getaffinity
 ZX_LINUX_SYSCALL(sched_getaffinity)
 #endif
-#ifdef SYS_sched_getattr
+#ifdef __NR_sched_getattr
 ZX_LINUX_SYSCALL(sched_getattr)
 #endif
-#ifdef SYS_sched_getparam
+#ifdef __NR_sched_getparam
 ZX_LINUX_SYSCALL(sched_getparam)
 #endif
-#ifdef SYS_sched_getscheduler
+#ifdef __NR_sched_getscheduler
 ZX_LINUX_SYSCALL(sched_getscheduler)
 #endif
-#ifdef SYS_sched_rr_get_interval
+#ifdef __NR_sched_rr_get_interval
 ZX_LINUX_SYSCALL(sched_rr_get_interval)
 #endif
-#ifdef SYS_sched_rr_get_interval_time64
+#ifdef __NR_sched_rr_get_interval_time64
 ZX_LINUX_SYSCALL(sched_rr_get_interval_time64)
 #endif
-#ifdef SYS_sched_setaffinity
+#ifdef __NR_sched_setaffinity
 ZX_LINUX_SYSCALL(sched_setaffinity)
 #endif
-#ifdef SYS_sched_setattr
+#ifdef __NR_sched_setattr
 ZX_LINUX_SYSCALL(sched_setattr)
 #endif
-#ifdef SYS_sched_setparam
+#ifdef __NR_sched_setparam
 ZX_LINUX_SYSCALL(sched_setparam)
 #endif
-#ifdef SYS_sched_setscheduler
+#ifdef __NR_sched_setscheduler
 ZX_LINUX_SYSCALL(sched_setscheduler)
 #endif
-#ifdef SYS_sched_yield
+#ifdef __NR_sched_yield
 ZX_LINUX_SYSCALL(sched_yield)
 #endif
-#ifdef SYS_seccomp
+#ifdef __NR_seccomp
 ZX_LINUX_SYSCALL(seccomp)
 #endif
-#ifdef SYS_security
+#ifdef __NR_security
 ZX_LINUX_SYSCALL(security)
 #endif
-#ifdef SYS_select
+#ifdef __NR_select
 ZX_LINUX_SYSCALL(select)
 #endif
-#ifdef SYS_semctl
+#ifdef __NR_semctl
 ZX_LINUX_SYSCALL(semctl)
 #endif
-#ifdef SYS_semget
+#ifdef __NR_semget
 ZX_LINUX_SYSCALL(semget)
 #endif
-#ifdef SYS_semop
+#ifdef __NR_semop
 ZX_LINUX_SYSCALL(semop)
 #endif
-#ifdef SYS_semtimedop
+#ifdef __NR_semtimedop
 ZX_LINUX_SYSCALL(semtimedop)
 #endif
-#ifdef SYS_semtimedop_time64
+#ifdef __NR_semtimedop_time64
 ZX_LINUX_SYSCALL(semtimedop_time64)
 #endif
-#ifdef SYS_sendfile
+#ifdef __NR_sendfile
 ZX_LINUX_SYSCALL(sendfile)
 #endif
-#ifdef SYS_sendfile64
+#ifdef __NR_sendfile64
 ZX_LINUX_SYSCALL(sendfile64)
 #endif
-#ifdef SYS_sendmmsg
+#ifdef __NR_sendmmsg
 ZX_LINUX_SYSCALL(sendmmsg)
 #endif
-#ifdef SYS_sendmsg
+#ifdef __NR_sendmsg
 ZX_LINUX_SYSCALL(sendmsg)
 #endif
-#ifdef SYS_sendto
+#ifdef __NR_sendto
 ZX_LINUX_SYSCALL(sendto)
 #endif
-#ifdef SYS_set_mempolicy
+#ifdef __NR_set_mempolicy
 ZX_LINUX_SYSCALL(set_mempolicy)
 #endif
-#ifdef SYS_set_mempolicy_home_node
+#ifdef __NR_set_mempolicy_home_node
 ZX_LINUX_SYSCALL(set_mempolicy_home_node)
 #endif
-#ifdef SYS_set_robust_list
+#ifdef __NR_set_robust_list
 ZX_LINUX_SYSCALL(set_robust_list)
 #endif
-#ifdef SYS_set_thread_area
+#ifdef __NR_set_thread_area
 ZX_LINUX_SYSCALL(set_thread_area)
 #endif
-#ifdef SYS_set_tid_address
+#ifdef __NR_set_tid_address
 ZX_LINUX_SYSCALL(set_tid_address)
 #endif
-#ifdef SYS_setdomainname
+#ifdef __NR_setdomainname
 ZX_LINUX_SYSCALL(setdomainname)
 #endif
-#ifdef SYS_setfsgid
+#ifdef __NR_setfsgid
 ZX_LINUX_SYSCALL(setfsgid)
 #endif
-#ifdef SYS_setfsgid32
+#ifdef __NR_setfsgid32
 ZX_LINUX_SYSCALL(setfsgid32)
 #endif
-#ifdef SYS_setfsuid
+#ifdef __NR_setfsuid
 ZX_LINUX_SYSCALL(setfsuid)
 #endif
-#ifdef SYS_setfsuid32
+#ifdef __NR_setfsuid32
 ZX_LINUX_SYSCALL(setfsuid32)
 #endif
-#ifdef SYS_setgid
+#ifdef __NR_setgid
 ZX_LINUX_SYSCALL(setgid)
 #endif
-#ifdef SYS_setgid32
+#ifdef __NR_setgid32
 ZX_LINUX_SYSCALL(setgid32)
 #endif
-#ifdef SYS_setgroups
+#ifdef __NR_setgroups
 ZX_LINUX_SYSCALL(setgroups)
 #endif
-#ifdef SYS_setgroups32
+#ifdef __NR_setgroups32
 ZX_LINUX_SYSCALL(setgroups32)
 #endif
-#ifdef SYS_sethostname
+#ifdef __NR_sethostname
 ZX_LINUX_SYSCALL(sethostname)
 #endif
-#ifdef SYS_setitimer
+#ifdef __NR_setitimer
 ZX_LINUX_SYSCALL(setitimer)
 #endif
-#ifdef SYS_setns
+#ifdef __NR_setns
 ZX_LINUX_SYSCALL(setns)
 #endif
-#ifdef SYS_setpgid
+#ifdef __NR_setpgid
 ZX_LINUX_SYSCALL(setpgid)
 #endif
-#ifdef SYS_setpriority
+#ifdef __NR_setpriority
 ZX_LINUX_SYSCALL(setpriority)
 #endif
-#ifdef SYS_setregid
+#ifdef __NR_setregid
 ZX_LINUX_SYSCALL(setregid)
 #endif
-#ifdef SYS_setregid32
+#ifdef __NR_setregid32
 ZX_LINUX_SYSCALL(setregid32)
 #endif
-#ifdef SYS_setresgid
+#ifdef __NR_setresgid
 ZX_LINUX_SYSCALL(setresgid)
 #endif
-#ifdef SYS_setresgid32
+#ifdef __NR_setresgid32
 ZX_LINUX_SYSCALL(setresgid32)
 #endif
-#ifdef SYS_setresuid
+#ifdef __NR_setresuid
 ZX_LINUX_SYSCALL(setresuid)
 #endif
-#ifdef SYS_setresuid32
+#ifdef __NR_setresuid32
 ZX_LINUX_SYSCALL(setresuid32)
 #endif
-#ifdef SYS_setreuid
+#ifdef __NR_setreuid
 ZX_LINUX_SYSCALL(setreuid)
 #endif
-#ifdef SYS_setreuid32
+#ifdef __NR_setreuid32
 ZX_LINUX_SYSCALL(setreuid32)
 #endif
-#ifdef SYS_setrlimit
+#ifdef __NR_setrlimit
 ZX_LINUX_SYSCALL(setrlimit)
 #endif
-#ifdef SYS_setsid
+#ifdef __NR_setsid
 ZX_LINUX_SYSCALL(setsid)
 #endif
-#ifdef SYS_setsockopt
+#ifdef __NR_setsockopt
 ZX_LINUX_SYSCALL(setsockopt)
 #endif
-#ifdef SYS_settimeofday
+#ifdef __NR_settimeofday
 ZX_LINUX_SYSCALL(settimeofday)
 #endif
-#ifdef SYS_setuid
+#ifdef __NR_setuid
 ZX_LINUX_SYSCALL(setuid)
 #endif
-#ifdef SYS_setuid32
+#ifdef __NR_setuid32
 ZX_LINUX_SYSCALL(setuid32)
 #endif
-#ifdef SYS_setxattr
+#ifdef __NR_setxattr
 ZX_LINUX_SYSCALL(setxattr)
 #endif
-#ifdef SYS_setxattrat
+#ifdef __NR_setxattrat
 ZX_LINUX_SYSCALL(setxattrat)
 #endif
-#ifdef SYS_sgetmask
+#ifdef __NR_sgetmask
 ZX_LINUX_SYSCALL(sgetmask)
 #endif
-#ifdef SYS_shmat
+#ifdef __NR_shmat
 ZX_LINUX_SYSCALL(shmat)
 #endif
-#ifdef SYS_shmctl
+#ifdef __NR_shmctl
 ZX_LINUX_SYSCALL(shmctl)
 #endif
-#ifdef SYS_shmdt
+#ifdef __NR_shmdt
 ZX_LINUX_SYSCALL(shmdt)
 #endif
-#ifdef SYS_shmget
+#ifdef __NR_shmget
 ZX_LINUX_SYSCALL(shmget)
 #endif
-#ifdef SYS_shutdown
+#ifdef __NR_shutdown
 ZX_LINUX_SYSCALL(shutdown)
 #endif
-#ifdef SYS_sigaction
+#ifdef __NR_sigaction
 ZX_LINUX_SYSCALL(sigaction)
 #endif
-#ifdef SYS_sigaltstack
+#ifdef __NR_sigaltstack
 ZX_LINUX_SYSCALL(sigaltstack)
 #endif
-#ifdef SYS_signal
+#ifdef __NR_signal
 ZX_LINUX_SYSCALL(signal)
 #endif
-#ifdef SYS_signalfd
+#ifdef __NR_signalfd
 ZX_LINUX_SYSCALL(signalfd)
 #endif
-#ifdef SYS_signalfd4
+#ifdef __NR_signalfd4
 ZX_LINUX_SYSCALL(signalfd4)
 #endif
-#ifdef SYS_sigpending
+#ifdef __NR_sigpending
 ZX_LINUX_SYSCALL(sigpending)
 #endif
-#ifdef SYS_sigprocmask
+#ifdef __NR_sigprocmask
 ZX_LINUX_SYSCALL(sigprocmask)
 #endif
-#ifdef SYS_sigreturn
+#ifdef __NR_sigreturn
 ZX_LINUX_SYSCALL(sigreturn)
 #endif
-#ifdef SYS_sigsuspend
+#ifdef __NR_sigsuspend
 ZX_LINUX_SYSCALL(sigsuspend)
 #endif
-#ifdef SYS_socket
+#ifdef __NR_socket
 ZX_LINUX_SYSCALL(socket)
 #endif
-#ifdef SYS_socketcall
+#ifdef __NR_socketcall
 ZX_LINUX_SYSCALL(socketcall)
 #endif
-#ifdef SYS_socketpair
+#ifdef __NR_socketpair
 ZX_LINUX_SYSCALL(socketpair)
 #endif
-#ifdef SYS_splice
+#ifdef __NR_splice
 ZX_LINUX_SYSCALL(splice)
 #endif
-#ifdef SYS_ssetmask
+#ifdef __NR_ssetmask
 ZX_LINUX_SYSCALL(ssetmask)
 #endif
-#ifdef SYS_stat
+#ifdef __NR_stat
 ZX_LINUX_SYSCALL(stat)
 #endif
-#ifdef SYS_stat64
+#ifdef __NR_stat64
 ZX_LINUX_SYSCALL(stat64)
 #endif
-#ifdef SYS_statfs
+#ifdef __NR_statfs
 ZX_LINUX_SYSCALL(statfs)
 #endif
-#ifdef SYS_statfs64
+#ifdef __NR_statfs64
 ZX_LINUX_SYSCALL(statfs64)
 #endif
-#ifdef SYS_statmount
+#ifdef __NR_statmount
 ZX_LINUX_SYSCALL(statmount)
 #endif
-#ifdef SYS_statx
+#ifdef __NR_statx
 ZX_LINUX_SYSCALL(statx)
 #endif
-#ifdef SYS_stime
+#ifdef __NR_stime
 ZX_LINUX_SYSCALL(stime)
 #endif
-#ifdef SYS_stty
+#ifdef __NR_stty
 ZX_LINUX_SYSCALL(stty)
 #endif
-#ifdef SYS_swapoff
+#ifdef __NR_swapoff
 ZX_LINUX_SYSCALL(swapoff)
 #endif
-#ifdef SYS_swapon
+#ifdef __NR_swapon
 ZX_LINUX_SYSCALL(swapon)
 #endif
-#ifdef SYS_symlink
+#ifdef __NR_symlink
 ZX_LINUX_SYSCALL(symlink)
 #endif
-#ifdef SYS_symlinkat
+#ifdef __NR_symlinkat
 ZX_LINUX_SYSCALL(symlinkat)
 #endif
-#ifdef SYS_sync
+#ifdef __NR_sync
 ZX_LINUX_SYSCALL(sync)
 #endif
-#ifdef SYS_sync_file_range
+#ifdef __NR_sync_file_range
 ZX_LINUX_SYSCALL(sync_file_range)
 #endif
-#ifdef SYS_syncfs
+#ifdef __NR_syncfs
 ZX_LINUX_SYSCALL(syncfs)
 #endif
-#ifdef SYS_sysfs
+#ifdef __NR_sysfs
 ZX_LINUX_SYSCALL(sysfs)
 #endif
-#ifdef SYS_sysinfo
+#ifdef __NR_sysinfo
 ZX_LINUX_SYSCALL(sysinfo)
 #endif
-#ifdef SYS_syslog
+#ifdef __NR_syslog
 ZX_LINUX_SYSCALL(syslog)
 #endif
-#ifdef SYS_tee
+#ifdef __NR_tee
 ZX_LINUX_SYSCALL(tee)
 #endif
-#ifdef SYS_tgkill
+#ifdef __NR_tgkill
 ZX_LINUX_SYSCALL(tgkill)
 #endif
-#ifdef SYS_time
+#ifdef __NR_time
 ZX_LINUX_SYSCALL(time)
 #endif
-#ifdef SYS_timer_create
+#ifdef __NR_timer_create
 ZX_LINUX_SYSCALL(timer_create)
 #endif
-#ifdef SYS_timer_delete
+#ifdef __NR_timer_delete
 ZX_LINUX_SYSCALL(timer_delete)
 #endif
-#ifdef SYS_timer_getoverrun
+#ifdef __NR_timer_getoverrun
 ZX_LINUX_SYSCALL(timer_getoverrun)
 #endif
-#ifdef SYS_timer_gettime
+#ifdef __NR_timer_gettime
 ZX_LINUX_SYSCALL(timer_gettime)
 #endif
-#ifdef SYS_timer_gettime64
+#ifdef __NR_timer_gettime64
 ZX_LINUX_SYSCALL(timer_gettime64)
 #endif
-#ifdef SYS_timer_settime
+#ifdef __NR_timer_settime
 ZX_LINUX_SYSCALL(timer_settime)
 #endif
-#ifdef SYS_timer_settime64
+#ifdef __NR_timer_settime64
 ZX_LINUX_SYSCALL(timer_settime64)
 #endif
-#ifdef SYS_timerfd_create
+#ifdef __NR_timerfd_create
 ZX_LINUX_SYSCALL(timerfd_create)
 #endif
-#ifdef SYS_timerfd_gettime
+#ifdef __NR_timerfd_gettime
 ZX_LINUX_SYSCALL(timerfd_gettime)
 #endif
-#ifdef SYS_timerfd_gettime64
+#ifdef __NR_timerfd_gettime64
 ZX_LINUX_SYSCALL(timerfd_gettime64)
 #endif
-#ifdef SYS_timerfd_settime
+#ifdef __NR_timerfd_settime
 ZX_LINUX_SYSCALL(timerfd_settime)
 #endif
-#ifdef SYS_timerfd_settime64
+#ifdef __NR_timerfd_settime64
 ZX_LINUX_SYSCALL(timerfd_settime64)
 #endif
-#ifdef SYS_times
+#ifdef __NR_times
 ZX_LINUX_SYSCALL(times)
 #endif
-#ifdef SYS_tkill
+#ifdef __NR_tkill
 ZX_LINUX_SYSCALL(tkill)
 #endif
-#ifdef SYS_truncate
+#ifdef __NR_truncate
 ZX_LINUX_SYSCALL(truncate)
 #endif
-#ifdef SYS_truncate64
+#ifdef __NR_truncate64
 ZX_LINUX_SYSCALL(truncate64)
 #endif
-#ifdef SYS_tuxcall
+#ifdef __NR_tuxcall
 ZX_LINUX_SYSCALL(tuxcall)
 #endif
-#ifdef SYS_ugetrlimit
+#ifdef __NR_ugetrlimit
 ZX_LINUX_SYSCALL(ugetrlimit)
 #endif
-#ifdef SYS_ulimit
+#ifdef __NR_ulimit
 ZX_LINUX_SYSCALL(ulimit)
 #endif
-#ifdef SYS_umask
+#ifdef __NR_umask
 ZX_LINUX_SYSCALL(umask)
 #endif
-#ifdef SYS_umount
+#ifdef __NR_umount
 ZX_LINUX_SYSCALL(umount)
 #endif
-#ifdef SYS_umount2
+#ifdef __NR_umount2
 ZX_LINUX_SYSCALL(umount2)
 #endif
-#ifdef SYS_uname
+#ifdef __NR_uname
 ZX_LINUX_SYSCALL(uname)
 #endif
-#ifdef SYS_unlink
+#ifdef __NR_unlink
 ZX_LINUX_SYSCALL(unlink)
 #endif
-#ifdef SYS_unlinkat
+#ifdef __NR_unlinkat
 ZX_LINUX_SYSCALL(unlinkat)
 #endif
-#ifdef SYS_unshare
+#ifdef __NR_unshare
 ZX_LINUX_SYSCALL(unshare)
 #endif
-#ifdef SYS_uprobe
+#ifdef __NR_uprobe
 ZX_LINUX_SYSCALL(uprobe)
 #endif
-#ifdef SYS_uretprobe
+#ifdef __NR_uretprobe
 ZX_LINUX_SYSCALL(uretprobe)
 #endif
-#ifdef SYS_uselib
+#ifdef __NR_uselib
 ZX_LINUX_SYSCALL(uselib)
 #endif
-#ifdef SYS_userfaultfd
+#ifdef __NR_userfaultfd
 ZX_LINUX_SYSCALL(userfaultfd)
 #endif
-#ifdef SYS_ustat
+#ifdef __NR_ustat
 ZX_LINUX_SYSCALL(ustat)
 #endif
-#ifdef SYS_utime
+#ifdef __NR_utime
 ZX_LINUX_SYSCALL(utime)
 #endif
-#ifdef SYS_utimensat
+#ifdef __NR_utimensat
 ZX_LINUX_SYSCALL(utimensat)
 #endif
-#ifdef SYS_utimensat_time64
+#ifdef __NR_utimensat_time64
 ZX_LINUX_SYSCALL(utimensat_time64)
 #endif
-#ifdef SYS_utimes
+#ifdef __NR_utimes
 ZX_LINUX_SYSCALL(utimes)
 #endif
-#ifdef SYS_vfork
+#ifdef __NR_vfork
 ZX_LINUX_SYSCALL(vfork)
 #endif
-#ifdef SYS_vhangup
+#ifdef __NR_vhangup
 ZX_LINUX_SYSCALL(vhangup)
 #endif
-#ifdef SYS_vm86
+#ifdef __NR_vm86
 ZX_LINUX_SYSCALL(vm86)
 #endif
-#ifdef SYS_vm86old
+#ifdef __NR_vm86old
 ZX_LINUX_SYSCALL(vm86old)
 #endif
-#ifdef SYS_vmsplice
+#ifdef __NR_vmsplice
 ZX_LINUX_SYSCALL(vmsplice)
 #endif
-#ifdef SYS_vserver
+#ifdef __NR_vserver
 ZX_LINUX_SYSCALL(vserver)
 #endif
-#ifdef SYS_wait4
+#ifdef __NR_wait4
 ZX_LINUX_SYSCALL(wait4)
 #endif
-#ifdef SYS_waitid
+#ifdef __NR_waitid
 ZX_LINUX_SYSCALL(waitid)
 #endif
-#ifdef SYS_waitpid
+#ifdef __NR_waitpid
 ZX_LINUX_SYSCALL(waitpid)
 #endif
-#ifdef SYS_write
+#ifdef __NR_write
 ZX_LINUX_SYSCALL(write)
 #endif
-#ifdef SYS_writev
+#ifdef __NR_writev
 ZX_LINUX_SYSCALL(writev)
 #endif

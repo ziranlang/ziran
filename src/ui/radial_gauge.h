@@ -9,5 +9,8 @@ typedef struct {
   float radius, progress;
   int ticks;
   unsigned int face, ink;
+  int value; // -1 omits the centered counter.
+  float text_size;
+  unsigned int text_color;
 } RadialGauge;
 #endif

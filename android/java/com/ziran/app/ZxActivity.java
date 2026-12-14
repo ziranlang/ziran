@@ -710,11 +710,14 @@ public class ZxActivity extends ResultActivity {
         });
     }
 
+    private boolean accessibilityEnabled() {
+        return ((AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE))
+            .isEnabled();
+    }
+
     private void notifySceneChanged() {
         // A reactive render can replace or renumber any virtual child.
-        AccessibilityManager accessibility =
-            (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
-        if (accessibility.isEnabled()) {
+        if (accessibilityEnabled()) {
             AccessibilityEvent event = AccessibilityEvent.obtain(
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
@@ -1143,12 +1146,15 @@ public class ZxActivity extends ResultActivity {
     }
 
     private final Paint gaugePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int gaugeValue = -1;
+    private String gaugeText;
     private float[] gaugeDirections = new float[0], gaugeLines = new float[0];
 
     // Reuse geometry across display frames. Only the radii and the split between
     // completed and pending marks move. Canvas records two batched line draws.
     public void drawGauge(Canvas canvas, int x, int y, int w, int h, float radius,
-        float progress, int ticks, int face, int ink) {
+        float progress, int ticks, int face, int ink, int value, float textSize,
+        int textColor) {
         if (gaugeDirections.length != ticks * 2) {
             gaugeDirections = new float[ticks * 2];
             gaugeLines = new float[ticks * 4];
@@ -1192,6 +1198,19 @@ public class ZxActivity extends ResultActivity {
         paint.setAlpha(96);
         if (split < gaugeLines.length)
             canvas.drawLines(gaugeLines, split, gaugeLines.length - split, paint);
+        if (value >= 0) {
+            if (value != gaugeValue) {
+                gaugeText = Integer.toString(value);
+                gaugeValue = value;
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(textColor);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTextSize(Math.min(textSize, 189f / gaugeText.length()));
+            canvas.drawText(
+                gaugeText, 0, -(paint.ascent() + paint.descent()) * .5f, paint);
+        }
         canvas.restore();
     }
 

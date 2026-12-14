@@ -4,7 +4,9 @@
 
 - Report TypeScript class heritage, constructor, super call and for-in errors at their original tokens and recover additional diagnostics.
 
-- Draw animated radial gauges directly on Android Canvas without uploading a bitmap per frame.
+- Draw animated radial gauges and their counters directly on Android Canvas
+  without rebuilding the screen or uploading a bitmap per frame.
+- Expose Android accessibility service status to apps that provide live updates.
 - Let apps expose a contextual action in Android picture-in-picture controls.
 
 - Graph benchmark distributions and statistical comparisons, show explicit ZX

@@ -32,6 +32,10 @@
   conversion hooks. Throw the standard error objects for BigInt shifts,
   exponents and Symbol comparisons, and coerce BigInt string radices.
 
+- Use each web runtime’s own arrays and `TypeError` objects when settling
+  promises. Preserve observable `then` calls and subclass identity through
+  `Promise.prototype.finally`.
+
 ### TypeScript
 
 - Support `instanceof` for TypeScript classes and their subclasses. Instances

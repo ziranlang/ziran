@@ -7,11 +7,13 @@ import {
 } from "../../zx/format.ts";
 import loadTemporal from "./temporal.cjs";
 import {
-  ZxPromise,
+  type ZxPromise,
+  type PromiseClass,
+  isZxPromise,
   asyncContext,
   inContext,
   swapAsyncContext,
-  promiseConstructor,
+  promiseIntrinsics,
   registerPromiseRealm,
   promiseState,
   fromHost,
@@ -256,7 +258,7 @@ export function serviceHost(
 }
 
 export function settle(value: unknown): Promise<unknown> {
-  if (!(value instanceof ZxPromise)) {
+  if (!isZxPromise(value)) {
     return Promise.resolve(value);
   }
   return new Promise((resolve, reject) => {
@@ -419,7 +421,10 @@ export class Runtime {
   );
   private objectConstructor: Function;
   private stringConstructor: Function;
+  private promises: ReturnType<typeof promiseIntrinsics>;
+  private promiseCatchIntrinsic: Function;
   private promiseCatch: Function;
+  private atomicsNamespace: object;
   private arrayConstructor: Function;
   private regexpPrototype = Object.create(this.objectPrototype);
   private regexpConstructor: Function;
@@ -596,11 +601,19 @@ export class Runtime {
       this.errors.set(intrinsic.name, ctor);
       this.errorPrototypes.set(ctor, proto);
     }
+    this.promises = promiseIntrinsics(
+      this.arrayPrototype,
+      this.objectPrototype,
+      this.errors.get("TypeError") as TypeErrorConstructor
+    );
+    this.promiseCatchIntrinsic = this.promises.ZxPromise.prototype.catch;
+    this.atomicsNamespace = createAtomicsNamespace(this.promises.ZxPromise);
     this.resourcesAPI = resourceIntrinsics(
       this.objectPrototype,
       this.functionPrototype,
       this.errors.get("Error") as ErrorConstructor,
-      this.errorPrototype
+      this.errorPrototype,
+      this.promises.ZxPromise
     );
     // These accessors distinguish the intrinsic prototype from other objects
     // without RegExp internal slots. Keep that distinction for the guest.
@@ -651,7 +664,7 @@ export class Runtime {
       }.toString
     });
     // Async host methods produce native promises in the same guest realm.
-    this.prototypes.set(Promise.prototype, promiseConstructor.prototype);
+    this.prototypes.set(Promise.prototype, this.promises.promiseConstructor.prototype);
     this.promiseCatch = {
       catch(this: unknown, rejected: unknown) {
         return Reflect.apply(runtime.readProperty(this, "then"), this, [
@@ -751,8 +764,8 @@ export class Runtime {
               ? runtime.stringPrototype
               : this === runtime.objectConstructor
                 ? runtime.objectPrototype
-                : this === promiseConstructor
-                  ? promiseConstructor.prototype
+                : this === runtime.promises.promiseConstructor
+                  ? runtime.promises.promiseConstructor.prototype
                   : runtime.errorPrototypes.get(this);
         if (prototype) {
           return Object(value) === value && runtime.hasPrototype(value, prototype);
@@ -882,6 +895,7 @@ export class Runtime {
     if (this.builtins[id]) {
       return this.builtins[id];
     }
+    const { promiseConstructor, ZxPromise } = this.promises;
     // Legacy images and typed calls encode construction and the static
     // receiver in the builtin number. JavaScript uses explicit [[Construct]].
     if (id === 58) {
@@ -1078,7 +1092,7 @@ export class Runtime {
         case 176:
           return escapeRegExp(args[0]);
         case 174:
-          return atomicsNamespace;
+          return this.atomicsNamespace;
         case 173:
           return intlNamespace;
         case 171:
@@ -1367,7 +1381,7 @@ export class Runtime {
           this.focus(args[0], args[1]);
           return undefined;
         case 62: {
-          if (!(args[0] instanceof ZxPromise)) {
+          if (!isZxPromise(args[0])) {
             return undefined;
           }
           const result = promiseState(args[0]).result;
@@ -1574,12 +1588,17 @@ export class Runtime {
         }
         case 192:
           this.moduleNamespaces ??= new ModuleNamespaces(this);
-          return fromHost(this.moduleNamespaces.load(args[0], args[1], args[2]));
+          return fromHost(
+            this.moduleNamespaces.load(args[0], args[1], args[2]),
+            ZxPromise
+          );
         case 191:
           if (!this.createRealm) {
             throw Error("this host does not provide JavaScript realms");
           }
-          return registerPromiseRealm(installRealmResources(this.createRealm()));
+          return registerPromiseRealm(
+            installRealmResources(this.createRealm(), ZxPromise)
+          );
         default: {
           const math = mathBuiltins[id];
           if (
@@ -1676,12 +1695,12 @@ export class Runtime {
     }
     const member = getProperty(obj, key);
     if (
-      obj === promiseConstructor &&
+      obj === this.promises.promiseConstructor &&
       member === Function.prototype[Symbol.hasInstance]
     ) {
       return this.functionPrototype[Symbol.hasInstance];
     }
-    return member === promiseCatchIntrinsic ? this.promiseCatch : member;
+    return member === this.promiseCatchIntrinsic ? this.promiseCatch : member;
   };
   private writeProperty = (obj, key, value) => {
     if (typeof obj === "string") {
@@ -1814,7 +1833,7 @@ export class Runtime {
     const task: Task = {
       context: asyncContext,
       frame,
-      promise: new ZxPromise(),
+      promise: new this.promises.ZxPromise(),
       resume: (input) => this.enqueue(task, input)
     };
     this.runTask(task);
@@ -2203,17 +2222,17 @@ export class Runtime {
         case OP.THROW:
           throw read(a[1]);
         case OP.AWAIT: {
-          const value = fromHost(read(a[2]));
-          const isPromise = value instanceof ZxPromise;
+          const value = fromHost(read(a[2]), this.promises.ZxPromise);
+          const isPromise = isZxPromise(value);
           let awaited: ZxPromise;
           if (!suspend && !isPromise) {
             write(a[1], value);
             break;
           }
-          if (isPromise && value.constructor === promiseConstructor) {
+          if (isPromise && value.constructor === this.promises.promiseConstructor) {
             awaited = value;
           } else {
-            awaited = new ZxPromise();
+            awaited = new this.promises.ZxPromise();
             promiseState(awaited).settle({ ok: true, value });
           }
           if (!suspend && !promiseState(awaited).result) {
@@ -2315,7 +2334,7 @@ export class Runtime {
         this.root = this.root();
       }
     }
-    if (this.root instanceof ZxPromise) {
+    if (isZxPromise(this.root)) {
       const pending = this.root;
       this.root = undefined;
       return settle(pending).then((value) => {
@@ -2457,7 +2476,7 @@ function binary(op, a, b) {
 
 // Convert a genuinely asynchronous host wait into a ZX promise so that
 // awaiting its value resumes the same task as other runtime promises.
-const atomicsNamespace = Object.create(Object.prototype, {
+const atomicsDescriptors = {
   ...Object.getOwnPropertyDescriptors(Atomics),
   pause: {
     value: {
@@ -2498,19 +2517,24 @@ const atomicsNamespace = Object.create(Object.prototype, {
     writable: true,
     configurable: true
   }
-});
-atomicsNamespace.waitAsync = (...args: unknown[]) => {
-  const result = Reflect.apply(Atomics.waitAsync, Atomics, args);
-  if (!result.async) {
-    return result;
-  }
-  const promise = new ZxPromise();
-  result.value.then(
-    (value) => promiseState(promise).settle({ ok: true, value }),
-    (value) => promiseState(promise).settle({ ok: false, value })
-  );
-  return { async: true, value: promise };
 };
+
+function createAtomicsNamespace(ZxPromise: PromiseClass) {
+  const atomicsNamespace = Object.create(Object.prototype, atomicsDescriptors);
+  atomicsNamespace.waitAsync = (...args: unknown[]) => {
+    const result = Reflect.apply(Atomics.waitAsync, Atomics, args);
+    if (!result.async) {
+      return result;
+    }
+    const promise = new ZxPromise();
+    result.value.then(
+      (value) => promiseState(promise).settle({ ok: true, value }),
+      (value) => promiseState(promise).settle({ ok: false, value })
+    );
+    return { async: true, value: promise };
+  };
+  return atomicsNamespace;
+}
 
 // The portable target uses the same implementation on every host. ZX
 // retrieves methods separately from their receiver.
@@ -2949,7 +2973,6 @@ const weakMapInsertions = insertionMethods(true);
 // ZX images carry a function's declared name but no source text. Keep that
 // original name even if the program later changes the public name property.
 const guestProxies = new WeakSet<object>();
-const promiseCatchIntrinsic = ZxPromise.prototype.catch;
 const realmFunctions = new WeakSet<Function>();
 const functionNames = new WeakMap<Function, string>();
 for (const name of ["replace", "replaceAll", "search"]) {

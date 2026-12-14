@@ -1,4 +1,7 @@
 #include "../../zx/runtime.h"
+#if defined(__linux__) && !defined(__ANDROID__)
+#include "linux.h"
+#endif
 
 static int random_bytes(void *host, unsigned char *bytes, size_t length) {
   (void)host;
@@ -15,4 +18,8 @@ static int random_bytes(void *host, unsigned char *bytes, size_t length) {
 
 void zx_host_prepare(ZxRuntime *r) {
   r->random_bytes = random_bytes;
+#if defined(__linux__) && !defined(__ANDROID__)
+  zx_register_native(r, "platform.linux.syscall", linux_syscall);
+  zx_register_native(r, "platform.linux.abi", linux_abi);
+#endif
 }

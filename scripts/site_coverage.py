@@ -16,6 +16,7 @@ from string import Template
 
 import coverage_evidence as evidence_ui
 import site_behavior
+import site_linux
 import site_compatibility
 from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
@@ -54,7 +55,7 @@ REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
            for name in names if name in SUITES}
 if REPORTS.keys() != SUITES.keys():
     raise ValueError('Each coverage suite needs a group')
-REPORTS.update(behavior='Behavior checks', conformance='Conformance', method='Measurement details')
+REPORTS.update(linux='Linux', behavior='Behavior checks', conformance='Conformance', method='Measurement details')
 
 
 def write_page(name, title, description, content, snapshot=None):
@@ -119,7 +120,17 @@ def render(refresh_all=True, *, seed_history=False):
     for key, label, report in site_compatibility.export_reports():
         cards[key] = export_card(key, label, report, heading=3)
     for key, label, total, scope in site_compatibility.platform_inventories():
-        cards[key] = scorecard(key, label, (0, 0, total), scope=scope, heading=3)
+        if key == 'linux':
+            report = site_linux.read_report()
+            counts = (report['verified'], report['failed'], report['untested'])
+            cards[key] = scorecard(key, label, counts, scope='Syscall ABIs', url='/coverage/linux', heading=3,
+                                   link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>')
+            suite = site_linux.suite(report)
+            write_page(key, 'Linux API coverage', 'Measured Linux syscall behavior through C99 and ZX.',
+                       site_linux.content(report, scorecard, explorer),
+                       {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
+        else:
+            cards[key] = scorecard(key, label, (0, 0, total), scope=scope, heading=3)
 
     order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != cards.keys() or len(order) != len(cards):
@@ -455,7 +466,7 @@ def card(name, suite, *, detail=False, heading=2):
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
-def explorer(name, suite, measured):
+def explorer(name, suite, measured, *, label=None, units=None):
     groups = evidence_ui.groups(name, suite, measured)
     depth_options = ''.join(f'<option value="{key}">{escape(group["title"].capitalize())} ({len(group["indices"]):,})</option>'
                             for key, group in groups.items())
@@ -466,8 +477,8 @@ def explorer(name, suite, measured):
         for state, field in [('pass', 'passed'), ('fail', 'failed')]:
             if counts[field]:
                 outcomes += f'<option value="{escape(key)}:{state}">{escape(key)} · {field}</option>'
-    label = SUITES[name][0]
-    units = "eligible Test262 files" if name == "javascript" else "inventory features"
+    label = label or SUITES[name][0]
+    units = units or ("eligible Test262 files" if name == "javascript" else "inventory features")
     if name == "cui":
         units = "binding functions"
     if name == "three":

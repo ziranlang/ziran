@@ -1,6 +1,17 @@
 /* String operations use UTF-16 code units, as the TS frontend does. */
 #include "string_case.h"
 
+static const ZxClass regexp_class;
+
+static int string_regexp(ZxRuntime *r, ZxValue value) {
+  if (!proxy_object(value)) {
+    return 0;
+  }
+  ZxValue matcher = zx_get(r, value, well_known_key(r, "match"));
+  return matcher.type != ZX_VOID ? zx_truth(matcher)
+                                 : zx_userdata_data(value, &regexp_class) != NULL;
+}
+
 static size_t string_position(ZxRuntime *r, const ZxValue *args, size_t n, size_t index,
                               size_t initial, size_t length) {
   if (index >= n || args[index].type == ZX_VOID) {
@@ -232,15 +243,22 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     *result = zx_string(r, text + start, end - start);
     return 1;
   }
-  if ((named(name, "startsWith") || named(name, "endsWith")) && n >= 1 && n <= 2 &&
-      args[0].type == ZX_STRING) {
-    size_t count = args[0].heap->length;
+  if (named(name, "startsWith") || named(name, "endsWith")) {
+    ZxValue search = n ? args[0] : zx_void();
+    if (string_regexp(r, search)) {
+      property_error(r, "regular expression is not a string search value");
+    }
+    search = zx_text(r, search);
+    ZxRoots roots = {r->roots, &search, 1};
+    r->roots = &roots;
+    size_t count = search.heap->length;
     int end = named(name, "endsWith");
     size_t position = string_position(r, args, n, 1, end ? length : 0, length);
     int fits = end ? count <= position : count <= length - position;
     size_t offset = end && fits ? position - count : position;
     *result = zx_boolean(
-        fits && !memcmp(text + offset, args[0].heap->text, count * sizeof *text));
+        fits && !memcmp(text + offset, search.heap->text, count * sizeof *text));
+    r->roots = roots.parent;
     return 1;
   }
   if (named(name, "split")) {

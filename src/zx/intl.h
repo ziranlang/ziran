@@ -323,6 +323,7 @@ static ZxValue intl_compare(ZxRuntime *r, const char *locale, ZxValue options,
   if (U_FAILURE(*error)) {
     return zx_void();
   }
+  ICU(ucol_setAttribute)(collator, UCOL_NORMALIZATION_MODE, UCOL_ON, error);
   ZxValue numeric = intl_option(r, options, "numeric"),
           sensitivity = intl_option(r, options, "sensitivity"),
           order = intl_option(r, options, "caseFirst");

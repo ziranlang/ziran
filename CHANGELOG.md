@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Preserve string search coercion and symbol-hook order, reject regular
+  expressions in `startsWith`, `endsWith` and `includes`, and compare canonically
+  equivalent Unicode strings equally.
+
+- Expose branded buffer and DataView prototype methods and accessors. Recheck
+  view bounds after buffer resizing and preserve method identity on the web.
+
+- Materialize configurable function signatures once so deleted `name` and
+  `length` properties stay deleted. Snapshot bound signatures and keep portable
+  closure arity outside guest properties.
+
 - License Ziran under BSD-3-Clause and include license files in ZX module packages.
 
 - Compile an experimental Java source subset to ZX. Java and TypeScript

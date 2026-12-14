@@ -2711,6 +2711,9 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       return zx_string(r, v.heap->text + a, (size_t)(b - a));
     }
     if (named(name, "indexOf") || named(name, "includes")) {
+      if (named(name, "includes") && n && string_regexp(r, args[0])) {
+        property_error(r, "regular expression is not a string search value");
+      }
       ZxValue search = zx_text(r, n ? args[0] : zx_void());
       ZxRoots search_roots = {r->roots, &search, 1};
       r->roots = &search_roots;

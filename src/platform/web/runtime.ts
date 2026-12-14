@@ -299,6 +299,35 @@ if (
 // capture the constructors while the host is still untouched.
 const hostResponse = typeof Response !== "undefined" ? Response : (undefined as any);
 const hostHeaders = typeof Headers !== "undefined" ? Headers : (undefined as any);
+const stringDescriptors: PropertyDescriptorMap = Object.getOwnPropertyDescriptors(
+  String.prototype
+);
+for (const name of ["replace", "replaceAll", "search"]) {
+  const intrinsic = stringDescriptors[name].value;
+  const method = {
+    [name](this: unknown, ...args: unknown[]) {
+      const search = args[0];
+      if (
+        search !== null &&
+        search !== undefined &&
+        typeof search !== "object" &&
+        typeof search !== "function"
+      ) {
+        // These operations only inspect symbol hooks on objects. A primitive
+        // keeps its value for the later ToString step, after receiver coercion.
+        const argument = Object.create(null);
+        Object.defineProperty(argument, Symbol.toPrimitive, {
+          value: () => search
+        });
+        args[0] = argument;
+      }
+      return Reflect.apply(intrinsic, this, args);
+    }
+  }[name];
+  Object.defineProperty(method, "length", { value: intrinsic.length });
+  stringDescriptors[name].value = method;
+}
+
 declare const __ZIRAN_INCLUDE_NUMERIC__: boolean;
 
 export class Runtime {
@@ -320,7 +349,7 @@ export class Runtime {
   private prototypes = new Map<object, object>();
   private stringPrototype = Object.defineProperties(
     Object.setPrototypeOf(new String(""), this.objectPrototype),
-    Object.getOwnPropertyDescriptors(String.prototype)
+    stringDescriptors
   );
   private functionPrototype = Object.defineProperties(
     Object.setPrototypeOf(() => undefined, this.objectPrototype),
@@ -1549,7 +1578,7 @@ export class Runtime {
       const member = Reflect.get(target, key, obj);
       // A call compiled as a read followed by a call, such as an optional
       // call, still needs the string as the receiver of an intrinsic method.
-      return typeof member === "function" && member === String.prototype[key]
+      return typeof member === "function" && member === stringDescriptors[key]?.value
         ? getProperty(obj, key)
         : member;
     }
@@ -2821,6 +2850,9 @@ const guestProxies = new WeakSet<object>();
 const promiseCatchIntrinsic = ZxPromise.prototype.catch;
 const realmFunctions = new WeakSet<Function>();
 const functionNames = new WeakMap<Function, string>();
+for (const name of ["replace", "replaceAll", "search"]) {
+  weakMapSet.call(functionNames, stringDescriptors[name].value, name);
+}
 const functionToString = {
   toString(this: Function) {
     const name = weakMapGet.call(functionNames, this);
@@ -3014,7 +3046,7 @@ function getProperty(obj, key) {
         )))
   ) {
     const callable = (...args: unknown[]) => method(obj, key, args);
-    const member = value;
+    const member = typeof obj === "string" ? stringDescriptors[key]?.value : value;
     Object.defineProperty(callable, wrappedMethod, { value: member });
     if (typeof member === "function") {
       Object.defineProperties(callable, {
@@ -3328,7 +3360,7 @@ function method(value, name, args) {
         args[1] = (...values: unknown[]) =>
           callback(...values.slice(0, callback.arity));
       }
-      return Reflect.apply((String.prototype as any)[name], value, args);
+      return Reflect.apply(stringDescriptors[name].value, value, args);
     }
   }
   if (value != null) {

@@ -25,10 +25,12 @@ passes on ZX, native and portable web, so the public number does not regress.
   probes agree on ZX, native and portable runners. A separate catch-pattern
   fix passes all 125 try-statement cases locally on ZX, native and portable, recovering
   13 failures from the full baseline. Sort and collection fixes pass all 345
-  selected cases on ZX and portable and 94 focused native cases. String
-  coercion and constructor fixes recover 28 ZX cases without regressions;
-  497 of 528 string cases pass on all three runners, with 22 ZX failures and
-  nine additional portable failures. Remaining work includes:
+  selected cases on ZX and portable and 94 focused native cases. All 528 string
+  cases pass on ZX, native and portable, with additional coercion, collation
+  and function metadata probes. Buffer
+  fixes pass 342 reference-backed cases on all three runners, recovering 70
+  failures and retaining all 272 previous passes; three immutable getter cases
+  lack a reference result. Remaining work includes:
   - Measure the full wider profile on portable and native before publishing.
   - Nine generator cases that passed in `result-g[1-6].json` now fail lowering
     (`yield-spread-obj.js` variants and the computed-property yield case).
@@ -39,9 +41,7 @@ passes on ZX, native and portable web, so the public number does not regress.
   - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a
     symbol, array `length` writes on non-writable or frozen arrays,
     `Object.prototype.valueOf` on `undefined`.
-  - `DisposableStack`, `AsyncDisposableStack` and resizable buffer methods that
-    are still missing (`adopt`, `ArrayBuffer.prototype.resize`,
-    `SharedArrayBuffer.prototype.grow`).
+  - `DisposableStack` and `AsyncDisposableStack` prototype methods and branding.
   - String errors that have no runtime at hand: BigInt allocation and
     exponent limits in `src/zx/bigint.h`, `zx_collection_insert`, the call
     depth limit.

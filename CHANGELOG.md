@@ -100,6 +100,12 @@
 
 ### TypeScript
 
+- Preserve public function and method overloads, validate their implementations
+  and modifiers, and recover independent parameter and generator diagnostics.
+- Capture generic arguments in returned functions and class methods, including
+  recursive applications, contextual defaults and private member identity.
+- Check tuple and object rest bindings, iterator protocols and trailing void
+  parameters with the same types used by ordinary assignments and calls.
 - Report malformed numbers, Unicode escapes and unterminated strings at their
   source positions. Recover at argument and parameter boundaries to report
   multiple syntax errors in one compile.

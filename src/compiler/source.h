@@ -171,6 +171,8 @@ enum {
   F_NEW_TARGET = 1 << 21,
   F_DECORATOR = 1 << 20,
   F_OMITTED = 1 << 19,
+  /* Only on an N_NAME read diagnosed by definite assignment checking. */
+  F_UNASSIGNED_READ = 1 << 17,
   /* Only on an index signature's N_PROPERTY. */
   F_INVALID_INDEX_PARAMETER = 1 << 17,
   F_MISSING_INDEX_TYPE = 1 << 18,
@@ -189,6 +191,8 @@ enum {
   F_CONST_ENUM_INITIALIZER = 1 << 21,
   /* N_NAME for a super reference already rejected by the class grammar. */
   F_INVALID_SUPER = 1 << 20,
+  /* N_EMPTY carrying a non-ambient function overload declaration. */
+  F_FUNCTION_SIGNATURE = 1 << 22,
   F_PRIVATE_RECEIVER = 65536,
   /* On N_FUNCTION this bit records strict code before body rewriting. */
   F_STRICT_BODY = 65536,

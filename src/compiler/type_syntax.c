@@ -933,7 +933,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
   Lexer *l = &p->lex;
   token_expect(l, "(");
   Node *head = NULL, *tail = NULL;
-  int rest = 0;
+  int optional = 0;
   while (!token_take(l, ")")) {
     if (token_is(l, ",")) {
       source_syntax_diagnostic(l->source, l->token.start,
@@ -943,6 +943,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       continue;
     }
     Node *n = source_node(l->source, N_PARAM, l->token.start);
+    int rest = 0;
     if (token_is(l, "...")) {
       if (!allow_rest) {
         source_error(l->source, l->token.start, "rest parameters are unsupported");
@@ -1006,8 +1007,8 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       n->name_start = l->token.start;
       lex_next(l);
       if (rest) {
-        source_error(l->source, n->start,
-                     "TS1047: A rest parameter cannot be optional.");
+        source_diagnostic(l->source, n->start,
+                          "TS1047: A rest parameter cannot be optional.");
       }
       n->flags |= F_OPTIONAL;
     }
@@ -1016,17 +1017,23 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     }
     if (token_take(l, "=")) {
       if (rest) {
-        source_error(l->source, n->start,
-                     "TS1048: A rest parameter cannot have an initializer.");
+        source_diagnostic(l->source, n->start,
+                          "TS1048: A rest parameter cannot have an initializer.");
       }
       n->b = parse_expression(p, 2);
       n->flags |= F_OPTIONAL;
     }
+    if (!(n->flags & F_OPTIONAL) && !rest && optional) {
+      source_diagnostic(l->source, n->start,
+                        "TS1016: A required parameter cannot follow an optional "
+                        "parameter.");
+    }
+    optional |= !!(n->flags & F_OPTIONAL) && !n->b;
     parse_append(&head, &tail, n);
     if (!token_is(l, ")")) {
       token_expect(l, ",");
       if (rest) {
-        source_error(
+        source_diagnostic(
             l->source, n->start,
             token_is(l, ")")
                 ? "TS1013: A rest parameter or binding pattern may not have a trailing "

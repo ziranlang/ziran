@@ -681,8 +681,76 @@ static int missing_tuple_index(Type *type, double index) {
          !type->rest && index >= type->arity;
 }
 
+/* A destructuring declaration contextually types a literal as a tuple. Reuse
+ * the checked elements, descending only where the target also destructures. */
+static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
+  if (!target || !value || target->kind != value->kind) {
+    return type;
+  }
+  if (target->kind == N_OBJECT && type->kind == ZX_OBJECT) {
+    /* Refine only fields of this fresh initializer. A spread or duplicate
+     * key may have replaced the original property. */
+    for (Node *part = target->items; part; part = part->next) {
+      if (!part->text || part->c || !part->a || part->a->kind == N_NAME) {
+        continue;
+      }
+      Symbol *field = type->properties;
+      while (field && strcmp(field->name, part->text)) {
+        field = field->next;
+      }
+      for (Node *p = value->items; field && p; p = p->next) {
+        if (p->a && p->text && !strcmp(p->text, part->text) &&
+            p->a->type == field->type) {
+          field->type = binding_source(c, part->a, p->a, field->type);
+          break;
+        }
+      }
+    }
+    return type;
+  }
+  if (target->kind != N_ARRAY || value->b ||
+      (type->syntax && type->syntax->kind == N_TYPE_TUPLE)) {
+    return type;
+  }
+  for (Node *p = value->items; p; p = p->next) {
+    if ((p->flags & F_SPREAD) || !p->type) {
+      return type;
+    }
+  }
+  Node *tuple = source_node(value->source, N_TYPE_TUPLE, value->start);
+  Node **tail = &tuple->items;
+  Node *part = target->items;
+  for (Node *p = value->items; p; p = p->next) {
+    while (part && (part->flags & F_REST)) {
+      part = part->a->kind == N_ARRAY ? part->a->items : NULL;
+    }
+    *tail = source_node(value->source, N_TYPE_NAME, p->start);
+    (*tail)->type = binding_source(c, part ? part->a : NULL, p, widen(p->type));
+    tail = &(*tail)->next;
+    part = part ? part->next : NULL;
+  }
+  return frontend_type(c->frontend, c->scope, tuple);
+}
+
+static Type *pattern_source(Check *c, Node *n, Type *type) {
+  if (n->kind == N_ARRAY && type->kind != ZX_ARRAY && type->kind != TYPE_NEVER &&
+      !frontend_iteration_element(c->frontend, type)) {
+    source_diagnostic(n->source, n->start,
+                      "TS2488: An array pattern requires an iterable.");
+    return primitive(c, TYPE_ANY);
+  }
+  return type;
+}
+
 static Type *pattern_index(Check *c, Node *part, Type *type, size_t index) {
+  if (type->kind == TYPE_NEVER) {
+    return type;
+  }
   if (missing_tuple_index(type, index)) {
+    /* A default consumes the undefined value at a missing position. */
+    if (part->b) {
+      return frontend_undefined(c->frontend);
+    }
     source_diagnostic(part->source, part->start,
                       type->kind == TYPE_UNION
                           ? "TS2339: Property '%zu' does not exist on this union."
@@ -690,7 +758,23 @@ static Type *pattern_index(Check *c, Node *part, Type *type, size_t index) {
                       index);
     return primitive(c, TYPE_ANY);
   }
-  return frontend_index_type(c->frontend, type, index);
+  Type *item = frontend_index_type(c->frontend, type, index);
+  return item ? item : frontend_iteration_element(c->frontend, type);
+}
+
+static Type *computed_pattern_item(Check *c, Type *object, Node *key) {
+  Type *index = check_expression(c, key, NULL);
+  Type *item = check_index(c->frontend, object, index);
+  if (item) {
+    return item;
+  }
+  if (object->kind == ZX_OBJECT &&
+      (index->kind == ZX_STRING || index->kind == ZX_NUMBER)) {
+    source_diagnostic(key->source, key->start,
+                      "TS2537: Type has no matching index signature for type '%s'.",
+                      index->kind == ZX_STRING ? "string" : "number");
+  }
+  return primitive(c, TYPE_ANY);
 }
 
 static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
@@ -713,6 +797,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
     check_remember(c, n, t);
     return;
   }
+  t = pattern_source(c, n, t);
   /* In [x, [y]] = [1, [2]], the second target receives just [2], not
    * the widened union of both source elements. A spread ends the known
    * positional prefix. Reuse the types from checking the RHS once. */
@@ -731,19 +816,18 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
     if (part->kind == N_EMPTY) {
       continue;
     }
-    if (part->c) {
-      check_expression(c, part->c, NULL);
-    }
     Type *item;
+    Node suffix = {.kind = N_ARRAY, .items = element};
     if (part->flags & F_REST) {
       item = frontend_rest_type(c->frontend, t, n, index);
-      element = NULL;
+      /* A nested array pattern consumes the remaining literal positions. */
+      element = literal && part->a->kind == N_ARRAY ? &suffix : NULL;
     } else if (literal) {
       item = element ? element->type : frontend_undefined(c->frontend);
     } else if (n->kind == N_ARRAY) {
       item = pattern_index(c, part, t, index);
     } else if (part->c) {
-      item = primitive(c, TYPE_ANY);
+      item = computed_pattern_item(c, t, part->c);
     } else if (part->b && value && value->kind == N_OBJECT &&
                !check_property(c->frontend, t, part->text)) {
       item = frontend_undefined(c->frontend);
@@ -751,7 +835,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
       item = property(c, part, t, part->text);
     }
     if (!item) {
-      source_error(n->source, n->start, "TS2488: assignment requires an iterable");
+      item = primitive(c, TYPE_UNKNOWN);
     }
     if (part->b) {
       Type *initial = check_expression(c, part->b, NULL);
@@ -762,7 +846,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
   }
 }
 
-static void pattern(Check *c, Node *n, Type *t) {
+static void pattern(Check *c, Node *n, Type *t, int annotated) {
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
     if (s) {
@@ -770,11 +854,7 @@ static void pattern(Check *c, Node *n, Type *t) {
     }
     return;
   }
-  if (n->kind == N_ARRAY && t->kind == ZX_OBJECT &&
-      !frontend_iteration_element(c->frontend, t)) {
-    source_diagnostic(n->source, n->start,
-                      "TS2488: An array binding requires an iterable.");
-  }
+  t = pattern_source(c, n, t);
   size_t index = 0;
   for (Node *b = n->items; b; b = b->next, index++) {
     if (b->kind != N_EMPTY) {
@@ -783,32 +863,54 @@ static void pattern(Check *c, Node *n, Type *t) {
         source_error(b->source, b->start,
                      "TS2700: Rest types may only be created from object types.");
       }
-      if ((b->flags & F_REST) && n->kind == N_ARRAY &&
-          !frontend_iteration_element(c->frontend, t)) {
-        source_error(b->source, b->start,
-                     "TS2488: An array binding requires an iterable.");
-      }
-      if (b->c) {
-        check_expression(c, b->c, NULL);
-      }
       Type *item = b->flags & F_REST    ? frontend_rest_type(c->frontend, t, n, index)
                    : n->kind == N_ARRAY ? pattern_index(c, b, t, index)
-                   : b->c               ? primitive(c, TYPE_ANY)
+                   : b->c               ? computed_pattern_item(c, t, b->c)
                                         : check_property(c->frontend, t, b->text);
+      if (!item && n->kind == N_OBJECT && t->kind != TYPE_UNKNOWN &&
+          t->kind != TYPE_NEVER) {
+        if (b->b && !annotated && t->kind == ZX_OBJECT) {
+          item = frontend_undefined(c->frontend);
+        } else {
+          source_diagnostic(b->source, b->start,
+                            "TS2339: Property '%s' does not exist on this type.",
+                            b->text);
+          item = primitive(c, TYPE_ANY);
+        }
+      }
       if (!item) {
         item = primitive(c, TYPE_UNKNOWN);
       }
       if (b->b) {
         Type *present = check_without(c->frontend, item, ZX_VOID);
-        Type *initial = check_expression(c, b->b, present);
-        if (present && present->kind != TYPE_NEVER) {
-          require_type(b, initial, widen(present));
+        Type *initial = check_expression(c, b->b, annotated ? present : NULL);
+        if (!annotated) {
+          /* An inferred binding can take either the present value or its default. */
+          present = check_union(c->frontend, present, widen(initial));
         } else {
-          present = widen(initial);
+          require_type(b, initial, present ? present : item);
+          if (!present) {
+            present = widen(initial);
+          }
         }
         item = present;
       }
-      pattern(c, b->a, item);
+      /* A repeated var binding retains its original declared type, including
+       * when the same variable supplies the source of an object rest. */
+      if (n->kind == N_OBJECT && (b->flags & F_REST) && b->a->kind == N_NAME) {
+        Symbol *s = b->a->symbol;
+        Node *decl = s ? s->declaration : NULL;
+        if (decl && (decl->flags & F_VAR) && decl->a->kind == N_NAME && s->type) {
+          if (!check_assignable(item, s->type, 0) ||
+              !check_assignable(s->type, item, 0)) {
+            source_diagnostic(
+                b->source, b->a->start,
+                "TS2403: subsequent variable declarations must have the same type");
+          }
+          continue;
+        }
+      }
+      pattern(c, b->a, item, annotated);
     }
   }
 }
@@ -1002,7 +1104,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
     size_t index = 0;
     for (Node *p = n->items; p && index < expected->arity; p = p->next, index++) {
       if (!p->annotation && !p->b && p->a->kind == N_NAME) {
-        pattern(c, p->a, expected->parameters[index]);
+        pattern(c, p->a, expected->parameters[index], 1);
       }
     }
   }
@@ -1029,7 +1131,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
   size_t i = 0;
   Node *first = n->items;
   if (t->receiver) {
-    pattern(c, first->a, t->receiver);
+    pattern(c, first->a, t->receiver, 1);
     first = first->next;
   }
   for (Node *p = first; p; p = p->next, i++) {
@@ -1047,8 +1149,23 @@ static Type *function(Check *c, Node *n, Type *expected) {
         source_diagnostic(p->source, p->start,
                           "TS7019: Rest parameter implicitly has an 'any[]' type.");
       } else if (p->a->kind != N_NAME) {
-        source_diagnostic(p->source, p->start,
-                          "TS7031: binding element implicitly has an 'any' type");
+        /* A rest object collects the remaining fields. Only the named
+         * bindings without a default lack an inferred input type. */
+        Node *last = p->a->items;
+        while (last && last->next) {
+          last = last->next;
+        }
+        if (p->a->kind == N_OBJECT && last && (last->flags & F_REST)) {
+          for (Node *field = p->a->items; field != last; field = field->next) {
+            if (!field->b) {
+              source_diagnostic(field->source, field->a->start,
+                                "TS7031: binding element implicitly has an 'any' type");
+            }
+          }
+        } else {
+          source_diagnostic(p->source, p->start,
+                            "TS7031: binding element implicitly has an 'any' type");
+        }
       } else {
         source_diagnostic(
             p->source, p->start,
@@ -1060,9 +1177,16 @@ static Type *function(Check *c, Node *n, Type *expected) {
     if (p->b) {
       Type *initial = check_expression(c, p->b, value);
       require_type(p, initial, value);
-    }
-    if (p->b) {
+      Type *present = check_without(c->frontend, value, ZX_VOID);
+      value = present ? present : initial;
+    } else if ((p->flags & F_OPTIONAL) && p->a->kind != N_NAME && n->a) {
+      source_diagnostic(p->source, p->a->start,
+                        "TS2463: A binding pattern parameter cannot be optional in an "
+                        "implementation signature.");
       value = check_without(c->frontend, value, ZX_VOID);
+      if (!value) {
+        value = primitive(c, TYPE_ANY);
+      }
     }
     if (p->flags & F_REST) {
       if (!p->annotation) {
@@ -1072,7 +1196,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
       value = p->type;
     }
     p->type = value;
-    pattern(c, p->a, value);
+    pattern(c, p->a, value, p->annotation != NULL);
   }
   Check child = *c;
   child.scope = n->scope;
@@ -1087,9 +1211,13 @@ static Type *function(Check *c, Node *n, Type *expected) {
   } else if (!n->text || strcmp(n->text, "#resume")) {
     child.yield_context = NULL;
   }
-  child.expected_result = n->annotation                               ? t->result
-                          : expected && expected->kind == ZX_FUNCTION ? expected->result
-                                                                      : NULL;
+  /* A generic callback is checked in its own parameter scope. Its inferred
+   * result is compared with the contextual signature after instantiation. */
+  child.expected_result =
+      n->annotation ? t->result
+      : !n->type_parameters && expected && expected->kind == ZX_FUNCTION
+          ? expected->result
+          : NULL;
   child.in_loop = 0;
   child.switch_break = NULL;
   child.in_async = !!(n->flags & F_ASYNC);
@@ -2278,7 +2406,7 @@ static Type *call(Check *c, Node *n, Type *context) {
       }
     }
   }
-  Type *fn = frontend_instantiate_call(f, c->scope, n, target);
+  Type *fn = frontend_instantiate_call(f, c->scope, n, target, context);
   if (n->a->kind == N_GET && n->a->a->type) {
     Type *overload = frontend_atomic_overload(f, c->scope, n, n->a->a->type);
     if (overload) {
@@ -2333,6 +2461,27 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
   }
   size_t count = argument_count(n->items);
+  size_t overload_candidates = 0;
+  size_t minimum_required = count + 1, maximum_arity = 0;
+  if (target->kind == ZX_FUNCTION && target->next) {
+    Type *signature = target;
+    if (signature->syntax && signature->syntax->kind == N_FUNCTION &&
+        signature->syntax->c) {
+      signature = signature->next;
+    }
+    for (; signature; signature = signature->next) {
+      if (signature->required < minimum_required) {
+        minimum_required = signature->required;
+      }
+      if (signature->arity > maximum_arity) {
+        maximum_arity = signature->arity;
+      }
+      if (count >= signature->required &&
+          (signature->rest || count <= signature->arity)) {
+        overload_candidates++;
+      }
+    }
+  }
   int spreads = 0;
   for (Node *a = n->items; a; a = a->next) {
     if (a->flags & F_SPREAD) {
@@ -2343,13 +2492,18 @@ static Type *call(Check *c, Node *n, Type *context) {
       !spreads && (count < fn->required || (!fn->rest && count > fn->arity));
   if (invalid_arguments) {
     Node *at = n->a;
-    if (count > fn->arity) {
+    int overload_gap =
+        !overload_candidates && count >= minimum_required && count <= maximum_arity;
+    if (!overload_gap && count > fn->arity) {
       at = n->items;
       for (size_t j = 0; j < fn->arity; j++) {
         at = at->next;
       }
     }
-    source_diagnostic(at->source, at->start, "TS2554: invalid argument count");
+    source_diagnostic(at->source, at->start,
+                      overload_gap ? "TS2575: No overload expects this number of "
+                                     "arguments."
+                                   : "TS2554: invalid argument count");
   }
   size_t i = 0;
   for (Node *a = n->items; a; a = a->next) {
@@ -2400,8 +2554,16 @@ static Type *call(Check *c, Node *n, Type *context) {
     if (!invalid_arguments && expected && !check_assignable(value, expected, 0)) {
       if (before == f->arena.diagnostic_count ||
           (a->kind != N_OBJECT && a->kind != N_ARRAY && a->kind != N_FUNCTION)) {
-        source_diagnostic(a->source, a->start,
-                          "TS2345: argument is not assignable to the parameter");
+        source_diagnostic(a->source,
+                          a->name_start &&
+                                  (a->kind == N_FUNCTION ||
+                                   (a->kind == N_CALL && a->a->kind == N_FUNCTION &&
+                                    !(a->flags & F_CONSTRUCT)))
+                              ? a->name_start
+                              : a->start,
+                          overload_candidates > 1
+                              ? "TS2769: No overload matches this call."
+                              : "TS2345: argument is not assignable to the parameter");
       }
       invalid_arguments = 1;
     }
@@ -2653,6 +2815,7 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
       (early && !check_assignable(frontend_undefined(c->frontend), type, 0))) {
     source_diagnostic(n->source, n->start,
                       "TS2454: variable %s is used before being assigned", n->text);
+    n->flags |= F_UNASSIGNED_READ;
     /* Downstream operations on this invalid read cannot tell us whether
      * the intended value has a property or fits an assignment target. */
     return primitive(c, TYPE_ANY);
@@ -3032,6 +3195,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         c->frontend, check_without(c->frontend, expected, ZX_VOID), ZX_NULL);
     context = check_object_context(c, n, context);
     t = primitive(c, ZX_OBJECT);
+    if (!n->items) {
+      t->syntax = n;
+    }
     for (Node *p = n->items; p; p = p->next) {
       if (p->flags & F_SPREAD) {
         // Object literals in a spread still receive contextual field types.
@@ -3801,15 +3967,16 @@ void check_iteration(Check *c, Node *n) {
     if (!value) {
       value = primitive(c, TYPE_UNKNOWN);
     }
-  } else if (!(value = frontend_iteration_element(c->frontend, source))) {
-    source_error(n->source, n->b->start, "TS2488: for-of requires an iterable");
+  } else if (!(value = frontend_iteration_element_at(c->frontend, source, n->b))) {
+    source_diagnostic(n->source, n->b->start, "TS2488: for-of requires an iterable");
+    value = primitive(c, TYPE_ANY);
   }
   Node *target = n->a->items->a;
   if ((n->a->flags & F_VAR) && target->kind == N_NAME &&
       target->symbol->declaration != n->a->items) {
     require_type(target, value, frontend_symbol_type(c->frontend, target->symbol));
   } else {
-    pattern(c, target, value);
+    pattern(c, target, value, 0);
   }
   if (n->a->flags & F_VAR) {
     // The loop may execute zero times. Its body always has an element.
@@ -3828,10 +3995,18 @@ static int enum_constant(Node *n) {
 }
 
 void check_binding(Check *c, Node *n) {
+  size_t before = c->frontend->arena.diagnostic_count;
   Type *declared =
            n->annotation ? frontend_type(c->frontend, c->scope, n->annotation) : NULL,
        *value = class_key_reference(n->a) ? check_member_name(c, n->b, declared)
                                           : check_expression(c, n->b, declared);
+  if ((n->flags & F_AMBIENT) && (n->flags & F_TEMPLATE) && !n->b &&
+      n->a->kind == N_NAME && n->annotation && n->annotation->kind == N_TYPE_FUNCTION) {
+    /* Each declaration contributes a signature, rather than assigning over
+     * the callable type collected from all declarations of this symbol. */
+    frontend_symbol_type(c->frontend, n->a->symbol);
+    return;
+  }
   if (n->flags & F_CONST_ENUM_INITIALIZER) {
     double number;
     if (source_enum_number(n->b, &number) && !isfinite(number)) {
@@ -3857,7 +4032,11 @@ void check_binding(Check *c, Node *n) {
                       n->a->text);
   }
   if (n->b) {
-    require_type(n, value, declared);
+    /* Contextual object members report mismatches at their own keys. */
+    if (n->a->kind == N_NAME || n->b->kind != N_OBJECT ||
+        before == c->frontend->arena.diagnostic_count) {
+      require_type(n, value, declared);
+    }
   } else if ((n->flags & F_CONST) && !(n->flags & F_AMBIENT)) {
     source_error(n->source, n->start,
                  "TS1155: 'const' declarations must be initialized.");
@@ -3925,13 +4104,16 @@ void check_binding(Check *c, Node *n) {
   if (!declared && !n->b && n->a->kind == N_NAME && !(n->flags & F_AMBIENT)) {
     // An unannotated let can take different types over its lifetime. Reads
     // see undefined until an assignment supplies its current value.
-    pattern(c, n->a, primitive(c, TYPE_UNKNOWN));
+    pattern(c, n->a, primitive(c, TYPE_UNKNOWN), 0);
     check_remember(c, n->a, frontend_undefined(c->frontend));
     return;
   }
   // A const binding keeps its initializer's literal alternatives. Widen only
   // mutable bindings, whose later writes need the primitive type.
-  pattern(c, n->a, declared ? declared : (n->flags & F_CONST) ? value : widen(value));
+  if (!declared) {
+    value = binding_source(c, n->a, n->b, (n->flags & F_CONST) ? value : widen(value));
+  }
+  pattern(c, n->a, declared ? declared : value, declared != NULL);
   if (declared && declared->kind == TYPE_UNION && n->b && value->kind == ZX_ARRAY &&
       n->a->kind == N_NAME && check_assignable(value, declared, 0)) {
     check_remember(c, n->a, assigned_union(c->frontend, declared, value));

@@ -729,6 +729,29 @@ struct ClassMethodSignature {
   ClassMethodSignature *next;
 };
 
+static void class_overload_modifiers(ClassMethodSignature *signatures) {
+  for (ClassMethodSignature *sig = signatures; sig; sig = sig->next) {
+    ClassMethodSignature *access = NULL;
+    for (ClassMethodSignature *part = signatures; part; part = part->next) {
+      if (strcmp(part->member->text, sig->member->text)) {
+        continue;
+      }
+      if (part->is_static == sig->is_static && part->group == sig->group &&
+          (!access || part->implementation)) {
+        access = part;
+      }
+    }
+    Node *member = sig->member;
+    unsigned visibility = F_PRIVATE | F_PROTECTED;
+    if (access &&
+        (access->member->flags & visibility) != (member->flags & visibility)) {
+      source_diagnostic(member->source, member->start,
+                        "TS2385: Overload signatures must all be public, "
+                        "private or protected.");
+    }
+  }
+}
+
 /* Abstract overloads have no implementation requirement, but their modifier
  * must agree with the implementation, or with the first signature when no
  * implementation exists. Keep these declarations after parser recovery so
@@ -967,6 +990,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           l->source, modifiers.start,
           "TS1244: Abstract methods can only appear within an abstract class.");
     }
+    size_t generator_start = l->token.start;
     int generator = token_take(l, "*");
     const char *accessor = member_prefix(l, "get")   ? "get"
                            : member_prefix(l, "set") ? "set"
@@ -1008,6 +1032,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (overloads && strcmp(overloads->text, member->text)) {
       missing_signatures = overloads;
       overloads = last_overload = NULL;
+    }
+    if (overloads && overload_static != is_static) {
+      source_diagnostic(member->source, member->start,
+                        is_static ? "TS2388: Function overload must not be static."
+                                  : "TS2387: Function overload must be static.");
     }
     if (!previous_member || strcmp(previous_member, member->text) ||
         previous_static != is_static) {
@@ -1127,6 +1156,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       if (!token_is(l, "{")) {
         parse_semicolon(p);
+        if (generator) {
+          source_diagnostic(
+              l->source, generator_start,
+              p->ambient || (member->flags & F_AMBIENT)
+                  ? "TS1221: Generators are not allowed in an ambient context."
+                  : "TS1222: An overload signature cannot be declared as a generator.");
+        }
         signature_parameters(method->items);
         method->kind = N_TYPE_FUNCTION;
         method->a = method->annotation;
@@ -1219,6 +1255,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                 "TS7010: '%s' lacks a return-type annotation and implicitly "
                 "has an 'any' return type.",
                 sig->text);
+            sig->annotation->a = class_node(sig, N_TYPE_NAME, "any");
           }
         }
         method->c = overloads;
@@ -1438,6 +1475,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                               overload_static ? &statics->items : &shape->items,
                               overload_static ? &last_static : &properties);
   }
+  class_overload_modifiers(signatures);
   class_abstract_overloads(signatures);
   for (int is_static = 0; is_static < 2; is_static++) {
     for (Node *member = is_static ? statics->items : shape->items; member;

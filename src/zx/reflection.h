@@ -158,6 +158,13 @@ static ZxValue property_storage(ZxRuntime *r, ZxValue target, int create) {
     }
     return *fields;
   }
+  if (zx_collection_kind(target) || as_view(target)) {
+    ZxValue *fields = &target.heap->items[2];
+    if (fields->type == ZX_VOID && create) {
+      *fields = zx_object(r, NULL, NULL, 0);
+    }
+    return *fields;
+  }
   return target;
 }
 

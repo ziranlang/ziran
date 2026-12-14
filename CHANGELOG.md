@@ -149,6 +149,10 @@
   text and images. X11 and Android now follow the transformed edges for
   rendering and pointer input, and repaint the moved bounds.
 
+- Close JavaScript iterators when helper argument validation fails, preserving
+  the original error. Reject reentry while closing a helper after its first
+  yield and reject construction of `Iterator.from`.
+
 - Support scoped `i`, `m` and `s` modifiers in JavaScript regular expressions
   on web and native targets. Respect Unicode word boundaries, reject invalid
   constructor escapes and recognize `RegExp` subclasses with `instanceof`.

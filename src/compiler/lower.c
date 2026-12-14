@@ -2155,6 +2155,7 @@ static uint32_t expression(Function *f, Node *n) {
           (id == ZX_BUILTIN_PROMISE || promise_static_method(id))) ||
          (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
          id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
+         (id == ZX_BUILTIN_ITERATOR_FROM && frontend_javascript(f->module)) ||
          (id < 0 &&
           ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
            (frontend_javascript(f->module) && !typed_import(n->a) &&

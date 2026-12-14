@@ -270,9 +270,12 @@ static ZxValue zip_next(ZxRuntime *r, ZxValue *state) {
 }
 
 static ZxValue helper_advance(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  (void)args;
   (void)n;
   ZxValue *state = fn.heap->items, name = state[ITER_METHOD];
+  if (zx_truth(args[0])) {
+    helper_close(r, state, 0, zx_void());
+    return iterator_step(r, 1, zx_void());
+  }
   ZxValue source = state[ITER_SOURCE];
   if (named(name, "zip") || named(name, "zipKeyed")) {
     return zip_next(r, state);
@@ -367,14 +370,13 @@ static ZxValue helper_resume(ZxRuntime *r, ZxValue fn, int finish) {
   if (state[ITER_SOURCE].type == ZX_VOID) {
     return iterator_step(r, 1, zx_void());
   }
-  if (finish) {
-    helper_close(r, state, 0, zx_void());
-    return iterator_step(r, 1, zx_void());
-  }
-  state[ITER_BUSY] = zx_boolean(1);
-  ZxValue result;
-  int ok = zx_protected_call(r, fn, NULL, 0, &result);
-  state[ITER_BUSY] = state[ITER_ITEM] = zx_void();
+  /* An unstarted helper completes before closing its inputs. After the first
+   * yield, return() instead resumes execution and must reject reentry. */
+  state[ITER_BUSY] = zx_boolean(!finish || state[ITER_BUSY].type != ZX_VOID);
+  ZxValue result, closing = zx_boolean(finish);
+  int ok = zx_protected_call(r, fn, &closing, 1, &result);
+  state[ITER_BUSY] = zx_boolean(0);
+  state[ITER_ITEM] = zx_void();
   if (!ok) {
     helper_close(r, state, 1, result);
   }

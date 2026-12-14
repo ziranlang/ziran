@@ -61,6 +61,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   and portable web, recovering 29 ZX failures and 70 portable failures.
   The published profile retains all 602 files mentioning RegExp on ZX and
   portable web, with 27 constructor cases also verified on emitted native.
+  All 317 reference-backed Iterator cases pass on ZX, emitted native and
+  portable web, including the 15 failures from the wider snapshot. The other
+  75 Iterator files complete their original Test262 assertions on all three
+  with matching counts, but Node 26 produces no reference result for them.
+  All 220 published files mentioning iterators pass on ZX and portable web.
   Remaining work includes:
   - Portable non-extensibility of tracking views on growable shared buffers.
   - Measure the full wider profile on portable and native before publishing.

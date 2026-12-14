@@ -46,6 +46,10 @@ void check_narrow(Check *, Node *, int);
 void check_assertion(Check *, Node *);
 void check_discriminant(Check *, Node *, Type *, int);
 Type *check_object_context(Check *, Node *, Type *);
+Type *check_object_spread(Check *, Node *object, Node *entry, Type *result,
+                          Type *spread);
+void check_object_property(Check *, Type *, Symbol *);
+int check_object_overwritten(Frontend *, Node *entry);
 void check_remember(Check *, Node *, Type *);
 Type *check_known(Check *, Node *);
 #endif

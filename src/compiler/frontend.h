@@ -153,6 +153,7 @@ Type *frontend_logical(Frontend *, Type *, Type *, Node *);
 int frontend_builtin(Node *);
 int frontend_math_constant(Node *, double *value);
 Type *frontend_index_type(Frontend *, Type *, size_t index);
+Type *frontend_spread_member(Frontend *, Type *owner, Symbol *);
 Type *frontend_rest_type(Frontend *, Type *, Node *pattern, size_t index);
 Type *frontend_tuple_member(Frontend *, Type *, Node *index);
 void frontend_exports(Frontend *, SourceModule *);

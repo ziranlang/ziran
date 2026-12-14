@@ -673,6 +673,17 @@ static Node *source_phase_import(Parser *p, Node *n) {
   return n;
 }
 
+static Node *element_index(Parser *p) {
+  Lexer *l = &p->lex;
+  if (token_is(l, "]")) {
+    source_error(l->source, l->token.start,
+                 "TS1011: An element access expression should take an argument.");
+  }
+  Node *index = parse_expression(p, 1);
+  token_expect(l, "]");
+  return index;
+}
+
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
@@ -748,8 +759,7 @@ static Node *primary(Parser *p) {
       if (token_take(l, "[")) {
         Node *member = source_node(l->source, N_INDEX, n->a->start);
         member->a = n->a;
-        member->b = parse_expression(p, 1);
-        token_expect(l, "]");
+        member->b = element_index(p);
         n->a = member;
         continue;
       }
@@ -1397,8 +1407,7 @@ Node *parse_expression(Parser *p, int minimum) {
         Node *get = source_node(l->source, N_INDEX, left->start);
         get->flags |= F_OPTIONAL;
         get->a = left;
-        get->b = parse_expression(p, 1);
-        token_expect(l, "]");
+        get->b = element_index(p);
         left = get;
         continue;
       }
@@ -1435,14 +1444,9 @@ Node *parse_expression(Parser *p, int minimum) {
       continue;
     }
     if (token_take(l, "[")) {
-      if (token_is(l, "]")) {
-        source_error(l->source, l->token.start,
-                     "TS1011: An element access expression should take an argument.");
-      }
       Node *get = source_node(l->source, N_INDEX, left->start);
       get->a = left;
-      get->b = parse_expression(p, 1);
-      token_expect(l, "]");
+      get->b = element_index(p);
       left = get;
       continue;
     }

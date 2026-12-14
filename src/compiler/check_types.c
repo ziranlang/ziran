@@ -141,11 +141,16 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
            assignable(from->result, to, depth + 1, path);
   }
   if (to->kind == TYPE_UNION) {
-    return assignable(from, to->element, depth + 1, path) ||
-           assignable(from, to->result, depth + 1, path);
+    /* Preserve identity in T | null, but compare the entire constraint when
+     * its alternatives span several members of the target union. */
+    if (assignable(from, to->element, depth + 1, path) ||
+        assignable(from, to->result, depth + 1, path)) {
+      return 1;
+    }
+    return from->syntax && from->syntax->kind == N_TYPE_PARAMETER && from->element &&
+           from->element->kind == TYPE_UNION &&
+           assignable(from->element, to, depth + 1, path);
   }
-  // Match a parameter against the individual alternatives of T | null
-  // before consulting its (possibly much wider) constraint.
   if (from->syntax && from->syntax->kind == N_TYPE_PARAMETER) {
     return assignable(from->element, to, depth + 1, path);
   }

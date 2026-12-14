@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Check generic constraints against complete unions. Report missing method and
+  constructor implementations, uninitialized fields before later abstract methods,
+  and empty element access in constructor and optional chains.
+
 - Match Temporal offset syntax, relative-date limits and year-month duration
   validation on the portable web runner while preserving field coercion order.
 

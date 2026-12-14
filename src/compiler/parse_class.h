@@ -543,6 +543,27 @@ static void derived_constructor(Node *factory, Node *receiver, Node *constructor
   parse_append(items, tail, class_guard(factory, missing, "ReferenceError"));
 }
 
+/* At the end of a signature group, the missing implementation is reported
+ * on the final signature. A different method body instead gets a name
+ * mismatch, after implicit return types on the earlier signatures. */
+static void class_missing_implementation(Node *signatures, int next_method) {
+  Node *last = signatures;
+  int constructor = !strcmp(signatures->text, "constructor");
+  for (Node *sig = signatures; sig; sig = sig->next) {
+    if (!constructor && (sig->next || next_method || sig->d) && !sig->annotation->a) {
+      source_error(sig->source, sig->start,
+                   "TS7010: '%s' lacks a return-type annotation and implicitly "
+                   "has an 'any' return type.",
+                   sig->text);
+    }
+    last = sig;
+  }
+  source_error(last->source, last->start,
+               constructor ? "TS2390: Constructor implementation is missing."
+                           : "TS2391: Function implementation is missing or not "
+                             "immediately following the declaration.");
+}
+
 static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                               Node **allocation) {
   Lexer *l = &p->lex;
@@ -721,19 +742,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
     }
     if (overloads && strcmp(overloads->text, member->text)) {
-      /* A missing return type on a pending signature is reported before the
-       * missing implementation. */
-      for (Node *sig = overloads; sig; sig = sig->next) {
-        if (!sig->annotation->a) {
-          source_error(l->source, sig->start,
-                       "TS7010: '%s' lacks a return-type annotation and implicitly "
-                       "has an 'any' return type.",
-                       sig->text);
-        }
-      }
-      source_error(l->source, overloads->start,
-                   "TS2391: Function implementation is missing or not immediately "
-                   "following the declaration.");
+      int next_method = (token_is(l, "(") || token_is(l, "<")) &&
+                        strcmp(member->text, "constructor") && !accessor;
+      class_missing_implementation(overloads, next_method);
     }
     Node **members = is_static ? &statics->items : &shape->items;
     Node **last = is_static ? &last_static : &properties;
@@ -803,7 +814,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           factory->items = method->items;
           continue;
         }
-        if (!method->a && (p->ambient || is_static || (member->flags & F_ABSTRACT))) {
+        /* An earlier instance field can have a definite-assignment error.
+         * Leave that ordering to check_class_fields. An initial abstract
+         * signature must still be checked before parsing later overloads. */
+        if (!method->a && (p->ambient || is_static ||
+                           ((member->flags & F_ABSTRACT) && !shape->items))) {
           source_error(l->source, member->start,
                        "TS7010: '%s' lacks a return-type annotation and implicitly has "
                        "an 'any' return type.",
@@ -1006,17 +1021,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   p->home = outer_home;
   if (overloads) {
-    for (Node *sig = overloads; sig; sig = sig->next) {
-      if (!sig->annotation->a) {
-        source_error(l->source, sig->start,
-                     "TS7010: '%s' lacks a return-type annotation and implicitly "
-                     "has an 'any' return type.",
-                     sig->text);
-      }
-    }
-    source_error(l->source, overloads->start,
-                 "TS2391: Function implementation is missing or not immediately "
-                 "following the declaration.");
+    class_missing_implementation(overloads, 0);
   }
   for (int is_static = 0; is_static < 2; is_static++) {
     for (Node *member = is_static ? statics->items : shape->items; member;

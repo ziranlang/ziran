@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Narrow types on `instanceof` against TypeScript classes, as `tsc` does:
+  `if (u instanceof D) u.m` with `u: K | string` now checks, the false
+  branch drops the class from the union, and `unknown` or `any` narrows to
+  the class. Classes match through their declared `extends` chain.
+
 - Make `instanceof` work against TypeScript classes. Each class keeps a
   hidden `WeakSet` brand that its constructor adds every instance to, and
   answers `@@hasInstance` from it; a derived instance carries every level's

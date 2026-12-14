@@ -27,6 +27,13 @@ npm run coverage:xterm -- --require-complete
 npm run coverage:mui
 npm run coverage:cui
 npm run coverage:ui
+npm run coverage:compatibility
+npm run coverage:react-native
+npm run coverage:react-dom
+npm run coverage:android
+npm run coverage:android-ndk
+npm run coverage:linux
+npm run coverage:windows
 npm run coverage -- --output ~/.local/share/ziran/coverage/current.json
 npm run coverage:publish
 ```
@@ -651,3 +658,13 @@ Font-family fixtures use the same bounded parser and stack registry as the live 
 Outline declarations reuse border parsing and shared raster painting, preserving width/style/color independence, offsets, inheritance and atomic rejection. Solid, double, dotted, dashed and relief edges are available within the existing border limits; automatic UA outlines remain separate. Shadow component lists feed the existing three-layer outer-shadow painter; offset determines layer count and other lists repeat. Inset shadows are rejected, and outset-only position validation is not counted as an exercised feature. Text decoration longhands retain underline/strike painting, including explicit black versus currentcolor; overline, decoration styles and translucent decoration colors remain unsupported.
 
 Computed keyframe fixtures inspect production frame offsets and merged opacity/width values. Grammar cases exercise keyframe-qualified lists, conditional rule lists, declaration-containing style blocks, var arguments, gradients as images, conic angle/percentage stops and unitless zero. They establish those subsets only: they do not claim complete CSS Syntax, nested conditional declarations, page rules or arbitrary at-rule lists. The pinned 1,786-feature denominator is unchanged.
+
+## Compatibility inventory
+
+`npm run coverage:compatibility -- --ui-report /absolute/path/ui.json` combines a named UI report with current export and native inventories. The UI report must match the pinned sources and feature identifiers. The command prints the report revision because the SDK checkout may have changed. Omit the report to leave UI behavior unmeasured. Use `--json` for details or `--require-complete` to fail on any missing or unverified coverage.
+
+React Native names come from the generated public declarations. React DOM names come from the two production entry points. Run `node tests/coverage/compatibility/refresh.ts /absolute/path/to/node_modules/react-native` with the [Android reference dependencies](../benchmarks/react-native/werkzeug/README.md) to regenerate them. The inventory records exclusions and file hashes. Exposed names count only matching entry points. They do not establish prop, event, platform or lifecycle behavior. Missing counts absent names for these two inventories and unverified entries for behavior inventories.
+
+The native inventories are scoped to the installed SDK and toolchains. Android uses the public and protected SDK declarations. The NDK count covers defined external symbols per system library for the four Android ABIs at API 35. Linux covers syscall numbers in the x86-64, x86 and x32 UAPI headers. Windows covers import symbols per x86-64 MinGW-w64 archive. These are different units and cannot be added into an overall percentage. Native behavior counts start at zero until runtime cases exercise the entries.
+
+Use `ANDROID_HOME` for the Android SDK, `LINUX_UAPI` for the Linux include directory and the `x86_64-w64-mingw32-gcc` and `x86_64-w64-mingw32-nm` tools on PATH. The NDK runner uses the Linux x86-64 toolchain. For the NDK, Windows and Linux commands, pass `-- --symbols` for the complete list. Use `-- --refresh-pin` only when reviewing a toolchain change.

@@ -1,0 +1,135 @@
+"""Rebuild pinned native symbol inventories from installed toolchains."""
+
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+
+
+def linux():
+    include = Path(os.environ.get("LINUX_UAPI", "/usr/include"))
+    version = (include / "linux/version.h").read_text()
+    release = ".".join(
+        re.search(rf"^#define LINUX_VERSION_{field} (\d+)", version, re.M)[1]
+        for field in ("MAJOR", "PATCHLEVEL", "SUBLEVEL")
+    )
+    groups = {}
+    for abi in ["64", "32", "x32"]:
+        source = (include / f"x86_64-linux-gnu/asm/unistd_{abi}.h").read_text()
+        entries = re.findall(r"^#define __NR_(\w+)\s+(.+)$", source, re.M)
+        groups[abi] = {f"{key}={value}" for key, value in entries}
+    return release, groups
+
+
+def windows():
+    prefix = "x86_64-w64-mingw32-"
+    kernel = Path(
+        subprocess.check_output(
+            [prefix + "gcc", "-print-file-name=libkernel32.a"], text=True
+        ).strip()
+    ).resolve()
+    if not kernel.is_file():
+        raise FileNotFoundError("Missing x86_64 MinGW-w64 import libraries")
+    macros = subprocess.check_output(
+        [prefix + "gcc", "-dM", "-E", "-include", "_mingw.h", "-"], input="", text=True
+    )
+    release = ".".join(
+        re.search(rf"^#define __MINGW64_VERSION_{field} (\d+)", macros, re.M)[1]
+        for field in ("MAJOR", "MINOR", "BUGFIX")
+    )
+    # Count DLL import names per archive, excluding linker thunks and static CRT code.
+    libraries = sorted(kernel.parent.glob("lib*.a"))
+    groups = {}
+    for i in range(0, len(libraries), 24):
+        data = subprocess.check_output(
+            [prefix + "nm", "-A", "-g", "--defined-only", *libraries[i : i + 24]],
+            text=True,
+        )
+        for line in data.splitlines():
+            if " I __imp_" in line:
+                name, symbol = line.split(" I __imp_", 1)
+                groups.setdefault(Path(name.split(":", 1)[0]).name, set()).add(symbol)
+    return release, groups
+
+
+def ndk():
+    release = "28.2.13676358"
+    sdk = Path(os.environ.get("ANDROID_HOME", Path.home() / "Android/Sdk"))
+    root = sdk / "ndk" / release
+    meta = json.loads((root / "meta/system_libs.json").read_text())
+    api = json.loads((root / "meta/platforms.json").read_text())["max"]
+    tools = root / "toolchains/llvm/prebuilt/linux-x86_64"
+    groups = {}
+    for abi in (
+        "aarch64-linux-android",
+        "arm-linux-androideabi",
+        "i686-linux-android",
+        "x86_64-linux-android",
+    ):
+        for name, first in meta.items():
+            if int(first) > api:
+                continue
+            lib = tools / f"sysroot/usr/lib/{abi}/{api}/{name}"
+            data = subprocess.check_output(
+                [
+                    tools / "bin/llvm-nm",
+                    "--dynamic",
+                    "--defined-only",
+                    "--extern-only",
+                    "--format=just-symbols",
+                    lib,
+                ],
+                text=True,
+            )
+            groups[f"{abi}/{name}"] = set(data.splitlines())
+    return f"{release} API {api}", groups
+
+
+RUNNERS = {"linux": linux, "windows": windows, "android-ndk": ndk}
+
+
+def inventory(name, refresh=False, symbols=False):
+    version, groups = RUNNERS[name]()
+    if not groups or any(not members for members in groups.values()):
+        raise ValueError(f"Empty {name} inventory")
+    entries = sorted(
+        f"{group}:{symbol}" for group, items in groups.items() for symbol in items
+    )
+    pin = {
+        "version": version,
+        "groups": len(groups),
+        "total": len(entries),
+        "sha256": sha256(("\n".join(entries) + "\n").encode()).hexdigest(),
+    }
+    path = HERE / f"{name}.json"
+    if refresh:
+        path.write_text(json.dumps(pin, indent=2) + "\n")
+    elif pin != json.loads(path.read_text()):
+        raise ValueError(
+            f"{name} inventory changed. Review the installed toolchain and pin before refreshing."
+        )
+    report = {"name": name, **pin, "verified": 0, "missing": len(entries)}
+    if symbols:
+        report["symbols"] = entries
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("suite", choices=RUNNERS)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--symbols", action="store_true")
+    parser.add_argument("--refresh-pin", action="store_true")
+    args = parser.parse_args()
+    result = inventory(args.suite, args.refresh_pin, args.symbols)
+    if args.json or args.symbols:
+        print(json.dumps(result))
+    else:
+        print(
+            f"{args.suite} {result['version']} — {result['total']} inventory entries, {result['verified']} behaviorally verified"
+        )

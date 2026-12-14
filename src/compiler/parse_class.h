@@ -133,26 +133,13 @@ static Node *getter_type(Node *method) {
 
 static void class_accessor(Node *member, const char *kind, Node *method) {
   int setter = !strcmp(kind, "set");
-  if (setter && method->items && (method->items->flags & F_REST)) {
-    source_error(member->source, method->items->start,
-                 "TS1053: A 'set' accessor cannot have rest parameter.");
-  }
-  if (setter ? (!method->items || method->items->next || method->annotation)
-             : !!method->items) {
-    source_error(member->source, member->start, "invalid accessor signature");
-  }
-  for (Node *part = member->c->items; part; part = part->next) {
-    if (!strcmp(part->text, kind)) {
-      source_error(member->source, member->start, "duplicate accessor");
-    }
-  }
   Node *part = class_node(member, N_PROPERTY, kind);
   part->a = method;
   part->next = member->c->items;
   member->c->items = part;
   if (setter) {
     member->flags &= ~F_READONLY;
-    member->annotation = method->items->annotation;
+    member->annotation = method->items ? method->items->annotation : NULL;
   } else {
     member->b = method;
     if (!member->annotation) {
@@ -214,11 +201,13 @@ static ClassModifiers class_modifiers(Parser *p) {
                 : "TS1029: Accessibility modifier must precede 'abstract' modifier.");
       }
       if (m.is_static || (m.flags & F_READONLY)) {
-        source_error(l->source, at, "TS1029: '%s' modifier must precede '%s' modifier.",
-                     word, m.is_static ? "static" : "readonly");
+        source_diagnostic(l->source, at,
+                          "TS1029: '%s' modifier must precede '%s' modifier.", word,
+                          m.is_static ? "static" : "readonly");
       }
       if (m.access) {
-        source_error(l->source, at, "TS1028: Accessibility modifier already seen.");
+        source_diagnostic(l->source, at,
+                          "TS1028: Accessibility modifier already seen.");
       }
       m.access = 1;
       m.access_start = at;
@@ -313,7 +302,7 @@ static void private_duplicate(Node *first, Node *second, int static_diff,
   source_diagnostic(second->source, second->name_start, "%s", message);
 }
 
-static int private_accessor_kind(Node *member, const char *kind) {
+static int class_accessor_kind(Node *member, const char *kind) {
   for (Node *part = member->c->items; part; part = part->next) {
     if (!strcmp(part->text, kind)) {
       return 1;
@@ -404,7 +393,7 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
       continue;
     }
     if (!js_class) {
-      int write_only = member->c && !private_accessor_kind(member, "get");
+      int write_only = member->c && !class_accessor_kind(member, "get");
       if (write_only && !member->annotation) {
         source_diagnostic(member->source, member->name_start,
                           "TS7032: Property lacks a type annotation and its set "
@@ -1149,9 +1138,25 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           if (item->d && member->d && member->d->kind == N_NAME) {
             continue;
           }
+          if (!private_name_token && class_accessor_kind(item, accessor)) {
+            source_diagnostic(l->source, item->name_start,
+                              "TS2300: Duplicate identifier '%s'.", item->text);
+            source_diagnostic(l->source, member_start,
+                              "TS2300: Duplicate identifier '%s'.", member->text);
+            continue;
+          }
           member = item;
           paired = 1;
           break;
+        }
+        if (!js_class && !private_name_token && (accessor || item->c)) {
+          /* A field and an accessor both declare the same property. Keep
+           * checking each declaration, including the field initializer. */
+          source_diagnostic(l->source, item->name_start,
+                            "TS2300: Duplicate identifier '%s'.", item->text);
+          source_diagnostic(l->source, member_start,
+                            "TS2300: Duplicate identifier '%s'.", member->text);
+          continue;
         }
         if (frontend_javascript_source(l->source) && !private_name_token) {
           /* Public fields and methods are defined in source order. */
@@ -1257,6 +1262,25 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (token_take(l, ":")) {
         method->annotation = parse_type(p);
       }
+      if (accessor) {
+        if (!computed && !is_static && !strcmp(member->text, "constructor")) {
+          if (js_class) {
+            source_syntax_error(l->source, member_start,
+                                "A class constructor cannot be an accessor.");
+          }
+          source_diagnostic(l->source, member_start,
+                            "TS1341: Class constructor may not be an accessor.");
+        }
+        parse_check_accessor(method, member_start, !strcmp(accessor, "set"));
+        if (!strcmp(accessor, "set")) {
+          method->annotation = NULL;
+        }
+      } else if (is_constructor && method->annotation) {
+        source_diagnostic(
+            l->source, method->annotation->start,
+            "TS1093: Type annotation cannot appear on a constructor declaration.");
+        method->annotation = NULL;
+      }
       if (missing_signatures) {
         class_missing_implementation(
             missing_signatures,
@@ -1343,12 +1367,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         parse_append(members, last, member);
         continue;
       }
-      if (member->flags & (F_AMBIENT | F_ABSTRACT)) {
+      if ((member->flags & (F_AMBIENT | F_ABSTRACT)) && !modifiers.declare) {
         source_diagnostic(
             l->source,
-            is_constructor ? modifiers.start
-            : accessor     ? member->name_start
-                           : member->start,
+            is_constructor           ? modifiers.start
+            : accessor && p->ambient ? l->token.start
+            : accessor               ? member_start
+                                     : member->start,
             is_constructor && (member->flags & F_ABSTRACT)
                 ? "TS1242: 'abstract' modifier cannot appear here."
             : accessor && (member->flags & F_ABSTRACT)
@@ -1356,6 +1381,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             : member->flags & F_ABSTRACT
                 ? "TS1245: An abstract method cannot have an implementation."
                 : "TS1183: An implementation cannot be declared in ambient contexts.");
+      }
+      if (p->ambient && accessor && !strcmp(accessor, "set") && !paired &&
+          (!method->items || !method->items->annotation)) {
+        /* The ambient class has no executable factory to check later. */
+        source_diagnostic(l->source, member_start,
+                          "TS7032: Setter '%s' implicitly has an 'any' type.",
+                          member->text);
+        signature_parameters(method->items);
       }
       if (is_constructor && !frontend_javascript_source(l->source)) {
         for (Node *param = method->items; param; param = param->next) {
@@ -1400,7 +1433,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (private_name_token && accessor && !p->ambient) {
         PrivateSlot *slot = private_slot(p, member->text);
         if (slot->member && (!slot->member->c || slot->is_static != is_static ||
-                             private_accessor_kind(slot->member, accessor))) {
+                             class_accessor_kind(slot->member, accessor))) {
           private_duplicate(slot->member, member, slot->is_static != is_static, 0);
           continue;
         }
@@ -1444,8 +1477,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         continue;
       }
       if (is_constructor) {
-        if (constructor || method->annotation) {
-          source_error(l->source, member->start, "invalid or unsupported constructor");
+        if (constructor) {
+          if (js_class) {
+            source_syntax_error(l->source, member_start,
+                                "A class may only have one constructor.");
+          }
+          source_error(l->source, member->start,
+                       "TS2392: Multiple constructor implementations are not allowed.");
         }
         if (dynamic_base) {
           deferred_super = 1;
@@ -1625,7 +1663,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       for (Node *part = member->c->items; part; part = part->next) {
         if (!strcmp(part->text, "set")) {
-          part->a->items->annotation = getter_type(member->b);
+          if (part->a->items) {
+            part->a->items->annotation = getter_type(member->b);
+          }
           member->flags &= ~F_READONLY;
         }
       }

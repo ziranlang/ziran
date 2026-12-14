@@ -11,7 +11,11 @@ tool=${1:-calculator}
 case "$tool" in
     calculator) label=Calculator; package=org.ziranlang.werkzeug ;;
     taskmgr) label="Task Manager"; package=org.ziranlang.werkzeug.taskmgr; cache=$cache/taskmgr ;;
-    *) echo "Expected calculator or taskmgr" >&2; exit 2 ;;
+    clock)
+        clock=$root/apps/kryon/clock
+        test -f "$clock/src/Clock.tsx" || { echo "Clock comparison requires $clock/src/Clock.tsx" >&2; exit 1; }
+        label=Clock; package=org.ziranlang.werkzeug.clock; cache=$cache/clock ;;
+    *) echo "Expected calculator, clock or taskmgr" >&2; exit 2 ;;
 esac
 mkdir -p "$cache" "$out"
 cd "$cache"
@@ -19,18 +23,21 @@ npm pack "@react-native-community/template@$version" --prefer-offline --silent
 tar xzf "react-native-community-template-$version.tgz"
 cd package/template
 npm install --prefer-offline --no-audit --no-fund --no-package-lock
+cp "$src/material.tsx" .
 if [ "$tool" = taskmgr ]; then
     task=$root/apps/waozi/taskmgr
     java=android/app/src/main/java
     mkdir -p "$java/com/ziran/modules"
-    cp "$src/taskmgr/App.tsx" "$src/taskmgr/material.tsx" "$task/src/TaskManager.tsx" "$task/src/model.ts" "$task/src/mobile.ts" .
+    cp "$src/taskmgr/App.tsx" "$task/src/TaskManager.tsx" "$task/src/model.ts" "$task/src/mobile.ts" .
     cp "$src/taskmgr/TaskPackage.java" "$java/com/helloworld/"
     cp "$task/provider/taskmgr/TaskManager.java" "$java/com/ziran/modules/"
     sed -i 's|// add(MyReactNativePackage())|add(TaskPackage())|' "$java/com/helloworld/MainApplication.kt"
     sed -n '/<uses-permission/,/<\/queries>/p' "$task/packaging/android/AndroidManifest.xml" > "$cache/permissions.xml"
     sed -i "/<manifest /r $cache/permissions.xml" android/app/src/main/AndroidManifest.xml
+elif [ "$tool" = clock ]; then
+    cp "$src/clock/App.tsx" "$clock/src/Clock.tsx" "$clock/src/stopwatch.ts" "$clock/src/model.ts" "$clock/src/time.ts" "$clock/src/world.ts" "$clock/src/zones.ts" .
 else
-    cp "$src/App.tsx" "$src/material.tsx" "$werk/apps/calculator/Calculator.tsx" "$werk/apps/calculator/arithmetic.ts" .
+    cp "$src/App.tsx" "$werk/apps/calculator/Calculator.tsx" "$werk/apps/calculator/arithmetic.ts" .
 fi
 cat > tsconfig.werkzeug.json <<'JSON'
 {
@@ -63,8 +70,9 @@ if [ "$tool" = taskmgr ]; then
     entry=$task/src/android-standalone.tsx
     sed 's/android:label="Task Manager"/android:label="Task Manager ZX"/' "$manifest" > "$cache/AndroidManifest.xml"
 else
-    entry=$werk/packaging/android/calculator.tsx
-    sed 's/android:debuggable="true"/android:debuggable="false"/;s/android:label="Ziran"/android:label="Calculator ZX"/' android/ZxManifest.xml > "$cache/AndroidManifest.xml"
+    entry=$werk/packaging/android/$tool.tsx
+    if [ "$tool" = clock ]; then entry=$clock/src/comparison.tsx; fi
+    sed 's/android:debuggable="true"/android:debuggable="false"/;s/android:label="Ziran"/android:label="'"$label"' ZX"/' android/ZxManifest.xml > "$cache/AndroidManifest.xml"
 fi
 ZIRAN_ANDROID_ABIS='x86_64 armeabi-v7a' ZIRAN_ANDROID_MANIFEST="$cache/AndroidManifest.xml" \
  ZIRAN_ANDROID_PACKAGE="$package.zx" ZIRAN_ANDROID_APK="$out/$tool-zx.apk" \

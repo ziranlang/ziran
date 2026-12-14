@@ -9,10 +9,12 @@ import time
 from contextlib import ExitStack
 from tempfile import TemporaryDirectory
 import shutil
+from validate import compare_screens
 
 ROOT = Path(__file__).resolve().parents[4]
 BUILD = ROOT / "apps/waozi/werkzeug/build"
 SDK = Path(os.environ.get("ANDROID_HOME", Path.home() / "Android/Sdk"))
+TOOLS = {"calculator": "Calculator", "taskmgr": "Task Manager", "clock": "Clock"}
 ACTIVITY = {"react": "com.helloworld.MainActivity", "zx": "com.ziran.app.ZxActivity"}
 
 
@@ -21,7 +23,7 @@ def adb(serial, *args):
 
 
 def package_name(runtime, tool):
-    suffix = "taskmgr." if tool == "taskmgr" else ""
+    suffix = "" if tool == "calculator" else f"{tool}."
     return f"org.ziranlang.werkzeug.{suffix}{runtime}"
 
 
@@ -114,13 +116,19 @@ def compare(args, viewer=None):
     with ExitStack() as stack:
         # Copy only the hardware profile. Never boot or modify the developer's data image.
         # Android checks the full profile capacity even for sparse userdata.
-        # Keep the temporary images on the same build volume as the APKs.
-        home = Path(stack.enter_context(TemporaryDirectory(prefix="avd-", dir=BUILD)))
+        home = Path(
+            stack.enter_context(
+                TemporaryDirectory(
+                    prefix="werkzeug-avd-", dir=os.getenv("WERK_AVD_CACHE")
+                )
+            )
+        )
         env = dict(os.environ, ANDROID_AVD_HOME=str(home), ANDROID_HOME=str(SDK))
         original = Path(os.getenv("ANDROID_AVD_HOME", Path.home() / ".android/avd"))
         config = original / (args.avd + ".avd") / "config.ini"
         emulators = {}
-        for runtime, port in [("react", 5576), ("zx", 5578)]:
+        first = int(os.getenv("WERK_EMULATOR_PORT", "5576"))
+        for runtime, port in [("react", first), ("zx", first + 2)]:
             serial = f"emulator-{port}"
             if serial in devices:
                 raise RuntimeError(f"{serial} is busy")
@@ -171,13 +179,27 @@ def compare(args, viewer=None):
             adb(serial, "shell", "wm", "size", "720x1560")
             adb(serial, "shell", "wm", "density", "320")
             adb(serial, "shell", "wm", "dismiss-keyguard")
-            launch(serial, runtime, args.tool)
         devices = {r: device[0] for r, device in emulators.items()}
         if viewer is not None:
+            for runtime, serial in devices.items():
+                launch(serial, runtime, args.tool)
             viewer(devices, args.tool)
             return
-        record(args, devices)
-    montage(args)
+        for tool in TOOLS if args.tool == "all" else [args.tool]:
+            run = target_args(args, tool)
+            for runtime, serial in devices.items():
+                launch(serial, runtime, tool)
+            record(run, devices)
+            montage(run)
+
+
+def target_args(args, tool):
+    run = argparse.Namespace(**vars(args))
+    run.tool = tool
+    if args.tool == "all":
+        run.output = args.output / tool
+    run.output.mkdir(parents=True, exist_ok=True)
+    return run
 
 
 def screens(tool):
@@ -187,6 +209,16 @@ def screens(tool):
             ("performance", (360, 190)),
             ("apps", (594, 190)),
             ("live", (110, 190)),
+        ]
+    if tool == "clock":
+        return [
+            ("clock", None),
+            ("alarm", (270, 1390)),
+            ("timer", (630, 1390)),
+            ("stopwatch", (450, 1390)),
+            ("running", (360, 1245)),
+            ("stopped", (260, 1245)),
+            ("reset", (465, 1245)),
         ]
     return [("basic", None), ("scientific", (525, 120))]
 
@@ -218,6 +250,8 @@ def montage(args):
             check=True,
         )
 
+    compare_screens(args.output, args.tool, screens(args.tool))
+
 
 def phone(args):
     serial = os.environ.get("ANDROID_SERIAL")
@@ -239,12 +273,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--avd", default="werk-test")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument(
-        "--tool", choices=["calculator", "taskmgr"], default="calculator"
-    )
+    parser.add_argument("--tool", choices=[*TOOLS, "all"], default="calculator")
     parser.add_argument("--phone", action="store_true")
     args = parser.parse_args()
     if args.phone:
-        phone(args)
+        for tool in TOOLS if args.tool == "all" else [args.tool]:
+            phone(target_args(args, tool))
     else:
         compare(args)

@@ -9,7 +9,17 @@ from statistics import median
 import subprocess
 import time
 
-from compare import ACTIVITY, BUILD, adb, capture, launch, package_name, require_focus
+from validate import verify_result
+from compare import (
+    ACTIVITY,
+    TOOLS,
+    BUILD,
+    adb,
+    capture,
+    launch,
+    package_name,
+    require_focus,
+)
 
 
 def number(pattern, text):
@@ -17,6 +27,29 @@ def number(pattern, text):
     if not match:
         raise RuntimeError(f"Android did not report {pattern}")
     return int(match[1])
+
+
+def frame_phases(stats):
+    phases = {
+        "animation": ("AnimationStart", "PerformTraversalsStart"),
+        "draw": ("DrawStart", "SyncQueued"),
+    }
+    samples = {name: [] for name in phases}
+    fields = []
+    for line in stats.splitlines():
+        if line.startswith("Flags,"):
+            fields = line.split(",")
+        if fields and line.startswith("0,"):
+            row = dict(zip(fields, line.split(",")))
+            for name, (start, end) in phases.items():
+                elapsed = (int(row[end]) - int(row[start])) / 1e6
+                if 0 <= elapsed < 60000:
+                    samples[name].append(elapsed)
+    return {
+        name + "_p50_ms": round(median(values), 2)
+        for name, values in samples.items()
+        if values
+    }
 
 
 def benchmark(serial, output, runs, tool):
@@ -65,16 +98,17 @@ def benchmark(serial, output, runs, tool):
             shell("dumpsys", "gfxinfo", pkg, "reset")
             # Task Manager visits both tabs, returns to Processes and sorts by PID.
             # Calculator enters 2 + 3 =. Frame times exclude input delivery.
-            taps = (
-                [(360, 190), (594, 190), (110, 190), (390, 505)]
-                if tool == "taskmgr"
-                else [(276, 872), (614, 872), (443, 872), (615, 1008)]
-            )
+            taps = {
+                "taskmgr": [(360, 190), (594, 190), (110, 190), (390, 505)],
+                "calculator": [(276, 872), (614, 872), (443, 872), (615, 1008)],
+                "clock": [(450, 1390), (360, 1245), (260, 1245), (465, 1245)],
+            }[tool]
             for x, y in taps:
                 require_focus(serial, runtime, tool)
                 shell("input", "tap", str(x), str(y))
                 time.sleep(0.32)
-            stats = shell("dumpsys", "gfxinfo", pkg)
+            stats = shell("dumpsys", "gfxinfo", pkg, "framestats")
+            entry.update(frame_phases(stats))
             entry.update(
                 frames=number(r"Total frames rendered: (\d+)", stats),
                 janky=number(r"Janky frames: (\d+)", stats),
@@ -84,8 +118,9 @@ def benchmark(serial, output, runs, tool):
                 raise RuntimeError(f"No recorded frames for {pkg}")
             report["packages"][runtime]["runs"].append(entry)
             capture(serial, runtime, output / f"{n}-{runtime}.png", tool)
+            entry.update(verify_result(output / f"{n}-{runtime}.png", tool))
             print(runtime, entry, flush=True)
-        result = "pid" if tool == "taskmgr" else "sum"
+        result = {"taskmgr": "pid", "calculator": "sum", "clock": "reset"}[tool]
         subprocess.run(
             [
                 "montage",
@@ -112,8 +147,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--runs", type=int, default=4)
-    parser.add_argument(
-        "--tool", choices=["calculator", "taskmgr"], default="calculator"
-    )
+    parser.add_argument("--tool", choices=TOOLS, default="calculator")
     options = parser.parse_args()
     benchmark(os.getenv("ANDROID_SERIAL"), options.output, options.runs, options.tool)

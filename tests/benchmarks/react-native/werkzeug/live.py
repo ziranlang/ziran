@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import tkinter as tk
 
-from compare import adb, compare, open_app, require_focus
+from compare import TOOLS, adb, compare, open_app, require_focus
 
 
 def frame(serial):
@@ -17,7 +17,7 @@ def frame(serial):
 
 def show(devices, tool):
     root = tk.Tk()
-    root.title("Werkzeug · " + ("Task Manager" if tool == "taskmgr" else "Calculator"))
+    root.title("Werkzeug · " + TOOLS[tool])
     root.configure(bg="#20252b")
     root.resizable(False, False)
     scale = 2 if root.winfo_screenheight() >= 910 else 3
@@ -122,5 +122,5 @@ def show(devices, tool):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--avd", default="werk-test")
-    parser.add_argument("--tool", choices=["calculator", "taskmgr"], default="taskmgr")
+    parser.add_argument("--tool", choices=TOOLS, default="taskmgr")
     compare(parser.parse_args(), show)

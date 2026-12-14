@@ -1501,6 +1501,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       check_yield_result(p, member->d);
     }
     int index_signature = member->a && !strcmp(member->text, "[]");
+    if (index_signature && is_static) {
+      member->start = modifiers.start;
+    }
     if (index_signature && modifiers.access) {
       source_diagnostic(
           l->source, modifiers.access_start,

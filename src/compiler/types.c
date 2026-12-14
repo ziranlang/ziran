@@ -1702,6 +1702,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_CONDITIONAL: {
     Scope *match = frontend_scope(f, scope, n);
     Type *value = frontend_type(f, scope, n->a);
+    Symbol *parameter = n->a->kind == N_TYPE_NAME && !n->a->a && !n->a->items
+                            ? frontend_find(scope, n->a->text, 1)
+                            : NULL;
+    if (parameter && parameter->declaration &&
+        parameter->declaration->kind == N_TYPE_PARAMETER &&
+        (value->kind == TYPE_UNION || value->kind == TYPE_NEVER)) {
+      t = distribute_conditional(f, scope, n, parameter->declaration, value);
+      break;
+    }
     t = match_constraint(f, match, n->b, value) ? frontend_type(f, match, n->c)
                                                 : frontend_type(f, scope, n->d);
     break;
@@ -2897,7 +2906,7 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         n->annotation->type = t = s->type;
         t->syntax = n;
       }
-      if (n->kind == N_TYPE && t->kind == TYPE_UNION) {
+      if (n->kind == N_TYPE && (t->kind == TYPE_UNION || t->kind == TYPE_LITERAL)) {
         link_enum_literals(f, scope, n->annotation, t);
       }
       if (n->a && (n->kind == N_INTERFACE || (n->flags & F_TEMPLATE))) {

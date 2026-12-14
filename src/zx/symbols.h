@@ -1,5 +1,7 @@
 /* Identity, description and registry membership are independent. A Symbol.for
  * entry and a well-known symbol can have exactly the same description. */
+static _Noreturn void property_error(ZxRuntime *, const char *);
+
 typedef struct {
   ZxValue description;
   int registered;
@@ -67,14 +69,15 @@ static ZxValue symbol_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t 
 
 static ZxValue own_symbols(ZxRuntime *r, ZxValue object) {
   if (object.type == ZX_NULL || object.type == ZX_VOID) {
-    zx_error("expected an object");
+    property_error(r, "expected an object");
   }
   ZxValue result = zx_array(r, NULL, 0);
   if (object.type == ZX_OBJECT) {
     for (size_t i = 0; i < object.heap->length; i++) {
       ZxValue key = object.heap->keys[i];
       if (zx_is_symbol(key)) {
-        zx_set(r, result, zx_number(result.heap->length), key);
+        zx_reserve_values(r, result.heap, result.heap->length + 1);
+        result.heap->items[result.heap->length++] = key;
       }
     }
   }

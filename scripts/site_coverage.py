@@ -30,6 +30,7 @@ SUITES = {
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
+    "python": ("Python", "Python 3.13 syntax", "Every statement, expression, structural pattern and operator alternative in the pinned Python 3.13.5 abstract grammar has a row. A row passes when the named programs contain that construct and match CPython output on every measured backend. Multiple rows can share a program. This measures selected behaviors for each syntax form. It does not establish full language semantics, standard library or package compatibility. Python is needed to parse source at build time. Saved images run independently."),
     "java": ("Java", "Java source frontend", "The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. The Java class library and libGDX API are outside this score."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled to ZX against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
@@ -46,7 +47,7 @@ SUITES = {
 
 
 GROUPS = {
-    'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua')),
+    'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
     'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
     'libraries': ('Libraries', ('three', 'marked', 'xterm', 'cui')),
     'web': ('Web standards', ('html', 'css')),
@@ -231,13 +232,13 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-    if name in {"java", "typescript"}:
+    if name in {"java", "python", "typescript"}:
         paths.add("tests/coverage/freeze.ts")
-    if name in {"c", "java", "typescript"}:
+    if name in {"c", "java", "python", "typescript"}:
         paths.add("tests/coverage/portable.ts")
-    if name in {"c", "java", "typescript", "javascript", "three"}:
+    if name in {"c", "java", "python", "typescript", "javascript", "three"}:
         paths.add("tests/coverage/native.ts")
-    if name in {"c", "java", "typescript", "javascript", "html"}:
+    if name in {"c", "java", "python", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
     if name in {"html", "css"}:
@@ -283,7 +284,7 @@ def capture(name):
             directories += ["tests/coverage/components", "modules/react"]
         if name == "mui":
             directories.append("modules/mui")
-    elif name == "java":
+    elif name in {"java", "python"}:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
@@ -472,6 +473,7 @@ def card(name, suite, *, detail=False, heading=2):
         raise ValueError(f'Incomplete inventory for {name}')
     return scorecard(name, 'Inventory' if detail else label, counts,
                      url=None if detail else f'/coverage/{name}', heading=heading,
+                     scope='3.13 syntax' if name == 'python' and not detail else '',
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
@@ -494,6 +496,8 @@ def explorer(name, suite, measured, *, label=None, units=None):
         units = "named exports"
     if name == "libgdx":
         units = "public declarations"
+    if name == "python":
+        units = "syntax forms"
     if name == "java":
         units = "JLS sections"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
@@ -638,9 +642,9 @@ def section(name, suite, measured):
     backends = suite["summary"].get("backends", {})
     backend_names = {}
     backend_label = "Backend"
-    if name == "java":
+    if name in {"java", "python"}:
         backend_label = "Stage"
-        backend_names = {"compile": "Java to ZX", "zx": "ZX interpreter",
+        backend_names = {"compile": f"{label} to ZX", "zx": "ZX interpreter",
                          "portable": "Portable JavaScript interpreter", "native": "Native executable"}
     if name in {"marked", "xterm"}:
         frontend_names = {"c": "C", "ts": "TypeScript", "lua": "Lua"}
@@ -703,9 +707,14 @@ def section(name, suite, measured):
         units = "named exports"
     if name == "libgdx":
         units = "public declarations"
+    if name == "python":
+        units = "syntax forms"
     if name == "java":
         units = "JLS sections"
     gallery = ''
+    if name == "python":
+        programs = len({r['id'].split('.py-')[0] for r in suite['results']})
+        gallery = f'<a href="/docs/python">Python frontend guide and limitations →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">View {programs} Python programs →</a>'
     if name == "java":
         gallery = '<a href="/docs/java">Java frontend guide →</a><a href="/coverage/libgdx">libGDX API coverage →</a>'
     if name == "libgdx":
@@ -760,6 +769,7 @@ def validated_capture(suite):
         return None
     expected_artifacts = {
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
+        "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},

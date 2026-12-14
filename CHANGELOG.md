@@ -57,6 +57,10 @@
   object with matching fields fails it. The checker narrows unions in both
   branches and preserves the type arguments of matching generic instances.
 
+- Report independent name, argument and signature errors in one compiler run.
+  Point to the missing member or first extra argument and keep checking later
+  statements. Resolve forward references in generic parameter constraints.
+
 ### HTML
 
 - Keep navigation handlers connected to their promises, resolve dynamic

@@ -328,10 +328,11 @@ int check_statement(Check *c, Node *n) {
     break;
   case N_EMPTY:
     if ((n->flags & F_OMITTED) && n->text) {
-      source_error(n->source, n->start,
-                   "TS7010: '%s' lacks a return-type annotation and implicitly has an "
-                   "'any' return type.",
-                   n->text);
+      source_diagnostic(
+          n->source, n->start,
+          "TS7010: '%s' lacks a return-type annotation and implicitly has an "
+          "'any' return type.",
+          n->text);
     }
     break;
   case N_IMPORT:
@@ -367,5 +368,7 @@ void frontend_check(Frontend *f, SourceModule *module) {
   Check check = {.frontend = f, .scope = module->scope};
   /* Resolve forward references on demand. Eagerly walking the reverse
    * symbol list can report errors from later declarations before earlier ones. */
+  f->checking = 1;
   check_statement(&check, module->tree);
+  f->checking = 0;
 }

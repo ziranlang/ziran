@@ -9,7 +9,8 @@ static int same(Node *a, Node *b) {
     return 0;
   }
   if (a->kind == N_NAME) {
-    return frontend_resolve(a->symbol) == frontend_resolve(b->symbol);
+    return a->symbol && b->symbol &&
+           frontend_resolve(a->symbol) == frontend_resolve(b->symbol);
   }
   if (a->kind == N_GET) {
     return !strcmp(a->text, b->text) && same(a->a, b->a);

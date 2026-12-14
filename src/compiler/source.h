@@ -27,6 +27,7 @@ typedef struct {
   jmp_buf *script_syntax;
   SourcePosition *positions;
   struct SourceDiagnostic *diagnostics;
+  size_t diagnostic_count;
 } Arena;
 
 void *source_alloc(Arena *, size_t);
@@ -183,6 +184,7 @@ enum {
 struct Node {
   int kind, flags;
   size_t start, end, text_length;
+  size_t name_start; /* Identifier in a member access, when present. */
   const char *text;
   double number;
   Node *a, *b, *c, *d, *items, *next, *annotation, *type_parameters;
@@ -335,6 +337,7 @@ struct Frontend {
   Type *bigint;
   Symbol *jsx_renderer;
   int jsx_resolved;
+  int checking; /* Only the semantic pass can recover before lowering. */
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
   SourceAsset *assets;

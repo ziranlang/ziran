@@ -6,8 +6,38 @@ void frontend_declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
     }
     Type *type = frontend_primitive(f, TYPE_UNKNOWN);
     type->syntax = param;
-    type->element = frontend_type(f, scope, param->annotation);
+    type->element = frontend_primitive(f, TYPE_UNKNOWN);
     frontend_declare(f, scope, param->text, param, 1)->type = type;
+  }
+  /* All names are visible in every constraint, including <T extends U, U>. */
+  for (Node *param = n->type_parameters; param; param = param->next) {
+    Type *type = frontend_find(scope, param->text, 1)->type;
+    if (param->annotation) {
+      type->element = frontend_type(f, scope, param->annotation);
+    }
+  }
+  /* Only a chain of bare parameters is circular. A reference inside a
+   * property, array or function type crosses a structural boundary. */
+  for (Node *param = n->type_parameters; param; param = param->next) {
+    Type *start = frontend_find(scope, param->text, 1)->type;
+    Type *bound = start->element;
+    for (Node *step = n->type_parameters;
+         step && bound && bound->syntax && bound->syntax->kind == N_TYPE_PARAMETER;
+         step = step->next) {
+      if (bound == start) {
+        do {
+          Node *member = bound->syntax;
+          source_diagnostic(member->source, member->annotation->start,
+                            "TS2313: Type parameter '%s' has a circular constraint.",
+                            member->text);
+          Type *next = bound->element;
+          bound->element = frontend_primitive(f, TYPE_UNKNOWN);
+          bound = next;
+        } while (bound != start);
+        break;
+      }
+      bound = bound->element;
+    }
   }
 }
 
@@ -33,11 +63,20 @@ static void bind_type_argument(Frontend *f, Scope *scope, Node *param, Type *val
 }
 
 static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) {
+  /* Nested uses such as Box<Box<T>> are finite. Resolve their arguments
+   * before guarding expansion of the bounds, defaults and alias body. */
+  for (Node *arg = use->items; arg; arg = arg->next) {
+    frontend_type(f, scope, arg);
+  }
+  if (s->checking) {
+    source_error(use->source, use->start, "TS2589: recursive generic instantiation");
+  }
+  s->checking = 1;
   Node *decl = s->declaration;
   Scope *local = frontend_scope(f, s->scope, decl);
   Node *arg = use->items;
   for (Node *param = decl->type_parameters; param; param = param->next) {
-    bind_type_argument(f, local, param, arg ? frontend_type(f, scope, arg) : NULL, use);
+    bind_type_argument(f, local, param, arg ? arg->type : NULL, use);
     if (arg) {
       arg = arg->next;
     }
@@ -45,10 +84,6 @@ static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) 
   if (arg) {
     source_error(use->source, use->start, "TS2314: too many type arguments");
   }
-  if (s->checking) {
-    source_error(use->source, use->start, "TS2589: recursive generic instantiation");
-  }
-  s->checking = 1;
   Type *result = frontend_type(f, local, copy_type_syntax(f, decl->annotation));
   if (decl->kind == N_INTERFACE && decl->a) {
     Type *base = frontend_type(f, local, copy_type_syntax(f, decl->a));

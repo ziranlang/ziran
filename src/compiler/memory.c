@@ -40,6 +40,7 @@ char *source_text(Arena *arena, const char *text, size_t length) {
 void source_free(Arena *arena) {
   arena->positions = NULL;
   arena->diagnostics = NULL;
+  arena->diagnostic_count = 0;
   while (arena->allocations) {
     Allocation *p = arena->allocations;
     arena->allocations = p->next;
@@ -102,6 +103,7 @@ void source_diagnostic(Source *s, size_t at, const char *format, ...) {
   }
   item->next = *slot;
   *slot = item;
+  arena->diagnostic_count++;
 }
 
 static void print_diagnostics(Arena *arena) {

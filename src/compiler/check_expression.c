@@ -154,7 +154,8 @@ static void check_access(Check *c, Node *n, Type *object, const char *name) {
       receiver = shape->c ? shape->c->type : NULL;
     }
   }
-  source_error(n->source, n->start, "TS2445: property %s is protected", name);
+  source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
+                    "TS2445: property %s is protected", name);
 }
 
 static Type *property(Check *c, Node *n, Type *object, const char *name) {
@@ -166,12 +167,15 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
   if (!check_without(c->frontend, object, ZX_VOID) || object->kind == TYPE_UNION) {
     Type *nonnull = check_without(c->frontend,
                                   check_without(c->frontend, object, ZX_VOID), ZX_NULL);
-    if (nonnull && check_property(c->frontend, nonnull, name)) {
-      source_error(n->source, n->start, "TS18048: value is possibly undefined or null");
+    if (nonnull && (value = check_property(c->frontend, nonnull, name))) {
+      source_diagnostic(n->source, n->start,
+                        "TS18048: value is possibly undefined or null");
+      return value;
     }
   }
-  source_error(n->source, n->start, "TS2339: property %s does not exist on this type",
-               name);
+  source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
+                    "TS2339: property %s does not exist on this type", name);
+  return primitive(c, TYPE_ANY);
 }
 
 static void check_field_write(Node *, Type *);
@@ -209,7 +213,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
     if (!symbol) {
       source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
     }
-    if (symbol->declaration->flags & F_CONST) {
+    if (symbol->declaration && (symbol->declaration->flags & F_CONST)) {
       source_error(n->source, n->start, "TS2588: cannot assign to a constant");
     }
     Type *declared = frontend_symbol_type(c->frontend, symbol);
@@ -370,10 +374,14 @@ static void check_class_key(Check *c, Node *key) {
     if (decl && decl->kind == N_BIND && (decl->flags & F_VAR) &&
         !(decl->flags & F_AMBIENT) && !decl->annotation && !decl->b &&
         decl->a->kind == N_NAME) {
-      source_error(decl->source, decl->start,
-                   "TS7034: Variable '%s' implicitly has type 'any' in some locations "
-                   "where its type cannot be determined.",
-                   key->text);
+      source_diagnostic(
+          decl->source, decl->start,
+          "TS7034: Variable '%s' implicitly has type 'any' in some locations "
+          "where its type cannot be determined.",
+          key->text);
+      source_diagnostic(key->source, key->start,
+                        "TS7005: Variable '%s' implicitly has an 'any' type.",
+                        key->text);
     }
   }
   check_class_key(c, key->a);
@@ -1696,8 +1704,17 @@ static Type *call(Check *c, Node *n, Type *context) {
       spreads++;
     }
   }
-  if (!spreads && (count < fn->required || (!fn->rest && count > fn->arity))) {
-    source_error(n->source, n->start, "TS2554: invalid argument count");
+  int invalid_arguments =
+      !spreads && (count < fn->required || (!fn->rest && count > fn->arity));
+  if (invalid_arguments) {
+    Node *at = n->a;
+    if (count > fn->arity) {
+      at = n->items;
+      for (size_t j = 0; j < fn->arity; j++) {
+        at = at->next;
+      }
+    }
+    source_diagnostic(at->source, at->start, "TS2554: invalid argument count");
   }
   size_t i = 0;
   for (Node *a = n->items; a; a = a->next) {
@@ -1741,10 +1758,17 @@ static Type *call(Check *c, Node *n, Type *context) {
       continue;
     }
     i++;
+    size_t before = f->arena.diagnostic_count;
     Type *value = check_expression(c, a, expected);
-    if (expected && !check_assignable(value, expected, 0)) {
-      source_error(a->source, a->start,
-                   "TS2345: argument is not assignable to the parameter");
+    /* Report one incompatibility per call. A more specific error inside a
+     * contextual object or array already identifies the offending value. */
+    if (!invalid_arguments && expected && !check_assignable(value, expected, 0)) {
+      if (before == f->arena.diagnostic_count ||
+          (a->kind != N_OBJECT && a->kind != N_ARRAY && a->kind != N_FUNCTION)) {
+        source_diagnostic(a->source, a->start,
+                          "TS2345: argument is not assignable to the parameter");
+      }
+      invalid_arguments = 1;
     }
   }
   Type *result = fn->result;
@@ -2441,7 +2465,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       Type *read = a;
       if (n->a->kind == N_NAME) {
         Symbol *s = frontend_resolve(n->a->symbol);
-        if (s->declaration->flags & F_CONST) {
+        if (!s) {
+          /* The left side has already reported an unresolved name. Do not
+           * record an assignment for a binding that does not exist. */
+          t = check_expression(c, n->b, NULL);
+          break;
+        }
+        if (s->declaration && (s->declaration->flags & F_CONST)) {
           source_error(n->source, n->start, "TS2588: cannot assign to a constant");
         }
         a = frontend_symbol_type(c->frontend, s);
@@ -2704,8 +2734,9 @@ void check_iteration(Check *c, Node *n) {
   int kind = frontend_kind(source);
   Type *value = primitive(c, ZX_STRING);
   if (n->kind == N_FOR_IN) {
-    if (kind != ZX_OBJECT && kind != ZX_ARRAY) {
-      source_error(n->source, n->start, "TS2407: for-in requires an object or array");
+    if (source->kind != TYPE_ANY && kind != ZX_OBJECT && kind != ZX_ARRAY) {
+      source_error(n->source, n->b->start,
+                   "TS2407: for-in requires an object or array");
     }
     if (n->a->items->a->kind != N_NAME) {
       source_error(n->source, n->start,
@@ -2717,7 +2748,7 @@ void check_iteration(Check *c, Node *n) {
     }
     value = frontend_async_iteration_element(c->frontend, source);
     if (!value) {
-      source_error(n->source, n->start, "TS2504: for await requires an iterable");
+      source_error(n->source, n->b->start, "TS2504: for await requires an iterable");
     }
   } else if (kind == ZX_ARRAY) {
     value = n->b->kind == N_ARRAY && !n->b->items
@@ -2727,7 +2758,7 @@ void check_iteration(Check *c, Node *n) {
       value = primitive(c, TYPE_UNKNOWN);
     }
   } else if (!(value = frontend_iteration_element(c->frontend, source))) {
-    source_error(n->source, n->start, "TS2488: for-of requires an iterable");
+    source_error(n->source, n->b->start, "TS2488: for-of requires an iterable");
   }
   Node *target = n->a->items->a;
   if ((n->a->flags & F_VAR) && target->kind == N_NAME &&

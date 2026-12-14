@@ -216,7 +216,9 @@ static ClassModifiers class_modifiers(Parser *p) {
         source_error(l->source, at, "TS1029: '%s' modifier must precede '%s' modifier.",
                      word, m.is_static ? "static" : "readonly");
       }
-      repeated = m.access;
+      if (m.access) {
+        source_error(l->source, at, "TS1028: Accessibility modifier already seen.");
+      }
       m.access = 1;
       m.flags |= !strcmp(word, "private")     ? F_PRIVATE
                  : !strcmp(word, "protected") ? F_PROTECTED
@@ -846,6 +848,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     const char *accessor = member_prefix(l, "get")   ? "get"
                            : member_prefix(l, "set") ? "set"
                                                      : NULL;
+    size_t member_start = l->token.start;
     /* A private auto-accessor uses the same per-instance storage as a
      * private field. Its get/set operations are lexical and unobservable. */
     Lexer auto_accessor = *l;
@@ -1011,6 +1014,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->constructor = is_constructor ? factory : NULL;
       method->a = function_body(p, method, generator, 0);
       p->constructor = outer;
+      if (accessor && !strcmp(accessor, "get") && !method->a->items &&
+          !frontend_javascript_source(l->source)) {
+        source_diagnostic(l->source, member_start,
+                          "TS2378: A 'get' accessor must return a value.");
+      }
       if (generator) {
         generator_body(method);
       }

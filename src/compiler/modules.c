@@ -3,6 +3,7 @@
 #include "../zx/lua_ops.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
+#include "parser.h"
 #include "c99/c99.h"
 #include "lua/lua.h"
 #include "java/parser.h"
@@ -259,6 +260,39 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
         }
         *tail = node->annotation;
         return s;
+      }
+      Node *first_class =
+          first && first->kind == N_BIND ? parse_class_factory(first->b) : NULL;
+      Node *next_class =
+          node && node->kind == N_BIND ? parse_class_factory(node->b) : NULL;
+      int class_values = !is_type && first_class && next_class &&
+                         (first_class->flags & next_class->flags & F_CLASS);
+      if (!is_type && first && node && first->kind == N_BIND && node->kind == N_BIND &&
+          (first->flags & node->flags & F_AMBIENT)) {
+        Symbol *instance = frontend_find(scope, name, 1);
+        Node *shape = instance && instance->declaration
+                          ? instance->declaration->annotation
+                          : NULL;
+        class_values |=
+            shape && (shape->flags & F_CLASS) && first->annotation &&
+            node->annotation && first->annotation->a && node->annotation->a &&
+            (first->annotation->a->flags & node->annotation->a->flags & F_CONSTRUCT);
+      }
+      /* Duplicate class declarations cannot merge, but their bodies still need
+       * independent checking. Keep name lookup on the first declaration. */
+      if (class_values ||
+          (is_type && first && node && first->kind == N_TYPE && node->kind == N_TYPE &&
+           (first->flags & node->flags & F_TEMPLATE) && first->annotation &&
+           node->annotation &&
+           (first->annotation->flags & node->annotation->flags & F_CLASS))) {
+        source_diagnostic(first->source,
+                          class_values ? first->a->start
+                                       : first->annotation->name_start,
+                          "TS2300: Duplicate identifier '%s'.", name);
+        source_diagnostic(node->source,
+                          class_values ? node->a->start : node->annotation->name_start,
+                          "TS2300: Duplicate identifier '%s'.", name);
+        return frontend_declare(f, frontend_scope(f, scope, NULL), name, node, is_type);
       }
       if (!is_type && node->kind == N_BIND && !(node->flags & F_VAR) &&
           !(node->b && (node->b->flags & F_CLASS))) {

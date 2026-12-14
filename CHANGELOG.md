@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Recover duplicate class declarations in separate checking scopes and report
+  conflicts through nested namespace reopenings without losing field errors.
+
 - Distribute conditional types across unions with isolated inference scopes,
   preserve single-member enum assignment rules and export inferred function
   properties. Report static index conflicts at their modifier tokens.

@@ -536,7 +536,8 @@ static Node *namespace_receiver(Node *path) {
 static void reopen_exports(Node *prior, Node *body, Node *receiver) {
   for (Node *item = body->items; item; item = item->next) {
     if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) ||
-        (!(item->flags & F_NAMESPACE) && !is_enum_binding(item->items))) {
+        (!(item->flags & F_NAMESPACE) && !is_enum_binding(item->items) &&
+         !parse_class_factory(item->items->b))) {
       continue;
     }
     Node *binding = item->items;
@@ -546,6 +547,14 @@ static void reopen_exports(Node *prior, Node *body, Node *receiver) {
         continue;
       }
       int nested = old->flags & item->flags & F_NAMESPACE;
+      Node *before = parse_class_factory(old->items->b);
+      Node *after = parse_class_factory(binding->b);
+      if (before && after && (before->flags & after->flags & F_CLASS)) {
+        source_diagnostic(old->source, old->items->a->start,
+                          "TS2300: Duplicate identifier '%s'.", binding->a->text);
+        source_diagnostic(item->source, binding->a->start,
+                          "TS2300: Duplicate identifier '%s'.", binding->a->text);
+      }
       if (!nested && !(is_enum_binding(old->items) && is_enum_binding(binding))) {
         continue;
       }
@@ -579,20 +588,6 @@ static void merge_namespace(Scope *scope, Node *n) {
     Node *receiver = source_node(n->source, N_NAME, n->start);
     receiver->text = binding->a->text;
     reopen_exports(decl->b->a->a, binding->b->a->a, receiver);
-    for (Node *item = binding->b->a->a->items; item; item = item->next) {
-      if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) || !item->items->b ||
-          !(item->items->b->flags & F_CLASS)) {
-        continue;
-      }
-      for (Node *prior = decl->b->a->a->items; prior; prior = prior->next) {
-        if (prior->kind == N_VARIABLES && (prior->flags & F_EXPORT) &&
-            prior->items->b && (prior->items->b->flags & F_CLASS) &&
-            !strcmp(prior->items->a->text, item->items->a->text)) {
-          source_error(item->source, item->start, "TS2300: duplicate class %s",
-                       item->items->a->text);
-        }
-      }
-    }
   }
   decl->flags |= n->flags & F_EXPORT;
   n->kind = N_EXPR;

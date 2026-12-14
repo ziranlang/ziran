@@ -163,6 +163,18 @@ export const cases = [
     "true true true false false true true true 0"
   ],
   [
+    "instanceof-constrained-union",
+    "syntax/BinaryExpression",
+    'class K{n=2;}class D extends K{m=4;}function keep<T extends K>(v:T|string){if(v instanceof K){const item:T=v;return item.n;}return v.length;}export function main(){print(keep(new D()),keep("abc"));}',
+    "2 3"
+  ],
+  [
+    "instanceof-symbol-method",
+    "syntax/BinaryExpression",
+    "const target={key:3,[Symbol.hasInstance](x:any){return x.key===this.key;}};export function main(){print({key:3} instanceof target,{key:4} instanceof target);}",
+    "true false"
+  ],
+  [
     "class-instanceof-narrowing",
     "syntax/BinaryExpression",
     'class K{n=1;}class D extends K{m=2;}class Q{q=3;}class B<T>{v:T;constructor(v:T){this.v=v;}}class E extends Error{code=7;}function f(u:K|string):number{if(u instanceof D)return u.m;if(u instanceof K)return u.n;return u.length;}function g(u:D|Q):number{if(!(u instanceof D))return u.q;return u.m;}function h(e:unknown):number{return e instanceof D?e.m:-1;}function k(x:B<number>|string):number{return x instanceof B?x.v+1:x.length;}function c():number{try{throw new E("x");}catch(e){if(e instanceof E)return e.code;}return 0;}export function main(){print(f(new D()),f(new K()),f("abc"),g(new D()),g(new Q()),h(new D()),h(0),k(new B(4)),k("ab"),c());}',
@@ -494,6 +506,18 @@ export const errors = [
     "syntax/UnionType",
     'type R={tag:"a"|"b";text:string}|{tag:"a";id:number};function read(r:R){if(r.tag==="a")return r.id;return 0;}export function main(){print(read({tag:"a",text:"x"}));}',
     "TS2339"
+  ],
+  [
+    "instanceof-primitive-union",
+    "syntax/BinaryExpression",
+    "class K{}function test(x:number|string){return x instanceof K;}export function main(){print(test(1));}",
+    "TS2358"
+  ],
+  [
+    "instanceof-non-callable-target",
+    "syntax/BinaryExpression",
+    "function test(value:unknown, Date:{}){return value instanceof Date;}export function main(){print(test({},{}));}",
+    "TS2359"
   ],
   [
     "instanceof-base-keeps-subclass-members",

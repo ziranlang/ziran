@@ -134,10 +134,12 @@ int check_statement(Check *c, Node *n) {
     if (c->in_async && expected && expected->kind == TYPE_PROMISE) {
       expected = expected->element;
     }
+    size_t before = c->frontend->arena.diagnostic_count;
     Type *value = check_expression(c, n->a, expected);
     Type *returned =
         c->in_async && value->kind == TYPE_PROMISE ? value->element : value;
     if (expected && expected->kind != ZX_VOID &&
+        before == c->frontend->arena.diagnostic_count &&
         !check_assignable(returned, expected, 0)) {
       source_diagnostic(
           n->source, n->start,

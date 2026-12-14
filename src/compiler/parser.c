@@ -624,10 +624,8 @@ static void literal_field(Node *field, Node *value) {
   }
 }
 
-static Node *literal_accessors(Node *object, Node *prototype) {
-  Node *shape = class_node(object, N_TYPE_OBJECT, NULL), *last = NULL;
-  Node *result = object, **end = &object->items;
-  Node *receiver = class_node(object, N_TYPE_OBJECT, NULL), *last_field = NULL;
+static void literal_receiver_fields(Node *receiver, Node *object, Node *prototype) {
+  Node *last_field = NULL;
   for (Node *prop = object->items; prop; prop = prop->next) {
     if (prop != prototype && !prop->c && !(prop->flags & F_SPREAD) &&
         (!prop->b || prop->b->kind == N_STRING)) {
@@ -636,6 +634,13 @@ static Node *literal_accessors(Node *object, Node *prototype) {
       parse_append(&receiver->items, &last_field, field);
     }
   }
+}
+
+static Node *literal_accessors(Node *object, Node *prototype) {
+  Node *shape = class_node(object, N_TYPE_OBJECT, NULL), *last = NULL;
+  Node *result = object, **end = &object->items;
+  Node *receiver = class_node(object, N_TYPE_OBJECT, NULL);
+  literal_receiver_fields(receiver, object, prototype);
   int explicit_shape = 1;
   while (*end) {
     Node *prop = *end;
@@ -1030,6 +1035,7 @@ static Node *primary(Parser *p) {
     n->kind = N_OBJECT;
     Node *tail = NULL;
     Node *prototype = NULL, *duplicate = NULL, *home = class_node(n, N_NAME, NULL);
+    Node *computed_receiver = NULL;
     int accessors = 0, shorthand_default = 0;
     while (!token_take(l, "}")) {
       if (token_is(l, "...")) {
@@ -1101,12 +1107,25 @@ static Node *primary(Parser *p) {
         if (generator) {
           generator_body(method);
         }
-        if (!accessor && frontend_javascript_source(l->source)) {
+        Node *first = method->items;
+        int explicit_this = first && first->a && first->a->kind == N_NAME &&
+                            !strcmp(first->a->text, "this");
+        if (!accessor && !explicit_this &&
+            (frontend_javascript_source(l->source) || prop->b)) {
           /* Concise methods receive the invocation target separately from
            * their arguments, including any arguments collected by rest. */
           Node *self = class_node(prop, N_PARAM, NULL);
           self->a = class_node(prop, N_NAME, "this");
-          self->annotation = class_node(prop, N_TYPE_NAME, "any");
+          if (frontend_javascript_source(l->source)) {
+            self->annotation = class_node(prop, N_TYPE_NAME, "any");
+          } else {
+            /* Computed methods, including Symbol.hasInstance, see the
+             * complete literal, including data fields declared later. */
+            if (!computed_receiver) {
+              computed_receiver = class_node(n, N_TYPE_OBJECT, NULL);
+            }
+            self->annotation = computed_receiver;
+          }
           self->next = method->items;
           method->items = self;
         }
@@ -1210,6 +1229,9 @@ static Node *primary(Parser *p) {
           prop->b = key;
         }
       }
+    }
+    if (computed_receiver) {
+      literal_receiver_fields(computed_receiver, n, prototype);
     }
     Node *result = accessors || prototype ? literal_accessors(n, prototype) : n;
     if (home->text) {
@@ -1560,6 +1582,7 @@ static int generic_ahead(Lexer l, int arrow) {
 
 Node *parse_expression(Parser *p, int minimum) {
   Lexer *l = &p->lex;
+  size_t expression_start = l->token.start;
   if (++p->depth > 512) {
     source_error(l->source, l->token.start, "expression nesting too deep");
   }
@@ -1859,6 +1882,11 @@ Node *parse_expression(Parser *p, int minimum) {
     }
     Node *binary = source_node(l->source, N_BINARY, start);
     binary->text = op;
+    if (!strcmp(op, "instanceof")) {
+      /* Keep both operand positions, including parentheses and templates. */
+      binary->start = expression_start;
+      binary->name_start = l->token.start;
+    }
     binary->a = left;
     binary->b = parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
     if (!strcmp(op, "??")) {

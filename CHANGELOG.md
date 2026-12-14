@@ -93,6 +93,10 @@
 
 ### TypeScript
 
+- Check both operands of `instanceof`, preserve constrained generic types in
+  matching branches and call custom `Symbol.hasInstance` methods with their
+  receiver. Report circular constraints through unions and resolve
+  `typeof undefined` consistently with the global value.
 - Support `instanceof` for TypeScript classes and their subclasses. Instances
   now pass the check inside constructors and static initializers, and a plain
   object with matching fields fails it. The checker narrows unions in both

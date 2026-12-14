@@ -2465,7 +2465,7 @@ static uint32_t expression(Function *f, Node *n) {
       }
       uint32_t constructor = expression(f, n->b);
       int view_op;
-      if (frontend_javascript(f->module) ||
+      if (frontend_javascript(f->module) || frontend_has_instance_method(n->b->type) ||
           (owner && frontend_view_call(n->b, &view_op))) {
         /* InstanceofOperator invokes the actual symbol method with the
          * right operand as this, then coerces its result to boolean. */

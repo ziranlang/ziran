@@ -204,11 +204,20 @@ static Type *select_instance(Frontend *f, Type *t, Type *instance, Type *candida
     return check_union(f, select_instance(f, t->element, instance, candidate, truth),
                        select_instance(f, t->result, instance, candidate, truth));
   }
-  if (class_derived(t, instance->syntax)) {
+  /* Keep T itself when T extends the tested class. An unrelated class
+   * constraint cannot stand in for the matching member of T | U. */
+  Type *bound = t;
+  while (bound->syntax && bound->syntax->kind == N_TYPE_PARAMETER && bound->element) {
+    bound = bound->element;
+  }
+  if (class_derived(bound, instance->syntax)) {
     return truth ? t : NULL;
   }
   if (!truth) {
     return t;
+  }
+  if (bound != t) {
+    return select_instance(f, bound, instance, candidate, truth);
   }
   if (t->kind == TYPE_ANY || t->kind == TYPE_UNKNOWN ||
       (t->kind == ZX_OBJECT && t->syntax && (t->syntax->flags & F_CLASS) &&

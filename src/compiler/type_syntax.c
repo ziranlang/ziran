@@ -1,5 +1,6 @@
 #include "parser.h"
 #include "frontend.h"
+#include "parse_private.h"
 #include <string.h>
 
 void parse_append(Node **head, Node **tail, Node *node) {
@@ -108,6 +109,10 @@ void parse_binding_name(Parser *p) {
     }
     return;
   }
+  if (p->async_body && token_is(&p->lex, "await")) {
+    source_diagnostic(p->lex.source, p->lex.token.start,
+                      "TS1359: Identifier expected. 'await' is a reserved word here.");
+  }
   parse_strict_identifier(p);
   /* Class static blocks own their 'arguments' binding, unlike function
    * bodies; the reference compiler accepts the identifier there. */
@@ -146,6 +151,17 @@ const char *parse_property_name(Parser *p) {
     const char *name = numeric_property_name(l, l->token.number);
     lex_next(l);
     return name;
+  }
+  if (token_is(l, "#")) {
+    size_t hash_at = l->token.start;
+    token_take(l, "#");
+    const char *key = private_identifier(p, hash_at);
+    if (key) {
+      source_diagnostic(
+          l->source, hash_at,
+          "TS18016: Private identifiers are not allowed outside class bodies.");
+    }
+    return key ? key : "?";
   }
   if (l->token.kind != TOK_BIGINT) {
     return parse_name(p);
@@ -867,6 +883,17 @@ Node *parse_pattern(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = source_node(l->source, N_NAME, l->token.start);
   if (!token_is(l, "[") && !token_is(l, "{")) {
+    if (token_is(l, "#")) {
+      size_t hash_at = l->token.start;
+      token_take(l, "#");
+      const char *key = private_identifier(p, hash_at);
+      source_diagnostic(
+          l->source, hash_at,
+          "TS18016: Private identifiers are not allowed outside class bodies.");
+      n->name_start = hash_at;
+      n->text = key ? key : "?";
+      return n;
+    }
     if (l->token.kind != TOK_NAME) {
       source_syntax_error(l->source, l->token.start, "TS1003: Identifier expected.");
     }
@@ -908,6 +935,21 @@ Node *parse_pattern(Parser *p) {
       token_expect(l, "]");
       token_expect(l, ":");
       b->a = parse_pattern(p);
+    } else if (token_is(l, "#")) {
+      size_t hash_at = l->token.start;
+      token_take(l, "#");
+      const char *key = private_identifier(p, hash_at);
+      b->name_start = hash_at;
+      b->text = key ? key : "?";
+      if (token_take(l, ":")) {
+        b->a = parse_pattern(p);
+      } else {
+        /* Private names never bind shorthand; require the explicit colon. */
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: ':' expected.");
+        p->syntax_error = 1;
+        b->a = source_node(l->source, N_NAME, b->start);
+        b->a->text = b->text;
+      }
     } else {
       b->text = parse_property_name(p);
       if (token_take(l, ":")) {
@@ -1002,7 +1044,18 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
         *l = after;
       }
     }
-    n->a = parse_pattern(p);
+    if (token_is(l, "#")) {
+      size_t hash_at = l->token.start;
+      token_take(l, "#");
+      const char *key = private_identifier(p, hash_at);
+      source_diagnostic(l->source, hash_at,
+                        "TS18009: Private identifiers cannot be used as parameters.");
+      n->a = source_node(l->source, N_NAME, hash_at);
+      n->a->name_start = hash_at;
+      n->a->text = key ? key : "?";
+    } else {
+      n->a = parse_pattern(p);
+    }
     if (token_is(l, "?")) {
       n->name_start = l->token.start;
       lex_next(l);

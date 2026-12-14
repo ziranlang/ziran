@@ -3102,6 +3102,30 @@ static int unknown_global(Check *c, Node *receiver, const char *key) {
                 s->declaration->kind != N_FUNCTION && !(s->declaration->flags & F_VAR));
 }
 
+/* Only an instance inherits its base's private slots. Static private
+ * declarations belong to the constructor that introduced them. */
+static int has_private_name(Type *receiver, const char *name) {
+  int constructor = receiver->constructor;
+  Node *shape = receiver->syntax;
+  if (constructor && shape && shape->kind == N_FUNCTION) {
+    shape = shape->annotation;
+  }
+  for (unsigned depth = 0;
+       depth < 128 && shape && shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS);
+       depth++) {
+    for (Node *key = shape->b; key; key = key->next) {
+      if (!!(key->flags & F_CONSTRUCT) == constructor && !strcmp(key->text, name)) {
+        return 1;
+      }
+    }
+    if (constructor || !shape->c || !shape->c->type) {
+      break;
+    }
+    shape = shape->c->type->syntax;
+  }
+  return 0;
+}
+
 static Type *check_part(Check *c, Node *n, Type *expected) {
   if (!n) {
     return primitive(c, ZX_VOID);
@@ -3345,8 +3369,26 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   }
   case N_GET: {
     if (n->flags & F_PRIVATE) {
-      source_error(n->source, n->start,
-                   "TS18016: private identifiers are not allowed outside class bodies");
+      Type *receiver = check_part(c, n->a, NULL);
+      if (receiver->kind == TYPE_UNKNOWN) {
+        present_operand(c, n->a, n->a->start, receiver);
+      }
+      if (has_private_name(receiver, n->text)) {
+        source_diagnostic(
+            n->source, n->name_start,
+            "TS18013: Property '%s' is not accessible outside its declaring class.",
+            n->text);
+      } else if (receiver->kind == TYPE_ANY && !(n->flags & F_CLASS)) {
+        source_diagnostic(
+            n->source, n->name_start,
+            "TS18016: Private identifiers are not allowed outside class bodies.");
+      } else {
+        source_diagnostic(n->source, n->name_start,
+                          "TS2339: Property '%s' does not exist on this type.",
+                          n->text);
+      }
+      t = primitive(c, TYPE_ANY);
+      break;
     }
     double constant;
     if (frontend_math_constant(n, &constant)) {
@@ -3514,6 +3556,16 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   }
   case N_CALL:
     t = call(c, n, expected);
+    if ((n->flags & F_PRIVATE_RECEIVER) && n->items && n->items->type) {
+      Type *receiver = n->items->type;
+      if (receiver->kind == TYPE_UNKNOWN) {
+        present_operand(c, n->items, n->items->start, receiver);
+      } else if (receiver->kind == TYPE_NEVER) {
+        source_diagnostic(n->source, n->name_start,
+                          "TS2339: Property '%s' does not exist on type 'never'.",
+                          n->text);
+      }
+    }
     break;
   case N_NON_NULL:
     t = check_expression(c, n->a, expected);

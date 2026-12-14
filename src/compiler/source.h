@@ -194,6 +194,9 @@ enum {
   F_INVALID_SUPER = 1 << 20,
   /* N_EMPTY carrying a non-ambient function overload declaration. */
   F_FUNCTION_SIGNATURE = 1 << 22,
+  /* On a private N_GET until the enclosing class resolves its slots. */
+  F_PRIVATE_WRITE = 1 << 17,
+  F_PRIVATE_UPDATE = 1 << 18,
   F_PRIVATE_RECEIVER = 65536,
   /* On N_FUNCTION this bit records strict code before body rewriting. */
   F_STRICT_BODY = 65536,

@@ -1,5 +1,7 @@
 /* Lower a class to an allocation function. Install methods before evaluating
  * fields, even when a field refers to a method declared later in the source. */
+#include "parse_private.h"
+
 static Node *class_node(Node *at, int kind, const char *text) {
   Node *n = source_node(at->source, kind, at->start);
   n->text = text;
@@ -93,16 +95,6 @@ static void element_parameters(Node *member, Node *parameter) {
       parameter->annotation = class_node(parameter, N_TYPE_NAME, "any");
     }
   }
-}
-
-/* A private name cannot collide with an ordinary lexical binding. */
-static const char *private_name(Parser *p) {
-  const char *text = parse_name(p);
-  size_t size = strlen(text) + 1;
-  char *key = source_alloc(p->lex.source->arena, size + 1);
-  key[0] = '#';
-  memcpy(key + 1, text, size);
-  return key;
 }
 
 /* Define a single descriptor for a getter/setter pair. The closures use the
@@ -200,8 +192,9 @@ static int member_prefix(Lexer *l, const char *word) {
 }
 
 typedef struct {
-  int flags, is_static, access;
-  size_t start, async_start;
+  int flags, is_static, access, declare;
+  size_t start, async_start, access_start, declare_start, abstract_start,
+      readonly_start;
 } ClassModifiers;
 
 static ClassModifiers class_modifiers(Parser *p) {
@@ -228,6 +221,7 @@ static ClassModifiers class_modifiers(Parser *p) {
         source_error(l->source, at, "TS1028: Accessibility modifier already seen.");
       }
       m.access = 1;
+      m.access_start = at;
       m.flags |= !strcmp(word, "private")     ? F_PRIVATE
                  : !strcmp(word, "protected") ? F_PROTECTED
                                               : 0;
@@ -249,6 +243,14 @@ static ClassModifiers class_modifiers(Parser *p) {
         break;
       }
       repeated = m.flags & flag;
+      if (flag == F_READONLY) {
+        m.readonly_start = at;
+      } else if (flag == F_AMBIENT) {
+        m.declare = 1;
+        m.declare_start = at;
+      } else if (flag == F_ABSTRACT) {
+        m.abstract_start = at;
+      }
       if (flag == F_ABSTRACT && (m.is_static || (m.flags & (F_PRIVATE | F_ASYNC)))) {
         source_diagnostic(l->source, m.flags & F_ASYNC ? m.async_start : at,
                           "TS1243: Modifier cannot be used with 'abstract' modifier.");
@@ -295,9 +297,36 @@ static PrivateSlot *private_slot(Parser *p, const char *name) {
   return slot;
 }
 
-static Node *private_use(Parser *p, const char *name, Node *receiver, int presence) {
+/* A repeated private name reports both declarations. Static and instance
+ * elements cannot share the name; two methods duplicate as functions. */
+static void private_duplicate(Node *first, Node *second, int static_diff,
+                              int two_methods) {
+  const char *message =
+      static_diff   ? "TS2804: Duplicate identifier. Static and instance elements "
+                      "cannot share the same private name."
+      : two_methods ? "TS2393: Duplicate function implementation."
+                    : "TS2300: Duplicate identifier.";
+  if (frontend_javascript_source(second->source)) {
+    source_error(second->source, second->name_start, "%s", message);
+  }
+  source_diagnostic(first->source, first->name_start, "%s", message);
+  source_diagnostic(second->source, second->name_start, "%s", message);
+}
+
+static int private_accessor_kind(Node *member, const char *kind) {
+  for (Node *part = member->c->items; part; part = part->next) {
+    if (!strcmp(part->text, kind)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static Node *private_use(Parser *p, const char *name, Node *receiver, int presence,
+                         size_t name_start) {
   Node *access = class_node(receiver, N_GET, name);
   access->a = receiver;
+  access->name_start = name_start;
   if (!p->class_depth) {
     if (frontend_javascript_source(receiver->source)) {
       source_error(receiver->source, receiver->start,
@@ -363,8 +392,39 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
         outer->shared = 1;
         continue;
       }
-      source_error(slot->uses->source, slot->uses->start,
-                   "TS2339: undeclared private member %s", slot->name);
+      if (js_class) {
+        source_error(slot->uses->source, slot->uses->a->name_start,
+                     "TS2339: undeclared private member %s", slot->name);
+      }
+      /* Resolve the receiver before distinguishing an inaccessible name
+       * from an undeclared one. Keep all uses for independent diagnostics. */
+      for (Node *use = slot->uses; use; use = use->next) {
+        use->a->flags |= F_PRIVATE | F_CLASS;
+      }
+      continue;
+    }
+    if (!js_class) {
+      int write_only = member->c && !private_accessor_kind(member, "get");
+      if (write_only && !member->annotation) {
+        source_diagnostic(member->source, member->name_start,
+                          "TS7032: Property lacks a type annotation and its set "
+                          "accessor lacks a parameter type annotation.");
+      }
+      for (Node *use = slot->uses; use; use = use->next) {
+        Node *access = use->a;
+        if (slot->is_method && (access->flags & (F_PRIVATE_WRITE | F_PRIVATE_UPDATE))) {
+          source_diagnostic(access->source, access->name_start,
+                            "TS2803: Cannot assign to private method '%s'.",
+                            slot->name);
+        }
+        if (write_only && !use->number && !(access->flags & F_PRIVATE_WRITE)) {
+          source_diagnostic(
+              access->source, access->start,
+              "TS2806: Private accessor '%s' was defined without a getter.",
+              slot->name);
+        }
+        access->flags &= ~(F_PRIVATE_WRITE | F_PRIVATE_UPDATE);
+      }
     }
     if (!js_class && !slot->shared) {
       for (Node *use = slot->uses; use; use = use->next) {
@@ -441,6 +501,8 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
       /* Keep the original receiver in the optional chain. A short circuit
        * skips both the brand check and the following slot access. */
       read->flags = F_PRIVATE_RECEIVER | (access->flags & F_OPTIONAL);
+      read->name_start = access->name_start;
+      read->text = slot->name;
       access->flags &= ~F_OPTIONAL;
       read->a = class_node(access, N_NAME, reader);
       read->items = receiver;
@@ -985,11 +1047,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     Node *member = make(p, N_PROPERTY);
     member->flags = modifiers.flags;
     int readonly = !!(member->flags & F_READONLY);
-    if ((member->flags & F_ABSTRACT) && !abstract) {
-      source_diagnostic(
-          l->source, modifiers.start,
-          "TS1244: Abstract methods can only appear within an abstract class.");
-    }
     size_t generator_start = l->token.start;
     int generator = token_take(l, "*");
     const char *accessor = member_prefix(l, "get")   ? "get"
@@ -1005,15 +1062,40 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       *l = auto_accessor;
     }
     int computed = token_is(l, "[");
+    size_t hash_at = l->token.start;
     int private_name_token = token_take(l, "#");
     if (private_name_token) {
-      if (modifiers.access) {
-        source_error(l->source, member->start,
-                     "TS18010: An accessibility modifier cannot be used with a private "
-                     "identifier.");
+      const char *key = private_identifier(p, hash_at);
+      if (!key) {
+        /* A lone '#' drops this member; resynchronize before the next one. */
+        if (!token_is(l, ";") && !token_is(l, "}") && l->token.kind != TOK_END &&
+            !l->token.line_break_before) {
+          source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+          p->syntax_error = 1;
+        }
+        continue;
       }
-      member->text = private_name(p);
-
+      member->name_start = hash_at;
+      member->text = key;
+      if (modifiers.access) {
+        source_diagnostic(l->source, modifiers.access_start,
+                          "TS18010: An accessibility modifier cannot be used with a "
+                          "private identifier.");
+      }
+      if (modifiers.declare && !token_is(l, "(") && !token_is(l, "<")) {
+        source_diagnostic(
+            l->source, modifiers.declare_start,
+            "TS18019: 'declare' modifier cannot be used with a private identifier.");
+      }
+      if (member->flags & F_ABSTRACT) {
+        source_diagnostic(
+            l->source, modifiers.abstract_start,
+            "TS18019: 'abstract' modifier cannot be used with a private identifier.");
+      }
+      if (!strcmp(key, "#constructor")) {
+        source_diagnostic(l->source, hash_at,
+                          "TS18012: '#constructor' is a reserved word.");
+      }
     } else {
       parse_member_name(p, member);
       check_yield_result(p, member->d);
@@ -1092,6 +1174,28 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->home = is_static ? static_home : instance_home;
     }
     int is_method = token_is(l, "(") || token_is(l, "<");
+    if ((member->flags & F_ABSTRACT) && !abstract) {
+      source_diagnostic(
+          l->source, modifiers.abstract_start,
+          is_method
+              ? "TS1244: Abstract methods can only appear within an abstract class."
+              : "TS1253: Abstract properties can only appear within an abstract "
+                "class.");
+    }
+    if (is_method && modifiers.declare) {
+      source_diagnostic(
+          l->source, modifiers.declare_start,
+          "TS1031: 'declare' modifier cannot appear on class elements of this kind.");
+    }
+    if ((member->flags & F_ASYNC) && (accessor || !is_method)) {
+      source_diagnostic(l->source, modifiers.async_start,
+                        "TS1042: 'async' modifier cannot be used here.");
+    }
+    if (automatic && readonly) {
+      source_diagnostic(
+          l->source, member_start,
+          "TS1243: 'accessor' modifier cannot be used with 'readonly' modifier.");
+    }
     if (missing_signatures && !is_method) {
       class_missing_implementation(missing_signatures, NULL);
       class_preserve_signatures(missing_signatures,
@@ -1110,7 +1214,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     if (is_method) {
       if (readonly) {
-        source_error(l->source, member->start, "methods cannot be readonly");
+        source_diagnostic(
+            l->source, modifiers.readonly_start,
+            "TS1024: 'readonly' modifier can only appear on a property declaration or "
+            "index signature.");
       }
       Node *method = class_node(member, N_FUNCTION, NULL);
       method->flags |= member->flags & F_ASYNC;
@@ -1185,6 +1292,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         if (overloads && (member->flags & F_ABSTRACT)) {
           class_preserve_signatures(overloads, members, last);
           overloads = last_overload = NULL;
+        }
+        if (modifiers.declare && !p->ambient) {
+          /* This method declaration was already rejected at 'declare'. */
+          continue;
         }
         if (accessor) {
           if (!strcmp(accessor, "get") && !method->a) {
@@ -1280,9 +1391,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       if (private_name_token && accessor && !p->ambient) {
         PrivateSlot *slot = private_slot(p, member->text);
-        if (slot->member && (!slot->member->c || slot->is_static != is_static)) {
-          source_error(member->source, member->start,
-                       "TS2300: duplicate private name %s", member->text);
+        if (slot->member && (!slot->member->c || slot->is_static != is_static ||
+                             private_accessor_kind(slot->member, accessor))) {
+          private_duplicate(slot->member, member, slot->is_static != is_static, 0);
+          continue;
         }
         if (!slot->member) {
           slot->member = member;
@@ -1369,7 +1481,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       member->b = method;
     } else {
-      if (accessor || generator || (member->flags & F_ASYNC)) {
+      if (accessor || generator) {
         source_syntax_error(l->source, l->token.start, "TS1005: '(' expected.");
       }
       if (!computed && !strcmp(member->text, "constructor")) {
@@ -1380,13 +1492,18 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         member->annotation = parse_type(p);
       }
       if (token_take(l, "=")) {
-        if (member->flags & (F_AMBIENT | F_ABSTRACT | F_DEFINITE)) {
+        if (member->flags & (F_AMBIENT | F_DEFINITE)) {
           source_error(
               l->source, member->start,
               member->flags & F_DEFINITE
                   ? "TS1263: An initialized property cannot have a definite assignment "
                     "assertion."
                   : "TS1039: Initializers are not allowed in ambient contexts.");
+        }
+        if (member->flags & F_ABSTRACT) {
+          source_diagnostic(l->source, member->name_start,
+                            "TS1267: Property cannot have an initializer because it is "
+                            "marked abstract.");
         }
         int yield_scope = p->yield_scope;
         p->yield_scope = YIELD_FIELD;
@@ -1431,8 +1548,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           class_binding(class_node(member, N_NAME, member->text), member->b);
       PrivateSlot *slot = private_slot(p, member->text);
       if (slot->member) {
-        source_error(member->source, member->start, "TS2300: duplicate private name %s",
-                     member->text);
+        private_duplicate(slot->member, member, slot->is_static != is_static,
+                          slot->is_method && is_method);
+        continue;
       }
       slot->member = member;
       slot->binding = binding;
@@ -1511,6 +1629,18 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   PrivateSlot *slots = p->private_slots;
   p->private_slots = outer_slots;
   if (!p->ambient) {
+    if (!js_class) {
+      /* Keep lexical private declarations separate from public properties.
+       * They never become ordinary keys or affect runtime field storage. */
+      for (PrivateSlot *slot = slots; slot; slot = slot->next) {
+        if (slot->member) {
+          Node *key = class_node(slot->member, N_NAME, slot->name);
+          key->flags = slot->is_static ? F_CONSTRUCT : 0;
+          key->next = shape->b;
+          shape->b = key;
+        }
+      }
+    }
     private_finish(p, slots, &keys, &last_key, js_class);
     /* A superclass can return an already branded object. Private methods
      * and accessor pairs are installed before the first field initializer. */

@@ -53,27 +53,128 @@ export const iteratorPrototype = Object.getPrototypeOf(
 export const iteratorConstructor = iteratorPrototype.constructor;
 const map = iteratorPrototype.map;
 
-function helper(next: () => IteratorResult<any>, close: () => void) {
-  return Reflect.apply(
-    map,
-    {
-      next,
-      return() {
-        close();
-        return done;
+// IteratorClose preserves the original validation error even when looking up
+// or invoking return throws. The next property has not been read yet.
+function rejectArgument(iterator: any, error: unknown): never {
+  try {
+    iterator.return?.();
+  } finally {
+    throw error;
+  }
+}
+
+function checkLimit(iterator: any, limit: number) {
+  if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 0)) {
+    rejectArgument(iterator, new RangeError("invalid iterator limit"));
+  }
+}
+
+const iteratorMethods = new Map<Function, Function>();
+for (const name of [
+  "drop",
+  "every",
+  "filter",
+  "find",
+  "flatMap",
+  "forEach",
+  "map",
+  "reduce",
+  "some",
+  "take"
+]) {
+  const method = iteratorPrototype[name];
+  if (typeof method !== "function") {
+    continue;
+  }
+  iteratorMethods.set(
+    method,
+    new Proxy(method, {
+      apply(target, receiver, args) {
+        if (!objectLike(receiver)) {
+          throw new TypeError("expected an iterator object");
+        }
+        if (name === "drop" || name === "take") {
+          try {
+            args[0] = Math.trunc(+args[0]);
+          } catch (error) {
+            rejectArgument(receiver, error);
+          }
+          checkLimit(receiver, args[0]);
+        } else if (typeof args[0] !== "function") {
+          rejectArgument(receiver, new TypeError("expected an iterator callback"));
+        }
+        return Reflect.apply(target, receiver, args);
       }
-    },
-    [(value: unknown) => value]
+    })
   );
 }
 
-function groups(iterator: unknown, size: number, sliding: boolean, partial: boolean) {
-  if (typeof size !== "number") {
-    throw new TypeError("expected a numeric size");
+// Some hosts mark a helper done before invoking the underlying return method.
+// During that call, both next() and return() must still reject reentry.
+const closing = new WeakSet<object>();
+
+function helper(next: () => IteratorResult<any>, close: () => void) {
+  let started = false;
+  const iterator = Reflect.apply(
+    map,
+    {
+      next() {
+        started = true;
+        return next();
+      },
+      return() {
+        // Closing before the first step marks the helper completed first.
+        if (started) {
+          closing.add(iterator);
+        }
+        try {
+          close();
+          return done;
+        } finally {
+          closing.delete(iterator);
+        }
+      }
+    },
+    [(value: unknown) => value]
+  ) as object;
+  const prototype = Object.getPrototypeOf(iterator);
+  for (const method of [prototype.next, prototype.return]) {
+    if (!iteratorMethods.has(method)) {
+      iteratorMethods.set(
+        method,
+        new Proxy(method, {
+          apply(target, receiver, args) {
+            if (closing.has(receiver)) {
+              throw new TypeError("iterator is already executing");
+            }
+            return Reflect.apply(target, receiver, args);
+          }
+        })
+      );
+    }
   }
-  if (!Number.isInteger(size) || size < 1 || size > 0xffffffff) {
-    throw new RangeError("invalid group size");
+  return iterator;
+}
+
+function groups(
+  iterator: unknown,
+  size: number,
+  sliding: boolean,
+  undersized = "only-full"
+) {
+  if (!objectLike(iterator)) {
+    throw new TypeError("expected an iterator object");
   }
+  if (!Number.isInteger(size)) {
+    rejectArgument(iterator, new TypeError("expected an integral iterator size"));
+  }
+  if (size < 1 || size > 0xffffffff) {
+    rejectArgument(iterator, new RangeError("invalid group size"));
+  }
+  if (undersized !== "only-full" && undersized !== "allow-partial") {
+    rejectArgument(iterator, new TypeError("invalid undersized window policy"));
+  }
+  const partial = !sliding || undersized === "allow-partial";
   const source = record(iterator);
   const values: unknown[] = [];
   let emitted = false;
@@ -254,20 +355,25 @@ const statics = {
 
 const methods = {
   chunks(this: any, size: number) {
-    return groups(this, size, false, true);
+    return groups(this, size, false);
   },
   windows(this: any, size: number, undersized = "only-full") {
-    if (undersized !== "only-full" && undersized !== "allow-partial") {
-      throw new TypeError("invalid undersized window policy");
-    }
-    return groups(this, size, true, undersized === "allow-partial");
+    return groups(this, size, true, undersized);
   },
   join(this: any, separator = ",") {
+    if (!objectLike(this)) {
+      throw new TypeError("expected an iterator object");
+    }
+    let delimiter: string;
+    try {
+      delimiter = `${separator}`;
+    } catch (error) {
+      rejectArgument(this, error);
+    }
     const source = record(this);
     let text = "";
     let first = true;
     try {
-      const delimiter = `${separator}`;
       for (;;) {
         const step = source.next();
         if (step.done) {
@@ -290,9 +396,15 @@ const methods = {
     }
   },
   includes(this: any, needle: unknown, skip: number = 0) {
+    if (!objectLike(this)) {
+      throw new TypeError("expected an iterator object");
+    }
+    if (typeof skip !== "number" || Math.trunc(skip) !== skip) {
+      rejectArgument(this, new TypeError("expected an integral skip count"));
+    }
+    checkLimit(this, skip);
     const source = record(this);
-    const count = Math.trunc(+skip);
-    for (let n = 0; n < count; n++) {
+    for (let n = 0; n < skip; n++) {
       if (source.next(false).done) {
         return false;
       }
@@ -315,7 +427,10 @@ const methods = {
 
 // Keep new methods local to the portable VM. Do not patch the embedding
 // page's Iterator or its prototype, and respect user-supplied overrides.
-export function iteratorExtension(receiver: any, key: PropertyKey) {
+export function iteratorExtension(receiver: any, key: PropertyKey, value: unknown) {
+  if (typeof value === "function" && iteratorMethods.has(value)) {
+    return iteratorMethods.get(value);
+  }
   if (receiver === iteratorConstructor && Object.hasOwn(statics, key)) {
     return statics[key];
   }

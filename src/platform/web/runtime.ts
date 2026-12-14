@@ -2991,7 +2991,7 @@ function getProperty(obj, key) {
   ) {
     return value;
   }
-  const extension = iteratorExtension(obj, key);
+  const extension = iteratorExtension(obj, key, value);
   if (extension) {
     return extension;
   }

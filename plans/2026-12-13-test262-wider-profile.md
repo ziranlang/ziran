@@ -77,6 +77,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   pass on all three; one further case has no Node reference. Another 243 Node
   assertions agree on coercion order, numeric indices, inherited writes,
   proxies, decoder identity and subclasses.
+  Unary numeric coercion and synchronous generator reentry recover five
+  genuine files on all three runners. All 64 related genuine files and 261
+  additional Node assertions pass on ZX, emitted native and portable web.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

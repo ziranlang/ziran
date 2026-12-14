@@ -274,6 +274,10 @@
   `LineSegments`, `Points`, `Sprite`, `InstancedMesh` and `BatchedMesh`. All
   thirteen Three helpers are drawn the same way.
 
+- Draw bound Three skeletons, dashed lines and textured points. Pointer events
+  follow posed triangles, line strokes and point squares. Clicks pass through
+  the gaps between dashes.
+
 - Pass C99 functions such as `void reverse(void)` and `void update(double dt)`
   directly to ZX modules with `zxv_callback`. Use `zxv_bind` for captured state.
 

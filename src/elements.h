@@ -189,6 +189,8 @@ enum {
   X(pointsMaterial, ELEM_OBJECT3D, 0, 0, 0)                                            \
   X(instancedMesh, ELEM_OBJECT3D, 0, 0, 0)                                             \
   X(sprite, ELEM_OBJECT3D, 0, 0, 0)                                                    \
-  X(spriteMaterial, ELEM_OBJECT3D, 0, 0, 0)
+  X(spriteMaterial, ELEM_OBJECT3D, 0, 0, 0)                                            \
+  X(lineDashedMaterial, ELEM_OBJECT3D, 0, 0, 0)                                        \
+  X(skinnedMesh, ELEM_OBJECT3D, 0, 0, 0)
 
 #endif

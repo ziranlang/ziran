@@ -321,8 +321,6 @@ static void traverse_children(Layout *layout, int index, const double world[16],
                                                      .size = 1,
                                                      .line_width = 1,
                                                      .size_attenuation = 1};
-    /* Picking intersects triangles. Lines and points are drawn only. */
-    pickable = pickable && primitive == Scene3dTriangles;
     if (!material) {
       material = &default_material;
     }
@@ -720,6 +718,119 @@ static int intersect_draw(const Scene3dDraw *draw, const double origin[3],
   return hit;
 }
 
+/* Project in homogeneous coordinates so a line crossing the near plane can
+ * be clipped before the perspective divide. The fourth component also gives
+ * the view depth used for perspective point sizes. */
+static void clip_vertex(double out[4], const double matrix[16], const float *p) {
+  for (int row = 0; row < 4; row++) {
+    out[row] = matrix[row] * p[0] + matrix[row + 4] * p[1] + matrix[row + 8] * p[2] +
+               matrix[row + 12];
+  }
+}
+
+static int clip_depth(double a[4], double b[4], double *start, double *end) {
+  for (int sign = -1; sign <= 1; sign += 2) {
+    double d0 = a[3] + sign * a[2], d1 = b[3] + sign * b[2];
+    if (d0 < 0 && d1 < 0) {
+      return 0;
+    }
+    if (d0 < 0 || d1 < 0) {
+      double t = d0 / (d0 - d1);
+      for (int j = 0; j < 4; j++) {
+        (d0 < 0 ? a : b)[j] = a[j] + t * (b[j] - a[j]);
+      }
+      double fraction = *start + t * (*end - *start);
+      if (d0 < 0) {
+        *start = fraction;
+      } else {
+        *end = fraction;
+      }
+    }
+  }
+  return a[3] > 0 && b[3] > 0;
+}
+
+/* Compare the pointer to the projected stroke or square in canvas pixels.
+ * Recover ray distance from depth so meshes and strokes share one ordering. */
+static int intersect_stroke(const Scene3dNode *root, const Scene3dDraw *draw, double x,
+                            double y, const double origin[3], double *nearest) {
+  const Scene3d *scene = &root->scene;
+  const Scene3dGeometry *g = draw->geometry;
+  const Scene3dMaterial *m = draw->material;
+  double world[16], view[16], projection[16], matrix[16];
+  for (int j = 0; j < 16; j++) {
+    world[j] = draw->world[j];
+    view[j] = scene->view[j];
+    projection[j] = scene->projection[j];
+  }
+  mat4_multiply(matrix, view, world);
+  mat4_multiply(matrix, projection, matrix);
+  int points = draw->primitive == Scene3dPointList;
+  size_t count = g->index_count ? g->index_count : g->vertex_count;
+  size_t step = draw->primitive == Scene3dLineList ? 2 : 1;
+  int hit = 0;
+  for (size_t i = 0; i < count; i += step) {
+    size_t next = points ? i : i + 1;
+    if (next == count && draw->primitive != Scene3dLineRing) {
+      break;
+    }
+    next = next == count ? 0 : next;
+    size_t ia = g->index_count ? g->indices[i] : i;
+    size_t ib = g->index_count ? g->indices[next] : next;
+    double a[4], b[4], start = 0, end = 1;
+    clip_vertex(a, matrix, g->positions + 3 * ia);
+    clip_vertex(b, matrix, g->positions + 3 * ib);
+    if (!clip_depth(a, b, &start, &end)) {
+      continue;
+    }
+    double dx = (x - a[0] / a[3]) * scene->width * .5;
+    double dy = (y - a[1] / a[3]) * scene->height * .5;
+    double depth = a[2] / a[3];
+    if (points) {
+      double size = m->size;
+      if (m->size_attenuation && !scene->orthographic) {
+        size *= scene->height * .5 / a[3];
+      }
+      if (fabs(dx) > size * .5 || fabs(dy) > size * .5) {
+        continue;
+      }
+    } else {
+      double vx = (b[0] / b[3] - a[0] / a[3]) * scene->width * .5;
+      double vy = (b[1] / b[3] - a[1] / a[3]) * scene->height * .5;
+      double length2 = vx * vx + vy * vy;
+      if (!length2) {
+        continue;
+      }
+      double t = (vx * dx + vy * dy) / length2;
+      if (t < 0 || t > 1 || hypot(dx - t * vx, dy - t * vy) > m->line_width * .5) {
+        continue;
+      }
+      double period = m->dash_size + m->gap_size;
+      if (period > 0 && g->line_distances) {
+        double fraction =
+            start + (end - start) * t * a[3] / ((1 - t) * b[3] + t * a[3]);
+        double along = m->dash_scale * ((1 - fraction) * g->line_distances[ia] +
+                                        fraction * g->line_distances[ib]);
+        if (along - floor(along / period) * period > m->dash_size) {
+          continue;
+        }
+      }
+      depth += t * (b[2] / b[3] - depth);
+    }
+    double ndc[3] = {x, y, depth}, point[3];
+    vec3_project(point, root->inverse_view_projection, ndc);
+    for (int j = 0; j < 3; j++) {
+      point[j] -= origin[j];
+    }
+    double distance = vec3_length(point);
+    if (distance < *nearest) {
+      *nearest = distance;
+      hit = 1;
+    }
+  }
+  return hit;
+}
+
 static int pick(const Bundle *b, int root_index, int x, int y) {
   const Node *root_node = &b->node[root_index];
   Scene3dNode *root = root_node->scene3d;
@@ -742,9 +853,15 @@ static int pick(const Bundle *b, int root_index, int x, int y) {
   if (vec3_normalize(direction)) {
     double nearest = DBL_MAX;
     for (size_t i = 0; i < scene->draw_count; i++) {
-      if (root->draw_pickable[i] &&
-          intersect_draw(&scene->draws[i], origin, direction, &nearest)) {
-        result = scene->draws[i].node;
+      if (!root->draw_pickable[i]) {
+        continue;
+      }
+      const Scene3dDraw *draw = &scene->draws[i];
+      int hit = draw->primitive == Scene3dTriangles
+                    ? intersect_draw(draw, origin, direction, &nearest)
+                    : intersect_stroke(root, draw, ndc_x, ndc_y, origin, &nearest);
+      if (hit) {
+        result = draw->node;
       }
     }
   }
@@ -799,7 +916,8 @@ static uint64_t hash_material(uint64_t hash, const Scene3dMaterial *m) {
   float values[] = {
       m->color[0],           m->color[1], m->color[2],   m->emissive[0], m->emissive[1],
       m->emissive[2],        m->opacity,  m->alpha_test, m->roughness,   m->metalness,
-      m->emissive_intensity, m->size,     m->line_width, m->rotation};
+      m->emissive_intensity, m->size,     m->line_width, m->rotation,    m->dash_scale,
+      m->dash_size,          m->gap_size};
   hash = mix(hash, flags, sizeof flags);
   hash = mix(hash, values, sizeof values);
   if (m->has_map) {

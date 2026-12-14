@@ -18,6 +18,7 @@ static const char *const tags[Scene3dKindCount] = {
     "lineLoop",
     "points",
     "instancedMesh",
+    "skinnedMesh",
     "sprite",
     "perspectiveCamera",
     "orthographicCamera",
@@ -41,6 +42,7 @@ static const char *const tags[Scene3dKindCount] = {
     "shaderMaterial",
     "rawShaderMaterial",
     "lineBasicMaterial",
+    "lineDashedMaterial",
     "pointsMaterial",
     "spriteMaterial",
     "color",
@@ -81,6 +83,7 @@ int scene3d_primitive(int kind) {
   switch (kind) {
   case Scene3dMesh:
   case Scene3dInstancedMesh:
+  case Scene3dSkinnedMesh:
   case Scene3dSprite:
     return Scene3dTriangles;
   case Scene3dLine:
@@ -163,6 +166,11 @@ Scene3dNode *scene3d_create(const char *tag) {
   material->emissive_intensity = 1;
   material->size = 1;
   material->line_width = 1;
+  if (kind == Scene3dLineDashedMaterial) {
+    material->dash_scale = 1;
+    material->dash_size = 3;
+    material->gap_size = 1;
+  }
   material->size_attenuation = 1;
   material->transparent = kind == Scene3dSpriteMaterial;
   node->center[0] = node->center[1] = 0.5;
@@ -208,6 +216,7 @@ void scene3d_dispose(Scene3dNode *node) {
   }
   free(node->material.uniforms);
   free(node->array);
+  free(node->bone_matrices);
   free(node->instance_matrices);
   free(node->instance_colors);
   scene3d_geometry_clear(&node->geometry);
@@ -326,7 +335,14 @@ static void material_flag(Scene3dNode *node, const char *name, double value) {
     material->size_attenuation = value != 0;
   } else if (!strcmp(name, "rotation") && node->kind == Scene3dSpriteMaterial) {
     material->rotation = (float)value;
-  } else if (!strcmp(name, "linewidth") && node->kind == Scene3dLineBasicMaterial) {
+  } else if (node->kind == Scene3dLineDashedMaterial && !strcmp(name, "dashSize")) {
+    material->dash_size = (float)value;
+  } else if (node->kind == Scene3dLineDashedMaterial && !strcmp(name, "gapSize")) {
+    material->gap_size = (float)value;
+  } else if (node->kind == Scene3dLineDashedMaterial && !strcmp(name, "scale")) {
+    material->dash_scale = (float)value;
+  } else if (!strcmp(name, "linewidth") && (node->kind == Scene3dLineBasicMaterial ||
+                                            node->kind == Scene3dLineDashedMaterial)) {
     material->line_width = (float)value;
   } else {
     unsupported(node, name);
@@ -490,7 +506,8 @@ static Scene3dColorInput *color_input(Scene3dNode *node, const char *name) {
       node->kind == Scene3dLambertMaterial || node->kind == Scene3dStandardMaterial;
   int plain =
       node->kind == Scene3dBasicMaterial || node->kind == Scene3dLineBasicMaterial ||
-      node->kind == Scene3dPointsMaterial || node->kind == Scene3dSpriteMaterial || lit;
+      node->kind == Scene3dLineDashedMaterial || node->kind == Scene3dPointsMaterial ||
+      node->kind == Scene3dSpriteMaterial || lit;
   if (!strcmp(name, "color") && (plain || scene3d_is_light(node->kind))) {
     return &node->color;
   }
@@ -540,6 +557,16 @@ void scene3d_numbers(Scene3dNode *node, const char *name, const double *values,
     }
     node->center[0] = values[0];
     node->center[1] = values[1];
+    return;
+  }
+  if (node->kind == Scene3dSkinnedMesh && !strcmp(name, "boneMatrices")) {
+    if (count % 16) {
+      scene3d_fail("skinnedMesh boneMatrices needs 16 numbers per joint");
+    }
+    free(node->bone_matrices);
+    node->bone_matrices = scene3d_allocate(count, sizeof *node->bone_matrices);
+    memcpy(node->bone_matrices, values, count * sizeof *values);
+    node->bone_count = count / 16;
     return;
   }
   if (node->kind == Scene3dInstancedMesh && !strcmp(name, "instanceMatrix")) {
@@ -599,7 +626,8 @@ void scene3d_text(Scene3dNode *node, const char *name, const char *value) {
 void scene3d_image(Scene3dNode *node, const char *name, AppImage image) {
   if (!strcmp(name, "map") &&
       (node->kind == Scene3dBasicMaterial || node->kind == Scene3dLambertMaterial ||
-       node->kind == Scene3dStandardMaterial || node->kind == Scene3dSpriteMaterial)) {
+       node->kind == Scene3dStandardMaterial || node->kind == Scene3dSpriteMaterial ||
+       node->kind == Scene3dPointsMaterial)) {
     node->material.map = image;
     node->material.has_map = 1;
     return;

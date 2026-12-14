@@ -28,7 +28,7 @@ enum {
   Scene3dNoBlending,
 };
 
-/* How a draw connects its vertices. Only triangles take part in picking. */
+/* How a draw connects its vertices. */
 enum {
   Scene3dTriangles,
   Scene3dLineList,
@@ -64,6 +64,7 @@ typedef struct {
   float *normals;
   float *uvs;
   float *colors;
+  float *line_distances;
   uint32_t *indices;
   size_t vertex_count;
   size_t index_count;
@@ -92,6 +93,7 @@ typedef struct {
   /* Point diameter and line width in canvas pixels. */
   float size;
   float line_width;
+  float dash_scale, dash_size, gap_size;
   int size_attenuation;
   /* Sprite rotation around the view axis, in radians. */
   float rotation;

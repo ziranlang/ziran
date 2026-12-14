@@ -12,6 +12,7 @@ enum {
   Scene3dLineLoop,
   Scene3dPoints,
   Scene3dInstancedMesh,
+  Scene3dSkinnedMesh,
   Scene3dSprite,
   Scene3dPerspectiveCamera,
   Scene3dOrthographicCamera,
@@ -35,6 +36,7 @@ enum {
   Scene3dShaderMaterial,
   Scene3dRawShaderMaterial,
   Scene3dLineBasicMaterial,
+  Scene3dLineDashedMaterial,
   Scene3dPointsMaterial,
   Scene3dSpriteMaterial,
   Scene3dColor,
@@ -117,6 +119,10 @@ struct Scene3dNode {
 
   /* The primitive of the object that owns this geometry. */
   int primitive;
+
+  /* Mesh-local bind-to-pose transforms, one per joint. */
+  double *bone_matrices;
+  size_t bone_count;
 
   /* instancedMesh data: column-major matrices and optional linear colors. */
   double *instance_matrices;

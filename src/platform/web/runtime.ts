@@ -333,9 +333,9 @@ declare const __ZIRAN_INCLUDE_NUMERIC__: boolean;
 export class Runtime {
   private readonly createRealm?: () => object;
   private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
-  private objectPrototype = Object.create(
-    null,
-    Object.getOwnPropertyDescriptors(Object.prototype)
+  private objectPrototype = new Proxy(
+    Object.create(null, Object.getOwnPropertyDescriptors(Object.prototype)),
+    { setPrototypeOf: (_target, prototype) => prototype === null }
   );
   // Array literals keep the host method set while inheriting the realm's own
   // Object.prototype so prototype poisoning stays observable.
@@ -2916,6 +2916,10 @@ function getProperty(obj, key) {
   // Ordinary data reads and ZX functions need no browser receiver adapter.
   // Read the member once, including when it comes from an accessor or proxy.
   const value = obj[key];
+  // Shared Object methods keep their identity and take the call's receiver.
+  if (typeof value === "function" && value === Object.prototype[key]) {
+    return value;
+  }
   if (
     typeof obj === "object" &&
     !Array.isArray(obj) &&

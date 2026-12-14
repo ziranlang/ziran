@@ -33,7 +33,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   lack a reference result. Array mutations and argument-property creation recover
   21 more failures; 127 of 128 selected mutator and `Array.of` cases pass on all
   three runners. `Array.of` still incorrectly constructs non-constructor callable
-  receivers. Remaining work includes:
+  receivers. Object prototype methods and accessors pass 95 selected cases on
+  all three runners, recovering 20 ZX failures and two portable failures.
+  Remaining work includes:
   - Measure the full wider profile on portable and native before publishing.
   - Nine generator cases that passed in `result-g[1-6].json` now fail lowering
     (`yield-spread-obj.js` variants and the computed-property yield case).
@@ -42,8 +44,7 @@ passes on ZX, native and portable web, so the public number does not regress.
   - RegExp modifiers: early errors for `(?i-i:)`, `(?-:)` and repeated flags,
     and portable must not hand modifier syntax to the host RegExp.
   - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a
-    symbol, array `length` writes on non-writable or frozen arrays,
-    `Object.prototype.valueOf` on `undefined`.
+    symbol, array `length` writes on non-writable or frozen arrays.
   - `DisposableStack` and `AsyncDisposableStack` prototype methods and branding.
   - String errors that have no runtime at hand: BigInt allocation and
     exponent limits in `src/zx/bigint.h`, `zx_collection_insert`, the call

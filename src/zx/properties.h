@@ -29,6 +29,8 @@ static ZxValue array_parent(ZxRuntime *, ZxValue);
 static int write_proxy_receiver(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static ZxValue object_member(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue object_method_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue object_method_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
+                                      size_t);
 static int array_write(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static int array_own_index(ZxRuntime *, ZxValue, size_t);
 static int store_array_index(ZxRuntime *, ZxValue, size_t, ZxValue);

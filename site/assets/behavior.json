@@ -3135,7 +3135,7 @@
         {
           "id": "test/built-ins/Promise/prototype/finally/species-constructor.js",
           "status": "fail",
-          "detail": "Node '1' · ZX 'case.mjs:29:3: expected a derived constructor beginning with a compatible super() call'",
+          "detail": "Node '1' · ZX no output",
           "backends": {
             "zx": "fail"
           },
@@ -3161,7 +3161,7 @@
         {
           "id": "test/built-ins/Promise/prototype/finally/subclass-resolve-count.js",
           "status": "fail",
-          "detail": "Node '1' · ZX 'case.mjs:28:3: expected a derived constructor beginning with a compatible super() call'",
+          "detail": "Node '1' · ZX no output",
           "backends": {
             "zx": "fail"
           },
@@ -3196,10 +3196,10 @@
         },
         {
           "id": "test/language/statements/class/definition/methods-async-super-call-param.js",
-          "status": "pass",
-          "detail": "Node '1' · ZX '1'",
+          "status": "fail",
+          "detail": "Node '1' · ZX 'Time limit exceeded'",
           "backends": {
-            "zx": "pass"
+            "zx": "fail"
           },
           "expected": "1"
         },
@@ -4014,10 +4014,10 @@
         },
         {
           "id": "test/built-ins/Promise/prototype/then/deferred-is-resolved-value.js",
-          "status": "fail",
-          "detail": "Node '2' · ZX 'case.mjs:30:3: expected a derived constructor beginning with a compatible super() call'",
+          "status": "pass",
+          "detail": "Node '2' · ZX '2'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "2"
         },
@@ -4235,11 +4235,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-14T02:06:06.479636+00:00",
-      "base": "e6bb49d854459981f60ea5b218baef3b37f2ba3d",
+      "measured": "2026-12-14T02:36:07.451641+00:00",
+      "base": "54fde3a5b80a435984719af3c6c02737c9bea8c8",
       "inputs": {
-        "compiler": "e5afb7ef56f7fcd7d2efb309aa757ef6723164cd2d837f98fa070bb473590fe1",
-        "runtime": "ef3643bccb7309ff4e7f02c6a36c2e781e78376c25a1dae6d2c0fb038cfa399b",
+        "compiler": "e27576ff5bc7b922d1d77dad6424d83395fa145617a0429094962cd02746465b",
+        "runtime": "d01a8fde3a81aad0e43fff09717386c4edfcd8c26ad0c7328deaa26fb5b7a6cd",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -4257,11 +4257,13 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T01:43:55.038591+00:00",
+        "previous": "2026-12-14T02:06:06.479636+00:00",
         "compared": 114,
-        "regressed": [],
+        "regressed": [
+          "test/language/statements/class/definition/methods-async-super-call-param.js"
+        ],
         "recovered": [
-          "test/built-ins/Promise/any/invoke-then.js"
+          "test/built-ins/Promise/prototype/then/deferred-is-resolved-value.js"
         ],
         "added": 0,
         "removed": 0
@@ -34739,11 +34741,11 @@
           "expected": "-27,-27,0,false,,31"
         }
       ],
-      "measured": "2026-12-14T02:06:06.479636+00:00",
-      "base": "e6bb49d854459981f60ea5b218baef3b37f2ba3d",
+      "measured": "2026-12-14T02:36:07.451641+00:00",
+      "base": "54fde3a5b80a435984719af3c6c02737c9bea8c8",
       "inputs": {
-        "compiler": "e5afb7ef56f7fcd7d2efb309aa757ef6723164cd2d837f98fa070bb473590fe1",
-        "runtime": "ef3643bccb7309ff4e7f02c6a36c2e781e78376c25a1dae6d2c0fb038cfa399b",
+        "compiler": "e27576ff5bc7b922d1d77dad6424d83395fa145617a0429094962cd02746465b",
+        "runtime": "d01a8fde3a81aad0e43fff09717386c4edfcd8c26ad0c7328deaa26fb5b7a6cd",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -34761,7 +34763,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T01:43:55.038591+00:00",
+        "previous": "2026-12-14T02:06:06.479636+00:00",
         "compared": 512,
         "regressed": [],
         "recovered": [],
@@ -35581,11 +35583,11 @@
         }
       ],
       "scope": "Two- and three-file ES module programs. Compare binding updates, aliases, re-exports and shared objects against Node.",
-      "measured": "2026-12-14T02:06:06.479636+00:00",
-      "base": "e6bb49d854459981f60ea5b218baef3b37f2ba3d",
+      "measured": "2026-12-14T02:36:07.451641+00:00",
+      "base": "54fde3a5b80a435984719af3c6c02737c9bea8c8",
       "inputs": {
-        "compiler": "e5afb7ef56f7fcd7d2efb309aa757ef6723164cd2d837f98fa070bb473590fe1",
-        "runtime": "ef3643bccb7309ff4e7f02c6a36c2e781e78376c25a1dae6d2c0fb038cfa399b",
+        "compiler": "e27576ff5bc7b922d1d77dad6424d83395fa145617a0429094962cd02746465b",
+        "runtime": "d01a8fde3a81aad0e43fff09717386c4edfcd8c26ad0c7328deaa26fb5b7a6cd",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -35603,7 +35605,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T01:43:55.038591+00:00",
+        "previous": "2026-12-14T02:06:06.479636+00:00",
         "compared": 6,
         "regressed": [],
         "recovered": [],
@@ -36641,11 +36643,11 @@
           }
         }
       ],
-      "measured": "2026-12-14T02:06:06.479636+00:00",
-      "base": "e6bb49d854459981f60ea5b218baef3b37f2ba3d",
+      "measured": "2026-12-14T02:36:07.451641+00:00",
+      "base": "54fde3a5b80a435984719af3c6c02737c9bea8c8",
       "inputs": {
-        "compiler": "e5afb7ef56f7fcd7d2efb309aa757ef6723164cd2d837f98fa070bb473590fe1",
-        "runtime": "ef3643bccb7309ff4e7f02c6a36c2e781e78376c25a1dae6d2c0fb038cfa399b",
+        "compiler": "e27576ff5bc7b922d1d77dad6424d83395fa145617a0429094962cd02746465b",
+        "runtime": "d01a8fde3a81aad0e43fff09717386c4edfcd8c26ad0c7328deaa26fb5b7a6cd",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -36663,7 +36665,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T01:43:55.038591+00:00",
+        "previous": "2026-12-14T02:06:06.479636+00:00",
         "compared": 128,
         "regressed": [],
         "recovered": [],
@@ -47052,11 +47054,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-14T02:06:06.479636+00:00",
-      "base": "e6bb49d854459981f60ea5b218baef3b37f2ba3d",
+      "measured": "2026-12-14T02:36:07.451641+00:00",
+      "base": "54fde3a5b80a435984719af3c6c02737c9bea8c8",
       "inputs": {
-        "compiler": "e5afb7ef56f7fcd7d2efb309aa757ef6723164cd2d837f98fa070bb473590fe1",
-        "runtime": "ef3643bccb7309ff4e7f02c6a36c2e781e78376c25a1dae6d2c0fb038cfa399b",
+        "compiler": "e27576ff5bc7b922d1d77dad6424d83395fa145617a0429094962cd02746465b",
+        "runtime": "d01a8fde3a81aad0e43fff09717386c4edfcd8c26ad0c7328deaa26fb5b7a6cd",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -47074,7 +47076,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-14T01:43:55.038591+00:00",
+        "previous": "2026-12-14T02:06:06.479636+00:00",
         "compared": 124,
         "regressed": [],
         "recovered": [],

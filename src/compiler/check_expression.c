@@ -2964,6 +2964,37 @@ static Type *jsx(Check *c, Node *n) {
     } else if (fn->kind != ZX_FUNCTION) {
       source_error(n->source, n->start, "component must be a function");
     } else if (fn->arity) {
+      /* Infer generic components from the same props object a direct call
+       * would receive, before checking callbacks against its concrete fields. */
+      if (fn->syntax && fn->syntax->type_parameters) {
+        Node *object = source_alloc(&c->frontend->arena, sizeof *object);
+        *object = (Node){.kind = N_OBJECT,
+                         .source = n->source,
+                         .start = n->start,
+                         .scope = n->scope};
+        Node **tail = &object->items;
+        for (Node *field = n->items; field; field = field->next) {
+          if ((field->flags & F_SPREAD) || !field->a || field->a->kind == N_FUNCTION) {
+            continue;
+          }
+          *tail = source_alloc(&c->frontend->arena, sizeof **tail);
+          **tail = *field;
+          tail = &(*tail)->next;
+          *tail = NULL;
+        }
+        Node target = {
+            .kind = N_NAME, .source = n->source, .start = n->start, .text = n->text};
+        Node call = {.kind = N_CALL,
+                     .source = n->source,
+                     .start = n->start,
+                     .a = n->b ? n->b : &target,
+                     .items = object};
+        Type *instance =
+            frontend_instantiate_call(c->frontend, n->scope, &call, fn, NULL);
+        if (instance && instance->kind == ZX_FUNCTION && instance->arity) {
+          fn = instance;
+        }
+      }
       props = fn->parameters[0];
       /* An array of render functions declares a lazy child boundary. */
       Type *children = check_property(c->frontend, props, "children");

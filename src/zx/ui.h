@@ -27,6 +27,7 @@ void zx_ui_press(int x, int y, const char *type);
 void zx_ui_middle_press(int x, int y);
 void zx_ui_middle_release(int x, int y);
 void zx_ui_pointer_move(int x, int y);
+void zx_ui_pointer_contacts(const float *points, int count, int changed, int phase);
 void zx_ui_pointer_up(int x, int y, int cancelled);
 void zx_ui_pointer_leave(void);
 int zx_ui_activate(int index);

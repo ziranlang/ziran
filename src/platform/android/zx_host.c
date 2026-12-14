@@ -878,6 +878,28 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePlaybackVisibility(
   }
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeContacts(
+    JNIEnv *env, jobject self, jint action, jint changed, jint count,
+    jfloatArray points, jint modifiers) {
+  (void)self;
+  if (count < 1 || count > 32 || changed < 0 || changed >= count ||
+      (*env)->GetArrayLength(env, points) < count * 3) {
+    return;
+  }
+  jfloat contacts[32 * 3];
+  (*env)->GetFloatArrayRegion(env, points, 0, count * 3, contacts);
+  if ((*env)->ExceptionCheck(env)) {
+    return;
+  }
+  jni = env;
+  input_modifiers = (unsigned)modifiers;
+  zx_ui_pointer_contacts(contacts, count, changed,
+                         action == 5                  ? 0
+                         : action == 6 || action == 1 ? 2
+                         : action == 3                ? 3
+                                                      : 1);
+}
+
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
     JNIEnv *env, jobject self, jint kind, jint x, jint y, jint modifiers, jint tool) {
   (void)self;

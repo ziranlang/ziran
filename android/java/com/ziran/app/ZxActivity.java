@@ -91,6 +91,8 @@ public class ZxActivity extends ResultActivity {
     private native void nativeContextMenu(int x, int y, int modifiers);
     private native boolean nativePointer(
         int kind, int x, int y, int modifiers, int tool);
+    private native void nativeContacts(
+        int action, int changed, int count, float[] contacts, int modifiers);
     private native boolean nativeKey(
         int key, String text, int modifiers, boolean editing);
     private native void nativeFinishKey();
@@ -1980,6 +1982,8 @@ public class ZxActivity extends ResultActivity {
                 }
             }
         }
+        private final float[] contacts = new float[32 * 3];
+        private boolean multiple;
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             if (!started)
@@ -2001,6 +2005,28 @@ public class ZxActivity extends ResultActivity {
             int x = Math.round((event.getX() - offsetX) / scale),
                 y = Math.round((event.getY() - offsetY) / scale);
             int modifiers = KeyInput.modifiers(event.getMetaState());
+            if (action == MotionEvent.ACTION_DOWN)
+                multiple = false;
+            if (captured && event.getPointerCount() > 1)
+                multiple = true;
+            if (captured && multiple) {
+                int count = event.getPointerCount();
+                for (int i = 0; i < count; i++) {
+                    contacts[3 * i] = event.getPointerId(i);
+                    contacts[3 * i + 1] = (event.getX(i) - offsetX) / scale;
+                    contacts[3 * i + 2] = (event.getY(i) - offsetY) / scale;
+                }
+                nativeContacts(
+                    action, event.getActionIndex(), count, contacts, modifiers);
+                if (action == MotionEvent.ACTION_CANCEL
+                    || action == MotionEvent.ACTION_UP) {
+                    multiple = false;
+                    captured = false;
+                    presentInput();
+                } else if (framePending)
+                    invalidate();
+                return true;
+            }
             if (action == MotionEvent.ACTION_DOWN) {
                 startX = lastX = event.getX();
                 startY = lastY = event.getY();

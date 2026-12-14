@@ -69,6 +69,7 @@ int zx_ui_site_resource(const char *base, const char *url, CssResource *out);
 int zx_ui_page_frame(double time);
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_dispatch_context_menu(int index, int x, int y);
+ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type);
 int zx_ui_pointer_hover(int target, int moving, int *invoked);
 
 /* Property conversion and node metadata. */

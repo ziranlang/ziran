@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share `DisposableStack` and `AsyncDisposableStack` methods on their prototypes.
+  Validate receivers, honor subclass construction and await async cleanup in
+  reverse registration order, preserving each error when several callbacks fail.
+
 - Share Object prototype methods without binding them to the object that reads
   them. Preserve explicit receivers, inherited accessor definitions and proxy
   prototype traps, and keep the web Object prototype's prototype immutable.

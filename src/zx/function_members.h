@@ -437,12 +437,21 @@ static ZxValue function_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
 
 static ZxValue collection_create(ZxRuntime *, int, ZxValue, const ZxValue *, size_t);
 static ZxValue temporal_new(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue disposal_create(ZxRuntime *, int, ZxValue, ZxValue);
+static ZxValue disposal_dispatch(ZxRuntime *, ZxValue, ZxValue, const ZxValue *,
+                                 size_t);
+static ZxValue disposal_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t n, ZxValue new_target) {
   if (new_target.type != ZX_VOID && fn.heap->builtin >= ZX_BUILTIN_MAP &&
       fn.heap->builtin <= ZX_BUILTIN_WEAK_SET) {
     return collection_create(r, fn.heap->builtin, parent_record(receiver), args, n);
+  }
+  if (new_target.type != ZX_VOID && fn.heap->builtin >= ZX_BUILTIN_DISPOSABLE_STACK &&
+      fn.heap->builtin <= ZX_BUILTIN_ASYNC_DISPOSABLE_STACK) {
+    return disposal_create(r, fn.heap->builtin == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK,
+                           parent_record(receiver), zx_void());
   }
   if (native_function_is(r, fn, temporal_construct) && new_target.type != ZX_VOID) {
     return temporal_new(r, fn, args, n);
@@ -524,6 +533,9 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   }
   if (native_function_is(r, fn, collection_method)) {
     return collection_dispatch(r, fn, receiver, args, n);
+  }
+  if (native_function_is(r, fn, disposal_method)) {
+    return disposal_dispatch(r, fn, receiver, args, n);
   }
   if (native_function_is(r, fn, primitive_method)) {
     return primitive_dispatch(r, fn, receiver, args, n);
@@ -777,7 +789,9 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
           int id = fn.heap->builtin;
           return zx_number(id == ZX_BUILTIN_DATE ? 7
                            : (id == ZX_BUILTIN_SYMBOL ||
-                              (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_WEAK_SET))
+                              (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_WEAK_SET) ||
+                              id == ZX_BUILTIN_DISPOSABLE_STACK ||
+                              id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK)
                                ? 0
                            : id == ZX_BUILTIN_SUPPRESSED_ERROR ? 3
                            : id == ZX_BUILTIN_REGEXP || id == ZX_BUILTIN_AGGREGATE_ERROR

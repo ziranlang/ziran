@@ -1409,6 +1409,7 @@ static ZxValue reflection_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static void reflect_namespace(ZxRuntime *, ZxValue);
 static ZxValue object_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue builtin_call(ZxRuntime *, int, const ZxValue *, size_t);
+static void disposal_prototype(ZxRuntime *, int, ZxValue);
 static ZxValue json_stringify_options(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static ZxValue json_raw(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue json_is_raw(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -1461,6 +1462,9 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
                     PROP_WRITE | PROP_CONFIG);
     } else if (named(key, "Iterator") || named(key, "IteratorConstructor")) {
       prototype = iterator_intrinsic(r, key, prototype);
+    } else if (named(key, "DisposableStack") || named(key, "AsyncDisposableStack")) {
+      initialize_prototype(r, key, prototype);
+      disposal_prototype(r, named(key, "AsyncDisposableStack"), prototype);
     } else {
       initialize_prototype(r, key, prototype);
     }
@@ -1822,8 +1826,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return zx_boolean(id == ZX_BUILTIN_GLOBAL_NAN ? isnan(x) : isfinite(x));
   }
   if (id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK) {
-    return disposal_stack(r, id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK,
-                          zx_array(r, NULL, 0));
+    property_error(r, "disposable stack constructor requires new");
   }
   if (id == ZX_BUILTIN_FUNCTION_WRAP) {
     if (n != 4 || args[0].type != ZX_FUNCTION ||

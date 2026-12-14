@@ -732,11 +732,12 @@ static int is_constructor(ZxRuntime *r, ZxValue fn) {
     return 1;
   }
 #endif
-  return entry == promise_constructor || entry == construct_numeric ||
-         entry == abstract_typed_array || entry == empty_function ||
-         entry == standalone_function || entry == dynamic_function_constructor ||
-         entry == r->function_constructor || entry == iterator_constructor ||
-         entry == shadow_constructor || entry == temporal_construct ||
+  return entry == proxy_constructor || entry == promise_constructor ||
+         entry == construct_numeric || entry == abstract_typed_array ||
+         entry == empty_function || entry == standalone_function ||
+         entry == dynamic_function_constructor || entry == r->function_constructor ||
+         entry == iterator_constructor || entry == shadow_constructor ||
+         entry == temporal_construct ||
          (r->host_constructor && r->host_constructor(entry));
 }
 
@@ -1020,9 +1021,7 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
       }
       target = (ZxValue){ZX_OBJECT, 0, target.heap->data};
     }
-    if (target.type == ZX_FUNCTION || zx_userdata_data(target, &date_class) ||
-        zx_is_promise(target) || buffer_or_data_view(target) ||
-        zx_collection_kind(target) || view) {
+    if (target.type == ZX_FUNCTION || target.type == ZX_USERDATA) {
       target = property_storage(r, target, 0);
       if (target.type == ZX_VOID) {
         return zx_boolean(1);
@@ -1043,6 +1042,10 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
   }
   case ZX_BUILTIN_REFLECT_CONSTRUCT: {
     ZxValue constructor = third;
+    /* ProxyCreate does not consult newTarget.prototype. */
+    if (native_function_is(r, target, proxy_constructor)) {
+      return proxy_new(r, ZX_BUILTIN_PROXY, arg.heap->items, arg.heap->length);
+    }
     if (target.heap->builtin == ZX_BUILTIN_BIGINT ||
         target.heap->builtin == ZX_BUILTIN_SYMBOL) {
       property_error(r, "cannot construct a BigInt or Symbol");

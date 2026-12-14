@@ -26,8 +26,11 @@ static ZxValue revoke_proxy(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
   (void)r;
   (void)args;
   (void)n;
-  ProxyData *state = proxy_data(fn.heap->items[0]);
-  state->target = state->handler = zx_void();
+  ZxValue *proxy = fn.heap->items;
+  if (proxy->type != ZX_VOID) {
+    ProxyData *state = proxy_data(*proxy);
+    *proxy = state->target = state->handler = zx_void();
+  }
   return zx_void();
 }
 
@@ -46,8 +49,29 @@ static ZxValue proxy_invoke(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
   return proxy_reflect(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
 }
 
+/* The public constructor has no prototype property. Keep it separate from
+ * the implicit construction builtin used by older images. */
+static ZxValue proxy_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t n) {
+  (void)fn;
+  (void)args;
+  (void)n;
+  property_error(r, "Proxy requires new");
+}
+
+static ZxValue proxy_intrinsic(ZxRuntime *r) {
+  ZxValue ctor = zx_native_closure(r, proxy_constructor, NULL, 0);
+  put_field(r, r->prototypes, zx_utf8(r, "ProxyConstructor"), ctor);
+  ZxValue fields = function_fields(r, ctor, 1);
+  builtin_field(r, fields, "length", zx_number(2), PROP_CONFIG);
+  builtin_field(r, fields, "name", zx_utf8(r, "Proxy"), PROP_CONFIG);
+  builtin_field(r, fields, "revocable", zx_builtin(r, ZX_BUILTIN_REVOCABLE),
+                PROP_WRITE | PROP_CONFIG);
+  return ctor;
+}
+
 static ZxValue proxy_new(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
-  if (n != 2 || !proxy_object(args[0]) || !proxy_object(args[1])) {
+  if (n < 2 || !proxy_object(args[0]) || !proxy_object(args[1])) {
     property_error(r, "invalid proxy target or handler");
   }
   ProxyData *state = allocate(sizeof *state);
@@ -64,7 +88,11 @@ static ZxValue proxy_new(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
     return proxy;
   }
   ZxValue keys[] = {zx_utf8(r, "proxy"), zx_utf8(r, "revoke")};
-  ZxValue values[] = {proxy, zx_native_closure(r, revoke_proxy, &proxy, 1)};
+  ZxValue revoke = zx_native_closure(r, revoke_proxy, &proxy, 1);
+  ZxValue fields = function_fields(r, revoke, 1);
+  builtin_field(r, fields, "length", zx_number(0), PROP_CONFIG);
+  builtin_field(r, fields, "name", zx_utf8(r, ""), PROP_CONFIG);
+  ZxValue values[] = {proxy, revoke};
   return zx_object(r, keys, values, 2);
 }
 
@@ -141,6 +169,14 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
     }
     return zx_boolean(success);
   }
+  if ((id == ZX_BUILTIN_REFLECT_DEFINE || id == ZX_BUILTIN_REFLECT_DELETE) &&
+      !success) {
+    return zx_boolean(0);
+  }
+  if (id == ZX_BUILTIN_REFLECT_DESCRIPTOR && result.type != ZX_VOID &&
+      !proxy_object(result)) {
+    property_error(r, "expected a property descriptor object");
+  }
   ZxValue desc = get_descriptor(r, target, key);
   int exists = desc.type != ZX_VOID;
   int fixed = exists && !zx_truth(read_field(r, desc, "configurable"));
@@ -151,14 +187,12 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
       }
       return result;
     }
-    if (id == ZX_BUILTIN_REFLECT_DEFINE && !success) {
-      return zx_boolean(0);
-    }
     /* Read a trap's descriptor only once. Complete missing attributes before
      * checking the reported property against the actual target. */
     ZxValue live[] = {desc, params[2], zx_object(r, NULL, NULL, 0), zx_void()};
     ZxRoots roots = {r->roots, live, 4};
     r->roots = &roots;
+    int can_extend = extensible(r, target);
     if (id == ZX_BUILTIN_REFLECT_DESCRIPTOR) {
       live[1] = convert_descriptor(r, result);
       live[3] = zx_object(r, NULL, NULL, 0);
@@ -169,13 +203,19 @@ static ZxValue check_trap_result(ZxRuntime *r, int id, ZxValue *params,
     if (exists) {
       apply_descriptor(r, live[2], key, live[0]);
     }
-    if ((!exists && !extensible(r, target)) ||
-        !apply_descriptor(r, live[2], key, live[1])) {
+    if ((!exists && !can_extend) || !apply_descriptor(r, live[2], key, live[1])) {
       property_error(r, "incompatible proxy descriptor");
     }
     if (!fixed && own_field(r, live[1], zx_utf8(r, "configurable")) &&
         !zx_truth(read_field(r, live[1], "configurable"))) {
       property_error(r, "cannot report a new non-configurable property");
+    }
+    /* A trap can only report the writable-to-read-only transition after
+     * making it on the non-configurable target property itself. */
+    ZxValue writable = zx_utf8(r, "writable");
+    if (fixed && zx_truth(raw_field(r, desc, writable)) &&
+        own_field(r, live[1], writable) && !zx_truth(raw_field(r, live[1], writable))) {
+      property_error(r, "cannot report a writable target property as read-only");
     }
     r->roots = roots.parent;
     return id == ZX_BUILTIN_REFLECT_DEFINE ? zx_boolean(1) : live[3];

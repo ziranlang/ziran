@@ -9,8 +9,10 @@ typedef __zx_value zx_value;
  * the compiler. The same value slots serve C, Lua and TypeScript callers. */
 void __zxv_export(const char *name, zx_value value, const char *signature);
 void __zxv_types(const char *declarations);
+void __zxv_type_source(const char *declaration, ...);
 #define zxv_export __zxv_export
 #define zxv_types __zxv_types
+#define zxv_type_source __zxv_type_source
 
 zx_value __zxv_regexp(zx_value source, zx_value flags);
 zx_value __zxv_new_set(zx_value iterable);

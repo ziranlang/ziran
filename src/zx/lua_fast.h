@@ -27,14 +27,31 @@ static inline ZxValue zx_lua_fetch(ZxRuntime *r, ZxValue object, ZxValue key,
         return heap->items[index - 1];
       }
     } else if (key.type == ZX_STRING && key.heap->builtin == ZX_HEAP_BYTES) {
-      /* The hash is stable, the slot is not. Check the actual key again on
-         every hit. Collisions, missing entries and __index go through Lua. */
+      /* Image literals and library keys can be distinct strings. Probe
+         the table's linear chain directly, including equal byte strings. */
       ZxTable *table = heap->data;
-      if (table->capacity) {
-        size_t slot = key.heap->property_hash & (table->capacity - 1);
-        ZxTableNode *node = &table->nodes[slot];
-        if (node->key.heap == key.heap && node->value.type != ZX_VOID) {
-          return node->value;
+      uint32_t hash = key.heap->property_hash;
+      if (table->capacity && hash) {
+        size_t mask = table->capacity - 1;
+        for (size_t i = hash & mask;; i = (i + 1) & mask) {
+          ZxTableNode *node = &table->nodes[i];
+          if (node->key.type == ZX_VOID) {
+            if (table->metatable.type != ZX_TABLE) {
+              return (ZxValue){0};
+            }
+            break;
+          }
+          ZxHeap *stored = node->key.heap;
+          if (stored == key.heap ||
+              (node->key.type == ZX_STRING && stored->property_hash == hash &&
+               stored->length == key.heap->length &&
+               !memcmp(stored->text, key.heap->text,
+                       stored->length * sizeof *stored->text))) {
+            if (node->value.type != ZX_VOID || table->metatable.type != ZX_TABLE) {
+              return node->value;
+            }
+            break;
+          }
         }
       }
     }
@@ -108,11 +125,24 @@ static inline ZxValue zx_lua_relation(ZxRuntime *r, unsigned op, ZxValue a, ZxVa
 static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
                                     ZxValue *args, size_t count) {
   if (fn.type != ZX_FUNCTION ||
-      ((flags & ZX_LUA_EXPAND) && count && zx_lua_is_pack(args[count - 1])) ||
+      ((flags & ZX_LUA_EXPAND) && count && args[count - 1].type == ZX_ARRAY &&
+       zx_lua_is_pack(args[count - 1])) ||
       (fn.heap->builtin != ZX_HEAP_NATIVE &&
        (fn.heap->builtin != ZX_HEAP_CLOSURE ||
         r->program.functions[fn.heap->function].result != ZX_RESULT_LUA))) {
     return zx_lua_call(r, flags, fn, args, count);
+  }
+  if (fn.heap->builtin == ZX_HEAP_NATIVE && fn.heap->function < r->native_count &&
+      count) {
+    ZxNative native = r->natives[fn.heap->function].function;
+    if (args[0].type == ZX_NUMBER) {
+      if (native == r->lua_floor) {
+        return (ZxValue){ZX_NUMBER, floor(args[0].number), NULL};
+      }
+      if (native == r->lua_absolute) {
+        return (ZxValue){ZX_NUMBER, fabs(args[0].number), NULL};
+      }
+    }
   }
   ZxRoots roots = {r->roots, args, count};
   r->roots = &roots;
@@ -124,6 +154,6 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
     value = zx_call_values(r, fn, args, count);
   }
   r->roots = roots.parent;
-  return flags & ZX_LUA_KEEP ? value : zx_lua_first(value);
+  return (flags & ZX_LUA_KEEP) || value.type != ZX_ARRAY ? value : zx_lua_first(value);
 }
 #endif

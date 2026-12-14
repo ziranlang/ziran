@@ -78,7 +78,7 @@ public class ZxActivity extends ResultActivity {
     private native void nativePause();
     private native void nativePictureEvent(String event);
     private native void nativePlaybackVisibility(boolean visible, double time);
-    private native boolean nativePan(int[] metadata);
+    private native int nativeLayers(int[] metadata);
     private native void nativePrepareIcons();
     private native void nativeTrimPagePreloads();
     private native void nativeDraw(Canvas canvas, int part, int padding);
@@ -1951,7 +1951,8 @@ public class ZxActivity extends ResultActivity {
             if (started) {
                 frame.draw(canvas, getWidth(), getHeight(), scale, renderer,
                     Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()
-                        && nativePan(frame.pan));
+                        ? nativeLayers(frame.metadata)
+                        : 0);
                 frameDrawn = true;
                 if (!iconsScheduled) {
                     iconsScheduled = true;

@@ -6,6 +6,9 @@
   conditional object spreads and global object types. Share member lookup and
   spelling suggestions in a dedicated compiler unit.
 
+- Reuse Android display lists around live images so animation frames skip
+  unchanged labels, icons and controls while preserving their paint order.
+
 - Dismiss modal backdrops on release so a cancelled back gesture cannot also activate the screen underneath.
 
 - Group compatibility coverage into languages, frameworks, libraries, web standards

@@ -71,6 +71,9 @@ static const App *scene;
 static int pan_index = -1;
 static unsigned pan_generation;
 static int pan_eligible;
+// Bounds are paint indices, never pointers into a live image provider.
+static unsigned scene_generation;
+static int live_from = -1, live_to;
 static jmethodID measure, height, invalidate, invalidate_pan, box, label, clipped_label;
 static jmethodID register_image, create_rgba, prepare_image, restore_image, draw_image,
     drop_image, draw_svg, draw_gauge;
@@ -257,6 +260,8 @@ int platform_open(const App *app) {
 
 int platform_apply(const App *app) {
   scene = app;
+  scene_generation++;
+  live_from = -1;
   return 0;
 }
 
@@ -304,6 +309,7 @@ void platform_redraw(const App *app) {
 }
 
 void platform_close(void) {
+  live_from = -1;
   pan_index = -1;
   pan_eligible = 0;
   scene = NULL;
@@ -896,6 +902,40 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
   return JNI_FALSE;
 }
 
+/* Image callbacks can change only the resource IDs in an applied scene. Keep
+ * every live provider in the repainted interval, extending it to whole groups
+ * so neither static display list depends on another canvas's save stack. */
+static void find_live_paints(const App *app) {
+  int depth = 0, group = 0;
+  live_from = app->npaint;
+  live_to = 0;
+  for (int i = 0; i < app->npaint; i++) {
+    const AppPaint *paint = &app->paint[i];
+    if (!depth) {
+      group = i;
+    }
+    depth += (paint->kind == PaintOpacityBegin) + app_transform_group(paint);
+    depth -= (paint->kind == PaintOpacityEnd) + (paint->kind == PaintTransformEnd);
+    if (paint->kind == PaintBackdrop) {
+      // A backdrop samples earlier paints on the same canvas.
+      live_from = app->npaint;
+      return;
+    }
+    if (paint->kind == PaintImage) {
+      const AppImage *image = &app->image[paint->index];
+      if (image->load || image->scene3d) {
+        if (group < live_from) {
+          live_from = group;
+        }
+        live_to = i + 1;
+      }
+    }
+    if (!depth && live_to > group) {
+      live_to = i + 1;
+    }
+  }
+}
+
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
                                                                  jobject self,
                                                                  jdouble time) {
@@ -904,6 +944,9 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
   wake_pending = 0;
   dispatching_frame = 1;
   int changed = zx_ui_frame(time);
+  if (changed == ZX_UI_PIXELS && live_from < 0 && scene && !pan_eligible) {
+    find_live_paints(scene);
+  }
   dispatching_frame = 0;
   return changed;
 }
@@ -1830,13 +1873,21 @@ static int visible_paint(AppPaint command, AppClip view) {
 
 /* SceneFrame owns the display lists. Pass only the stable viewport and the
  * absolute content position on a hit, even when several moves were coalesced. */
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePan(JNIEnv *env,
-                                                                   jobject self,
-                                                                   jintArray metadata) {
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeLayers(JNIEnv *env,
+                                                                  jobject self,
+                                                                  jintArray metadata) {
   (void)self;
   jni = env;
-  if (!scene || !pan_eligible) {
-    return JNI_FALSE;
+  if (!scene) {
+    return 0;
+  }
+  if (!pan_eligible) {
+    if (live_from < 0 || live_from >= live_to) {
+      return 0;
+    }
+    jint generation = (jint)scene_generation;
+    (*env)->SetIntArrayRegion(env, metadata, 0, 1, &generation);
+    return 2;
   }
   const ScrollBox *pan = bundle_active()->node[pan_index].scroll;
   AppClip port = pan->viewport;
@@ -1851,17 +1902,18 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePan(JNIEnv *env,
                    bundle_active()->modal_root != 0};
   (*env)->SetIntArrayRegion(env, metadata, 0, sizeof values / sizeof *values, values);
   zx_safepoint(&machine);
-  return JNI_TRUE;
+  return 1;
 }
 
-enum { FullFrame, BeforePan, PanContents, AfterPan };
+enum { FullFrame, BeforePan, PanContents, AfterPan, BeforeLive, LiveImages, AfterLive };
 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
     JNIEnv *env, jobject self, jobject canvas, jint part, jint padding) {
   (void)self;
   jni = env;
-  int first = part == FullFrame || part == BeforePan;
-  if (!scene || (first && !prune_images(env))) {
+  int first = part == FullFrame || part == BeforePan || part == BeforeLive;
+  if (!scene || ((part == LiveImages || part == FullFrame || part == BeforePan) &&
+                 !prune_images(env))) {
     return;
   }
   (*env)->CallVoidMethod(env, activity, begin_frame, canvas, (jint)scene->bg,
@@ -1874,7 +1926,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   int from = 0, end = scene->npaint, next_clip = 0;
   const ScrollBox *pan = NULL;
   const Node *node = NULL;
-  if (part != FullFrame) {
+  if (part >= BeforeLive) {
+    from = part == BeforeLive ? 0 : part == LiveImages ? live_from : live_to;
+    end = part == BeforeLive ? live_from : part == LiveImages ? live_to : scene->npaint;
+  } else if (part != FullFrame) {
     node = &bundle_active()->node[pan_index];
     pan = node->scroll;
     if (part == PanContents && node->swipe_threshold) {
@@ -2141,7 +2196,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       return;
     }
   }
-  if (part == FullFrame) {
+  if (part == FullFrame || part == LiveImages) {
     prepare_pages(env, 0);
     if (page_preloads.count && !(*env)->ExceptionCheck(env)) {
       prepare_page_preloads(env);

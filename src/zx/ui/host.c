@@ -315,10 +315,14 @@ int zx_ui_frame_delay(int unchanged) {
   if (zx_ui.page.snapping || ui_work_pending()) {
     return 0;
   }
-  if (!zx_frames_pending(&zx_ui.frames, zx_ui.bundle)) {
-    return -1;
-  }
-  return unchanged > QUIET_FRAMES ? QUIET_INTERVAL : 0;
+  int delay = zx_frames_pending(&zx_ui.frames, zx_ui.bundle)
+                  ? (unchanged > QUIET_FRAMES ? QUIET_INTERVAL : 0)
+                  : -1;
+#ifndef ZX_NO_ASYNC
+  return (int)zx_async_delay_ms(zx_ui.runtime, delay);
+#else
+  return delay;
+#endif
 }
 
 int zx_ui_frame(double time) {

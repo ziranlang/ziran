@@ -186,6 +186,7 @@ enum {
   ZX_BUILTIN_FOR_IN_KEYS,
   ZX_BUILTIN_ASYNC_GET,
   ZX_BUILTIN_ASYNC_RUN,
+  ZX_BUILTIN_DELAY,
   ZX_BUILTIN_COUNT
 };
 
@@ -749,6 +750,9 @@ ZxValue zx_closure_body_call(ZxRuntime *, ZxValue fn, const ZxValue *args,
 int zx_protected_body_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count,
                            ZxValue *result);
 
+double zx_async_time(void);
+double zx_async_delay_ms(ZxRuntime *, double host_delay);
+unsigned zx_async_wait_us(ZxRuntime *);
 int zx_async_pending(ZxRuntime *);
 /* Runs runnable async tasks and registered advance hooks; returns whether
    any task made progress. Hosts call it between events or while a program's

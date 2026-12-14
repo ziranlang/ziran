@@ -37,7 +37,8 @@ static void drain(ZxRuntime *runtime) {
       continue;
     }
     if (delay > 0) {
-      usleep((unsigned)(1000 * (delay < 20 ? delay : 20)) + 1);
+      unsigned wait = zx_async_wait_us(runtime);
+      usleep(delay * 1000 < wait ? (unsigned)(1000 * delay) + 1 : wait);
       continue;
     }
 #endif
@@ -45,9 +46,9 @@ static void drain(ZxRuntime *runtime) {
       break;
     }
 #ifdef _WIN32
-    Sleep(20);
+    Sleep((zx_async_wait_us(runtime) + 999) / 1000);
 #else
-    usleep(20000);
+    usleep(zx_async_wait_us(runtime));
 #endif
   }
 }

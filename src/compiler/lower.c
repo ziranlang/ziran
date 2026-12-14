@@ -169,6 +169,17 @@ static void chain_guard(Function *f, uint32_t base, Chain *chain) {
   output(f)->code[second].args[1] = output(f)->length;
 }
 
+/* A nullable array loses its single ZX tag. A method read through a union,
+ * computed key or optional call still needs the original array as `this`. */
+static int receiver_method_owner(Type *owner) {
+  if (owner->kind == TYPE_UNION) {
+    return receiver_method_owner(owner->element) ||
+           receiver_method_owner(owner->result);
+  }
+  return owner->kind == ZX_ARRAY || owner->kind == TYPE_PROMISE ||
+         zx_buffer_or_data_view(owner->numeric_view);
+}
+
 /* A dynamic JavaScript property can be a host method or a function using
  * `this`, even when its inferred type has no receiver. Evaluate the object
  * and key once, then the arguments, keeping `this` out of the argument list. */
@@ -179,7 +190,7 @@ static int needs_receiver(Function *f, Node *call) {
   Type *method = frontend_infer(f->frontend, call->scope, call->a);
   Type *owner = frontend_infer(f->frontend, call->scope, call->a->a);
   return method->receiver || method->implicit_receiver || method->kind == TYPE_ANY ||
-         owner->kind == TYPE_PROMISE || zx_buffer_or_data_view(owner->numeric_view);
+         receiver_method_owner(owner);
 }
 
 /* SuperProperty retains the method's receiver independently of the object

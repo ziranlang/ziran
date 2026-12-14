@@ -2488,7 +2488,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           check_narrow(&branch, n->a, op[0] == '&');
         }
         Type *right = check_expression(&branch, n->b, a);
-        require_type(n, right, a);
+        require_type(n->a, right, a);
         // Keep contextual element and field types when initializing an
         // empty collection. The left value may already have been narrowed.
         if (a->kind == ZX_ARRAY || a->kind == ZX_OBJECT) {
@@ -2511,7 +2511,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                              ? ZX_STRING
                              : ZX_NUMBER);
       }
-      require_type(n, t, a);
+      require_type(n->a, t, a);
       /* A successful write of a function to an optional callback establishes
          its declared signature. Keep the same type as the already-defined
          path so their join remains callable after lazy initialization. */

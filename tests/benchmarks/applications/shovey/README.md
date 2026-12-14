@@ -50,6 +50,10 @@ A failure stops publication and leaves the previous report intact.
 
 ## Reading the measurements
 
+- Launch to exit is wall time for the entire process, including the result
+  screen and shutdown. It excludes the build and private display setup.
+- Process CPU time sums user and system time from `wait4` for all participant
+  threads including software rendering. Multiple threads can run simultaneously.
 - First draw runs from process launch to completion of the first `love.draw`.
   Entry evaluation includes loading the bridge in LÖVE. Game loading includes
   both the campaign and sprite atlas. Each JSON measurement is nested inside

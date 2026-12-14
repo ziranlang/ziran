@@ -1328,7 +1328,7 @@ int parse_assignment_operator(const char *op) {
          !strcmp(op, "<<=") || !strcmp(op, ">>=") || !strcmp(op, ">>>=");
 }
 
-static int precedence(const char *op) {
+int parse_precedence(const char *op) {
   if (!strcmp(op, ",")) {
     return 1;
   }
@@ -1657,7 +1657,7 @@ Node *parse_expression(Parser *p, int minimum) {
     int level = l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER ||
                         l->token.kind == TOK_BIGINT
                     ? 0
-                    : precedence(l->token.text);
+                    : parse_precedence(l->token.text);
     if (!level || level < minimum ||
         (p->depth == p->for_head_depth && token_is(l, "in"))) {
       break;

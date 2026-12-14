@@ -54,6 +54,7 @@ typedef struct {
   Source *source;
   size_t at;
   Token token;
+  int java_literals;
 } Lexer;
 
 void lex_next(Lexer *);

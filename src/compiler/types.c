@@ -2302,13 +2302,17 @@ Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) 
   rest->number_index = value->number_index;
   rest->symbol_index = value->symbol_index;
   for (Symbol *field = value->properties; field; field = field->next) {
+    Type *copied = frontend_spread_member(f, value, field);
+    if (!copied) {
+      continue;
+    }
     Node *b = pattern->items;
     while (b && !(b->flags & F_REST) && (!b->text || strcmp(b->text, field->name)) &&
            !(b->c && rest_excludes(b->c->type, field->name))) {
       b = b->next;
     }
     if (b && (b->flags & F_REST)) {
-      property(f, rest, field->name, field->type, field->optional);
+      property(f, rest, field->name, copied, field->optional);
     }
   }
   return rest;

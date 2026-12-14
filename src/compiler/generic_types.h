@@ -932,6 +932,38 @@ static int primitive_constraint(Type *bound, unsigned depth) {
          bound->kind == ZX_NUMBER || bound->kind == ZX_BOOLEAN;
 }
 
+static int inference_primitive(Type *type) {
+  if (type->kind == TYPE_UNION) {
+    int left = inference_primitive(type->element);
+    return left == inference_primitive(type->result) ? left : 0;
+  }
+  if (type->kind == TYPE_LITERAL) {
+    type = type->element;
+  }
+  return type->kind == ZX_STRING || type->kind == ZX_NUMBER ||
+                 type->kind == ZX_BOOLEAN || type->kind == TYPE_SYMBOL ||
+                 type->kind == TYPE_BIGINT
+             ? type->kind
+             : 0;
+}
+
+static int direct_rest_parameter(Node *pattern, const char *name) {
+  if (!pattern) {
+    return 0;
+  }
+  if (pattern->kind == N_TYPE_ARRAY) {
+    pattern = pattern->a;
+  } else if (pattern->kind == N_TYPE_NAME &&
+             (!strcmp(pattern->text, "Array") ||
+              !strcmp(pattern->text, "ReadonlyArray"))) {
+    pattern = pattern->items;
+  } else {
+    return 0;
+  }
+  return pattern && pattern->kind == N_TYPE_NAME && !pattern->items &&
+         !strcmp(pattern->text, name);
+}
+
 /* Repeated direct occurrences contribute together, e.g. (x: T, y: T)
  * infers 1 | 2 for (1, 2) when T extends number. */
 static Type *literal_candidates(Frontend *f, Scope *scope, Node *formal, Node *arg,
@@ -1153,6 +1185,15 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
           Type *element = NULL;
           for (; actual; actual = actual->next) {
             Type *item = frontend_infer(f, scope, actual);
+            /* Unrelated primitive families do not form a common inference
+             * candidate. Keep the first family; argument checking then
+             * diagnoses the incompatible argument instead of widening T. */
+            int previous_family = element ? inference_primitive(element) : 0;
+            int family = inference_primitive(item);
+            if (previous_family && family && previous_family != family &&
+                direct_rest_parameter(p->annotation, param->text)) {
+              continue;
+            }
             element = element ? frontend_union(f, element, item) : item;
           }
           if (element || !param->a) {

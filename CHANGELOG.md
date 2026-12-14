@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share object spread and rest field rules in a dedicated compiler unit. Exclude
+  private members, read setter-only fields correctly, defer checks on overwritten
+  initializers and reject incompatible generic rest arguments.
+
 - Refine TypeScript generic assignment flow, type guards, boolean switches,
   conditional object spreads and global object types. Share member lookup and
   spelling suggestions in a dedicated compiler unit.

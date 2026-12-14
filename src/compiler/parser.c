@@ -1768,7 +1768,7 @@ Node *parse_expression(Parser *p, int minimum) {
               ? "TS2523: 'yield' expressions cannot be used in a parameter initializer."
               : "TS1163: A 'yield' expression is only allowed in a generator body.";
       if (frontend_javascript_source(l->source)) {
-        source_error(l->source, left->start, "%s", message);
+        source_syntax_error(l->source, left->start, "%s", message);
       }
       source_diagnostic(l->source, left->start, "%s", message);
       check_yield_result(p, left);
@@ -3007,7 +3007,7 @@ static Node *parse_statement_body(Parser *p) {
       const char *message =
           "TS1108: A 'return' statement can only be used within a function body.";
       if (frontend_javascript_source(l->source)) {
-        source_error(l->source, n->start, "%s", message);
+        source_syntax_error(l->source, n->start, "%s", message);
       }
       source_diagnostic(l->source, n->start, "%s", message);
     }

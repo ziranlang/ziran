@@ -12,6 +12,9 @@
 - Add Windows-host C library compatibility helpers for MinGW-w64 and preserve
   binary contents when opening compiler and package files.
 
+- Let JavaScript catch syntax errors for duplicate and undeclared private
+  names, illegal generator defaults and top-level returns in `eval` and
+  `Function` source.
 - Preserve Script grammar and pinned import fixtures in JavaScript behavior
   and conformance checks. Supply real realms and retain reference errors for
   unresolved cases.

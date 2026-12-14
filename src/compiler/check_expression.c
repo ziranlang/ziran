@@ -380,7 +380,9 @@ static int operands_overlap(Type *a, Type *b, int equality, const Comparison *pa
     return !extra || (extra->kind == N_TYPE_TUPLE_ITEM && (extra->flags & F_OPTIONAL));
   }
   if (a->kind == ZX_ARRAY && b->kind == ZX_ARRAY) {
-    return operands_overlap(a->element, b->element, equality, &pair);
+    /* An array narrowed by kind alone has no element constraint yet. */
+    return !a->element || !b->element ||
+           operands_overlap(a->element, b->element, equality, &pair);
   }
   /* A branded primitive can equal a literal of its underlying kind even
    * though the literal alone does not satisfy the brand on assignment. */
@@ -730,6 +732,10 @@ static Type *setter_parameter(Node *member, Type *object) {
   return NULL;
 }
 
+static int class_key_reference(Node *n) {
+  return n && n->kind == N_NAME && !strncmp(n->text, "[[ClassKey", 10);
+}
+
 static Type *writable_member(Check *c, Node *member, Type *current) {
   // A remembered access can skip its children. Resolve the receiver
   // before looking up the writable field, rather than using its cache.
@@ -760,6 +766,19 @@ static Type *writable_member(Check *c, Node *member, Type *current) {
     return check_index(c->frontend, object, key);
   } else if (object->syntax && object->syntax->kind == N_TYPE_TUPLE) {
     return current;
+  } else if (class_key_reference(member->b)) {
+    /* The generated write installs this declaration, whose compatibility
+     * with an index signature is checked once against the class shape. */
+    return current;
+  } else if (object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION) {
+    Type *symbol = frontend_symbol_member(c->frontend, object,
+                                          frontend_symbol_key(c->frontend, member->b));
+    if (symbol) {
+      return symbol;
+    }
+    Type *key = check_expression(c, member->b, NULL);
+    Type *indexed = check_index(c->frontend, object, key);
+    return indexed ? indexed : current;
   } else if (object->element) {
     return frontend_kind(object) == ZX_ARRAY ? frontend_element(c->frontend, object)
                                              : object->element;
@@ -1098,10 +1117,6 @@ static Type *check_member_name(Check *c, Node *key, Type *expected) {
   Type *type = check_expression(c, key, expected);
   c->in_member_name = outer;
   return type;
-}
-
-static int class_key_reference(Node *n) {
-  return n && n->kind == N_NAME && !strncmp(n->text, "[[ClassKey", 10);
 }
 
 static void check_class_key(Check *c, Node *key) {
@@ -2615,7 +2630,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     if ((kind == ZX_ARRAY || (kind == ZX_STRING && frontend_string_method(method)) ||
          (kind == ZX_NUMBER && !strcmp(method, "toLocaleString"))) &&
-        !frontend_declared_method(receiver, method)) {
+        !frontend_declared_method(f, c->scope, receiver, method)) {
       size_t count = argument_count(n->items);
       Type *value = NULL;
       const ArrayMethod *signature =
@@ -4108,7 +4123,14 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       break;
     }
     if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
-      Check branch = *c;
+      Check left = *c, branch = *c;
+      Type *returned = frontend_logical_left(c->frontend, a, op);
+      Type *continued = !strcmp(op, "&&")
+                            ? frontend_logical_left(c->frontend, a, "||")
+                            : short_circuit_type(c->frontend, a, !strcmp(op, "??"));
+      if (returned) {
+        check_remember(&left, n->a, returned);
+      }
       if (strcmp(op, "??")) {
         check_void_condition(n->a, n->start, a);
         check_narrow(&branch, n->a, !strcmp(op, "&&"));
@@ -4121,8 +4143,21 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         Type *declared = declared_read(c, n->a, a);
         context = strip_nullish(c->frontend, declared);
       }
+      Narrow *entry = branch.flow;
       Type *b = check_expression(&branch, n->b, context ? context : expected);
       t = frontend_logical(c->frontend, a, b, n);
+      /* Pure guards only narrow the right operand. Rejoining those facts
+       * into the enclosing expression loses the original receiver type. */
+      if (branch.flow == entry) {
+        break;
+      }
+      if (!returned) {
+        c->flow = branch.flow;
+      } else if (!continued) {
+        c->flow = left.flow;
+      } else {
+        check_join_flow(c, &left, &branch);
+      }
       break;
     }
     Type *b = check_expression(c, n->b, NULL);

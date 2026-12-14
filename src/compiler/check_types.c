@@ -224,6 +224,12 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     }
     return assignable(from->element, to, depth + 1, path);
   }
+  /* Numeric enum members retain their parent in result. A broad number
+   * can enter that enum, while literal numbers still match a named value. */
+  if (from->kind == ZX_NUMBER && to->kind == TYPE_LITERAL &&
+      to->element->kind == ZX_NUMBER && to->result) {
+    return 1;
+  }
   /* An empty structural type, including a class with no instance members,
    * admits every non-nullish value. Enum objects retain their identity. */
   if (to->kind == ZX_OBJECT && to->syntax &&

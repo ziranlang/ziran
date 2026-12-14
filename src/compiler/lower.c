@@ -312,7 +312,7 @@ static int builtin_method(Function *f, Node *call) {
   Type *receiver = frontend_infer(f->frontend, call->scope, call->a->a);
   int kind = frontend_kind(receiver);
   return (kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY) &&
-         !frontend_declared_method(receiver, call->a->text);
+         !frontend_declared_method(f->frontend, call->scope, receiver, call->a->text);
 }
 
 static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
@@ -1191,6 +1191,11 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   fn->arity = arity;
   fn->parameters = resize(NULL, arity ? arity : 1, 1);
   fn->result = node->flags & F_ASYNC ? ZX_RESULT_ASYNC : frontend_kind(type->result);
+  Node *allocation = parse_class_receiver(node);
+  if (allocation) {
+    allocate_pattern(&child, allocation->items->a, 0);
+    statement(&child, allocation, 0);
+  }
   size_t i = 0;
   for (Node *p = node->items; p; p = p->next, i++) {
     Type *parameter =
@@ -1254,7 +1259,11 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
         EMIT(&child, LOCAL_NEW, slot, value);
       }
     }
-    block(&child, node->a, 0);
+    Node body = *node->a;
+    if (allocation) {
+      body.items = allocation->next;
+    }
+    block(&child, &body, 0);
   } else {
     uint32_t value = expression(&child, node->a);
     EMIT(&child, RETURN, value);

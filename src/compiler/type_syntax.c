@@ -873,7 +873,7 @@ static Node *type_expression(Parser *p, int allow_predicate) {
   // TypeScript permits a leading separator for readable multiline unions.
   token_take(l, "|");
   Node *n = intersection(p);
-  if (allow_predicate && token_take(l, "is")) {
+  if (allow_predicate && !l->token.line_break_before && token_take(l, "is")) {
     if (n->kind != N_TYPE_NAME || n->items) {
       source_error(l->source, n->start, "expected a predicate parameter name");
     }

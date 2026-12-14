@@ -147,7 +147,7 @@ void check_assertion(Check *c, Node *n) {
 
 // Short-circuit alternatives meet at the continuation of a compound guard.
 // Retain only types allowed on either path, starting from the same outer flow.
-static void join(Check *c, Check *left, Check *right) {
+void check_join_flow(Check *c, Check *left, Check *right) {
   Narrow *base = c->flow, *merged = NULL;
   for (int pass = 0; pass < 2; pass++) {
     for (Narrow *v = (pass ? right : left)->flow; v && v != base; v = v->next) {
@@ -160,9 +160,14 @@ static void join(Check *c, Check *left, Check *right) {
       }
       Type *a = check_known(left, v->expression),
            *b = check_known(right, v->expression);
-      if ((!a || !b) && v->expression->kind == N_NAME &&
-          (v->expression->flags & F_UNASSIGNED_READ)) {
-        continue;
+      if ((!a || !b) && v->expression->kind == N_NAME) {
+        Symbol *symbol = v->expression->symbol;
+        Node *declaration = symbol ? symbol->declaration : NULL;
+        if ((v->expression->flags & F_UNASSIGNED_READ) ||
+            (check_tracks_assignment(declaration) && declaration->kind == N_BIND &&
+             (!declaration->b || v->expression->start < declaration->start))) {
+          continue;
+        }
       }
       if (!a) {
         a = frontend_infer(c->frontend, c->scope, v->expression);
@@ -276,7 +281,7 @@ void check_narrow(Check *c, Node *n, int truth) {
       // in both polarities would expand a long guard chain exponentially.
       check_narrow(&left, n->a, truth);
       check_narrow(&right, n->b, truth);
-      join(c, &left, &right);
+      check_join_flow(c, &left, &right);
       return;
     }
     if (truth && !strcmp(op, "instanceof") && n->b->kind == N_NAME) {

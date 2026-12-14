@@ -1731,6 +1731,23 @@ Node *parse_class_factory(Node *value) {
   return first->items->b;
 }
 
+/* Base TypeScript constructors allocate their receiver before evaluating
+ * parameter defaults. Derived constructors initialize it at super() instead. */
+Node *parse_class_receiver(Node *factory) {
+  if (!(factory->flags & F_CLASS) || !factory->a || factory->a->kind != N_BLOCK ||
+      frontend_javascript_source(factory->source)) {
+    return NULL;
+  }
+  Node *first = factory->a->items;
+  Node *binding = first && first->kind == N_VARIABLES ? first->items : NULL;
+  if (!binding || binding->next || binding->a->kind != N_NAME ||
+      strcmp(binding->a->text, "this") || !binding->b || binding->b->kind != N_CAST ||
+      binding->b->a->kind != N_OBJECT) {
+    return NULL;
+  }
+  return first;
+}
+
 /* Inferred class names change the display name, never the private binding. */
 void parse_infer_class_name(Node *left, Node *rhs) {
   Node *factory = parse_class_factory(rhs);

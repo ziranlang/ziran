@@ -417,18 +417,6 @@ Type *frontend_expand_application(Frontend *f, Type *type) {
   return type;
 }
 
-static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *value) {
-  if (pattern->kind == N_TYPE_INFER) {
-    frontend_declare(f, scope, pattern->text, pattern, 1)->type = value;
-    return 1;
-  }
-  if (pattern->kind == N_TYPE_ARRAY) {
-    return value->kind == ZX_ARRAY &&
-           match_constraint(f, scope, pattern->a, value->element);
-  }
-  return check_assignable(value, frontend_type(f, scope, pattern), 0);
-}
-
 /* Matching a recursive structure can revisit the same alias and value
  * before reaching the field that provides the inference candidate. */
 typedef struct InferencePath {
@@ -453,6 +441,9 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
                                  const InferencePath *path) {
   if (!pattern || !value) {
     return NULL;
+  }
+  if (pattern->kind == N_TYPE_INFER && !strcmp(pattern->text, param)) {
+    return value;
   }
   if (pattern->kind == N_TYPE_UNION) {
     // A structured alternative such as () => T provides more information
@@ -495,10 +486,14 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
     Type *candidate =
         infer_argument_path(f, scope, pattern->a, param, value->result, path);
     size_t index = 0;
-    for (Node *p = pattern->items; p && !candidate && index < value->arity;
-         p = p->next, index++) {
-      candidate = infer_argument_path(f, scope, p->annotation, param,
-                                      value->parameters[index], path);
+    for (Node *p = pattern->items; p && !candidate; p = p->next) {
+      if (p->a && p->a->kind == N_NAME && !strcmp(p->a->text, "this")) {
+        candidate =
+            infer_argument_path(f, scope, p->annotation, param, value->receiver, path);
+      } else if (index < value->arity) {
+        candidate = infer_argument_path(f, scope, p->annotation, param,
+                                        value->parameters[index++], path);
+      }
     }
     return candidate;
   }
@@ -517,6 +512,34 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
   }
   if (pattern->kind == N_TYPE_OBJECT &&
       (value->kind == ZX_OBJECT || value->kind == ZX_FUNCTION)) {
+    /* A literal discriminant selects the applicable union alternative
+     * before its payload contributes an inference candidate. */
+    for (Node *field = pattern->items; field; field = field->next) {
+      if (field->text && field->annotation &&
+          field->annotation->kind == N_TYPE_LITERAL) {
+        Type *actual = check_property(f, value, field->text);
+        if (value->syntax && value->syntax->kind == N_OBJECT) {
+          for (Node *entry = value->syntax->items; entry; entry = entry->next) {
+            if (!entry->text || strcmp(entry->text, field->text) || !entry->a ||
+                entry->b || (entry->flags & F_SPREAD)) {
+              continue;
+            }
+            int kind = entry->a->kind == N_STRING   ? ZX_STRING
+                       : entry->a->kind == N_NUMBER ? ZX_NUMBER
+                       : entry->a->kind == N_BOOL   ? ZX_BOOLEAN
+                                                    : 0;
+            if (kind) {
+              actual = frontend_literal(f, entry->a, kind);
+            }
+            break;
+          }
+        }
+        if (actual && actual->kind == TYPE_LITERAL &&
+            !check_assignable(actual, frontend_type(f, scope, field->annotation), 0)) {
+          return NULL;
+        }
+      }
+    }
     /* The identity mapping { [K in keyof T]: T[K] } supplies the same
      * inference candidate as a direct T parameter. */
     Node *item = pattern->items;
@@ -558,8 +581,8 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
       Node *formal = declaration->type_parameters;
       for (Node *actual = pattern->items; actual && formal;
            actual = actual->next, formal = formal->next) {
-        if (actual->kind == N_TYPE_NAME && !actual->items &&
-            !strcmp(actual->text, param)) {
+        if ((actual->kind == N_TYPE_NAME || actual->kind == N_TYPE_INFER) &&
+            !actual->items && !strcmp(actual->text, param)) {
           if (value->scope && value->scope->owner == declaration) {
             return frontend_find(value->scope, formal->text, 1)->type;
           }
@@ -583,6 +606,46 @@ static Type *infer_argument(Frontend *f, Scope *scope, Node *pattern, const char
   return infer_argument_path(f, scope, pattern, param,
                              value ? frontend_expand_application(f, value) : NULL,
                              NULL);
+}
+
+/* Infer variables belong to this extends pattern. Resolve their candidates
+ * through the same structural paths as generic calls before checking the
+ * instantiated constraint; nested conditional types create their own scope. */
+static int infer_constraint_variables(Frontend *f, Scope *scope, Node *root, Node *node,
+                                      Type *value, unsigned depth) {
+  if (!node || node->kind == N_TYPE_CONDITIONAL || depth > 128) {
+    return 1;
+  }
+  if (node->kind == N_TYPE_INFER) {
+    Type *candidate = infer_argument(f, scope, root, node->text, value);
+    if (!candidate) {
+      candidate = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    Symbol *binding = frontend_find(scope, node->text, 1);
+    if (!binding || binding->scope != scope) {
+      binding = frontend_declare(f, scope, node->text, node, 1);
+    }
+    node->type = binding->type = candidate;
+    return !node->annotation ||
+           check_assignable(candidate, frontend_type(f, scope, node->annotation), 0);
+  }
+  Node *children[] = {node->a, node->b, node->c, node->d, node->annotation};
+  for (size_t i = 0; i < sizeof children / sizeof *children; i++) {
+    if (!infer_constraint_variables(f, scope, root, children[i], value, depth + 1)) {
+      return 0;
+    }
+  }
+  for (Node *item = node->items; item; item = item->next) {
+    if (!infer_constraint_variables(f, scope, root, item, value, depth + 1)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *value) {
+  return infer_constraint_variables(f, scope, pattern, pattern, value, 0) &&
+         check_assignable(value, frontend_type(f, scope, pattern), 0);
 }
 
 /* Instantiate each generic candidate in the context of one required
@@ -1112,6 +1175,19 @@ static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
   return fn;
 }
 
+/* A fresh object argument retains literal discriminants for branch selection.
+ * Its ordinary property types still supply widened payload candidates. */
+static Type *inference_value(Frontend *f, Scope *scope, Node *argument) {
+  Type *value = frontend_infer(f, scope, argument);
+  if (argument->kind == N_OBJECT && value->kind == ZX_OBJECT) {
+    Type *fresh = frontend_primitive(f, ZX_OBJECT);
+    *fresh = *value;
+    fresh->syntax = argument;
+    return fresh;
+  }
+  return value;
+}
+
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                 Type *context) {
   if (fn && fn->kind == TYPE_UNION && !(call->flags & F_CONSTRUCT)) {
@@ -1207,7 +1283,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
           break;
         }
         value = infer_argument(f, decl->scope, p->annotation, param->text,
-                               frontend_infer(f, scope, actual));
+                               inference_value(f, scope, actual));
         if (value) {
           break;
         }

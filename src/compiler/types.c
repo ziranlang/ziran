@@ -42,17 +42,27 @@ int frontend_kind(Type *t) {
 
 /* A method that an interface declares on top of an array type is called
  * as a property of the value. Built-in methods keep their own path. */
-int frontend_declared_method(Type *receiver, const char *name) {
-  if (!receiver || receiver->kind != ZX_ARRAY || !receiver->syntax ||
-      receiver->syntax->kind != N_INTERFACE) {
+int frontend_declared_method(Frontend *f, Scope *scope, Type *receiver,
+                             const char *name) {
+  if (!receiver || frontend_kind(receiver) != ZX_ARRAY) {
     return 0;
   }
-  for (Symbol *member = receiver->properties; member; member = member->next) {
-    if (!strcmp(member->name, name)) {
-      return member->type && member->type->kind == ZX_FUNCTION;
+  Type *member = check_property(f, receiver, name);
+  if (!member) {
+    /* Typed arrays have their own prototype and receiver-preserving methods;
+     * an Array interface extension does not augment those views. */
+    if (receiver->numeric_view) {
+      return 0;
     }
+    /* The intrinsic path owns the standard Array overloads. Global
+     * extensions add names alongside those existing methods. */
+    if (frontend_array_method(name) || !strcmp(name, "join") ||
+        !strcmp(name, "toString") || !strcmp(name, "toLocaleString")) {
+      return 0;
+    }
+    member = frontend_primitive_member(f, scope, receiver, name);
   }
-  return 0;
+  return member && frontend_kind(member) == ZX_FUNCTION;
 }
 
 /* Explicit symbol methods use the well-known symbol as the property key. */
@@ -630,6 +640,8 @@ Type *frontend_object_member(Frontend *f, Type *receiver, const char *name) {
   return fn;
 }
 
+static Type *instantiate_alias(Frontend *, Scope *, Symbol *, Node *);
+
 /* Primitive values see the members of their global wrapper interface. A
  * module-local declaration with the same spelling does not augment it. */
 Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
@@ -638,7 +650,9 @@ Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
   const char *wrapper = kind == ZX_NUMBER    ? "Number"
                         : kind == ZX_BOOLEAN ? "Boolean"
                         : kind == ZX_STRING  ? "String"
-                                             : NULL;
+                        : kind == ZX_ARRAY
+                            ? receiver->readonly_array ? "ReadonlyArray" : "Array"
+                            : NULL;
   if (!wrapper) {
     return NULL;
   }
@@ -647,7 +661,17 @@ Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
       !symbol->scope->owner && !symbol->scope->external_module && !symbol->checking &&
       symbol->declaration && symbol->declaration->kind == N_INTERFACE &&
       !(symbol->declaration->flags & (F_NAMESPACE | F_EXPORT))) {
-    Type *box = frontend_symbol_type(f, symbol);
+    Type *box;
+    if (kind == ZX_ARRAY && symbol->declaration->type_parameters) {
+      Node *use = source_node(symbol->declaration->source, N_TYPE_NAME,
+                              symbol->declaration->start);
+      use->text = wrapper;
+      use->items = source_node(use->source, N_TYPE_NAME, use->start);
+      use->items->type = frontend_element(f, receiver);
+      box = instantiate_alias(f, scope, symbol, use);
+    } else {
+      box = frontend_symbol_type(f, symbol);
+    }
     for (Symbol *member = box ? box->properties : NULL; member; member = member->next) {
       if (!strcmp(member->name, name)) {
         return check_property(f, box, name);
@@ -1812,6 +1836,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     t = frontend_union(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b));
     break;
   case N_TYPE_LITERAL:
+    if (n->flags == TOK_NUMBER) {
+      t = frontend_literal(f, n, ZX_NUMBER);
+      break;
+    }
     t = frontend_primitive(f, TYPE_LITERAL);
     t->name = n->text;
     t->element = frontend_primitive(f, n->flags == TOK_STRING   ? ZX_STRING
@@ -2384,13 +2412,29 @@ static Type *function_type(Frontend *f, Node *n) {
     for (Node *field = n->b->items; field; field = field->next) {
       Type *value = field->annotation ? frontend_type(f, n->scope, field->annotation)
                                       : frontend_infer(f, n->scope, field->a);
-      property(f, t, field->text, value, 0)->declaration = field;
+      if (!strcmp(field->text, "[]")) {
+        set_index_type(t, frontend_type(f, n->scope, field->a), value);
+      } else {
+        property(f, t, field->text, value, 0)->declaration = field;
+      }
     }
+    check_member_indexes(f, n->b, t, NULL);
   }
   Node *shape = t->constructor ? n->annotation : NULL;
   if (shape && shape->c && shape->c->kind == N_TYPE_NAME && shape->c->text) {
     Symbol *parent = frontend_find(n->scope->parent, shape->c->text, 0);
     Type *base = parent && !parent->checking ? frontend_symbol_type(f, parent) : NULL;
+    if (base && base != t) {
+      if (!t->element) {
+        t->element = base->element;
+      }
+      if (!t->number_index) {
+        t->number_index = base->number_index;
+      }
+      if (!t->symbol_index) {
+        t->symbol_index = base->symbol_index;
+      }
+    }
     int restricted = 0;
     for (Symbol *field = base && base != t ? base->properties : NULL; field;
          field = field->next) {
@@ -4380,7 +4424,8 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         t = frontend_primitive(f, ZX_STRING);
         break;
       }
-      if (frontend_kind(receiver) == ZX_ARRAY) {
+      if (frontend_kind(receiver) == ZX_ARRAY &&
+          !frontend_declared_method(f, scope, receiver, method)) {
         const ArrayMethod *signature = frontend_array_method(method);
         Type *codec = receiver->numeric_view == ZX_TA_U8
                           ? frontend_byte_codec(f, n, method)

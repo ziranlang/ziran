@@ -439,12 +439,8 @@ void frontend_exports(Frontend *f, SourceModule *m) {
     }
     Type *type = frontend_symbol_type(f, target);
     int kind = frontend_kind(type);
-    // JavaScript exports can change representation at run time. ZX already
-    // encodes dynamically typed slots as TYPE_UNKNOWN.
-    if (kind == TYPE_UNKNOWN && !frontend_javascript(m)) {
-      source_error(n->source, n->start,
-                   "exported values require a concrete supported type");
-    }
+    // Mixed unions and unknown use ZX's dynamic slot tag. Their complete
+    // TypeScript type is retained in the serialized signature below.
     Text text = {.frontend = f, .module = m, .scope = m->scope};
     Type *seen[128];
     signature(&text, type, n, seen, 0);

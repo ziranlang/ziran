@@ -168,6 +168,10 @@ enum {
   F_NEW_TARGET = 1 << 21,
   F_DECORATOR = 1 << 20,
   F_OMITTED = 1 << 19,
+  /* A generated Object.defineProperty call for a literal member. */
+  F_LITERAL_DESCRIPTOR = 1 << 19,
+  /* A concise method or accessor in an object literal. */
+  F_METHOD_NAME = 1 << 18,
   F_TEMPLATE = 1 << 18,
   F_VAR = 1 << 17,
   F_PRIVATE_RECEIVER = 65536,

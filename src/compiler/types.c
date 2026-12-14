@@ -649,6 +649,44 @@ static Type *error_type(Frontend *f, int id) {
   return type;
 }
 
+/* Use the same member spelling as parse_member_name, after resolving the
+ * constructor. A local object called Symbol does not define intrinsic keys. */
+const char *frontend_symbol_key(Frontend *f, Node *key) {
+  if (!key || key->kind != N_GET ||
+      frontend_builtin(key) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+    return NULL;
+  }
+  size_t length = sizeof "[Symbol.]" + strlen(key->text);
+  char *name = source_alloc(&f->arena, length);
+  snprintf(name, length, "[Symbol.%s]", key->text);
+  return name;
+}
+
+/* A string index cannot answer a symbol lookup, even when its spelling
+ * happens to coincide with the compiler's display name for that symbol. */
+Type *frontend_symbol_member(Frontend *f, Type *object, const char *name) {
+  if (!name || !object) {
+    return NULL;
+  }
+  if (object->kind == TYPE_UNION) {
+    Type *left = frontend_symbol_member(f, object->element, name);
+    Type *right = frontend_symbol_member(f, object->result, name);
+    return left && right ? check_union(f, left, right) : NULL;
+  }
+  for (Symbol *p = object->properties; p; p = p->next) {
+    if (strcmp(p->name, name)) {
+      continue;
+    }
+    Node *decl = p->declaration;
+    if (decl && frontend_builtin(decl->d) != ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
+        frontend_builtin(decl->b) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+      continue;
+    }
+    return p->optional ? check_union(f, p->type, frontend_undefined(f)) : p->type;
+  }
+  return NULL;
+}
+
 int frontend_disposal_key(Node *key) {
   if (!key || key->kind != N_GET ||
       frontend_builtin(key) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
@@ -706,6 +744,15 @@ static Type *symbol_type(Frontend *f) {
   property(f, symbol, "toString", library_function(f, string, 0, NULL, NULL, NULL), 0);
   property(f, symbol, "valueOf", library_function(f, symbol, 0, NULL, NULL, NULL), 0);
   return symbol;
+}
+
+/* Symbol.prototype and the capitalized type describe the wrapper. Its
+ * valueOf returns the primitive, so assignability only goes one way. */
+static Type *boxed_symbol(Frontend *f) {
+  Type *object = frontend_primitive(f, ZX_OBJECT);
+  object->library_name = "Symbol";
+  object->properties = symbol_type(f)->properties;
+  return object;
 }
 
 Type *frontend_bigint(Frontend *f) {
@@ -1121,6 +1168,7 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
 
 #include "generic_types.h"
 #include "utility_types.h"
+#include "member_types.h"
 
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
@@ -1158,7 +1206,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!strcmp(name, "TemplateStringsArray")) {
       return n->type = frontend_template_strings(f);
     }
-    if (!strcmp(name, "symbol") || !strcmp(name, "Symbol")) {
+    if (!strcmp(name, "Symbol")) {
+      return n->type = boxed_symbol(f);
+    }
+    if (!strcmp(name, "symbol")) {
       return n->type = symbol_type(f);
     }
     if (!strcmp(name, "object")) {
@@ -1379,6 +1430,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         source_error(n->source, n->start, "TS2304: unknown type %s", name);
       }
       source_diagnostic(n->source, n->start, "TS2304: unknown type %s", name);
+      /* An unknown outer type does not hide errors in its type arguments. */
+      for (Node *arg = n->items; arg; arg = arg->next) {
+        frontend_type(f, scope, arg);
+      }
       return n->type = frontend_primitive(f, TYPE_ANY);
     }
     if (s->declaration && s->declaration->type_parameters) {
@@ -1560,6 +1615,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       t->syntax = n;
       if (n->c) {
         Type *base = frontend_type(f, scope, n->c);
+        t->element = base->element;
+        t->number_index = base->number_index;
+        t->symbol_index = base->symbol_index;
         size_t missing = 0;
         for (Symbol *p = base->properties; p; p = p->next) {
           Node *override = n->items;
@@ -1616,10 +1674,19 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           root->symbol = frontend_find(scope, root->text, 0);
         }
         Type *key = frontend_infer(f, scope, prop->d);
-        if (key->kind != TYPE_SYMBOL && key->kind != TYPE_ANY &&
-            frontend_kind(key) != ZX_NUMBER && frontend_kind(key) != ZX_STRING) {
-          source_error(prop->source, prop->start,
-                       "TS2464: invalid computed property key");
+        if (!frontend_property_key(key)) {
+          if (prop->d->kind == N_GET &&
+              frontend_builtin(prop->d->a) == ZX_BUILTIN_SYMBOL &&
+              key->kind == TYPE_UNKNOWN) {
+            source_diagnostic(
+                prop->source, prop->d->name_start,
+                "TS2339: Property '%s' does not exist on SymbolConstructor.",
+                prop->d->text);
+          } else {
+            source_diagnostic(prop->source,
+                              prop->name_start ? prop->name_start : prop->start,
+                              "TS2464: invalid computed property key");
+          }
         }
       }
       Type *pt = prop->b && !prop->annotation
@@ -1646,6 +1713,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         Symbol *member = property(f, t, prop->text, pt, !!(prop->flags & F_OPTIONAL));
         member->declaration = prop;
       }
+    }
+    if (!n->a || n->a->kind == N_TYPE_FUNCTION) {
+      Type *base = (n->flags & F_CLASS) && n->c ? n->c->type : NULL;
+      check_member_indexes(f, n, t, base);
     }
     break;
   case N_TYPE_FUNCTION: {
@@ -2112,18 +2183,7 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
           if (!t->symbol_index) {
             t->symbol_index = base->symbol_index;
           }
-          for (Symbol *member = t->properties; member; member = member->next) {
-            int numeric =
-                *member->name && !member->name[strspn(member->name, "0123456789")];
-            if ((numeric && base->number_index &&
-                 !check_assignable(member->type, base->number_index, 0)) ||
-                (base->element && !check_assignable(member->type, base->element, 0))) {
-              source_error(
-                  n->source, n->start,
-                  "TS2411: property %s is incompatible with the index signature",
-                  member->name);
-            }
-          }
+          check_member_indexes(f, n->annotation, t, base);
         }
         for (Symbol *p = base == t ? NULL : base->properties; p; p = p->next) {
           Symbol *own = t->properties;
@@ -3116,7 +3176,7 @@ Type *frontend_builtin_function(Frontend *f, Node *n) {
       return frontend_regexp(f);
     }
     if (ctor == ZX_BUILTIN_SYMBOL) {
-      return symbol_type(f);
+      return boxed_symbol(f);
     }
     if (ZX_ERROR_CONSTRUCTOR(ctor)) {
       return error_type(f, ctor);
@@ -3433,6 +3493,9 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     if (s->builtin >= 0) {
       t = frontend_primitive(f, ZX_FUNCTION);
       t->result = builtin_result(f, s->builtin, NULL, scope);
+    } else if (s->builtin == -2 && !strcmp(s->name, "Symbol") &&
+               frontend_find(scope, "SymbolConstructor", 1)) {
+      t = frontend_symbol_type(f, frontend_find(scope, "SymbolConstructor", 1));
     } else if (s->builtin == -2 && !strcmp(s->name, "document")) {
       if (!s->type) {
         s->type = document_type(f);
@@ -3520,13 +3583,16 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       Type *value = frontend_infer(f, scope, p->a);
       if (p->b && p->b->kind != N_STRING) {
         Type *key = frontend_infer(f, scope, p->b);
-        if (frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
-            !strcmp(p->b->text, "asyncIterator")) {
-          property(f, t, "[Symbol.asyncIterator]", value, 0);
+        const char *name = frontend_symbol_key(f, p->b);
+        if (name) {
+          property(f, t, name, value, 0)->declaration = p;
         }
         int protocol = frontend_disposal_key(p->b);
         if (protocol >= 0) {
           t->disposal[protocol] = value;
+        }
+        if (name) {
+          continue;
         }
         Type **slot = key->kind == TYPE_SYMBOL ? &t->symbol_index : &t->element;
         *slot = *slot ? frontend_union(f, *slot, value) : value;
@@ -3556,9 +3622,13 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     } else if (frontend_kind(object) == ZX_ARRAY) {
       t = frontend_tuple_member(f, object, n->b);
     } else {
-      Type *index = frontend_infer(f, scope, n->b)->kind == TYPE_SYMBOL
-                        ? object->symbol_index
-                        : object->element;
+      const char *name = frontend_symbol_key(f, n->b);
+      Type *index = frontend_symbol_member(f, object, name);
+      if (!index) {
+        index = frontend_infer(f, scope, n->b)->kind == TYPE_SYMBOL
+                    ? object->symbol_index
+                    : object->element;
+      }
       t = index ? index : frontend_primitive(f, TYPE_UNKNOWN);
     }
     break;

@@ -22,6 +22,7 @@ typedef struct {
   Narrow *flow;
   Type *result, *expected_result, *yield_context, *spread_context;
   int in_loop, in_async, const_context;
+  int in_member_name;
   int *switch_break;
   CheckLabel *labels;
 } Check;

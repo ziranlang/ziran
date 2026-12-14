@@ -1,0 +1,112 @@
+/* Every constituent must be usable as a property key. A constrained type
+ * parameter permits the same keys as its constraint. */
+static int property_key_type(Type *key, unsigned depth) {
+  if (!key || depth > 128) {
+    return 0;
+  }
+  if (key->kind == TYPE_UNION) {
+    return property_key_type(key->element, depth + 1) &&
+           property_key_type(key->result, depth + 1);
+  }
+  if (key->syntax && key->syntax->kind == N_TYPE_PARAMETER) {
+    return property_key_type(key->element, depth + 1);
+  }
+  int kind = frontend_kind(key);
+  return key->kind == TYPE_SYMBOL || key->kind == TYPE_ANY || key->kind == TYPE_NEVER ||
+         kind == ZX_NUMBER || kind == ZX_STRING;
+}
+
+int frontend_property_key(Type *key) {
+  return property_key_type(key, 0);
+}
+
+/* A numeric property must round-trip through JavaScript's number formatting.
+ * For example, '2.5' is a numeric name whereas '2.50' is just a string. */
+static int numeric_member_name(const char *name) {
+  if (!*name) {
+    return 0;
+  }
+  char *end;
+  double value = strtod(name, &end);
+  if (*end) {
+    return 0;
+  }
+  char canonical[48];
+  zx_format_number(value, canonical, sizeof canonical);
+  return !strcmp(name, canonical);
+}
+
+static void check_member_index(Frontend *f, Symbol *member, Type *index,
+                               const char *kind, Node *location) {
+  if (!index || !location) {
+    return;
+  }
+  if (!check_assignable(member->type, index, 0) ||
+      (member->optional && !check_assignable(frontend_undefined(f), index, 0))) {
+    source_diagnostic(
+        location->source, location->name_start ? location->name_start : location->start,
+        "TS2411: Property '%s' is incompatible with the %s index signature.",
+        member->name, kind);
+  }
+}
+
+/* A string index covers numeric names too, but never symbol properties. For
+ * inherited members the offending declaration is the newly added index. */
+static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *base) {
+  if (!type->symbol_index && !type->element && !type->number_index) {
+    return;
+  }
+  Node *strings = NULL, *numbers = NULL, *symbols = NULL;
+  for (Node *index = shape->items; index; index = index->next) {
+    if (!index->text || strcmp(index->text, "[]") || !index->a || !index->a->type) {
+      continue;
+    }
+    switch (index->a->type->kind) {
+    case TYPE_SYMBOL:
+      symbols = index;
+      break;
+    case ZX_NUMBER:
+      numbers = index;
+      break;
+    default:
+      strings = index;
+    }
+  }
+  /* Arrays and promises also store their payload in element. Only an
+   * inherited object index applies to named properties. */
+  int string_index = strings || (base && base->kind == ZX_OBJECT && base->element);
+  Type *numeric = type->kind == ZX_ARRAY ? type->element : type->number_index;
+  if (numbers && string_index && type->element &&
+      !check_assignable(type->number_index, type->element, 0)) {
+    source_diagnostic(
+        numbers->source, numbers->start,
+        "TS2413: Number index type is not assignable to string index type.");
+  }
+  for (Symbol *member = type->properties; member; member = member->next) {
+    Node *decl = member->declaration;
+    if (!decl || !member->type) {
+      continue;
+    }
+    int inherited = 0;
+    for (Symbol *p = base ? base->properties : NULL; p; p = p->next) {
+      if (p->declaration == decl) {
+        inherited = 1;
+        break;
+      }
+    }
+    Type *key = decl->d ? decl->d->type : NULL;
+    if (key && key->kind == TYPE_SYMBOL) {
+      check_member_index(f, member, type->symbol_index, "symbol",
+                         inherited ? symbols : decl);
+    } else {
+      if ((key && frontend_kind(key) == ZX_NUMBER) ||
+          numeric_member_name(member->name)) {
+        check_member_index(f, member, numeric, "number", inherited ? numbers : decl);
+      }
+      if (string_index) {
+        check_member_index(f, member, type->element, "string",
+                           inherited ? strings : decl);
+      }
+    }
+  }
+}

@@ -899,6 +899,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         /* Define public JS accessors in source order. A later getter can
          * replace a getter, preserve a setter or supersede a data property. */
         if (accessor && item->c && (!js_class || private_name_token)) {
+          /* A computed variable name is evaluated for each declaration. Two
+           * occurrences need not select the same accessor at run time. */
+          if (item->d && member->d && member->d->kind == N_NAME) {
+            continue;
+          }
           member = item;
           paired = 1;
           break;
@@ -924,6 +929,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->home = is_static ? static_home : instance_home;
     }
     int is_method = token_is(l, "(") || token_is(l, "<");
+    if (!js_class && !is_method && member->d && member->d->kind != N_NAME &&
+        member->d->kind != N_GET && member->d->kind != N_INDEX) {
+      source_diagnostic(
+          member->source, member->name_start,
+          "TS1166: A computed property name in a class property declaration "
+          "must have a simple literal type or a unique symbol type.");
+    }
     if (automatic && is_method) {
       source_error(l->source, member->start, "an auto-accessor must be a field");
     }

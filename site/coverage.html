@@ -904,15 +904,19 @@
               <h3 id="react-native-title">React Native</h3>
               <small class="muted">0.88.1</small>
             </div>
-            <p><strong>17 of 84</strong> names exposed</p>
+            <p><strong>22 of 84</strong> names exposed</p>
             <details>
-              <summary>17 exposed exports</summary>
+              <summary>22 exposed exports</summary>
               <ul>
                 <li><code>react-native.AppRegistry</code></li>
                 <li><code>react-native.Button</code></li>
+                <li><code>react-native.DeviceEventEmitter</code></li>
                 <li><code>react-native.Dimensions</code></li>
+                <li><code>react-native.Easing</code></li>
                 <li><code>react-native.FlatList</code></li>
                 <li><code>react-native.Image</code></li>
+                <li><code>react-native.ImageBackground</code></li>
+                <li><code>react-native.NativeAppEventEmitter</code></li>
                 <li><code>react-native.NativeModules</code></li>
                 <li><code>react-native.PixelRatio</code></li>
                 <li><code>react-native.Platform</code></li>
@@ -924,11 +928,12 @@
                 <li><code>react-native.TextInput</code></li>
                 <li><code>react-native.TurboModuleRegistry</code></li>
                 <li><code>react-native.View</code></li>
+                <li><code>react-native.VirtualizedList</code></li>
                 <li><code>react-native.useWindowDimensions</code></li>
               </ul>
             </details>
             <details>
-              <summary>67 missing exports</summary>
+              <summary>62 missing exports</summary>
               <ul>
                 <li><code>react-native.AccessibilityInfo</code></li>
                 <li><code>react-native.ActionSheetIOS</code></li>
@@ -942,14 +947,11 @@
                 <li><code>react-native.Clipboard</code></li>
                 <li><code>react-native.DevMenu</code></li>
                 <li><code>react-native.DevSettings</code></li>
-                <li><code>react-native.DeviceEventEmitter</code></li>
                 <li><code>react-native.DeviceInfo</code></li>
                 <li><code>react-native.DrawerLayoutAndroid</code></li>
                 <li><code>react-native.DynamicColorIOS</code></li>
-                <li><code>react-native.Easing</code></li>
                 <li><code>react-native.EventEmitter</code></li>
                 <li><code>react-native.I18nManager</code></li>
-                <li><code>react-native.ImageBackground</code></li>
                 <li><code>react-native.InputAccessoryView</code></li>
                 <li><code>react-native.Keyboard</code></li>
                 <li><code>react-native.KeyboardAvoidingView</code></li>
@@ -957,7 +959,6 @@
                 <li><code>react-native.Linking</code></li>
                 <li><code>react-native.LogBox</code></li>
                 <li><code>react-native.Modal</code></li>
-                <li><code>react-native.NativeAppEventEmitter</code></li>
                 <li><code>react-native.NativeComponentRegistry</code></li>
                 <li><code>react-native.NativeEventEmitter</code></li>
                 <li><code>react-native.Networking</code></li>
@@ -984,7 +985,6 @@
                 <li><code>react-native.UTFSequence</code></li>
                 <li><code>react-native.Vibration</code></li>
                 <li><code>react-native.VirtualViewMode</code></li>
-                <li><code>react-native.VirtualizedList</code></li>
                 <li><code>react-native.VirtualizedSectionList</code></li>
                 <li><code>react-native.codegenNativeCommands</code></li>
                 <li><code>react-native.codegenNativeComponent</code></li>
@@ -1274,14 +1274,14 @@
             </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-14T12:52:07.392Z"
-                >2026-12-14 12:52:07.392 UTC</time
+              <time datetime="2026-12-14T14:11:10.672Z"
+                >2026-12-14 14:11:10.672 UTC</time
               >
             </p>
             <details class="related-checks">
               <summary>
                 Related checks<span class="related-total"
-                  ><span class="fail-count">843 mismatches</span></span
+                  ><span class="fail-count">689 mismatches</span></span
                 >
               </summary>
               <ul>
@@ -1291,13 +1291,13 @@
                     ><a
                       class="pass-count"
                       href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
-                      >2,753 passed</a
+                      >2,850 passed</a
                     >
                     ·
                     <a
                       class="fail-count"
                       href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
-                      >442 failed</a
+                      >345 failed</a
                     ></span
                   >
                 </li>
@@ -1307,13 +1307,13 @@
                     ><a
                       class="pass-count"
                       href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                      >1,608 passed</a
+                      >1,753 passed</a
                     >
                     ·
                     <a
                       class="fail-count"
                       href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                      >843 failed</a
+                      >689 failed</a
                     ></span
                   >
                 </li>
@@ -1349,38 +1349,38 @@
                 </li>
               </ul>
               <p class="muted">
-                The two compiler checks overlap. These 843 programs each appear once
+                The two compiler checks overlap. These 689 programs each appear once
                 below, grouped by how Ziran differed from TypeScript.
               </p>
               <ul>
                 <li>
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=extra-rejection#observations"
-                    >71 · Ziran rejected a valid program</a
+                    >62 · Ziran rejected a valid program</a
                   >
                 </li>
                 <li>
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=missed-rejection#observations"
-                    >45 · Ziran accepted an invalid program</a
+                    >40 · Ziran accepted an invalid program</a
                   >
                 </li>
                 <li>
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=first-code#observations"
-                    >311 · Different first error code</a
+                    >237 · Different first error code</a
                   >
                 </li>
                 <li>
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=no-code#observations"
-                    >15 · Rejection without a TypeScript code</a
+                    >6 · Rejection without a TypeScript code</a
                   >
                 </li>
                 <li>
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=full-list#observations"
-                    >401 · Same first code, different errors or locations</a
+                    >344 · Same first code, different errors or locations</a
                   >
                 </li>
               </ul>
@@ -2102,13 +2102,13 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                    >1,608</a
+                    >1,753</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                    >843</a
+                    >689</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
@@ -2297,13 +2297,13 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
-                    >2,753</a
+                    >2,850</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a
                     href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
-                    >442</a
+                    >345</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>

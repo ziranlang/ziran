@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../platform/compat.h"
 
 static void profile_line(FILE *in, char **line, size_t *capacity) {
   ssize_t length = getline(line, capacity, in);

@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "../platform/compat.h"
 
 static char *suffix(Driver *d, const char *file, const char *extension) {
   size_t a = strlen(file), b = strlen(extension);
@@ -226,7 +227,8 @@ static void extract_editor_file(const EditorHost *editor, const char *range,
       size > editor->size - offset) {
     zx_error("invalid preview SDK range for %s", path);
   }
-  int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode < 0 ? 0666 : mode);
+  int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_BINARY,
+                mode < 0 ? 0666 : mode);
   FILE *out = fd < 0 ? NULL : fdopen(fd, "wb");
   if (!out || fwrite(editor->payload + offset, 1, size, out) != size || fclose(out)) {
     zx_error("cannot write preview artifact %s", path);
@@ -379,7 +381,8 @@ int driver_web(Driver *d, const char *output) {
   int lock = -1, current = 0;
   if (host) {
     driver_directory(host);
-    lock = open(suffix(d, host, ".lock"), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    lock =
+        open(suffix(d, host, ".lock"), O_CREAT | O_RDWR | O_CLOEXEC | O_BINARY, 0600);
     if (lock < 0 || flock(lock, LOCK_EX)) {
       zx_error("cannot lock web preview host %s", host);
     }

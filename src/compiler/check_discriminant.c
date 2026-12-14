@@ -1,4 +1,5 @@
 #include "check.h"
+#include <string.h>
 
 /* A broad field can satisfy either branch; a literal field can satisfy only
  * the matching comparison. A union-valued tag can retain both possibilities. */
@@ -12,6 +13,9 @@ static int possible(Type *field, Type *literal, int equal) {
   }
   if (field->kind == TYPE_ANY || field->kind == TYPE_UNKNOWN) {
     return 1;
+  }
+  if (literal->kind == ZX_NULL || literal->kind == ZX_VOID) {
+    return (field->kind == literal->kind) == equal;
   }
   if (field->kind == TYPE_LITERAL) {
     return check_assignable(field, literal, 0) == equal;
@@ -52,7 +56,8 @@ Type *check_object_context(Check *c, Node *object, Type *context) {
 }
 
 void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
-  if (!literal || literal->kind != TYPE_LITERAL) {
+  if (!literal || (literal->kind != TYPE_LITERAL && literal->kind != ZX_NULL &&
+                   literal->kind != ZX_VOID)) {
     return;
   }
   const char *name = NULL;
@@ -65,6 +70,11 @@ void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
     object = value->a;
   } else if (value->kind != N_NAME) {
     return;
+  }
+  /* The result of a simple assignment is the value just stored. */
+  if (object->kind == N_BINARY && !strcmp(object->text, "=") &&
+      object->a->kind == N_NAME) {
+    object = object->a;
   }
   Type *before = check_known(c, object);
   if (!before) {

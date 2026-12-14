@@ -5,8 +5,17 @@ static int same(Node *a, Node *b) {
   if (a == b) {
     return 1;
   }
-  if (!a || !b || a->kind != b->kind) {
+  if (!a || !b) {
     return 0;
+  }
+  if (a->kind != b->kind) {
+    /* obj.key and obj["key"] denote the same flow location. */
+    if (a->kind == N_INDEX && b->kind == N_GET) {
+      return same(b, a);
+    }
+    return a->kind == N_GET && b->kind == N_INDEX && b->b->kind == N_STRING &&
+           strlen(a->text) == b->b->text_length && !strcmp(a->text, b->b->text) &&
+           same(a->a, b->a);
   }
   if (a->kind == N_NAME) {
     return a->symbol && b->symbol &&
@@ -69,7 +78,12 @@ static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
   if (t->kind == TYPE_UNKNOWN) {
     return match ? frontend_primitive(f, kind) : t;
   }
-  return (actual == kind) == match ? t : NULL;
+  int fits = actual == kind || t->kind == kind;
+  if (kind == TYPE_NON_PRIMITIVE || kind == ZX_OBJECT) {
+    fits = actual == ZX_OBJECT || actual == ZX_ARRAY || t->kind == TYPE_NON_PRIMITIVE ||
+           (kind == TYPE_NON_PRIMITIVE ? actual == ZX_FUNCTION : actual == ZX_NULL);
+  }
+  return fits == match ? t : NULL;
 }
 
 static void predicate(Check *c, Node *n, Type *type) {
@@ -143,6 +157,10 @@ static void join(Check *c, Check *left, Check *right) {
       }
       Type *a = check_known(left, v->expression),
            *b = check_known(right, v->expression);
+      if ((!a || !b) && v->expression->kind == N_NAME &&
+          (v->expression->flags & F_UNASSIGNED_READ)) {
+        continue;
+      }
       if (!a) {
         a = frontend_infer(c->frontend, c->scope, v->expression);
       }
@@ -267,6 +285,20 @@ void check_narrow(Check *c, Node *n, int truth) {
       }
     }
     if (!strcmp(op, "instanceof")) {
+      int builtin = frontend_builtin(n->b);
+      if (builtin == ZX_BUILTIN_ARRAY || builtin == ZX_BUILTIN_OBJECT) {
+        Type *before = check_known(c, n->a);
+        if (!before) {
+          before = frontend_infer(f, c->scope, n->a);
+        }
+        if (before->kind == TYPE_UNION) {
+          Type *after = select_kind(
+              f, before, builtin == ZX_BUILTIN_ARRAY ? ZX_ARRAY : TYPE_NON_PRIMITIVE,
+              truth);
+          check_remember(c, n->a, after);
+        }
+        return;
+      }
       Type *ctor = frontend_infer(f, c->scope, n->b);
       Type *instance =
           ctor && ctor->kind == ZX_FUNCTION && ctor->constructor ? ctor->result : NULL;
@@ -332,9 +364,6 @@ void check_narrow(Check *c, Node *n, int truth) {
         value = literal;
         literal = swap;
       }
-      if (loose && literal->kind != N_NULL && literal->kind != N_UNDEFINED) {
-        return;
-      }
       Type *type = check_known(c, value);
       if (!type) {
         type = frontend_infer(f, c->scope, value);
@@ -346,13 +375,38 @@ void check_narrow(Check *c, Node *n, int truth) {
                    : !strcmp(literal->text, "boolean")   ? ZX_BOOLEAN
                    : !strcmp(literal->text, "undefined") ? ZX_VOID
                    : !strcmp(literal->text, "function")  ? ZX_FUNCTION
+                   : !strcmp(literal->text, "symbol")    ? TYPE_SYMBOL
+                   : !strcmp(literal->text, "bigint")    ? TYPE_BIGINT
                                                          : ZX_OBJECT;
         value = value->a;
         type = check_known(c, value);
+        if (!type && value->kind == N_NAME && (value->flags & F_UNASSIGNED_READ)) {
+          /* The branch that admits undefined cannot establish assignment.
+           * On the other path narrow the declaration, not the recovery type. */
+          if (equal == (kind == ZX_VOID)) {
+            return;
+          }
+          type = frontend_symbol_type(f, value->symbol);
+        }
         if (!type) {
           type = frontend_infer(f, c->scope, value);
         }
-        check_remember(c, value, select_kind(f, type, kind, equal));
+        if (type->kind == TYPE_ANY && !equal) {
+          return;
+        }
+        Type *selected = select_kind(f, type, kind, equal);
+        if (equal && (kind == ZX_STRING || kind == ZX_NUMBER || kind == ZX_BOOLEAN) &&
+            (type->kind == TYPE_ANY || (!selected && type->kind == ZX_OBJECT))) {
+          Type *primitive = frontend_primitive(f, kind);
+          if (check_assignable(primitive, type, 0)) {
+            selected = primitive;
+          }
+        }
+        check_remember(c, value,
+                       selected ? selected : frontend_primitive(f, TYPE_NEVER));
+        return;
+      }
+      if (loose && literal->kind != N_NULL && literal->kind != N_UNDEFINED) {
         return;
       }
       if (literal->kind == N_NULL || literal->kind == N_UNDEFINED) {
@@ -370,6 +424,9 @@ void check_narrow(Check *c, Node *n, int truth) {
           return;
         }
         int kind = literal->kind == N_NULL ? ZX_NULL : ZX_VOID;
+        if (value->kind == N_GET || value->kind == N_INDEX) {
+          check_discriminant(c, value, literal->type, equal);
+        }
         check_remember(c, value,
                        equal ? select_kind(f, type, kind, 1)
                              : check_without(f, type, kind));

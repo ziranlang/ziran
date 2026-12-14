@@ -2772,6 +2772,17 @@ static int check_field_write(Node *access, Type *object) {
 /* A function can run after its outer scope has initialized a captured var.
  * Diagnose direct reads in the declaring function only. Known assignments
  * and narrowing have already been handled by check_known. */
+static int invalid_typeof_test(Node *operand, Node *literal) {
+  if (operand->kind != N_UNARY || strcmp(operand->text, "typeof") ||
+      literal->kind != N_STRING) {
+    return 0;
+  }
+  const char *s = literal->text;
+  return strcmp(s, "string") && strcmp(s, "number") && strcmp(s, "boolean") &&
+         strcmp(s, "undefined") && strcmp(s, "function") && strcmp(s, "object") &&
+         strcmp(s, "symbol") && strcmp(s, "bigint");
+}
+
 static Type *check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
@@ -2829,9 +2840,12 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
     source_diagnostic(n->source, n->start,
                       "TS2454: variable %s is used before being assigned", n->text);
     n->flags |= F_UNASSIGNED_READ;
-    /* Downstream operations on this invalid read cannot tell us whether
-     * the intended value has a property or fits an assignment target. */
-    return primitive(c, TYPE_ANY);
+    /* Keep a union's alternatives available for independent assignment
+     * and member diagnostics. An uninitialized callable has no signature
+     * to invoke, so avoid a second call error during recovery. */
+    return type->kind == TYPE_UNION && frontend_kind(type) != ZX_FUNCTION
+               ? type
+               : primitive(c, TYPE_ANY);
   }
   return type;
 }
@@ -3768,7 +3782,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         source_diagnostic(n->source, a->kind == TYPE_SYMBOL ? n->start : n->name_start,
                           "TS2469: a symbol cannot be used in an ordered comparison");
       } else if (!null_test && left && right &&
-                 !operands_overlap(left, right, equality, NULL)) {
+                 (!operands_overlap(left, right, equality, NULL) ||
+                  (equality && (invalid_typeof_test(n->a, n->b) ||
+                                invalid_typeof_test(n->b, n->a))))) {
         if (equality) {
           source_range_diagnostic(
               n->source, n->start, n->name_start,

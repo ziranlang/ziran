@@ -1555,10 +1555,21 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
     }
     if (!t) {
-      if (!f->checking) {
-        source_error(n->source, n->start, "TS2304: unknown name %s", n->text);
+      void (*report)(Source *, size_t, const char *, ...) =
+          f->checking ? source_diagnostic : source_error;
+      if (n->a) {
+        report(n->source, n->start,
+               "TS2339: Property '%s' does not exist on this type.", n->text);
+      } else if (frontend_find(scope, n->text, SYMBOL_NAMESPACE)) {
+        report(n->source, n->start, "TS2708: Cannot use namespace '%s' as a value.",
+               n->text);
+      } else if (frontend_find(scope, n->text, 1)) {
+        report(n->source, n->start,
+               "TS2693: '%s' only refers to a type, but is being used as a value here.",
+               n->text);
+      } else {
+        report(n->source, n->start, "TS2304: unknown name %s", n->text);
       }
-      source_diagnostic(n->source, n->start, "TS2304: unknown name %s", n->text);
       t = frontend_primitive(f, TYPE_ANY);
     }
     break;

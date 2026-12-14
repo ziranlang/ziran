@@ -1049,8 +1049,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       } else if (js_class) {
         member->b = class_node(member, N_UNDEFINED, NULL);
       } else if (!member->annotation && !frontend_javascript_source(l->source)) {
-        source_error(l->source, member->start,
-                     "TS7008: Member '%s' implicitly has an 'any' type.", member->text);
+        source_diagnostic(l->source, member->start,
+                          "TS7008: Member '%s' implicitly has an 'any' type.",
+                          member->text);
+        member->annotation = class_node(member, N_TYPE_NAME, "any");
       }
       parse_semicolon(p);
     }

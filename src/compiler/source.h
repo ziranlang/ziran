@@ -26,6 +26,7 @@ typedef struct {
   Allocation *allocations;
   jmp_buf *script_syntax;
   SourcePosition *positions;
+  struct SourceDiagnostic *diagnostics;
 } Arena;
 
 void *source_alloc(Arena *, size_t);
@@ -38,6 +39,9 @@ struct Source {
   Arena *arena;
 };
 
+/* A recoverable type error still rejects the module before lowering. */
+void source_diagnostic(Source *, size_t, const char *, ...);
+void source_finish_diagnostics(Arena *);
 _Noreturn void source_error(Source *, size_t, const char *, ...);
 
 enum { TOK_END = 256, TOK_NAME, TOK_NUMBER, TOK_STRING, TOK_OPERATOR, TOK_BIGINT };

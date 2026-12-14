@@ -66,6 +66,7 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 /* Recursive flow and leaf controls. */
 int layout_node(Bundle *b, int index, int x, int y, int available, unsigned long color,
                 int size, int font, int weight, int italic);
+int layout_content_width(Bundle *, const Node *, int, int, int, int, int, int);
 int layout_flex_row(Bundle *b, Node *n, Style *style, int x, int y, int width,
                     int content_width, int content_y, unsigned long color, int size,
                     int font, int weight, int italic, int fixed_height);

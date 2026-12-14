@@ -18,11 +18,12 @@ passes on ZX, native and portable web, so the public number does not regress.
 - [ ] **Genuine assert harness profile.** 14,918 more files become eligible
   when the Ziran wrapper compiles the genuine `sta.js` and `assert.js` and both
   sides count every completed `assert` call. The latest full local ZX and
-  portable snapshot passes 14,380 / 14,918 files (96.4%): 276 throw on ZX,
-  129 fail compilation, 125 have no reference result and eight throw on web.
-  This is a frozen comparison with the earlier 14,055 passes. It precedes the
-  latest class, parser, Promise and computed-reference fixes below, and retains
-  the extra wrapper block. A fresh corrected measurement is still needed.
+  portable snapshot passes 14,584 / 14,918 files (97.8%): 145 throw on ZX,
+  47 fail compilation and 142 have no reference result. No additional cases
+  fail only on portable web. Compared with the frozen 14,380-pass snapshot,
+  this recovers 204 files with no regressions. Of these gains, 68 come from
+  the controlled harness corrections described below. The full native sweep
+  is still needed before widening the published inventory.
   All 1,596 reference-resolved Temporal files pass on ZX, native and portable;
   seven more have no reference result. Eight typed and JavaScript constructor
   probes agree on ZX, native and portable runners. A separate catch-pattern
@@ -52,6 +53,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   validation. `Object.fromEntries` passes all 13 selected genuine files on
   all three runners, recovering six failures. Another 208 assertions agree
   with Node 26 on entry access, key conversion, descriptors and iterator cleanup.
+  Math function names and lengths match Node 26 in 481 assertions on all
+  three runners. All 22 reference-backed Math files pass on ZX, emitted native
+  and portable web, recovering the two `min` and `max` length failures.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Observe inherited indexed accessors during array mutations, including changes
+  to length writability and freezing. Define `Array.of` results and `arguments`
+  indices without calling inherited setters.
+
 - Preserve string search coercion and symbol-hook order, reject regular
   expressions in `startsWith`, `endsWith` and `includes`, and compare canonically
   equivalent Unicode strings equally.

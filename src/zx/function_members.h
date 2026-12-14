@@ -1,5 +1,7 @@
 #include <float.h>
 
+static void create_array_element(ZxRuntime *, ZxValue, size_t, ZxValue);
+
 /* A compiled body with an explicit receiver or an arguments binding has
  * private parameters. Keep those out of the callable's public signature. */
 static ZxValue restricted_function_property(ZxRuntime *r, ZxValue fn,
@@ -14,7 +16,7 @@ static ZxValue restricted_function_property(ZxRuntime *r, ZxValue fn,
 static ZxValue strict_arguments(ZxRuntime *r, const ZxValue *args, size_t n) {
   ZxValue object = zx_object(r, NULL, NULL, 0);
   for (size_t i = 0; i < n; i++) {
-    zx_set(r, object, zx_number(i), args[i]);
+    put_field(r, object, zx_text(r, zx_number(i)), args[i]);
   }
   ZxValue length = zx_utf8(r, "length"), callee = zx_utf8(r, "callee");
   put_field(r, object, length, zx_number(n));
@@ -484,7 +486,7 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     ZxRoots roots = {r->roots, &result, 1};
     r->roots = &roots;
     for (size_t i = 0; i < n; i++) {
-      zx_set(r, result, zx_number(i), args[i]);
+      create_array_element(r, result, i, args[i]);
     }
     zx_set(r, result, zx_utf8(r, "length"), length);
     r->roots = roots.parent;

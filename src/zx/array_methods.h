@@ -740,7 +740,11 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
        named(name, "fill") || named(name, "copyWithin"))) {
     property_error(r, "cannot modify a frozen template array");
   }
-  if ((v.heap->data || v.heap->array_prototype || (!n && named(name, "splice"))) &&
+  /* Once a prototype is exposed, inherited indexed properties can invoke
+   * accessors that change this array's descriptors during the operation. */
+  if ((v.heap->data || v.heap->array_prototype ||
+       known_prototype(r, "Array").type != ZX_VOID ||
+       known_prototype(r, "Object").type != ZX_VOID || (!n && named(name, "splice"))) &&
       splice_method(name)) {
     return splice_array_like(r, v, name, args, n);
   }

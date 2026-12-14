@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Use the same capitalization for visible and accessible Material buttons and
+  tabs. Accept percentages in CSS scale transforms and reject length units in
+  scale factors and matrix coefficients.
+
 - Expose a shared `Date.prototype.toTemporalInstant` method on the portable
   runner. Validate buffer lengths and maximum lengths before reading a
   `Reflect.construct` receiver's prototype.

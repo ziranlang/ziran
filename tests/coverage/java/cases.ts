@@ -2608,3 +2608,29 @@ cases.push({
   },
   expression: "Client.read(new Library())"
 });
+
+// Collection timing is unspecified. A reference VM which never finalizes
+// within the bounded retries cannot provide the required observation.
+const collect = "System.gc(); System.runFinalization();";
+const awaitFinalizer = `for(int i=0; i<20 && Item.calls==0; i++) { ${collect} } if(Item.calls==0) throw new RuntimeException("finalizer not observed");`;
+types(
+  "12.6.1",
+  "automatic-finalization-and-resurrection",
+  "class Item { static volatile int calls; static Object keep; protected void finalize() { keep=this; calls++; } }",
+  "live==0 && saved && Item.calls==1",
+  `Item.keep=new Item(); ${collect} int live=Item.calls; Item.keep=null; ${awaitFinalizer} boolean saved=Item.keep instanceof Item; Item.keep=null; ${collect}`
+);
+types(
+  "12.6.2",
+  "finalizer-sees-completed-writes",
+  "class Item { static volatile int calls; static volatile int observed; int n; Item(int x){n=x;} protected void finalize(){observed=n; calls++;} }",
+  "Item.observed",
+  `Thread writer=new Thread(() -> { Item item=new Item(5); item.n+=7; }); writer.start(); ${join("writer")} ${awaitFinalizer}`
+);
+types(
+  "12.7",
+  "reachable-defining-loader-retains-class",
+  "import java.lang.ref.WeakReference; class Item { static int state; }",
+  "same && Item.state==17",
+  `var loader=Item.class.getClassLoader(); var weak=new WeakReference<>(Item.class); Item.state=17; System.gc(); boolean same=false; try {same=loader.loadClass("$PACKAGE.Item")==weak.get();} catch(ClassNotFoundException ex) { throw new RuntimeException(); }`
+);

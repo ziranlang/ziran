@@ -135,6 +135,13 @@ create runtime layers or handle the full module resolution and reflection APIs.
   annotation element types are unsupported. `getDeclaredField` supports
   reading and setting ordinary instance `int` fields, including blank finals
   after `setAccessible(true)`.
+- A main-method `System.gc()` can queue unreachable finalizable objects in a
+  single source unit. The pass follows local and static roots through fields
+  and arrays. Collection is deferred while cooperative workers are live.
+  `System.runFinalization()` invokes each queued finalizer once. This does not
+  trace arbitrary closure captures, external modules or every JVM root. The
+  application loader retains registered classes for its lifetime. Reclaiming
+  a custom loader and unloading its classes are unsupported.
 - `System.setOut` can redirect `println` to a `PrintStream` backed by a
   `ByteArrayOutputStream` and restore the console. Other stream APIs are limited.
 - `throw`, a single `catch` and `finally` use ZX exceptions. Selected runtime

@@ -35,18 +35,25 @@ The harness never changes game code, owner profiles or commits.
 
 ## Stock LÖVE reference status
 
-The identical tree is zipped as a `.love` package and attempted under stock
-LÖVE 11.5 with the same environment. Stock Lua fails to resolve the game's
-module-relative imports (`./shop/reward_card` from `game/player.lua`).
-The current production entry also requires the
+The same game is zipped as a `.love` package and attempted under stock
+LÖVE 11.5 with the same environment. Its scratch entry first installs
+`stock-require.lua`: every Lua chunk gets a source-relative `require` binding,
+with canonical cache keys shared across relative import spellings. This also handles
+imports inside later callbacks and tail calls. It resolves imports such as
+`./shop/reward_card` from `game/player.lua` without changing game files.
+
+Stock LÖVE then reaches the first non-Lua dependency, `game/i18n/localize.ts`.
+The current production entry requires compiled i18n and catalog providers, the
 TSX Entity host (`waozi/entity/hosted`), the Ziran `love.ui` C natives
 (`ziran/love/ui`), the TS platform binding (`game/platform.ts`), the Island
 guest bridge (`game/island_guest.ts`) and the Ziran `love.filesystem.isReady`
 extension, so stock LÖVE 11.5 cannot run the full game. The harness records
 the real failure verbatim (`participants.love.status = "unavailable"`), keeps
 the reference sample arrays empty and computes no speed comparison. Building a
-Lua-only Entity host or a LÖVE-native `love.ui` would be a port, not a shim,
-and is out of scope until the owner asks for it.
+working stock-LÖVE provider bridge remains unfinished: the ZX runtime has no
+Lua 5.1 C module ABI adapter, and its installed packages are compiled ZX images.
+The remaining port must preserve Entity, profile UI, Island and all other game
+features before a full-game comparison can be measured.
 
 ## Measurement notes
 

@@ -5,8 +5,9 @@ Builds the current production player (scripts/player.py linux), then measures
 an instrumented image with the same production runtime and assets. The scratch
 entry wraps the unchanged game. Runs use a private Xvfb display with
 per-frame timing, peak process RSS and explicit validation checks. The stock
-LÖVE 11.5 reference is attempted on the identical tree: the current entry
-requires the TSX Entity host and Ziran love.ui natives, so the harness records
+LÖVE 11.5 reference uses the same game with a source-relative Lua import
+loader: the current entry requires TypeScript/ZX providers, including the
+TSX Entity host and Ziran love.ui natives, so the harness records
 the real failure and marks the reference unavailable instead of inventing
 samples or comparing against a reduced game.
 
@@ -198,8 +199,8 @@ def assemble_runtime(tree):
 
 
 def build_love_package(tree):
-    """Zip the identical scratch tree as a .love package for the reference run.
-    Game sources, assets and the bench wrapper only; no build outputs."""
+    """Package the same game for stock LÖVE with source-relative Lua imports.
+    Only the scratch entry gains a loader; game sources remain unchanged."""
     excluded_directories = {"build", ".git", "backup", "work", "fastlane", "docs",
                             "node_modules"}
     package = tree.parent / "shovey.love"
@@ -211,8 +212,14 @@ def build_love_package(tree):
             relative = path.relative_to(tree)
             if excluded_directories & set(relative.parts):
                 continue
-            archive.write(path, relative.as_posix())
+            if relative.as_posix() == "main.lua":
+                archive.writestr("main.lua", 'require("bench/stock-require")\n'
+                                 + path.read_text())
+            else:
+                archive.write(path, relative.as_posix())
             files += 1
+        archive.write(HERE / "stock-require.lua", "bench/stock-require.lua")
+        files += 1
     return {"path": str(package), "bytes": package.stat().st_size,
             "sha256": sha256(package), "files": files}
 
@@ -709,13 +716,13 @@ def main():
                 "instrumentation": "scratch wrapper entry around the unmodified production main.lua",
             },
             "love": {
-                "label": "Stock LÖVE 11.5 (.love package of the identical tree)",
+                "label": "Stock LÖVE 11.5 (same game, source-relative Lua import loader)",
                 "status": "unavailable",
                 "version": version,
                 "error": evidence,
                 "prerequisites": [
-                    "module-relative Lua require paths used throughout game/: "
-                    "stock Lua resolves these from its package search paths",
+                    "game/i18n/localize.ts and catalogs.ts: TypeScript entry points "
+                    "for the compiled i18n module",
                     "waozi/entity/hosted: TypeScript module compiled into the ZX image "
                     "(apps/waozi/entity/hosted.tsx); no Lua build exists",
                     "ziran/love/ui: Ziran love.ui C natives exist only in the ZX love module",
@@ -735,9 +742,9 @@ def main():
             },
             "referenceAvailable": False,
             "comparisonComputed": False,
-            "reason": "Stock LÖVE 11.5 fails to resolve the game's module-relative imports. "
-                      "The entry also requires the TSX Entity host, Ziran love.ui natives "
-                      "and the Island guest bridge. "
+            "reason": "Source-relative Lua imports are resolved. Stock LÖVE 11.5 still "
+                      "cannot load the game's TypeScript/ZX providers, including i18n, "
+                      "the TSX Entity host, Ziran love.ui and the Island guest bridge. "
                       "No reduced or shimmed game was measured.",
         },
         "metrics": metrics,
@@ -775,7 +782,9 @@ def main():
             "Xvfb runs as a separate process outside that measurement.",
             "collectgarbage('count') on ZX reports heap slots (64 bytes each) as KB and is "
             "recorded only as a labeled estimate, never compared as real Lua memory.",
-            "No fallbacks or shimmed providers: the stock LÖVE failure is recorded verbatim.",
+            "The stock LÖVE package binds relative require paths to each source chunk; "
+            "the game and its required providers are unchanged. Its actual provider "
+            "failure is recorded verbatim.",
         ],
     }
 

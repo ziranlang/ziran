@@ -3281,7 +3281,7 @@ function spreadArguments(read, a, first) {
     if (kind === undefined) {
       args.length++;
     } else if (kind) {
-      for (const item of read(a[i])) {
+      for (const item of spreadSource(read(a[i]))) {
         defineElement(args, args.length, item);
       }
     } else {
@@ -3289,6 +3289,20 @@ function spreadArguments(read, a, first) {
     }
   }
   return args;
+}
+
+// Lowered TypeScript generators expose next() without an iterator method,
+// as for...of already accepts.
+function spreadSource(value) {
+  if (
+    value !== null &&
+    typeof value === "object" &&
+    typeof value[Symbol.iterator] !== "function" &&
+    typeof value.next === "function"
+  ) {
+    return { [Symbol.iterator]: () => value };
+  }
+  return value;
 }
 
 const stringMethods = new Set([

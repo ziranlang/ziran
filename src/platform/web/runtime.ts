@@ -52,6 +52,7 @@ import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 // Guest code can replace WeakMap.prototype methods while the interpreter is
 // creating closures. Keep its function metadata independent of those hooks.
 const { get: weakMapGet, has: weakMapHas, set: weakMapSet } = WeakMap.prototype;
+const closureArities = new WeakMap<Function, number>();
 
 // These are the same function objects exposed by their property descriptors.
 // Wrapping them in a rest-argument dispatcher changes identity, name and arity.
@@ -904,7 +905,10 @@ export class Runtime {
           );
         case 185: {
           const [body, receiver, captureArguments, length] = args;
-          const publicArity = body.arity - Number(Boolean(receiver)) - captureArguments;
+          const publicArity =
+            weakMapGet.call(closureArities, body) -
+            Number(Boolean(receiver)) -
+            captureArguments;
           const invoke = function (this: unknown, ...values: unknown[]) {
             const self = receiver === 2 ? new.target : this;
             // Forward common signatures directly. A missing argument is
@@ -954,9 +958,9 @@ export class Runtime {
           Object.setPrototypeOf(wrapped, Object.getPrototypeOf(body));
           Object.defineProperties(wrapped, {
             name: { value: body.name, configurable: true },
-            length: { value: length, configurable: true },
-            arity: { value: publicArity }
+            length: { value: length, configurable: true }
           });
+          weakMapSet.call(closureArities, wrapped, publicArity);
           weakMapSet.call(functionNames, wrapped, wrapped.name);
           return wrapped;
         }
@@ -1649,7 +1653,7 @@ export class Runtime {
       name: { value: name, configurable: true },
       length: { value: target.arity, configurable: true }
     });
-    Object.defineProperty(fn, "arity", { value: target.arity });
+    weakMapSet.call(closureArities, fn, target.arity);
     weakMapSet.call(functionNames, fn, fn.name);
     return fn;
   }

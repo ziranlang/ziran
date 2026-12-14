@@ -382,10 +382,48 @@ static float *attribute_floats(const Scene3dNode *attribute, int item_size,
   return floats;
 }
 
+/* Deform the frame's copy once, before hashing. Drawing and picking then
+ * share the same positions, and the source attributes stay in the bind pose. */
+static void pose_vertices(Scene3dGeometry *geometry, const Scene3dNode *mesh,
+                          const float *joints, const float *weights) {
+  for (size_t i = 0; i < geometry->vertex_count; i++) {
+    double position[3] = {0}, normal[3] = {0};
+    float *p = geometry->positions + 3 * i;
+    float *n = geometry->normals ? geometry->normals + 3 * i : NULL;
+    for (int k = 0; k < 4; k++) {
+      double weight = weights[4 * i + k], joint = joints[4 * i + k];
+      if (!weight) {
+        continue;
+      }
+      if (joint < 0 || joint >= mesh->bone_count || joint != floor(joint)) {
+        scene3d_fail("skinnedMesh skinIndex must reference a joint in boneMatrices");
+      }
+      const double *m = mesh->bone_matrices + 16 * (size_t)joint;
+      for (int row = 0; row < 3; row++) {
+        position[row] += weight * (m[row] * p[0] + m[row + 4] * p[1] +
+                                   m[row + 8] * p[2] + m[row + 12]);
+        if (n) {
+          normal[row] +=
+              weight * (m[row] * n[0] + m[row + 4] * n[1] + m[row + 8] * n[2]);
+        }
+      }
+    }
+    for (int row = 0; row < 3; row++) {
+      p[row] = (float)position[row];
+      if (n) {
+        n[row] = (float)normal[row];
+      }
+    }
+  }
+}
+
 static void build_buffer(Bundle *bundle, int index, Scene3dGeometry *geometry,
                          int primitive) {
   const Node *owner = &bundle->node[index];
-  size_t positions = 0, normals = 0, uvs = 0, colors = 0;
+  const Scene3dNode *mesh = bundle->node[owner->parent].scene3d;
+  size_t positions = 0, normals = 0, uvs = 0, colors = 0, distances = 0;
+  size_t joint_count = 0, weight_count = 0;
+  float *joints = NULL, *weights = NULL;
 
   for (int k = 0; k < owner->nkids; k++) {
     const Scene3dNode *attribute = bundle->node[owner->kids[k]].scene3d;
@@ -401,6 +439,13 @@ static void build_buffer(Bundle *bundle, int index, Scene3dGeometry *geometry,
       geometry->uvs = attribute_floats(attribute, 2, &uvs);
     } else if (!strcmp(attach, "attributes-color") && !geometry->colors) {
       geometry->colors = attribute_floats(attribute, 3, &colors);
+    } else if (!strcmp(attach, "attributes-lineDistance") &&
+               !geometry->line_distances) {
+      geometry->line_distances = attribute_floats(attribute, 1, &distances);
+    } else if (!strcmp(attach, "attributes-skinIndex") && !joints) {
+      joints = attribute_floats(attribute, 4, &joint_count);
+    } else if (!strcmp(attach, "attributes-skinWeight") && !weights) {
+      weights = attribute_floats(attribute, 4, &weight_count);
     } else if (!strcmp(attach, "index") && !geometry->indices) {
       size_t items = 0;
       float *values = attribute_floats(attribute, 1, &items);
@@ -419,15 +464,26 @@ static void build_buffer(Bundle *bundle, int index, Scene3dGeometry *geometry,
   }
 
   if (!geometry->positions &&
-      (geometry->normals || geometry->uvs || geometry->colors || geometry->indices)) {
+      (geometry->normals || geometry->uvs || geometry->colors || geometry->indices ||
+       geometry->line_distances || joints || weights)) {
     scene3d_fail("bufferGeometry needs attributes-position");
   }
   if ((geometry->normals && normals != positions) ||
       (geometry->uvs && uvs != positions) ||
-      (geometry->colors && colors != positions)) {
+      (geometry->colors && colors != positions) ||
+      (geometry->line_distances && distances != positions) ||
+      (joints && joint_count != positions) || (weights && weight_count != positions)) {
     scene3d_fail("bufferGeometry attributes need one item per position");
   }
   geometry->vertex_count = positions;
+  if (mesh->kind == Scene3dSkinnedMesh && positions) {
+    if (!joints || !weights || !mesh->bone_count) {
+      scene3d_fail("skinnedMesh needs skinIndex, skinWeight and boneMatrices");
+    }
+    pose_vertices(geometry, mesh, joints, weights);
+  }
+  free(joints);
+  free(weights);
   for (size_t i = 0; i < geometry->index_count; i++) {
     if (geometry->indices[i] >= positions) {
       scene3d_fail("bufferGeometry index %u is out of range", geometry->indices[i]);
@@ -451,6 +507,7 @@ void scene3d_geometry_clear(Scene3dGeometry *geometry) {
   free(geometry->normals);
   free(geometry->uvs);
   free(geometry->colors);
+  free(geometry->line_distances);
   free(geometry->indices);
   memset(geometry, 0, sizeof *geometry);
 }
@@ -458,6 +515,12 @@ void scene3d_geometry_clear(Scene3dGeometry *geometry) {
 static uint64_t geometry_key(const Scene3dNode *node, const Scene3dGeometry *geometry) {
   uint64_t hash = 14695981039346656037ull;
   hash = hash_bytes(hash, &node->kind, sizeof node->kind);
+  /* Identical numeric bytes with different attribute layouts need distinct VAOs. */
+  unsigned attributes = (geometry->normals != NULL) | ((geometry->uvs != NULL) << 1) |
+                        ((geometry->colors != NULL) << 2) |
+                        ((geometry->line_distances != NULL) << 3);
+  hash = hash_bytes(hash, &attributes, sizeof attributes);
+  hash = hash_bytes(hash, &geometry->vertex_count, sizeof geometry->vertex_count);
   if (geometry->positions) {
     hash = hash_bytes(hash, geometry->positions,
                       geometry->vertex_count * 3 * sizeof *geometry->positions);
@@ -473,6 +536,10 @@ static uint64_t geometry_key(const Scene3dNode *node, const Scene3dGeometry *geo
   if (geometry->colors) {
     hash = hash_bytes(hash, geometry->colors,
                       geometry->vertex_count * 3 * sizeof *geometry->colors);
+  }
+  if (geometry->line_distances) {
+    hash = hash_bytes(hash, geometry->line_distances,
+                      geometry->vertex_count * sizeof *geometry->line_distances);
   }
   if (geometry->indices) {
     hash = hash_bytes(hash, geometry->indices,
@@ -503,6 +570,11 @@ void scene3d_geometry_build(Bundle *bundle, int index, Scene3dNode *node) {
   }
   scene3d_geometry_clear(&node->geometry);
 
+  const Node *owner = &bundle->node[bundle->node[index].parent];
+  if (owner->scene3d->kind == Scene3dSkinnedMesh &&
+      node->kind != Scene3dBufferGeometry) {
+    scene3d_fail("skinnedMesh needs a bufferGeometry with skinIndex and skinWeight");
+  }
   if (node->kind == Scene3dBufferGeometry) {
     check_arguments(node, 0);
     build_buffer(bundle, index, &node->geometry, node->primitive);

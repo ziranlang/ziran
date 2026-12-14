@@ -1,4 +1,5 @@
 #include "check.h"
+#include <stdlib.h>
 #include <string.h>
 #include "template_types.h"
 
@@ -41,6 +42,7 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   if (!t) {
     return NULL;
   }
+  t = frontend_expand_application(f, t);
   if (t->kind == TYPE_UNION) {
     Type *a = check_property(f, t->element, name),
          *b = check_property(f, t->result, name);
@@ -55,9 +57,19 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   }
   for (Symbol *p = t->properties; p; p = p->next) {
     if (!strcmp(p->name, name)) {
-      return p->optional ? check_union(f, p->type, frontend_primitive(f, ZX_VOID))
-                         : p->type;
+      Type *value = frontend_expand_application(f, p->type);
+      return p->optional ? check_union(f, value, frontend_primitive(f, ZX_VOID))
+                         : value;
     }
+  }
+  if (t->kind == ZX_ARRAY && t->syntax && t->syntax->kind == N_TYPE_TUPLE && !t->rest &&
+      !strcmp(name, "length")) {
+    Type *length = NULL;
+    for (size_t i = t->required; i <= t->arity; i++) {
+      length = frontend_union(f, length,
+                              frontend_literal(f, &(Node){.number = i}, ZX_NUMBER));
+    }
+    return length;
   }
   if ((t->kind == ZX_ARRAY || t->kind == ZX_STRING) && !strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
@@ -86,18 +98,37 @@ Type *check_context_property(Frontend *f, Type *t, const char *name) {
 }
 
 Type *check_index(Frontend *f, Type *object, Type *key) {
+  if (key->syntax && key->syntax->kind == N_TYPE_PARAMETER && key->element) {
+    return check_index(f, object, key->element);
+  }
   if (key->kind == TYPE_UNION) {
     Type *a = check_index(f, object, key->element),
          *b = check_index(f, object, key->result);
     return a && b ? check_union(f, a, b) : NULL;
   }
-  if (key->kind == TYPE_LITERAL && key->element->kind == ZX_STRING) {
-    return check_property(f, object, key->name);
+  if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
+    return check_index(f, object->element, key);
+  }
+  if (key->kind == TYPE_LITERAL &&
+      (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER)) {
+    /* Literal types retain round-trip precision. Property names use the
+     * shortest decimal spelling of the same numeric value. */
+    char number[48];
+    const char *name = key->name;
+    if (key->element->kind == ZX_NUMBER) {
+      zx_format_number(strtod(name, NULL), number, sizeof number);
+      name = number;
+    }
+    Type *field = check_property(f, object, name);
+    if (field || key->element->kind == ZX_STRING) {
+      return field;
+    }
   }
   if (object->kind == TYPE_ANY) {
     return object;
   }
-  if (object->number_index && frontend_kind(key) == ZX_NUMBER) {
+  if (object->number_index &&
+      (frontend_kind(key) == ZX_NUMBER || key->kind == TYPE_ANY)) {
     return object->number_index;
   }
   if (object->kind == ZX_OBJECT && key->kind == TYPE_SYMBOL) {
@@ -115,11 +146,68 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
 typedef struct TypePair {
   Type *from, *to;
   const struct TypePair *parent;
+  Node *erased;
 } TypePair;
+
+static int assignable(Type *, Type *, unsigned, const TypePair *);
+
+static int signature_assignable(Type *from, Type *to, unsigned depth,
+                                const TypePair *path) {
+  if (from->constructor && to->constructor && from->abstract_constructor &&
+      !to->abstract_constructor) {
+    return 0;
+  }
+  if (to->receiver && from->receiver &&
+      !assignable(to->receiver, from->receiver, depth + 1, path)) {
+    return 0;
+  }
+  if (from->required > to->arity && !to->rest) {
+    return 0;
+  }
+  Type *from_rest = from->rest ? from->parameters[from->arity - 1] : NULL;
+  Type *to_rest = to->rest ? to->parameters[to->arity - 1] : NULL;
+  size_t count = from->arity < to->arity ? from->arity : to->arity;
+  for (size_t i = 0; i < count; i++) {
+    if (!assignable(to->parameters[i], from->parameters[i], depth + 1, path)) {
+      return 0;
+    }
+  }
+  for (size_t i = count; from_rest && i < to->arity; i++) {
+    if (!assignable(to->parameters[i], from_rest, depth + 1, path)) {
+      return 0;
+    }
+  }
+  if (from_rest && to_rest && !assignable(to_rest, from_rest, depth + 1, path)) {
+    return 0;
+  }
+  return to->result->kind == ZX_VOID ||
+         assignable(from->result, to->result, depth + 1, path);
+}
+
+/* In an overload set the relation compares erased source signatures. Erase
+ * only parameters declared on the candidate, never an enclosing interface's
+ * variables or a concrete return type. The original signatures remain intact
+ * for inference when the function is called. */
+static int erased_parameter(const TypePair *path, Type *type) {
+  if (!type->syntax || type->syntax->kind != N_TYPE_PARAMETER) {
+    return 0;
+  }
+  for (; path; path = path->parent) {
+    for (Node *p = path->erased; p; p = p->next) {
+      if (p == type->syntax) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
 
 static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path) {
   if (!from || !to) {
     return 0;
+  }
+  if (erased_parameter(path, from) || erased_parameter(path, to)) {
+    return 1;
   }
   if (from->kind == TYPE_NEVER) {
     return 1;
@@ -138,6 +226,9 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   }
   if (from == to || to->kind == TYPE_UNKNOWN || to->kind == TYPE_ANY ||
       from->kind == TYPE_ANY) {
+    return 1;
+  }
+  if (frontend_same_application(from, to)) {
     return 1;
   }
   if (depth > 64) {
@@ -170,6 +261,13 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       return from->element->kind == to->element->kind && !strcmp(from->name, to->name);
     }
     return assignable(from->element, to, depth + 1, path);
+  }
+  /* An empty structural type, including a class with no instance members,
+   * admits every non-nullish value. Enum objects retain their identity. */
+  if (to->kind == ZX_OBJECT && to->syntax && to->syntax->kind == N_TYPE_OBJECT &&
+      !to->syntax->items && !to->syntax->a && !(to->syntax->flags & F_ENUM) &&
+      !to->properties && !to->element && !to->number_index && !to->symbol_index) {
+    return from->kind != ZX_NULL && from->kind != ZX_VOID && from->kind != TYPE_UNKNOWN;
   }
   if (from->kind == TYPE_SYMBOL && to->kind == ZX_OBJECT && to->library_name &&
       !strcmp(to->library_name, "Symbol")) {
@@ -235,10 +333,14 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       return assignable(from->element, to->number_index, depth + 1, path);
     }
   }
-  if (from->kind == ZX_FUNCTION && to->kind == ZX_OBJECT && !to->name &&
-      to->properties) {
-    /* A function is an object and satisfies an object type through the
-     * members it carries. */
+  int primitive =
+      from->kind == ZX_STRING || from->kind == ZX_NUMBER || from->kind == ZX_BOOLEAN;
+  if (to->properties &&
+      ((primitive && to->kind == from->kind) ||
+       ((from->kind == ZX_FUNCTION || (primitive && from->properties)) &&
+        to->kind == ZX_OBJECT && !to->name))) {
+    /* Functions and branded primitives must supply the required fields
+     * of the target, even when both operands have the same runtime kind. */
     for (Symbol *field = to->properties; field; field = field->next) {
       Symbol *actual = from->properties;
       while (actual && strcmp(actual->name, field->name)) {
@@ -259,6 +361,53 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         (from->readonly_array && !to->readonly_array)) {
       return 0;
     }
+    /* An element union alone cannot distinguish [X, Y] from [Y, X] or
+     * require that an array actually has the target's fixed positions. */
+    if (to->syntax && to->syntax->kind == N_TYPE_TUPLE) {
+      Node *target = to->syntax->items;
+      Node *source =
+          from->syntax && from->syntax->kind == N_TYPE_TUPLE ? from->syntax : NULL;
+      if (!source) {
+        /* Iterator entries and interfaces can provide fixed numeric slots
+         * without using tuple syntax. */
+        if (target && target->kind == N_TYPE_TUPLE_ITEM && (target->flags & F_REST)) {
+          return !target->next &&
+                 assignable(from->element, target->type, depth + 1, path);
+        }
+        size_t count = 0;
+        for (Symbol *field = from->properties; field; field = field->next) {
+          if (!*field->name || field->name[strspn(field->name, "0123456789")]) {
+            continue;
+          }
+          size_t index = strtoul(field->name, NULL, 10);
+          Node *slot = target;
+          while (slot && index > 0) {
+            index--;
+            slot = slot->next;
+          }
+          if (!slot || !assignable(field->type, slot->type, depth + 1, path)) {
+            return 0;
+          }
+          count++;
+        }
+        return count && count == to->arity;
+      }
+      for (Node *item = source->items; item; item = item->next) {
+        if (!target || !assignable(item->type, target->type, depth + 1, path)) {
+          return 0;
+        }
+        if (target->kind != N_TYPE_TUPLE_ITEM || !(target->flags & F_REST)) {
+          if (item->kind == N_TYPE_TUPLE_ITEM &&
+              ((item->flags & F_REST) || target->kind != N_TYPE_TUPLE_ITEM)) {
+            return 0;
+          }
+          target = target->next;
+        }
+      }
+      if (target && target->kind != N_TYPE_TUPLE_ITEM) {
+        return 0;
+      }
+    }
     /* Numeric views get their members from the view kind above, apart from
      * those an interface declares on top of one. Tuple positions are indexed
      * elements, not additional named properties. */
@@ -266,6 +415,12 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     for (Symbol *field = to->numeric_view && !declared ? NULL : to->properties; field;
          field = field->next) {
       if (field->name[0] && !field->name[strspn(field->name, "0123456789")]) {
+        continue;
+      }
+      if (!strcmp(field->name, "length") && from->syntax &&
+          from->syntax->kind == N_TYPE_TUPLE && field->type->kind == TYPE_LITERAL &&
+          !from->rest && from->arity == from->required &&
+          strtod(field->type->name, NULL) == from->arity) {
         continue;
       }
       Symbol *actual = from->properties;
@@ -286,37 +441,28 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     if (to->name && !strcmp(to->name, "Function")) {
       return 1;
     }
-    if (from->constructor && to->constructor && from->result && from->result->syntax &&
-        (from->result->syntax->flags & F_ABSTRACT) &&
-        !(to->result && to->result->syntax &&
-          (to->result->syntax->flags & F_ABSTRACT))) {
-      return 0;
+    if (!from->next && !to->next) {
+      return signature_assignable(from, to, depth, path);
     }
-    if (to->receiver && from->receiver &&
-        !assignable(to->receiver, from->receiver, depth + 1, path)) {
-      return 0;
-    }
-    if (from->required > to->arity && !to->rest) {
-      return 0;
-    }
-    Type *from_rest = from->rest ? from->parameters[from->arity - 1] : NULL;
-    Type *to_rest = to->rest ? to->parameters[to->arity - 1] : NULL;
-    size_t count = from->arity < to->arity ? from->arity : to->arity;
-    for (size_t i = 0; i < count; i++) {
-      if (!assignable(to->parameters[i], from->parameters[i], depth + 1, path)) {
+    for (Type *required = to; required; required = required->next) {
+      Type *candidate = from;
+      for (; candidate; candidate = candidate->next) {
+        Node *decl = candidate->syntax;
+        Node *erased =
+            decl && (decl->kind == N_TYPE_FUNCTION || decl->kind == N_FUNCTION)
+                ? decl->type_parameters
+                : NULL;
+        TypePair pair = {candidate, required, path, erased};
+        if (candidate->constructor == required->constructor &&
+            signature_assignable(candidate, required, depth, &pair)) {
+          break;
+        }
+      }
+      if (!candidate) {
         return 0;
       }
     }
-    for (size_t i = count; from_rest && i < to->arity; i++) {
-      if (!assignable(to->parameters[i], from_rest, depth + 1, path)) {
-        return 0;
-      }
-    }
-    if (from_rest && to_rest && !assignable(to_rest, from_rest, depth + 1, path)) {
-      return 0;
-    }
-    return to->result->kind == ZX_VOID ||
-           assignable(from->result, to->result, depth + 1, path);
+    return 1;
   }
   if (from->kind == ZX_OBJECT) {
     for (const TypePair *seen = path; seen; seen = seen->parent) {
@@ -324,7 +470,7 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         return 1;
       }
     }
-    TypePair pair = {from, to, path};
+    TypePair pair = {from, to, path, NULL};
     path = &pair;
     for (int i = 0; i < 2; i++) {
       if (to->disposal[i] &&

@@ -39,7 +39,69 @@ static void check_constraint_path(Frontend *f, Type *type, const ConstraintPath 
   type->constraint_state = CONSTRAINT_CHECKED;
 }
 
+/* Keep the structural edge for recursive comparisons, and retain the
+ * actual arguments so a property read can expand the next layer. */
+typedef struct DeferredApplication {
+  struct DeferredApplication *next;
+  Type *type;
+  Scope *scope;
+} DeferredApplication;
+
+/* A recursive object can point to the type currently being assembled. Keep
+ * applications separate: Pair<A, B> and Pair<B, A> need distinct members. */
+typedef struct GenericExpansion {
+  struct GenericExpansion *previous;
+  Node *declaration, *use;
+  Scope *scope;
+  Type *result;
+  struct PendingConstraint *pending;
+  DeferredApplication *deferred;
+} GenericExpansion;
+
+/* Both sides of a recursive constraint can still be under construction,
+ * e.g. interface B extends A<A<B>>. Compare after its members are present. */
+typedef struct PendingConstraint {
+  struct PendingConstraint *next;
+  Node *param, *arg;
+  Type *value, *bound;
+} PendingConstraint;
+
+static int satisfies_constraint(Type *value, Type *bound) {
+  /* The empty object constraint accepts every non-nullish primitive. */
+  if (bound->kind == ZX_OBJECT && !bound->properties && !bound->name &&
+      !bound->library_name && !bound->element && !bound->number_index &&
+      !bound->symbol_index) {
+    if (value->kind == TYPE_UNION) {
+      return satisfies_constraint(value->element, bound) &&
+             satisfies_constraint(value->result, bound);
+    }
+    if (value->syntax && value->syntax->kind == N_TYPE_PARAMETER) {
+      return value->element && satisfies_constraint(value->element, bound);
+    }
+    return value->kind != ZX_VOID && value->kind != ZX_NULL &&
+           value->kind != TYPE_UNKNOWN;
+  }
+  return check_assignable(value, bound, 0);
+}
+
+static void verify_constraint(Node *param, Node *arg, Type *value, Type *bound) {
+  if (!satisfies_constraint(value, bound)) {
+    source_diagnostic(arg->source, arg->start,
+                      "TS2344: Type argument violates the constraint on '%s'.",
+                      param->text);
+  }
+}
+
+static void finish_expansion(Frontend *f, GenericExpansion *current) {
+  f->expansions = current->previous;
+  for (PendingConstraint *p = current->pending; p; p = p->next) {
+    verify_constraint(p->param, p->arg, p->value, p->bound);
+  }
+}
+
 void frontend_declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
+  GenericExpansion bounds = {.previous = f->expansions};
+  f->expansions = &bounds;
   for (Node *param = n->type_parameters; param; param = param->next) {
     Symbol *previous = frontend_find(scope, param->text, 1);
     if (previous && previous->scope == scope && previous->declaration == param) {
@@ -61,28 +123,203 @@ void frontend_declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
   for (Node *param = n->type_parameters; param; param = param->next) {
     check_constraint_path(f, frontend_find(scope, param->text, 1)->type, NULL);
   }
+  finish_expansion(f, &bounds);
 }
 
-/* A use of a generic declaration has its own type environment. Resolve fresh
- * syntax so the first application's cached types cannot leak into later uses. */
-static void bind_type_argument(Frontend *f, Scope *scope, Node *param, Type *value,
-                               Node *use) {
-  Type *bound = param->annotation
-                    ? frontend_type(f, scope, copy_type_syntax(f, param->annotation))
-                    : NULL;
-  if (!value && param->a) {
-    value = frontend_type(f, scope, copy_type_syntax(f, param->a));
+/* Bind the complete argument list before evaluating constraints. A bound
+ * can refer to the parameter itself or to a later parameter in the list. */
+static void check_type_arguments(Frontend *f, Scope *scope, Node *params, Node *args) {
+  for (; params && args; params = params->next, args = args->next) {
+    if (!params->annotation) {
+      continue;
+    }
+    Type *bound = frontend_type(f, scope, copy_type_syntax(f, params->annotation));
+    Type *value = frontend_find(scope, params->text, 1)->type;
+    GenericExpansion *outer = f->expansions;
+    if (outer && (outer->previous || !outer->declaration)) {
+      while (outer->previous) {
+        outer = outer->previous;
+      }
+      PendingConstraint *pending = source_alloc(&f->arena, sizeof *pending);
+      *pending = (PendingConstraint){outer->pending, params, args, value, bound};
+      outer->pending = pending;
+    } else {
+      verify_constraint(params, args, value, bound);
+    }
   }
+}
+
+static int check_type_arity(Node *decl, Node *use, Node *args) {
+  size_t required = 0, total = 0, count = 0;
+  for (Node *p = decl->type_parameters; p; p = p->next) {
+    total++;
+    if (!p->a) {
+      required = total;
+    }
+  }
+  for (Node *arg = args; arg; arg = arg->next) {
+    count++;
+  }
+  if (count >= required && count <= total) {
+    return 1;
+  }
+  if (use->kind == N_CALL) {
+    source_diagnostic(args->source, args->start,
+                      "TS2558: Expected %zu type arguments, but got %zu.", total,
+                      count);
+  } else if (total == required) {
+    source_diagnostic(use->source, use->start,
+                      "TS2314: Generic type '%s' requires %zu type argument(s).",
+                      use->text, total);
+  } else {
+    source_diagnostic(
+        use->source, use->start,
+        "TS2707: Generic type '%s' requires between %zu and %zu type arguments.",
+        use->text, required, total);
+  }
+  return 0;
+}
+
+static void bind_type_argument(Frontend *f, Scope *scope, Node *param, Type *value) {
   if (!value) {
-    source_error(use->source, use->start, "TS2314: missing type argument for %s",
-                 param->text);
-  }
-  if (bound && !check_assignable(value, bound, 0)) {
-    source_error(use->source, use->start,
-                 "TS2344: type argument violates the constraint on %s", param->text);
+    value = frontend_type(f, scope, copy_type_syntax(f, param->a));
   }
   frontend_declare(f, scope, param->text, param, 1)->type = value;
 }
+
+static void inherit_interface(Frontend *, Scope *, Node *, Type *, Node *, Symbol *,
+                              int);
+
+static Type *declaration_body(Frontend *f, Scope *scope, Node *decl, int copy) {
+  Node *body = copy ? copy_type_syntax(f, decl->annotation) : decl->annotation;
+  if (decl->kind == N_INTERFACE) {
+    /* `this` inside a generic interface belongs to this application only. */
+    Node *owner = decl;
+    if (copy) {
+      owner = source_alloc(&f->arena, sizeof *owner);
+      *owner = *decl;
+      owner->annotation = body;
+    }
+    scope = frontend_scope(f, scope, owner);
+  }
+  return frontend_type(f, scope, body);
+}
+
+/* The number of materialized members of a recursive application depends on
+ * which properties have already been read. Equal arguments of the same
+ * declaration still denote one type, independently of that history. */
+typedef struct ArgumentPair {
+  Type *left, *right;
+  const struct ArgumentPair *previous;
+} ArgumentPair;
+
+static int identical_argument(Type *left, Type *right, const ArgumentPair *path) {
+  if (left == right) {
+    return 1;
+  }
+  if (!left || !right || left->kind != right->kind) {
+    return 0;
+  }
+  if (left->kind == ZX_NUMBER || left->kind == ZX_BOOLEAN || left->kind == ZX_STRING ||
+      left->kind == ZX_NULL) {
+    return !left->syntax && !right->syntax;
+  }
+  if (left->kind == TYPE_LITERAL && !left->result && !right->result) {
+    return left->element->kind == right->element->kind &&
+           !strcmp(left->name, right->name);
+  }
+  Node *decl = left->scope ? left->scope->owner : NULL;
+  if (!decl || !right->scope || right->scope->owner != decl ||
+      (decl->kind != N_INTERFACE && decl->kind != N_TYPE) || !decl->type_parameters) {
+    return 0;
+  }
+  for (const ArgumentPair *p = path; p; p = p->previous) {
+    if (p->left == left && p->right == right) {
+      return 1;
+    }
+  }
+  ArgumentPair current = {left, right, path};
+  for (Node *p = decl->type_parameters; p; p = p->next) {
+    Symbol *a = frontend_find(left->scope, p->text, 1);
+    Symbol *b = frontend_find(right->scope, p->text, 1);
+    if (!a || !b || !identical_argument(a->type, b->type, &current)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int frontend_same_application(Type *left, Type *right) {
+  return left->scope && right->scope && identical_argument(left, right, NULL);
+}
+
+/* A missing bound or default may be supplied by another declaration. When
+ * both are written, compare their resolved types in the shared parameter
+ * scope, including the arguments of a generic bound. */
+static int same_parameter_type(Frontend *f, Scope *scope, Node *a, Node *b) {
+  if (!a || !b || a == b) {
+    return 1;
+  }
+  Type *left = frontend_type(f, scope, a), *right = frontend_type(f, scope, b);
+  if (left == right) {
+    return 1;
+  }
+  if (left->kind != right->kind) {
+    return 0;
+  }
+  if (left->scope && right->scope && left->scope->owner == right->scope->owner &&
+      left->scope->owner && left->scope->owner->type_parameters) {
+    return identical_argument(left, right, NULL);
+  }
+  return check_assignable(left, right, 0) && check_assignable(right, left, 0);
+}
+
+static void check_merged_parameters(Frontend *f, Scope *scope, Node *decl) {
+  for (Node *part = decl->c; part; part = part->next) {
+    Node *a = decl->type_parameters, *b = part->type_parameters;
+    while (a && b && !strcmp(a->text, b->text) &&
+           same_parameter_type(f, scope, a->annotation, b->annotation) &&
+           same_parameter_type(f, scope, a->a, b->a)) {
+      a = a->next;
+      b = b->next;
+    }
+    while (!b && a && a->a) {
+      a = a->next;
+    }
+    if (!a && !b) {
+      continue;
+    }
+    const char *short_name = strrchr(decl->text, '.');
+    for (Node *site = decl->c; site; site = site->next) {
+      source_diagnostic(
+          site->source, site->start,
+          "TS2428: All declarations of '%s' must have identical type parameters.",
+          short_name ? short_name + 1 : decl->text);
+    }
+    return;
+  }
+}
+
+static int same_type_arguments(GenericExpansion *expansion, Node *args) {
+  Node *previous = expansion->use->items;
+  for (Node *p = expansion->declaration->type_parameters; p; p = p->next) {
+    if (!args) {
+      return !previous; /* Both uses omitted the remaining defaults. */
+    }
+    Symbol *bound = frontend_find(expansion->scope, p->text, 1);
+    if (!bound || bound->scope != expansion->scope ||
+        !identical_argument(bound->type, args->type, NULL)) {
+      return 0;
+    }
+    args = args->next;
+    if (previous) {
+      previous = previous->next;
+    }
+  }
+  return !args;
+}
+
+static int direct_alias(Type *, Type *);
 
 static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) {
   /* Nested uses such as Box<Box<T>> are finite. Resolve their arguments
@@ -90,29 +327,93 @@ static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) 
   for (Node *arg = use->items; arg; arg = arg->next) {
     frontend_type(f, scope, arg);
   }
-  if (s->checking) {
-    source_error(use->source, use->start, "TS2589: recursive generic instantiation");
-  }
-  s->checking = 1;
   Node *decl = s->declaration;
-  Scope *local = frontend_scope(f, s->scope, decl);
+  if (!check_type_arity(decl, use, use->items)) {
+    return frontend_primitive(f, TYPE_ANY);
+  }
+  GenericExpansion *growing = NULL;
+  for (GenericExpansion *p = f->expansions; p; p = p->previous) {
+    if (p->declaration != decl) {
+      continue;
+    }
+    if (same_type_arguments(p, use->items)) {
+      if (!p->result) {
+        p->result = frontend_primitive(f, TYPE_UNKNOWN);
+      }
+      return p->result;
+    }
+    if (!growing && p->use->source == use->source && p->use->start == use->start) {
+      growing = p;
+    }
+  }
+  if (growing) {
+    /* Nest<Nest<T>> reaches the same member with a different argument on
+     * every step. A finite access only needs to expand the steps it reads. */
+    DeferredApplication *edge = source_alloc(&f->arena, sizeof *edge);
+    use->symbol = s;
+    edge->scope = frontend_scope(f, scope, use);
+    edge->type = frontend_primitive(f, TYPE_UNKNOWN);
+    edge->next = growing->deferred;
+    growing->deferred = edge;
+    return edge->type;
+  }
+  Scope *parent = (decl->flags & F_NAMESPACE) && decl->annotation->scope
+                      ? decl->annotation->scope
+                      : s->scope;
+  Scope *local = frontend_scope(f, parent, decl);
+  GenericExpansion current = {
+      .previous = f->expansions, .declaration = decl, .use = use, .scope = local};
+  f->expansions = &current;
   Node *arg = use->items;
   for (Node *param = decl->type_parameters; param; param = param->next) {
-    bind_type_argument(f, local, param, arg ? arg->type : NULL, use);
+    bind_type_argument(f, local, param, arg ? arg->type : NULL);
     if (arg) {
       arg = arg->next;
     }
   }
-  if (arg) {
-    source_error(use->source, use->start, "TS2314: too many type arguments");
+  Type *result = declaration_body(f, local, decl, 1);
+  if (decl->kind == N_INTERFACE && (result->kind != ZX_FUNCTION || !result->syntax)) {
+    result->syntax = decl;
   }
-  Type *result = frontend_type(f, local, copy_type_syntax(f, decl->annotation));
-  if (decl->kind == N_INTERFACE && decl->a) {
-    Type *base = frontend_type(f, local, copy_type_syntax(f, decl->a));
-    result = intersect_types(f, base, result, 0);
+  if (decl->a && (decl->kind == N_INTERFACE || (decl->flags & F_TEMPLATE))) {
+    inherit_interface(f, local, decl, result, copy_type_syntax(f, decl->a),
+                      result->properties, 0);
   }
-  s->checking = 0;
+  if (decl->kind == N_INTERFACE ||
+      (decl->annotation && decl->annotation->kind == N_TYPE_OBJECT)) {
+    result->scope = local;
+  }
+  if (current.result) {
+    if (direct_alias(result, current.result)) {
+      source_error(decl->source, decl->start, "TS2456: circular type alias %s",
+                   s->name);
+    }
+    *current.result = *result;
+    result = current.result;
+    /* Recursive edges in exported signatures need the applied arguments. */
+    result->scope = local;
+  }
+  current.result = result;
+  check_type_arguments(f, local, decl->type_parameters, use->items);
+  for (DeferredApplication *edge = current.deferred; edge; edge = edge->next) {
+    if (direct_alias(result, edge->type)) {
+      source_error(decl->source, decl->start, "TS2456: circular type alias %s",
+                   s->name);
+    }
+    *edge->type = *result;
+    edge->type->scope = edge->scope;
+  }
+  finish_expansion(f, &current);
   return result;
+}
+
+Type *frontend_expand_application(Frontend *f, Type *type) {
+  Node *use = type && type->scope ? type->scope->owner : NULL;
+  if (use && use->kind == N_TYPE_NAME) {
+    Type *expanded = instantiate_alias(f, type->scope->parent, use->symbol, use);
+    *type = *expanded;
+  }
+  return type;
 }
 
 static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *value) {
@@ -127,9 +428,17 @@ static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *valu
   return check_assignable(value, frontend_type(f, scope, pattern), 0);
 }
 
-/* The scope resolves generic aliases named inside the pattern. */
-static Type *infer_argument(Frontend *f, Scope *scope, Node *pattern, const char *param,
-                            Type *value) {
+/* Matching a recursive structure can revisit the same alias and value
+ * before reaching the field that provides the inference candidate. */
+typedef struct InferencePath {
+  Node *declaration;
+  Type *value;
+  const struct InferencePath *previous;
+} InferencePath;
+
+static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
+                                 const char *param, Type *value,
+                                 const InferencePath *path) {
   if (!pattern || !value) {
     return NULL;
   }
@@ -141,40 +450,53 @@ static Type *infer_argument(Frontend *f, Scope *scope, Node *pattern, const char
       first = pattern->b;
       second = pattern->a;
     }
-    Type *candidate = infer_argument(f, scope, first, param, value);
-    return candidate ? candidate : infer_argument(f, scope, second, param, value);
+    Type *candidate = infer_argument_path(f, scope, first, param, value, path);
+    return candidate ? candidate
+                     : infer_argument_path(f, scope, second, param, value, path);
+  }
+  if (pattern->kind == N_TYPE_TUPLE && value->kind == ZX_ARRAY) {
+    size_t index = 0;
+    for (Node *item = pattern->items; item; item = item->next, index++) {
+      Type *candidate = infer_argument_path(f, scope, item, param,
+                                            frontend_index_type(f, value, index), path);
+      if (candidate) {
+        return candidate;
+      }
+    }
+    return NULL;
   }
   if (pattern->kind == N_TYPE_FUNCTION && value->kind == ZX_FUNCTION) {
     /* A callback argument supplies its result and each parameter it declares. */
-    Type *candidate = infer_argument(f, scope, pattern->a, param, value->result);
+    Type *candidate =
+        infer_argument_path(f, scope, pattern->a, param, value->result, path);
     size_t index = 0;
     for (Node *p = pattern->items; p && !candidate && index < value->arity;
          p = p->next, index++) {
-      candidate =
-          infer_argument(f, scope, p->annotation, param, value->parameters[index]);
+      candidate = infer_argument_path(f, scope, p->annotation, param,
+                                      value->parameters[index], path);
     }
     return candidate;
   }
   if (pattern->kind == N_TYPE_NAME && value->kind == TYPE_PROMISE &&
       !strcmp(pattern->text, "Promise")) {
-    return infer_argument(f, scope, pattern->items, param, value->element);
+    return infer_argument_path(f, scope, pattern->items, param, value->element, path);
   }
   // An array union, including arrays from distinct JSON records, contributes
   // the element types of every alternative to the callback signature.
   if (pattern->kind == N_TYPE_ARRAY ||
       (pattern->kind == N_TYPE_NAME && pattern->items &&
        (!strcmp(pattern->text, "Array") || !strcmp(pattern->text, "ReadonlyArray")))) {
-    return infer_argument(f, scope,
-                          pattern->kind == N_TYPE_ARRAY ? pattern->a : pattern->items,
-                          param, frontend_element(f, value));
+    return infer_argument_path(
+        f, scope, pattern->kind == N_TYPE_ARRAY ? pattern->a : pattern->items, param,
+        frontend_element(f, value), path);
   }
   if (pattern->kind == N_TYPE_OBJECT &&
       (value->kind == ZX_OBJECT || value->kind == ZX_FUNCTION)) {
     for (Node *field = pattern->items; field; field = field->next) {
       for (Symbol *actual = value->properties; actual; actual = actual->next) {
         if (field->text && !strcmp(field->text, actual->name)) {
-          Type *candidate =
-              infer_argument(f, scope, field->annotation, param, actual->type);
+          Type *candidate = infer_argument_path(f, scope, field->annotation, param,
+                                                actual->type, path);
           if (candidate) {
             return candidate;
           }
@@ -186,14 +508,25 @@ static Type *infer_argument(Frontend *f, Scope *scope, Node *pattern, const char
     /* Callback<R> infers R wherever the alias body uses its own parameter. */
     Symbol *alias = frontend_resolve(frontend_find(scope, pattern->text, 1));
     Node *declaration = alias ? alias->declaration : NULL;
-    if (declaration && declaration->kind == N_TYPE && declaration->type_parameters) {
+    if (declaration &&
+        (declaration->kind == N_TYPE || declaration->kind == N_INTERFACE) &&
+        declaration->type_parameters) {
+      for (const InferencePath *p = path; p; p = p->previous) {
+        if (p->declaration == declaration && p->value == value) {
+          return NULL;
+        }
+      }
+      InferencePath current = {declaration, value, path};
       Node *formal = declaration->type_parameters;
       for (Node *actual = pattern->items; actual && formal;
            actual = actual->next, formal = formal->next) {
         if (actual->kind == N_TYPE_NAME && !actual->items &&
             !strcmp(actual->text, param)) {
-          Type *candidate = infer_argument(f, alias->scope, declaration->annotation,
-                                           formal->text, value);
+          if (value->scope && value->scope->owner == declaration) {
+            return frontend_find(value->scope, formal->text, 1)->type;
+          }
+          Type *candidate = infer_argument_path(
+              f, alias->scope, declaration->annotation, formal->text, value, &current);
           if (candidate) {
             return candidate;
           }
@@ -205,6 +538,64 @@ static Type *infer_argument(Frontend *f, Scope *scope, Node *pattern, const char
     return value;
   }
   return NULL;
+}
+
+static Type *infer_argument(Frontend *f, Scope *scope, Node *pattern, const char *param,
+                            Type *value) {
+  return infer_argument_path(f, scope, pattern, param,
+                             value ? frontend_expand_application(f, value) : NULL,
+                             NULL);
+}
+
+/* Instantiate each generic candidate in the context of one required
+ * overload. The same variable may occur in several parameter positions,
+ * inside a callback, or only in the return type. Infer parameters first so
+ * a return type cannot erase a conflicting inference from an argument. */
+static Type *align_signature(Frontend *f, Type *from, Type *to) {
+  Node *a = from->syntax;
+  if (!a || a->kind != N_TYPE_FUNCTION || !a->type_parameters) {
+    return from;
+  }
+  Scope *local = frontend_scope(f, a->scope, a);
+  for (Node *p = a->type_parameters; p; p = p->next) {
+    Type *candidate = NULL;
+    size_t i = 0;
+    Node *first = from->receiver ? a->items->next : a->items;
+    for (Node *arg = first; arg && i < to->arity; arg = arg->next, i++) {
+      Type *actual = to->parameters[i];
+      if ((arg->flags & F_OPTIONAL) && i >= to->required) {
+        /* Optionality contributes undefined outside T in (x?: T). */
+        actual = check_without(f, actual, ZX_VOID);
+      }
+      if (arg->flags & F_REST) {
+        actual = array(f, actual);
+      }
+      Type *inferred = infer_argument(f, a->scope, arg->annotation, p->text, actual);
+      if (inferred && (!candidate || check_assignable(candidate, inferred, 0))) {
+        candidate = inferred;
+      }
+    }
+    if (!candidate && to->result->kind != ZX_VOID) {
+      candidate = infer_argument(f, a->scope, a->a, p->text, to->result);
+    }
+    if (!candidate && !p->a) {
+      candidate = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    bind_type_argument(f, local, p, candidate);
+  }
+  for (Node *p = a->type_parameters; p; p = p->next) {
+    if (p->annotation) {
+      Symbol *parameter = frontend_find(local, p->text, 1);
+      Type *bound = frontend_type(f, local, copy_type_syntax(f, p->annotation));
+      if (!satisfies_constraint(parameter->type, bound)) {
+        parameter->type = bound;
+      }
+    }
+  }
+  Node single = *a;
+  single.next = single.type_parameters = NULL;
+  Node *signature = copy_type_syntax(f, &single);
+  return frontend_type(f, local, signature);
 }
 
 /* An inferred result has no annotation to instantiate. Substitute inside
@@ -306,7 +697,12 @@ static int overload_shape(Type *value, Type *parameter) {
  * object and array arguments take theirs from the selected parameter, so only
  * their kind can rule a signature out. */
 static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signature) {
-  int generic = signature->syntax && signature->syntax->type_parameters;
+  /* An instantiated callable interface can retain its generic declaration
+   * for identity without being a generic signature itself. */
+  Node *syntax = signature->syntax;
+  int generic = syntax &&
+                (syntax->kind == N_FUNCTION || syntax->kind == N_TYPE_FUNCTION) &&
+                syntax->type_parameters;
   size_t index = 0;
   for (Node *arg = call->items; arg; arg = arg->next, index++) {
     Type *parameter = index < signature->arity ? signature->parameters[index]
@@ -368,6 +764,10 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
    * accepts the argument count and the already typed arguments is selected
    * before binding generics. Without such a match the arity alone decides. */
   if (fn && fn->kind == ZX_FUNCTION && fn->next) {
+    if (fn->constructor && fn->syntax && fn->syntax->kind == N_FUNCTION &&
+        fn->syntax->c) {
+      fn = fn->next;
+    }
     size_t count = 0;
     int spread = 0;
     for (Node *arg = call->items; arg; arg = arg->next) {
@@ -399,12 +799,15 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
   Node *decl = fn->syntax;
   Scope *local = frontend_scope(f, decl->scope, decl);
   Node *argument = call->a->annotation;
+  if (argument && !check_type_arity(decl, call, argument)) {
+    return frontend_primitive(f, TYPE_ANY);
+  }
   for (Node *param = decl->type_parameters; param; param = param->next) {
     Type *value = NULL;
     if (argument) {
       value = frontend_type(f, scope, argument);
       argument = argument->next;
-    } else {
+    } else if (!call->a->annotation) {
       Node *actual = call->items;
       Node *first = fn->receiver ? decl->items->next : decl->items;
       for (Node *p = first; p; p = p->next, actual = actual->next) {
@@ -432,24 +835,29 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn)
           break;
         }
       }
-      /* An inferred type outside its constraint is checked as a value
-       * argument against the bound. Explicit type arguments use TS2344. */
-      if (param->annotation && (value || !param->a)) {
-        Type *bound = frontend_type(f, local, copy_type_syntax(f, param->annotation));
-        if (!value || !check_assignable(value, bound, 0)) {
-          value = bound;
-        }
-      }
     }
     /* With no inference candidates an unconstrained parameter is unknown.
      * Explicit lists still require the full set of non-defaulted arguments. */
     if (!value && !param->a && !call->a->annotation) {
       value = frontend_primitive(f, TYPE_UNKNOWN);
     }
-    bind_type_argument(f, local, param, value, call);
+    bind_type_argument(f, local, param, value);
   }
-  if (argument) {
-    source_error(call->source, call->start, "TS2558: too many type arguments");
+  if (call->a->annotation) {
+    check_type_arguments(f, local, decl->type_parameters, call->a->annotation);
+  } else {
+    /* Infer all arguments before checking self and forward references in
+     * their constraints. An invalid candidate is checked against the bound
+     * as a value argument, at the call site. */
+    for (Node *param = decl->type_parameters; param; param = param->next) {
+      if (param->annotation) {
+        Symbol *binding = frontend_find(local, param->text, 1);
+        Type *bound = frontend_type(f, local, copy_type_syntax(f, param->annotation));
+        if (!satisfies_constraint(binding->type, bound)) {
+          binding->type = bound;
+        }
+      }
+    }
   }
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   *t = *fn;

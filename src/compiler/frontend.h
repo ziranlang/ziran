@@ -59,6 +59,9 @@ void frontend_check(Frontend *, SourceModule *);
 void frontend_lower(Frontend *, SourceModule *);
 void frontend_declare_type_parameters(Frontend *, Scope *, Node *);
 Type *frontend_type(Frontend *, Scope *, Node *);
+Node *frontend_copy_type_syntax(Arena *, Node *);
+Type *frontend_expand_application(Frontend *, Type *);
+int frontend_same_application(Type *, Type *);
 Type *frontend_instantiate_call(Frontend *, Scope *, Node *, Type *);
 Type *frontend_literal(Frontend *, Node *, int);
 int frontend_declared_method(Type *, const char *);
@@ -140,6 +143,7 @@ const ArrayMethod *frontend_array_method(const char *name);
 Type *frontend_array_result(Frontend *, const ArrayMethod *, Type *, Type *, Type *,
                             Node *);
 Type *frontend_union(Frontend *, Type *, Type *);
+Type *frontend_logical_left(Frontend *, Type *, const char *);
 Type *frontend_indexed(Frontend *, Type *, Type *);
 Type *frontend_logical(Frontend *, Type *, Type *, Node *);
 int frontend_builtin(Node *);

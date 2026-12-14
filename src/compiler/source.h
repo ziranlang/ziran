@@ -174,12 +174,21 @@ enum {
   /* Only on an index signature's N_PROPERTY. */
   F_INVALID_INDEX_PARAMETER = 1 << 17,
   F_MISSING_INDEX_TYPE = 1 << 18,
+  /* N_PROPERTY for a computed overload group without a method body. */
+  F_MISSING_IMPLEMENTATION = 1 << 21,
   /* A generated Object.defineProperty call for a literal member. */
   F_LITERAL_DESCRIPTOR = 1 << 19,
   /* A concise method or accessor in an object literal. */
   F_METHOD_NAME = 1 << 18,
   F_TEMPLATE = 1 << 18,
   F_VAR = 1 << 17,
+  /* Enum value shape (N_TYPE_OBJECT) or its merged type alias (N_TYPE). */
+  F_ENUM = 1 << 17,
+  /* N_BIND for a computed enum member before reverse mapping. */
+  F_ENUM_INITIALIZER = 1 << 20,
+  F_CONST_ENUM_INITIALIZER = 1 << 21,
+  /* N_NAME for a super reference already rejected by the class grammar. */
+  F_INVALID_SUPER = 1 << 20,
   F_PRIVATE_RECEIVER = 65536,
   /* On N_FUNCTION this bit records strict code before body rewriting. */
   F_STRICT_BODY = 65536,
@@ -198,7 +207,7 @@ enum {
 struct Node {
   int kind, flags;
   size_t start, end, text_length;
-  size_t name_start; /* Member identifier or start of the instanceof target. */
+  size_t name_start; /* Member identifier, unary operand or binary right operand. */
   const char *text;
   double number;
   Node *a, *b, *c, *d, *items, *next, *annotation, *type_parameters;
@@ -210,6 +219,7 @@ struct Node {
 
 Node *source_node(Source *, int, size_t);
 Node *source_parse(Source *, int website);
+int source_enum_number(Node *, double *);
 
 struct Scope {
   Scope *parent;
@@ -253,7 +263,7 @@ struct Type {
   const char *library_name;
   Type *element, *result, *next;
   Type *symbol_index, *number_index;
-  int callable_constructor, takes_arguments, implicit_receiver;
+  int callable_constructor, abstract_constructor, takes_arguments, implicit_receiver;
   Type *receiver;
   Type *disposal[2];
   Node *syntax;
@@ -361,6 +371,7 @@ struct Frontend {
   Symbol *jsx_renderer;
   int jsx_resolved;
   int checking; /* Only the semantic pass can recover before lowering. */
+  struct GenericExpansion *expansions;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
   SourceAsset *assets;

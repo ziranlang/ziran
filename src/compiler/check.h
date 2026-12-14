@@ -21,7 +21,7 @@ typedef struct {
   Scope *scope;
   Narrow *flow;
   Type *result, *expected_result, *yield_context, *spread_context;
-  int in_loop, in_async, const_context;
+  int in_loop, in_async, const_context, unreachable;
   int in_member_name, external_module;
   int *switch_break;
   CheckLabel *labels;
@@ -29,6 +29,7 @@ typedef struct {
 
 Type *check_expression(Check *, Node *, Type *);
 int check_optional_descent(Node *);
+int check_equality_overlap(Type *, Type *);
 int check_tracks_assignment(const Node *);
 void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);
 int check_statement(Check *, Node *);

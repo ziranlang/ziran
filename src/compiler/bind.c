@@ -505,6 +505,58 @@ static int is_enum_binding(Node *decl) {
          last->a->annotation && last->a->annotation->kind == N_TYPE_OBJECT;
 }
 
+static Node *namespace_assign(Node *target, Node *value) {
+  Node *call = source_node(target->source, N_CALL, target->start);
+  call->a = source_node(target->source, N_GET, target->start);
+  call->a->text = "assign";
+  call->a->a = source_node(target->source, N_NAME, target->start);
+  call->a->a->text = "Object";
+  call->items = target;
+  target->next = value;
+  return call;
+}
+
+/* Each argument owns its next link and is bound in its own scope. */
+static Node *namespace_receiver(Node *path) {
+  Node *copy = source_node(path->source, path->kind, path->start);
+  copy->text = path->text;
+  if (path->a) {
+    copy->a = namespace_receiver(path->a);
+  }
+  return copy;
+}
+
+/* Reopening a namespace must preserve the identity of its exported enums
+ * and nested namespaces. Merge each shared export before the new body
+ * reads it, while leaving private bindings in their own lexical scopes. */
+static void reopen_exports(Node *prior, Node *body, Node *receiver) {
+  for (Node *item = body->items; item; item = item->next) {
+    if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) ||
+        (!(item->flags & F_NAMESPACE) && !is_enum_binding(item->items))) {
+      continue;
+    }
+    Node *binding = item->items;
+    for (Node *old = prior->items; old; old = old->next) {
+      if (old->kind != N_VARIABLES || !(old->flags & F_EXPORT) ||
+          !old->items->a->text || strcmp(old->items->a->text, binding->a->text)) {
+        continue;
+      }
+      int nested = old->flags & item->flags & F_NAMESPACE;
+      if (!nested && !(is_enum_binding(old->items) && is_enum_binding(binding))) {
+        continue;
+      }
+      Node *target = source_node(binding->source, N_GET, binding->start);
+      target->text = binding->a->text;
+      target->a = namespace_receiver(receiver);
+      if (nested) {
+        reopen_exports(old->items->b->a->a, binding->b->a->a, target);
+      }
+      binding->b = namespace_assign(target, binding->b);
+      break;
+    }
+  }
+}
+
 /* A reopened namespace adds own properties to the existing value. Keep
  * a separate function scope for private declarations in each body. */
 static void merge_namespace(Scope *scope, Node *n) {
@@ -520,6 +572,9 @@ static void merge_namespace(Scope *scope, Node *n) {
     return;
   }
   if (decl->flags & F_NAMESPACE) {
+    Node *receiver = source_node(n->source, N_NAME, n->start);
+    receiver->text = binding->a->text;
+    reopen_exports(decl->b->a->a, binding->b->a->a, receiver);
     for (Node *item = binding->b->a->a->items; item; item = item->next) {
       if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) || !item->items->b ||
           !(item->items->b->flags & F_CLASS)) {
@@ -538,13 +593,7 @@ static void merge_namespace(Scope *scope, Node *n) {
   decl->flags |= n->flags & F_EXPORT;
   n->kind = N_EXPR;
   n->items = NULL;
-  Node *call = n->a = source_node(n->source, N_CALL, n->start);
-  call->a = source_node(n->source, N_GET, n->start);
-  call->a->text = "assign";
-  call->a->a = source_node(n->source, N_NAME, n->start);
-  call->a->a->text = "Object";
-  call->items = binding->a;
-  call->items->next = binding->b;
+  n->a = namespace_assign(binding->a, binding->b);
 }
 
 static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
@@ -771,6 +820,19 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   case N_IMPORT:
     return;
   case N_FUNCTION: {
+    if (n->flags & F_CLASS) {
+      /* Recovered overload declarations have no emitted key binding, but
+       * their computed names still resolve in the class's enclosing scope. */
+      for (int i = 0; i < 2; i++) {
+        Node *members = i ? n->b : n->annotation;
+        for (Node *member = members ? members->items : NULL; member;
+             member = member->next) {
+          if (member->flags & F_TYPE_ONLY) {
+            bind_node(f, m, scope, member->d);
+          }
+        }
+      }
+    }
     Scope *child = frontend_scope(f, scope, n);
     n->scope = child;
     for (Node *p = n->items; p; p = p->next) {

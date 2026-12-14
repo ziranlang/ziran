@@ -19,6 +19,22 @@ void parse_append(Node **head, Node **tail, Node *node) {
 
 /* TypeScript sources are always strict, so future reserved words cannot bind
  * names. Property names and member accesses use parse_name directly. */
+int parse_keyword(Lexer *lexer) {
+  static const char *const words[] = {
+      "break",      "case",    "catch", "class",    "const", "continue", "debugger",
+      "default",    "delete",  "do",    "else",     "enum",  "export",   "extends",
+      "false",      "finally", "for",   "function", "if",    "import",   "in",
+      "instanceof", "new",     "null",  "return",   "super", "switch",   "this",
+      "throw",      "true",    "try",   "typeof",   "var",   "void",     "while",
+      "with",       NULL};
+  for (size_t i = 0; words[i]; i++) {
+    if (token_is(lexer, words[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static const char *const strict_names[] = {
     "implements", "interface", "let",    "package", "private",
     "protected",  "public",    "static", "yield",   NULL};
@@ -45,13 +61,6 @@ void parse_strict_identifier(Parser *p) {
 }
 
 void parse_binding_name(Parser *p) {
-  static const char *const words[] = {
-      "break",      "case",    "catch", "class",    "const", "continue", "debugger",
-      "default",    "delete",  "do",    "else",     "enum",  "export",   "extends",
-      "false",      "finally", "for",   "function", "if",    "import",   "in",
-      "instanceof", "new",     "null",  "return",   "super", "switch",   "this",
-      "throw",      "true",    "try",   "typeof",   "var",   "void",     "while",
-      "with",       NULL};
   if (p->lex.token.kind != TOK_NAME) {
     return;
   }
@@ -64,12 +73,9 @@ void parse_binding_name(Parser *p) {
     const char *raw =
         source_text(p->lex.source->arena, p->lex.source->text + p->lex.token.start,
                     p->lex.token.end - p->lex.token.start);
-    for (size_t i = 0; words[i]; i++) {
-      if (token_is(&p->lex, words[i])) {
-        source_error(p->lex.source, p->lex.token.start,
-                     "TS1389: '%s' is not allowed as a variable declaration name.",
-                     raw);
-      }
+    if (parse_keyword(&p->lex)) {
+      source_error(p->lex.source, p->lex.token.start,
+                   "TS1389: '%s' is not allowed as a variable declaration name.", raw);
     }
     /* Module code and directive-strict script code reject the remaining
      * reserved names. Sloppy script code keeps the Annex B exceptions. */
@@ -288,6 +294,89 @@ void parse_member_name(Parser *p, Node *member) {
   token_expect(l, "]");
 }
 
+/* Accessors are one property, even when other members separate the two
+ * declarations. Keep their signatures until both read and write types are
+ * known. A method actually named get or set is still an ordinary method. */
+static int accessor_signature(Parser *p, Node *object, Node *prop, int setter) {
+  Lexer *l = &p->lex;
+  prop->start = prop->name_start;
+  Node *fn = source_node(l->source, N_TYPE_FUNCTION, prop->start);
+  fn->type_parameters = parse_type_parameters(p);
+  Node *param = fn->items = parse_parameters(p, 1);
+  if (token_take(l, ":")) {
+    fn->a = parse_type(p);
+  }
+  if (fn->type_parameters) {
+    source_diagnostic(l->source, prop->start,
+                      "TS1094: An accessor cannot have type parameters.");
+    fn->a = source_node(l->source, N_TYPE_NAME, prop->start);
+    fn->a->text = "any";
+  } else if (!setter && param) {
+    source_diagnostic(l->source, prop->start,
+                      "TS1054: A 'get' accessor cannot have parameters.");
+  } else if (setter) {
+    if (!param || param->next) {
+      source_diagnostic(l->source, prop->start,
+                        "TS1049: A 'set' accessor must have exactly one parameter.");
+    } else if (param->flags & F_REST) {
+      source_diagnostic(l->source, param->start,
+                        "TS1053: A 'set' accessor cannot have rest parameter.");
+    } else if (param->b) {
+      source_diagnostic(
+          l->source, prop->start,
+          "TS1052: A 'set' accessor parameter cannot have an initializer.");
+      source_diagnostic(
+          l->source, param->start,
+          "TS2371: A parameter initializer is only allowed in an implementation.");
+    } else if (param->flags & F_OPTIONAL) {
+      source_diagnostic(l->source, param->name_start,
+                        "TS1051: A 'set' accessor cannot have an optional parameter.");
+    } else if (fn->a) {
+      source_diagnostic(
+          l->source, prop->start,
+          "TS1095: A 'set' accessor cannot have a return type annotation.");
+    }
+  }
+  for (Node *prior = object->items; prior; prior = prior->next) {
+    if (!strcmp(prior->text, prop->text) && (prior->b || prior->c) &&
+        !(setter ? prior->c : prior->b)) {
+      if (setter) {
+        prior->c = fn;
+      } else {
+        prior->b = fn;
+      }
+      return 1;
+    }
+  }
+  if (setter) {
+    prop->c = fn;
+  } else {
+    prop->b = fn;
+  }
+  return 0;
+}
+
+static void finish_accessor(Node *prop) {
+  Node *getter = prop->b, *setter = prop->c;
+  Node *param = setter ? setter->items : NULL;
+  prop->annotation = getter && getter->a ? getter->a : param ? param->annotation : NULL;
+  if (!setter) {
+    prop->flags |= F_READONLY;
+  }
+  if (!prop->annotation) {
+    source_diagnostic(prop->source, setter ? setter->start : getter->start,
+                      setter ? "TS7032: Property '%s' lacks a setter parameter type."
+                             : "TS7033: Property '%s' lacks a getter return type.",
+                      prop->text);
+    if (param && !param->b && !getter) {
+      source_diagnostic(prop->source, param->start,
+                        "TS7006: Parameter implicitly has an 'any' type.");
+    }
+    prop->annotation = source_node(prop->source, N_TYPE_NAME, prop->start);
+    prop->annotation->text = "any";
+  }
+}
+
 static Node *signature(Parser *p, int constructor, const char *separator,
                        Node *member) {
   Lexer *l = &p->lex;
@@ -449,6 +538,17 @@ static Node *type_atom(Parser *p) {
       }
       Lexer look = *l;
       lex_next(&look);
+      if ((token_is(l, "public") || token_is(l, "protected") ||
+           token_is(l, "private")) &&
+          !look.token.line_break_before &&
+          (look.token.kind == TOK_NAME || look.token.kind == TOK_STRING ||
+           look.token.kind == TOK_NUMBER || token_is(&look, "["))) {
+        source_diagnostic(l->source, l->token.start,
+                          "TS1070: '%s' modifier cannot appear on a type member.",
+                          l->token.text);
+        *l = look;
+        lex_next(&look);
+      }
       int readonly = token_is(l, "readonly") && !token_is(&look, ":") &&
                      !token_is(&look, "?") && !token_is(&look, "(");
       if (readonly) {
@@ -468,6 +568,13 @@ static Node *type_atom(Parser *p) {
         }
         continue;
       }
+      int setter = token_is(l, "set");
+      int accessor = (setter || token_is(l, "get")) && !look.token.line_break_before &&
+                     (look.token.kind == TOK_NAME || look.token.kind == TOK_STRING ||
+                      look.token.kind == TOK_NUMBER || token_is(&look, "["));
+      if (accessor) {
+        *l = look;
+      }
       parse_member_name(p, prop);
       /* Merging an interface into a class does not introduce a field that
        * the constructor is responsible for initializing. */
@@ -480,7 +587,14 @@ static Node *type_atom(Parser *p) {
       if (token_take(l, "?")) {
         prop->flags |= F_OPTIONAL;
       }
-      if (token_is(l, "(") || token_is(l, "<")) {
+      if (accessor) {
+        if (accessor_signature(p, n, prop, setter)) {
+          if (!token_take(l, ",")) {
+            parse_semicolon(p);
+          }
+          continue;
+        }
+      } else if (token_is(l, "(") || token_is(l, "<")) {
         prop->annotation = signature(p, 0, ":", prop);
       } else if (!token_is(l, ":") &&
                  (token_is(l, ";") || token_is(l, ",") || token_is(l, "}") ||
@@ -503,7 +617,8 @@ static Node *type_atom(Parser *p) {
       if (strcmp(prop->text, "[]") && !(prop->flags & F_MAPPED)) {
         for (Node *prior = n->items; prior; prior = prior->next) {
           if (strcmp(prior->text, prop->text) ||
-              (prior->annotation->kind == N_TYPE_FUNCTION &&
+              (prior->annotation && prop->annotation &&
+               prior->annotation->kind == N_TYPE_FUNCTION &&
                prop->annotation->kind == N_TYPE_FUNCTION)) {
             continue;
           }
@@ -517,6 +632,11 @@ static Node *type_atom(Parser *p) {
       parse_append(&n->items, &tail, prop);
       if (!token_take(l, ",")) {
         parse_semicolon(p);
+      }
+    }
+    for (Node *prop = n->items; prop; prop = prop->next) {
+      if (prop->b || prop->c) {
+        finish_accessor(prop);
       }
     }
   } else if (token_take(l, "[")) {
@@ -666,6 +786,12 @@ static Node *type_atom(Parser *p) {
   return type_suffix(p, n);
 }
 
+/* An additional extends keyword starts a second heritage clause. It does
+ * not introduce a conditional type at this level. */
+Node *parse_heritage_type(Parser *p) {
+  return type_atom(p);
+}
+
 static Node *intersection(Parser *p) {
   Node *left = type_atom(p);
   while (token_take(&p->lex, "&")) {
@@ -677,9 +803,9 @@ static Node *intersection(Parser *p) {
   return left;
 }
 
-Node *parse_type(Parser *p) {
+static Node *type_expression(Parser *p, int allow_predicate) {
   Lexer *l = &p->lex;
-  if (token_is(l, "asserts")) {
+  if (allow_predicate && token_is(l, "asserts")) {
     Lexer look = *l;
     lex_next(&look);
     if (look.token.kind == TOK_NAME) {
@@ -696,7 +822,7 @@ Node *parse_type(Parser *p) {
   // TypeScript permits a leading separator for readable multiline unions.
   token_take(l, "|");
   Node *n = intersection(p);
-  if (token_take(l, "is")) {
+  if (allow_predicate && token_take(l, "is")) {
     if (n->kind != N_TYPE_NAME || n->items) {
       source_error(l->source, n->start, "expected a predicate parameter name");
     }
@@ -721,6 +847,16 @@ Node *parse_type(Parser *p) {
     return test;
   }
   return n;
+}
+
+Node *parse_type(Parser *p) {
+  return type_expression(p, 1);
+}
+
+/* Predicates are return annotations, never the asserted type. A nested
+ * function type can still have a predicate in its own return position. */
+Node *parse_assertion_type(Parser *p) {
+  return type_expression(p, 0);
 }
 
 Node *parse_pattern(Parser *p) {
@@ -855,7 +991,9 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       }
     }
     n->a = parse_pattern(p);
-    if (token_take(l, "?")) {
+    if (token_is(l, "?")) {
+      n->name_start = l->token.start;
+      lex_next(l);
       if (rest) {
         source_error(l->source, n->start,
                      "TS1047: A rest parameter cannot be optional.");

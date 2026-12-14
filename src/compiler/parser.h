@@ -1,14 +1,29 @@
 #ifndef ZIRAN_PARSER_H
 #define ZIRAN_PARSER_H
 #include "source.h"
+#include <string.h>
+
+/* The same ZX operation identifies numeric constants and emitted expressions. */
+static inline int binary_id(const char *op) {
+  static const char *const ops[] = {
+      "+",  "-", "*", "/", "%",  "**", "===", "!==", "<",  "<=", ">",
+      ">=", "&", "|", "^", "<<", ">>", ">>>", "in",  "==", "!="};
+  for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
+    if (!strcmp(op, ops[i])) {
+      return i;
+    }
+  }
+  return -1;
+}
 
 typedef struct {
   Lexer lex;
   struct CoverInitializer *cover_initializers;
   unsigned depth, for_head_depth;
+  size_t missing_expression;
   int ambient, class_depth, derived, computed_name, namespace_body, async_body;
   unsigned function_depth;
-  int website, script_literal;
+  int website, script_literal, syntax_error;
   Node *labels, *generator;
   Node *local_classes, *constructor, *home;
   Node *synthetic_imports;
@@ -28,12 +43,15 @@ Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);
 Node *parse_function_literal(Source *, Node *parameters, unsigned flags);
 Node *parse_type(Parser *);
+Node *parse_heritage_type(Parser *);
+Node *parse_assertion_type(Parser *);
 Node *parse_type_parameters(Parser *);
 Node *parse_parameters(Parser *, int allow_rest);
 Node *parse_constructor_parameters(Parser *);
 Node *parse_pattern(Parser *);
 Node *parse_jsx(Parser *);
 const char *parse_name(Parser *);
+int parse_keyword(Lexer *);
 void parse_binding_name(Parser *);
 void parse_strict_identifier(Parser *);
 const char *parse_property_name(Parser *);

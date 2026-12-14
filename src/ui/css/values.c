@@ -1460,12 +1460,13 @@ static void inherit_fields(Style *style, const Style *from, unsigned flags) {
  * parent value; everything else resets to its initial value. */
 int css_property_inherits(const char *p) {
   return !strcasecmp(p, "color") || !strcasecmp(p, "font-size") ||
-         !strcasecmp(p, "font-family") || !strcasecmp(p, "font-weight") ||
-         !strcasecmp(p, "font-style") || !strcasecmp(p, "line-height") ||
-         !strcasecmp(p, "letter-spacing") || !strcasecmp(p, "text-align") ||
-         !strcasecmp(p, "white-space") || !strcasecmp(p, "text-overflow") ||
-         !strcasecmp(p, "cursor") || !strcasecmp(p, "pointer-events") ||
-         !strcasecmp(p, "visibility") || !strcasecmp(p, "text-transform");
+         !strcasecmp(p, "font-size-adjust") || !strcasecmp(p, "font-family") ||
+         !strcasecmp(p, "font-weight") || !strcasecmp(p, "font-style") ||
+         !strcasecmp(p, "line-height") || !strcasecmp(p, "letter-spacing") ||
+         !strcasecmp(p, "text-align") || !strcasecmp(p, "white-space") ||
+         !strcasecmp(p, "text-overflow") || !strcasecmp(p, "cursor") ||
+         !strcasecmp(p, "pointer-events") || !strcasecmp(p, "visibility") ||
+         !strcasecmp(p, "text-transform");
 }
 
 static int inherit_property(const char *p, Style *style, const Style *parent) {

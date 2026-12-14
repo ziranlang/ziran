@@ -2,6 +2,7 @@
  * have different style sheets. Keep the cascade local to the live tree. */
 #include "../css/internal.h"
 #include "../css/color.h"
+#include "../css/font.h"
 #include "../css/supports.h"
 #include "../css/syntax.h"
 #include <limits.h>
@@ -359,6 +360,9 @@ static const char *computed_initial(const char *key) {
                  {"color", "black"},
                  {"background-color", "transparent"},
                  {"font-size", "16px"},
+                 {"font-family", "\"Times New Roman\""},
+                 {"font-style", "normal"},
+                 {"font-size-adjust", "none"},
                  {"font-weight", "400"},
                  {"white-space", "normal"},
                  {"writing-mode", "horizontal-tb"},
@@ -382,6 +386,129 @@ static const char *computed_initial(const char *key) {
     }
   }
   return "";
+}
+
+/* Relative font metrics are computed where the declaration wins. A child
+ * inherits that ratio even if its own font or size is different. */
+static Node *cascaded_style(ZxRuntime *r, Node *node, const char *pseudo,
+                            const char *key, char value[512]) {
+  int inherited =
+      css_property_inherits(key) ||
+      token_in("direction writing-mode text-emphasis-style text-size-adjust", key);
+  Node *p = node;
+  for (; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    author_style(r, p, p == node ? pseudo : NULL, key, value);
+    if (!strcasecmp(value, "inherit") || (inherited && !strcasecmp(value, "unset"))) {
+      strcpy(value, computed_initial(key));
+      continue;
+    }
+    if (!strcasecmp(value, "initial") || !strcasecmp(value, "unset")) {
+      strcpy(value, computed_initial(key));
+      break;
+    }
+    if (!strcasecmp(value, "revert") || !strcasecmp(value, "revert-layer")) {
+      value[0] = 0;
+    }
+    if (*value || !inherited) {
+      if (!*value && p != node && !strcmp(key, "display")) {
+        strcpy(value, default_display(p));
+      }
+      break;
+    }
+    if (!strcmp(key, "font-weight") && element_in(p, "b strong th h1 h2 h3 h4 h5 h6")) {
+      strcpy(value, "bold");
+    }
+    if (!strcmp(key, "white-space") && element_in(p, "textarea pre")) {
+      strcpy(value, element_in(p, "textarea") ? "pre-wrap" : "pre");
+    }
+    if (!strcmp(key, "direction") && attribute(p, "dir")) {
+      break;
+    }
+    if (*value) {
+      break;
+    }
+  }
+  return p && p->html.type == HTML_ELEMENT ? p : node;
+}
+
+static void computed_font_adjust(ZxRuntime *r, Node *node, const char *pseudo,
+                                 char value[512]) {
+  const char *metric = "ex-height";
+  const char *amount = value;
+  static const char *metrics[] = {"ex-height", "cap-height", "ch-width"};
+  for (size_t i = 0; i < sizeof metrics / sizeof *metrics; i++) {
+    size_t len = strlen(metrics[i]);
+    if (!strncasecmp(value, metrics[i], len) && isspace((unsigned char)value[len])) {
+      metric = metrics[i];
+      amount = value + len;
+      while (isspace((unsigned char)*amount)) {
+        amount++;
+      }
+      break;
+    }
+  }
+  if (strcasecmp(amount, "from-font")) {
+    if (amount != value && !strcmp(metric, "ex-height")) {
+      memmove(value, amount, strlen(amount) + 1);
+    }
+    return;
+  }
+  char family[512] = {0}, weight[512] = {0}, style[512] = {0};
+  cascaded_style(r, node, pseudo, "font-family", family);
+  cascaded_style(r, node, pseudo, "font-weight", weight);
+  cascaded_style(r, node, pseudo, "font-style", style);
+  char names[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
+  if (!css_font_families(*family ? family : computed_initial("font-family"), names)) {
+    return;
+  }
+  const char *face = names[0];
+  if (!strcasecmp(face, "serif")) {
+    face = "Times New Roman";
+  } else if (!strcasecmp(face, "sans-serif")) {
+    face = "Arial";
+  }
+  double px = computed_font_size(r, node, pseudo);
+  if (!(px > 0 && isfinite(px))) {
+    return;
+  }
+  dom_raster_backend();
+  cairo_surface_t *surface = raster.image_surface_create(CAIRO_FORMAT_A8, 1, 1);
+  cairo_t *cr = raster.create(surface);
+  int bold = !strcasecmp(weight, "bold") || strtod(weight, NULL) >= 600;
+  raster.select_font_face(cr, face,
+                          !strcasecmp(style, "italic")        ? CAIRO_FONT_SLANT_ITALIC
+                          : !strncasecmp(style, "oblique", 7) ? CAIRO_FONT_SLANT_OBLIQUE
+                                                              : CAIRO_FONT_SLANT_NORMAL,
+                          bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+  raster.set_font_size(cr, px);
+  int width = !strcmp(metric, "ch-width");
+  if (width) {
+    /* Advance widths retain subpixel precision, unlike hinted heights. */
+    cairo_font_options_t *options = raster.font_options_create();
+    raster.font_options_set_hint_metrics(options, CAIRO_HINT_METRICS_OFF);
+    raster.set_font_options(cr, options);
+    raster.font_options_destroy(options);
+  }
+  cairo_text_extents_t bounds;
+  raster.text_extents(cr,
+                      width                           ? "0"
+                      : !strcmp(metric, "cap-height") ? "H"
+                                                      : "x",
+                      &bounds);
+  cairo_status_t status = raster.status(cr);
+  raster.destroy(cr);
+  raster.surface_destroy(surface);
+  if (status != CAIRO_STATUS_SUCCESS) {
+    zx_error("cannot measure font-size-adjust");
+  }
+  char number[48];
+  computed_number(number, sizeof number,
+                  (width ? bounds.x_advance : -bounds.y_bearing) / px);
+  if (!strcmp(metric, "ex-height")) {
+    strcpy(value, number);
+  } else {
+    snprintf(value, 512, "%s %s", metric, number);
+  }
 }
 
 static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -437,40 +564,9 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (count != 2) {
     zx_error("computed style is read only");
   }
-  int inherited =
-      css_property_inherits(key) ||
-      token_in("direction writing-mode text-emphasis-style text-size-adjust", key);
-  for (Node *p = node; p && p->html.type == HTML_ELEMENT; p = parent(p)) {
-    author_style(r, p, p == node ? pseudo : NULL, key, value);
-    if (!strcasecmp(value, "inherit") || (inherited && !strcasecmp(value, "unset"))) {
-      strcpy(value, computed_initial(key));
-      continue;
-    }
-    if (!strcasecmp(value, "initial") || !strcasecmp(value, "unset")) {
-      strcpy(value, computed_initial(key));
-      break;
-    }
-    if (!strcasecmp(value, "revert") || !strcasecmp(value, "revert-layer")) {
-      value[0] = 0;
-    }
-    if (*value || !inherited) {
-      if (!*value && p != node && !strcmp(key, "display")) {
-        strcpy(value, default_display(p));
-      }
-      break;
-    }
-    if (!strcmp(key, "font-weight") && element_in(p, "b strong th h1 h2 h3 h4 h5 h6")) {
-      strcpy(value, "bold");
-    }
-    if (!strcmp(key, "white-space") && element_in(p, "textarea pre")) {
-      strcpy(value, element_in(p, "textarea") ? "pre-wrap" : "pre");
-    }
-    if (!strcmp(key, "direction") && attribute(p, "dir")) {
-      break;
-    }
-    if (*value) {
-      break;
-    }
+  Node *origin = cascaded_style(r, node, pseudo, key, value);
+  if (!strcmp(key, "font-size-adjust") && *value) {
+    computed_font_adjust(r, origin, origin == node ? pseudo : NULL, value);
   }
   if (!strcmp(key, "caret-color") && (!*value || !strcmp(value, "auto"))) {
     ZxValue color[] = {args[0], zx_utf8(r, "color")};
@@ -502,10 +598,7 @@ static ZxValue style_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!strcmp(key, "color") || !strcmp(key, "background-color")) {
     unsigned rgb, alpha;
-    if (css_color(*value      ? value
-                  : inherited ? "black"
-                              : "transparent",
-                  NULL, NULL, &rgb, &alpha)) {
+    if (css_color(*value ? value : computed_initial(key), NULL, NULL, &rgb, &alpha)) {
       if (alpha == 255) {
         snprintf(value, sizeof value, "rgb(%u, %u, %u)", rgb >> 16, rgb >> 8 & 255,
                  rgb & 255);

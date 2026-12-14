@@ -1678,11 +1678,15 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   if (id >= ZX_BUILTIN_DATE && id <= ZX_BUILTIN_DATE_STRING) {
     return date_builtin(r, id, args, n);
   }
-  if (id == ZX_BUILTIN_GET_PROTOTYPE_OF && n == 1) {
-    if (is_proxy(args[0])) {
+  if (id == ZX_BUILTIN_GET_PROTOTYPE_OF) {
+    ZxValue target = n ? args[0] : zx_void();
+    if (target.type == ZX_VOID || target.type == ZX_NULL) {
+      property_error(r, "cannot get the prototype of null or undefined");
+    }
+    if (is_proxy(target)) {
       return proxy_reflect(r, ZX_BUILTIN_REFLECT_PROTOTYPE, args, n);
     }
-    return object_prototype(r, args[0]);
+    return object_prototype(r, target);
   }
   if (id == ZX_BUILTIN_PROTOTYPE && n == 3 && named(args[0], "ShadowRealm")) {
     return shadow_link(r, args[1], args[2]);

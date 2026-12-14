@@ -54,6 +54,7 @@ static ZxValue error_stack(ZxRuntime *r, ZxValue error) {
 }
 
 static void error_field(ZxRuntime *, ZxValue, const char *, ZxValue);
+static int proxy_object(ZxValue);
 
 static ZxValue error_new(ZxRuntime *r, int id, const ZxValue *args, size_t count) {
   size_t index = id == ZX_BUILTIN_AGGREGATE_ERROR    ? 1
@@ -72,7 +73,7 @@ static ZxValue error_new(ZxRuntime *r, int id, const ZxValue *args, size_t count
   if (id == ZX_BUILTIN_SUPPRESSED_ERROR) {
     error_field(r, result, "error", count ? args[0] : zx_void());
     error_field(r, result, "suppressed", count > 1 ? args[1] : zx_void());
-  } else if (count > index + 1 && args[index + 1].type == ZX_OBJECT) {
+  } else if (count > index + 1 && proxy_object(args[index + 1])) {
     ZxValue key = zx_utf8(r, "cause");
     if (zx_has(r, args[index + 1], key)) {
       error_field(r, result, "cause", zx_get(r, args[index + 1], key));

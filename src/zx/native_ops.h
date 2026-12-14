@@ -2,6 +2,7 @@
 #define ZIRAN_ZX_NATIVE_OPS_H
 
 #include "heap.h"
+#include "lua_fast.h"
 #include <string.h>
 
 /* A value is larger than an ARM argument register. Share the copies, bounds

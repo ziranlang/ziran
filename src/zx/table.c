@@ -1,4 +1,4 @@
-#include "heap.h"
+#include "lua_fast.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -6,16 +6,6 @@
 /* Lua tables: an array part for the keys 1..length and an open-addressing hash
    part for every other key. Assigning nil keeps a dead key in its slot so that
    next() can continue a traversal that clears fields. */
-
-typedef struct {
-  ZxValue key, value;
-} ZxTableNode;
-
-typedef struct {
-  ZxTableNode *nodes;
-  size_t capacity, used;
-  ZxValue metatable;
-} ZxTable;
 
 static void *allocate(size_t size) {
   void *p = calloc(1, size ? size : 1);
@@ -154,7 +144,12 @@ static uint64_t hash_value(ZxValue key) {
   case ZX_BOOLEAN:
     return key.number ? 0x9e3779b97f4a7c15ull : 0x7f4a7c159e3779b9ull;
   case ZX_STRING:
-    return zx_string_hash(key.heap);
+    /* Strings are immutable. Reuse the same low bits as object properties,
+       never a table slot, so rehashing needs no invalidation. */
+    if (!key.heap->property_hash) {
+      key.heap->property_hash = (uint32_t)zx_string_hash(key.heap);
+    }
+    return key.heap->property_hash;
   default: {
     uintptr_t p = (uintptr_t)key.heap;
     return (uint64_t)(p >> 4) * 0x9e3779b97f4a7c15ull;
@@ -199,7 +194,8 @@ static ZxTableNode *find_node(ZxTable *t, ZxValue key) {
     if (node->key.type == ZX_VOID) {
       return NULL;
     }
-    if (zx_lua_raw_equal(node->key, key)) {
+    if ((key.type == ZX_STRING && node->key.heap == key.heap) ||
+        zx_lua_raw_equal(node->key, key)) {
       return node;
     }
     i = (i + 1) & mask;

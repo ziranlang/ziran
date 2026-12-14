@@ -346,7 +346,8 @@ static uint32_t multiple(Emit *e, LuaNode *n) {
 static void values(Emit *e, LuaNode *list, size_t count, uint32_t *out) {
   size_t i = 0;
   for (LuaNode *n = list; n; n = n->next, i++) {
-    if (!n->next && is_multiple(n) && i < count) {
+    /* A single destination already gets the first value from expression(). */
+    if (!n->next && is_multiple(n) && i + 1 < count) {
       uint32_t pack = multiple(e, n);
       for (size_t k = i; k < count; k++) {
         out[k] = TEMP(e, LUA_SELECT, pack, (uint32_t)(k - i));
@@ -408,16 +409,40 @@ static void concat_operands(Emit *e, LuaNode *n, Words *out) {
   push(out, expression(e, n));
 }
 
+static int boolean_expression(const LuaNode *n) {
+  return (n->kind == LUA_BINARY && n->op >= LUA_COMPARE_BASE &&
+          n->op != LUA_OP_CONCAT) ||
+         (n->kind == LUA_UNARY && n->op == ZX_LUA_NOT) || n->kind == LUA_TRUE ||
+         n->kind == LUA_FALSE;
+}
+
+/* All short-circuit exits in a chain of like operators select the same
+   result. Jump straight to its consumer instead of retesting the selected
+   value at each enclosing node. Preserve Lua's actual operand, including nil. */
+static void logical_chain(Emit *e, LuaNode *n, uint32_t result, Words *exits) {
+  if (n->a->kind == n->kind) {
+    logical_chain(e, n->a, result, exits);
+  } else {
+    move(e, result, expression(e, n->a));
+  }
+  uint32_t test = result;
+  if (n->kind == LUA_OR) {
+    test = TEMP(e, LUA_UNARY, ZX_LUA_NOT, result);
+  } else if (!boolean_expression(n->a)) {
+    test = TEMP(e, LUA_TEST, result);
+  }
+  push(exits, EMIT(e, BRANCH, test, 0));
+  move(e, result, expression(e, n->b));
+}
+
 static uint32_t logical(Emit *e, LuaNode *n) {
+  Words exits = {0};
   uint32_t result = fresh(e);
-  uint32_t left = expression(e, n->a);
-  move(e, result, left);
-  uint32_t test = n->kind == LUA_AND ? TEMP(e, LUA_TEST, left)
-                                     : TEMP(e, LUA_UNARY, ZX_LUA_NOT, left);
-  uint32_t skip = EMIT(e, BRANCH, test, 0);
-  uint32_t right = expression(e, n->b);
-  move(e, result, right);
-  patch(e, skip, 1, here(e));
+  logical_chain(e, n, result, &exits);
+  for (size_t i = 0; i < exits.count; i++) {
+    patch(e, exits.data[i], 1, here(e));
+  }
+  free(exits.data);
   return result;
 }
 
@@ -519,9 +544,7 @@ static uint32_t expression(Emit *e, LuaNode *n) {
 /* Conditions: comparisons and not already produce booleans. */
 static uint32_t condition(Emit *e, LuaNode *n) {
   uint32_t value = expression(e, n);
-  if ((n->kind == LUA_BINARY && n->op >= LUA_COMPARE_BASE && n->op != LUA_OP_CONCAT) ||
-      (n->kind == LUA_UNARY && n->op == ZX_LUA_NOT) || n->kind == LUA_TRUE ||
-      n->kind == LUA_FALSE) {
+  if (boolean_expression(n)) {
     return value;
   }
   return TEMP(e, LUA_TEST, value);
@@ -1025,7 +1048,13 @@ static void function_debug_info(Emit *e) {
 static void prologue(Emit *e) {
   uint32_t index = 0;
   for (LuaVar *param = e->source->params; param; param = param->next, index++) {
-    declare(e, param, TEMP(e, ARGUMENT, index));
+    uint32_t argument = TEMP(e, ARGUMENT, index);
+    if (param->captured) {
+      declare(e, param, argument);
+    } else {
+      param->slot = argument;
+      debug_local(e, param);
+    }
   }
   if (e->source->vararg) {
     e->varargs = TEMP(e, VARARGS, (uint32_t)e->source->nparams);

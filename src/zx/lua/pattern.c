@@ -373,14 +373,20 @@ static size_t start_index(long long init, size_t length) {
 
 static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int find,
                              const char *name) {
-  size_t length, pattern_length;
-  char *s = lua_check_bytes(r, args, n, 0, &length, name);
-  char *p = lua_check_bytes(r, args, n, 1, &pattern_length, name);
+  /* Search reads immutable strings without entering Lua. A repeated search
+     at a new offset can reuse the byte view of the entire subject. */
+  ZxValue subject = lua_check_byte_string(r, args, n, 0, name);
+  /* Converting a numeric pattern can call Lua while subject is borrowed. */
+  ZxRoots roots = {r->roots, &subject, 1};
+  r->roots = &roots;
+  ZxValue pattern_value = lua_check_byte_string(r, args, n, 1, name);
+  r->roots = roots.parent;
+  size_t length = subject.heap->length, pattern_length = pattern_value.heap->length;
+  const char *s = zx_byte_view(r, subject);
+  const char *p = zx_byte_view(r, pattern_value);
   size_t init = start_index(lua_optional_integer(args, n, 2, 1, name), length);
   ZxValue result = zx_void();
   if (init > length) {
-    free(s);
-    free(p);
     return result;
   }
   if (find && (zx_lua_truth(lua_argument(args, n, 3)) || !special(p, pattern_length))) {
@@ -401,8 +407,6 @@ static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int fi
           zx_number((double)(found - s + (ptrdiff_t)pattern_length))};
       result = zx_lua_pack(r, positions, 2);
     }
-    free(s);
-    free(p);
     return result;
   }
   Match m = {
@@ -431,8 +435,6 @@ static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int fi
       break;
     }
   } while (cursor++ < m.source_end && !anchor);
-  free(s);
-  free(p);
   return result;
 }
 

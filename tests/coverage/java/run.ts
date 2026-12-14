@@ -37,16 +37,35 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
   // Compile the reference programs together, then launch each in a fresh JVM.
   // Distinct packages keep helper classes local to the fixture being measured.
   const sources: string[] = [];
+  const previous: string[] = [];
   const programs = cases.map((test, index) => {
     const pkg = `sample${index}`;
-    function write(name: string, text: string) {
-      const file = path.join(directory, pkg, name);
+    function write(name: string, text: string, old = false) {
+      const file = path.join(directory, old ? "previous" : "current", pkg, name);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, text);
-      sources.push(file);
+      (old ? previous : sources).push(file);
       return file;
     }
     let imports = "";
+    let client: string | undefined;
+    if (test.evolution) {
+      // The client can only see the original library here. The second javac
+      // invocation gets the compiled client on its class path, never its source.
+      const { before, after, body, parameter } = test.evolution;
+      write("Library.java", `package ${pkg};\n${before}\n`, true);
+      client = write(
+        "Client.java",
+        `package ${pkg};
+public class Client {
+  public static int read(${parameter} item) { ${body} }
+}
+`,
+        true
+      );
+      write("Library.java", `package ${pkg};\n${after}\n`);
+      imports = `import ${pkg}.Client;`;
+    }
     const unnamed = test.companion === "unnamed";
     if (test.companion && !unnamed) {
       const other = test.companion !== "sibling";
@@ -80,9 +99,13 @@ public class Main {
 }
 `.replaceAll("$PACKAGE", pkg)
     );
-    return { test, source, pkg, entry: unnamed ? "Main" : `${pkg}.Main` };
+    return { test, source, pkg, client, entry: unnamed ? "Main" : `${pkg}.Main` };
   });
-  run("javac", ["--release", "21", "-encoding", "UTF-8", "-d", classes, ...sources]);
+  const options = ["--release", "21", "-encoding", "UTF-8", "-d", classes];
+  if (previous.length) {
+    run("javac", [...options, ...previous]);
+  }
+  run("javac", [...options, "-cp", classes, ...sources]);
   const { compiler, runner, worker, native, finish } = freeze(
     "java",
     root,
@@ -116,7 +139,7 @@ public class Main {
   ) {
     throw Error("Java coverage runner failed its output check");
   }
-  const results = programs.map(({ test, source }, index): Result => {
+  const results = programs.map(({ test, source, pkg, client }, index): Result => {
     const expected = reference[index];
     if (!expected) {
       throw Error(`No oracle output for ${test.id}`);
@@ -128,6 +151,15 @@ public class Main {
       backends: {}
     };
     try {
+      if (client) {
+        const target = path.dirname(source);
+        const library = path.join(target, "Client.zx");
+        run(compiler, ["build", client, "--target", "zx", "-o", library]);
+        fs.writeFileSync(
+          path.join(target, "java.bindings"),
+          `${pkg}.Client Client.zx\n`
+        );
+      }
       run(compiler, ["source", source, "-o", image]);
       result.backends.compile = "pass";
     } catch (error) {

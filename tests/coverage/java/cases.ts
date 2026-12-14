@@ -7,6 +7,7 @@ type Case = {
   setup?: string;
   members?: string;
   declarations?: string;
+  evolution?: { before: string; after: string; body: string; parameter: string };
   companion?:
     | "sibling"
     | "import"
@@ -1612,4 +1613,491 @@ check(
   "Main m = new Main(); m.n = 3; Op f = m::plus; m = new Main();",
   "int n; int plus(int i) { return n + i; }",
   op
+);
+
+// The consumer is a separate binary compiled against `before`. A new entry
+// gives it a receiver from `after`, without rebuilding the consumer. Keep
+// executable changes observable so accidentally using the old class fails.
+function evolve(
+  section: string,
+  id: string,
+  before: string,
+  after: string,
+  body = "return item.read();",
+  instance = "new Library()",
+  parameter = "Library",
+  declarations = ""
+) {
+  cases.push({
+    section,
+    id,
+    evolution: { before, after, body, parameter },
+    declarations,
+    expression: `Client.read(${instance})`
+  });
+}
+
+const oldLibrary = "public class Library { public int read() { return 1; } }";
+const newLibrary = "public class Library { public int read() { return 9; } }";
+evolve(
+  "12.1.2",
+  "link-before-entry",
+  oldLibrary,
+  "public class Library { int x = 3; public int read() { return x; } }"
+);
+evolve(
+  "12.2.1",
+  "load-separate-client",
+  oldLibrary,
+  "public class Library { public int read() { return 13; } }"
+);
+evolve(
+  "12.3.1",
+  "verify-client-image",
+  oldLibrary,
+  "public class Library { public int read() { return 5; } }",
+  "int n = item.read(); if (n > 3) return n * 2; return -1;"
+);
+evolve(
+  "12.3.3",
+  "resolve-instance-member",
+  oldLibrary,
+  "public class Library { public int other() { return 2; } public int read() { return 3; } }"
+);
+evolve(
+  "13.1",
+  "binary-retains-parameter-position",
+  "public class Library { int sub(int a, int b) { return a - b; } }",
+  "public class Library { int sub(int left,int right) { return right - left; } }",
+  "return item.sub(3,11);"
+);
+evolve(
+  "13.2",
+  "binary-client-with-added-api",
+  oldLibrary,
+  "public class Library { public int extra() { return 4; } public int read() { return extra() + 2; } }"
+);
+evolve(
+  "13.4.1",
+  "make-abstract-class-concrete",
+  "public abstract class Library { public abstract int read(); }",
+  newLibrary
+);
+evolve(
+  "13.4.2.1",
+  "seal-library-without-subclassing-client",
+  oldLibrary,
+  "public sealed class Library permits Child { public int read() { return 2; } } final class Child extends Library {}"
+);
+evolve(
+  "13.4.2.2",
+  "open-sealed-library",
+  "public sealed class Library permits Child { public int read() { return 1; } } final class Child extends Library {}",
+  newLibrary
+);
+evolve(
+  "13.4.2.3",
+  "finalize-class-used-as-parameter",
+  oldLibrary,
+  "public final class Library { public int read() { return 6; } }"
+);
+evolve(
+  "13.4.3",
+  "make-class-public",
+  "class Library { public int read() { return 3; } }",
+  newLibrary
+);
+evolve(
+  "13.4.4",
+  "move-method-to-new-superclass",
+  oldLibrary,
+  "class Parent { public int read() { return 12; } } public class Library extends Parent {}"
+);
+evolve(
+  "13.4.5",
+  "add-class-type-parameter",
+  oldLibrary,
+  "public class Library<T> { public int read() { return 8; } }",
+  undefined,
+  "new Library<String>()"
+);
+evolve(
+  "13.4.6",
+  "reorder-class-body",
+  "public class Library { int n=3; public int read() { return n; } }",
+  "public class Library { public int read() { return n; } int n=8; }"
+);
+evolve(
+  "13.4.7",
+  "widen-method-access",
+  "public class Library { protected int read() { return 1; } }",
+  newLibrary
+);
+evolve(
+  "13.4.8",
+  "insert-instance-field",
+  "public class Library { int n=2; }",
+  "public class Library { int extra = 2; int n = 7; }",
+  "return item.n;"
+);
+evolve(
+  "13.4.9",
+  "make-instance-field-final",
+  "public class Library { int n = 2; }",
+  "public class Library { final int n = 6; }",
+  "return item.n;"
+);
+evolve(
+  "13.4.10",
+  "add-static-field",
+  oldLibrary,
+  "public class Library { static int delta = 7; public int read() { return delta + 2; } }"
+);
+evolve(
+  "13.4.11",
+  "make-instance-field-transient",
+  "public class Library { int n = 4; }",
+  "public class Library { transient int n = 12; }",
+  "return item.n;"
+);
+evolve(
+  "13.4.12",
+  "add-constructor-to-provider",
+  oldLibrary,
+  "public class Library { int n; public Library(int x) { n = x; } public int read() { return n; } }",
+  undefined,
+  "new Library(11)"
+);
+evolve(
+  "13.4.13",
+  "add-method-type-parameter",
+  oldLibrary,
+  "public class Library { public <T> int read() { return 6; } }"
+);
+evolve(
+  "13.4.14",
+  "rename-formal-parameter",
+  "public class Library { int f(int n) { return n; } }",
+  "public class Library { int f(int x) { return x + 1; } }",
+  "return item.f(8);"
+);
+evolve(
+  "13.4.15",
+  "change-result-with-same-erasure",
+  "class Box<T> { int n=1; } public class Library { Box<String> result() { return new Box<String>(); } }",
+  "class Box<T> { int n=7; } public class Library { Box<Library> result() { return new Box<Library>(); } }",
+  "return item.result().n;"
+);
+evolve(
+  "13.4.16",
+  "implement-abstract-member",
+  "public abstract class Library { public abstract int read(); }",
+  "public abstract class Library { public int read() { return 14; } }",
+  undefined,
+  "new Concrete()",
+  "Library",
+  "class Concrete extends Library {}"
+);
+evolve(
+  "13.4.17",
+  "make-method-final",
+  oldLibrary,
+  "public class Library { public final int read() { return 9; } }"
+);
+evolve(
+  "13.4.18",
+  "replace-native-with-java-body",
+  "public class Library { public native int read(); }",
+  newLibrary
+);
+evolve(
+  "13.4.19",
+  "add-static-method",
+  oldLibrary,
+  "public class Library { static int base() { return 7; } public int read() { return base(); } }"
+);
+evolve(
+  "13.4.21",
+  "add-declared-checked-exception",
+  oldLibrary,
+  "public class Library { public int read() throws Exception { return 10; } }"
+);
+evolve("13.4.22", "replace-method-body", oldLibrary, newLibrary);
+evolve(
+  "13.4.24",
+  "override-previously-inherited-method",
+  "class Base { public int read() { return 2; } } public class Library extends Base {}",
+  "class Base { public int read() { return 2; } } public class Library extends Base { public int read() { return super.read() * 4; } }"
+);
+evolve(
+  "13.4.25",
+  "add-static-initializer",
+  oldLibrary,
+  "public class Library { static int n; static { n = 8; } public int read() { return n; } }"
+);
+const api = "public interface Library { int read(); }";
+const implementation =
+  "class Provider implements Library { public int read() { return 17; } }";
+
+function evolveInterface(
+  section: string,
+  id: string,
+  before: string,
+  after: string,
+  provider = implementation
+) {
+  evolve(section, id, before, after, undefined, "new Provider()", "Library", provider);
+}
+
+evolveInterface(
+  "13.5.1",
+  "make-interface-public",
+  "interface Library { int read(); }",
+  api
+);
+evolveInterface(
+  "13.5.2",
+  "unseal-interface",
+  "public sealed interface Library permits Original { int read(); } final class Original implements Library { public int read() { return 1; } }",
+  api
+);
+evolveInterface(
+  "13.5.3",
+  "move-to-superinterface",
+  api,
+  "interface Base { int read(); } public interface Library extends Base {}"
+);
+evolveInterface(
+  "13.5.4",
+  "extend-interface-contract",
+  api,
+  "public interface Library { int more(); int read(); }",
+  "class Provider implements Library { public int more() { return 4; } public int read() { return more()+1; } }"
+);
+evolveInterface(
+  "13.5.5",
+  "add-interface-parameter",
+  api,
+  "public interface Library<T> { int read(); }",
+  "class Provider implements Library<String> { public int read() { return 8; } }"
+);
+evolveInterface(
+  "13.5.7",
+  "interface-method-throws-change",
+  api,
+  "public interface Library { int read() throws Exception; }"
+);
+
+const point = "record Point(int x, int y) {}";
+types(
+  "8.10.1",
+  "record-component-order",
+  point,
+  "p.x()*10+p.y()",
+  "Point p = new Point(4,7);"
+);
+types(
+  "8.10.2",
+  "method-in-record-body",
+  "record Point(int x,int y) { int norm() { return x*x + y*y; } }",
+  "new Point(3,4).norm()"
+);
+types(
+  "8.10.3",
+  "record-accessor",
+  "record Word(String text) {}",
+  'new Word("read").text()'
+);
+types(
+  "8.10.4.1",
+  "explicit-canonical-constructor",
+  "record Positive(int x) { Positive(int x) { this.x = x < 0 ? -x : x; } }",
+  "new Positive(-7).x()"
+);
+types(
+  "8.10.4.2",
+  "compact-canonical-constructor",
+  "record Positive(int x) { Positive { if (x < 0) x = -x; } }",
+  "new Positive(-6).x()"
+);
+const colors = "enum Color { RED, GREEN, BLUE }";
+types(
+  "8.9.1",
+  "enum-constant-identity",
+  colors,
+  "c == Color.GREEN && c != Color.BLUE",
+  "Color c = Color.GREEN;"
+);
+types(
+  "8.9.2",
+  "enum-instance-method",
+  "enum Light { RED, GREEN; boolean ready() { return this == GREEN; } }",
+  "Light.GREEN.ready()"
+);
+types(
+  "8.9.3",
+  "enum-values-copy",
+  colors,
+  "Color.values()[0].name()",
+  "Color[] values = Color.values(); values[0] = Color.BLUE;"
+);
+types(
+  "16.5",
+  "enum-constant-assigned-before-use",
+  colors,
+  "c.ordinal()",
+  "final Color c = Color.BLUE;"
+);
+evolve(
+  "13.4.26",
+  "append-enum-constant",
+  "public enum Library { FIRST, SECOND }",
+  "public enum Library { FIRST, SECOND, THIRD }",
+  "return item.ordinal();",
+  "Library.THIRD"
+);
+evolve(
+  "13.4.27",
+  "extend-record-body",
+  "public record Library(int n) {}",
+  "public record Library(int n) { public Library { n += 3; } }",
+  "return item.n();",
+  "new Library(5)"
+);
+check(
+  "8.8.4",
+  "generic-constructor-with-bound",
+  "new Main(new Leaf()).n",
+  "",
+  "int n; <T extends Root> Main(T source) { n = source.x; }",
+  hierarchy
+);
+member(
+  "15.12.2.3",
+  "boxing-invocation-overload",
+  "static int f(Integer n){ int k=n; return k+1; } static int f(String s) { return 0; }",
+  "f(4)"
+);
+check(
+  "15.12.2.5",
+  "select-more-specific-parent",
+  "f(new Leaf())",
+  "",
+  "static int f(Root r) { return 1; } static int f(Object o) { return 2; }",
+  hierarchy
+);
+check(
+  "18.1.3",
+  "inference-upper-bound",
+  "get(new Leaf())",
+  "",
+  "static <T extends Root> int get(T t) { return t.x; }",
+  hierarchy
+);
+check(
+  "18.3.1",
+  "related-inference-bounds",
+  "pick(new Root(), new Leaf()).x",
+  "",
+  "static <A,B extends A> A pick(A a,B b) { return b; }",
+  hierarchy
+);
+check(
+  "18.3.2",
+  "captured-read-constraint",
+  "read(c) == c.item",
+  words,
+  "static <T> T read(Cell<T> c) { return c.read(); }",
+  cell
+);
+check(
+  "4.9",
+  "intersection-type-bound",
+  "sum(new Both())",
+  "",
+  "static <T extends A & B> int sum(T v) { return v.a() + v.b(); }",
+  "interface A { int a(); } interface B { int b(); } class Both implements A, B { public int a() { return 3; } public int b() { return 4; } }"
+);
+
+pattern(
+  "6.3.1.6",
+  "switch-expression-binding",
+  "switch (o) { case Main m -> m.n; default -> 0; }"
+);
+pattern(
+  "6.3.2.6",
+  "switch-statement-binding",
+  "n",
+  " int n=0; switch(o) { case Main m -> n = m.n; default -> n = -1; }"
+);
+pattern(
+  "6.3.3",
+  "pattern-in-guard",
+  "switch(o) { case Main m when m.n < 5 -> 1; case Main m -> m.n; default -> 2; }"
+);
+member(
+  "8.4.3.4",
+  "unlinked-native-method",
+  "static native int api();",
+  "i",
+  "int i=1; try { i = api(); } catch(UnsatisfiedLinkError e) { i = 8; }"
+);
+member(
+  "8.4.3.6",
+  "synchronized-instance-owns-lock",
+  "synchronized boolean held(){ return Thread.holdsLock(this); }",
+  "m.held() && !Thread.holdsLock(m)",
+  "Main m=new Main();"
+);
+check(
+  "14.19",
+  "monitor-released-on-throw",
+  "held && !Thread.holdsLock(m)",
+  "Main m=new Main(); boolean held=false; try { synchronized(m) { held=Thread.holdsLock(m); throw new RuntimeException(); } } catch(Exception e) {}"
+);
+check(
+  "16.2.14",
+  "assignment-in-synchronized-block",
+  "n",
+  "Main m=new Main(); int n; synchronized(m) { n = 7; }"
+);
+check(
+  "17.1",
+  "nested-reentrant-monitor",
+  "held && !Thread.holdsLock(m)",
+  "Main m=new Main(); boolean held=false; synchronized(m) { synchronized(m) { held=Thread.holdsLock(m); } held = held && Thread.holdsLock(m); }"
+);
+check(
+  "17.2.2",
+  "notify-requires-ownership",
+  "n",
+  "Main m=new Main(); int n=0; synchronized(m) { m.notifyAll(); n++; } try { m.notify(); } catch(IllegalMonitorStateException ex) { n+=2; }"
+);
+check(
+  "17.4.2",
+  "monitor-lock-and-unlock-actions",
+  "inside && !Thread.holdsLock(m)",
+  "Main m=new Main(); boolean inside=false; synchronized(m) { inside=Thread.holdsLock(m); }"
+);
+evolve(
+  "13.4.20",
+  "synchronize-existing-method",
+  oldLibrary,
+  "public class Library { public synchronized int read() { return Thread.holdsLock(this) ? 7 : 0; } }"
+);
+const resource =
+  "class Resource implements AutoCloseable { static int trace; int n; Resource(int id) { n = id; } public void close() { trace = 10*trace+n; } }";
+types(
+  "14.20.3.1",
+  "resources-close-in-reverse-order",
+  resource,
+  "Resource.trace",
+  "try (Resource a = new Resource(1); Resource b = new Resource(2)) { Resource.trace=3; }"
+);
+types(
+  "14.20.3.2",
+  "close-before-handler",
+  resource,
+  "Resource.trace",
+  "Resource r = new Resource(4); try(r) { throw new RuntimeException(); } catch(Exception ex) { Resource.trace *= 2; }"
 );

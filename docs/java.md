@@ -57,12 +57,23 @@ directory layout. A static import can bring a named member or all simple
 static fields and methods of a source class into scope. Binding tables still
 require explicit type imports.
 
+A `java.bindings` file next to the importing source can also name a compiled
+Java library. For example, compile `demo/Client.java` with
+`./ziran build demo/Client.java -o build/Client.zx`. In `app/java.bindings`,
+write `demo.Client ../build/Client.zx`. A Java entry in `app/` can now use
+`import demo.Client;`. Keep the original `demo/Client.java` outside that
+entry's source root. A name that resolves to both source and a binding is
+ambiguous. Keep the generated `.zx.d.ts` alongside the image.
+
 ## Supported subset and differences
 
 - Classes can have fields, initializer blocks, constructors, static and
   instance methods, inheritance and overrides. The frontend accepts abstract
   classes and methods. An entry `static void main(String[] args)` receives an
-  empty array. Source lookup does not search a JDK classpath.
+  empty array. Records support components, accessors, and explicit or compact
+  canonical constructors. Enums support simple constants, `name()`, `ordinal()`
+  and `values()`. Constant-specific class bodies and generated record equality
+  are outside this subset. Source lookup does not search a JDK classpath.
 - Base classes and interfaces can live in separate files. Use `this.x` for an
   inherited field and `super.step()` to call a base method. A derived constructor
   can start with `super(args)` and otherwise calls `super()` implicitly.
@@ -73,7 +84,8 @@ require explicit type imports.
   indentation and preserve line breaks.
 - Local variables can use `var`. Array initializers can nest. Statements include
   `if`, `while`, `do`, basic and enhanced `for`, labeled jumps and `switch`.
-  Switch rules can return expressions or use `yield` in a block. Switch
+  Switch rules can match type patterns with guards, return expressions or use
+  `yield` in a block. Switch
   expressions require a `default`. Assertions are disabled, as in an ordinary
   Java launch. Java flow analysis recognizes assignments on conditional paths,
   on loop exits and in switch arms. It does not implement every rule for
@@ -85,8 +97,8 @@ require explicit type imports.
   boundaries can differ from Java. `System.out.println(value)` uses ZX output.
 - Classes, interfaces and methods can declare type parameters. Simple wildcard
   arguments and raw types use the shared structural type checker. Its constraints
-  differ from Java capture conversion and inference. Overloads select an exact
-  single parameter type. Calls can pass trailing arguments to a varargs method.
+  differ from Java capture conversion and inference. Single-argument overloads can select exact parameter
+  types, reference supertypes or boxing conversions. Calls can pass trailing arguments to a varargs method.
   Zero- and one-parameter lambdas and method references can target an earlier
   single-method interface in the same file. `Integer` supports boxing and
   unboxing. Wrapper caching and full overload resolution remain unsupported.
@@ -94,8 +106,14 @@ require explicit type imports.
   and directly implemented interfaces. This does not cover every pattern scope,
   array type or framework type. Local array accesses check bounds. Array stores,
   null handling, string identity and class initialization can differ from Java.
-  `throw`, a single `catch (Exception e)` or `catch (RuntimeException e)` and
-  `finally` use ZX exceptions. Catch clauses do not filter by Java subtype.
+  `throw`, a single `catch` and `finally` use ZX exceptions. Selected runtime
+  exceptions are distinguished by name. Catch clauses do not implement the
+  full Java subtype hierarchy. Try-with-resources closes initialized resources
+  in reverse order. Suppressed exceptions are unsupported.
+- On the single Java execution thread, `synchronized` records reentrant monitor
+  ownership within a compilation unit. `Thread.holdsLock` and `notify` check
+  that ownership. No other thread can wait on a monitor. An unbound native
+  method throws `UnsatisfiedLinkError` on invocation.
 - The frontend accepts declarations with annotations, `throws`, `sealed`,
   `transient` and `volatile`. It does not enforce all Java modifier, annotation,
   visibility or checked exception rules. Threads, general reflection, Java
@@ -109,6 +127,13 @@ SE 21 specification sections with passing, failing and untested examples. Run
 `npm run coverage:java` to compare the same source on a reference JDK, the ZX
 interpreter, the portable JavaScript interpreter and a native executable. Each
 passing case establishes agreement for that example only.
+
+For binary evolution cases the runner first builds a client against one
+version of a provider. It then compiles a new entry with a changed provider
+and passes the new instance to the original client. The JDK uses the retained
+`Client.class` and Ziran uses the retained `Client.zx`. This measures calls
+across a separately compiled interface. It does not imply support for reading
+JVM class files or replacing arbitrary linked code at runtime.
 
 The [libGDX API report](https://ziran-lang.org/coverage/libgdx) compares Java and
 TypeScript callers with upstream libGDX. Run `npm run coverage:libgdx` for that

@@ -8,6 +8,15 @@
 - The long-term goal is a portable operating system inspired by Inferno and
   Limbo, using ZX images as the shared executable/module format. Read
   `docs/vision.md` when changing architecture or module boundaries.
+- For ZX compiler, runtime or performance work, read the [ZX03 design
+  draft](plans/zx03/README.md) alongside the [current ZX02 contract](docs/bundle.md).
+  Distinguish a compiled host from compiled application and module bodies.
+  Identify the tier actually executed by the package. Keep all frontends and
+  portable C99 modules on one shared optimization path.
+- For the [Shovey 2× goal](plans/zx03/acceptance.md), compare validated Linux
+  launch-to-exit medians against stock LÖVE with LuaJIT in the same run.
+  Keep the goal open until `2 × median(Ziran) ≤ median(LÖVE)`. Report core
+  suites, individual phases and speedups over prior ZX versions separately.
 - C99 is the core language. Every module under `modules/` is written in C:
   its logic, its UI components (built with `zx_ui_element`,
   `src/zx/ui/builder.h`) and its host providers. Every module implementation

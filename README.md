@@ -12,7 +12,8 @@ The compiler and linker produce one ZX program. `ziran run` executes it on a
 ZX runner. `ziran build --target native` translates its instructions to C and
 invokes the target C compiler. Both paths use the same module interfaces and
 ZX runtime. See [architecture](docs/architecture.md) and
-[packaging](docs/packaging.md).
+[packaging](docs/packaging.md). The [ZX03 specification draft](plans/zx03/README.md)
+describes the proposed successor to ZX02 and its performance requirements.
 
 ## Build and run
 

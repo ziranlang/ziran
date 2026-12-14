@@ -16,6 +16,11 @@ the report path from `site/assets/shovey-benchmarks-linux.json`. `--keep`
 retains the scratch tree under TMPDIR. Use the same filesystem for all runs
 when comparing reports. It holds both participants' isolated save folders.
 
+For the [ZX03 performance target](../../../../plans/zx03/acceptance.md), use
+seven alternating pairs. The production Ziran player's median launch-to-exit
+time must be at most half the stock LÖVE median in that same comparison.
+`validation.passed` records workload correctness. Evaluate speed separately.
+
 ## What runs
 
 The harness builds the current production player with `scripts/player.py linux`.

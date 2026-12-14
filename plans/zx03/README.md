@@ -1,0 +1,296 @@
+# ZX03 specification
+
+**Design draft 1 · 14 December 2026 · open work.** The shipping image is
+[ZX02](../../docs/bundle.md). This proposal defines the next portable program,
+the optimizing compiler that consumes it and the evidence needed to ship it.
+The format and implementation choices below are proposed engineering decisions.
+They describe requirements for ZX03 implementations. They do not describe
+features available in the current CLI.
+
+| Read | Question it settles |
+| --- | --- |
+| This document | Which code goes through ZX, what gets optimized and how execution stays correct |
+| [Image and instruction set](image.md) | Which bytes, types, operations and control flow a producer may emit and a loader must accept |
+| [Delivery and acceptance](acceptance.md) | What to implement first, which behavior must match and how to judge the Linux Shovey 2× goal |
+
+## The contract
+
+1. **One program.** All supported source frontends emit the same typed, portable ZX program. A saved image alone, with its declared provider interfaces, contains everything required to optimize the program again on another architecture. No source parser, original compiler process or source-language runtime is needed.
+2. **One implementation of reusable logic.** Every reusable module under `modules/` is written in portable C99 and compiled into ZX, including computation inside framework and UI modules. Applications keep their chosen languages. A C99 source file compiled straight into a player cannot count as portable module coverage.
+3. **One optimizing compiler.** The reference executor, ahead-of-time (AOT) builds, just-in-time (JIT) specialization and WebAssembly builds consume the same verified operations. A frontend owns source semantics. It never owns a second optimizer or execution engine.
+4. **Observable behavior survives optimization.** Preserve results, identities, errors, callbacks, suspension, I/O order, resource contents and released data formats. A failed assumption continues at the exact semantic operation in the same ZX execution. No hidden change of program, engine or target.
+5. **Two independent verdicts.** Prove the implementation conforms. Separately measure the production player running Shovey against stock LÖVE with LuaJIT from launch to exit. The target is `2 × median(Ziran milliseconds) ≤ median(LÖVE milliseconds)` on equivalent runs. A compiler milestone cannot close the performance goal.
+
+## What ZX02 already did and what was missing
+
+The [original module work](https://git.waozi.xyz/ziran/ziran/commit/0e19be0abf34936390f514fc6421b0574ab33714)
+introduced portable execution and native C generation together. The
+[current architecture](../../docs/architecture.md) supports both interpreting
+an image and translating its functions to C through `zx2c`. ZX02 records
+signatures and virtual registers. Its [instruction definitions](../../src/zx/instructions.def)
+include operations such as `LUA_ARITH`, `LUA_INDEX` and `CALL`. A single such
+instruction can check tags, probe a table, convert values or invoke user code.
+The [existing fast paths](../../src/zx/lua_fast.h) already eliminate some work.
+A native build can still perform these checks on each iteration. Compiling the
+runner itself also leaves the cost of dispatching the image's instructions.
+
+The [module rules](../../docs/vision.md) correctly separate portable code from
+host capabilities. They leave three questions open. Which facts about values
+survive linking and reopening an image? Which operations become direct machine
+instructions in the shipped player? Which measurement decides success? ZX03
+makes all three observable. Many optimizations could also be implemented over
+ZX02. The reason for a new format is to make typed data flow and effects a
+portable, verifiable contract across producers and consumers. Changing the
+magic bytes alone buys no speed.
+
+## Ownership and execution
+
+```text
+TS, TSX, JavaScript     Lua     C99 apps and modules     Java subset
+         \               |                |                  /
+          typed lowering and explicit language operations
+                              |
+                link, verify, serialize ZX03
+                              |
+               reopen and verify the same program
+                  /                         \
+       reference execution            shared optimizer
+                                     /       |        \
+                              native AOT   Wasm AOT   adaptive JIT
+                                     \       |        /
+                           common runtime and host ABI
+```
+
+- **Frontends** resolve names, evaluation order, coercion, overloads, exceptions, closures and initialization. Emit typed arithmetic where proven. Keep observable dynamic operations explicit. A TypeScript annotation alone cannot prove the tag of an external value. Each frontend must build, save, reopen and execute through the same loader.
+- **Modules** keep the C entry, `zx_module_init`, `zxv_export`, dependency headers, package locks and generated editor declarations described in [C99](../../docs/c99.md). Initializers bind the same typed exports in every target. Link bodies and resources once per resolved module identity. A consumer in any language sees that same instance. Framework adapters express framework semantics using these modules.
+- **Hosts** implement explicit external capabilities, for example submitting GPU commands, receiving OS events, writing a file or opening an audio device. Parsing JSON, rebuilding a board, encoding a checkpoint, layout and simulation stay in ZX. A platform provider must identify the external operation it needs. Inventory existing `native.json` bindings and separate migration debt from actual capabilities. Unresolved imports fail before initialization with the module, capability and signature.
+- **Runtime** owns allocation, collection, value semantics, dispatch, effects, exceptions and scheduling. Keep the compiler and runtime in C, using the repository toolchain. Keep the core headless. A language-specific operation may require a runtime primitive such as Lua metamethod lookup. It cannot dispatch a source program to LuaJIT, a JVM or a browser JavaScript engine.
+
+### Provider ABI
+
+Resolve a provider against the image import tuple before any initializer. A
+provider receives the current execution context, the resolved operation, a
+borrowed array of typed arguments and one result slot. It reports success with
+the declared result, a raised ZX value or a suspended continuation. Only an
+operation declared suspendable by its versioned provider contract may suspend.
+The continuation completes once on its owning runtime. Propagate cancellation
+and errors through the same cleanup and handler chain as a ZX call.
+
+Marshal through generated C adapters for Linux, Android, Windows and browser
+Wasm. Keep machine calling conventions private to those adapters. Never export
+an internal tagged slot layout as a stable binary interface. A host may retain
+an argument only by acquiring a rooted handle or making an explicit copy.
+Release retained handles exactly once. Reentrant calls enter a fresh rooted
+frame on the owning runtime. Preserve object aliasing across the call and
+validate returned types before exposing them to compiled code. Keep existing
+[embedding clients](../../docs/embedding.md) on their declared ABI until a
+matching adapter is available.
+
+### Language behavior at the boundary
+
+| Input | Preserve through all tiers |
+| --- | --- |
+| [Lua](../../docs/lua.md) | Binary64 numbers, byte strings including embedded zeros, only nil and false as false, 1-based array portion, nil deletion, raw access versus metamethods, multiple returns including trailing nil, tail calls, varargs, open and closed upvalues, protected calls and coroutine state |
+| [JS, TS and TSX](../../docs/typescript.md) | Binary64 including negative zero and NaN, distinct null and undefined, UTF-16 code units including unpaired surrogates, property order, holes, prototype lookup, accessors, receiver binding, observable conversions, exceptions and the supported async ordering. TSX constructs ordinary ZX values and uses the shared UI module |
+| [C99](../../docs/c99.md) | Integer promotions and widths, exact 64-bit arithmetic, 32-bit `int`, `size_t` and `ptrdiff_t`, 64-bit `long` and `long long`, block plus offset addresses, little-endian storage, by-value struct copies, bit-field layout, static initialization, closures for function pointers and active-frame nonlocal jumps |
+| [Java subset](../../docs/java.md) | Supported overload resolution, signed wrapping integers, per-operation float rounding, object identity, null and array checks, class initialization and exception order. Reject unsupported constructs explicitly |
+
+Use the existing supported language profiles. This proposal does not expand
+source-language coverage by implication. Conversions happen at explicit typed
+boundaries. A module receiving a dynamic argument checks it before unboxing.
+Text conversion must specify encoding and invalid-input behavior. A byte string
+must never silently pass through a UTF-8 decoder. Keep C pointers, managed
+references and provider handles distinct even when their machine widths match.
+
+## Ten compiler and runtime requirements
+
+### 1. Compile the actual packaged program
+
+Start with whole-program AOT. Generate code from a reopened, verified image,
+including reusable module bodies. The existing C emitter is a useful first
+backend if it emits typed expressions and direct calls from the shared optimizer.
+Keep standalone `zx2c` and driver emission consistent. The production packager
+must bind the compiled entries before initialization and report what ran.
+A binary containing only an interpreter and an embedded image is classified as
+interpreted. Count dynamically loaded modules separately.
+
+Target Linux x86-64 first, then AArch64 including Android, desktop platform ABIs
+and browser Wasm. On the web compile program operations into Wasm functions.
+Identify a Wasm interpreter running image data separately. AOT must work where
+executable memory generation is forbidden. A request for an unsupported mode
+fails explicitly. No JIT permission is necessary for AOT.
+
+### 2. Preserve typed data flow through linking
+
+Use static single assignment (SSA). Each computed value has one definition and
+one type. Basic blocks take typed parameters for values merged at branches and
+loop headers. Mutable globals, captured cells, memory and host state remain
+explicit. Validate dominance and edge types on load. Retain constant identity,
+signedness through the operation, exact storage widths, signatures, module IDs
+and source locations. Recompute control flow, loop structure, alias information,
+effects and ranges after loading. Never trust optimizer hints as proofs.
+
+Run reachability, constant propagation, branch folding, common subexpression
+elimination, range analysis, loop-invariant motion, bounds elimination and dead
+code removal to a bounded fixed point. An operation that can throw, observe
+mutation, run user code or allocate observable identity needs an effect proof
+before motion or deletion. Preserve the first error and the order of visible
+side effects. Verify the graph again after transformations in verification builds.
+
+### 3. Keep primitives unboxed
+
+Operate on machine integers, floats, predicates and checked address components
+inside typed regions. Pass them directly between compatible functions. Use a
+tagged value at genuinely dynamic boundaries. The proposed common 64-bit target
+uses an eight-byte dynamic slot with immediate numbers and tagged handles for
+references and other values. Reserve a disjoint NaN space, canonicalize numeric
+NaNs only where allowed and preserve observable float bits in raw memory.
+Keep exact 64-bit integers outside the double representation. Index references
+through a managed handle table where needed. Never truncate pointers into tags.
+This layout is runtime-private and must be measured against the current layout.
+
+### 4. Specialize dynamic operations safely
+
+Distinguish a proof from an observation. For observed numbers, receiver layouts
+or stable callees, guard the actual tag, identity or dependency epoch at the
+point of use. The success edge uses the typed operation. The miss edge executes
+the specified dynamic operation once or resumes the same ZX frame at that
+operation. Guards cannot skip earlier reads or duplicate conversions. Record
+misses, reasons and time spent specializing. Do not emit a different optimizer
+for each source language.
+
+### 5. Specialize field, table and array access
+
+Use immutable shape identifiers for layouts, dense storage for occupied integer
+ranges and a dictionary representation for sparse or unstable keys. Keep Lua
+and JS lookup rules separate. Cache by image, function, instruction and observed
+receiver dependencies. A monomorphic site knows one layout and slot. A small
+polymorphic site holds a bounded list. A megamorphic site performs the ordinary
+lookup without growing the list. Store caches outside the image.
+
+Guard own-slot presence, key equality, array extent, storage kind and any relied-on
+prototype or metatable chain. Deletion, nil assignment, descriptor changes,
+rehashing, resizing, proxy behavior, metamethod changes and provider reentry can
+invalidate assumptions. Cache slots or stable handles, never stale addresses.
+A negative lookup must prove absence over every consulted object. Do not cache
+the result of an accessor or bypass a required call.
+
+### 6. Remove avoidable calls and allocations
+
+Resolve direct calls across module boundaries after export binding is proven
+stable. Inline small hot functions under explicit depth, recursion and code-size
+budgets. Retain logical call frames for errors and debugging. Preserve receiver,
+argument evaluation, missing arguments, return count and tail-call semantics.
+Use escape analysis to replace local records, tuples and scratch arrays with
+scalars. A value escapes when stored into visible state, passed to an unknown
+callee, captured, suspended or exposed to identity-sensitive operations. Before
+such a boundary, materialize each virtual object once and preserve aliasing and
+cycles. Elided allocations must still obey observable finalization rules.
+
+### 7. Generate efficient target code
+
+Lower to target operations with a calling convention, liveness and explicit
+safepoints. Split critical edges, resolve parallel copies without clobbering
+cycles and allocate integer and floating registers separately. Start with
+linear scan for a direct emitter. A C or Wasm toolchain may own physical register
+allocation. Inspect spills and helper calls in the final output. Honor platform
+stack alignment, callee saves, exception unwinding and call clobbers. Keep live
+roots discoverable across calls. Record text size, build time, spill counts
+where available and disassembly of representative hot loops.
+
+### 8. Adapt using measured execution
+
+After AOT is correct, collect saturating call, loop-backedge, tag, shape and
+callee counters. Bind profiles to an exact image and runtime ABI. A profile
+may order code and suggest guards. It cannot change semantics. Reuse the same
+passes for profile-guided AOT and optional runtime recompilation. Compile only
+when projected savings justify compilation cost and code memory. Expose the
+thresholds, compilation budget and maximum versions per site. Throttle unstable
+sites and retire redundant versions once no active frames reference them.
+
+At a loop header, on-stack replacement transfers the live block parameters,
+locals, exception chain and pending results to a matching compiled entry. On a
+guard exit reconstruct the state described below. Install code atomically at a
+safepoint. Reclaim it after active frames and callbacks release it. Enforce the
+host's code-generation policy. Never keep writable and executable mappings of
+the same code active together. Runtime compilation time counts in game timing.
+
+### 9. Make allocation and collection predictable
+
+Use a bump-allocated young generation and a traced old generation. Promote
+survivors by measured age and size. Start with precise, stop-the-world minor
+collections and a bounded incremental old-generation mark and sweep. A write
+barrier records old-to-young edges and preserves the incremental marking
+invariant. Cover bulk copies, cells, tables, globals, host callbacks and JIT
+stores. Scan suspended frames, virtual objects, module state, handles and code
+constants. Respect weak references and the language's finalizer ordering.
+
+Keep borrowed pointers valid only within their documented lifetime. Use a
+rooted handle, a pin or a copy across collection, host reentry and suspension.
+Portable C allocations keep their explicit `free` and `realloc` semantics.
+Account for external bytes. Measure allocated bytes per frame, peak RSS, live
+bytes after major collection, promotion, barrier cost and pause distributions.
+Stress collection at every safepoint before enabling movement in production.
+
+### 10. Optimize bulk work where the profile warrants it
+
+Recognize typed contiguous loops and bulk operations in the common optimizer.
+Require proofs of bounds, overlap, alignment, ordering and numeric equivalence.
+Generate scalar, SIMD or measured assembly sequences for the selected target.
+For example, a byte scan can use vector comparisons with a bounded scalar tail.
+Preserve first-match position, NaN and signed-zero behavior. Test lengths around
+vector boundaries and page ends. CPU-specific implementations belong to the
+backend. Keep the portable C99 algorithm in the module. Publish a matched
+before/after profile and end-to-end impact before retaining extra complexity.
+
+## Correctness at tier boundaries
+
+Each executable version maps native PCs or Wasm offsets to image digest,
+function, block and instruction. At each allocation, call, poll, suspension and
+possible deoptimization, record live reference locations and derived bases.
+A deoptimization map additionally gives the logical inline stack, return PCs,
+locals, SSA values, closure cells, arguments, pending multiple results, handlers,
+source positions and recipes for virtual objects. Roots in registers, spills,
+constants and handles must agree with the collector. Debug stripping cannot
+remove maps required for correctness.
+
+A guard before an effect resumes **before** that operation. A completed effect
+resumes **after** it with the saved result. A throwing operation enters its
+handler once. Forbid speculative motion across a resumable call unless both
+states can be reconstructed. Restore all aliases before resuming a coroutine,
+nonlocal jump or callback. Unsupported reconstruction is a reason to reject the
+optimization. It must never silently change execution mode for the package.
+
+### Worked example
+
+For `sum = sum + row.x` in a Lua loop, first evaluate `row.x` with the correct
+lookup semantics. If `row` has a stable own slot, a shape guard permits one
+load. Check both operands are numbers, then use a binary64 addition. Keep the
+accumulator in a floating register through the loop backedge when proven safe.
+A changed metatable or a missing slot takes the full lookup. If that lookup
+called `__index` and returned a string, the arithmetic guard must preserve the
+returned string and resume at addition. Repeating `__index` could write a file
+twice. A typed C99 loop with the same numeric operation uses that very same
+addition without either dynamic guard.
+
+## Linking, deployment and identity
+
+The immutable image is the portable artifact. Resolve every import and verify
+all signatures before executing any initializer. Allocate global and export
+slots before initialization. Run dependencies once in the specified linked
+order. Cycles share allocated slots and honor language-specific uninitialized
+reads. A failed initializer fails the load with its original error. Reentrant
+loads cannot run an initializer twice. Linker resolution must preserve the
+identity of imported objects, functions and captured cells.
+
+An AOT artifact binds the image SHA-256, format revision, compiler and optimizer
+build IDs, target triple, CPU features, runtime and provider ABIs, code-generation
+options and profile digest. Cache keys include all these fields. Verify them
+before binding. Reject missing or mismatched required code with a diagnostic.
+Never run an older artifact or silently select another tier. Publish cache
+entries atomically. Keep process-specific addresses, profiles, caches, generated
+code, GC metadata and speculative guards outside portable bytes. Preserve the
+complete image for redistribution and independent recompilation.
+
+The [delivery contract](acceptance.md) defines migration, failure cases,
+observability and the independent application performance decision.

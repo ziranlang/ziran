@@ -23,6 +23,7 @@ typedef struct {
 Node *parse_class_factory(Node *);
 void parse_infer_class_name(Node *left, Node *rhs);
 int parse_assignment_operator(const char *);
+int parse_precedence(const char *);
 Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);
 Node *parse_generator_literal(Source *, Node *parameters, int async);

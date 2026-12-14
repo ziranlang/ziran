@@ -327,10 +327,12 @@ void lex_next(Lexer *l) {
       t.number = value;
     } else {
       i = decimal_digits(s, i);
-      if (p[start] == '0' && i > start + 1 && p[start + 1] == '_') {
+      if (!l->java_literals && p[start] == '0' && i > start + 1 &&
+          p[start + 1] == '_') {
         source_error(s, start, "TS1489: Decimals with leading zeros are not allowed.");
       }
-      if (p[start] == '0' && i > start + 1 && isdigit((unsigned char)p[start + 1])) {
+      if (!l->java_literals && p[start] == '0' && i > start + 1 &&
+          isdigit((unsigned char)p[start + 1])) {
         size_t octal = start + 1;
         while (octal < i && p[octal] >= '0' && p[octal] <= '7') {
           octal++;
@@ -386,6 +388,19 @@ void lex_next(Lexer *l) {
       i++;
     }
     t.text = raw;
+  } else if (l->java_literals && i + 2 < n && !memcmp(p + i, "\"\"\"", 3)) {
+    size_t start = i + 3;
+    i = start;
+    while (i + 2 < n && memcmp(p + i, "\"\"\"", 3)) {
+      i += p[i] == '\\' ? 2 : 1;
+    }
+    if (i + 2 >= n) {
+      source_error(s, start, "unterminated Java text block");
+    }
+    t.kind = TOK_STRING;
+    t.text_length = i - start;
+    t.text = source_text(s->arena, p + start, t.text_length);
+    i += 3;
   } else if (p[i] == '\'' || p[i] == '"') {
     char quote = p[i++];
     size_t start = i;
@@ -444,7 +459,7 @@ void lex_next(Lexer *l) {
                                       "^=",
                                       NULL};
     t.kind = TOK_OPERATOR;
-    size_t length = 1;
+    size_t length = l->java_literals && i + 1 < n && !memcmp(p + i, "->", 2) ? 2 : 1;
     for (size_t j = 0; ops[j]; j++) {
       size_t k = strlen(ops[j]);
       if (!strcmp(ops[j], "?.") && i + 2 < n && isdigit((unsigned char)p[i + 2])) {

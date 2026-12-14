@@ -129,7 +129,7 @@ static void navigation_handlers(ZxRuntime *r, ZxValue operation, ZxValue callbac
   ZxValue ok[] = {operation, zx_boolean(1)}, fail[] = {operation, zx_boolean(0)};
   ZxValue reactions[] = {zx_native_closure(r, navigation_continue, ok, 2),
                          zx_native_closure(r, navigation_continue, fail, 2)};
-  zx_call(r, field(r, wait, "then"), reactions, 2);
+  zx_promise_react(r, wait, reactions[0], reactions[1]);
   r->roots = roots.parent;
 }
 

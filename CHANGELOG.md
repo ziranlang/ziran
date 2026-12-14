@@ -40,6 +40,9 @@
   microtask ordering remain observable. Validate Promise species before
   reading the receiver's `then` property.
 
+- Throw `TypeError` for invalid JavaScript `new` targets after evaluating
+  arguments. Preserve getter order and reject `new String(Symbol())`.
+
 ### TypeScript
 
 - Support `instanceof` for TypeScript classes and their subclasses. Instances

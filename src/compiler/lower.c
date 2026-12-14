@@ -2124,11 +2124,13 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_CALL: {
     int op;
+    int js_construct = (n->flags & F_CONSTRUCT) && frontend_javascript(f->module);
     int view = frontend_view_call(n->a, &op);
     /* Ordinary calls must reach the constructor's [[Call]] entry, which
      * rejects a missing newTarget before converting the arguments. */
-    if (view && (op != ZX_TA_NEW || !zx_buffer_or_data_view(view) ||
-                 (n->flags & F_CONSTRUCT))) {
+    if (view && (!js_construct || op == ZX_TA_NEW) &&
+        (op != ZX_TA_NEW || !zx_buffer_or_data_view(view) ||
+         (n->flags & F_CONSTRUCT))) {
       Words values = {0};
       push(&values, TEMP(f, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY));
       push(&values, number(f, view));
@@ -2190,30 +2192,33 @@ static uint32_t expression(Function *f, Node *n) {
         (n->a->kind == N_GET || n->a->kind == N_INDEX) && needs_receiver(f, n)) {
       return call_member(f, n, expression(f, n->a->a), NULL);
     }
-    Symbol *target_symbol =
-        n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
+    /* JavaScript new must check the evaluated target, including known builtins.
+     * Date uses the runtime clock. Proxy and DOMParser use host factories. */
+    int construct_builtin = js_construct && id >= 0 && id != ZX_BUILTIN_DATE &&
+                            id != ZX_BUILTIN_PROXY && id != ZX_BUILTIN_DOM_PARSER;
     /* Temporal constructors require [[Construct]] in typed code too, even
      * when the constructor is reached through a local alias. */
     Type *ctor = (n->flags & F_CONSTRUCT) && id < 0
                      ? frontend_infer(f->frontend, n->scope, n->a)
                      : NULL;
     if ((n->flags & F_CONSTRUCT) &&
-        ((ctor && ctor->constructor && ctor->library_name &&
+        (construct_builtin ||
+         (ctor && ctor->constructor && ctor->library_name &&
           !strncmp(ctor->library_name, "Temporal.", 9)) ||
          id == ZX_BUILTIN_REGEXP ||
          (id >= ZX_BUILTIN_ENCODE_URI && id <= ZX_BUILTIN_DECODE_COMPONENT) ||
-         (frontend_javascript(f->module) &&
-          (id == ZX_BUILTIN_PROMISE || promise_static_method(id))) ||
          (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
          id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
-         (id == ZX_BUILTIN_ITERATOR_FROM && frontend_javascript(f->module)) ||
          (id < 0 &&
-          ((target_symbol && target_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
-           (frontend_javascript(f->module) && !typed_import(n->a) &&
+          ((callee_symbol && callee_symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR) ||
+           (js_construct && !typed_import(n->a) &&
             (!f->module->script || !ctor->constructor)))))) {
-      /* A class value may pass through a Proxy or a bound constructor.
-       * Preserve [[Construct]] and new.target even for a known class type. */
-      uint32_t target = expression(f, n->a);
+      /* Read a replaceable static method before the argument list. A getter
+       * or replacement constructor must be observed exactly once. */
+      uint32_t target =
+          construct_builtin && n->a->kind == N_GET && id != ZX_BUILTIN_PROTOTYPE
+              ? member_read(f, n->a, expression(f, n->a->a))
+              : expression(f, n->a);
       Node list = {.kind = N_ARRAY,
                    .items = n->items,
                    .source = n->source,
@@ -2222,8 +2227,8 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t values = expression(f, &list);
       uint32_t construct = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_CONSTRUCT);
       uint32_t instance = TEMP(f, CALL, construct, target, values);
-      if (target_symbol && target_symbol->builtin == -2 &&
-          !strcmp(target_symbol->name, "ShadowRealm") && n->a->items) {
+      if (callee_symbol && callee_symbol->builtin == -2 &&
+          !strcmp(callee_symbol->name, "ShadowRealm") && n->a->items) {
         /* Keep the script table private, separate from user arguments and
          * ordinary instance properties, even with a spread argument. */
         uint32_t link = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);

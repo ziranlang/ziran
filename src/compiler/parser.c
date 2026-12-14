@@ -825,9 +825,11 @@ static Node *primary(Parser *p) {
     }
     n->kind = N_CALL;
     n->flags |= F_CONSTRUCT;
-    if (token_is(l, "new") || token_is(l, "(") || token_is(l, "function") ||
-        token_is(l, "class") || token_is(l, "{") || token_is(l, "[") ||
-        token_is(l, "/") || token_is(l, "/=")) {
+    /* Parse literal targets as values. They still evaluate their arguments
+     * before construction reports a TypeError. */
+    if (l->token.kind != TOK_NAME || token_is(l, "new") || token_is(l, "function") ||
+        token_is(l, "class") || token_is(l, "true") || token_is(l, "false") ||
+        token_is(l, "null") || token_is(l, "undefined")) {
       if (++p->depth > 512) {
         source_error(l->source, l->token.start, "expression nesting too deep");
       }

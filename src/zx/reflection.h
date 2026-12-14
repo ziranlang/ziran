@@ -46,6 +46,8 @@ static ZxValue constructor_prototype(ZxRuntime *r, ZxValue constructor) {
   return prototype;
 }
 
+static ZxValue constructor_realm_target(ZxRuntime *, ZxValue);
+
 static ZxValue numeric_prototype(ZxRuntime *r, ZxValue constructor, int kind) {
   if (constructor.type == ZX_VOID) {
     return zx_void();
@@ -54,8 +56,9 @@ static ZxValue numeric_prototype(ZxRuntime *r, ZxValue constructor, int kind) {
   if (proxy_object(proto)) {
     return proto;
   }
-  if (native_function_is(r, constructor, empty_function)) {
-    return read_field(r, constructor.heap->items[1], zx_view_names[kind]);
+  ZxValue realm = constructor_realm_target(r, constructor);
+  if (native_function_is(r, realm, empty_function)) {
+    return read_field(r, realm.heap->items[1], zx_view_names[kind]);
   }
   return zx_void();
 }
@@ -675,6 +678,24 @@ static ZxValue intl_construct(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 #endif
 #include "proxy.h"
 
+/* GetFunctionRealm follows bound and proxy targets only when the prototype
+ * is not an object. Reading prototype may itself have revoked the proxy. */
+static ZxValue constructor_realm_target(ZxRuntime *r, ZxValue constructor) {
+  for (;;) {
+    ProxyData *proxy = proxy_data(constructor);
+    if (proxy) {
+      if (proxy->target.type == ZX_VOID) {
+        property_error(r, "operation on a revoked proxy");
+      }
+      constructor = proxy->target;
+    } else if (native_function_is(r, constructor, call_bound_function)) {
+      constructor = constructor.heap->items[0];
+    } else {
+      return constructor;
+    }
+  }
+}
+
 /* [[Construct]] is independent of public name, prototype and proxy traps. */
 static int is_constructor(ZxRuntime *r, ZxValue fn) {
   while (native_function_is(r, fn, call_bound_function) ||
@@ -1080,7 +1101,10 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     int boxed = target.heap->builtin == ZX_BUILTIN_NUMBER ||
                 target.heap->builtin == 2 || target.heap->builtin == ZX_BUILTIN_BOOLEAN;
     if (boxed) {
-      ZxValue primitive = zx_call(r, target, arg.heap->items, arg.heap->length);
+      /* Only String called as a function accepts a Symbol argument. */
+      ZxValue primitive = target.heap->builtin == 2 && arg.heap->length
+                              ? zx_text(r, ordinary_primitive(r, arg.heap->items[0], 1))
+                              : zx_call(r, target, arg.heap->items, arg.heap->length);
       receiver = reflection_builtin(r, ZX_BUILTIN_OBJECT, &primitive, 1);
     }
     /* A host-backed Function and a standalone one use the same creation
@@ -1090,9 +1114,10 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
                         (function_proto.type == ZX_FUNCTION &&
                          equal(function_proto.heap->items[0], target));
     ZxValue prototype = constructor_prototype(r, constructor);
-    if (!proxy_object(prototype) &&
-        native_function_is(r, constructor, empty_function)) {
-      ZxValue intrinsics = constructor.heap->items[1];
+    ZxValue realm =
+        proxy_object(prototype) ? zx_void() : constructor_realm_target(r, constructor);
+    if (native_function_is(r, realm, empty_function)) {
+      ZxValue intrinsics = realm.heap->items[1];
       if (function_ctor) {
         prototype = read_field(r, intrinsics, "Function");
       } else if (promise) {
@@ -1113,9 +1138,9 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     }
     if (proxy_object(prototype)) {
       object_info(r, receiver)->prototype = prototype;
-    } else if (native_function_is(r, constructor, empty_function)) {
+    } else if (native_function_is(r, realm, empty_function)) {
       /* GetPrototypeFromConstructor uses the constructor's realm. */
-      object_info(r, receiver)->prototype = constructor.heap->items[0];
+      object_info(r, receiver)->prototype = realm.heap->items[0];
     }
     /* A derived Object constructor allocates from newTarget.prototype and
      * ignores its arguments. A direct Object(value) still performs boxing. */

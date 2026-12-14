@@ -115,6 +115,21 @@ static void layout_deferred(Bundle *b, const DeferredPosition *d) {
   containing_height = outer_height;
 }
 
+/* Flex and grid containers place only their in-flow children. Their
+ * positioned children are queued here, at the start of the content box, and
+ * laid out by the flush that follows the container. */
+static void defer_positioned(Bundle *b, const Node *n, int x, int y, int avail,
+                             unsigned long color, int size, int font, int weight,
+                             int italic) {
+  for (int i = 0; i < n->nkids; i++) {
+    int child = n->kids[i];
+    if (layout_node_visible(b, child) &&
+        layout_out_of_flow(&b->style[b->node[child].style_id])) {
+      layout_node(b, child, x, y, avail, color, size, font, weight, italic);
+    }
+  }
+}
+
 /* Stable insertion sort keeps document order inside one z-index level. */
 static void sort_deferred(DeferredPosition *items, int count) {
   for (int i = 1; i < count; i++) {
@@ -411,6 +426,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       layout_flex_row(b, n, st, bx, by, bw, cw, cy, color, size, font, weight, italic,
                       has_height ? fixed_h : -1);
     }
+    defer_positioned(b, n, cx, cy, cw, color, size, font, weight, italic);
     n->h = layout_limit_height(st, n->h);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;
@@ -424,6 +440,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_GRID) {
     layout_grid(b, n, st, bx, by, bw, cw, cy, color, size, font, weight, italic,
                 has_height ? fixed_h : -1);
+    defer_positioned(b, n, cx, cy, cw, color, size, font, weight, italic);
     n->h = layout_limit_height(st, n->h);
     if (bgrect >= 0) {
       b->scene.rect[bgrect].h = n->h;

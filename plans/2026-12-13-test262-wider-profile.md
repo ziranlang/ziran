@@ -88,6 +88,8 @@ passes on ZX, native and portable web, so the public number does not regress.
   pass on all three runners. Array flattening recovers another genuine file;
   all eight related files and 41 Node assertions pass on all three runners,
   including custom species objects, inherited indices and Proxy reads.
+  Async line-terminator parsing recovers three genuine files. All six related
+  files and 13 additional Node assertions pass on all three runners.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

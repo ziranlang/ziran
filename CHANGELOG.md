@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Respect line breaks and escaped identifiers when parsing JavaScript async
+  arrows and function declarations.
 - Validate JavaScript private brand receivers and expose the immutable
   `String.prototype.length` property. Honor array species, inherited indices
   and Proxy reads when flattening arrays and array-like objects.

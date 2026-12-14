@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Make `instanceof` work against TypeScript classes. Each class keeps a
+  hidden `WeakSet` brand that its constructor adds every instance to, and
+  answers `@@hasInstance` from it; a derived instance carries every level's
+  brand. It failed with `value is not callable`.
+
 - Spread TypeScript generators in array literals and calls, such as
   `[...g()]` and `Math.max(...g())`, on the native and browser runtimes.
   They expose `next()` without an iterator method, which `for...of` already

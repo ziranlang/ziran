@@ -574,6 +574,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   token_expect(l, "class");
   Node *name = NULL;
   if (declaration || (l->token.kind == TOK_NAME && !token_is(l, "extends"))) {
+    if (p->strict) {
+      parse_binding_name(p);
+    }
     name = make(p, N_NAME);
     name->text = parse_name(p);
   }
@@ -691,7 +694,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (js_class) {
         p->home = static_home;
       }
+      int outer_static_block = p->static_block;
+      unsigned outer_loops = p->loop_depth, outer_switch = p->switch_depth;
+      p->static_block = 1;
+      p->loop_depth = p->switch_depth = 0;
       Node *block = parse_statement(p);
+      p->static_block = outer_static_block;
+      p->loop_depth = outer_loops;
+      p->switch_depth = outer_switch;
       if (js_class) {
         /* Each static block is a distinct var scope with lexical this. */
         Node *run = class_node(block, N_EXPR, NULL);
@@ -959,6 +969,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     } else {
       if (accessor || generator || (member->flags & F_ASYNC)) {
         source_error(l->source, l->token.start, "TS1005: '(' expected.");
+      }
+      if (!computed && !strcmp(member->text, "constructor")) {
+        source_error(l->source, member->start,
+                     "TS18006: Classes may not have a field named 'constructor'.");
       }
       if (token_take(l, ":")) {
         member->annotation = parse_type(p);

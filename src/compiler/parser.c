@@ -28,21 +28,54 @@ static Node *scoped_expression(Node *declaration, const char *name) {
 
 #include "parse_generator.h"
 
+/* A 'use strict' directive requires every parameter to be a simple binding. */
+static int simple_parameters(Node *params) {
+  for (Node *param = params; param; param = param->next) {
+    if (param->b || (param->flags & (F_REST | F_PARAMETER_PROPERTY))) {
+      return 0;
+    }
+    if (param->a && param->a->kind != N_NAME) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static Node *function_body(Parser *p, Node *function, int generator, int expression) {
   Node *outer_generator = p->generator;
   int outer_namespace = p->namespace_body;
   int outer_computed = p->computed_name;
   int outer_async = p->async_body;
+  int outer_static = p->static_block;
+  unsigned outer_loops = p->loop_depth, outer_switches = p->switch_depth;
   p->async_body = !!(function->flags & F_ASYNC);
   p->generator = generator ? function : NULL;
   p->namespace_body = p->computed_name = 0;
+  /* Function bodies reset the static block context, loop stack and
+   * statement nesting of the surrounding code. */
+  p->static_block = 0;
+  p->loop_depth = p->switch_depth = 0;
   p->function_depth++;
+  p->statement_depth++;
   Node *body = expression ? parse_expression(p, 2) : parse_statement(p);
+  p->statement_depth--;
   p->function_depth--;
   p->generator = outer_generator;
   p->async_body = outer_async;
   p->namespace_body = outer_namespace;
   p->computed_name = outer_computed;
+  p->static_block = outer_static;
+  p->loop_depth = outer_loops;
+  p->switch_depth = outer_switches;
+  if (!expression && frontend_javascript_source(function->source) &&
+      body->kind == N_BLOCK && body->items && body->items->kind == N_EXPR &&
+      body->items->a && body->items->a->kind == N_STRING && body->items->a->text &&
+      !strcmp(body->items->a->text, "use strict") &&
+      !simple_parameters(function->items)) {
+    source_error(
+        body->items->source, body->items->start,
+        "TS1192: A directive cannot be used with a non-simple parameter list.");
+  }
   return body;
 }
 
@@ -88,9 +121,26 @@ static Node *function(Parser *p, int declaration, int is_async) {
   if (!is_async && !generator && frontend_javascript_source(l->source)) {
     n->flags |= F_CONSTRUCT;
   }
+  /* Function declarations are never single-statement bodies: the Annex B
+   * grammar extension covers plain declarations as sloppy if, while and do
+   * bodies and as labelled items in statement-list position only. */
+  if (declaration && frontend_javascript_source(l->source) && p->single_statement) {
+    int placement = p->single_statement;
+    if (is_async || generator || placement == 3 || placement == 5) {
+      source_error(l->source, n->start,
+                   "TS1179: Function declarations are not allowed here.");
+    } else if (p->strict) {
+      if (placement == 4) {
+        source_error(l->source, n->start, "TS1344: A label is not allowed here.");
+      } else {
+        source_error(l->source, n->start,
+                     "TS1179: Function declarations are not allowed here.");
+      }
+    }
+  }
   size_t name_start = n->start;
   if (l->token.kind == TOK_NAME) {
-    if (declaration) {
+    if (declaration || frontend_javascript_source(l->source)) {
       parse_binding_name(p);
     }
     name_start = l->token.start;
@@ -727,7 +777,12 @@ static Node *primary(Parser *p) {
   if (token_is(l, "class")) {
     return parse_class(p, 0, 0);
   }
-  if (token_take(l, "new")) {
+  if (token_is(l, "new")) {
+    if (l->token.escaped) {
+      source_error(l->source, l->token.start,
+                   "TS1260: Keywords cannot contain escape characters.");
+    }
+    lex_next(l);
     if (token_take(l, ".")) {
       token_expect(l, "target");
       if (!p->constructor && p->home && frontend_javascript_source(l->source)) {
@@ -845,6 +900,10 @@ static Node *primary(Parser *p) {
     lex_next(l);
     n = parse_expression(p, 1);
     token_expect(l, ")");
+    /* Explicit grouping exempts an operand from the ?? and ** checks. */
+    if (n->kind == N_BINARY || n->kind == N_UNARY || n->kind == N_AWAIT) {
+      n->flags |= F_ARROW;
+    }
     return n;
   }
   if (token_take(l, "[")) {
@@ -977,6 +1036,26 @@ static Node *primary(Parser *p) {
       } else {
         if (prop->b) {
           source_error(l->source, prop->start, "TS1005: ':' expected.");
+        }
+        if (frontend_javascript_source(l->source) && p->strict) {
+          static const char *const restricted[] = {
+              "implements", "interface", "package", "private", "protected",
+              "public", "static", NULL};
+          for (size_t i = 0; restricted[i]; i++) {
+            if (!strcmp(prop->text, restricted[i])) {
+              source_error(
+                  l->source, prop->start,
+                  "TS1212: Identifier expected. '%s' is a reserved word in strict "
+                  "mode.", prop->text);
+            }
+          }
+        }
+        if (frontend_javascript_source(l->source) &&
+            (p->module || p->async_body || p->static_block) &&
+            !strcmp(prop->text, "await")) {
+          source_error(
+              l->source, prop->start,
+              "TS1193: 'await' is not allowed as a shorthand property here.");
         }
         prop->a = source_node(l->source, N_NAME, prop->start);
         prop->a->text = prop->text;
@@ -1112,6 +1191,12 @@ static Node *primary(Parser *p) {
       return n;
     }
   }
+  if (token_is(l, "super") && frontend_javascript_source(l->source) && !p->home) {
+    source_error(
+        l->source, n->start,
+        "TS1189: 'super' can only be referenced in members of derived classes or "
+        "object literal expressions.");
+  }
   if (token_is(l, "super") && p->class_depth && !p->derived) {
     source_error(l->source, n->start,
                  "TS2335: 'super' can only be referenced in a derived class.");
@@ -1122,6 +1207,28 @@ static Node *primary(Parser *p) {
   if (l->token.kind == TOK_NAME && !token_is(l, "finally") && !token_is(l, "else") &&
       !token_is(l, "catch") && !token_is(l, "case") && !token_is(l, "return") &&
       !token_is(l, "throw") && !token_is(l, "break") && !token_is(l, "continue")) {
+    /* Strict code cannot reference the ES5 future reserved words. */
+    if (frontend_javascript_source(l->source) && p->strict) {
+      static const char *const restricted[] = {
+          "implements", "interface", "package", "private", "protected", "public",
+          "static", NULL};
+      for (size_t i = 0; restricted[i]; i++) {
+        if (token_is(l, restricted[i])) {
+          const char *raw = source_text(l->source->arena,
+                                        l->source->text + l->token.start,
+                                        l->token.end - l->token.start);
+          if (p->module) {
+            source_error(
+                l->source, n->start,
+                "TS1214: Identifier expected. '%s' is a reserved word in strict "
+                "mode. Modules are automatically in strict mode.", raw);
+          }
+          source_error(l->source, n->start,
+                       "TS1212: Identifier expected. '%s' is a reserved word in "
+                       "strict mode.", raw);
+        }
+      }
+    }
     Lexer look = *l;
     lex_next(&look);
     if (token_is(&look, "=>")) {
@@ -1171,8 +1278,13 @@ static void assignment_pattern(Node *pattern) {
         assignment_pattern(target);
       } else if (target->kind != N_NAME && target->kind != N_GET &&
                  target->kind != N_INDEX) {
-        source_error(target->source, target->start,
-                     "TS2364: expected a destructuring assignment target");
+        if (frontend_javascript_source(target->source)) {
+          source_error(target->source, target->start,
+                       "TS1181: Invalid left-hand side of an assignment expression.");
+        } else {
+          source_error(target->source, target->start,
+                       "TS2364: expected a destructuring assignment target");
+        }
       }
       part->a = target;
     }
@@ -1386,17 +1498,43 @@ Node *parse_expression(Parser *p, int minimum) {
     left->text = l->token.text;
     lex_next(l);
     left->a = parse_expression(p, 15);
-    if ((!strcmp(left->text, "++") || !strcmp(left->text, "--")) &&
-        left->a->kind == N_NAME &&
-        (!strcmp(left->a->text, "eval") || !strcmp(left->a->text, "arguments"))) {
-      source_error(l->source, left->a->start,
-                   "TS1100: Invalid use of '%s' in strict mode.", left->a->text);
+    if ((!strcmp(left->text, "++") || !strcmp(left->text, "--"))) {
+      Node *operand = left->a;
+      if (operand->kind == N_NAME &&
+          (!strcmp(operand->text, "eval") || !strcmp(operand->text, "arguments"))) {
+        if (!frontend_javascript_source(l->source)) {
+          source_error(l->source, operand->start,
+                       "TS1100: Invalid use of '%s' in strict mode.", operand->text);
+        } else if (p->strict) {
+          if (p->module) {
+            source_error(l->source, operand->start,
+                         "TS1215: Invalid use of '%s'. Modules are automatically in "
+                         "strict mode.",
+                         operand->text);
+          }
+          source_error(l->source, operand->start,
+                       "TS1100: Invalid use of '%s' in strict mode.", operand->text);
+        }
+      } else if (frontend_javascript_source(l->source) &&
+                 (operand->kind != N_NAME && operand->kind != N_GET &&
+                      operand->kind != N_INDEX ||
+                  ((operand->kind == N_GET || operand->kind == N_INDEX) &&
+                   (operand->flags & F_OPTIONAL)))) {
+        source_error(
+            l->source, operand->start,
+            "TS1181: Invalid left-hand side expression in prefix unary expression.");
+      }
     }
   } else {
     left = primary(p);
   }
   for (;;) {
     if (token_is(l, "`")) {
+      if (left->flags & F_OPTIONAL) {
+        source_error(l->source, left->start,
+                     "TS1358: Tagged template expressions are not permitted in an "
+                     "optional chain.");
+      }
       left = template(p, left);
       continue;
     }
@@ -1473,6 +1611,27 @@ Node *parse_expression(Parser *p, int minimum) {
       continue;
     }
     if (!l->token.line_break_before && (token_is(l, "++") || token_is(l, "--"))) {
+      if (frontend_javascript_source(l->source)) {
+        Node *target = left;
+        if (target->kind == N_NAME && p->strict &&
+            (!strcmp(target->text, "eval") || !strcmp(target->text, "arguments"))) {
+          if (p->module) {
+            source_error(l->source, target->start,
+                         "TS1215: Invalid use of '%s'. Modules are automatically in "
+                         "strict mode.",
+                         target->text);
+          }
+          source_error(l->source, target->start,
+                       "TS1100: Invalid use of '%s' in strict mode.", target->text);
+        } else if (target->kind != N_NAME && target->kind != N_GET &&
+                       target->kind != N_INDEX ||
+                   ((target->kind == N_GET || target->kind == N_INDEX) &&
+                    (target->flags & F_OPTIONAL))) {
+          source_error(
+              l->source, target->start,
+              "TS1181: Invalid left-hand side expression in postfix unary expression.");
+        }
+      }
       Node *post = source_node(l->source, N_POSTFIX, left->start);
       post->text = l->token.text;
       post->a = left;
@@ -1506,6 +1665,16 @@ Node *parse_expression(Parser *p, int minimum) {
     const char *op = l->token.text;
     size_t start = l->token.start;
     lex_next(l);
+    if (level == 14 && (left->kind == N_UNARY || left->kind == N_AWAIT) &&
+        !(left->kind == N_UNARY &&
+          (!strcmp(left->text, "++") || !strcmp(left->text, "--"))) &&
+        !(left->flags & F_ARROW)) {
+      source_error(
+          l->source, left->start,
+          "TS17006: An unary expression with the '%s' operator is not allowed in "
+          "the left-hand side of an exponentiation expression.",
+          left->kind == N_AWAIT ? "await" : left->text);
+    }
     if (!strcmp(op, "?")) {
       Node *conditional = source_node(l->source, N_CONDITIONAL, start);
       conditional->a = left;
@@ -1520,8 +1689,35 @@ Node *parse_expression(Parser *p, int minimum) {
       while (target->kind == N_CAST || target->kind == N_NON_NULL) {
         target = target->a;
       }
-      if (target->kind != N_NAME && target->kind != N_GET && target->kind != N_INDEX &&
-          (strcmp(op, "=") || (target->kind != N_ARRAY && target->kind != N_OBJECT))) {
+      if (frontend_javascript_source(l->source)) {
+        if (target->kind == N_NAME && p->strict &&
+            (!strcmp(target->text, "eval") || !strcmp(target->text, "arguments"))) {
+          if (p->module) {
+            source_error(l->source, target->start,
+                         "TS1215: Invalid use of '%s'. Modules are automatically in "
+                         "strict mode.",
+                         target->text);
+          }
+          source_error(l->source, target->start,
+                       "TS1100: Invalid use of '%s' in strict mode.", target->text);
+        }
+        if ((target->kind == N_GET || target->kind == N_INDEX) &&
+            (target->flags & F_OPTIONAL)) {
+          source_error(l->source, target->start,
+                       "TS1181: The left-hand side of an assignment may not be an "
+                       "optional chain.");
+        }
+        if (target->kind != N_NAME && target->kind != N_GET &&
+            target->kind != N_INDEX &&
+            (strcmp(op, "=") ||
+             (target->kind != N_ARRAY && target->kind != N_OBJECT))) {
+          source_error(l->source, left->start,
+                       "TS1181: Invalid left-hand side of an assignment expression.");
+        }
+      } else if (target->kind != N_NAME && target->kind != N_GET &&
+                 target->kind != N_INDEX &&
+                 (strcmp(op, "=") ||
+                  (target->kind != N_ARRAY && target->kind != N_OBJECT))) {
         source_error(l->source, left->start,
                      "TS2364: The left-hand side of an assignment must be a variable "
                      "or a property access.");
@@ -1534,6 +1730,24 @@ Node *parse_expression(Parser *p, int minimum) {
     binary->text = op;
     binary->a = left;
     binary->b = parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
+    if (!strcmp(op, "??")) {
+      int mixing = 0;
+      if ((binary->a->kind == N_BINARY && !(binary->a->flags & F_ARROW) &&
+           (!strcmp(binary->a->text, "&&") || !strcmp(binary->a->text, "||"))) ||
+          (binary->b->kind == N_BINARY && !(binary->b->flags & F_ARROW) &&
+           (!strcmp(binary->b->text, "&&") || !strcmp(binary->b->text, "||")))) {
+        mixing = 1;
+      }
+      if (mixing) {
+        source_error(
+            l->source, binary->start,
+            frontend_javascript_source(l->source)
+                ? "TS1184: The '??' operator cannot be mixed with '&&' or '||' "
+                  "without parentheses."
+                : "TS5076: The '??' operator cannot be mixed with '&&' or '||' "
+                  "without parentheses.");
+      }
+    }
     if (level == 2 && (!strcmp(op, "=") || !strcmp(op, "&&=") || !strcmp(op, "||=") ||
                        !strcmp(op, "?"
                                    "?="))) {
@@ -1656,6 +1870,17 @@ static Node *variables(Parser *p, int terminator) {
     n->text = "using";
   }
   lex_next(l);
+  /* Lexical declarations are BlockItems, not single-statement bodies. */
+  if (terminator && p->single_statement && !(n->flags & F_VAR)) {
+    if (p->single_statement == 4) {
+      source_error(l->source, n->start, "TS1344: A label is not allowed here.");
+    }
+    source_error(l->source, n->start,
+                 "TS1156: '%s' declarations can only be declared inside a block.",
+                 n->text && !strcmp(n->text, "using") ? "using"
+                 : (n->flags & F_CONST)               ? "const"
+                                                      : "let");
+  }
   Node *tail = NULL;
   do {
     Node *b = make(p, N_BIND);
@@ -1693,6 +1918,11 @@ static Node *variables(Parser *p, int terminator) {
         (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
       source_error(b->source, b->start,
                    "TS1182: a destructuring declaration must have an initializer");
+    }
+    if (frontend_javascript_source(l->source) && (n->flags & F_CONST) && !b->b &&
+        (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
+      source_error(b->source, b->start,
+                   "TS1155: 'const' declarations must be initialized.");
     }
     parse_append(&n->items, &tail, b);
   } while (token_take(l, ","));
@@ -1769,7 +1999,26 @@ from:
   return n;
 }
 
+static Node *parse_statement_body(Parser *p);
+
 Node *parse_statement(Parser *p) {
+  /* Track where the statement appears: import and export declarations are
+   * module items, and if, loop and labelled bodies restrict declarations. */
+  int outer_nested = p->nested_statement, outer_single = p->single_statement,
+      outer_pending = p->pending_single;
+  p->nested_statement = p->statement_depth > 0;
+  p->single_statement = p->pending_single;
+  p->pending_single = 0;
+  p->statement_depth++;
+  Node *result = parse_statement_body(p);
+  p->statement_depth--;
+  p->nested_statement = outer_nested;
+  p->single_statement = outer_single;
+  p->pending_single = outer_pending;
+  return result;
+}
+
+static Node *parse_statement_body(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_EMPTY);
   if (token_take(l, ";")) {
@@ -1819,6 +2068,18 @@ Node *parse_statement(Parser *p) {
                  "TS1101: with statements are not allowed in strict mode");
   }
   if (token_take(l, "export")) {
+    if (p->nested_statement && !p->ambient && !p->namespace_body) {
+      if (token_is(l, "default")) {
+        source_error(
+            l->source, n->start,
+            "TS1258: A default export must be at the top level of a file or module "
+            "declaration.");
+      }
+      source_error(
+          l->source, n->start,
+          "TS1474: An export declaration can only be used at the top level of a "
+          "module.");
+    }
     Lexer enum_look = *l;
     int constant = token_take(&enum_look, "const");
     if (token_take(&enum_look, "enum")) {
@@ -1908,6 +2169,19 @@ Node *parse_statement(Parser *p) {
     Lexer look = *l;
     lex_next(&look);
     if (!token_is(&look, "(") && !token_is(&look, ".")) {
+      /* An import equals assignment may appear inside a namespace body. */
+      int assignment = 0;
+      if (look.token.kind == TOK_NAME) {
+        Lexer after = look;
+        lex_next(&after);
+        assignment = token_is(&after, "=");
+      }
+      if (p->nested_statement && !assignment && !p->ambient && !p->namespace_body) {
+        source_error(
+            l->source, n->start,
+            "TS1473: An import declaration can only be used at the top level of a "
+            "module.");
+      }
       return import(p);
     }
   }
@@ -1948,6 +2222,28 @@ Node *parse_statement(Parser *p) {
     n->number = p->function_depth;
     n->next = p->labels;
     p->labels = n;
+    /* A continue may only jump to a label of an iteration statement. Look
+     * past stacked labels to the statement itself. */
+    Lexer label_look = *l;
+    for (;;) {
+      if (label_look.token.kind == TOK_NAME) {
+        Lexer after = label_look;
+        lex_next(&after);
+        if (token_is(&after, ":")) {
+          lex_next(&label_look);
+          lex_next(&label_look);
+          continue;
+        }
+      }
+      break;
+    }
+    if (token_is(&label_look, "for") || token_is(&label_look, "while") ||
+        token_is(&label_look, "do")) {
+      n->a = n;
+    }
+    /* A label inside a single-statement body keeps that restriction for its
+     * target; a label in statement-list position marks its own chain. */
+    p->pending_single = p->single_statement && p->single_statement != 4 ? 3 : 4;
     Node *target = parse_statement(p);
     p->labels = n->next;
     if (target->kind == N_FOR || target->kind == N_WHILE || target->kind == N_DO ||
@@ -2013,6 +2309,14 @@ Node *parse_statement(Parser *p) {
   }
   if (token_take(l, "return")) {
     n->kind = N_RETURN;
+    /* Web scripts are wrapped in a host entry function and their runtime
+     * document modules replay statements inside function contexts. */
+    if (frontend_javascript_source(l->source) && !p->function_depth &&
+        !web_script(l->source)) {
+      source_error(
+          l->source, n->start,
+          "TS1108: A 'return' statement can only be used within a function body.");
+    }
     if (!l->token.line_break_before && !token_is(l, ";") && !token_is(l, "}") &&
         l->token.kind != TOK_END) {
       n->a = parse_expression(p, 1);
@@ -2061,8 +2365,10 @@ Node *parse_statement(Parser *p) {
     token_expect(l, "(");
     n->a = parse_expression(p, 1);
     token_expect(l, ")");
+    p->pending_single = 1;
     n->b = parse_statement(p);
     if (token_take(l, "else")) {
+      p->pending_single = 1;
       n->c = parse_statement(p);
     }
     return n;
@@ -2076,6 +2382,7 @@ Node *parse_statement(Parser *p) {
     token_expect(l, "{");
     Node *tail = NULL;
     int has_default = 0;
+    p->switch_depth++;
     while (!token_take(l, "}")) {
       if (l->token.kind == TOK_END) {
         source_error(l->source, n->start, "unterminated switch");
@@ -2101,11 +2408,15 @@ Node *parse_statement(Parser *p) {
         parse_append(&n->b->items, &tail, parse_statement(p));
       }
     }
+    p->switch_depth--;
     return n;
   }
   if (token_take(l, "do")) {
     n->kind = N_DO;
+    p->loop_depth++;
+    p->pending_single = 2;
     n->b = parse_statement(p);
+    p->loop_depth--;
     token_expect(l, "while");
     token_expect(l, "(");
     n->a = parse_expression(p, 1);
@@ -2118,7 +2429,10 @@ Node *parse_statement(Parser *p) {
     token_expect(l, "(");
     n->a = parse_expression(p, 1);
     token_expect(l, ")");
+    p->loop_depth++;
+    p->pending_single = 2;
     n->b = parse_statement(p);
+    p->loop_depth--;
     return n;
   }
   if (token_take(l, "for")) {
@@ -2154,6 +2468,15 @@ Node *parse_statement(Parser *p) {
     }
     if (token_is(l, "of") || token_is(l, "in")) {
       n->kind = token_is(l, "of") ? N_FOR_OF : N_FOR_IN;
+      /* The head reference is rewritten below; reject import.meta first. */
+      if (n->kind == N_FOR_OF && frontend_javascript_source(l->source) && n->a &&
+          n->a->kind == N_GET && n->a->text && !strcmp(n->a->text, "meta") &&
+          n->a->a && n->a->a->kind == N_NAME && n->a->a->text &&
+          !strcmp(n->a->a->text, "import")) {
+        source_error(
+            l->source, n->a->start,
+            "TS1185: 'import.meta' cannot be the target of a 'for...of' loop.");
+      }
       Node *assignment = NULL;
       if (n->a &&
           (n->a->kind == N_NAME || n->a->kind == N_GET || n->a->kind == N_INDEX ||
@@ -2200,9 +2523,13 @@ Node *parse_statement(Parser *p) {
                            "cannot use a type annotation.");
       }
       lex_next(l);
-      n->b = parse_expression(p, 1);
+      /* The iterable is an AssignmentExpression: commas end the head. */
+      n->b = parse_expression(p, n->kind == N_FOR_OF ? 2 : 1);
       token_expect(l, ")");
+      p->loop_depth++;
+      p->pending_single = 5;
       n->d = parse_statement(p);
+      p->loop_depth--;
       if (n->a->text && !strcmp(n->a->text, "using")) {
         /* Each iteration owns a fresh binding and ends its lifetime before
          * advancing the iterator, including on break and continue. */
@@ -2227,7 +2554,10 @@ Node *parse_statement(Parser *p) {
       n->c = parse_expression(p, 1);
     }
     token_expect(l, ")");
+    p->loop_depth++;
+    p->pending_single = 5;
     n->d = parse_statement(p);
+    p->loop_depth--;
     if (n->a && n->a->kind == N_VARIABLES && n->a->text &&
         !strcmp(n->a->text, "using")) {
       Node *scope = class_node(n, N_BLOCK, NULL);
@@ -2243,15 +2573,41 @@ Node *parse_statement(Parser *p) {
     lex_next(l);
     if (l->token.kind == TOK_NAME && !l->token.line_break_before) {
       n->text = parse_name(p);
+      int found = 0;
       for (Node *label = p->labels; label; label = label->next) {
         if (!strcmp(label->text, n->text)) {
+          found = 1;
           if (label->number != p->function_depth) {
             source_error(l->source, n->start,
                          "TS1107: Jump target cannot cross function boundary.");
           }
+          if (n->kind == N_CONTINUE && !label->a) {
+            source_error(
+                l->source, n->start,
+                "TS1115: A 'continue' statement can only jump to a label of an "
+                "enclosing iteration statement.");
+          }
           break;
         }
       }
+      if (!found) {
+        source_error(
+            l->source, n->start,
+            n->kind == N_CONTINUE
+                ? "TS1115: A 'continue' statement can only jump to a label of an "
+                  "enclosing iteration statement."
+                : "TS1116: A 'break' statement can only jump to a label of an "
+                  "enclosing statement.");
+      }
+    } else if (n->kind == N_CONTINUE && !p->loop_depth) {
+      source_error(
+          l->source, n->start,
+          "TS1104: A 'continue' statement can only be used within an enclosing "
+          "iteration statement.");
+    } else if (n->kind == N_BREAK && !p->loop_depth && !p->switch_depth) {
+      source_error(l->source, n->start,
+                   "TS1105: A 'break' statement can only be used within an enclosing "
+                   "iteration or switch statement.");
     }
     parse_semicolon(p);
     return n;
@@ -2328,6 +2684,27 @@ static void web_module_statement(Node *item) {
 
 Node *source_parse(Source *s, int website) {
   Parser p = {.lex = {.source = s}, .website = website};
+  /* Module sources are strict-mode code. Plain scripts become strict only
+   * through a directive prologue. */
+  if (frontend_javascript_source(s) && !web_script(s)) {
+    p.strict = 1;
+    size_t length = strlen(s->path);
+    p.module = length >= 4 && !strcmp(s->path + length - 4, ".mjs");
+  } else if (frontend_javascript_source(s)) {
+    Lexer look = p.lex;
+    lex_next(&look);
+    while (look.token.kind == TOK_STRING) {
+      if (!strcmp(look.token.text, "use strict")) {
+        p.strict = 1;
+        break;
+      }
+      lex_next(&look);
+      if (look.token.kind == TOK_STRING || token_take(&look, ";")) {
+        continue;
+      }
+      break;
+    }
+  }
   lex_next(&p.lex);
   Node *root = source_node(s, N_BLOCK, 0), *tail = NULL;
   size_t length = strlen(s->path);

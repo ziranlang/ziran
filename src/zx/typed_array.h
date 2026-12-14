@@ -231,6 +231,14 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
   ZxValue key = args[1];
+  /* Named properties can be supplied by a derived prototype, including
+   * Buffer's bound methods. Integer indices always belong to the view. */
+  if (count == 2 && key.type != ZX_NUMBER) {
+    ZxValue proto = args[0].heap->items[1];
+    if (proto.type == ZX_OBJECT && zx_has(r, proto, key)) {
+      return read_record_as(r, proto, key, args[0]);
+    }
+  }
   if (count == 2 && named(key, "constructor")) {
     return zx_get(r, object_prototype(r, args[0]), key);
   }

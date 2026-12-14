@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep `keyof` names in inferred records, preserve iterable element types and
+  avoid adding `undefined` to optional reads of required values. Merge repeated
+  primitive types when indexing large tables. Honor derived methods on typed
+  arrays so a Buffer can supply its own encoding and slicing behavior.
+
 - Keep all reusable modules in the public Ziran organization. Update the libGDX,
   React and WASM-4 repository links and publish libGDX packages as `ziran/gdx`.
 

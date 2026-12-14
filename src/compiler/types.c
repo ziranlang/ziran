@@ -25,6 +25,11 @@ int frontend_kind(Type *t) {
   if (t->kind == TYPE_ELEMENT) {
     return ZX_OBJECT;
   }
+  /* Iterable is a protocol. Its runtime value can be an array, a string
+   * or an object providing an iterator, so it has no single ZX tag. */
+  if (t->kind == ZX_OBJECT && t->name && !strcmp(t->name, "Iterable") && t->result) {
+    return TYPE_UNKNOWN;
+  }
   if (t->kind == TYPE_UNION) {
     int a = frontend_kind(t->element), b = frontend_kind(t->result);
     return a == b ? a : TYPE_UNKNOWN;
@@ -1436,6 +1441,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       for (Symbol *member = first->properties; member; member = member->next) {
         Type *key = frontend_primitive(f, TYPE_LITERAL);
         key->name = member->name;
+        key->syntax = n;
         key->element = frontend_primitive(f, ZX_STRING);
         if (first == object || frontend_indexed(f, object, key)) {
           t = frontend_union(f, t, key);
@@ -1702,9 +1708,9 @@ Type *frontend_iteration_element(Frontend *f, Type *source) {
     return frontend_from_element(f, source);
   }
   if (source->name && source->result &&
-      (!strcmp(source->name, "Generator") || !strcmp(source->name, "Iterator") ||
-       !strcmp(source->name, "ArrayIterator") || !strcmp(source->name, "Set") ||
-       !strcmp(source->name, "Map"))) {
+      (!strcmp(source->name, "Iterable") || !strcmp(source->name, "Generator") ||
+       !strcmp(source->name, "Iterator") || !strcmp(source->name, "ArrayIterator") ||
+       !strcmp(source->name, "Set") || !strcmp(source->name, "Map"))) {
     return source->result;
   }
   Type *method = check_property(f, source, "[Symbol.iterator]");

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Link the Windows clipboard host in native LÖVE executables, sharing the
+  provider selection with DLL builds while keeping console programs independent.
+
+- Select benchmark type, platform and runtime comparison with compact dropdowns.
+  Inspect raw-sample median, mean, p95, range and standard deviation in expandable
+  rows, with a separate view for full games and apps.
+
 - Diagnose reserved TypeScript type names, invalid index signature modifiers,
   constructor type parameters and invalid destructuring defaults. Respect line
   breaks after `type`, `namespace` and `module` when parsing declarations.

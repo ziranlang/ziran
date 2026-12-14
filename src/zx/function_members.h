@@ -389,6 +389,7 @@ static ZxValue promise_capability(ZxRuntime *r, ZxValue ctor) {
 
 #ifndef ZX_NO_ASYNC
 static ZxValue promise_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue promise_element(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue promise_invoke(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
 static ZxValue promise_static(ZxRuntime *, int, ZxValue, const ZxValue *, size_t);
 #endif
@@ -769,9 +770,11 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
       return zx_void();
     }
 #ifndef ZX_NO_ASYNC
-    if (zx_promise_resolver(r, fn) || native_function_is(r, fn, capture_resolvers)) {
-      return named(key, "name") ? zx_utf8(r, "")
-                                : zx_number(zx_promise_resolver(r, fn) ? 1 : 2);
+    if (zx_promise_resolver(r, fn) || native_function_is(r, fn, promise_element)) {
+      return named(key, "name") ? zx_utf8(r, "") : zx_number(1);
+    }
+    if (native_function_is(r, fn, capture_resolvers)) {
+      return named(key, "name") ? zx_utf8(r, "") : zx_number(2);
     }
 #endif
     if (native_function_is(r, fn, species_getter)) {

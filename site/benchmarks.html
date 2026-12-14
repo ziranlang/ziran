@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=bdfbe82e46cb" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=0bd349cf8698" />
-    <script defer src="assets/benchmarks.js?v=ee48a6b058b9"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=d0ba6eacbf62" />
+    <script defer src="assets/benchmarks.js?v=46ab8e1aa5f4"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=cc63b5708cce"></script>
   </head>
@@ -97,109 +97,86 @@
       </div>
     </header>
     <main id="main">
-      <div role="tablist" aria-label="Benchmark comparison" class="comparisons" hidden>
-        <button
-          type="button"
-          role="tab"
-          id="love"
-          aria-controls="comparison"
-          aria-selected="true"
+      <div class="benchmark-controls" aria-label="Benchmark selection">
+        <label
+          >Benchmarks<select id="benchmark-kind">
+            <option value="workloads">Workloads</option>
+            <option value="applications">Games &amp; apps</option>
+          </select></label
         >
-          .zx vs .love
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="react-native"
-          aria-controls="comparison"
-          aria-selected="false"
-          tabindex="-1"
+        <label
+          >Platform<select id="platform">
+            <option value="linux">Desktop Linux</option>
+            <option value="windows">Desktop Windows</option>
+            <option value="android">Android</option>
+            <option value="web">Web browser</option>
+          </select></label
         >
-          .zx vs React Native
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="wasm4"
-          aria-controls="comparison"
-          aria-selected="false"
-          tabindex="-1"
+        <label id="execution-label" hidden
+          >Execution<select id="execution">
+            <option value="native">Native Windows</option>
+            <option value="wine">Wine on Linux</option>
+          </select></label
         >
-          .zx vs WASM-4
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="mui"
-          aria-controls="comparison"
-          aria-selected="false"
-          tabindex="-1"
+        <label id="framework-label"
+          >Compare<select id="framework">
+            <option value="love">.zx / .love</option>
+            <option value="react-native">.zx / React Native</option>
+            <option value="wasm4">.zx / WASM-4</option>
+            <option value="mui">.zx / React MUI</option>
+            <option value="cui">.zx / Native CUI</option>
+          </select></label
         >
-          .zx vs React MUI
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="cui"
-          aria-controls="comparison"
-          aria-selected="false"
-          tabindex="-1"
+        <label id="application-label" hidden
+          >Application<select id="application">
+            <option value="shovey">Shovey</option>
+          </select></label
         >
-          .zx vs Native CUI
-        </button>
       </div>
-      <div id="comparison" role="tabpanel" aria-labelledby="love" tabindex="0">
+      <div id="comparison" role="region" aria-labelledby="comparison-title">
         <div class="hero">
           <div>
             <p class="eyebrow" id="suite">LÖVE 11.5 benchmarks</p>
-            <h1>
-              <span class="zx">.zx</span> vs
-              <span class="love" id="opponent">.love</span>
-            </h1>
-            <p id="intro">
-              One Lua game, two packages. The goal is for Ziran to beat stock LÖVE on
-              every workload while returning the correct result.
-            </p>
-            <p class="links">
-              <a href="#method">How we measure</a>
-              <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
-              <a href="assets/love-benchmarks.json" id="raw" download
-                >Download samples ↓</a
+            <h1 id="comparison-title">
+              <span id="runtime-heading"
+                ><span class="zx">.zx</span> vs
+                <span class="love" id="opponent">.love</span></span
               >
+              <span id="app-heading" hidden>Shovey</span>
+            </h1>
+            <p id="intro">Same Lua. Verified results.</p>
+            <p class="links">
+              <a href="#method">Method</a>
+              <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
+              <a href="assets/love-benchmarks.json" id="raw" download>Samples ↓</a>
             </p>
           </div>
           <div id="score" hidden>
             <p class="eyebrow" id="metric-title">Lower median time</p>
-            <div class="totals">
-              <strong class="zx" id="zx-total"></strong
-              ><strong class="love" id="other-total"></strong>
-            </div>
-            <div id="strip" aria-hidden="true"></div>
+            <dl id="aggregate-stats"></dl>
             <p class="muted" id="summary"></p>
           </div>
         </div>
+        <p id="platform-note" class="muted"></p>
         <p id="status" role="status">Loading measurements…</p>
         <noscript
           >Enable JavaScript to compare results or download the samples above.</noscript
         >
         <section aria-labelledby="results-title" id="results" hidden>
           <div class="section-head">
-            <h2 id="results-title">Workload timings</h2>
+            <h2 id="results-title">Timings</h2>
             <p id="run-date"></p>
           </div>
-          <p class="muted">
-            Shorter bars are faster. Each row uses its own scale. Open a workload to see
-            how the results varied.
-          </p>
+          <p class="muted">Lower is faster · Expand for statistics.</p>
           <div class="toolbar">
-            <label data-suite="mui" hidden
+            <label
               >Metric<select id="metric">
                 <option value="median">Median</option>
                 <option value="p95">95th percentile</option>
               </select></label
             >
             <label
-              >Workload group<select id="group">
+              >Group<select id="group">
                 <option value="all">All groups</option>
               </select></label
             >
@@ -242,28 +219,42 @@
             </table>
           </div>
         </section>
-        <section id="method" aria-labelledby="method-title">
-          <h2 id="method-title">How we measure</h2>
+        <section id="application-results" aria-labelledby="application-title" hidden>
+          <div class="section-head">
+            <h2 id="application-title">Application metrics</h2>
+            <p id="application-date"></p>
+          </div>
+          <p id="application-summary" class="muted"></p>
+          <div id="application-metrics"></div>
+        </section>
+        <details id="method">
+          <summary id="method-title">Method &amp; environment</summary>
+          <p class="muted">
+            Statistics use all verified samples: median, mean, nearest-rank p95, min–max
+            and population standard deviation. Summary ratios weight each workload
+            equally; below 1× favors ZX. Failed checks are excluded.
+          </p>
           <div class="notes" data-suite="love">
             <div>
-              <h3>Same game, same machine</h3>
+              <h3>Same program, same machine</h3>
               <p>
                 We zip an unchanged <code>main.lua</code> for stock LÖVE and compile it
-                into a ZX image for Ziran. Both run on Linux in a private display with
-                two software rendering threads. Each process uses a fresh save folder.
+                into a ZX image for Ziran. Each platform has its own saved experiment
+                and runtime details. Each process uses a fresh save folder. Linux runs
+                use a private display with two software rendering threads.
               </p>
               <p>
                 Every batch verifies its output. A failed check excludes the workload
-                from both win counts and shows the error in its row.
+                from timing comparisons and shows the error in its row.
               </p>
             </div>
             <div>
               <h3>Four pairs of runs</h3>
               <p>
                 We alternate which runtime starts first. Each process runs two warmups
-                and five timed batches per workload. The shorter median of 20 samples
-                wins. A change of lead across pairs flags results that may be sensitive
-                to machine load.
+                and five timed batches per workload. We compare medians across 20
+                samples. A change of lead across pairs flags results that may be
+                sensitive to machine load.
               </p>
               <p>
                 Timings include object creation and graphics readback. They exclude
@@ -395,6 +386,26 @@
               </p>
             </div>
           </div>
+          <div class="notes" data-suite="shovey" hidden>
+            <div>
+              <h3>The complete game</h3>
+              <p id="application-reference"></p>
+              <p>
+                Scripted scenarios exercise the current Shovey game and assets with
+                fresh save folders. Startup, frame pacing and memory are measured
+                separately from focused workloads. A comparison requires both runtimes
+                to run the complete game and pass the same checks.
+              </p>
+            </div>
+            <div>
+              <h3>Compare within one platform</h3>
+              <p>
+                Frame times and process memory apply to the measured device, renderer
+                and scenario. Lower values are better. Raw samples include the run
+                configuration and validation. Missing platform results stay unmeasured.
+              </p>
+            </div>
+          </div>
           <dl id="machine"></dl>
           <h3>Run it locally</h3>
           <div data-suite="cui" hidden>
@@ -447,13 +458,13 @@
             </p>
           </div>
           <div data-suite="love">
-            <pre><code class="language-sh">tests/benchmarks/love/run --output /tmp/love-benchmarks.json</code></pre>
+            <pre><code id="love-command" class="language-sh">tests/benchmarks/love/run --platform linux --output /tmp/love-benchmarks-linux.json</code></pre>
             <div class="links">
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/a66713b138b009a0fe778b89cfbe8686d3fea153/tests/benchmarks/love"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/655fa04f/tests/benchmarks/love"
                 >Source and prerequisites ↗</a
               ><a
-                href="https://git.waozi.xyz/ziran/love/src/commit/0a4ef98c7706671749b0f42a35daea2c501efdd7"
+                href="https://git.waozi.xyz/ziran/love/src/commit/cf6821c5fa25a71e75136e70492991fcae074031"
                 >LÖVE module source ↗</a
               ><a href="/coverage/love">LÖVE API coverage</a>
             </div>
@@ -467,6 +478,15 @@
               ><a href="https://reactnative.dev/docs/hermes"
                 >React Native and Hermes ↗</a
               >
+            </div>
+          </div>
+          <div data-suite="shovey" hidden>
+            <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --output /tmp/shovey-benchmarks-linux.json</code></pre>
+            <div class="links">
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/applications"
+                >Source and measurement procedure ↗</a
+              ><a href="https://shovey.xyz/">Play Shovey ↗</a>
             </div>
           </div>
           <div data-suite="wasm4" hidden>
@@ -484,7 +504,7 @@
               >
             </div>
           </div>
-        </section>
+        </details>
       </div>
     </main>
   </body>

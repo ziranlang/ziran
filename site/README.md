@@ -106,6 +106,7 @@ first paint. The site theme and exported Material UI theme are independent.
   and records local modifications without linking them as committed source.
   Commit, push and deploy the refreshed report and index. Pushing compiler
   changes alone does not update this saved snapshot.
+
 - `/mui` is the Material UI index. Each category and component has a separate
   page under `/mui/`. The overview runs `examples/material-gallery/showcase.tsx`.
   Its TSX and React components differ only in their two import paths. The TSX
@@ -136,16 +137,19 @@ first paint. The site theme and exported Material UI theme are independent.
   and have an Archived state in the implementation filter.
   The reports and inventory share `assets/coverage.css` and use
   `assets/coverage.js` and `assets/coverage-modules.js` respectively.
-- `benchmarks.html` has separate tabs for [LÖVE](../tests/benchmarks/love/README.md),
-  [React Native on Android](../tests/benchmarks/react-native/README.md),
-  [WASM-4 in Chromium](../tests/benchmarks/wasm4/README.md),
-  [React Material UI](../tests/benchmarks/mui/README.md) and
-  [native CUI on Linux](../tests/benchmarks/cui/README.md). Use `?compare=love`,
-  `?compare=react-native`, `?compare=wasm4`, `?compare=mui` or `?compare=cui`
-  to link to a comparison. Each suite
-  documents its build and measurement procedure. Replace only that suite’s complete
-  `assets/<suite>-benchmarks.json` report and update its pinned source links when
-  the workload, module or runner changes. The page computes medians from individual samples.
+- `benchmarks.html` selects workloads or full games/apps, comparison and platform.
+  `assets/benchmark-platforms.json` maps each suite/platform to one saved report.
+  Keep missing measurements explicit; Windows under Wine is separate from native
+  Windows. Links preserve `compare`, `platform`, `execution`, `kind` and the selected metric.
+  The workload runners document [LÖVE](../tests/benchmarks/love/README.md),
+  [React Native](../tests/benchmarks/react-native/README.md),
+  [WASM-4](../tests/benchmarks/wasm4/README.md),
+  [Material UI](../tests/benchmarks/mui/README.md) and
+  [CUI](../tests/benchmarks/cui/README.md). Replace a report only with a complete
+  experiment, retaining raw samples, source hashes and failures. The page computes
+  median, mean, nearest-rank p95, range and population standard deviation from
+  those samples. Summary ratios weight each verified workload equally; failures
+  are excluded. Full app reports require successful correctness validation.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.

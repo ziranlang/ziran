@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "platforms": {
+    "linux": "Desktop Linux",
+    "windows": "Desktop Windows",
+    "android": "Android",
+    "web": "Web browser"
+  },
+  "suites": {
+    "love": {
+      "kind": "workloads",
+      "defaultPlatform": "linux",
+      "platforms": {
+        "linux": {
+          "status": "measured",
+          "report": "assets/love-benchmarks-linux.json"
+        },
+        "windows": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform.",
+          "compatibility": {
+            "wine": {
+              "status": "measured",
+              "report": "assets/love-benchmarks-windows-wine.json"
+            }
+          }
+        },
+        "android": {
+          "status": "measured",
+          "report": "assets/love-benchmarks-android.json"
+        },
+        "web": {
+          "status": "measured",
+          "report": "assets/love-benchmarks-web.json"
+        }
+      }
+    },
+    "react-native": {
+      "kind": "workloads",
+      "defaultPlatform": "android",
+      "platforms": {
+        "linux": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "windows": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "android": {
+          "status": "measured",
+          "report": "assets/react-native-benchmarks.json"
+        },
+        "web": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        }
+      }
+    },
+    "wasm4": {
+      "kind": "workloads",
+      "defaultPlatform": "web",
+      "platforms": {
+        "linux": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "windows": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "android": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "web": {
+          "status": "measured",
+          "report": "assets/wasm4-benchmarks.json"
+        }
+      }
+    },
+    "mui": {
+      "kind": "workloads",
+      "defaultPlatform": "web",
+      "platforms": {
+        "linux": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "windows": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "android": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "web": {
+          "status": "measured",
+          "report": "assets/mui-benchmarks.json"
+        }
+      }
+    },
+    "cui": {
+      "kind": "workloads",
+      "defaultPlatform": "linux",
+      "platforms": {
+        "linux": {
+          "status": "measured",
+          "report": "assets/cui-benchmarks.json"
+        },
+        "windows": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "android": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        },
+        "web": {
+          "status": "unmeasured",
+          "reason": "A paired measurement of both runtimes has not been recorded on this platform."
+        }
+      }
+    },
+    "shovey": {
+      "kind": "applications",
+      "defaultPlatform": "linux",
+      "platforms": {
+        "linux": {
+          "status": "unmeasured",
+          "reason": "The full Shovey application has not yet been measured in both runtimes on this platform."
+        },
+        "windows": {
+          "status": "unmeasured",
+          "reason": "The full Shovey application has not yet been measured in both runtimes on this platform."
+        },
+        "android": {
+          "status": "unmeasured",
+          "reason": "The full Shovey application has not yet been measured in both runtimes on this platform."
+        },
+        "web": {
+          "status": "unmeasured",
+          "reason": "The full Shovey application has not yet been measured in both runtimes on this platform."
+        }
+      }
+    }
+  }
+}

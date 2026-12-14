@@ -7,7 +7,8 @@ def appTarget = providers.gradleProperty('targetSdkVersion').get().toInteger()
 
 android {
     namespace appId
-    compileSdk Math.max(35, appTarget)
+    // The shared accessibility host uses the API 36 checked-state overload.
+    compileSdk Math.max(36, appTarget)
 
     defaultConfig {
         applicationId appId

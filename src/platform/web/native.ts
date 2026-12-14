@@ -1072,7 +1072,7 @@ export async function prepareNatives(
         }, host);
       }
     },
-    rgbaImage(id: number): HTMLCanvasElement | undefined {
+    rgbaImage(id: number, target?: HTMLCanvasElement): HTMLCanvasElement | undefined {
       if (closed) {
         return undefined;
       }
@@ -1091,7 +1091,10 @@ export async function prepareNatives(
         if (length < 8 || start + length > data.length) {
           throw Error("invalid live RGBA image");
         }
-        const canvas = rgbaCanvas(data.subarray(start, start + length));
+        const canvas = rgbaCanvas(data.subarray(start, start + length), target);
+        if (target) {
+          return canvas;
+        }
         if (images.size === 8) {
           images.delete(images.keys().next().value!);
         }

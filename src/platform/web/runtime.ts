@@ -3014,9 +3014,6 @@ function getProperty(obj, key) {
     ((typeof key === "string" && Array.prototype[key] === member) ||
       obj instanceof Promise ||
       obj instanceof Error ||
-      obj instanceof ArrayBuffer ||
-      (typeof SharedArrayBuffer !== "undefined" && obj instanceof SharedArrayBuffer) ||
-      obj instanceof DataView ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
       (typeof Node !== "undefined" && obj instanceof Node) ||
       (typeof window !== "undefined" &&

@@ -39,6 +39,7 @@ typedef struct {
 } Parser;
 
 Node *parse_class_factory(Node *);
+Node *parse_class_receiver(Node *);
 void parse_infer_class_name(Node *left, Node *rhs);
 int parse_assignment_operator(const char *);
 int parse_precedence(const char *);

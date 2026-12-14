@@ -32,6 +32,7 @@ int check_optional_descent(Node *);
 int check_equality_overlap(Type *, Type *);
 int check_tracks_assignment(const Node *);
 void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);
+void check_join_flow(Check *, Check *, Check *);
 int check_statement(Check *, Node *);
 int check_missing_properties(Node *, Type *, Type *);
 void require_type(Node *, Type *, Type *);

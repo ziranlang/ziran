@@ -379,6 +379,10 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
   if (p->kind == N_NAME) {
     Symbol *existing = frontend_find(scope, p->text, 0);
     if (existing && existing->scope == scope) {
+      if (existing->declaration == decl && p->symbol == existing) {
+        p->symbol = existing;
+        return;
+      }
       if ((decl->flags & F_VAR) && ((existing->declaration->flags & F_VAR) ||
                                     existing->declaration->kind == N_PARAM)) {
         existing->declaration->flags |= decl->flags & F_EXPORT;
@@ -840,6 +844,13 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     }
     Scope *child = frontend_scope(f, scope, n);
     n->scope = child;
+    Node *receiver = parse_class_receiver(n);
+    if (receiver) {
+      Node *binding = receiver->items;
+      binding->scope = child;
+      binding->flags |= receiver->flags;
+      pattern(f, m, child, binding->a, binding, 0);
+    }
     for (Node *p = n->items; p; p = p->next) {
       if ((m->tree->flags & F_WEB_SCRIPT) && !p->annotation) {
         p->annotation = source_node(p->source, N_TYPE_NAME, p->start);

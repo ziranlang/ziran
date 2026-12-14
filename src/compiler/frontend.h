@@ -64,7 +64,7 @@ Type *frontend_expand_application(Frontend *, Type *);
 int frontend_same_application(Type *, Type *);
 Type *frontend_instantiate_call(Frontend *, Scope *, Node *, Type *, Type *);
 Type *frontend_literal(Frontend *, Node *, int);
-int frontend_declared_method(Type *, const char *);
+int frontend_declared_method(Frontend *, Scope *, Type *, const char *);
 int frontend_has_instance_method(Type *);
 int frontend_property_key(Type *);
 const char *frontend_symbol_key(Frontend *, Node *);

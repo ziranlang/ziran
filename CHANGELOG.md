@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Refine TypeScript constructor defaults, conditional inference, array interface
+  extensions, static index signatures and short-circuit assignment flow. Preserve
+  dynamic export types and normalize numeric literal spellings.
+
 - Cache string hashes for indexed object properties and update ordinary fields
   in one lookup. Reuse Android gauge paints, counter metrics and tick geometry
   between animation frames.

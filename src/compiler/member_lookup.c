@@ -68,7 +68,7 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
     if (t->kind == ZX_STRING) {
       return frontend_primitive(f, ZX_STRING);
     }
-    if (t->kind == ZX_OBJECT && t->number_index) {
+    if ((t->kind == ZX_OBJECT || t->kind == ZX_FUNCTION) && t->number_index) {
       return t->number_index;
     }
     if (t->kind == ZX_ARRAY &&
@@ -76,7 +76,7 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
       return t->rest ? t->result : t->element;
     }
   }
-  if (t->kind == ZX_OBJECT && t->element) {
+  if ((t->kind == ZX_OBJECT || t->kind == ZX_FUNCTION) && t->element) {
     return t->element;
   }
   if (t->kind == ZX_FUNCTION) {

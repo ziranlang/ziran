@@ -2133,7 +2133,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       definition->a = class_method_definition(member, member->b);
       class_definition_target(definition, is_static);
       parse_append(&definitions, &last_definition, definition);
-    } else if (is_static) {
+    } else if (is_static && !index_signature) {
       member->a = member->b;
       member->b = NULL;
       if (member->a && (js_class || !base || source_base || error_base)) {

@@ -302,5 +302,6 @@ static const LuaFunctionEntry table_functions[] = {
     {"setn", lua_setn},       {"sort", lua_sort},         {NULL, NULL}};
 
 void lua_open_table(ZxRuntime *r, ZxValue globals) {
+  r->lua_table_concat = lua_concat;
   lua_library(r, globals, "table", table_functions);
 }

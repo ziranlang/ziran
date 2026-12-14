@@ -455,7 +455,7 @@ struct ZxRuntime {
   /* Initial JSX values are valid only through the tree pass that creates them. */
   uint32_t jsx_generation;
   ZxNative lua_absolute, lua_floor;
-  ZxNative lua_byte, lua_sub, lua_bxor;
+  ZxNative lua_byte, lua_sub, lua_bxor, lua_table_concat;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
   /* Named binding sets this host can admit for one embedded guest. */

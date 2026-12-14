@@ -51,11 +51,16 @@ passes on ZX, native and portable web, so the public number does not regress.
   All nine generator object-literal regressions pass on ZX, emitted native
   and portable web. All 58 selected spread cases pass on ZX and portable.
   The 691-case ZX sample retains all 652 earlier passes and reaches 673.
-  The ZX destructuring sample passes 4,066 of 4,072 cases. All 54 earlier
-  recoveries and 14 more cases involving uninitialized bindings pass on ZX,
-  emitted native and portable web. Six nested object patterns still fail to
-  parse. The separate `for (using x of [x])` case still reads the outer `x`
-  when evaluating the iterable.
+  The earlier ZX destructuring sample passed 4,066 of 4,072 cases. All 54
+  earlier recoveries and 14 more cases involving uninitialized bindings pass
+  on ZX, emitted native and portable web. A subsequent run of 69 focused
+  cases passed on all three, including the six remaining nested patterns,
+  `for (using x of [x])` and 19 Unicode whitespace cases after RegExp literals.
+  All 110 selected published cases passed on ZX and portable web.
+  Of the 172 earlier compile failures, 112 passed a separate rerun on all
+  three runtimes. A comparison using the same compiler identified 68 adapter
+  corrections. Removing the extra `try` block restored function scope for 28
+  files and supplying the original Test262 import fixtures resolved 40 more.
   All 552 RegExp cases and one related Proxy case pass on ZX, emitted native
   and portable web, recovering 29 ZX failures and 70 portable failures.
   The published profile retains all 602 files mentioning RegExp on ZX and

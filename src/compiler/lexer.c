@@ -183,6 +183,13 @@ static size_t unicode_space(const unsigned char *p, size_t length) {
   return 0;
 }
 
+/* Identifiers and regular expression flags stop at the same whitespace. */
+int lex_identifier_part(const Source *s, size_t i) {
+  const unsigned char *text = (const unsigned char *)s->text;
+  return i < s->length && (name_start(text[i]) || isdigit(text[i])) &&
+         !unicode_space(text + i, s->length - i);
+}
+
 static int line_terminator(const char *p, size_t remaining) {
   return *p == '\r' || *p == '\n' ||
          (remaining >= 3 && (unsigned char)p[0] == 0xe2 &&
@@ -283,8 +290,7 @@ void lex_next(Lexer *l) {
           source_error(s, at, "invalid identifier character");
         }
         escaped = 1;
-      } else if ((name_start(p[i]) || isdigit((unsigned char)p[i])) &&
-                 !unicode_space((const unsigned char *)p + i, n - i)) {
+      } else if (lex_identifier_part(s, i)) {
         i++;
       } else {
         break;

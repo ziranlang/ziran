@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Spread TypeScript generators in array literals and calls, such as
+  `[...g()]` and `Math.max(...g())`, on the native and browser runtimes.
+  They expose `next()` without an iterator method, which `for...of` already
+  accepted.
+
 - Expose a shared `Date.prototype.toTemporalInstant` method on the portable
   runner. Validate buffer lengths and maximum lengths before reading a
   `Reflect.construct` receiver's prototype.

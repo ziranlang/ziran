@@ -33,6 +33,7 @@ int check_equality_overlap(Type *, Type *);
 int check_tracks_assignment(const Node *);
 void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);
 int check_statement(Check *, Node *);
+int check_missing_properties(Node *, Type *, Type *);
 void require_type(Node *, Type *, Type *);
 Type *check_union(Frontend *, Type *, Type *);
 Type *check_property(Frontend *, Type *, const char *);

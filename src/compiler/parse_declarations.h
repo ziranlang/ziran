@@ -72,6 +72,18 @@ static Node *parse_namespace(Parser *p) {
         if (p->ambient) {
           Node *prop = class_node(b, N_PROPERTY, b->a->text);
           prop->annotation = b->annotation;
+          /* Ambient classes contribute a constructor and a separate type
+           * alias. The constructor result lives in the qualified type scope. */
+          Node *instance = member->next;
+          if (instance && instance->kind == N_TYPE && (instance->flags & F_TEMPLATE) &&
+              instance->annotation && (instance->annotation->flags & F_CLASS) &&
+              !strcmp(instance->text, b->a->text) && prop->annotation &&
+              prop->annotation->a && (prop->annotation->a->flags & F_CONSTRUCT)) {
+            size_t size = strlen(name->text) + strlen(instance->text) + 2;
+            char *qualified = source_alloc(name->source->arena, size);
+            snprintf(qualified, size, "%s.%s", name->text, instance->text);
+            prop->annotation->a->a->text = qualified;
+          }
           parse_append(&object->items, &tail, prop);
         } else {
           namespace_property(object, &tail, b->a);

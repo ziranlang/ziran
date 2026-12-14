@@ -85,7 +85,8 @@ static int satisfies_constraint(Type *value, Type *bound) {
 }
 
 static void verify_constraint(Node *param, Node *arg, Type *value, Type *bound) {
-  if (!satisfies_constraint(value, bound)) {
+  if (!satisfies_constraint(value, bound) &&
+      !check_missing_properties(arg, value, bound)) {
     source_diagnostic(arg->source, arg->start,
                       "TS2344: Type argument violates the constraint on '%s'.",
                       param->text);

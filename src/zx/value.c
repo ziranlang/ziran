@@ -3142,35 +3142,31 @@ ZxValue zx_spread_object(ZxRuntime *r, const ZxValue *entries, size_t count) {
   ZxRoots roots = {r->roots, &out, 1};
   r->roots = &roots;
   for (size_t i = 0; i + 2 < count; i += 3) {
-    if (zx_truth(entries[i])) {
-      ZxValue source = entries[i + 1];
-      if (source.type == ZX_VOID || source.type == ZX_NULL) {
-        continue;
-      }
-      if (source.type != ZX_OBJECT) {
-        /* Strings and arrays contribute their indices. Other primitives
-           have no enumerable properties of their own. */
-        ZxValue keys = all_keys(r, source);
-        ZxRoots spread = {r->roots, &keys, 1};
-        r->roots = &spread;
-        for (size_t j = 0; j < keys.heap->length; j++) {
-          ZxValue key = keys.heap->items[j];
-          if (enumerable_own(r, source, key)) {
-            zx_set(r, out, key, zx_get(r, source, key));
-          }
-        }
-        r->roots = spread.parent;
-        continue;
-      }
-      for (size_t j = 0; j < entries[i + 1].heap->length; j++) {
-        ZxValue key = entries[i + 1].heap->keys[j];
-        if (zx_enumerable(r, entries[i + 1], key)) {
-          zx_set(r, out, key, zx_get(r, entries[i + 1], key));
-        }
-      }
-    } else {
-      zx_set(r, out, entries[i + 1], entries[i + 2]);
+    /* All entries define own data properties on a fresh literal. Bypass
+     * inherited setters, including Object.prototype.__proto__. */
+    if (!zx_truth(entries[i])) {
+      put_field(r, out, property_key(r, entries[i + 1]), entries[i + 2]);
+      continue;
     }
+    ZxValue source = entries[i + 1];
+    if (source.type == ZX_VOID || source.type == ZX_NULL) {
+      continue;
+    }
+    /* CopyDataProperties snapshots the keys, but each descriptor and value
+     * is read in turn. Earlier getters may delete or hide later properties. */
+    ZxValue keys = all_keys(r, source);
+    ZxRoots spread = {r->roots, &keys, 1};
+    r->roots = &spread;
+    for (size_t j = 0; j < keys.heap->length; j++) {
+      ZxValue key = keys.heap->items[j];
+      if (enumerable_own(r, source, key)) {
+        size_t index;
+        ZxValue lookup =
+            as_view(source) && array_key(key, &index) ? zx_number(index) : key;
+        put_field(r, out, key, zx_get(r, source, lookup));
+      }
+    }
+    r->roots = spread.parent;
   }
   r->roots = roots.parent;
   return out;

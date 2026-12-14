@@ -293,9 +293,29 @@ static const char *gen_temp(Generator *g) {
   return name;
 }
 
+/* The parser encloses methods using super in a scoped_expression arrow.
+ * Only its synthetic home initializer belongs to the enclosing generator. */
+static Node *gen_home_literal(Node *n) {
+  if (n->kind != N_CALL || n->items || !n->a || n->a->kind != N_FUNCTION ||
+      !(n->a->flags & F_ARROW) || !n->a->a || n->a->a->kind != N_BLOCK) {
+    return NULL;
+  }
+  Node *vars = n->a->a->items;
+  Node *binding = vars && vars->kind == N_VARIABLES ? vars->items : NULL;
+  if (!binding || !binding->a || binding->a->kind != N_NAME ||
+      strncmp(binding->a->text, "[[Home", 6)) {
+    return NULL;
+  }
+  return binding->b;
+}
+
 static int gen_suspends(Node *n) {
   if (!n || n->kind == N_FUNCTION) {
     return 0;
+  }
+  Node *home = gen_home_literal(n);
+  if (home) {
+    return gen_suspends(home);
   }
   if (n->kind == N_YIELD || gen_suspends(n->a) || gen_suspends(n->b) ||
       gen_suspends(n->c)) {
@@ -318,6 +338,76 @@ static Node *gen_spill(Generator *g, Node **slot) {
   return gen_assign(g, name, value);
 }
 
+/* A parser-generated definition starts at the property, after its target.
+ * A source call to Object.defineProperty starts before its arguments. */
+static int gen_literal_definition(Node *n) {
+  return n->kind == N_CALL && n->items && n->items->start < n->start &&
+         n->a->kind == N_GET && n->a->a->kind == N_NAME &&
+         !strcmp(n->a->a->text, "Object") &&
+         (!strcmp(n->a->text, "defineProperty") ||
+          !strcmp(n->a->text, "defineProperties"));
+}
+
+static Node *gen_literal_operand(Generator *g, Node **slot) {
+  switch ((*slot)->kind) {
+  case N_FUNCTION:
+  case N_BOOL:
+  case N_NUMBER:
+  case N_STRING:
+  case N_NULL:
+  case N_UNDEFINED:
+    return NULL;
+  default:
+    return gen_spill(g, slot);
+  }
+}
+
+/* Keep method creation and descriptor definitions inside the literal, so
+ * each evaluation still captures its own home object. Only the keys and
+ * initializers can suspend. The parser wraps computed keys in ToPropertyKey. */
+static Node *gen_literal(Generator *g, Node *object) {
+  Node *steps = NULL, *tail = NULL;
+  if (object->kind == N_CAST) {
+    return gen_literal(g, object->a);
+  }
+  if (object->kind == N_CALL) {
+    /* literal_accessors builds a chain of defineProperty(target, key,
+     * descriptor) and defineProperties(target, spread descriptors). */
+    parse_append(&steps, &tail, gen_literal(g, object->items));
+    Node **argument = &object->items->next;
+    parse_append(&steps, &tail, gen_literal_operand(g, argument));
+    object = (*argument)->next;
+    if (!object) {
+      return steps;
+    }
+  }
+  if (object->b) {
+    /* The prototype setter wraps all definitions preceding __proto__. */
+    parse_append(&steps, &tail, gen_literal(g, object->a));
+    parse_append(&steps, &tail, gen_literal_operand(g, &object->b));
+    return steps;
+  }
+  for (Node *item = object->items; item; item = item->next) {
+    if (item->b) {
+      parse_append(&steps, &tail, gen_literal_operand(g, &item->b));
+    }
+    if (item->flags & F_SPREAD) {
+      /* Copy now, including getter calls and enumeration. The final spread
+       * reads only data properties of this private snapshot. */
+      if (gen_suspends(item->a)) {
+        parse_append(&steps, &tail, gen_spill(g, &item->a));
+      }
+      Node *copy = gen_node(g, N_OBJECT, NULL);
+      copy->items = gen_node(g, N_PROPERTY, "");
+      copy->items->flags = item->flags;
+      copy->items->a = item->a;
+      item->a = copy;
+    }
+    parse_append(&steps, &tail, gen_literal_operand(g, &item->a));
+  }
+  return steps;
+}
+
 /* Split only the operands that must be completed before resuming the
  * enclosing expression. Recursing through gen_statement keeps injected
  * throws and returns in the same exception region as the original yield. */
@@ -325,6 +415,10 @@ static Node *gen_operands(Generator *g, Node **slot) {
   Node *value = *slot;
   if (!value || !gen_suspends(value)) {
     return NULL;
+  }
+  Node *home = gen_home_literal(value);
+  if (home || gen_literal_definition(value)) {
+    return gen_literal(g, home ? home : value);
   }
   switch (value->kind) {
   case N_YIELD:
@@ -419,6 +513,8 @@ static Node *gen_operands(Generator *g, Node **slot) {
     *slot = gen_name(g, result);
     return branch;
   }
+  case N_OBJECT:
+    return gen_literal(g, value);
   case N_ARRAY:
   case N_CALL: {
     Node *steps = NULL, *tail = NULL;

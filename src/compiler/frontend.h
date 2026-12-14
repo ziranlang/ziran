@@ -82,6 +82,7 @@ Type *frontend_symbol_type(Frontend *, Symbol *);
 Type *frontend_builtin_function(Frontend *, Node *);
 Type *frontend_proxy_handler(Frontend *, Type *);
 Type *frontend_object_member(Frontend *, Type *, const char *);
+Type *frontend_primitive_member(Frontend *, Scope *, Type *, const char *);
 Type *frontend_function_member(Frontend *, Type *, const char *);
 Type *frontend_bound_function(Frontend *, Type *, size_t);
 Type *frontend_arguments(Frontend *);

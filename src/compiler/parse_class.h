@@ -383,6 +383,50 @@ static Node *private_reader(Node *member, const char *map, const char *reader) {
   return fn;
 }
 
+/* Field initializers run in source order. Methods are already installed,
+ * while parameter properties are assigned by the constructor body. Only
+ * look through code that executes as part of this initialization. */
+static void class_field_reads(Node *expr, Node *members, Node *owner, Node *initializer,
+                              unsigned depth) {
+  if (depth > 512) {
+    return;
+  }
+  for (; expr; expr = expr->next) {
+    if (expr->kind == N_FUNCTION || expr->declaring_class) {
+      continue;
+    }
+    if (expr->kind == N_GET && expr->a && expr->a->kind == N_NAME && expr->text &&
+        expr->text[0] != '#' &&
+        (!strcmp(expr->a->text, "this") ||
+         (owner && owner->text && !strcmp(expr->a->text, owner->text)))) {
+      for (Node *field = members; field; field = field->next) {
+        if (!field->text || strcmp(field->text, expr->text)) {
+          continue;
+        }
+        if (!(field->flags & (F_METHOD_NAME | F_OPTIONAL)) && !field->c && !field->d &&
+            (field == initializer || field->start > expr->start ||
+             (field->flags & F_PARAMETER_PROPERTY))) {
+          source_diagnostic(
+              expr->source, expr->name_start ? expr->name_start : expr->start,
+              "TS2729: Property '%s' is used before its initialization.", expr->text);
+          if (field == initializer && !field->annotation) {
+            source_diagnostic(
+                field->source, field->name_start,
+                "TS7022: '%s' is referenced in its own initializer and needs a type.",
+                field->text);
+          }
+        }
+        break;
+      }
+    }
+    class_field_reads(expr->a, members, owner, initializer, depth + 1);
+    class_field_reads(expr->b, members, owner, initializer, depth + 1);
+    class_field_reads(expr->c, members, owner, initializer, depth + 1);
+    class_field_reads(expr->d, members, owner, initializer, depth + 1);
+    class_field_reads(expr->items, members, owner, initializer, depth + 1);
+  }
+}
+
 /* A private field is initialized in declaration order. Any access from an
  * earlier field initializer or static block reports the use; bodies of
  * functions and arrows run later and never report. */
@@ -1357,7 +1401,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     if (token_take(l, "?")) {
       member->flags |= F_OPTIONAL;
-    } else if (token_take(l, "!")) {
+    } else if (token_is(l, "!")) {
+      if (is_static) {
+        source_diagnostic(l->source, l->token.start,
+                          "TS1255: A definite assignment assertion is not permitted in "
+                          "this context.");
+      }
+      lex_next(l);
       member->flags |= F_DEFINITE;
       if (!token_is(l, ":")) {
         source_error(
@@ -1860,8 +1910,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             source_error(l->source, param->start, "expected parameter property name");
           }
           Node *field = class_node(param, N_PROPERTY, param->a->text);
-          field->flags =
-              param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE | F_PROTECTED);
+          field->flags = param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE |
+                                         F_PROTECTED | F_PARAMETER_PROPERTY);
           field->annotation = param->annotation;
           field->b = class_node(param, N_NAME, field->text);
           parse_append(&shape->items, &properties, field);
@@ -2025,6 +2075,17 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   p->private_slots = outer_slots;
   if (!p->ambient) {
     if (!js_class) {
+      for (Node *field = shape->items; field; field = field->next) {
+        class_field_reads(field->b, shape->items, NULL, field, 0);
+      }
+      for (Node *field = statics->items; field; field = field->next) {
+        class_field_reads(field->a, statics->items, name, field, 0);
+      }
+      for (Node *block = static_body->items; block; block = block->next) {
+        if (block->kind == N_BLOCK) {
+          class_field_reads(block->items, statics->items, name, NULL, 0);
+        }
+      }
       /* Keep lexical private declarations separate from public properties.
        * They never become ordinary keys or affect runtime field storage. */
       for (PrivateSlot *slot = slots; slot; slot = slot->next) {

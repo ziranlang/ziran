@@ -1070,6 +1070,7 @@ static Node *primary(Parser *p) {
       }
       Node *member = source_node(l->source, N_GET, n->a->start);
       member->a = n->a;
+      member->name_start = l->token.start;
       member->text = parse_name(p);
       n->a = member;
     }

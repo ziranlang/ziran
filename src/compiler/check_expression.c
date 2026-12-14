@@ -678,6 +678,9 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
     check_access(c, n, object, name);
   }
   Type *value = check_property(c->frontend, object, name);
+  if (!value) {
+    value = frontend_primitive_member(c->frontend, c->scope, object, name);
+  }
   if (value) {
     return value;
   }
@@ -1543,7 +1546,12 @@ static Type *string_call(Check *c, Node *node, const char *name, size_t count) {
       items->element = expected;
       require_type(arg, check_expression(c, arg->a, items), items);
     } else {
-      require_type(arg, check_expression(c, arg, expected), expected);
+      Type *actual = check_expression(c, arg, expected);
+      if (!check_assignable(actual, expected, 0)) {
+        source_diagnostic(
+            arg->source, arg->start,
+            "TS2345: Argument is not assignable to the string method parameter.");
+      }
     }
   }
   return frontend_string_result(f, method);
@@ -2454,6 +2462,18 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     return value;
   }
+  /* A literal bracket call on a string uses the same library signature
+   * as a named call. Other keys still go through normal index checking. */
+  if (n->a->kind == N_INDEX && n->a->b->kind == N_STRING &&
+      frontend_string_method(n->a->b->text)) {
+    Type *receiver = check_part(c, n->a->a, NULL);
+    if (frontend_kind(receiver) == ZX_STRING) {
+      Type *result = string_call(c, n, n->a->b->text, argument_count(n->items));
+      n->a->type = primitive(c, ZX_FUNCTION);
+      n->a->type->result = result;
+      return result;
+    }
+  }
   if (n->a->kind == N_GET) {
     Node *member = n->a;
     Type *receiver = check_part(c, member->a, NULL);
@@ -2527,8 +2547,8 @@ static Type *call(Check *c, Node *n, Type *context) {
       }
       return frontend_iterator(f, widen(item));
     }
-    if ((kind == ZX_ARRAY || kind == ZX_STRING || kind == ZX_NUMBER ||
-         (kind == ZX_BOOLEAN && !strcmp(method, "toString"))) &&
+    if ((kind == ZX_ARRAY || (kind == ZX_STRING && frontend_string_method(method)) ||
+         (kind == ZX_NUMBER && !strcmp(method, "toLocaleString"))) &&
         !frontend_declared_method(receiver, method)) {
       size_t count = argument_count(n->items);
       Type *value = NULL;
@@ -2563,23 +2583,6 @@ static Type *call(Check *c, Node *n, Type *context) {
           Type *options = check_union(f, format, frontend_undefined(f));
           require_type(n->items->next, check_expression(c, n->items->next, options),
                        options);
-        }
-        value = primitive(c, ZX_STRING);
-      } else if (kind == ZX_NUMBER && !strcmp(method, "valueOf")) {
-        if (count) {
-          source_error(n->source, n->start, "TS2554: valueOf takes no arguments");
-        }
-        value = primitive(c, ZX_NUMBER);
-      } else if (kind == ZX_NUMBER &&
-                 (!strcmp(method, "toString") || !strcmp(method, "toFixed") ||
-                  !strcmp(method, "toPrecision") || !strcmp(method, "toExponential"))) {
-        if (count > 1) {
-          source_error(n->source, n->start, "TS2554: %s accepts one optional number",
-                       method);
-        }
-        if (count) {
-          Type *digits = check_union(f, primitive(c, ZX_NUMBER), frontend_undefined(f));
-          require_type(n->items, check_expression(c, n->items, digits), digits);
         }
         value = primitive(c, ZX_STRING);
       } else if (signature) {
@@ -3705,7 +3708,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         if (key->element->kind == ZX_NUMBER ||
             (*key->name && !*end && !strcmp(key->name, spelling))) {
           index = &number;
-        } else if ((t = check_property(c->frontend, object, key->name))) {
+        } else if ((t = check_property(c->frontend, object, key->name)) ||
+                   (t = frontend_primitive_member(c->frontend, c->scope, object,
+                                                  key->name))) {
           break;
         }
       }

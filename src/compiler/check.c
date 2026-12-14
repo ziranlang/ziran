@@ -448,6 +448,7 @@ void frontend_check(Frontend *f, SourceModule *module) {
   Check check = {.frontend = f, .scope = module->scope};
   for (Node *item = module->tree->items; item; item = item->next) {
     if (item->kind == N_IMPORT || item->kind == N_EXPORT || (item->flags & F_EXPORT)) {
+      module->scope->external_module = 1;
       check.external_module = 1;
       break;
     }

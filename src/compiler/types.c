@@ -630,6 +630,40 @@ Type *frontend_object_member(Frontend *f, Type *receiver, const char *name) {
   return fn;
 }
 
+/* Primitive values see the members of their global wrapper interface. A
+ * module-local declaration with the same spelling does not augment it. */
+Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
+                                const char *name) {
+  int kind = frontend_kind(receiver);
+  const char *wrapper = kind == ZX_NUMBER    ? "Number"
+                        : kind == ZX_BOOLEAN ? "Boolean"
+                        : kind == ZX_STRING  ? "String"
+                                             : NULL;
+  if (!wrapper) {
+    return NULL;
+  }
+  Symbol *symbol = frontend_find(scope, wrapper, 1);
+  if (symbol && symbol->scope != f->library && symbol->scope != f->builtins &&
+      !symbol->scope->owner && !symbol->scope->external_module && !symbol->checking &&
+      symbol->declaration && symbol->declaration->kind == N_INTERFACE &&
+      !(symbol->declaration->flags & (F_NAMESPACE | F_EXPORT))) {
+    Type *box = frontend_symbol_type(f, symbol);
+    for (Symbol *member = box ? box->properties : NULL; member; member = member->next) {
+      if (!strcmp(member->name, name)) {
+        return check_property(f, box, name);
+      }
+    }
+  }
+  if (kind == ZX_NUMBER &&
+      (!strcmp(name, "toString") || !strcmp(name, "toFixed") ||
+       !strcmp(name, "toPrecision") || !strcmp(name, "toExponential"))) {
+    Type *digits =
+        frontend_union(f, frontend_primitive(f, ZX_NUMBER), frontend_undefined(f));
+    return library_function(f, frontend_primitive(f, ZX_STRING), 0, digits, NULL, NULL);
+  }
+  return frontend_object_member(f, frontend_primitive(f, kind), name);
+}
+
 #define ZX_ERROR_NAME(id, name) #name,
 static const char *const error_names[] = {ZX_ERROR_CLASSES(ZX_ERROR_NAME)};
 #undef ZX_ERROR_NAME
@@ -4247,14 +4281,21 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     }
     t = frontend_builtin_function(f, n);
     if (!t) {
-      t = get_property(f, infer_receiver(f, scope, n), n->text);
+      Type *receiver = infer_receiver(f, scope, n);
+      t = frontend_primitive_member(f, scope, receiver, n->text);
+      if (!t) {
+        t = get_property(f, receiver, n->text);
+      }
     }
     break;
   }
   case N_INDEX: {
     Type *object = infer_receiver(f, scope, n);
     if (n->b->kind == N_STRING) {
-      t = get_property(f, object, n->b->text);
+      t = frontend_primitive_member(f, scope, object, n->b->text);
+      if (!t) {
+        t = get_property(f, object, n->b->text);
+      }
     } else if (object->kind == ZX_STRING) {
       t = frontend_primitive(f, ZX_STRING);
     } else if (frontend_kind(object) == ZX_ARRAY) {
@@ -4331,6 +4372,13 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       }
       break;
     }
+    if (n->a->kind == N_INDEX && n->a->b->kind == N_STRING) {
+      const ZxStringMethod *signature = frontend_string_method(n->a->b->text);
+      if (signature && frontend_kind(infer_receiver(f, scope, n->a)) == ZX_STRING) {
+        t = frontend_string_result(f, signature);
+        break;
+      }
+    }
     if (n->a->kind == N_GET) {
       Type *receiver = infer_receiver(f, scope, n->a);
       const char *method = n->a->text;
@@ -4394,21 +4442,10 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       }
       if (frontend_kind(receiver) == ZX_STRING) {
         const ZxStringMethod *signature = frontend_string_method(method);
-        if (!signature) {
-          source_error(n->source, n->start, "unsupported string method %s", method);
+        if (signature) {
+          t = frontend_string_result(f, signature);
+          break;
         }
-        t = frontend_string_result(f, signature);
-        break;
-      }
-      if (frontend_kind(receiver) == ZX_NUMBER && !strcmp(method, "valueOf")) {
-        t = frontend_primitive(f, ZX_NUMBER);
-        break;
-      }
-      if (frontend_kind(receiver) == ZX_NUMBER &&
-          (!strcmp(method, "toString") || !strcmp(method, "toFixed") ||
-           !strcmp(method, "toPrecision") || !strcmp(method, "toExponential"))) {
-        t = frontend_primitive(f, ZX_STRING);
-        break;
       }
     }
     Type *fn =

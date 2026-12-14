@@ -61,6 +61,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   and portable web, recovering 29 ZX failures and 70 portable failures.
   The published profile retains all 602 files mentioning RegExp on ZX and
   portable web, with 27 constructor cases also verified on emitted native.
+  All 123 Date cases pass on ZX, emitted native and portable web. A separate
+  27-assertion probe checks the shared `toTemporalInstant` property and receiver
+  validation. Two buffer constructor ordering cases and a 72-assertion Node 26
+  probe pass on all three runners; 16 additional checks verify ToIndex error
+  ordering against the specification where Node 26 differs.
   All 317 reference-backed Iterator cases pass on ZX, emitted native and
   portable web, including the 15 failures from the wider snapshot. The other
   75 Iterator files complete their original Test262 assertions on all three

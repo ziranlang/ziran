@@ -22,6 +22,7 @@ import { compile } from "./compile.ts";
 import { ModuleNamespaces } from "./modules.ts";
 import {
   DataView,
+  bufferConstructor,
   f16round,
   numericViews,
   numericViewConstructors,
@@ -1077,7 +1078,7 @@ export class Runtime {
         case 170: {
           const [target, items] = args;
           const newTarget = args.length > 2 ? args[2] : target;
-          return Reflect.construct(target, items, newTarget);
+          return Reflect.construct(bufferConstructor(target), items, newTarget);
         }
         case 169:
           return delete args[0][args[1]];
@@ -2952,6 +2953,16 @@ function defineElement(array: any[], index: number, value: unknown) {
   });
 }
 
+Object.defineProperty(Date.prototype, "toTemporalInstant", {
+  configurable: true,
+  writable: true,
+  value: {
+    toTemporalInstant(this: unknown) {
+      return temporalResult(Reflect.apply(temporal().toTemporalInstant, this, []));
+    }
+  }.toTemporalInstant
+});
+
 // A setter reads [[DateValue]] before converting its arguments. If it was
 // invalid, the setter still performs coercion but leaves any writes made by
 // valueOf intact. Full-year and time setters can initialize invalid dates.
@@ -3006,7 +3017,6 @@ function getProperty(obj, key) {
     key !== "constructor" &&
     key !== "getOrInsert" &&
     key !== "getOrInsertComputed" &&
-    key !== "toTemporalInstant" &&
     (typeof window === "undefined" || obj !== window)
   ) {
     return undefined;
@@ -3060,9 +3070,6 @@ function getProperty(obj, key) {
     ) {
       return weakMapInsertions[key];
     }
-  }
-  if (key === "toTemporalInstant" && obj instanceof Date) {
-    return temporalCall(obj, temporal().toTemporalInstant);
   }
   if (temporalInstances.has(obj)) {
     if (key === "constructor") {

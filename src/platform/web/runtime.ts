@@ -3863,9 +3863,17 @@ export function mount(runtime, container = document.body): MountedView {
     selection?.removeAllRanges();
     selection?.addRange(range);
   };
+  // RichEditor supplies styled children at rest and a plain source line when
+  // selected. Swapping the focused div for a textarea during keydown blurs it
+  // before the browser delivers the first input event. Keep the same editing
+  // surface in both modes. Ordinary value-only textareas stay native.
+  const richField = (value) =>
+    value.tag === "textarea" &&
+    (evaluate(value.props.richText) ||
+      (value.props.richText === false && value.children.length > 0));
   const tag = (value) =>
     typeof value === "object"
-      ? value.tag === "textarea" && evaluate(value.props.richText)
+      ? richField(value)
         ? "div"
         : value.tag === "window"
           ? "main"
@@ -4568,6 +4576,9 @@ export function mount(runtime, container = document.body): MountedView {
       } else if ((!svg || !["width", "height"].includes(name)) && css.has(name)) {
         style += `${name === "bg" ? "background" : name}:${typeof v === "number" && !["flex-grow", "flex-shrink", "font-weight"].includes(name) ? `${v}px` : String(v)};`;
       } else if (name === "richText") {
+        if (element.localName !== "div") {
+          continue;
+        }
         attribute("contenteditable", "true");
         attribute("role", "textbox");
         attribute("tabindex", "0");
@@ -4677,7 +4688,7 @@ export function mount(runtime, container = document.body): MountedView {
     if (value.tag === "threeCanvas") {
       wantedThrees.push({ element: element as HTMLElement, value });
     }
-    const rich = value.tag === "textarea" && evaluate(props.richText);
+    const rich = value.tag === "textarea" && element.localName === "div";
     const selection =
       rich && document.activeElement === element ? richSelection(element) : undefined;
     // A plain textarea keeps its default value as text content.

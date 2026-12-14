@@ -176,6 +176,47 @@ static Type *select_member(Frontend *f, Type *t, const char *key, int present) {
   return !present || check_property(f, t, key) ? t : NULL;
 }
 
+/* Source classes relate through their declared base chain, not structurally,
+ * the way TypeScript narrows instanceof. */
+static int class_derived(Type *t, Node *shape) {
+  for (unsigned depth = 0; t && t->kind == ZX_OBJECT && t->syntax &&
+                           (t->syntax->flags & F_CLASS) && depth < 64;
+       depth++) {
+    Node *s = t->syntax;
+    if (s == shape || (s->source == shape->source && s->start == shape->start)) {
+      return 1;
+    }
+    t = s->c ? s->c->type : NULL;
+  }
+  return 0;
+}
+
+/* A member derived from the class survives the true branch and a base
+ * narrows to the class; the false branch drops the derived members. A
+ * generic candidate has no instantiation here, so it leaves members as is. */
+static Type *select_instance(Frontend *f, Type *t, Type *instance, Type *candidate,
+                             int truth) {
+  if (!t) {
+    return NULL;
+  }
+  if (t->kind == TYPE_UNION) {
+    return check_union(f, select_instance(f, t->element, instance, candidate, truth),
+                       select_instance(f, t->result, instance, candidate, truth));
+  }
+  if (class_derived(t, instance->syntax)) {
+    return truth ? t : NULL;
+  }
+  if (!truth) {
+    return t;
+  }
+  if (t->kind == TYPE_ANY || t->kind == TYPE_UNKNOWN ||
+      (t->kind == ZX_OBJECT && t->syntax && (t->syntax->flags & F_CLASS) &&
+       class_derived(instance, t->syntax))) {
+    return candidate ? candidate : t;
+  }
+  return NULL;
+}
+
 void check_narrow(Check *c, Node *n, int truth) {
   if (!n) {
     return;
@@ -208,6 +249,29 @@ void check_narrow(Check *c, Node *n, int truth) {
         check_remember(c, n->a, frontend_dom_element(f, ctor->name));
         return;
       }
+    }
+    if (!strcmp(op, "instanceof")) {
+      Type *ctor = frontend_infer(f, c->scope, n->b);
+      Type *instance =
+          ctor && ctor->kind == ZX_FUNCTION && ctor->constructor ? ctor->result : NULL;
+      if (instance && instance->kind == ZX_OBJECT && instance->syntax &&
+          (instance->syntax->flags & F_CLASS)) {
+        Type *candidate =
+            ctor->syntax && ctor->syntax->type_parameters ? NULL : instance;
+        Type *before = check_known(c, n->a);
+        if (!before) {
+          before = frontend_infer(f, c->scope, n->a);
+        }
+        Type *after = select_instance(f, before, instance, candidate, truth);
+        if (!after && truth && candidate) {
+          after = !check_assignable(candidate, before, 0) &&
+                          check_assignable(before, candidate, 0)
+                      ? before
+                      : candidate;
+        }
+        check_remember(c, n->a, after);
+      }
+      return;
     }
     if (!strcmp(op, "in") && n->a->kind == N_STRING) {
       Type *before = check_known(c, n->b);

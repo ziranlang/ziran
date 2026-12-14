@@ -163,6 +163,12 @@ export const cases = [
     "true true true false false true true true 0"
   ],
   [
+    "class-instanceof-narrowing",
+    "syntax/BinaryExpression",
+    'class K{n=1;}class D extends K{m=2;}class Q{q=3;}class B<T>{v:T;constructor(v:T){this.v=v;}}class E extends Error{code=7;}function f(u:K|string):number{if(u instanceof D)return u.m;if(u instanceof K)return u.n;return u.length;}function g(u:D|Q):number{if(!(u instanceof D))return u.q;return u.m;}function h(e:unknown):number{return e instanceof D?e.m:-1;}function k(x:B<number>|string):number{return x instanceof B?x.v+1:x.length;}function c():number{try{throw new E("x");}catch(e){if(e instanceof E)return e.code;}return 0;}export function main(){print(f(new D()),f(new K()),f("abc"),g(new D()),g(new Q()),h(new D()),h(0),k(new B(4)),k("ab"),c());}',
+    "2 1 3 2 3 2 -1 5 2 7"
+  ],
+  [
     "exception",
     "syntax/TryStatement",
     'export function main(){try{throw 4;}catch(e){if(typeof e==="number")print(e);}}',
@@ -487,6 +493,18 @@ export const errors = [
     "union-valued-tag-keeps-branch",
     "syntax/UnionType",
     'type R={tag:"a"|"b";text:string}|{tag:"a";id:number};function read(r:R){if(r.tag==="a")return r.id;return 0;}export function main(){print(read({tag:"a",text:"x"}));}',
+    "TS2339"
+  ],
+  [
+    "instanceof-base-keeps-subclass-members",
+    "syntax/BinaryExpression",
+    "class K{n=1;}class D extends K{m=2;}function read(u:K|string){if(u instanceof K)return u.m;return 0;}export function main(){print(read(new D()));}",
+    "TS2339"
+  ],
+  [
+    "instanceof-false-branch-drops-class",
+    "syntax/BinaryExpression",
+    "class K{n=1;}function read(u:K|string){if(u instanceof K)return 0;return u.n;}export function main(){print(read(new K()));}",
     "TS2339"
   ]
 ] as const;

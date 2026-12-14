@@ -1,3 +1,4 @@
+#include "../zx2c/emit.h"
 #include "../zx/json.h"
 #include "../zx/opcodes.h"
 #include "providers.h"

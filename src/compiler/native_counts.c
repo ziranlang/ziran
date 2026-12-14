@@ -1,6 +1,6 @@
 /* Optional generated-function entry counts, separate from production timing. */
+#include "../zx2c/emit.h"
 #include "../zx/sha256.h"
-#include "compiler.h"
 #include <stdlib.h>
 
 void compiler_emit_native_counts(FILE *out, const ZxProgram *program) {

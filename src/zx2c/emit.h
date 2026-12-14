@@ -1,0 +1,25 @@
+#ifndef ZX2C_EMIT_H
+#define ZX2C_EMIT_H
+#include "../zx/encode.h"
+
+/* compiled marks the functions to emit as C; NULL compiles every function. */
+void compiler_emit_native(FILE *, const ZxProgram *, int functions_only,
+                          const unsigned char *compiled);
+unsigned char *compiler_native_selection(const ZxProgram *);
+void compiler_emit_native_counts(FILE *, const ZxProgram *);
+
+void zx2c_emit_host(FILE *, const ZxProgram *, unsigned features,
+                    const unsigned char *compiled);
+CompilerImage zx_read_stdin(const char *format);
+void zx2c_write(const ZxProgram *, FILE *source, int functions_only, FILE *metadata);
+
+enum {
+  COMPILER_UI_IMAGES = 1,
+  COMPILER_UI_AVIF = 2,
+  COMPILER_UI_SVG = 4,
+  COMPILER_UI_3D = 8
+};
+
+int compiler_uses_native(const ZxProgram *, const char *);
+unsigned compiler_ui_features(const ZxProgram *);
+#endif

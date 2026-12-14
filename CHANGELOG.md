@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reserve the exception argument in catch closures even when an empty
+  destructuring pattern declares no bindings, so their ZX images load correctly.
+
 - Paint CSS rotations, skews and fractional scales on native boxes, borders,
   text and images. X11 and Android now follow the transformed edges for
   rendering and pointer input, and repaint the moved bounds.

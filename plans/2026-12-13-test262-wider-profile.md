@@ -20,9 +20,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   sides count every completed `assert` call. The current local ZX measurement
   passes 13,935 / 14,918 files (93.4%): 646 throw, 183 fail compilation,
   125 have no reference result, 28 fail at runtime and one differs in count.
-  All 1,596 reference-resolved Temporal files pass on ZX; seven more have no
-  reference result. Eight typed and JavaScript constructor probes agree on
-  ZX, native and portable runners. Remaining work includes:
+  All 1,596 reference-resolved Temporal files pass on ZX and match native;
+  seven more have no reference result. Eight typed and JavaScript constructor
+  probes agree on ZX, native and portable runners. A separate catch-pattern
+  fix passes all 125 try-statement cases locally on ZX, native and portable, recovering
+  13 failures from the full baseline. Remaining work includes:
   - Eleven known portable Temporal failures: mixed offset separators,
     `relativeTo` date limits, and `PlainYearMonth.add`/`subtract` lower units.
     Re-measure the full wider profile on portable and native before publishing.

@@ -6,11 +6,12 @@ import { build } from "esbuild";
 import {
   ASYNC_RESULT,
   decode,
+  encode,
   hasMountedService,
   OP,
   type ZxProgram
 } from "../../src/zx/format.ts";
-import { compileSource } from "../../src/platform/web/compile.ts";
+import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
 import {
   buildNatives,
@@ -117,8 +118,15 @@ export async function buildWeb(
   // Only a standalone host knows its program at build time. The same ZX
   // compiler runs when the runner receives an image. Live previews replace
   // their image and never embed code for the initial version.
-  const factory =
-    !runner && !preview && !cExecutor ? compileSource(program) : undefined;
+  const compiled =
+    !runner && !preview && !cExecutor ? compileBundle(program) : undefined;
+  const factory = compiled?.source;
+  // Retain the entire portable program. Pack its string and instruction
+  // records before hashing so the preload and fetch verify the bytes served.
+  if (factory) {
+    image = encode(program, true);
+    fs.writeFileSync(path.join(output, "app.zx"), image);
+  }
   // Keep code and data together if a browser or CDN caches just one file.
   const integrity = factory
     ? "sha256-" + createHash("sha256").update(image).digest("base64")
@@ -243,6 +251,7 @@ export async function buildWeb(
   const bundle = await build({
     define: {
       __ZIRAN_PRECOMPILED_IMAGE__: String(fixedView),
+      __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric),
       __ZIRAN_INCLUDE_CALENDAR__: String(!fixedView || needsCalendar(program))
     },
     absWorkingDir: root,

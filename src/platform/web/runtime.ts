@@ -299,6 +299,8 @@ if (
 // capture the constructors while the host is still untouched.
 const hostResponse = typeof Response !== "undefined" ? Response : (undefined as any);
 const hostHeaders = typeof Headers !== "undefined" ? Headers : (undefined as any);
+declare const __ZIRAN_INCLUDE_NUMERIC__: boolean;
+
 export class Runtime {
   private readonly createRealm?: () => object;
   private shadowRealm?: ReturnType<typeof shadowRealmIntrinsic>;
@@ -2142,7 +2144,10 @@ export class Runtime {
     for (const m of this.program.modules) {
       this.closure(m.init)();
     }
-    if (this.numericCandidates?.length) {
+    if (
+      (typeof __ZIRAN_INCLUDE_NUMERIC__ === "undefined" || __ZIRAN_INCLUDE_NUMERIC__) &&
+      this.numericCandidates?.length
+    ) {
       this.numeric = linkNumeric(
         this.program,
         this.globals,

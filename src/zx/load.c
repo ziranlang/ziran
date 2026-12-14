@@ -31,6 +31,28 @@ static uint32_t word(Reader *r) {
   return zx_image_word(p);
 }
 
+/* Web images can store UTF-8 strings and unsigned LEB128 instruction
+ * records. The other fields, including lengths and offsets, stay fixed. */
+#define COMPACT_RECORD UINT32_C(0x80000000)
+
+static uint32_t variable(Reader *r) {
+  uint32_t value = 0;
+  for (unsigned shift = 0; shift <= 28; shift += 7) {
+    if (r->at >= r->length) {
+      zx_error("truncated ZX integer");
+    }
+    unsigned b = r->data[r->at++];
+    if (shift == 28 && b > 15) {
+      zx_error("invalid ZX integer");
+    }
+    value |= (uint32_t)(b & 127) << shift;
+    if (b < 128) {
+      return value;
+    }
+  }
+  zx_error("invalid ZX integer");
+}
+
 static uint32_t count(Reader *r) {
   uint32_t n = word(r);
   if (n > r->length - r->at) {
@@ -73,7 +95,16 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
   p->string_count = count(&in);
   p->strings = alloc(p->string_count, sizeof *p->strings);
   for (uint32_t i = 0; i < p->string_count; i++) {
-    uint32_t n = count(&in);
+    uint32_t n = word(&in);
+    if (n & COMPACT_RECORD) {
+      n &= ~COMPACT_RECORD;
+      if (n > in.length - in.at) {
+        zx_error("truncated string");
+      }
+      p->strings[i] = zx_utf8_bytes(r, (const char *)in.data + in.at, n);
+      in.at += n;
+      continue;
+    }
     if (n > (in.length - in.at) / 2) {
       zx_error("truncated string");
     }
@@ -153,20 +184,37 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
     f->captures = word(&in);
     f->locals = word(&in);
     f->registers = word(&in);
-    uint32_t length = count(&in);
+    uint32_t record = word(&in);
+    uint32_t length = record & ~COMPACT_RECORD;
+    int compact = (record & COMPACT_RECORD) != 0;
     if (f->module >= p->module_count || f->locals < f->arity || !length) {
       zx_error("invalid function header");
+    }
+    size_t remaining = 0;
+    if (compact) {
+      remaining = count(&in);
+      if (remaining < length || length > in.length - in.at - remaining) {
+        zx_error("invalid compact ZX function");
+      }
     }
     f->code = alloc(length, sizeof *f->code);
     f->length = length;
     for (uint32_t j = 0; j < f->length; j++) {
       ZxInstruction *op = &f->code[j];
-      op->op = word(&in);
-      op->count = count(&in);
+      op->op = compact ? variable(&in) : word(&in);
       if (!op->op || op->op >= sizeof zx_operand_counts / sizeof *zx_operand_counts) {
         zx_error("unknown ZX instruction");
       }
       int operands_required = zx_operand_counts[op->op];
+      if (compact) {
+        op->count = operands_required > 0 ? (uint32_t)operands_required : variable(&in);
+        if (op->count > remaining) {
+          zx_error("invalid compact ZX operand count");
+        }
+        remaining -= op->count;
+      } else {
+        op->count = count(&in);
+      }
       if (!operands_required ||
           (operands_required > 0 ? op->count != (uint32_t)operands_required
                                  : op->count < (uint32_t)-operands_required) ||
@@ -175,7 +223,7 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
       }
       op->args = alloc(op->count, 4);
       for (uint32_t k = 0; k < op->count; k++) {
-        op->args[k] = word(&in);
+        op->args[k] = compact ? variable(&in) : word(&in);
       }
       if (op->op == ZX_OP_LUA_DEBUG_INFO) {
         if (j || f->result != ZX_RESULT_LUA || op->count - 2 >= f->captures) {
@@ -236,6 +284,9 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
       if (op->op == ZX_OP_BRANCH && op->args[1] >= f->length) {
         zx_error("invalid branch");
       }
+    }
+    if (remaining) {
+      zx_error("invalid compact ZX operand count");
     }
   }
   for (uint32_t m = 0; m < p->module_count; m++) {

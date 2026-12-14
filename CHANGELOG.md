@@ -53,6 +53,11 @@
   with typed errors. Preserve exact duration totals and relative-date arithmetic,
   and require construction with `new` in JavaScript and typed sources.
 
+- Reduce standalone web downloads with compact ZX string and instruction
+  records. Share generated call and array helpers and omit the numeric compiler
+  from fixed web views with no eligible functions. Both loaders accept compact
+  records. Ordinary ZX output keeps its original encoding.
+
 - Schedule promise timers in headless, native and web programs through
   `ziran/process/timers-promises`. Expose the Lucide `Clock3` icon with
   its two CSS classes in `ziran/icons/lucide-react`.

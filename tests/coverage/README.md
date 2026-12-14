@@ -51,10 +51,10 @@ examples separately to check layout, platform styling and input on a phone.
 `npm run coverage:libgdx` inventories public declarations in the
 [libGDX 1.14.2 core JAR](https://github.com/libgdx/libgdx/releases/tag/1.14.2).
 The first run downloads that file from Maven Central and verifies its SHA-256.
-Use a JDK with Java source-file launch support. Only this reference tool needs
-Java. Each probe runs the same expression in an upstream Java process and in
-both Java and TypeScript clients compiled to ZX. Numeric comparisons allow `1e-6` relative
-or absolute error. Use `-- --output /tmp/gdx.json` for package counts, erased
+The reference process uses `java` and `javac` from a JDK with source-file
+launch support. Each probe runs the same expression in an upstream Java process
+and in Java and TypeScript clients compiled to ZX. Numeric comparisons allow
+`1e-6` relative or absolute error. Use `-- --output /tmp/gdx.json` for package counts, erased
 signatures, individual results and all untested declarations. The separate
 `replay` section compares [Petal Catch](../../examples/gdx/Catch.java) with
 upstream at ten-tick intervals. A difference in any state field fails the

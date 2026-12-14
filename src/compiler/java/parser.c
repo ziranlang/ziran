@@ -3,6 +3,7 @@
 #include "parser.h"
 #include <glob.h>
 #include <string.h>
+#include <sys/stat.h>
 
 typedef struct Name {
   struct Name *next;
@@ -13,9 +14,11 @@ typedef struct Name {
 typedef struct {
   Lexer l;
   Frontend *frontend;
+  Source *normalized;
+  Token last;
   char *buffer;
   size_t length, capacity, consumed;
-  const char *owner, *entry, *result;
+  const char *owner, *entry, *result, *package;
   Name *members, *locals;
   unsigned depth;
 } Java;
@@ -26,6 +29,16 @@ static void error(Java *j, const char *message) {
 }
 
 static void append(Java *j, const char *text, size_t n) {
+  if (j->normalized && n && *text != ' ' && *text != '\n') {
+    Arena *arena = j->l.source->arena;
+    size_t origin = text == j->last.text ? j->last.start : j->l.token.start;
+    SourcePosition *prev = arena->positions;
+    if (!prev || prev->generated != j->normalized || prev->origin != origin) {
+      SourcePosition *position = source_alloc(arena, sizeof *position);
+      *position = (SourcePosition){prev, j->normalized, j->l.source, j->length, origin};
+      arena->positions = position;
+    }
+  }
   if (n >= SIZE_MAX - j->length) {
     zx_error("Java source too large");
   }
@@ -49,6 +62,7 @@ static void write_word(Java *j, const char *word) {
 }
 
 static void next(Java *j) {
+  j->last = j->l.token;
   lex_next(&j->l);
   /* Preserve source lines through removed modifiers, comments and imports. */
   while (j->consumed < j->l.token.start) {
@@ -103,13 +117,66 @@ static void declare(Java *j, Name **names, const char *name, const char *type,
   *names = n;
 }
 
+/* A named package describes its directory below the source root. Only
+ * explicit imports select files, so unrelated Java sources stay out of ZX. */
+static char *source_import(Java *j, const char *name, size_t at) {
+  Source *source = j->l.source;
+  const char *slash = strrchr(source->path, '/');
+  if (!slash || !strchr(name, '.')) {
+    return NULL;
+  }
+  size_t root = (size_t)(slash - source->path) + 1;
+  if (j->package) {
+    size_t length = strlen(j->package);
+    if (root < length + 2 || source->path[root - length - 2] != '/') {
+      return NULL;
+    }
+    root -= length + 1;
+    for (size_t i = 0; i < length; i++) {
+      if (source->path[root + i] != (j->package[i] == '.' ? '/' : j->package[i])) {
+        return NULL;
+      }
+    }
+  }
+  size_t n = strlen(name);
+  char *file = source_alloc(source->arena, root + n + sizeof(".java"));
+  memcpy(file, source->path, root);
+  for (size_t i = 0; i < n; i++) {
+    file[root + i] = name[i] == '.' ? '/' : name[i];
+  }
+  strcpy(file + root + n, ".java");
+  struct stat status;
+  if (stat(file, &status) || !S_ISREG(status.st_mode)) {
+    return NULL;
+  }
+  Source candidate = {.path = file, .arena = source->arena};
+  candidate.text = frontend_read_source(j->frontend, file, &candidate.length);
+  Lexer header = {.source = &candidate};
+  lex_next(&header);
+  if (!token_take(&header, "package")) {
+    source_error(source, at, "Java: %s has no package declaration", file);
+  }
+  for (const char *part = name, *dot; (dot = strchr(part, '.')); part = dot + 1) {
+    size_t length = (size_t)(dot - part);
+    if (header.token.kind != TOK_NAME || strlen(header.token.text) != length ||
+        strncmp(header.token.text, part, length)) {
+      source_error(source, at, "Java: package in %s does not match %s", file, name);
+    }
+    lex_next(&header);
+    if (!token_take(&header, strchr(dot + 1, '.') ? "." : ";")) {
+      source_error(source, at, "Java: package in %s does not match %s", file, name);
+    }
+  }
+  return file;
+}
+
 /* A module owns the list of Java imports its public entry implements. */
 static void binding(Java *j, const char *name, const char *simple, size_t at) {
   const char *root = j->frontend->compiler_root;
   char *pattern = source_alloc(j->l.source->arena, strlen(root) + 32);
   sprintf(pattern, "%s/modules/*/java.bindings", root);
   glob_t files = {0};
-  char *target = NULL;
+  char *target = source_import(j, name, at);
   if (!glob(pattern, 0, NULL, &files)) {
     for (size_t i = 0; i < files.gl_pathc; i++) {
       const char *path = files.gl_pathv[i];
@@ -137,7 +204,9 @@ static void binding(Java *j, const char *name, const char *simple, size_t at) {
   if (!target) {
     source_error(j->l.source, at, "Java: unsupported import %s", name);
   }
-  write_word(j, "import {");
+  size_t length = strlen(target);
+  int types = length >= 5 && !strcmp(target + length - 5, ".d.ts");
+  write_word(j, types ? "import type {" : "import {");
   write_word(j, simple);
   write_word(j, "} from");
   append(j, "\"", 1);
@@ -166,6 +235,8 @@ static void path(Java *j, int imported) {
   }
   if (imported) {
     binding(j, name, simple, at);
+  } else {
+    j->package = name;
   }
   expect(j, ";");
 }
@@ -474,6 +545,7 @@ static void block(Java *j) {
  * before parsing initializers and method bodies, respecting nested blocks. */
 static void class_names(Java *j) {
   Java scan = *j;
+  scan.normalized = NULL;
   scan.buffer = NULL;
   scan.capacity = scan.length = 0;
   while (!token_is(&scan.l, "}")) {
@@ -564,7 +636,8 @@ static void member(Java *j, int interface) {
 }
 
 Node *java_parse(Frontend *frontend, Source *source) {
-  Java j = {.l = {.source = source}, .frontend = frontend};
+  Source *normalized = source_alloc(source->arena, sizeof *normalized);
+  Java j = {.l = {.source = source}, .frontend = frontend, .normalized = normalized};
   next(&j);
   write_word(&j, "import { print as $println } from \"ziran\";");
   if (take(&j, "package")) {
@@ -612,7 +685,6 @@ Node *java_parse(Frontend *frontend, Source *source) {
     write_word(&j, j.entry);
     write_word(&j, ".main([]); }");
   }
-  Source *normalized = source_alloc(source->arena, sizeof *normalized);
   *normalized = (Source){source->path, j.buffer, j.length, source->arena};
   return source_parse(normalized, 0);
 }

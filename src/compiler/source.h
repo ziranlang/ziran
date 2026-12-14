@@ -13,9 +13,19 @@ typedef struct SourceModule SourceModule;
 typedef struct Frontend Frontend;
 typedef struct Allocation Allocation;
 
+/* Frontends which normalize syntax can map generated tokens back to the
+ * original input without attaching a location to every syntax node. */
+typedef struct SourcePosition {
+  struct SourcePosition *previous;
+  const Source *generated;
+  Source *original;
+  size_t offset, origin;
+} SourcePosition;
+
 typedef struct {
   Allocation *allocations;
   jmp_buf *script_syntax;
+  SourcePosition *positions;
 } Arena;
 
 void *source_alloc(Arena *, size_t);
@@ -327,6 +337,7 @@ struct Frontend {
 
 SourceModule *frontend_load_path(Frontend *, const char *path, int runtime);
 FILE *frontend_open(Frontend *, const char *path);
+char *frontend_read_source(Frontend *, const char *path, size_t *length);
 void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
                      FILE *declarations, FILE *bindings, SourceOverlay *overlays,
                      int external_packages);

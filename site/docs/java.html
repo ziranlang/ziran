@@ -146,9 +146,10 @@ build/catch
           <p>
             An explicit import such as
             <code>import com.badlogic.gdx.math.Vector2;</code> selects an export from a
-            portable module. The SDK looks for <code>java.bindings</code> in its module
-            directories. Each row names a fully qualified class and the relative C entry
-            that exports its simple name. An unknown or ambiguous import stops
+            portable module. The SDK reads <code>java.bindings</code> in its module
+            directories. Each row names a qualified class and the C entry that exports
+            it, or a <code>.d.ts</code> file for an interface such as
+            <code>ApplicationListener</code>. An unknown or ambiguous import stops
             compilation. The framework owns
             <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/java.bindings"
               >its import table</a
@@ -157,13 +158,23 @@ build/catch
             <a href="libgdx.html">these bindings</a> from TypeScript, JavaScript, Lua or
             C. Other Java programs need no game framework.
           </p>
+          <p>
+            Explicit imports can also name other Java source files. For example, a file
+            at <code>src/app/Main.java</code> declaring <code>package app;</code> can
+            import <code>demo.Score</code> from <code>src/demo/Score.java</code>. That
+            file must declare <code>package demo;</code>. The compiler identifies
+            <code>src/</code> by matching the importing package to its directory. For an
+            unpackaged entry the source root is the directory containing the entry. The
+            linker includes the imported class and calls only the entry file's
+            <code>main</code>.
+          </p>
           <h2 id="supported-subset-and-differences">
             Supported subset and differences
           </h2>
           <ul>
             <li>
-              One compilation unit can declare a package, classes and interfaces. The
-              package declaration names the unit. There is no classpath search. Classes
+              Each file can declare a package, classes and interfaces. Imports are
+              explicit. Wildcard imports and classpath search are unsupported. Classes
               can have fields, constructors, static and instance methods, inheritance
               and overrides. A <code>static void main(String[] args)</code> entry
               receives an empty array.
@@ -193,9 +204,9 @@ build/catch
               Access modifiers and <code>final</code> do not enforce Java visibility or
               immutability. Source overloads, generics, checked exceptions, threads,
               reflection, the general Java class library and Android Java APIs are
-              outside this subset. Shared parser diagnostics can refer to normalized
-              columns or TypeScript diagnostic codes. Successful compilation alone does
-              not establish Java parity.
+              outside this subset. Shared diagnostics map generated tokens to the
+              original Java source and can include TypeScript diagnostic codes.
+              Successful compilation alone does not establish Java parity.
             </li>
           </ul>
           <p>

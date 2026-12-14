@@ -38,6 +38,7 @@ char *source_text(Arena *arena, const char *text, size_t length) {
 }
 
 void source_free(Arena *arena) {
+  arena->positions = NULL;
   while (arena->allocations) {
     Allocation *p = arena->allocations;
     arena->allocations = p->next;
@@ -51,6 +52,13 @@ _Noreturn void source_error(Source *s, size_t at, const char *format, ...) {
   if (s->arena && s->arena->script_syntax && !strncmp(format, "TS1", 3) &&
       strspn(format + 3, "0123456789") == 3 && format[6] == ':') {
     longjmp(*s->arena->script_syntax, 1);
+  }
+  for (SourcePosition *p = s->arena ? s->arena->positions : NULL; p; p = p->previous) {
+    if (p->generated == s && p->offset <= at) {
+      s = p->original;
+      at = p->origin;
+      break;
+    }
   }
   size_t line = 1, column = 1;
   for (size_t i = 0; i < at && i < s->length; i++) {

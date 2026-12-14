@@ -45,7 +45,7 @@ targets. A missing capability must produce a clear error naming the requirement.
 ## Compile Java source directly to ZX
 
 - [ ] Extend the [Java subset](../docs/java.md) with overload resolution,
-  package lookup, checked access rules and diagnostics at original columns.
+  implicit same-package lookup and checked access rules.
 - [ ] Establish Java behavior for integer overflow, float rounding, arrays,
   identity, nulls, initialization order and exceptions. Use portable library
   modules for the required `java.lang` and `java.util` subset. Keep framework

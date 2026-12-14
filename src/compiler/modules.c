@@ -230,7 +230,7 @@ FILE *frontend_open(Frontend *f, const char *path) {
   return fopen(path, "rb");
 }
 
-static char *read_source(Frontend *f, const char *path, size_t *size) {
+char *frontend_read_source(Frontend *f, const char *path, size_t *size) {
   FILE *in = frontend_open(f, path);
   if (!in) {
     zx_error("cannot open source %s", path);
@@ -604,7 +604,7 @@ static void binary_types(Frontend *f, SourceModule *m) {
     return;
   }
   size_t size;
-  const char *text = read_source(f, path, &size);
+  const char *text = frontend_read_source(f, path, &size);
   char *types = source_alloc(&f->arena, size + 1), *out = types;
   while (*text) {
     const char *newline = strchr(text, '\n');
@@ -907,7 +907,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     goto imports;
   }
   if (ends(path, ".lua")) {
-    m->source.text = read_source(f, path, &m->source.length);
+    m->source.text = frontend_read_source(f, path, &m->source.length);
     m->lua = lua_parse(f, m);
     append_module(f, m);
     Node *n = source_node(&m->source, N_NAME, 0);
@@ -921,7 +921,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     return m;
   }
   if (ends(path, ".c")) {
-    m->source.text = read_source(f, path, &m->source.length);
+    m->source.text = frontend_read_source(f, path, &m->source.length);
     C99 *c = calloc(1, sizeof *c);
     if (!c) {
       zx_error("out of memory");
@@ -988,7 +988,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     m->source.length = strlen(inline_source);
     m->source.text = source_text(&f->arena, inline_source, m->source.length);
   } else {
-    m->source.text = read_source(f, path, &m->source.length);
+    m->source.text = frontend_read_source(f, path, &m->source.length);
   }
   m->script = f->website && (ends(path, ".js") || ends(path, ".mjs"));
   m->inline_script = inline_source != NULL;

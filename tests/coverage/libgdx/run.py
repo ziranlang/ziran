@@ -89,7 +89,7 @@ def equal(actual, expected):
         return False
 
 
-def replay(directory, java):
+def replay(directory, jar):
     """Run the playable example's real simulation with the same pointer trace."""
     game = ROOT / 'examples/gdx/Catch.java'
     fields = ['score', 'missed', 'player.x', 'drop.x', 'drop.y', 'velocity.y']
@@ -97,26 +97,25 @@ def replay(directory, java):
     trace = [160, 160, 160, 160, 160, 160, 160, 160, 160, 196, 196, 196,
              196, 196, 196, 196, 196, 196, -20, 360, 32, 320, 140, 285]
     steps = 540
-    source = game.read_text()
-    entry = 'public static void main(String[] args) {'
-    if source.count(entry) != 1:
-        raise ValueError('Expected one Catch entry point')
-    runner = directory / 'Catch.java'
+    staged = directory / 'examples/gdx/Catch.java'
+    staged.parent.mkdir(parents=True)
+    staged.write_bytes(game.read_bytes())
+    runner = directory / 'Replay.java'
     client = directory / 'replay.ts'
     def loop(index, output):
         moves = ''.join(f'if (i == {i * 10}) game.move({x});\n' for i, x in enumerate(trace))
         lines = ''.join(f'{output}(game.{field});\n' for field in fields)
         return (f'for ({index} i = 0; i < {steps}; i++) {{\n{moves}game.tick();\n'
                 f'if (i % 10 == 9) {{\n{lines}}}\n}}\n')
-    # Keep the package and the entire game class, replacing only the demo entry.
-    runner.write_text(source.replace(entry, entry + '\nCatch game = new Catch();\n'
-                                     + loop('int', 'System.out.println')
-                                     + '}\npublic static void demo(String[] args) {'))
+    runner.write_text('import examples.gdx.Catch;\npublic class Replay {\n'
+                      + 'public static void main(String[] args) {\nCatch game = new Catch();\n'
+                      + loop('int', 'System.out.println') + '}\n}\n')
     client.write_text('import { print } from "ziran";\n'
                       + f'import {{ Catch }} from "{game}";\n'
                       + 'export function main() { const game = new Catch();\n'
                       + loop('let', 'print') + '}\n')
-    expected = lines(*java, runner)
+    lines('javac', '-cp', jar, '-d', directory, runner, staged)
+    expected = lines('java', '-cp', os.pathsep.join([str(directory), str(jar)]), 'Replay')
     zx = ROOT / 'ziran'
     results = {'java': lines(zx, 'run', runner), 'typescript': lines(zx, 'run', client)}
     if len(expected) != steps // 10 * len(fields):
@@ -159,7 +158,7 @@ def main():
         expected = lines(*java, upstream)
         actual = lines(ROOT / 'ziran', 'run', client)
         java_client = lines(ROOT / 'ziran', 'run', upstream)
-        game = replay(Path(tmp), java)
+        game = replay(Path(tmp), jar)
     for (name, method, expr), ref, got, java_result in zip(probes, expected, actual, java_client, strict=True):
         for param in ['Rectangle', 'Vector2']:
             method = method.replace(param, PACKAGE + param)

@@ -227,6 +227,44 @@ static Type *awaited_type(Frontend *f, Type *t) {
   return t;
 }
 
+static Type *promise_item(Frontend *f, Type *value, int settled) {
+  Type *item = awaited_type(f, value);
+  if (!settled) {
+    return item;
+  }
+  Type *record = frontend_primitive(f, ZX_OBJECT);
+  property(f, record, "status", frontend_primitive(f, ZX_STRING), 0);
+  property(f, record, "value", item, 1);
+  property(f, record, "reason", frontend_primitive(f, TYPE_ANY), 1);
+  return record;
+}
+
+/* Promise.all and allSettled preserve each position of a fixed tuple or
+ * array literal. General iterables have only a common element type. */
+static Type *promise_tuple(Frontend *f, Scope *scope, Node *arg, Type *input,
+                           int settled) {
+  int literal = arg->kind == N_ARRAY && !arg->b;
+  if (!literal &&
+      (!input->syntax || input->syntax->kind != N_TYPE_TUPLE || input->rest)) {
+    return NULL;
+  }
+  Node *items = literal ? arg->items : input->syntax->items;
+  for (Node *item = items; item; item = item->next) {
+    if (literal && (item->flags & F_SPREAD)) {
+      return NULL;
+    }
+  }
+  Node *tuple = source_node(arg->source, N_TYPE_TUPLE, arg->start);
+  Node **tail = &tuple->items;
+  for (Node *item = items; item; item = item->next) {
+    Type *type = literal ? frontend_infer(f, scope, item) : item->type;
+    *tail = source_node(arg->source, N_TYPE_NAME, item->start);
+    (*tail)->type = promise_item(f, type, settled);
+    tail = &(*tail)->next;
+  }
+  return frontend_type(f, scope, tuple);
+}
+
 static Type *library_function(Frontend *, Type *, int, Type *, Type *, Type *);
 
 Type *frontend_iterator(Frontend *f, Type *item) {
@@ -2619,19 +2657,21 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case ZX_BUILTIN_PROMISE_RACE:
   case ZX_BUILTIN_PROMISE_TRY: {
     Type *input = args ? frontend_infer(f, scope, args) : NULL;
+    int settled = id == ZX_BUILTIN_PROMISE_ALL_SETTLED;
+    int collect = id == ZX_BUILTIN_PROMISE_ALL || settled;
+    if (collect && input) {
+      Type *tuple = promise_tuple(f, scope, args, input, settled);
+      if (tuple) {
+        return frontend_promise(f, tuple);
+      }
+    }
     Type *element =
         input ? (id == ZX_BUILTIN_PROMISE_TRY ? input->result
                                               : frontend_from_element(f, input))
               : NULL;
-    element = element ? awaited_type(f, element) : frontend_primitive(f, TYPE_UNKNOWN);
-    if (id == ZX_BUILTIN_PROMISE_ALL_SETTLED) {
-      Type *record = frontend_primitive(f, ZX_OBJECT);
-      property(f, record, "status", frontend_primitive(f, ZX_STRING), 0);
-      property(f, record, "value", element, 1);
-      property(f, record, "reason", frontend_primitive(f, TYPE_ANY), 1);
-      element = record;
-    }
-    if (id == ZX_BUILTIN_PROMISE_ALL || id == ZX_BUILTIN_PROMISE_ALL_SETTLED) {
+    element = promise_item(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN),
+                           settled);
+    if (collect) {
       element = array(f, element);
     }
     return frontend_promise(f, element);

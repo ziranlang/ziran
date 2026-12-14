@@ -76,8 +76,7 @@ static void parameters(Text *out, Node *decl, Type **seen, size_t depth) {
 
 /* Structural signatures can refer back to a named type from another module.
  * Carry its definition privately in the entry's declaration file. */
-static const char *recursive_name(Text *out, Type *type) {
-  Node *decl = type->syntax;
+static const char *recursive_name(Text *out, Type *type, Node *decl) {
   SourceModule *module = out->module;
   if (decl->source == &module->source || module != out->frontend->entry) {
     return decl->text;
@@ -115,16 +114,24 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     append(out, "unknown");
     return;
   }
-  /* An inherited member can refer back to its declaring interface through
-   * a nullable parent, an array or a nested callback. Close the cycle at
-   * that named interface before re-entering the anonymous member type. */
-  if (depth && t->kind == ZX_OBJECT && t->syntax && t->syntax->kind == N_INTERFACE &&
-      !t->syntax->type_parameters &&
-      ((t->syntax->flags & F_EXPORT) || t->syntax->source != &out->module->source)) {
+  Node *decl = t->syntax;
+  int class_shape =
+      decl && decl->kind == N_TYPE_OBJECT && (decl->flags & F_CLASS) && decl->symbol;
+  if (class_shape) {
+    decl = decl->symbol->declaration;
+  }
+  int named = decl && (decl->kind == N_INTERFACE || decl->kind == N_TYPE) &&
+              !decl->type_parameters &&
+              ((decl->flags & F_EXPORT) || decl->source != &out->module->source);
+  /* An inherited member can refer back to its declaring class or interface
+   * through an array, a nullable parent or a callback. Close the cycle at
+   * the named object before re-entering the anonymous member type. */
+  if (depth && t->kind == ZX_OBJECT && named &&
+      (class_shape || decl->kind == N_INTERFACE)) {
     for (Symbol *property = t->properties; property; property = property->next) {
       for (size_t i = 0; i < depth; i++) {
         if (property->type == seen[i]) {
-          append(out, recursive_name(out, t));
+          append(out, recursive_name(out, t, decl));
           return;
         }
       }
@@ -134,11 +141,8 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     if (seen[i] == t) {
       /* A named recursive edge can refer to the declaration exported alongside
        * the value. Keep the outer definition structural for all consumers. */
-      Node *decl = t->syntax;
-      if (decl && (decl->kind == N_INTERFACE || decl->kind == N_TYPE) &&
-          !decl->type_parameters &&
-          ((decl->flags & F_EXPORT) || decl->source != &out->module->source)) {
-        append(out, recursive_name(out, t));
+      if (named) {
+        append(out, recursive_name(out, t, decl));
         return;
       }
       source_error(node->source, node->start,

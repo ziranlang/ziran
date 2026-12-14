@@ -694,6 +694,26 @@ static void import_namespace_types(Frontend *f, SourceModule *m,
   }
 }
 
+/* A star import qualifies every exported type with the local module name.
+ * Include re-exports and class instances from dependencies loaded for types. */
+static void import_module_types(Frontend *f, SourceModule *m, Node *binding,
+                                SourceModule *dependency) {
+  Scope *scopes[] = {dependency->scope, dependency->type_exports,
+                     dependency->scope->queries};
+  const char *prefix = binding->a->text;
+  for (size_t i = 0; i < 3; i++) {
+    for (Symbol *s = scopes[i] ? scopes[i]->symbols : NULL; s; s = s->next) {
+      if (s->is_type != 1 || type_export(dependency, s->name) != s) {
+        continue;
+      }
+      size_t size = strlen(prefix) + strlen(s->name) + 2;
+      char *name = source_alloc(&f->arena, size);
+      snprintf(name, size, "%s.%s", prefix, s->name);
+      import_type_alias(f, m, binding, name, s);
+    }
+  }
+}
+
 static void import_namespace(Frontend *f, SourceModule *m, Node *binding,
                              SourceModule *dependency) {
   size_t index = 0;
@@ -1104,6 +1124,9 @@ imports:
             if (is_type) {
               source_error(b->source, b->start,
                            "type-only namespace imports are unsupported");
+            }
+            if (!(n->flags & F_ASYNC)) {
+              import_module_types(f, m, b, dependency);
             }
             if (runtime && m->script) {
               // The browser installs a live namespace before evaluation. The

@@ -53,11 +53,14 @@ export async function openImage(
   const services = new Map<string, Service>();
   let wasm: NativeHost | undefined;
   const resources = lua ? [...(program.resources ?? [])] : (program.resources ?? []);
+  const audioResources: NonNullable<ZxProgram["resources"]> = [];
   const runtime = new Runtime(program, {
     write: (text, kind) => write(kind === "line" ? text + "\n" : text),
     callService(name, request) {
       if (lua) {
         wasm.syncResources(resources);
+      } else if (name === "audio") {
+        wasm.syncResources(audioResources);
       }
       return services.get(name)?.call?.(request);
     },
@@ -135,7 +138,13 @@ export async function openImage(
         if (!prepare) {
           throw Error(`This runner does not provide service ${name}`);
         }
-        services.set(name, await prepare(host, resources));
+        if (!lua && name === "audio") {
+          wasm.importResources("audio/");
+          wasm.syncResources(audioResources);
+          services.set(name, await prepare(host, audioResources));
+        } else {
+          services.set(name, await prepare(host, resources));
+        }
       }
     }
     for (const service of services.values()) {

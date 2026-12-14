@@ -19,6 +19,7 @@ static void initialize_prototype(ZxRuntime *, ZxValue, ZxValue);
 static int native_function_is(ZxRuntime *, ZxValue, ZxNative);
 static ZxValue property_storage(ZxRuntime *, ZxValue, int);
 static int buffer_or_data_view(ZxValue);
+static int numeric_record_property(ZxValue, ZxValue);
 static int typed_array_object(ZxValue);
 static int typed_index(ZxRuntime *, ZxValue, double *);
 static ZxValue buffer_get_as(ZxRuntime *, ZxValue, ZxValue, ZxValue);
@@ -282,7 +283,7 @@ static ZxValue read_record_as(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue rece
       return sequence_member(r, ZX_ARRAY, receiver, key);
     }
     if (parent.type != ZX_OBJECT) {
-      if (buffer_or_data_view(parent)) {
+      if (numeric_record_property(parent, key)) {
         return buffer_get_as(r, parent, key, receiver);
       }
       return zx_get(r, parent, key);

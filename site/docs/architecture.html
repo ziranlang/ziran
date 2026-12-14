@@ -18,6 +18,8 @@
     <meta property="og:title" content="Ziran architecture — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=cc63b5708cce"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -105,16 +107,56 @@
       <div class="article-grid">
         <article class="article-body">
           <p>
-            The compiler and runtime are C. The compiler checks sources and emits typed
-            ZX images; the runtime executes an image without a UI, and the same image
-            can be lowered to a native executable. No Node process runs during ZX or
-            native compilation.
+            Every source frontend produces a linked ZX program. The compiler can keep
+            that program in memory or save it as a portable
+            <a href="bundle.html">ZX02 image</a>. The same program can run on a ZX host
+            or become a native executable.
           </p>
+          <p>
+            C has three roles here. Ziran itself is written in C. The C99 frontend
+            accepts C source alongside the other languages. The native backend also
+            <strong>writes C</strong> from linked ZX instructions, regardless of the
+            original language.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>What happens to the application</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ziran build main.ts</code></td>
+                <td>Saves the portable program as a <code>.zx</code> image.</td>
+              </tr>
+              <tr>
+                <td><code>ziran run main.zx</code></td>
+                <td>
+                  Loads the image and runs its instructions on the ZX interpreter.
+                </td>
+              </tr>
+              <tr>
+                <td><code>ziran build main.zx --target web</code></td>
+                <td>Packages the image, browser runner and selected providers.</td>
+              </tr>
+              <tr>
+                <td><code>zx2c main.zx</code></td>
+                <td>Writes a C translation unit to standard output.</td>
+              </tr>
+              <tr>
+                <td><code>ziran build main.zx --target native</code></td>
+                <td>
+                  Emits C, compiles it and links the ZX runtime and selected host code.
+                </td>
+              </tr>
+            </tbody>
+          </table>
           <p>
             <img
               src="ziran-architecture.svg"
-              width="720"
-              alt="Sources in TypeScript, Lua and C99 compile through the ziran compiler into a ZX02 image executed by native, core, portable, web and Android runners"
+              width="840"
+              alt="Language frontends link a ZX program for direct execution or translation to native code through zx2c"
             />
           </p>
           <h2 id="source-ownership">Source ownership</h2>
@@ -132,6 +174,13 @@
                   driver, lexer, TS/TSX parser, structural type checker, module linker,
                   instruction lowering, ZX encoder, native emitter; arena allocation in
                   <code>memory.c</code>, UTF-16 interning in <code>modules.c</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>src/zx2c/</code></td>
+                <td>
+                  Image-only command, shared emission and feature analysis, generated
+                  host startup
                 </td>
               </tr>
               <tr>
@@ -181,9 +230,7 @@
               </tr>
               <tr>
                 <td><code>build/</code></td>
-                <td>
-                  ignored generated headers, C, JavaScript, images and executables
-                </td>
+                <td>final tools, images, packages and executables</td>
               </tr>
             </tbody>
           </table>
@@ -199,9 +246,9 @@
               Argument tags and counts are checked at the runtime boundary.
             </li>
             <li>
-              A library build writes <code>name.zx</code> + <code>name.zx.d.ts</code>;
-              sources import the image directly and the linker rebases its modules and
-              functions.
+              A TypeScript library build writes <code>name.zx</code> +
+              <code>name.zx.d.ts</code>; sources import the image directly and the
+              linker rebases its modules and functions.
             </li>
             <li>
               PNG/WebP resources pass through undecoded; decoders are optional host
@@ -239,12 +286,57 @@
           </ul>
           <h2 id="native-compilation">Native compilation</h2>
           <p>
-            ZX instructions lower to C operations, calls and branches; the system C
-            compiler (or the Android NDK) produces the executable. Native executables
-            contain no instruction interpreter, no Node dependency and no runtime
-            TypeScript parsing. The emitter specializes known operands before emitting
-            and rejects invalid register/string references at build time; resources
-            embed as fixed-width octal C string literals.
+            Use <code>ziran build --target native</code> to produce an executable. Use
+            <code>zx2c</code> when another build system needs C or when you want to
+            inspect the generated code.
+          </p>
+          <pre><code class="language-sh">make zx2c
+./ziran build examples/greetings/main.ts -o build/greetings.zx
+build/zx2c build/greetings.zx -o /tmp/greetings.c
+build/zx2c - &lt; build/greetings.zx &gt; /tmp/from-stdin.c
+./ziran build build/greetings.zx --target native -o build/greetings
+</code></pre>
+          <p>
+            <code>zx2c</code> needs only the translator and the full image. It validates
+            the image, generates functions and embeds their matching ZX metadata and
+            resources. Compiling the result requires the matching SDK headers, ZX
+            runtime, host and any providers the application uses. The Ziran driver
+            handles that selection, including library paths and package locks. Windows
+            uses the same emitter with its target compiler. No source parser runs inside
+            <code>zx2c</code>.
+          </p>
+          <p>
+            For a host with its own entry point, generate functions and metadata
+            together.
+          </p>
+          <pre><code class="language-sh">build/zx2c build/greetings.zx --functions-only -o /tmp/functions.c --metadata-out /tmp/native.zx
+</code></pre>
+          <p>
+            Load the matching metadata and call <code>zx_native_bind</code> before
+            initialization. Keep the full portable image. The smaller native metadata
+            can replace compiled function bodies with stubs and depends on those exact C
+            functions. Android app builds use this mode through
+            <code>ziran emit-native</code> and the NDK. The Android
+            <strong>document runner</strong> opens complete portable images directly.
+          </p>
+          <p>
+            By default, the emitter compiles every linked function. An explicit
+            <code>ZIRAN_NATIVE_PROFILE</code> can select a subset by call count. It must
+            match the image hash. The remaining functions retain their ZX instructions.
+            The ZX interpreter also serves dynamically loaded code, including a portable
+            child app opened by a native parent. Compiling Lua to ZX requires no
+            separate Lua VM.
+          </p>
+          <h2 id="shared-modules">Shared modules</h2>
+          <p>
+            The linker combines application and library code through typed exports.
+            Reusable operations belong in portable C modules that compile to ZX.
+            Framework bindings own their public behavior, such as argument conventions
+            and mutation. For example, the LÖVE binding uses shared math, geometry and
+            sprite batching primitives. Host providers handle device operations such as
+            submitting a draw or playing audio. Existing modules still moving code out
+            of providers are described in their own guides. See the
+            <a href="vision.html">module model</a>.
           </p>
           <h2 id="ui-boundary">UI boundary</h2>
           <ul>

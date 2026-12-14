@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "../zx2c/emit.h"
 #include "../zx/opcodes.h"
 #include "providers.h"
 #include "packages.h"
@@ -7,35 +8,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static CompilerImage read_stdin(const char *format) {
-  CompilerImage bytes = {0};
-  unsigned char block[16384];
-  size_t n;
-  while ((n = fread(block, 1, sizeof block, stdin))) {
-    if (n > SIZE_MAX - bytes.length) {
-      zx_error("input size overflow");
-    }
-    size_t length = bytes.length + n;
-    if (length > bytes.capacity) {
-      size_t capacity = length > SIZE_MAX / 2 ? length : length * 2;
-      void *p = realloc(bytes.data, capacity);
-      if (!p) {
-        zx_error("out of memory");
-      }
-      bytes.data = p;
-      bytes.capacity = capacity;
-    }
-    memcpy(bytes.data + bytes.length, block, n);
-    bytes.length = length;
-  }
-  if (ferror(stdin)) {
-    zx_error("cannot read %s input", format);
-  }
-  return bytes;
-}
-
 static SourceOverlay *read_overlays(Arena *arena) {
-  CompilerImage bytes = read_stdin("source overlay");
+  CompilerImage bytes = zx_read_stdin("source overlay");
   ZxRuntime parser = {0};
   ZxValue buffers = zx_json_parse(
       &parser, zx_utf8_bytes(&parser, (const char *)bytes.data, bytes.length), 0);
@@ -74,7 +48,7 @@ static void load(Driver *d, const char *input, ZxImageLayout *layout) {
     }
     return;
   }
-  CompilerImage bytes = read_stdin("ZX");
+  CompilerImage bytes = zx_read_stdin("ZX");
   zx_load_with_layout(d->runtime, bytes.data, bytes.length, layout);
   free(bytes.data);
 }
@@ -94,6 +68,8 @@ static void usage(void) {
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
+       "       ziran emit-native SOURCE|IMAGE.zx|- [-o FILE.c]\n"
+       "         [--functions-only [--metadata-out NATIVE.zx]]\n"
        "       ziran inspect IMAGE.zx|- [--details]\n"
        "       ziran inspect-html DOCUMENT.html|-");
 }
@@ -162,7 +138,6 @@ static void emit(Driver *d, const char *command, const char *output, int functio
                  int native_metadata, const char *metadata_output) {
   const ZxProgram *program = &d->runtime->program;
   int native = !strcmp(command, "emit-native");
-  unsigned char *compiled = native ? compiler_native_selection(program) : NULL;
   if (output) {
     driver_directory(output);
   }
@@ -172,7 +147,18 @@ static void emit(Driver *d, const char *command, const char *output, int functio
   }
   setvbuf(out, NULL, _IOFBF, 1024 * 1024);
   if (native) {
-    compiler_emit_native(out, program, functions_only, compiled);
+    FILE *metadata = NULL;
+    if (metadata_output) {
+      driver_directory(metadata_output);
+      metadata = fopen(metadata_output, "wb");
+      if (!metadata) {
+        zx_error("cannot open output %s", metadata_output);
+      }
+    }
+    zx2c_write(program, out, functions_only, metadata);
+    if (metadata && fclose(metadata)) {
+      zx_error("cannot finish %s", metadata_output);
+    }
   } else {
     CompilerImage image = compiler_image(program, native_metadata);
     if (fwrite(image.data, 1, image.length, out) != image.length) {
@@ -183,20 +169,6 @@ static void emit(Driver *d, const char *command, const char *output, int functio
   if (ferror(out) || (output && fclose(out))) {
     zx_error("cannot finish compiler output");
   }
-  if (metadata_output) {
-    driver_directory(metadata_output);
-    FILE *metadata = fopen(metadata_output, "wb");
-    if (!metadata) {
-      zx_error("cannot open output %s", metadata_output);
-    }
-    CompilerImage image = compiler_native_image(program, compiled);
-    if (fwrite(image.data, 1, image.length, metadata) != image.length ||
-        fclose(metadata)) {
-      zx_error("cannot write %s", metadata_output);
-    }
-    free(image.data);
-  }
-  free(compiled);
 }
 
 int main(int argc, char **argv) {
@@ -213,7 +185,7 @@ int main(int argc, char **argv) {
       zx_error("usage: ziran inspect-html DOCUMENT.html|-");
     }
     if (!strcmp(argv[2], "-")) {
-      CompilerImage bytes = read_stdin("HTML");
+      CompilerImage bytes = zx_read_stdin("HTML");
       driver_inspect_html((const char *)bytes.data, bytes.length);
       free(bytes.data);
     } else {
@@ -241,6 +213,7 @@ int main(int argc, char **argv) {
     driver_remove_build(driver_path(&cleanup, cache, "build"));
     driver_remove_build(driver_path(&cleanup, cache, "web-artifacts"));
     driver_remove_build(driver_path(&cleanup, cache, "compiler"));
+    driver_remove_build(driver_path(&cleanup, cache, "zx2c"));
     close(guard);
     source_free(&cleanup.arena);
     free(project);

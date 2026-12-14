@@ -9,6 +9,10 @@
   iterators incrementally, closing them on errors while preserving the original
   exception. Keep web closure metadata independent of guest WeakMap overrides.
 
+- Translate a saved ZX image to C with `zx2c`, including standard input and
+  paired native metadata for embedding. The compiler and standalone tool share
+  the same emitter and native startup code.
+
 - Resolve recursive class fields and retain individual element types in nested
   destructuring assignments. Keep namespace interface members separate when
   merging repeated declarations so type checking terminates.

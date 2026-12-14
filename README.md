@@ -5,10 +5,12 @@ JavaScript, TypeScript/TSX, Lua and C into [ZX](docs/bundle.md) images that
 run in the browser and on native hosts. The long-term goal is a portable
 operating system inspired by Inferno and Limbo. See the [vision](docs/vision.md).
 
-<img src="docs/ziran-architecture.svg" width="720" alt="Ziran compiles TypeScript/TSX, JavaScript, C99 and Lua into a ZX02 image for five runners with on-demand host services">
+<img src="docs/ziran-architecture.svg" width="840" alt="Language frontends link a ZX program for direct execution or translation to native code through zx2c">
 
-The same image runs on the native runner and in the browser. Boundaries:
-[architecture](docs/architecture.md). Module packages:
+The compiler and linker produce one ZX program. `ziran run` executes it on a
+ZX runner. `ziran build --target native` translates its instructions to C and
+invokes the target C compiler. Both paths use the same module interfaces and
+ZX runtime. See [architecture](docs/architecture.md) and
 [packaging](docs/packaging.md).
 
 ## Build and run
@@ -23,8 +25,14 @@ Needs a C11 compiler, Make, Python 3 and `ar`.
     ./ziran build build/greetings.zx --target native -o build/greetings
     build/greetings
 
-Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`. Both
-commands use this checkout. `ziran .` is shorthand for `ziran run .`.
+Run `make install-cli` to install `ziran`, `zx` and `zx2c` in `~/.local/bin`.
+The first two commands use this checkout. The standalone `zx2c` binary reads a
+complete ZX image and writes C without opening the original sources. To inspect
+that step, run `make zx2c` and `build/zx2c build/greetings.zx > /tmp/greetings.c`.
+See [native compilation](docs/architecture.md#native-compilation) for linking
+requirements and embedding options.
+
+`ziran .` is shorthand for `ziran run .`.
 `ziran run`, `zx run .` and `zx run path/to/app`
 select the project's `[package] entry`, `[app] source` or a named `[entries]`
 source (directory name, `main` or the only entry). Pass arguments with `zx run -- args`.
@@ -154,6 +162,7 @@ still incomplete.
 | Path | Owns |
 | --- | --- |
 | `src/compiler/` | TS/TSX frontend, type checker, native C generation |
+| `src/zx2c/` | Standalone image translator, native host startup and feature analysis |
 | `src/zx/` | ZX format, tagged values, loading, execution |
 | `src/platform/` | native and browser hosts |
 | `src/ui/` | layout, CSS engine, text editing, accessibility |

@@ -1,17 +1,29 @@
 # Ziran architecture
 
-The compiler and runtime are C. The compiler checks sources and emits typed ZX
-images; the runtime executes an image without a UI, and the same image can be
-lowered to a native executable. No Node process runs during ZX or native
-compilation.
+Every source frontend produces a linked ZX program. The compiler can keep
+that program in memory or save it as a portable [ZX02 image](bundle.md).
+The same program can run on a ZX host or become a native executable.
 
-<img src="ziran-architecture.svg" width="720" alt="Sources in TypeScript, Lua and C99 compile through the ziran compiler into a ZX02 image executed by native, core, portable, web and Android runners">
+C has three roles here. Ziran itself is written in C. The C99 frontend accepts
+C source alongside the other languages. The native backend also **writes C**
+from linked ZX instructions, regardless of the original language.
+
+| Command | What happens to the application |
+| --- | --- |
+| `ziran build main.ts` | Saves the portable program as a `.zx` image. |
+| `ziran run main.zx` | Loads the image and runs its instructions on the ZX interpreter. |
+| `ziran build main.zx --target web` | Packages the image, browser runner and selected providers. |
+| `zx2c main.zx` | Writes a C translation unit to standard output. |
+| `ziran build main.zx --target native` | Emits C, compiles it and links the ZX runtime and selected host code. |
+
+<img src="ziran-architecture.svg" width="840" alt="Language frontends link a ZX program for direct execution or translation to native code through zx2c">
 
 ## Source ownership
 
 | Path | Owns |
 | --- | --- |
 | `src/compiler/` | driver, lexer, TS/TSX parser, structural type checker, module linker, instruction lowering, ZX encoder, native emitter; arena allocation in `memory.c`, UTF-16 interning in `modules.c` |
+| `src/zx2c/` | Image-only command, shared emission and feature analysis, generated host startup |
 | `src/zx/` | image encode/decode, tagged values, loading, execution, exports, closures, collection — no UI, X11, SQLite, Node or JavaScript dependency |
 | `src/zx/ui/` | optional native adapter: host lifetime, node properties, reactive tree, text editing, control actions, pointer input |
 | `src/ui/` | layout flow/flex/text, UTF-8 editing, CSS parsing and cascade, shared select/popup state, accessibility |
@@ -20,7 +32,7 @@ compilation.
 | `modules/` | pinned generic SDK modules with their own Git history |
 | `apps/<owner>/` | products: `apps/waozi/`, generic `apps/kryon/`, Harmony builds in `apps/harmony/` |
 | `examples/<name>/` | self-contained development examples |
-| `build/` | ignored generated headers, C, JavaScript, images and executables |
+| `build/` | final tools, images, packages and executables |
 
 ## ZX images
 
@@ -29,7 +41,7 @@ compilation.
   functions, instructions and a separate MIME-typed resource table.
 - Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
   Argument tags and counts are checked at the runtime boundary.
-- A library build writes `name.zx` + `name.zx.d.ts`; sources import the image
+- A TypeScript library build writes `name.zx` + `name.zx.d.ts`; sources import the image
   directly and the linker rebases its modules and functions.
 - PNG/WebP resources pass through undecoded; decoders are optional host
   modules. Desktop text uses Pango/Cairo only inside the optional UI host.
@@ -52,12 +64,51 @@ compilation.
 
 ## Native compilation
 
-ZX instructions lower to C operations, calls and branches; the system C
-compiler (or the Android NDK) produces the executable. Native executables
-contain no instruction interpreter, no Node dependency and no runtime
-TypeScript parsing. The emitter specializes known operands before emitting and
-rejects invalid register/string references at build time; resources embed as
-fixed-width octal C string literals.
+Use `ziran build --target native` to produce an executable. Use `zx2c` when
+another build system needs C or when you want to inspect the generated code.
+
+```sh
+make zx2c
+./ziran build examples/greetings/main.ts -o build/greetings.zx
+build/zx2c build/greetings.zx -o /tmp/greetings.c
+build/zx2c - < build/greetings.zx > /tmp/from-stdin.c
+./ziran build build/greetings.zx --target native -o build/greetings
+```
+
+`zx2c` needs only the translator and the full image. It validates the image,
+generates functions and embeds their matching ZX metadata and resources.
+Compiling the result requires the matching SDK headers, ZX runtime, host and
+any providers the application uses. The Ziran driver handles that selection,
+including library paths and package locks. Windows uses the same emitter with
+its target compiler. No source parser runs inside `zx2c`.
+
+For a host with its own entry point, generate functions and metadata together.
+
+```sh
+build/zx2c build/greetings.zx --functions-only -o /tmp/functions.c --metadata-out /tmp/native.zx
+```
+
+Load the matching metadata and call `zx_native_bind` before initialization.
+Keep the full portable image. The smaller native metadata can replace compiled
+function bodies with stubs and depends on those exact C functions. Android app
+builds use this mode through `ziran emit-native` and the NDK. The Android
+**document runner** opens complete portable images directly.
+
+By default, the emitter compiles every linked function. An explicit
+`ZIRAN_NATIVE_PROFILE` can select a subset by call count. It must match the
+image hash. The remaining functions retain their ZX instructions. The ZX
+interpreter also serves dynamically loaded code, including a portable child app
+opened by a native parent. Compiling Lua to ZX requires no separate Lua VM.
+
+## Shared modules
+
+The linker combines application and library code through typed exports.
+Reusable operations belong in portable C modules that compile to ZX. Framework
+bindings own their public behavior, such as argument conventions and mutation.
+For example, the LÖVE binding uses shared math, geometry and sprite batching
+primitives. Host providers handle device operations such as submitting a draw
+or playing audio. Existing modules still moving code out of providers are
+described in their own guides. See the [module model](vision.md).
 
 ## UI boundary
 

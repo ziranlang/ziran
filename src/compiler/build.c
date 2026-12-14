@@ -1,3 +1,4 @@
+#include "../zx2c/emit.h"
 #include "providers.h"
 #include "frontend.h"
 #include "../zx/opcodes.h"
@@ -576,9 +577,7 @@ void driver_native(Driver *d, const char *target, const char *output) {
     zx_error("cannot write %s", source);
   }
   setvbuf(out, NULL, _IOFBF, 1024 * 1024);
-  unsigned char *compiled = compiler_native_selection(&d->runtime->program);
-  compiler_emit_native(out, &d->runtime->program, 0, compiled);
-  free(compiled);
+  zx2c_write(&d->runtime->program, out, 0, NULL);
   fputs("const char zx_app_root[]=\"", out);
   for (const char *c = d->app_root ? d->app_root : ""; *c; c++) {
     fprintf(out, *c == '"' || *c == '\\' ? "\\%c" : "%c", *c);

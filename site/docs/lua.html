@@ -120,12 +120,10 @@
 ./ziran check game/main.lua
 </code></pre>
           <p>
-            By default, <code>ziran build game/main.lua</code> writes
-            <code>build/main.zx</code> and <code>build/main.zx.d.ts</code>. The
-            declaration tells TypeScript importers that the Lua chunk has a default
-            export of type <code>any</code>. Lua only needs the <code>.zx</code> image.
-            To write just that image, run
-            <code>ziran encode game/main.lua -o build/main.zx</code>.
+            <code>ziran build game/main.lua</code> writes <code>build/main.zx</code>.
+            The ZX runner executes the compiled instructions. The native target
+            translates the same program to C. See
+            <a href="architecture.html#native-compilation">native compilation</a>.
           </p>
           <h2 id="modules">Modules</h2>
           <p>

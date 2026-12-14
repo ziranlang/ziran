@@ -29,7 +29,7 @@ HDRS += src/ui/css/grid.h src/ui/css/grid_values.h src/ui/css/tree_selectors.h s
 HDRS += src/ui/css/gradient.h src/platform/x11/gradient.h
 HDRS += src/ui/css/motion.h
 
-all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
+all: $(BUILD_DIR)/zx2c $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
 
 check:
 	npm run check
@@ -55,7 +55,10 @@ ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/native_ops.h src/zx/image.h src/zx/lua_ops.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
-COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
+ZX2C_SRCS := src/compiler/image.c src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
+ZX2C_SRCS += src/zx2c/io.c src/zx2c/features.c src/zx2c/host.c
+ZX2C_HEADERS := src/zx/encode.h src/zx2c/emit.h src/compiler/compiler.h
+COMPILER_SRCS := src/compiler/main.c $(ZX2C_SRCS)
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
 COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
 COMPILER_SRCS += src/zx/execute.c
@@ -74,7 +77,17 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
 
-$(BUILD_DIR)/ziran-compile: src/elements.h src/compiler/bind_literal.h $(wildcard src/compiler/parse_*.h)
+# The image translator needs no source frontend, package resolver or UI host.
+.PHONY: zx2c
+zx2c: $(BUILD_DIR)/zx2c
+$(BUILD_DIR)/zx2c: src/zx2c/main.c src/zx/execute.c $(ZX2C_SRCS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py
+	@mkdir -p $(BUILD_DIR)
+	@set -e; output=$$(mktemp "$(@D)/.zx2c.XXXXXXXX"); \
+	trap 'rm -f "$$output"' EXIT; \
+	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/zx2c" "$$output" $(CC) $(COMPILER_FLAGS) -ffunction-sections -fdata-sections -Wl,--gc-sections -- src/zx2c/main.c $(ZX2C_SRCS) $(ZX_CORE) src/zx/execute.c; \
+	chmod u+x "$$output"; mv -f "$$output" "$@"
+
+$(BUILD_DIR)/ziran-compile: $(ZX2C_HEADERS) src/elements.h src/compiler/bind_literal.h $(wildcard src/compiler/parse_*.h)
 $(BUILD_DIR)/ziran-compile: src/compiler/collection_check.h $(wildcard src/compiler/*_types.h)
 $(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
@@ -235,7 +248,8 @@ preview-host: $(BUILD_DIR)/ziran-compile
 # Both commands use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin
 .PHONY: install-cli
-install-cli: ziran
+install-cli: ziran zx2c
+	install -Dm755 "$(BUILD_DIR)/zx2c" "$(BINDIR)/zx2c"
 	@set -e; launcher=$$(mktemp); trap 'rm -f "$$launcher"' EXIT; \
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \

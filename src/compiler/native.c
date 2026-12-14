@@ -1,5 +1,5 @@
 #include "../zx/opcodes.h"
-#include "compiler.h"
+#include "../zx2c/emit.h"
 #include <ctype.h>
 #include <inttypes.h>
 #include <math.h>
@@ -12,166 +12,6 @@ static const char *const bodies[] = {
 #include "../zx/instructions.def"
 #undef ZX_INSTRUCTION
 };
-
-static int string_matches(const ZxProgram *p, uint32_t index, const char *s, size_t n) {
-  if (index >= p->string_count) {
-    return 0;
-  }
-  const ZxHeap *text = p->strings[index].heap;
-  if (n != text->length) {
-    return 0;
-  }
-  for (size_t i = 0; i < n; i++) {
-    if (text->text[i] != (unsigned char)s[i]) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
-static int string_is(const ZxProgram *p, uint32_t index, const char *s) {
-  return string_matches(p, index, s, strlen(s));
-}
-
-static int uses_element(const ZxProgram *p, const char *tag) {
-  for (uint32_t i = 0; i < p->function_count; i++) {
-    const ZxFunction *f = &p->functions[i];
-    const ZxInstruction **defs = calloc(f->registers ? f->registers : 1, sizeof *defs);
-    if (!defs) {
-      zx_error("out of memory");
-    }
-    int found = 0;
-    for (uint32_t j = 0; j < f->length; j++) {
-      const ZxInstruction *op = &f->code[j];
-      const uint32_t *a = op->args;
-      if (op->op == ZX_OP_CALL && op->count == 5 && a[1] < f->registers &&
-          a[2] < f->registers) {
-        const ZxInstruction *callee = defs[a[1]], *name = defs[a[2]];
-        if (callee && name && callee->op == ZX_OP_BUILTIN && callee->args[1] == 4 &&
-            name->op == ZX_OP_STRING && string_is(p, name->args[1], tag)) {
-          found = 1;
-          break;
-        }
-      }
-      if (op->count && a[0] < f->registers) {
-        defs[a[0]] = op;
-      }
-    }
-    free(defs);
-    if (found) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-/* A C literal may be stored with its terminating zero in __c_init or
-   lowered directly to a ZX string at a call site. A computed element can
-   assemble the tag, props and children in different functions of one unit. */
-static int c_string_is(const ZxProgram *p, uint32_t index, const char *text) {
-  size_t n = strlen(text);
-  return string_matches(p, index, text, n) || string_matches(p, index, text, n + 1);
-}
-
-static unsigned c_element_features(const ZxProgram *p) {
-  typedef struct {
-    unsigned char c, svg, image, three, tag, props, children;
-  } Elements;
-
-  Elements *units = calloc(p->module_count ? p->module_count : 1, sizeof *units);
-  if (!units) {
-    zx_error("out of memory");
-  }
-  for (uint32_t i = 0; i < p->module_count; i++) {
-    uint32_t init = p->modules[i].init;
-    units[i].c =
-        init < p->function_count && string_is(p, p->functions[init].name, "__c_init");
-  }
-  for (uint32_t i = 0; i < p->function_count; i++) {
-    const ZxFunction *f = &p->functions[i];
-    if (f->module >= p->module_count || !units[f->module].c) {
-      continue;
-    }
-    Elements *unit = &units[f->module];
-    for (uint32_t j = 0; j < f->length; j++) {
-      const ZxInstruction *op = &f->code[j];
-      if (op->op == ZX_OP_STRING) {
-        uint32_t index = op->args[1];
-        unit->svg |= c_string_is(p, index, "svg");
-        unit->image |= c_string_is(p, index, "img");
-        unit->three |= c_string_is(p, index, "threeCanvas");
-        unit->tag |= c_string_is(p, index, "tag");
-        unit->props |= c_string_is(p, index, "props");
-        unit->children |= c_string_is(p, index, "children");
-      }
-    }
-  }
-  unsigned flags = 0;
-  for (uint32_t i = 0; i < p->module_count; i++) {
-    Elements unit = units[i];
-    if (unit.tag && (unit.svg || (unit.props && unit.children))) {
-      flags |= COMPILER_UI_SVG;
-    }
-    if (unit.tag && unit.image) {
-      flags |= COMPILER_UI_IMAGES;
-    }
-    if (unit.tag && unit.three) {
-      flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
-    }
-  }
-  free(units);
-  return flags;
-}
-
-int compiler_uses_native(const ZxProgram *p, const char *name) {
-  for (uint32_t i = 0; i < p->function_count; i++) {
-    const ZxFunction *function = &p->functions[i];
-    for (uint32_t j = 0; j < function->length; j++) {
-      if (function->code[j].op == ZX_OP_NATIVE &&
-          (!name || string_is(p, function->code[j].args[1], name))) {
-        return 1;
-      }
-    }
-  }
-  return 0;
-}
-
-static unsigned ui_features(const ZxProgram *p, unsigned depth) {
-  unsigned flags = c_element_features(p);
-  if (uses_element(p, "img") || compiler_uses_native(p, "cui.view")) {
-    flags |= COMPILER_UI_IMAGES;
-  }
-  /* Native providers can also construct SVG outside the linked guest image. */
-  if (uses_element(p, "svg") || compiler_uses_native(p, NULL)) {
-    flags |= COMPILER_UI_SVG;
-  }
-  if (uses_element(p, "threeCanvas") || compiler_uses_native(p, "three.Canvas")) {
-    flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
-  }
-  for (uint32_t i = 0; i < p->resource_count; i++) {
-    const ZxResource *resource = &p->resources[i];
-    if (!strncmp(resource->mime, "image/", 6)) {
-      flags |= COMPILER_UI_IMAGES;
-    }
-    if (!strcmp(resource->mime, "image/avif")) {
-      flags |= COMPILER_UI_AVIF;
-    }
-    if (!strcmp(resource->mime, "application/vnd.ziran.zx")) {
-      if (depth >= 8 || resource->length > 16u * 1024u * 1024u) {
-        zx_error("embedded ZX image exceeds build limits");
-      }
-      ZxRuntime child = {0};
-      zx_load(&child, resource->bytes, resource->length);
-      flags |= ui_features(&child.program, depth + 1);
-      zx_dispose(&child);
-    }
-  }
-  return flags;
-}
-
-unsigned compiler_ui_features(const ZxProgram *p) {
-  return p->view >= 0 ? ui_features(p, 0) : 0;
-}
 
 typedef struct {
   uint32_t *slots;
@@ -613,7 +453,10 @@ static void source_comment(FILE *out, const ZxProgram *p, const ZxFunction *f) {
                                                                               : *c,
           out);
   }
-  fprintf(out, ":%u */\n", line);
+  if (line) {
+    fprintf(out, ":%u", line);
+  }
+  fputs(" */\n", out);
   free(file);
 }
 
@@ -735,33 +578,6 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   free(labels);
 }
 
-static void image_literal(FILE *out, const CompilerImage *image) {
-  /* A string is one C constant; byte initializers build millions of AST nodes.
-     Fixed-width octal escapes preserve every byte without encoding or locale
-     assumptions. The explicit array size excludes the string's terminator. */
-  fprintf(out, "static const unsigned char image[%zu] =\n", image->length);
-  for (size_t offset = 0; offset < image->length;) {
-    char line[256 * 4 + 3];
-    size_t n = image->length - offset;
-    if (n > 256) {
-      n = 256;
-    }
-    line[0] = '"';
-    for (size_t i = 0; i < n; i++) {
-      unsigned char byte = image->data[offset + i];
-      line[1 + i * 4] = '\\';
-      line[2 + i * 4] = '0' + (byte >> 6);
-      line[3 + i * 4] = '0' + ((byte >> 3) & 7);
-      line[4 + i * 4] = '0' + (byte & 7);
-    }
-    line[1 + n * 4] = '"';
-    line[2 + n * 4] = '\n';
-    fwrite(line, 1, n * 4 + 3, out);
-    offset += n;
-  }
-  fputs(";\n", out);
-}
-
 static int uses_scalar_data(const ZxProgram *p) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *function = &p->functions[i];
@@ -823,96 +639,5 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
   if (functions_only) {
     return;
   }
-  CompilerImage image = compiler_native_image(p, compiled);
-  image_literal(out, &image);
-  free(image.data);
-  if (p->view >= 0) {
-    fputs("int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n", out);
-  }
-  if (features & COMPILER_UI_IMAGES) {
-    fputs("void x11_images_prepare(void);\n", out);
-  }
-  if (features & COMPILER_UI_SVG) {
-    fputs("void x11_svg_prepare(void);\n", out);
-  }
-  if (features & COMPILER_UI_3D) {
-    fputs("void x11_scene3d_prepare(void);\n", out);
-  }
-  if (features & COMPILER_UI_AVIF) {
-    fputs("void x11_avif_prepare(void);\n", out);
-  }
-  fputs("\nstatic void zx_stdout_write(void *host, const char *text, size_t length) {\n"
-        "  (void)host;\n"
-        "  fwrite(text, 1, length, stdout);\n"
-        "}\n\n",
-        out);
-  if (p->view >= 0) {
-    fputs("static void zx_stderr_write(void *host, const char *text, size_t length) {\n"
-          "  (void)host;\n"
-          "  fwrite(text, 1, length, stderr);\n"
-          "}\n\n",
-          out);
-  }
-  fputs("void zx_host_prepare(ZxRuntime *);\n\n", out);
-  if (p->view >= 0) {
-    fputs(
-        "int main(int argc, char **argv) {\n"
-        "  int request = argc == 3 && !strcmp(argv[1], \"--installed-app-request\");\n",
-        out);
-  } else {
-    fputs("int main(void) {\n", out);
-  }
-  fputs("  ZxRuntime r = {0};\n"
-        "  zx_load(&r, image, sizeof image);\n"
-        "  zx_host_prepare(&r);\n"
-        "  r.write = zx_stdout_write;\n"
-        "#ifdef ZIRAN_PREPARE_SERVICES\n"
-        "  ZIRAN_PREPARE_SERVICES(&r, NULL);\n"
-        "#endif\n"
-        "  zx_native_bind(&r);\n",
-        out);
-  if (p->view >= 0) {
-    fputs("  if (!zx_apps_prepare_ui(&r, request ? argv[0] : NULL, request ? argv[2] : "
-          "NULL)) {\n"
-          "    zx_error(\"could not activate the current installed application\");\n"
-          "  }\n"
-          "  zx_data_prepare(&r);\n"
-          "  if (request) {\n"
-          "    r.write = zx_stderr_write;\n"
-          "    zx_initialize(&r);\n"
-          "    int result = zx_apps_run_request(&r);\n"
-          "    zx_dispose(&r);\n"
-          "    return result;\n"
-          "  }\n",
-          out);
-  }
-  if (features & COMPILER_UI_IMAGES) {
-    fputs("  x11_images_prepare();\n", out);
-  }
-  if (features & COMPILER_UI_SVG) {
-    fputs("  x11_svg_prepare();\n", out);
-  }
-  if (features & COMPILER_UI_3D) {
-    fputs("  x11_scene3d_prepare();\n", out);
-  }
-  if (features & COMPILER_UI_AVIF) {
-    fputs("  x11_avif_prepare();\n", out);
-  }
-  fputs("  zx_start(&r);\n", out);
-  if (p->view >= 0) {
-    fputs("  zx_ui_run(&r);\n", out);
-  } else {
-    /* Same scheduling as the ZX runner: async work started by the program,
-       including an async main, runs before the process exits. */
-    fputs("  while (zx_async_pending(&r)) {\n"
-          "    if (!zx_async_pump(&r)) {\n"
-          "      usleep(20000);\n"
-          "    }\n"
-          "  }\n",
-          out);
-  }
-  fputs("  zx_dispose(&r);\n  return 0;\n}\n", out);
-  if (ferror(out)) {
-    zx_error("cannot write native C output");
-  }
+  zx2c_emit_host(out, p, features, compiled);
 }

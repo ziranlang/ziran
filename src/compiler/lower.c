@@ -1529,7 +1529,9 @@ static uint32_t compiled_constructor(Function *f, Node *ctor) {
       same = TEMP(&child, BINARY, 6, actual, expression(&child, arg));
       push(&skip, EMIT(&child, BRANCH, same, 0));
     }
-    uint32_t result = closure(&child, entry->a, "anonymous");
+    /* A rejected constant body throws when the constructor is called. */
+    uint32_t result = entry->a->kind == N_CALL ? expression(&child, entry->a)
+                                               : closure(&child, entry->a, "anonymous");
     uint32_t direct = EMIT(&child, BRANCH, target, 0);
     uint32_t proto = TEMP(&child, GET, target, string(&child, "prototype"));
     uint32_t box = TEMP(&child, BUILTIN, ZX_BUILTIN_OBJECT);

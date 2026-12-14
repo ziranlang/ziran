@@ -3084,6 +3084,24 @@ ZxValue zx_await_unavailable(ZxRuntime *r, ZxValue value) {
    an array, and undefined leaves a hole. Object entries additionally
    name their key, which is empty for spread entries. */
 
+/* Lowered TypeScript generators expose next() without an iterator method.
+   Spread accepts them as for...of does; other values open as iterables. */
+static ZxValue spread_open(ZxRuntime *r, ZxValue value) {
+  if (!proxy_object(value)) {
+    return iterator_open(r, value, 1);
+  }
+  ZxRoots roots = {r->roots, &value, 1};
+  r->roots = &roots;
+  ZxValue open = zx_get(r, value, well_known_key(r, "iterator"));
+  if ((open.type != ZX_VOID && open.type != ZX_NULL) ||
+      read_field(r, value, "next").type != ZX_FUNCTION) {
+    value = iterator_invoke(r, value, open);
+  }
+  ZxValue result = iterator_direct(r, value);
+  r->roots = roots.parent;
+  return result;
+}
+
 /* Spread expands any iterable. Arrays and strings take the direct path. Any
    other expanded value is first collected through its iterator, which throws
    a TypeError when the value is not iterable. Returns the replacement
@@ -3102,7 +3120,7 @@ static ZxValue spread_iterables(ZxRuntime *r, const ZxValue **entries, size_t co
     ZxValue live[] = {copy, zx_void(), zx_array(r, NULL, 0), zx_void()};
     ZxRoots roots = {r->roots, live, 4};
     r->roots = &roots;
-    live[1] = iterator_open(r, copy.heap->items[i], 1);
+    live[1] = spread_open(r, copy.heap->items[i]);
     while (iterator_read(r, live[1], &live[3])) {
       zx_set(r, live[2], zx_number(live[2].heap->length), live[3]);
     }

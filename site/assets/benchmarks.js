@@ -787,21 +787,21 @@ function showGameProfile(data) {
   label.scope = "rowgroup";
   label.colSpan = 3;
   totals.insertRow().append(label);
-  addRow(
-    totals,
-    "Encode + write",
-    sumMoves((move) => move.encode + move.write)
-  );
-  addRow(
-    totals,
-    "Other key handling",
-    sumMoves((move) => move.total - move.encode - move.write)
-  );
-  addRow(
-    totals,
-    "Drawing",
-    sumMoves((move, run) => run.frames.draws_ms[move.frame - 1])
-  );
+  const stages = [
+    ["Saving", sumMoves((move) => move.encode + move.write)],
+    ["Move handling", sumMoves((move) => move.total - move.encode - move.write)],
+    ["Drawing", sumMoves((move, run) => run.frames.draws_ms[move.frame - 1])]
+  ];
+  let largestGap = 0;
+  let finding = "";
+  for (const [name, measure] of stages) {
+    addRow(totals, name, measure);
+    const gap = measure("zx") - measure("love");
+    if (Math.abs(gap) > largestGap) {
+      largestGap = Math.abs(gap);
+      finding = `${name} has the largest gap among these three totals. ${gap > 0 ? "Ziran" : "LÖVE"} takes ${largestGap.toFixed(1)} ms longer across ${game.moves} moves. `;
+    }
+  }
   const encodes = perRun("zx", (run) =>
     run.moves_ms.reduce((sum, move) => sum + move.encodes, 0)
   );
@@ -811,7 +811,7 @@ function showGameProfile(data) {
       (100 * run.moves_ms.reduce((sum, move) => sum + move.encode, 0)) / run.solve_ms
   );
   byId("game-finding").textContent =
-    `Shovey encodes ${encodes} checkpoints in ${game.moves} moves. Each encode reloads the original board to compare tiles. Encoding takes ${share.toFixed(0)}% of the Ziran solve. Startup JSON includes campaign and sprite data.`;
+    `${finding}Saving covers encoding and writing ${encodes} checkpoints, counted separately from move handling. Encoding takes ${share.toFixed(0)}% of the Ziran solve and includes rebuilding the original board each time. Startup JSON includes campaign and sprite data.`;
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${pairs} pairs · Matching saves`;
   byId("application-summary").textContent =

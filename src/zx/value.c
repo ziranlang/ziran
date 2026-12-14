@@ -1,5 +1,9 @@
 #include "runtime.h"
 #include "closure.h"
+#ifdef ZIRAN_POSIX_RUNNER
+#include "execution_profile.h"
+_Thread_local ZxExecutionProfile *zx_execution_profile;
+#endif
 #include "heap.h"
 #include "json.h"
 #include "lua_ops.h"
@@ -2462,6 +2466,9 @@ ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
 
 static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   ZxFunction *f = &r->program.functions[fn.heap->function];
+#ifdef ZIRAN_POSIX_RUNNER
+  zx_count_entry(r, fn.heap->function, f->native != NULL);
+#endif
   if (f->native) {
     return f->native(r, fn, args, n);
   }

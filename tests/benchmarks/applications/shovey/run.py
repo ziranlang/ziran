@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import platform as host_platform
 import queue
+from statistics import median
 import shutil
 import signal
 import subprocess
@@ -36,7 +37,7 @@ BENCH = HERE / "bench"
 DEFAULT_JSON = ROOT / "site" / "assets" / "shovey-benchmarks-linux.json"
 SCRUB_ENV = (
     "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
-    "SESSION_MANAGER", "GDK_DISPLAY",
+    "SESSION_MANAGER", "GDK_DISPLAY", "ZIRAN_EXECUTION_PROFILE",
 )
 ZX_TIMEOUT = 180
 LOVE_TIMEOUT = 30
@@ -267,7 +268,7 @@ def drain(stream, chunks):
     chunks.append(tail)
 
 
-def run_one(command, run_home, display, timeout):
+def run_one(command, run_home, display, timeout, profile=None):
     """Run one participant under its private Xvfb display and report peak RSS
     from getrusage (ru_maxrss via os.wait4). Returns wall timing, exit code,
     peak RSS and captured output."""
@@ -279,6 +280,8 @@ def run_one(command, run_home, display, timeout):
         LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2", vblank_mode="0",
         XDG_CONFIG_HOME=str(run_home / "config"), XDG_CACHE_HOME=str(run_home / "cache"),
         ARCADE_DATA=str(run_home / "arcade"))
+    if profile is not None:
+        environment["ZIRAN_EXECUTION_PROFILE"] = str(profile)
     xvfb = start_xvfb(display)
     lines = queue.Queue()
     started = time.perf_counter()
@@ -459,6 +462,7 @@ def run_record(index, result):
             "parts_ms": samples["loadParts"],
         },
         "lua_jit": samples.get("luaJit"),
+        "jit_enabled": samples.get("jitEnabled"),
         "solve_ms": samples["solveMs"],
         "moves_ms": samples["moveTimings"],
         "frames": {
@@ -526,6 +530,45 @@ def metric(metric_id, name, unit, group, description, samples):
         "description": description,
         "group": group,
     }
+
+
+def execution_profile(command, scratch, expected):
+    # Keep the diagnostic run outside both sets of timed samples.
+    folder = scratch / "runs" / "diagnostic"
+    path = folder / "entries.tsv"
+    result = run_one(command, folder / "home", 400, ZX_TIMEOUT, profile=path)
+    record = run_record(0, result)
+    if not record["validation"]["passed"] or record["game"] != expected:
+        raise SystemExit("Execution profile did not reproduce the measured game")
+    rows = path.read_text().splitlines()
+    if not rows or rows[0] != "function_id\tinterpreted\tcompiled":
+        raise SystemExit("Invalid execution profile")
+    counts = {}
+    for row in rows[1:]:
+        index, interpreted, compiled = row.split("\t")
+        counts[index] = [int(interpreted), int(compiled)]
+    interpreted = sum(row[0] for row in counts.values())
+    compiled = sum(row[1] for row in counts.values())
+    if not interpreted and not compiled:
+        raise SystemExit("Execution profile recorded no ZX calls")
+    tier = "mixed" if interpreted and compiled else "compiled" if compiled else "interpreted"
+    print(f"ZX execution tier {tier}: {interpreted} interpreted and {compiled} compiled calls")
+    return {"scope": "separate untimed replay, root runtime closure entries",
+            "tier": tier, "interpreted": interpreted, "compiled": compiled,
+            "columns": ["interpreted", "compiled"], "functions": counts}
+
+
+def performance(runs):
+    # The harness records whole microseconds. Compare integers before display rounding.
+    times = {side: median(round(run["seconds"] * 1000000) for run in records)
+             for side, records in runs.items()}
+    if min(times.values()) <= 0:
+        raise SystemExit("Invalid launch-to-exit measurement")
+    eligible = len(runs["zx"]) == len(runs["love"]) == 7
+    verdict = "met" if 2 * times["zx"] <= times["love"] else "missed"
+    return {"metric": "process_ms", "target": 2, "pairs": len(runs["zx"]),
+            "median_us": times, "speedup": times["love"] / times["zx"],
+            "verdict": verdict if eligible else "diagnostic"}
 
 
 def main():
@@ -598,6 +641,12 @@ def main():
     game = runs["zx"][0]["game"]
     if any(record["game"] != game for series in runs.values() for record in series):
         raise SystemExit("Mismatched input, checkpoint, final state or frame counts")
+
+    if any(not run["jit_enabled"] or not run["lua_jit"] for run in runs["love"]):
+        raise SystemExit("Stock LÖVE requires an active LuaJIT compiler")
+    profile = execution_profile(commands["zx"], scratch_root, game)
+    score = performance(runs)
+    print(f"Launch to exit: {score['speedup']:.6f}×, 2× target {score['verdict']}")
 
     def per_run(selector):
         return {key: [round(selector(record), 4) for record in series]
@@ -731,6 +780,7 @@ def main():
     metrics[-1]["samplesNote"] = "One build per participant. File sizes and hashes are in the raw report."
     document = {
         "schema": 1,
+        "performance": score,
         "application": {
             "id": "shovey",
             "name": "Shovey",
@@ -755,7 +805,8 @@ def main():
         },
         "participants": {
             "zx": {
-                "label": "Ziran love module (ZX02 image + ziran-run native runtime, current tree)",
+                "label": f"Ziran love module (ZX02 image, {profile['tier']} by ziran-run)",
+                "execution": profile,
                 "status": "measured",
                 "revisions": revisions,
                 "instrumentation": "scratch wrapper entry around the unmodified production main.lua",

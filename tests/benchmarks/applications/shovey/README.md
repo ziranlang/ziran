@@ -72,3 +72,18 @@ A failure stops publication and leaves the previous report intact.
 - Peak RSS comes from `wait4`. Xvfb is a separate process. LuaJIT heap samples
   and ZX heap-slot estimates remain separate diagnostics. Footprint counts the
   instrumented game, engine, providers and assets once, excluding system libraries.
+
+## Execution and scoring
+
+After timing, the harness repeats the same Ziran game once with
+`ZIRAN_EXECUTION_PROFILE` set to a private file. The Linux runner counts
+interpreted and compiled closure entries by linked function ID on the root
+runtime thread. `loaded` groups functions appended during execution. Host
+provider calls are outside these counts. The report stores them under
+`participants.zx.execution`, alongside the instrumented image identity in
+`artifacts.zx.bench_image`. The replay must reproduce the timed game state.
+Timed runs exclude profiling. The stock participant must report an active JIT.
+
+`performance` records both launch-to-exit medians in microseconds, their ratio
+and the 2× verdict. Only seven complete pairs qualify. Other counts produce a
+diagnostic result. Compare the integer medians before rounding for display.

@@ -130,6 +130,7 @@ local function finalize()
     resultFrames = bench.resultFrames,
     runtime = stock and "love" or "zx",
     luaJit = stock and jit.version or nil,
+    jitEnabled = stock and jit.status() or false,
     solveMs = bench.solveMs,
     firstDrawCompletedMs = bench.firstDrawCompletedMs,
     framesTotal = bench.framesTotal,

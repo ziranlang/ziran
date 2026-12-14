@@ -32,17 +32,24 @@ For the C translation alone, run `make zx2c` and
 ## Imports and modules
 
 An explicit import such as `import com.badlogic.gdx.math.Vector2;` selects
-an export from a portable module. The SDK looks for `java.bindings` in its
-module directories. Each row names a fully qualified class and the relative
-C entry that exports its simple name. An unknown or ambiguous import stops
-compilation. The framework owns [its import table](https://git.waozi.xyz/kryon/gdx/src/branch/master/java.bindings)
+an export from a portable module. The SDK reads `java.bindings` in its
+module directories. Each row names a qualified class and the C entry that
+exports it, or a `.d.ts` file for an interface such as `ApplicationListener`.
+An unknown or ambiguous import stops compilation. The framework owns [its import table](https://git.waozi.xyz/kryon/gdx/src/branch/master/java.bindings)
 and typed API. A game can also use [these bindings](libgdx.md) from TypeScript,
 JavaScript, Lua or C. Other Java programs need no game framework.
 
+Explicit imports can also name other Java source files. For example, a file
+at `src/app/Main.java` declaring `package app;` can import `demo.Score`
+from `src/demo/Score.java`. That file must declare `package demo;`. The
+compiler identifies `src/` by matching the importing package to its directory.
+For an unpackaged entry the source root is the directory containing the entry.
+The linker includes the imported class and calls only the entry file's `main`.
+
 ## Supported subset and differences
 
-- One compilation unit can declare a package, classes and interfaces. The
-  package declaration names the unit. There is no classpath search. Classes
+- Each file can declare a package, classes and interfaces. Imports are
+  explicit. Wildcard imports and classpath search are unsupported. Classes
   can have fields, constructors, static and instance methods, inheritance and
   overrides. A `static void main(String[] args)` entry receives an empty array.
 - The initial subset includes `int`, `float`, `double`, `boolean`, `String`,
@@ -59,8 +66,8 @@ JavaScript, Lua or C. Other Java programs need no game framework.
 - Access modifiers and `final` do not enforce Java visibility or immutability.
   Source overloads, generics, checked exceptions, threads, reflection, the
   general Java class library and Android Java APIs are outside this subset.
-  Shared parser diagnostics can refer to normalized columns or TypeScript
-  diagnostic codes. Successful compilation alone does not establish Java parity.
+  Shared diagnostics map generated tokens to the original Java source and
+  can include TypeScript diagnostic codes. Successful compilation alone does not establish Java parity.
 
 The JDK used by `npm run coverage:libgdx` runs a separate upstream reference
 process. Its results measure framework behavior independently of Java language

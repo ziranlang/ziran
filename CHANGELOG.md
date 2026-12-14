@@ -19,6 +19,9 @@
 
 - License Ziran under BSD-3-Clause and include license files in ZX module packages.
 
+- Resolve explicit Java source imports by package, bind module interfaces
+  during type checking and report errors at the original Java tokens.
+
 - Add Petal Catch with Java game logic, TSX controls and portable libGDX
   lifecycle, input, viewport and sprite bindings. Compare the game simulation
   with upstream and provide optional sound and music controls.

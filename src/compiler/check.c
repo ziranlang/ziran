@@ -70,10 +70,12 @@ void check_join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
     }
     if (!other) {
       check_remember(c, name, v->type);
+      c->flow->assigned = v->assigned;
     } else {
       Type *alternate = check_known(other, name);
       if (alternate) {
         check_remember(c, name, check_union(c->frontend, v->type, alternate));
+        c->flow->assigned = v->assigned && check_assigned(other, name);
       }
     }
   }
@@ -202,10 +204,15 @@ int check_statement(Check *c, Node *n) {
     Type *returned =
         c->in_async && value->kind == TYPE_PROMISE ? value->element : value;
     Node *fn = c->scope ? c->scope->owner : NULL;
+    Scope *function = c->scope;
+    while (function && (!function->owner || function->owner->kind != N_FUNCTION)) {
+      function = function->parent;
+    }
+    int constructor = function && (function->owner->flags & F_CLASS);
     if (expected && fn && fn->kind == N_FUNCTION && (fn->flags & F_GENERATOR) &&
         fn->annotation && before == c->frontend->arena.diagnostic_count) {
       check_generator_return(c->frontend, fn, returned, expected);
-    } else if (expected && expected->kind != ZX_VOID &&
+    } else if (expected && expected->kind != ZX_VOID && !(constructor && !n->a) &&
                before == c->frontend->arena.diagnostic_count &&
                !check_assignable(returned, expected, 0)) {
       if (n->a && n->a->kind == N_CONDITIONAL && !c->in_async) {
@@ -218,12 +225,7 @@ int check_statement(Check *c, Node *n) {
     if (n->a && expected && expected->kind != ZX_VOID) {
       /* A constructor return must also be compatible with the instance.
        * The diagnostic belongs to the source return, not the class factory. */
-      Scope *function = c->scope;
-      while (function && (!function->owner || function->owner->kind != N_FUNCTION)) {
-        function = function->parent;
-      }
-      if (function && (function->owner->flags & F_CLASS) &&
-          !check_assignable(returned, expected, 0)) {
+      if (constructor && !check_assignable(returned, expected, 0)) {
         source_diagnostic(n->source, n->start,
                           "TS2409: Return type of constructor signature must be "
                           "assignable to the instance type of the class.");

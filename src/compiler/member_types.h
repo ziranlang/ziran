@@ -131,6 +131,18 @@ static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *bas
     if (!decl || !member->type) {
       continue;
     }
+    int duplicate = 0;
+    for (Symbol *other = type->properties; other; other = other->next) {
+      Node *first = other->declaration;
+      if (first && first->source == decl->source && first->start < decl->start &&
+          !strcmp(other->name, member->name)) {
+        duplicate = 1;
+        break;
+      }
+    }
+    if (duplicate) {
+      continue;
+    }
     int inherited = 0;
     for (Symbol *p = base ? base->properties : NULL; p; p = p->next) {
       if (p->declaration == decl) {

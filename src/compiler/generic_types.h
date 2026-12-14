@@ -193,7 +193,8 @@ static void inherit_interface(Frontend *, Scope *, Node *, Type *, Node *, Symbo
 
 static Type *declaration_body(Frontend *f, Scope *scope, Node *decl, int copy) {
   Node *body = copy ? copy_type_syntax(f, decl->annotation) : decl->annotation;
-  if (decl->kind == N_INTERFACE) {
+  if (decl->kind == N_INTERFACE ||
+      (decl->kind == N_TYPE && body && (body->flags & F_CLASS))) {
     /* `this` inside a generic interface belongs to this application only. */
     Node *owner = decl;
     if (copy) {

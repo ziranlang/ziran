@@ -51,6 +51,65 @@ typedef struct TypePair {
 
 static int assignable(Type *, Type *, unsigned, const TypePair *);
 
+/* Private names contribute nominal identity without becoming public keys.
+ * Generic copies keep the original declaring class on each private name. */
+static int has_private_name(Type *type, Node *key, unsigned depth) {
+  Node *shape = type ? type->syntax : NULL;
+  if (shape && shape->kind == N_TYPE && shape->annotation &&
+      (shape->annotation->flags & F_CLASS)) {
+    shape = shape->annotation;
+  }
+  if (!shape || depth > 64) {
+    return 0;
+  }
+  if (shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS)) {
+    for (Node *member = shape->b; member; member = member->next) {
+      if (!(member->flags & F_CONSTRUCT) &&
+          member->declaring_class == key->declaring_class &&
+          !strcmp(member->text, key->text)) {
+        return 1;
+      }
+    }
+    return shape->c && has_private_name(shape->c->type, key, depth + 1);
+  }
+  if (shape->kind == N_INTERFACE) {
+    for (Node *base = shape->a; base; base = base->next) {
+      if (has_private_name(base->type, key, depth + 1)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+static int private_names_assignable(Type *from, Type *to, unsigned depth) {
+  Node *shape = to ? to->syntax : NULL;
+  if (shape && shape->kind == N_TYPE && shape->annotation &&
+      (shape->annotation->flags & F_CLASS)) {
+    shape = shape->annotation;
+  }
+  if (!shape || depth > 64) {
+    return 1;
+  }
+  if (shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS)) {
+    for (Node *key = shape->b; key; key = key->next) {
+      if (key->declaring_class && !(key->flags & F_CONSTRUCT) &&
+          !has_private_name(from, key, 0)) {
+        return 0;
+      }
+    }
+    return !shape->c || private_names_assignable(from, shape->c->type, depth + 1);
+  }
+  if (shape->kind == N_INTERFACE) {
+    for (Node *base = shape->a; base; base = base->next) {
+      if (!private_names_assignable(from, base->type, depth + 1)) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
 static int accepts_void(Type *type) {
   if (type && type->kind == TYPE_UNION) {
     return accepts_void(type->element) || accepts_void(type->result);
@@ -232,6 +291,9 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   }
   /* An empty structural type, including a class with no instance members,
    * admits every non-nullish value. Enum objects retain their identity. */
+  if (to->kind == ZX_OBJECT && !private_names_assignable(from, to, 0)) {
+    return 0;
+  }
   if (to->kind == ZX_OBJECT && to->syntax &&
       (to->syntax->kind == N_TYPE_OBJECT || to->syntax->kind == N_OBJECT) &&
       !to->syntax->items && !to->syntax->a && !(to->syntax->flags & F_ENUM) &&

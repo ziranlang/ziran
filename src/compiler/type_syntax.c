@@ -951,7 +951,7 @@ Node *parse_pattern(Parser *p) {
                      "TS2501: A rest element cannot contain a binding pattern.");
       }
       if (token_is(l, "=")) {
-        source_error(l->source, b->start,
+        source_error(l->source, l->token.start,
                      "TS1186: A rest element cannot have an initializer.");
       }
       if (!token_is(l, end)) {
@@ -1019,6 +1019,24 @@ Node *parse_pattern(Parser *p) {
     }
   }
   return n;
+}
+
+static void constructor_this_type(Node *type) {
+  if (!type) {
+    return;
+  }
+  if (type->kind == N_TYPE_NAME && !strcmp(type->text, "this")) {
+    source_diagnostic(type->source, type->start,
+                      "TS2526: A 'this' type is available only in a non-static member "
+                      "of a class or interface.");
+  }
+  constructor_this_type(type->a);
+  constructor_this_type(type->b);
+  constructor_this_type(type->c);
+  constructor_this_type(type->annotation);
+  for (Node *part = type->items; part; part = part->next) {
+    constructor_this_type(part);
+  }
 }
 
 static Node *parameters(Parser *p, int allow_rest, int constructor) {
@@ -1119,6 +1137,9 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     }
     if (token_take(l, ":")) {
       n->annotation = parse_type(p);
+      if (constructor) {
+        constructor_this_type(n->annotation);
+      }
     }
     if (token_take(l, "=")) {
       if (n->flags & F_OPTIONAL) {

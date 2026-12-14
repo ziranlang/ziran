@@ -39,8 +39,24 @@ void check_remember(Check *c, Node *n, Type *t) {
     return;
   }
   Narrow *value = source_alloc(&c->frontend->arena, sizeof *value);
-  *value = (Narrow){n, t, c->flow};
+  *value = (Narrow){n, t, c->flow, check_assigned(c, n)};
   c->flow = value;
+}
+
+int check_assigned(Check *c, Node *n) {
+  for (Narrow *v = c->flow; v; v = v->next) {
+    if (same(v->expression, n)) {
+      return v->assigned;
+    }
+  }
+  return 0;
+}
+
+void check_assign(Check *c, Node *n, Type *t) {
+  if (n && t) {
+    check_remember(c, n, t);
+    c->flow->assigned = 1;
+  }
 }
 
 Type *check_known(Check *c, Node *n) {
@@ -115,7 +131,7 @@ static void predicate(Check *c, Node *n, Type *type) {
     }
     type = combined;
   }
-  check_remember(c, n, type);
+  check_assign(c, n, type);
 }
 
 static void narrow_call(Check *c, Node *n, int assertion) {
@@ -176,12 +192,15 @@ void check_join_flow(Check *c, Check *left, Check *right) {
         b = frontend_infer(c->frontend, c->scope, v->expression);
       }
       Narrow *value = source_alloc(&c->frontend->arena, sizeof *value);
-      *value = (Narrow){v->expression, check_union(c->frontend, a, b), merged};
+      *value = (Narrow){v->expression, check_union(c->frontend, a, b), merged,
+                        check_assigned(left, v->expression) &&
+                            check_assigned(right, v->expression)};
       merged = value;
     }
   }
   for (Narrow *v = merged; v; v = v->next) {
     check_remember(c, v->expression, v->type);
+    c->flow->assigned = v->assigned;
   }
 }
 
@@ -288,7 +307,7 @@ void check_narrow(Check *c, Node *n, int truth) {
       Symbol *ctor = frontend_resolve(n->b->symbol);
       if (ctor && ctor->builtin == FRONTEND_WINDOW_MEMBER &&
           !strcmp(ctor->name, "HTMLDetailsElement")) {
-        check_remember(c, n->a, frontend_dom_element(f, ctor->name));
+        check_assign(c, n->a, frontend_dom_element(f, ctor->name));
         return;
       }
     }
@@ -296,6 +315,9 @@ void check_narrow(Check *c, Node *n, int truth) {
       int builtin = frontend_builtin(n->b);
       if (builtin == ZX_BUILTIN_ARRAY || builtin == ZX_BUILTIN_OBJECT) {
         Type *before = check_known(c, n->a);
+        if (!before && n->a->kind == N_NAME && (n->a->flags & F_UNASSIGNED_READ)) {
+          before = frontend_symbol_type(f, n->a->symbol);
+        }
         if (!before) {
           before = frontend_infer(f, c->scope, n->a);
         }
@@ -303,12 +325,16 @@ void check_narrow(Check *c, Node *n, int truth) {
           Type *after = select_kind(
               f, before, builtin == ZX_BUILTIN_ARRAY ? ZX_ARRAY : TYPE_NON_PRIMITIVE,
               truth);
-          check_remember(c, n->a, after);
+          if (truth) {
+            check_assign(c, n->a, after);
+          } else {
+            check_remember(c, n->a, after);
+          }
         } else if (truth && builtin == ZX_BUILTIN_ARRAY &&
                    (before->kind == TYPE_ANY || before->kind == TYPE_UNKNOWN)) {
           Type *after = frontend_primitive(f, ZX_ARRAY);
           after->element = frontend_primitive(f, TYPE_ANY);
-          check_remember(c, n->a, after);
+          check_assign(c, n->a, after);
         }
         return;
       }
@@ -327,7 +353,7 @@ void check_narrow(Check *c, Node *n, int truth) {
                        .start = n->start};
           Type *instance = frontend_infer(f, c->scope, &call);
           if (instance->kind == ZX_OBJECT) {
-            check_remember(c, n->a, instance);
+            check_assign(c, n->a, instance);
           }
           return;
         }
@@ -340,6 +366,9 @@ void check_narrow(Check *c, Node *n, int truth) {
         Type *candidate =
             ctor->syntax && ctor->syntax->type_parameters ? NULL : instance;
         Type *before = check_known(c, n->a);
+        if (!before && n->a->kind == N_NAME && (n->a->flags & F_UNASSIGNED_READ)) {
+          before = frontend_symbol_type(f, n->a->symbol);
+        }
         if (!before) {
           before = frontend_infer(f, c->scope, n->a);
         }
@@ -351,6 +380,9 @@ void check_narrow(Check *c, Node *n, int truth) {
                       : candidate;
         }
         check_remember(c, n->a, after);
+        if (after && truth) {
+          c->flow->assigned = 1;
+        }
       }
       return;
     }
@@ -435,8 +467,7 @@ void check_narrow(Check *c, Node *n, int truth) {
             selected = primitive;
           }
         }
-        check_remember(c, value,
-                       selected ? selected : frontend_primitive(f, TYPE_NEVER));
+        check_assign(c, value, selected ? selected : frontend_primitive(f, TYPE_NEVER));
         return;
       }
       if (loose && literal->kind != N_NULL && literal->kind != N_UNDEFINED) {
@@ -509,7 +540,7 @@ void check_narrow(Check *c, Node *n, int truth) {
     if (!t) {
       t = frontend_infer(f, c->scope, n);
     }
-    check_remember(c, n, check_without(f, check_without(f, t, ZX_VOID), ZX_NULL));
+    check_assign(c, n, check_without(f, check_without(f, t, ZX_VOID), ZX_NULL));
   }
   if ((n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX) &&
       frontend_kind(n->type) == ZX_BOOLEAN) {

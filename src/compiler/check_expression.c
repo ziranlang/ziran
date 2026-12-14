@@ -653,6 +653,13 @@ static void check_access(Check *c, Node *n, Type *object, const char *name) {
 }
 
 static Type *property(Check *c, Node *n, Type *object, const char *name) {
+  if (object->kind == TYPE_UNKNOWN && !object->syntax && n->kind == N_GET &&
+      frontend_builtin(n->a) < 0) {
+    source_diagnostic(n->source, n->start,
+                      n->a->kind == N_NAME ? "TS18046: The value is of type 'unknown'."
+                                           : "TS2571: Object is of type 'unknown'.");
+    return primitive(c, TYPE_ANY);
+  }
   int allowed = 1;
   if (n->a && n->a->kind == N_NAME && !strcmp(n->a->text, "super")) {
     for (Symbol *member = object->properties; member; member = member->next) {
@@ -910,7 +917,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
     }
     Type *declared = frontend_symbol_type(c->frontend, symbol);
     require_type(n, t, declared);
-    check_remember(c, n, t);
+    check_assign(c, n, t);
     return;
   }
   t = pattern_source(c, n, t);
@@ -1467,6 +1474,18 @@ static Type *function(Check *c, Node *n, Type *expected) {
     pattern(c, p->a, value, p->annotation != NULL);
   }
   Check child = *c;
+  if (n->flags & F_CLASS) {
+    child.flow = NULL;
+    for (Narrow *v = c->flow; v; v = v->next) {
+      Node *name = v->expression;
+      Node *decl =
+          name->kind == N_NAME && name->symbol ? name->symbol->declaration : NULL;
+      if (decl && (decl->flags & F_CONST) && !check_known(&child, name)) {
+        check_remember(&child, name, v->type);
+        child.flow->assigned = v->assigned;
+      }
+    }
+  }
   child.scope = n->scope;
   child.labels = NULL;
   child.result = NULL;
@@ -2792,7 +2811,22 @@ static Type *call(Check *c, Node *n, Type *context) {
     return fn;
   }
   if (fn->kind != ZX_FUNCTION) {
-    source_diagnostic(n->source, n->start, "TS2349: expression is not callable");
+    Node *member = NULL;
+    if (n->a->kind == N_GET && n->a->a->type) {
+      for (Symbol *p = n->a->a->type->properties; p; p = p->next) {
+        if (!strcmp(p->name, n->a->text)) {
+          member = p->declaration;
+          break;
+        }
+      }
+    }
+    if (member && member->c && member->b) {
+      source_diagnostic(n->source, n->a->name_start,
+                        "TS6234: This expression is not callable because it is a "
+                        "'get' accessor. Did you mean to use it without '()'?");
+    } else {
+      source_diagnostic(n->source, n->start, "TS2349: expression is not callable");
+    }
     return check_invalid_call(c, n);
   }
   if (n->flags & F_DECORATOR) {
@@ -3173,7 +3207,8 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
     }
   }
   /* Namespace lowering materializes an export at its declaration token. */
-  if (c->unreachable || c->in_member_name || !check_tracks_assignment(decl)) {
+  if (c->unreachable || c->in_member_name || !check_tracks_assignment(decl) ||
+      check_assigned(c, n)) {
     return type;
   }
   if (decl->a && decl->a->source == n->source && decl->a->start == n->start) {
@@ -3485,6 +3520,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   }
   Type *t = check_known(c, n);
   if (t) {
+    if (n->kind == N_NAME && n->symbol) {
+      check_var_read(c, n, frontend_symbol_type(c->frontend, n->symbol));
+    }
     n->type = t;
     c->scope = previous;
     return t;
@@ -3567,7 +3605,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         Type *spread = check_expression(c, item->a, tuple ? NULL : expected);
         Type *item_element = frontend_iteration_element(c->frontend, spread);
         if (!item_element) {
-          source_error(item->source, item->start,
+          source_error(item->source, item->a->start,
                        "TS2488: spread requires an iterable");
         }
         require_type(item, item_element, element);
@@ -4126,7 +4164,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           right = assigned_union(c->frontend, a, right);
         }
         t = frontend_logical(c->frontend, read, right, n);
-        check_remember(c, n->a, t);
+        check_assign(c, n->a, t);
         break;
       }
       if (strcmp(op, "=")) {
@@ -4166,7 +4204,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       if ((n->a->kind != N_GET || (n->a->a->type && n->a->a->type->kind != TYPE_ANY)) &&
           ((n->a->kind != N_GET && n->a->kind != N_INDEX) ||
            !setter_parameter(n->a, n->a->a->type))) {
-        check_remember(c, n->a, known);
+        check_assign(c, n->a, known);
       }
       break;
     }
@@ -4455,7 +4493,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
 
 static void remember_iteration(Check *c, Node *target) {
   if (target->kind == N_NAME) {
-    check_remember(c, target, frontend_symbol_type(c->frontend, target->symbol));
+    check_assign(c, target, frontend_symbol_type(c->frontend, target->symbol));
     return;
   }
   for (Node *item = target->items; item; item = item->next) {
@@ -4663,7 +4701,7 @@ void check_binding(Check *c, Node *n) {
             "TS2403: subsequent variable declarations must have the same type");
       }
       if (n->b && check_assignable(next, previous, 0)) {
-        check_remember(c, n->a, next);
+        check_assign(c, n->a, next);
       }
       return;
     }

@@ -129,15 +129,18 @@ h1 {
   padding: 0.9rem 1.25rem;
   list-style: none;
 }
-#rows summary::-webkit-details-marker {
+#rows summary::-webkit-details-marker,
+#application-metrics summary::-webkit-details-marker {
   display: none;
 }
-#rows summary::after {
+#rows summary::after,
+#application-metrics summary::after {
   content: "+";
   color: var(--muted);
   font-size: 1.25rem;
 }
-#rows details[open] summary::after {
+#rows details[open] summary::after,
+#application-metrics details[open] summary::after {
   content: "−";
 }
 #rows summary:hover,
@@ -287,10 +290,12 @@ dd {
 }
 #application-metrics summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(14rem, 1fr) minmax(6rem, 0.4fr);
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 1fr) auto 1rem;
   align-items: center;
   gap: 1rem;
-  padding: 1rem;
+  padding: 0.8rem 1rem;
+  list-style: none;
+  font-size: 0.9rem;
   cursor: pointer;
 }
 #application-metrics details + details {
@@ -302,7 +307,7 @@ dd {
 }
 @media (max-width: 880px) {
   #application-metrics summary {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto 1rem;
   }
   #application-metrics .times {
     grid-row: 2;

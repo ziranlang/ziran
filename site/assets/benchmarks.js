@@ -536,9 +536,7 @@ function showApplication(data) {
           metric.unit
         )
       );
-      if (keys.length === 1) {
-        verdict.append(element("strong", "Unpaired"));
-      } else {
+      if (keys.length === 2) {
         const lower = metric.lowerIsBetter !== false;
         const winner =
           medians.zx === medians.love

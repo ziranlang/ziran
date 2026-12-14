@@ -150,6 +150,9 @@ first paint. The site theme and exported Material UI theme are independent.
   median, mean, nearest-rank p95, range and population standard deviation from
   those samples. Summary ratios weight each verified workload equally; failures
   are excluded. Full app reports require successful correctness validation.
+  [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
+  records startup, frame pacing, callback timings, peak RSS and package sizes.
+  An unavailable reference retains its real error and computes no gains.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.

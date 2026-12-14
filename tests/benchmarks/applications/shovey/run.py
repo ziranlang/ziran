@@ -548,6 +548,9 @@ def main():
                     if path.is_file() and "__pycache__" not in path.parts},
         "compiler_sha256": sha256(ROOT / "build/ziran-compile"),
     }
+    harness_revision = revision(ROOT, "tests/benchmarks/applications")
+    inputs["harness_snapshot"] = (None if harness_revision["dirty"]
+                                  else harness_revision["commit"])
     revisions = {"ziran": revision(ROOT, "src", "modules/love"),
                  "love": revision(ROOT / "modules/love", "."),
                  "shovey": revision(APP, ".")}
@@ -590,7 +593,7 @@ def main():
 
     metric_error = None if zx_passed else "ZX validation failed; no speed comparison"
     metrics = [
-        metric("startup_first_draw_completed_ms", "Process start to first draw completed",
+        metric("startup_first_draw_completed_ms", "First draw",
                "ms", "startup", "Wall time from process spawn to the first completed "
                "love.draw (the default loop presents immediately after), including "
                "runtime boot and entry evaluation.",
@@ -611,19 +614,19 @@ def main():
                "95th percentile of per-frame draw-completion boundaries.",
                per_run(lambda record: distribution(record, "interval_ms", "p95")),
                error=metric_error),
-        metric("update_median_ms", "love.update median", "ms", "update",
+        metric("update_median_ms", "Update · median", "ms", "update",
                "Time inside the game's real love.update callback per frame.",
                per_run(lambda record: distribution(record, "update_ms", "median")),
                error=metric_error),
-        metric("update_p95_ms", "love.update p95", "ms", "update",
+        metric("update_p95_ms", "Update · p95", "ms", "update",
                "95th percentile of love.update time.",
                per_run(lambda record: distribution(record, "update_ms", "p95")),
                error=metric_error),
-        metric("draw_median_ms", "love.draw median", "ms", "draw",
+        metric("draw_median_ms", "Draw · median", "ms", "draw",
                "Time inside the game's real love.draw callback per frame.",
                per_run(lambda record: distribution(record, "draw_ms", "median")),
                error=metric_error),
-        metric("draw_p95_ms", "love.draw p95", "ms", "draw",
+        metric("draw_p95_ms", "Draw · p95", "ms", "draw",
                "95th percentile of love.draw time.",
                per_run(lambda record: distribution(record, "draw_ms", "p95")),
                error=metric_error),
@@ -632,7 +635,7 @@ def main():
                "draw-completion boundary exceeds 33.333 ms (below 30 fps).",
                per_run(lambda record: record["jank"]["percent"]),
                error=metric_error),
-        metric("peak_process_rss_bytes", "Peak process RSS", "bytes", "memory",
+        metric("peak_process_rss_bytes", "Peak RSS", "bytes", "memory",
                "Participant peak resident set size via getrusage ru_maxrss collected "
                "with os.wait4. This is a process peak, not a sum of concurrent processes.",
                per_run(lambda record: record["memory"]["peak_rss_bytes"]),
@@ -682,7 +685,7 @@ def main():
         "application": {
             "id": "shovey",
             "name": "Shovey",
-            "repo": "https://github.com/waozixyz/shovey",
+            "repo": "https://git.waozi.xyz/waozi/shovey",
             "local": "apps/waozi/shovey",
             "entry": "main.lua",
             "version": receipt.get("version"),

@@ -322,12 +322,14 @@ compile_source() {
             ;;
         *) root=$ZIRAN_ROOT ;;
     esac
+    if [ -n "$CRYPTO_PREFIX" ]; then
+        set -- "$@" "-ffile-prefix-map=$CRYPTO_PREFIX=/ziran-android-openssl"
+    fi
     object_count=$((object_count + 1))
     objects="$objects $object_count.o"
     (
         cd "$root"
         "$TOOLCHAIN/$cc" $CFLAGS -ffile-compilation-dir=. \
-            "${CRYPTO_PREFIX:+-ffile-prefix-map=$CRYPTO_PREFIX=/ziran-android-openssl}" \
             "-ffile-prefix-map=$ZIRAN_ROOT=." "-ffile-prefix-map=$PROJECT=/ziran-android-project" \
             "-ffile-prefix-map=$BUILD=/ziran-android-build" "-ffile-prefix-map=$SQLITE=/ziran-android-sqlite" \
             "-ffile-prefix-map=$NDK=/ziran-android-ndk" \

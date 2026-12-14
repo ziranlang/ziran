@@ -69,6 +69,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   Collection and typed-array integrity operations pass all 98 selected cases
   on ZX, emitted native and portable web, recovering 17 failures. A separate
   115-assertion property and integrity probe agrees with Node 26 on all three.
+  The complete 119 reference-backed Promise and async behavior cases now
+  pass on all three runners, including both `finally` subclass constructor
+  counts. Another 43 assertions check adoption, species validation, callback
+  identity, microtask order and a chain of 512 adopted promises on all three.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
   recovering 22 failures. All 23 `using` statement cases pass, including the
   three closures that read a binding before initialization.

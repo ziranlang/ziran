@@ -339,8 +339,9 @@
                 Each app uses the same TSX with two import paths changed. Both builds
                 must type-check. The entry points mount the component using React DOM or
                 Ziran. Both web hosts are minified. Ziran prepares eligible ZX functions
-                at build time and preloads the matching image. The bundle table includes
-                the extra code in the host and the full image.
+                at build time and preloads the matching image. The bundle table counts
+                the full host and image, including compact string and instruction
+                records.
               </p>
               <p>
                 Startup runs from navigation to the initial DOM. Interactions run from a
@@ -418,11 +419,11 @@
             <pre><code class="language-sh">npm run bench:mui -- --json /tmp/mui-benchmarks.json</code></pre>
             <div class="links">
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/c4c395c729ed9b5d492d026408c12799699a289c/tests/benchmarks/mui"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/b03d2c9bb39c33b11638969e2398bb6aed0d31b6/tests/benchmarks/mui"
                 >Source and prerequisites ↗</a
               >
               <a
-                href="https://git.waozi.xyz/ziran/mui/src/commit/66d53cf007c382168c73edf220a0bde69d1603e9"
+                href="https://git.waozi.xyz/ziran/mui/src/commit/cbdc54359dfa7a98b9ec161bfb2bae54d5fbb23a"
                 >Ziran Material UI ↗</a
               >
               <a href="/mui#showcase">Try the showcase</a>
@@ -433,10 +434,14 @@
               <a href="assets/mui-preload.json" download>minified, preloaded build</a>
               and the first build with
               <a href="assets/mui-aot.json" download>ahead-of-time compilation</a>. This
-              run includes the
+              run includes
               <a
-                href="https://git.waozi.xyz/ziran/ziran/commit/c4c395c729ed9b5d492d026408c12799699a289c"
-                >web runtime changes</a
+                href="https://git.waozi.xyz/ziran/ziran/commit/cbb16afc554b17ca0507d1bf7dcf2661ba157561"
+                >compact web images</a
+              >,
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/commit/d4a714e181b2a83bac4a2f101f91da4de18356d7"
+                >faster property reads and built-in calls</a
               >
               and local SDK edits. System load varied between runs.
             </p>

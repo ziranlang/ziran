@@ -159,7 +159,7 @@ def build_production(log_path):
     return seconds
 
 
-def build_instrumented_image(tree, log_path):
+def build_instrumented_image(tree, log_path, image_format):
     """Compile the wrapped entry with the same production compiler into the
     scratch tree. ziran install restores the locked packages for the fresh
     project cache first (ziran/love then links the current local module)."""
@@ -176,14 +176,15 @@ def build_instrumented_image(tree, log_path):
                            env=environment, stdout=log)
         image = subprocess.run(
             [environment["ZIRAN"], "build", str(tree / "main.lua"),
+             "--target", "zx03" if image_format == "ZX03" else "zx",
              "-o", str(tree / "build" / "shovey.zx")],
             cwd=tree, env=environment, stdout=log, stderr=subprocess.STDOUT)
     if image.returncode != 0:
         tail = Path(log_path).read_text()[-2000:]
         raise SystemExit(f"instrumented image build failed:\n{tail}")
     with (tree / "build" / "shovey.zx").open("rb") as stream:
-        if stream.read(4) != b"ZX02":
-            raise SystemExit("instrumented image is not a current ZX image")
+        if stream.read(4) != image_format.encode("ascii"):
+            raise SystemExit(f"expected a {image_format} instrumented image")
 
 
 def assemble_runtime(tree):
@@ -532,6 +533,24 @@ def metric(metric_id, name, unit, group, description, samples):
     }
 
 
+def top_functions(image, counts):
+    # Resolve IDs from the exact wrapped entry. Its link order can differ from
+    # the production image. Runtime-loaded code has no static function ID.
+    info = json.loads(subprocess.check_output(
+        [ROOT / "build/ziran-compile", "inspect", image, "--details"], cwd=ROOT))
+    functions = info["functionTable"]
+    ranked = []
+    for index, (interpreted, compiled) in counts.items():
+        if index == "loaded":
+            continue
+        if not index.isdecimal() or int(index) >= len(functions):
+            raise SystemExit(f"Unknown profile function ID {index}")
+        fn = functions[int(index)]
+        ranked.append({"id": int(index), "module": info["modules"][fn["module"]]["id"],
+                       "name": fn["name"], "entries": interpreted + compiled})
+    return sorted(ranked, key=lambda row: (-row["entries"], row["id"]))[:10]
+
+
 def execution_profile(command, scratch, expected):
     # Keep the diagnostic run outside both sets of timed samples.
     folder = scratch / "runs" / "diagnostic"
@@ -555,7 +574,8 @@ def execution_profile(command, scratch, expected):
     print(f"ZX execution tier {tier}: {interpreted} interpreted and {compiled} compiled calls")
     return {"scope": "separate untimed replay, root runtime closure entries",
             "tier": tier, "interpreted": interpreted, "compiled": compiled,
-            "columns": ["interpreted", "compiled"], "functions": counts}
+            "columns": ["interpreted", "compiled"], "functions": counts,
+            "top_by_entries": top_functions(scratch / "shovey/build/shovey.zx", counts)}
 
 
 def performance(runs):
@@ -577,7 +597,12 @@ def main():
     parser.add_argument("--json", type=Path, default=DEFAULT_JSON)
     parser.add_argument("--keep", action="store_true",
                         help="keep the scratch tree under TMPDIR for debugging")
+    parser.add_argument("--zx03", action="store_true",
+                        help="measure an experimental ZX03 entry with the packaged runner")
     options = parser.parse_args()
+    image_format = "ZX03" if options.zx03 else "ZX02"
+    if options.zx03 and options.json.resolve() == DEFAULT_JSON.resolve():
+        parser.error("--zx03 requires a separate report path via --json or --output")
     if options.runs < 1:
         parser.error("--runs must be positive")
 
@@ -597,7 +622,7 @@ def main():
     print(f"ZX production build finished in {build_seconds:.1f}s")
     tree = stage_scratch(scratch_root)
     print(f"staged scratch tree at {tree}")
-    build_instrumented_image(tree, log_path)
+    build_instrumented_image(tree, log_path, image_format)
     assemble_runtime(tree)
     build_providers(tree)
     love_package = build_love_package(tree)
@@ -646,6 +671,7 @@ def main():
         raise SystemExit("Stock LÖVE requires an active LuaJIT compiler")
     profile = execution_profile(commands["zx"], scratch_root, game)
     score = performance(runs)
+    score["matches_production_format"] = receipt["format"] == image_format
     print(f"Launch to exit: {score['speedup']:.6f}×, 2× target {score['verdict']}")
 
     def per_run(selector):
@@ -739,7 +765,7 @@ def main():
         raise SystemExit(f"ZX build did not produce {release.name}")
     artifacts = {
         "zx": {
-            "image": {"bytes": (APP / "build/shovey.zx").stat().st_size,
+            "image": {"format": receipt["format"], "bytes": (APP / "build/shovey.zx").stat().st_size,
                       "sha256": sha256(APP / "build/shovey.zx")},
             "assets_zip": {"bytes": (APP / "build/shovey-assets.zip").stat().st_size,
                            "sha256": sha256(APP / "build/shovey-assets.zip")},
@@ -748,7 +774,7 @@ def main():
                                      for path in (APP / "build/shovey-runtime").rglob("*")
                                      if path.is_file()),
             "release_tar_gz": {"bytes": release.stat().st_size, "sha256": sha256(release)},
-            "bench_image": {"bytes": (tree / "build/shovey.zx").stat().st_size,
+            "bench_image": {"format": image_format, "bytes": (tree / "build/shovey.zx").stat().st_size,
                             "sha256": sha256(tree / "build/shovey.zx"),
                             "note": "instrumented entry compiled by the same production "
                                     "compiler; runs use the production runtime bundle "
@@ -805,7 +831,7 @@ def main():
         },
         "participants": {
             "zx": {
-                "label": f"Ziran love module (ZX02 image, {profile['tier']} by ziran-run)",
+                "label": f"Ziran love module ({image_format} image, {profile['tier']} by ziran-run)",
                 "execution": profile,
                 "status": "measured",
                 "revisions": revisions,

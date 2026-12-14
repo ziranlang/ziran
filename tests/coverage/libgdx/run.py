@@ -132,10 +132,33 @@ def replay(directory, jar):
     return dict(ticks=steps, checkpoints=steps // 10, final=final, mismatches=mismatches)
 
 
+def suite_data(api, game):
+    """Expose the same reference run to the aggregate coverage reporter."""
+    source = dict(name='libGDX core', version=VERSION, sha256=SHA, license='Apache-2.0',
+                  url=f'https://github.com/libgdx/libgdx/releases/tag/{VERSION}')
+    features = []
+    results = []
+    for key, item in api.items():
+        owner = key.split('#')[0].split('$')[0]
+        url = f'https://github.com/libgdx/libgdx/blob/{VERSION}/gdx/src/{owner.replace(".", "/")}.java'
+        features.append(dict(id=key, name=item['signature'], category=item['kind'], url=url))
+        for n, case in enumerate(item.get('cases', []), 1):
+            backends = {f'{client} on ZX': 'pass' if equal(case[client.lower()], case['expected']) else 'fail'
+                        for client in ['Java', 'TypeScript']}
+            results.append(dict(id=f'{key}/{n}', feature=key, backends=backends,
+                                status='pass' if case['passed'] else 'fail',
+                                detail=f"{case['expression']} → upstream {case['expected']}, "
+                                       f"Java {case['java']}, TypeScript {case['typescript']}"))
+    return dict(inventory={'$schema': '../inventory.schema.json', 'suite': 'libgdx',
+                           'sources': [source], 'features': features, 'excluded': []},
+                results=results, replay=game)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--suite', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--require-complete', action='store_true')
     args = parser.parse_args()
     jar = reference()
@@ -170,11 +193,15 @@ def main():
     counts = Counter(entry['status'] for entry in api.values())
     report = dict(version=VERSION, sha256=SHA, scope='gdx core', packages=packages,
                   totals=counts, replay=game, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
+    if args.suite:
+        report = suite_data(api, game)
     if args.output:
         if args.output.resolve().is_relative_to(ROOT):
             parser.error('--output must be outside the checkout')
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n')
+    if args.suite:
+        return int(bool(game['mismatches']))
     if args.json:
         print(json.dumps(report))
     else:

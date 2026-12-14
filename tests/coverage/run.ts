@@ -94,6 +94,7 @@ const suiteNames = [
   "lua",
   "c",
   "love",
+  "libgdx",
   "three",
   "marked",
   "xterm",
@@ -190,10 +191,26 @@ function requireCommand(
   return result.stdout;
 }
 
-function inventory(suite: string): Inventory {
-  const value = JSON.parse(
-    fs.readFileSync(path.join(here, suite, "inventory.json"), "utf8")
+// The libGDX inventory comes from the same checksum-pinned JAR as its cases.
+function libgdx() {
+  const report = path.join(scratch, "libgdx.json");
+  requireCommand(
+    "python3",
+    [path.join(here, "libgdx/run.py"), "--suite", "--output", report],
+    root,
+    180000
   );
+  return JSON.parse(fs.readFileSync(report, "utf8")) as {
+    inventory: Inventory;
+    results: Result[];
+    replay: { ticks: number; checkpoints: number; mismatches: unknown[] };
+  };
+}
+
+function inventory(suite: string, generated?: Inventory): Inventory {
+  const value =
+    generated ??
+    JSON.parse(fs.readFileSync(path.join(here, suite, "inventory.json"), "utf8"));
   if (
     value.$schema !== "../inventory.schema.json" ||
     value.suite !== suite ||
@@ -1094,8 +1111,11 @@ try {
         ? [selected]
         : suiteNames;
   for (const name of requested) {
-    const reference = inventory(name);
-    const results = (await runners[name](reference)) as Result[] & {
+    const comparison = name === "libgdx" ? libgdx() : undefined;
+    const reference = inventory(name, comparison?.inventory);
+    const results = (
+      comparison ? comparison.results : await runners[name](reference)
+    ) as Result[] & {
       measurement?: unknown;
     };
     const ids = new Set(reference.features.map((feature) => feature.id));
@@ -1196,6 +1216,7 @@ try {
     suites.push({
       name,
       inventory_version: reference.sources[0].version,
+      ...(comparison ? { replay: comparison.replay } : {}),
       sources: reference.sources,
       excluded: reference.excluded,
       ...(results.measurement ? { measurement: results.measurement } : {}),

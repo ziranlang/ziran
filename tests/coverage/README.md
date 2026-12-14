@@ -60,6 +60,17 @@ signatures, individual results and all untested declarations. The separate
 upstream at ten-tick intervals. A difference in any state field fails the
 run without changing the per-signature counts.
 
+The main `npm run coverage` report includes the same libGDX comparison. To
+refresh just that section of the coverage site, capture the inputs and run the
+suite in the shared report format. The site verifies that the inputs are still
+current before it records the measurement.
+
+```sh
+python3 scripts/site_coverage.py capture libgdx --output /tmp/gdx-inputs.json
+node tests/coverage/run.ts libgdx --output /tmp/gdx-report.json
+python3 scripts/site_coverage.py update --inputs /tmp/gdx-inputs.json --report /tmp/gdx-report.json
+```
+
 Count declared public members once, with distinct overloads. Exclude synthetic
 and bridge members. Types and fields get their own rows and calling a method
 does not mark the entire class as passing. A disagreement fails the run.

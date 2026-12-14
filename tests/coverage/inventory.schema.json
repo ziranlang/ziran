@@ -23,6 +23,7 @@
         "lua",
         "c",
         "love",
+        "libgdx",
         "react",
         "mui",
         "cui",

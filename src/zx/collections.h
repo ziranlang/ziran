@@ -60,8 +60,6 @@ int zx_collection_kind(ZxValue value) {
   return 0;
 }
 
-static ZxValue collection_access(ZxRuntime *, ZxValue, const ZxValue *, size_t);
-
 ZxValue zx_collection_new(ZxRuntime *r, int kind) {
   if (kind < ZX_BUILTIN_MAP || kind > ZX_BUILTIN_FINALIZATION_REGISTRY) {
     zx_error("invalid collection kind");
@@ -69,8 +67,7 @@ ZxValue zx_collection_new(ZxRuntime *r, int kind) {
   Collection *c = allocate(sizeof *c);
   c->kind = kind;
   const ZxClass *cls = &collection_classes[kind - ZX_BUILTIN_MAP];
-  ZxValue result =
-      zx_userdata(r, cls, c, zx_native_closure(r, collection_access, NULL, 0));
+  ZxValue result = zx_userdata(r, cls, c, zx_void());
   result.heap->items[1] = intrinsic_prototype(r, zx_utf8(r, cls->name));
   return result;
 }
@@ -425,6 +422,9 @@ static ZxValue collection_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   ZxValue mode = fn.heap->items[1];
   Collection *c = receiver.heap->data;
   ZxValue key = count ? args[0] : zx_void(), value = count > 1 ? args[1] : zx_void();
+  if (named(mode, "size")) {
+    return zx_number(c->size);
+  }
   if (named(mode, "register")) {
     ZxValue token = count > 2 ? args[2] : zx_void();
     if (!weak_key(key) || equal(key, value) ||
@@ -493,35 +493,27 @@ static ZxValue collection_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (named(mode, "get")) {
     return e ? e->value : zx_void();
   }
-  if (named(mode, "getOrInsert") || named(mode, "getOrInsertComputed")) {
+  int computed = named(mode, "getOrInsertComputed");
+  if (computed || named(mode, "getOrInsert")) {
+    if (computed && value.type != ZX_FUNCTION) {
+      property_error(r, "expected a callable initializer");
+    }
+    if (c->kind == ZX_BUILTIN_WEAK_MAP && !weak_key(key)) {
+      property_error(r, "invalid weak collection key");
+    }
     if (e) {
       return e->value;
     }
-    if (named(mode, "getOrInsertComputed")) {
+    if (computed) {
       if (key.type == ZX_NUMBER && key.number == 0) {
         key = zx_number(0);
       }
-      value = zx_call(r, value, &key, 1);
+      value = invoke_with_receiver(r, value, zx_void(), &key, 1);
     }
     zx_collection_insert(receiver, key, value);
     return value;
   }
   return set_operation(r, receiver, mode, key);
-}
-
-static ZxValue collection_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                 size_t count) {
-  (void)r;
-  (void)fn;
-  if (count != 2 || args[1].type != ZX_STRING) {
-    return zx_void();
-  }
-  Collection *c = args[0].heap->data;
-  ZxValue key = args[1];
-  if ((c->kind == ZX_BUILTIN_MAP || c->kind == ZX_BUILTIN_SET) && named(key, "size")) {
-    return zx_number(c->size);
-  }
-  return zx_void();
 }
 
 /* Methods are shared by the prototype. Each checks the internal slots of
@@ -556,6 +548,17 @@ static void initialize_collection(ZxRuntime *r, ZxValue proto, int kind) {
 
   const unsigned mask = 1u << (kind - ZX_BUILTIN_MAP);
   const int flags = PROP_CONFIG | PROP_WRITE;
+  if (mask & ITERABLE) {
+    ZxValue key = zx_utf8(r, "size");
+    ZxValue capture[] = {zx_number(kind), key};
+    ZxValue get = zx_native_closure(r, collection_method, capture, 2);
+    ZxValue fields = function_fields(r, get, 1);
+    builtin_field(r, fields, "name", zx_utf8(r, "get size"), PROP_CONFIG);
+    builtin_field(r, fields, "length", zx_number(0), PROP_CONFIG);
+    put_field(r, proto, key, zx_void());
+    save_state(r, proto, key,
+               (PropertyState){.flags = PROP_CONFIG | PROP_ACCESSOR, .get = get});
+  }
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     if (!(methods[i].kinds & mask)) {
       continue;
@@ -615,10 +618,15 @@ static ZxValue collection_fill(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return out;
 }
 
-static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+static ZxValue collection_create(ZxRuntime *r, int id, ZxValue prototype,
+                                 const ZxValue *args, size_t n) {
   ZxValue input = n ? args[0] : zx_void();
   int group = id == ZX_BUILTIN_MAP_GROUP_BY;
   ZxValue out = zx_collection_new(r, group ? ZX_BUILTIN_MAP : id);
+  /* Get the adder from the resolved newTarget prototype before iteration. */
+  if (proxy_object(prototype)) {
+    out.heap->items[1] = prototype;
+  }
   Collection *c = out.heap->data;
   if (id == ZX_BUILTIN_FINALIZATION_REGISTRY) {
     if (input.type != ZX_FUNCTION) {
@@ -657,6 +665,13 @@ static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
   }
   r->roots = roots.parent;
   return result;
+}
+
+static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
+  if (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_WEAK_SET) {
+    property_error(r, "collection constructor requires new");
+  }
+  return collection_create(r, id, zx_void(), args, n);
 }
 
 /* Iterate ephemerons to a fixed point: a weak map's value is reachable only

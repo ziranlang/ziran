@@ -408,6 +408,96 @@ static Node *gen_literal(Generator *g, Node *object) {
   return steps;
 }
 
+static Node *gen_pattern_op(Generator *g, const char *operation, const char *name) {
+  Node *op = gen_node(g, N_UNARY, operation);
+  op->a = gen_name(g, name);
+  return op;
+}
+
+/* Normal completion and generator return propagate a close failure. During
+ * throw unwinding, save the original error and discard any close failure.
+ * PatternClose clears the record before looking up return. */
+static Node *gen_pattern_region(Generator *g, const char *record, Node *body) {
+  Node *region = gen_node(g, N_TRY, NULL);
+  region->a = gen_block(g, body);
+  const char *error = gen_temp(g);
+  Node *save = gen_assign(g, error, gen_name(g, "#exception"));
+  Node *ignore = save->next = gen_node(g, N_TRY, NULL);
+  ignore->a = gen_block(g, gen_expr(g, gen_pattern_op(g, "[[PatternClose]]", record)));
+  ignore->c = gen_block(g, NULL);
+  ignore->next = gen_throw(g, error);
+  region->c = gen_block(g, save);
+  region->d = gen_block(g, gen_expr(g, gen_pattern_op(g, "[[PatternClose]]", record)));
+  return region;
+}
+
+/* Resolve each destination before advancing the iterator or reading a
+ * property. A nested pattern instead starts after the value and default. */
+static Node *gen_pattern(Generator *g, Node *pattern, const char *source) {
+  Node *steps = NULL, *tail = NULL, *excluded = NULL, *last = NULL;
+  const char *record = pattern->kind == N_ARRAY ? gen_temp(g) : NULL;
+  for (Node *b = pattern->items; b; b = b->next) {
+    Node *target = b->a;
+    if (b->c) {
+      Node *key = gen_node(g, N_UNARY, "[[ToPropertyKey]]");
+      key->a = b->c;
+      b->c = key;
+      parse_append(&steps, &tail, gen_spill(g, &b->c));
+    }
+    if (target && (target->kind == N_GET || target->kind == N_INDEX)) {
+      parse_append(&steps, &tail, gen_spill(g, &target->a));
+      if (target->kind == N_INDEX) {
+        parse_append(&steps, &tail, gen_spill(g, &target->b));
+      }
+    }
+    Node *read;
+    if (record) {
+      read = gen_pattern_op(g, "[[PatternStep]]", record);
+      read->flags = b->flags & F_REST;
+      if (b->kind == N_EMPTY) {
+        read->flags |= F_OMITTED;
+        parse_append(&steps, &tail, gen_expr(g, read));
+        continue;
+      }
+    } else if (b->flags & F_REST) {
+      read = gen_pattern_op(g, "[[PatternObjectRest]]", source);
+      read->items = excluded;
+    } else {
+      read = gen_get(g, source, b->text);
+      Node *key = gen_node(g, N_BIND, b->text);
+      if (b->c) {
+        read->kind = N_INDEX;
+        read->b = b->c;
+        key->c = gen_name(g, b->c->text);
+      }
+      parse_append(&excluded, &last, key);
+    }
+    const char *item = gen_temp(g);
+    parse_append(&steps, &tail, gen_assign(g, item, read));
+    if (b->b) {
+      Node *missing = gen_node(g, N_IF, NULL);
+      missing->a = gen_node(g, N_BINARY, "===");
+      missing->a->a = gen_name(g, item);
+      missing->a->b = gen_node(g, N_UNDEFINED, NULL);
+      missing->b = gen_assign(g, item, b->b);
+      parse_append(&steps, &tail, missing);
+    }
+    Node *write = gen_node(g, N_BINARY, "=");
+    write->a = target;
+    write->b = gen_name(g, item);
+    parse_append(&steps, &tail, gen_expr(g, write));
+  }
+  if (record) {
+    Node *open =
+        gen_assign(g, record, gen_pattern_op(g, "[[PatternIterator]]", source));
+    open->next = gen_pattern_region(g, record, steps);
+    return open;
+  }
+  Node *check = gen_expr(g, gen_pattern_op(g, "[[RequireObjectCoercible]]", source));
+  check->next = steps;
+  return check;
+}
+
 /* Split only the operands that must be completed before resuming the
  * enclosing expression. Recursing through gen_statement keeps injected
  * throws and returns in the same exception region as the original yield. */
@@ -447,6 +537,13 @@ static Node *gen_operands(Generator *g, Node **slot) {
     }
     if (!strcmp(value->text, "=")) {
       Node *target = value->a;
+      if ((target->kind == N_ARRAY || target->kind == N_OBJECT) &&
+          gen_suspends(target)) {
+        Node *save = gen_spill(g, &value->b);
+        save->next = gen_pattern(g, target, value->b->text);
+        *slot = value->b;
+        return save;
+      }
       Node *head = NULL, *tail = NULL;
       if (target->kind == N_GET || target->kind == N_INDEX) {
         parse_append(&head, &tail, gen_spill(g, &target->a));

@@ -380,7 +380,7 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
   return result;
 }
 
-typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL } BindMode;
+typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL, BIND_ASSIGN } BindMode;
 
 static void bind_pattern(Function *, Node *, uint32_t, BindMode);
 static uint32_t named_value(Function *, Node *, const char *);
@@ -789,8 +789,126 @@ static const char *binding_name(Node *target) {
   return target && target->kind == N_NAME ? target->text : NULL;
 }
 
+/* An array pattern caches the iterator and its next method. The first slot
+ * is undefined once done, including while IteratorStepValue runs. A failed
+ * step never closes its own iterator, but a failed assignment must. */
+static uint32_t pattern_iterator(Function *f, uint32_t value) {
+  uint32_t symbol = TEMP(f, BUILTIN, ZX_BUILTIN_WELL_KNOWN_SYMBOL);
+  uint32_t key = TEMP(f, CALL, symbol, string(f, "iterator"));
+  uint32_t iterator = iterator_call(f, value, TEMP(f, GET, value, key), 0);
+  uint32_t next = TEMP(f, GET, iterator, string(f, "next"));
+  return TEMP(f, ARRAY, iterator, next);
+}
+
+static uint32_t pattern_step(Function *f, uint32_t record, int rest, int elision) {
+  uint32_t item = rest ? temporary(f, ZX_OP_ARRAY, NULL, 0) : undefined(f);
+  uint32_t slot = number(f, 0), iterator = TEMP(f, GET, record, slot);
+  uint32_t exhausted = EMIT(f, BRANCH, iterator, 0);
+  EMIT(f, SET, record, slot, undefined(f));
+  uint32_t next = TEMP(f, GET, record, number(f, 1));
+  uint32_t top = output(f)->length;
+  uint32_t result = iterator_call(f, iterator, next, 0);
+  uint32_t done = TEMP(f, GET, result, string(f, "done"));
+  uint32_t end = EMIT(f, BRANCH, TEMP(f, UNARY, 0, done), 0);
+  if (rest) {
+    /* A rest element consumes the same iterator, without re-reading next
+     * or asking the iterator for a second Symbol.iterator method. */
+    uint32_t value = TEMP(f, GET, result, string(f, "value"));
+    uint32_t index = TEMP(f, GET, item, string(f, "length"));
+    uint32_t yes = TEMP(f, BOOLEAN, 1);
+    uint32_t data = TEMP(f, OBJECT, frontend_name(f->frontend, "value"), value,
+                         frontend_name(f->frontend, "enumerable"), yes,
+                         frontend_name(f->frontend, "writable"), yes,
+                         frontend_name(f->frontend, "configurable"), yes);
+    TEMP(f, CALL, TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE), item, index, data);
+    EMIT(f, JUMP, top);
+  } else {
+    if (!elision) {
+      EMIT(f, MOVE, item, TEMP(f, GET, result, string(f, "value")));
+    }
+    EMIT(f, SET, record, slot, iterator);
+  }
+  output(f)->code[end].args[1] = output(f)->length;
+  output(f)->code[exhausted].args[1] = output(f)->length;
+  return item;
+}
+
+static void pattern_close(Function *f, uint32_t record) {
+  uint32_t slot = number(f, 0), iterator = TEMP(f, GET, record, slot);
+  uint32_t exhausted = EMIT(f, BRANCH, iterator, 0);
+  EMIT(f, SET, record, slot, undefined(f));
+  uint32_t close = TEMP(f, GET, iterator, string(f, "return"));
+  uint32_t present = TEMP(f, BINARY, binary_id("!="), close, TEMP(f, NULL));
+  uint32_t skip = EMIT(f, BRANCH, present, 0);
+  iterator_call(f, iterator, close, 0);
+  output(f)->code[skip].args[1] = output(f)->length;
+  output(f)->code[exhausted].args[1] = output(f)->length;
+}
+
+static void bind_items(Function *, Node *, uint32_t, BindMode);
+
+/* The try body writes through captures. Reserve slots for parameter and
+ * catch patterns, keeping any cells already captured at block entry. */
+static void pattern_locals(Function *f, Node *p) {
+  if (p->kind == N_NAME) {
+    local(f, p->symbol);
+    return;
+  }
+  for (Node *b = p->items; b; b = b->next) {
+    if (b->kind != N_EMPTY) {
+      pattern_locals(f, b->a);
+    }
+  }
+}
+
+/* Protect reference evaluation, defaults, nested bindings and PutValue.
+ * The close operation must not replace an exception already in flight. */
+static void bind_array(Function *f, Node *p, uint32_t value, BindMode mode) {
+  uint32_t record = pattern_iterator(f, value);
+  int protect = 0;
+  for (Node *b = p->items; b; b = b->next) {
+    if (b->kind != N_EMPTY && (mode == BIND_ASSIGN || b->b || b->a->kind != N_NAME)) {
+      protect = 1;
+      break;
+    }
+  }
+  if (!protect) {
+    bind_items(f, p, record, mode);
+    pattern_close(f, record);
+    return;
+  }
+  if (mode == BIND_LOCAL) {
+    pattern_locals(f, p);
+    mode = BIND_EXISTING;
+  }
+  Symbol *saved = source_alloc(&f->frontend->arena, sizeof *saved);
+  EMIT(f, LOCAL_NEW, local(f, saved), record);
+  Function child;
+  start(&child, f->frontend, f->module, f, "<array pattern>", p->start);
+  child.pending = f->pending;
+  bind_items(&child, p, read_symbol(&child, saved, p), mode);
+  finish(&child);
+  uint32_t body = close_child(f, &child, p);
+  uint32_t catcher = pending_exception(f, p);
+  uint32_t result = TEMP(f, TRY, body, catcher, undefined(f));
+  uint32_t tag = TEMP(f, GET, result, number(f, 0));
+  start(&child, f->frontend, f->module, f, "<pattern close>", p->start);
+  pattern_close(&child, read_symbol(&child, saved, p));
+  finish(&child);
+  uint32_t close = close_child(f, &child, p);
+  uint32_t normal = EMIT(f, BRANCH, tag, 0);
+  TEMP(f, TRY, close, catcher, undefined(f));
+  EMIT(f, THROW, TEMP(f, GET, result, number(f, 1)));
+  output(f)->code[normal].args[1] = output(f)->length;
+  TEMP(f, CALL, close);
+}
+
 static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   if (p->kind == N_NAME) {
+    if (mode == BIND_ASSIGN) {
+      write_reference(f, reference(f, p), value);
+      return;
+    }
     if (!p->symbol && mode == BIND_EXISTING && frontend_javascript(f->module)) {
       unresolved_name(f, p);
       return;
@@ -807,10 +925,17 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
     write_symbol(f, p->symbol, value, p);
     return;
   }
-  if (p->kind == N_OBJECT && !p->items) {
-    require_object_coercible(f, value);
+  if (p->kind == N_ARRAY && frontend_javascript(f->module)) {
+    bind_array(f, p, value, mode);
     return;
   }
+  if (p->kind == N_OBJECT && (!p->items || frontend_javascript(f->module))) {
+    require_object_coercible(f, value);
+  }
+  bind_items(f, p, value, mode);
+}
+
+static void bind_items(Function *f, Node *p, uint32_t value, BindMode mode) {
   /* Pull the prefix in order, interleaving its defaults with iterator steps.
    * Only the remaining elements are materialized into the fresh rest array. */
   Node *last = p->items;
@@ -821,17 +946,11 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
    * provides. Typed sources index the array unless a rest element collects
    * the remaining items. */
   int protocol = p->kind == N_ARRAY && frontend_javascript(f->module);
-  int iterate = protocol || (p->kind == N_ARRAY && last && (last->flags & F_REST));
+  int iterate = !protocol && p->kind == N_ARRAY && last && (last->flags & F_REST);
   uint32_t iterator = 0, next = 0, active = 0;
-  if (protocol) {
-    uint32_t symbol = TEMP(f, BUILTIN, ZX_BUILTIN_WELL_KNOWN_SYMBOL);
-    uint32_t key = TEMP(f, CALL, symbol, string(f, "iterator"));
-    iterator = iterator_call(f, value, TEMP(f, GET, value, key), 0);
-  } else if (iterate) {
+  if (iterate) {
     uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
     iterator = TEMP(f, CALL, from, value);
-  }
-  if (iterate) {
     next = TEMP(f, GET, iterator, string(f, "next"));
     active = TEMP(f, BOOLEAN, 1);
   }
@@ -854,18 +973,14 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
       destination = reference(f, b->a);
     }
     uint32_t item;
-    if (iterate) {
+    if (protocol) {
+      item = pattern_step(f, value, b->flags & F_REST, b->kind == N_EMPTY);
+    } else if (iterate) {
       item = b->flags & F_REST ? temporary(f, ZX_OP_ARRAY, NULL, 0) : undefined(f);
       uint32_t exhausted = EMIT(f, BRANCH, active, 0);
       if (b->flags & F_REST) {
-        uint32_t source = iterator;
-        if (protocol) {
-          /* The iterator itself need not be iterable. */
-          uint32_t wrap = TEMP(f, BUILTIN, ZX_BUILTIN_ITERATOR_FROM);
-          source = TEMP(f, CALL, wrap, iterator);
-        }
         uint32_t from = TEMP(f, BUILTIN, ZX_BUILTIN_ARRAY_FROM);
-        uint32_t remaining = TEMP(f, CALL, from, source);
+        uint32_t remaining = TEMP(f, CALL, from, iterator);
         EMIT(f, MOVE, item, remaining);
         EMIT(f, MOVE, active, TEMP(f, BOOLEAN, 0));
       } else {
@@ -906,16 +1021,6 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
     } else {
       bind_pattern(f, b->a, item, mode);
     }
-  }
-  if (protocol) {
-    /* A pattern that ends before its source closes the iterator. */
-    uint32_t open = EMIT(f, BRANCH, active, 0);
-    uint32_t close = TEMP(f, GET, iterator, string(f, "return"));
-    uint32_t present = TEMP(f, BINARY, binary_id("!="), close, TEMP(f, NULL));
-    uint32_t skip = EMIT(f, BRANCH, present, 0);
-    iterator_call(f, iterator, close, 0);
-    output(f)->code[skip].args[1] = output(f)->length;
-    output(f)->code[open].args[1] = output(f)->length;
   }
   free(computed);
 }
@@ -2181,7 +2286,8 @@ static uint32_t expression(Function *f, Node *n) {
     int assignment = parse_assignment_operator(op);
     if (assignment && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
       uint32_t value = expression(f, n->b);
-      bind_pattern(f, n->a, value, BIND_EXISTING);
+      bind_pattern(f, n->a, value,
+                   frontend_javascript(f->module) ? BIND_ASSIGN : BIND_EXISTING);
       return value;
     }
     if (!strncmp(op, "&&", 2) || !strncmp(op, "||", 2) || !strncmp(op, "??", 2)) {
@@ -2270,6 +2376,29 @@ static uint32_t expression(Function *f, Node *n) {
       }
     }
     uint32_t value = expression(f, n->a);
+    if (!strcmp(n->text, "[[PatternIterator]]")) {
+      return pattern_iterator(f, value);
+    }
+    if (!strcmp(n->text, "[[PatternStep]]")) {
+      return pattern_step(f, value, n->flags & F_REST, n->flags & F_OMITTED);
+    }
+    if (!strcmp(n->text, "[[PatternClose]]")) {
+      pattern_close(f, value);
+      return undefined(f);
+    }
+    if (!strcmp(n->text, "[[PatternObjectRest]]")) {
+      Words keys = {0};
+      for (Node *key = n->items; key; key = key->next) {
+        push(&keys, key->c ? expression(f, key->c) : 0);
+      }
+      uint32_t rest = object_rest(f, n, value, keys.data);
+      free(keys.data);
+      return rest;
+    }
+    if (!strcmp(n->text, "[[RequireObjectCoercible]]")) {
+      require_object_coercible(f, value);
+      return value;
+    }
     if (!strcmp(n->text, "[[ToPropertyKey]]")) {
       return property_key(f, value);
     }

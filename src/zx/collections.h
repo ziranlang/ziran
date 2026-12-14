@@ -223,6 +223,7 @@ static ZxValue collection_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
 }
 
 static ZxValue read_field(ZxRuntime *, ZxValue, const char *);
+static ZxValue iterator_open(ZxRuntime *, ZxValue, int);
 static ZxValue iterator_direct(ZxRuntime *, ZxValue);
 static int iterator_read(ZxRuntime *, ZxValue, ZxValue *);
 static ZxValue iterator_close(ZxRuntime *, ZxValue);
@@ -472,6 +473,10 @@ static ZxValue collection_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return zx_void();
   }
   if (named(mode, "add") || named(mode, "set")) {
+    if ((c->kind == ZX_BUILTIN_WEAK_MAP || c->kind == ZX_BUILTIN_WEAK_SET) &&
+        !weak_key(key)) {
+      property_error(r, "invalid weak collection key");
+    }
     zx_collection_insert(receiver, key, value);
     return receiver;
   }
@@ -573,6 +578,43 @@ static void initialize_collection(ZxRuntime *r, ZxValue proto, int kind) {
   }
 }
 
+/* Keep the record reachable across a protected call. iterator_read marks it
+ * done on a failed step, so only errors processing a yielded item close it. */
+static ZxValue collection_fill(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t n) {
+  (void)n;
+  int id = (int)fn.heap->items[0].number;
+  ZxValue out = args[0], method = args[1], record = args[2];
+  Collection *c = out.heap->data;
+  ZxValue item[3] = {zx_void()};
+  ZxRoots roots = {r->roots, item, 3};
+  r->roots = &roots;
+  size_t index = 0;
+  while (iterator_read(r, record, &item[0])) {
+    if (id == ZX_BUILTIN_MAP_GROUP_BY) {
+      ZxValue call[] = {item[0], zx_number(index++)};
+      item[1] = array_callback(r, method, call, 2);
+      CollectionEntry *entry = collection_find(c, item[1]);
+      ZxValue bucket = entry ? entry->value : zx_array(r, NULL, 0);
+      if (!entry) {
+        zx_collection_insert(out, item[1], bucket);
+      }
+      put_array_index(r, bucket, bucket.heap->length, item[0]);
+    } else if (id == ZX_BUILTIN_MAP || id == ZX_BUILTIN_WEAK_MAP) {
+      if (!proxy_object(item[0])) {
+        property_error(r, "expected a key-value pair");
+      }
+      item[1] = zx_get(r, item[0], zx_utf8(r, "0"));
+      item[2] = zx_get(r, item[0], zx_utf8(r, "1"));
+      invoke_with_receiver(r, method, out, item + 1, 2);
+    } else {
+      invoke_with_receiver(r, method, out, item, 1);
+    }
+  }
+  r->roots = roots.parent;
+  return out;
+}
+
 static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   ZxValue input = n ? args[0] : zx_void();
   int group = id == ZX_BUILTIN_MAP_GROUP_BY;
@@ -595,39 +637,26 @@ static ZxValue collection_builtin(ZxRuntime *r, int id, const ZxValue *args, siz
   if (group && (n < 2 || args[1].type != ZX_FUNCTION)) {
     property_error(r, "Map.groupBy requires a callback");
   }
-  ZxValue live[] = {out, input};
-  ZxRoots roots = {r->roots, live, 2};
+  ZxValue live[] = {out, zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
-  if (input.type != ZX_ARRAY) {
-    live[1] = array_from(r, &input, 1);
-  }
-  for (size_t i = 0; i < live[1].heap->length; i++) {
-    ZxValue item = live[1].heap->items[i];
-    if (group) {
-      ZxValue call[] = {item, zx_number(i)};
-      ZxValue key = array_callback(r, args[1], call, 2);
-      CollectionEntry *entry = collection_find(c, key);
-      ZxValue bucket = entry ? entry->value : zx_array(r, NULL, 0);
-      if (!entry) {
-        zx_collection_insert(out, key, bucket);
-      }
-      zx_set(r, bucket, zx_number(bucket.heap->length), item);
-    } else if (id == ZX_BUILTIN_MAP || id == ZX_BUILTIN_WEAK_MAP) {
-      if (!proxy_object(item)) {
-        property_error(r, "expected a key-value pair");
-      }
-      ZxValue key = zx_get(r, item, zx_utf8(r, "0"));
-      ZxRoots entry = {r->roots, &key, 1};
-      r->roots = &entry;
-      ZxValue value = zx_get(r, item, zx_utf8(r, "1"));
-      zx_collection_insert(out, key, value);
-      r->roots = entry.parent;
-    } else {
-      zx_collection_insert(out, item, item);
+  if (group) {
+    live[1] = args[1];
+  } else {
+    int map = id == ZX_BUILTIN_MAP || id == ZX_BUILTIN_WEAK_MAP;
+    live[1] = zx_get(r, out, zx_utf8(r, map ? "set" : "add"));
+    if (live[1].type != ZX_FUNCTION) {
+      property_error(r, "collection adder is not callable");
     }
   }
+  live[2] = iterator_open(r, input, 1);
+  ZxValue kind = zx_number(id), result;
+  ZxValue fill = zx_native_closure(r, collection_fill, &kind, 1);
+  if (!zx_protected_call(r, fill, live, 3, &result)) {
+    close_records(r, zx_void(), live[2], 1, result);
+  }
   r->roots = roots.parent;
-  return out;
+  return result;
 }
 
 /* Iterate ephemerons to a fixed point: a weak map's value is reachable only

@@ -69,8 +69,12 @@ def related_checks(name):
             note = (f'<p class="muted">{shared:,} programs failed both compiler checks. '
                     f'{deeper:,} matched the first error code but differed in the full '
                     'list of errors or their locations.</p>')
-    return ('<div class="related-checks"><strong>Related checks</strong>'
-            f'<ul>{"".join(rows)}</ul>{note}</div>')
+    # A native details element keeps the disclosure keyboard operable without
+    # script and collapses every row until the reader asks for it.
+    label = 'profile' if len(rows) == 1 else 'profiles'
+    return ('<details class="related-checks">'
+            f'<summary>Related checks<span class="related-total">{len(rows)} {label}</span></summary>'
+            f'<ul>{"".join(rows)}</ul>{note}</details>')
 
 
 def link(name, text, **filters):

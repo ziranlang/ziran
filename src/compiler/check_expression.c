@@ -2007,6 +2007,12 @@ static Type *check_invalid_call(Check *c, Node *call) {
 }
 
 static Type *call(Check *c, Node *n, Type *context) {
+  if (n->d && n->d->kind == N_TYPE_NAME && n->items && n->items->kind == N_FUNCTION) {
+    for (Node *implementation = n->d; implementation;
+         implementation = implementation->next) {
+      frontend_type(c->frontend, n->items->scope, implementation);
+    }
+  }
   int op;
   int view = frontend_view_call(n->a, &op);
   if (view) {
@@ -2750,7 +2756,7 @@ static Type *call(Check *c, Node *n, Type *context) {
   int invalid_arguments =
       !spreads && (count < fn->required || (!fn->rest && count > fn->arity));
   if (invalid_arguments) {
-    Node *at = n->a;
+    Node *at = n;
     int overload_gap =
         !overload_candidates && count >= minimum_required && count <= maximum_arity;
     if (!overload_gap && count > fn->arity) {
@@ -4319,8 +4325,8 @@ void check_iteration(Check *c, Node *n) {
                    "TS2407: for-in requires an object or array");
     }
     if (n->a->items->a->kind != N_NAME) {
-      source_error(n->source, n->start,
-                   "TS2491: for-in does not allow a destructuring pattern");
+      source_diagnostic(n->source, binding->start,
+                        "TS2491: for-in does not allow a destructuring pattern");
     }
   } else if (n->flags & F_ASYNC) {
     if (!c->in_async) {

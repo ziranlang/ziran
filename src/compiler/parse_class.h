@@ -1167,6 +1167,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *inline_base = NULL, *before_super = NULL, *super_branch = NULL;
   int js_class = frontend_javascript_source(l->source) && !web_script(l->source);
   int deferred_super = 0;
+  Node *interfaces = NULL, *last_interface = NULL;
+  if (!js_class && token_take(l, "implements")) {
+    do {
+      parse_append(&interfaces, &last_interface, parse_heritage_type(p));
+    } while (token_take(l, ","));
+    if (token_is(l, "extends")) {
+      source_diagnostic(l->source, l->token.start,
+                        "TS1173: 'extends' clause must precede 'implements' clause.");
+    }
+  }
   if (token_take(l, "extends")) {
     if (js_class && token_is(l, "null")) {
       base = make(p, N_NULL);
@@ -1231,12 +1241,31 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   shape->name_start = name ? name->start : factory->start;
   shape->text = name ? name->text : NULL;
   shape->flags |= F_CLASS | (abstract ? F_ABSTRACT : 0) | (p->ambient ? F_AMBIENT : 0);
-  if (token_take(l, "implements")) {
-    Node *tail = NULL;
+  /* Keep only the first clause of each kind for name resolution. */
+  if (!js_class && base && token_take(l, ",")) {
+    source_diagnostic(l->source, l->token.start,
+                      "TS1174: Classes can only extend a single class.");
     do {
-      parse_append(&shape->d, &tail, parse_type(p));
+      parse_heritage_type(p);
     } while (token_take(l, ","));
   }
+  while (!js_class && (token_is(l, "implements") || token_is(l, "extends"))) {
+    int extends = token_is(l, "extends");
+    int keep = !extends && !interfaces;
+    if (!keep) {
+      source_diagnostic(l->source, l->token.start,
+                        extends ? "TS1172: 'extends' clause already seen."
+                                : "TS1175: 'implements' clause already seen.");
+    }
+    lex_next(l);
+    do {
+      Node *type = parse_heritage_type(p);
+      if (keep) {
+        parse_append(&interfaces, &last_interface, type);
+      }
+    } while (token_take(l, ","));
+  }
+  shape->d = interfaces;
   if (inline_base) {
     shape->c = parent->annotation;
   } else if (source_base || error_base || (p->ambient && base)) {
@@ -1287,6 +1316,20 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     p->home = outer_home;
     if (token_take(l, ";")) {
       continue;
+    }
+    /* A declaration starts a statement in the surrounding scope. Do not
+     * consume it as a field or lose a valid method named class/var/etc. */
+    if (!js_class && (token_is(l, "var") || token_is(l, "function") ||
+                      token_is(l, "class") || token_is(l, "enum"))) {
+      Lexer look = *l;
+      lex_next(&look);
+      if (look.token.kind == TOK_NAME && !look.token.line_break_before) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1068: Unexpected token. A constructor, method, "
+                                 "accessor, or property was expected.");
+        p->syntax_error = 1;
+        break;
+      }
     }
     ClassDecorator *element_decorators =
         js_class ? class_decorators(p, &keys, &last_key) : NULL;
@@ -1572,8 +1615,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         source_error(l->source, member->start, "unsupported decorated class member");
       }
       if (is_constructor && is_static) {
-        source_error(
-            l->source, member->start,
+        source_diagnostic(
+            l->source, modifiers.start,
             "TS1089: 'static' modifier cannot appear on a constructor declaration.");
       }
       if (is_constructor && generator) {
@@ -1705,13 +1748,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         parse_append(members, last, member);
         continue;
       }
-      if ((member->flags & (F_AMBIENT | F_ABSTRACT)) && !modifiers.declare) {
+      if ((member->flags & (F_AMBIENT | F_ABSTRACT)) &&
+          (!modifiers.declare || (!is_constructor && !accessor))) {
         source_diagnostic(
             l->source,
-            is_constructor           ? modifiers.start
-            : accessor && p->ambient ? l->token.start
-            : accessor               ? member_start
-                                     : member->start,
+            (member->flags & F_AMBIENT) ? l->token.start
+            : is_constructor            ? modifiers.start
+            : accessor                  ? member_start
+                                        : member->start,
             is_constructor && (member->flags & F_ABSTRACT)
                 ? "TS1242: 'abstract' modifier cannot appear here."
             : accessor && (member->flags & F_ABSTRACT)
@@ -2327,6 +2371,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     value->a = class_node(base, N_GET, "extend");
     value->a->a = base;
     value->items = factory;
+    /* A host adapter has no return annotation on its initializer. Preserve
+     * the implemented types on the call so their names still resolve. */
+    value->d = interfaces;
     if (element) {
       value->flags |= F_CLASS;
       value->annotation = class_node(base, N_TYPE_NAME, "any");

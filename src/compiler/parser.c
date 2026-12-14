@@ -1997,6 +1997,12 @@ Node *parse_expression(Parser *p, int minimum) {
       continue;
     }
     if (token_is(l, "<") && generic_ahead(*l, 0)) {
+      if (left->kind == N_NAME && !strcmp(left->text, "super") &&
+          !frontend_javascript_source(l->source)) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS2754: 'super' may not use type arguments.");
+        p->syntax_error = 1;
+      }
       lex_next(l);
       Node *types = NULL, *tail = NULL;
       do {
@@ -3316,8 +3322,10 @@ static Node *parse_statement_body(Parser *p) {
         parse_append(&n->b->items, &tail, label);
       } else {
         if (!tail) {
-          source_error(l->source, l->token.start,
-                       "TS1130: 'case' or 'default' expected.");
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1130: 'case' or 'default' expected.");
+          p->syntax_error = 1;
+          break;
         }
         parse_append(&n->b->items, &tail, parse_statement(p));
       }
@@ -3369,10 +3377,12 @@ static Node *parse_statement_body(Parser *p) {
         p->for_head_depth = enclosing;
       }
     }
-    if (n->a && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT) &&
-        token_is(l, "in") && !frontend_javascript_source(l->source)) {
-      source_error(l->source, n->a->start,
-                   "TS2491: for-in does not allow a destructuring pattern.");
+    int invalid_in_pattern =
+        n->a && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT) &&
+        token_is(l, "in") && !frontend_javascript_source(l->source);
+    if (invalid_in_pattern) {
+      source_diagnostic(l->source, n->a->start,
+                        "TS2491: for-in does not allow a destructuring pattern.");
     }
     if ((n->flags & F_ASYNC) && !token_is(l, "of")) {
       source_error(l->source, n->start, "for await requires an of clause");
@@ -3460,7 +3470,9 @@ static Node *parse_statement_body(Parser *p) {
         assignment->flags |= n->a->flags & F_ASYNC;
         n->a->text = NULL;
       }
-      if (assignment) {
+      /* A rejected assignment pattern has no per-iteration assignment to
+       * type check. The source expression and body still need checking. */
+      if (assignment && !invalid_in_pattern) {
         assignment->next = n->d;
         n->d = class_node(assignment, N_BLOCK, NULL);
         n->d->items = assignment;

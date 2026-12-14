@@ -1175,6 +1175,11 @@ static int covers_members(Type *base, Type *other) {
   if (base == other || base->kind != ZX_OBJECT || other->kind != ZX_OBJECT) {
     return 1;
   }
+  if ((other->element && !base->element) ||
+      (other->number_index && !base->number_index) ||
+      (other->symbol_index && !base->symbol_index)) {
+    return 0;
+  }
   for (Symbol *p = other->properties; p; p = p->next) {
     if (p->optional) {
       Symbol *q = base->properties;
@@ -1249,6 +1254,22 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     *out = *a;
     out->properties = NULL;
   }
+  if (!decorated) {
+    out->element = a->element && b->element
+                       ? intersect_types(f, a->element, b->element, depth + 1)
+                   : a->element ? a->element
+                                : b->element;
+  }
+  out->number_index =
+      a->number_index && b->number_index
+          ? intersect_types(f, a->number_index, b->number_index, depth + 1)
+      : a->number_index ? a->number_index
+                        : b->number_index;
+  out->symbol_index =
+      a->symbol_index && b->symbol_index
+          ? intersect_types(f, a->symbol_index, b->symbol_index, depth + 1)
+      : a->symbol_index ? a->symbol_index
+                        : b->symbol_index;
   for (Symbol *p = a->properties; p; p = p->next) {
     property(f, out, p->name, p->type, p->optional);
   }

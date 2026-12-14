@@ -2,6 +2,7 @@ import type { Element } from "ziran";
 import type { AppEntry } from "./catalog";
 import { appSections } from "./catalog";
 import { appTiles } from "./tiles";
+import type { TileGesture } from "./tiles";
 import "./launcher.css";
 
 export interface LauncherLabels {
@@ -31,7 +32,14 @@ export function Apps(props: {
   open: (id: string) => void;
   icon: (id: string) => Element;
   actions?: (item: AppEntry, pinned: boolean) => Element;
+  /** Extra class names for one card, each with a leading space. */
+  cellState?: (item: AppEntry) => string;
+  gesture?: (item: AppEntry) => TileGesture;
+  /** Replaces the heading text, for a mode such as editing. */
+  heading?: string;
   toolbar?: Element;
+  /** Shown after the layout switch, at the end of the heading. */
+  end?: Element;
   header?: Element;
   footer?: Element;
   showDetail?: boolean;
@@ -49,7 +57,7 @@ export function Apps(props: {
       aria-label={words.title}
     >
       <header className="apps-row apps-heading">
-        <h1 className="mui-h5">{words.title}</h1>
+        <h1 className="mui-h6">{props.heading ?? words.title}</h1>
         {props.toolbar}
         {props.changeLayout === undefined ? undefined : (
           <button
@@ -76,6 +84,7 @@ export function Apps(props: {
             </svg>
           </button>
         )}
+        {props.end}
       </header>
       {props.header}
       {props.search === undefined ? undefined : (
@@ -126,6 +135,7 @@ export function Apps(props: {
       {groups.map((group) => (
         <section
           key={group.pinned ? "pinned" : "catalog"}
+          id={props.prefix + (group.pinned ? "group-pinned" : "group-catalog")}
           className={props.grid ? "apps-group apps-grid" : "apps-group apps-list"}
         >
           {props.pins === undefined || query.trim() ? undefined : (
@@ -142,6 +152,8 @@ export function Apps(props: {
             style: props.grid ? "width:" + (width - 2) + "px" : undefined,
             cellClass: "mui-card mui-card-outlined apps-cell",
             cellStyle: "width:" + width + "px",
+            cellState: props.cellState,
+            gesture: props.gesture,
             open: props.open,
             content: (item) => [
               props.icon(item.id),

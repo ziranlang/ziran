@@ -5,6 +5,9 @@
 - Graph benchmark distributions and statistical comparisons, show explicit ZX
   speedups and slowdowns, and select measured Wine results for Windows.
 
+- Convert LÖVE canvas readback through the image API before checking every
+  RGBA8 byte. Re-measure all 24 workloads on Linux, Android, Web and Wine.
+
 - Measure full Shovey gameplay with fresh profiles, validated solutions, raw
   frame timings, startup and peak process memory. Keep unavailable references
   explicit in the separate games and apps benchmark view.

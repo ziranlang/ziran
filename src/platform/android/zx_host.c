@@ -9,6 +9,7 @@
 #include <jni.h>
 #include "../../../modules/host/android.h"
 #include "ui/text_layout.h"
+#include "ui/radial_gauge.h"
 #include <math.h>
 #include <limits.h>
 #include <stdlib.h>
@@ -72,7 +73,7 @@ static unsigned pan_generation;
 static int pan_eligible;
 static jmethodID measure, height, invalidate, invalidate_pan, box, label, clipped_label;
 static jmethodID register_image, create_rgba, prepare_image, restore_image, draw_image,
-    drop_image, draw_svg;
+    drop_image, draw_svg, draw_gauge;
 static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
@@ -80,9 +81,9 @@ static jmethodID paint_layer;
 static jmethodID paint_transform;
 static jmethodID picture_available, picture_configure, picture_enter;
 static jmethodID playback_configure;
-static ZxValue picture_callback;
+static ZxValue picture_callback, picture_action;
 static ZxValue playback_callback;
-static ZxRoots picture_callback_root;
+static ZxRoots picture_callback_root, picture_action_root;
 static ZxRoots playback_callback_root;
 static int picture_enabled;
 static unsigned char *loaded_images;
@@ -357,17 +358,32 @@ static ZxValue picture_in_picture_available(ZxRuntime *r, ZxValue self,
                     (*jni)->CallBooleanMethod(jni, activity, picture_available));
 }
 
+static void apply_picture_config(JNIEnv *env) {
+  jstring label = picture_action.type == ZX_STRING
+                      ? (*env)->NewString(env, picture_action.heap->text,
+                                          (jsize)picture_action.heap->length)
+                      : NULL;
+  (*env)->CallVoidMethod(env, activity, picture_configure, (jboolean)picture_enabled,
+                         label);
+  if (label) {
+    (*env)->DeleteLocalRef(env, label);
+  }
+}
+
 static ZxValue picture_in_picture_configure(ZxRuntime *r, ZxValue self,
                                             const ZxValue *args, size_t n) {
   (void)r;
   (void)self;
-  if (n != 2 || args[0].type != ZX_BOOLEAN || args[1].type != ZX_FUNCTION) {
-    zx_error("window.pictureInPicture requires an enabled flag and a listener");
+  if ((n != 2 && n != 3) || args[0].type != ZX_BOOLEAN || args[1].type != ZX_FUNCTION ||
+      (n == 3 && args[2].type != ZX_STRING)) {
+    zx_error("window.pictureInPicture requires an enabled flag, a listener and an "
+             "optional action label");
   }
   picture_callback = args[1];
+  picture_action = n == 3 ? args[2] : zx_void();
   picture_enabled = args[0].number != 0;
   if (activity) {
-    (*jni)->CallVoidMethod(jni, activity, picture_configure, (jboolean)picture_enabled);
+    apply_picture_config(jni);
   }
   return zx_void();
 }
@@ -447,10 +463,11 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   zx_native_bind(&machine);
 #endif
   zx_host_prepare(&machine);
-  picture_callback = zx_void();
+  picture_callback = picture_action = zx_void();
   playback_callback = zx_void();
   picture_enabled = 0;
-  picture_callback_root = (ZxRoots){machine.roots, &picture_callback, 1};
+  picture_action_root = (ZxRoots){machine.roots, &picture_action, 1};
+  picture_callback_root = (ZxRoots){&picture_action_root, &picture_callback, 1};
   playback_callback_root = (ZxRoots){&picture_callback_root, &playback_callback, 1};
   machine.roots = &playback_callback_root;
   zx_register_native(&machine, "window.pictureInPictureAvailable",
@@ -658,8 +675,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   invalidate_pan = (*env)->GetMethodID(env, activity_class, "requestPanFrame", "(Z)V");
   picture_available =
       (*env)->GetMethodID(env, activity_class, "pictureInPictureAvailable", "()Z");
-  picture_configure =
-      (*env)->GetMethodID(env, activity_class, "configurePictureInPicture", "(Z)V");
+  picture_configure = (*env)->GetMethodID(
+      env, activity_class, "configurePictureInPicture", "(ZLjava/lang/String;)V");
   picture_enter = (*env)->GetMethodID(env, activity_class, "enterPictureWindow", "()Z");
   playback_configure = (*env)->GetMethodID(
       env, activity_class, "configureBackgroundPlayback", "(ZLjava/lang/String;)Z");
@@ -685,6 +702,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIIIZ)V");
+  draw_gauge = (*env)->GetMethodID(env, activity_class, "drawGauge",
+                                   "(Landroid/graphics/Canvas;IIIIFFIII)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
                                  "(Landroid/graphics/Canvas;[F[IIIII)V");
   backdrop = (*env)->GetMethodID(env, activity_class, "drawBackdrop",
@@ -721,7 +740,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   zx_ui_request_page_preloads(&page_preloads);
   zx_ui_open(&machine);
   if (picture_enabled) {
-    (*env)->CallVoidMethod(env, activity, picture_configure, JNI_TRUE);
+    apply_picture_config(env);
   }
 }
 
@@ -2020,6 +2039,25 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
         continue;
       }
       if (!app_load_image(&resolved)) {
+        continue;
+      }
+      if (image->resource < 0 && !strcmp(image->mime, RADIAL_GAUGE_MIME)) {
+        RadialGauge gauge;
+        if (image->length != sizeof gauge) {
+          zx_error("invalid radial gauge size");
+        }
+        memcpy(&gauge, image->bytes, sizeof gauge);
+        if (!(gauge.radius >= 15 && gauge.radius <= 150 && gauge.progress >= 0 &&
+              gauge.progress <= 1 && gauge.ticks >= 0 && gauge.ticks <= 1000)) {
+          zx_error("invalid radial gauge geometry");
+        }
+        (*env)->CallVoidMethod(env, activity, draw_gauge, canvas, image->x, image->y,
+                               image->w, image->h, gauge.radius, gauge.progress,
+                               gauge.ticks, (jint)gauge.face, (jint)gauge.ink);
+        if ((*env)->ExceptionCheck(env)) {
+          return;
+        }
+        app_image_result(image, 1);
         continue;
       }
       int dynamic = image->resource < 0;

@@ -507,8 +507,12 @@ dd {
 #game-profile th:first-child {
   text-align: left;
 }
-#game-profile tbody th {
+#game-profile tbody th[scope="row"] {
   font-weight: 500;
+}
+#game-profile th[scope="rowgroup"] {
+  padding-top: 0.9rem;
+  font-weight: 700;
 }
 #game-finding {
   margin: 0.8rem 0 0;

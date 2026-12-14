@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=48123fab5cfe" />
-    <script defer src="assets/benchmarks.js?v=8b5179d49ca2"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=63bc5e780d82" />
+    <script defer src="assets/benchmarks.js?v=d7e6bbf034a6"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=cc63b5708cce"></script>
   </head>
@@ -158,6 +158,7 @@
                 </tr>
               </thead>
               <tbody id="game-times"></tbody>
+              <tbody id="game-totals"></tbody>
             </table>
             <p class="muted" id="game-finding"></p>
           </section>
@@ -411,8 +412,9 @@
             <div>
               <h3>How to read the timings</h3>
               <p>
-                Move frames include the key handler, update, draw and loop overhead.
-                Encoding and file writes happen inside the key handler. Loading includes
+                Move frames include the key handler, update, draw and loop overhead. The
+                totals sum each run’s move frames before taking the median. Other key
+                handling excludes checkpoint encoding and file writes. Loading includes
                 JSON parsing and image creation. These timings overlap. The frame median
                 also includes the result screen. Profile and Island are outside this
                 run.

@@ -754,20 +754,14 @@ function showGameProfile(data) {
     }
   }
   const times = byId("game-times");
+  const totals = byId("game-totals");
   times.replaceChildren();
+  totals.replaceChildren();
   const perRun = (key, select) => median(runs[key].map(select));
   const json = (key) =>
     perRun(key, (run) => run.startup.parts_ms.json + run.startup.parts_ms.atlasJson);
   const value = (id, key) => median(metrics.get(id)[key]);
-  for (const [name, measure] of [
-    ["First draw", "startup_first_draw_completed_ms"],
-    ["Startup JSON", json],
-    ["Level solve", "solve_ms"],
-    ["Move frame", "move_frame_ms"],
-    ["Encode saves", "move_encode_ms"],
-    ["Write saves", "move_write_ms"],
-    ["Draw on move", "move_draw_ms"]
-  ]) {
+  function addRow(body, name, measure) {
     const row = element("tr");
     const heading = element("th", name);
     heading.scope = "row";
@@ -776,8 +770,38 @@ function showGameProfile(data) {
       const ms = typeof measure === "function" ? measure(key) : value(measure, key);
       row.append(element("td", `${ms.toFixed(ms >= 100 ? 1 : 2)} ms`, key));
     }
-    times.append(row);
+    body.append(row);
   }
+  addRow(times, "First draw", "startup_first_draw_completed_ms");
+  addRow(times, "Startup JSON", json);
+  addRow(times, "Level solve", "solve_ms");
+  addRow(times, "Move frame", "move_frame_ms");
+  addRow(times, "Encode saves", "move_encode_ms");
+  addRow(times, "Write saves", "move_write_ms");
+  addRow(times, "Draw on move", "move_draw_ms");
+  const sumMoves = (measure) => (key) =>
+    perRun(key, (run) =>
+      run.moves_ms.reduce((sum, move) => sum + measure(move, run), 0)
+    );
+  const label = element("th", `All ${game.moves} moves`);
+  label.scope = "rowgroup";
+  label.colSpan = 3;
+  totals.insertRow().append(label);
+  addRow(
+    totals,
+    "Encode + write",
+    sumMoves((move) => move.encode + move.write)
+  );
+  addRow(
+    totals,
+    "Other key handling",
+    sumMoves((move) => move.total - move.encode - move.write)
+  );
+  addRow(
+    totals,
+    "Drawing",
+    sumMoves((move, run) => run.frames.draws_ms[move.frame - 1])
+  );
   const encodes = perRun("zx", (run) =>
     run.moves_ms.reduce((sum, move) => sum + move.encodes, 0)
   );

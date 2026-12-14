@@ -66,7 +66,20 @@ static Type *assigned_union(Frontend *f, Type *target, Type *value) {
   return accepting ? accepting : value;
 }
 
+/* Keys have a declared set of possible names. Copying them into a mutable
+ * object does not turn them into unrestricted strings. */
+static int declared_keys(const Type *type) {
+  if (type->kind == TYPE_UNION) {
+    return declared_keys(type->element) && declared_keys(type->result);
+  }
+  return type->kind == TYPE_LITERAL && type->syntax &&
+         type->syntax->kind == N_TYPE_KEYOF;
+}
+
 static Type *widen(Type *t) {
+  if (t && declared_keys(t)) {
+    return t;
+  }
   if (t && t->kind == TYPE_UNION && frontend_kind(t) <= ZX_STRING) {
     return widen(t->element);
   }
@@ -78,10 +91,20 @@ static Type *strip_nullish(Frontend *f, Type *t) {
   return check_without(f, check_without(f, t, ZX_NULL), ZX_VOID);
 }
 
-/* Whether an access chain rooted at n contains a ?. link. */
+static int can_be_nullish(const Type *type) {
+  if (!type || type->kind == TYPE_ANY || type->kind == TYPE_UNKNOWN ||
+      type->kind == ZX_VOID || type->kind == ZX_NULL) {
+    return 1;
+  }
+  return type->kind == TYPE_UNION &&
+         (can_be_nullish(type->element) || can_be_nullish(type->result));
+}
+
+/* A redundant optional access on a required value cannot short-circuit.
+ * Earlier links in the same chain can still contribute undefined. */
 int check_optional_descent(Node *n) {
   for (; n; n = n->a) {
-    if (n->flags & F_OPTIONAL) {
+    if ((n->flags & F_OPTIONAL) && n->a && can_be_nullish(n->a->type)) {
       return 1;
     }
     if (!(n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL ||

@@ -166,11 +166,15 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   }
   if (to->kind == ZX_OBJECT && to->name) {
     if (!strcmp(to->name, "Iterable") && to->result) {
+      if (from->kind == ZX_STRING) {
+        return assignable(from, to->result, depth + 1, path);
+      }
       if (from->kind == ZX_ARRAY) {
         return assignable(from->element, to->result, depth + 1, path);
       }
       if (from->name && from->result &&
           (!strcmp(from->name, "Generator") || !strcmp(from->name, "ArrayIterator") ||
+           !strcmp(from->name, "Set") || !strcmp(from->name, "Map") ||
            !strcmp(from->name, "Iterable"))) {
         return assignable(from->result, to->result, depth + 1, path);
       }

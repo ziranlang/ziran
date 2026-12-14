@@ -9,6 +9,12 @@ Type *frontend_union(Frontend *f, Type *a, Type *b) {
   if (!b || b->kind == TYPE_NEVER || a == b) {
     return a;
   }
+  // Indexed reads from long tables can contribute the same primitive for
+  // every row. Merge equal primitives before building a nested union.
+  if (a->kind == b->kind && a->kind >= ZX_NUMBER && a->kind <= ZX_STRING &&
+      !a->syntax && !b->syntax && !a->name && !b->name) {
+    return a;
+  }
   Type *t = frontend_primitive(f, TYPE_UNION);
   t->element = a;
   t->result = b;
@@ -58,6 +64,13 @@ static Type *logical_left(Frontend *f, Type *t, const char *op) {
 
 Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
   Type *keep = logical_left(f, left, expression->text);
+  // In TypeScript, a union with a dynamic result is itself dynamic.
+  if (keep && keep->kind == TYPE_ANY) {
+    return keep;
+  }
+  if (right->kind == TYPE_ANY) {
+    return right;
+  }
   // An empty array literal adds no possible elements to a typed array.
   // Keep a distinct empty branch for tuple and readonly array receivers.
   Node *other = expression->b;

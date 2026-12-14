@@ -415,6 +415,7 @@ export class Runtime {
     }
   );
   private functionConstructor: Function;
+  private proxyConstructor = proxyIntrinsic(this.functionPrototype);
   private asyncFunctionPrototype = Object.create(
     this.functionPrototype,
     Object.getOwnPropertyDescriptors(AsyncFunction.prototype)
@@ -874,6 +875,9 @@ export class Runtime {
         ? this.resourcesAPI.DisposableStack
         : this.resourcesAPI.AsyncDisposableStack;
     }
+    if (id === 172) {
+      return this.proxyConstructor.revocable;
+    }
     if (id === 175) {
       return this.regexpConstructor;
     }
@@ -1096,18 +1100,7 @@ export class Runtime {
         case 173:
           return intlNamespace;
         case 171:
-        case 172: {
-          // Preserve the target's actual prototype chain and constructibility.
-          const [target, handler] = args;
-          if (id === 171) {
-            const proxy = new Proxy(target, handler);
-            guestProxies.add(proxy);
-            return proxy;
-          }
-          const record = Proxy.revocable(target, handler);
-          guestProxies.add(record.proxy);
-          return record;
-        }
+          return new this.proxyConstructor(args[0], args[1]);
         case 170: {
           const [target, items] = args;
           const newTarget = args.length > 2 ? args[2] : target;
@@ -1224,6 +1217,9 @@ export class Runtime {
               Object.getOwnPropertyDescriptors(JSON)
             );
             return this.jsonNamespace;
+          }
+          if (args[0] === "ProxyConstructor") {
+            return this.proxyConstructor;
           }
           if (args[0] === "PromiseConstructor") {
             return promiseConstructor;
@@ -2968,11 +2964,37 @@ function insertionMethods(weak: boolean) {
 const mapInsertions = insertionMethods(false);
 const weakMapInsertions = insertionMethods(true);
 
-// Primitive-method wrappers remember their method name so Function.prototype
-// call/apply/bind can move the receiver into the real dispatch.
+// Remember guest proxies without triggering their traps during normalization.
+const guestProxies = new WeakSet<object>();
+
+function proxyIntrinsic(functionPrototype: object) {
+  // A bound Proxy is constructible and has no own prototype. Give each guest
+  // its own properties while retaining the native error for a plain call.
+  const ctor = new Proxy(Proxy.bind(undefined), {
+    construct(_target, [target, handler]) {
+      const proxy = new Proxy(target, handler);
+      guestProxies.add(proxy);
+      return proxy;
+    }
+  });
+  const { revocable } = {
+    revocable(target: object, handler: ProxyHandler<object>) {
+      const record = Proxy.revocable(target, handler);
+      guestProxies.add(record.proxy);
+      Object.setPrototypeOf(record.revoke, functionPrototype);
+      return record;
+    }
+  };
+  Object.setPrototypeOf(ctor, functionPrototype);
+  Object.setPrototypeOf(revocable, functionPrototype);
+  return Object.defineProperties(ctor, {
+    name: { value: "Proxy", configurable: true },
+    revocable: { value: revocable, writable: true, configurable: true }
+  });
+}
+
 // ZX images carry a function's declared name but no source text. Keep that
 // original name even if the program later changes the public name property.
-const guestProxies = new WeakSet<object>();
 const realmFunctions = new WeakSet<Function>();
 const functionNames = new WeakMap<Function, string>();
 for (const name of ["replace", "replaceAll", "search"]) {
@@ -2986,6 +3008,8 @@ const functionToString = {
       : `function ${name}() { [native code] }`;
   }
 }.toString;
+// Primitive-method wrappers remember their method name so Function.prototype
+// call/apply/bind can move the receiver into the real dispatch.
 const wrappedMethod = Symbol("zxWrappedMethod");
 // Realm prototype views return extracted methods unbound so Function
 // prototype call and apply keep their explicit receivers.

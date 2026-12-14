@@ -1822,8 +1822,9 @@ static uint32_t indirect_eval(Function *f, Node *n, int isolated) {
   return close_child(f, &child, n);
 }
 
-static int promise_static_method(int id) {
-  return (id >= ZX_BUILTIN_PROMISE_RESOLVE &&
+static int replaceable_static_method(int id) {
+  return id == ZX_BUILTIN_REVOCABLE ||
+         (id >= ZX_BUILTIN_PROMISE_RESOLVE &&
           id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) ||
          (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_TRY);
 }
@@ -1839,7 +1840,11 @@ static uint32_t expression(Function *f, Node *n) {
     uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
     return TEMP(f, CALL, get, string(f, "PromiseConstructor"));
   }
-  if (promise_static_method(built) && frontend_javascript(f->module) &&
+  if (built == ZX_BUILTIN_PROXY) {
+    uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+    return TEMP(f, CALL, get, string(f, "ProxyConstructor"));
+  }
+  if (replaceable_static_method(built) && frontend_javascript(f->module) &&
       n->kind == N_GET) {
     return member_read(f, n, expression(f, n->a));
   }
@@ -2194,7 +2199,7 @@ static uint32_t expression(Function *f, Node *n) {
                                     : TEMP(f, VALUE_SERVICE, key);
     }
     Words args = {0};
-    if (promise_static_method(id) && frontend_javascript(f->module) &&
+    if (replaceable_static_method(id) && frontend_javascript(f->module) &&
         n->a->kind == N_GET && !(n->flags & F_CONSTRUCT)) {
       return call_member(f, n, expression(f, n->a->a), NULL);
     }
@@ -2204,9 +2209,9 @@ static uint32_t expression(Function *f, Node *n) {
       return call_member(f, n, expression(f, n->a->a), NULL);
     }
     /* JavaScript new must check the evaluated target, including known builtins.
-     * Date uses the runtime clock. Proxy and DOMParser use host factories. */
-    int construct_builtin = js_construct && id >= 0 && id != ZX_BUILTIN_DATE &&
-                            id != ZX_BUILTIN_PROXY && id != ZX_BUILTIN_DOM_PARSER;
+     * Date uses the runtime clock. DOMParser uses a host factory. */
+    int construct_builtin =
+        js_construct && id >= 0 && id != ZX_BUILTIN_DATE && id != ZX_BUILTIN_DOM_PARSER;
     /* Temporal constructors require [[Construct]] in typed code too, even
      * when the constructor is reached through a local alias. */
     Type *ctor = (n->flags & F_CONSTRUCT) && id < 0
@@ -2216,7 +2221,7 @@ static uint32_t expression(Function *f, Node *n) {
         (construct_builtin ||
          (ctor && ctor->constructor && ctor->library_name &&
           !strncmp(ctor->library_name, "Temporal.", 9)) ||
-         id == ZX_BUILTIN_REGEXP ||
+         id == ZX_BUILTIN_REGEXP || id == ZX_BUILTIN_PROXY ||
          (id >= ZX_BUILTIN_ENCODE_URI && id <= ZX_BUILTIN_DECODE_COMPONENT) ||
          (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
          id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||

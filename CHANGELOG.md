@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Require `new` for JavaScript `Proxy`, honor prototype traps during
+  `instanceof`, and enforce property descriptor and deletion rules.
 - Preserve the receiver of typed-array indexed writes without coercing values
   written to other objects. Expose shared `Uint8Array.fromHex` and `fromBase64`
   functions that ignore their receiver and return ordinary byte arrays.

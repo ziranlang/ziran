@@ -968,6 +968,7 @@ static void math_namespace(ZxRuntime *, ZxValue);
 #include "properties.h"
 static int is_array_object(ZxRuntime *, ZxValue);
 static ZxValue proxy_new(ZxRuntime *, int, const ZxValue *, size_t);
+static ZxValue proxy_intrinsic(ZxRuntime *);
 static ZxValue intl_namespace(ZxRuntime *);
 static ZxValue regexp_builtin(ZxRuntime *, int, const ZxValue *, size_t);
 static ZxValue regexp_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -1437,6 +1438,9 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
     if (named(key, "PromiseConstructor")) {
       intrinsic_prototype(r, zx_utf8(r, "Promise"));
       return raw_field(r, r->prototypes, key);
+    }
+    if (named(key, "ProxyConstructor")) {
+      return proxy_intrinsic(r);
     }
     if (named(key, "ShadowRealmConstructor")) {
       return shadow_intrinsic(r);

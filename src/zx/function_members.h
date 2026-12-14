@@ -484,13 +484,17 @@ static ZxValue function_has_instance(ZxRuntime *r, ZxValue receiver,
   if (!proxy_object(prototype)) {
     property_error(r, "function prototype is not an object");
   }
+  /* A prototype trap can run user code and return a fresh link in the chain. */
+  ZxValue live[] = {value, prototype};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
   do {
-    value = object_prototype(r, value);
-    if (equal(value, prototype)) {
-      return zx_boolean(1);
-    }
-  } while (proxy_object(value));
-  return zx_boolean(0);
+    live[0] = is_proxy(live[0])
+                  ? proxy_reflect(r, ZX_BUILTIN_REFLECT_PROTOTYPE, live, 1)
+                  : object_prototype(r, live[0]);
+  } while (proxy_object(live[0]) && !equal(live[0], prototype));
+  r->roots = roots.parent;
+  return zx_boolean(equal(live[0], prototype));
 }
 
 static ZxValue function_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -824,6 +828,9 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
     }
     if (native_function_is(r, fn, math_sum_precise)) {
       return named(key, "name") ? zx_utf8(r, "sumPrecise") : zx_number(1);
+    }
+    if (fn.heap->builtin == ZX_BUILTIN_REVOCABLE) {
+      return named(key, "name") ? zx_utf8(r, "revocable") : zx_number(2);
     }
     if (fn.heap->builtin == ZX_BUILTIN_IS_ERROR) {
       return named(key, "name") ? zx_utf8(r, "isError") : zx_number(1);

@@ -186,7 +186,10 @@ passes on ZX, native and portable web, so the public number does not regress.
 
 `python3 tests/coverage/javascript/refresh.py --sample FILE --limit 6633` writes
 the published corpus outside the checkout. The published regression sweep
-passed 6,633 / 6,633 locally on ZX and portable web.
+passed 6,633 / 6,633 locally on ZX and portable web after the import and
+Module binding fixes, using explicit strict Script wrappers for Test262. All
+13 cases exposed by the former Module wrapper also passed the actual adapter
+on ZX, emitted native and portable web.
 The wider sample was measured with
 scratch scripts under `/mnt/storage/Projects/tmp/ziran-js-wide/`, which are not
 part of the repository and go away when this work ends.

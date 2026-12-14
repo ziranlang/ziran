@@ -133,9 +133,11 @@ export function runtimeAdapter({
   requireCommand,
   detail
 }: Adapter) {
-  const file = path.join(scratch, "case.mjs"),
-    image = path.join(scratch, "case.zx");
+  const image = path.join(scratch, "case.zx");
   function compare({ id, source }: Fixture, upstream = false): Result {
+    // The Test262 filter excludes module flags. Match counted()'s strict Script
+    // goal so ordinary functions can still use await as an identifier.
+    const file = path.join(scratch, upstream ? "case.js" : "case.mjs");
     let expected: string | undefined;
     let reference: string | undefined;
     const referenceErrors: string[] = [];
@@ -192,7 +194,8 @@ export function runtimeAdapter({
       ? { id, ...(reference ? { reference } : {}) }
       : { id, source };
     const body = upstream
-      ? `const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};
+      ? `"use strict";
+      const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};
       let __checks = 0;
       const assert = {sameValue(a, b, message) {
         if (!Object.is(a,b)) throw new Error('SameValue mismatch');

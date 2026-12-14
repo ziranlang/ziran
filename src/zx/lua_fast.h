@@ -3,6 +3,7 @@
 
 #include "heap.h"
 #include "lua_ops.h"
+#include "lua_scalar.h"
 #include <math.h>
 
 /* Shared by the interpreter and the generated C instruction bodies. Only
@@ -144,6 +145,20 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
       }
     }
   }
+  ZxScalarEntry *entry = NULL;
+  unsigned key = 0;
+  if (fn.heap->builtin == ZX_HEAP_CLOSURE && fn.heap->data && count == 1 &&
+      args[0].type == ZX_NUMBER && args[0].number >= 0 && args[0].number < 256 &&
+      !signbit(args[0].number) && args[0].number == (unsigned)args[0].number &&
+      !r->lua_debug_event && r->depth < 512 && r->heap_count <= r->next_collection &&
+      (!r->next_collection_bytes || r->allocation_bytes < r->next_collection_bytes)) {
+    ZxScalarCache *cache = fn.heap->data;
+    key = (unsigned)args[0].number;
+    entry = &cache->entries[key & 15];
+    if (entry->type && entry->key == key) {
+      return (ZxValue){entry->type, entry->number, NULL};
+    }
+  }
   ZxRoots roots = {r->roots, args, count};
   r->roots = &roots;
   ZxValue value;
@@ -152,6 +167,9 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
                                     : zx_native_call(r, fn, args, count);
   } else {
     value = zx_call_values(r, fn, args, count);
+    if (entry && (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN)) {
+      *entry = (ZxScalarEntry){value.number, key, value.type};
+    }
   }
   r->roots = roots.parent;
   return (flags & ZX_LUA_KEEP) || value.type != ZX_ARRAY ? value : zx_lua_first(value);

@@ -2,8 +2,11 @@
 #include "json.h"
 #include <stdlib.h>
 #include <string.h>
-#ifdef ZIRAN_POSIX_RUNNER
+#if defined(ZIRAN_POSIX_RUNNER) || defined(_WIN32)
+#define ZIRAN_CONFIGURABLE_RUNNER
 #include "runner.h"
+#endif
+#ifdef ZIRAN_POSIX_RUNNER
 #include "ui/html/dom.h"
 #endif
 #ifdef _WIN32
@@ -53,14 +56,21 @@ static void drain(ZxRuntime *runtime) {
   }
 }
 
+#ifdef _WIN32
+static int ziran_main(int argc, char **argv) {
+#else
 int main(int argc, char **argv) {
+#endif
   ZxRuntime runtime = {0};
   const char *name = NULL, *arguments = NULL;
   int list = argc > 1 && !strcmp(argv[1], "--exports");
   if (argc > 1 && !strcmp(argv[1], "--help")) {
     puts("usage: ziran-run [--exports | --call NAME JSON_ARRAY] "
+#ifdef ZIRAN_CONFIGURABLE_RUNNER
+         "[--config FILE] "
+#endif
 #ifdef ZIRAN_POSIX_RUNNER
-         "[--config FILE] [--embed-parent WINDOW] "
+         "[--embed-parent WINDOW] "
 #endif
          "IMAGE.zx [ARGUMENT...]");
     return 0;
@@ -69,7 +79,7 @@ int main(int argc, char **argv) {
     argc--;
     argv++;
   } else if (argc > 1 && !strcmp(argv[1], "--call")) {
-    if (argc < 5) {
+    if (argc < 4) {
       zx_error("usage: ziran-run --call NAME JSON_ARRAY IMAGE.zx");
     }
     name = argv[2];
@@ -77,23 +87,13 @@ int main(int argc, char **argv) {
     argc -= 3;
     argv += 3;
   }
-#ifdef ZIRAN_POSIX_RUNNER
+#ifdef ZIRAN_CONFIGURABLE_RUNNER
   RunProviders providers = zx_run_image_load(&runtime, argc, argv);
 #else
   if (argc < 2) {
     zx_error("usage: ziran-run IMAGE.zx");
   }
-#ifdef _WIN32
-  size_t length;
-  const void *image = zx_windows_map_file(argv[1], &length);
-  if (!image) {
-    zx_error("cannot open %s", argv[1]);
-  }
-  zx_load(&runtime, image, length);
-  UnmapViewOfFile(image);
-#else
   zx_posix_load_image(&runtime, open(argv[1], O_RDONLY), argv[1], NULL);
-#endif
 #endif
   ZxProgram *program = &runtime.program;
   if (list) {
@@ -102,24 +102,20 @@ int main(int argc, char **argv) {
     int view = !name && program->view >= 0;
     int (*show)(ZxRuntime *) = NULL;
     zx_host_prepare(&runtime);
-#ifdef _WIN32
-    void zx_runner_register(ZxRuntime *, void *);
-    zx_runner_register(&runtime, NULL);
-#endif
 #ifdef ZIRAN_UI
     zx_view_prepare(&runtime);
     show = zx_ui_run;
-#elif defined(ZIRAN_POSIX_RUNNER)
+#elif defined(ZIRAN_CONFIGURABLE_RUNNER)
     // A callable export can depend on UI services without opening a window.
     if (program->view >= 0 || providers.needs_view) {
       show = zx_run_view_prepare(&runtime);
     }
 #else
-    if (view) {
-      zx_error("this runner has no graphical host");
-    }
+  if (view) {
+    zx_error("this runner has no graphical host");
+  }
 #endif
-#ifdef ZIRAN_POSIX_RUNNER
+#ifdef ZIRAN_CONFIGURABLE_RUNNER
     zx_run_providers_prepare(&runtime, providers);
 #endif
 #ifdef ZIRAN_PREPARE_SERVICES
@@ -143,8 +139,12 @@ int main(int argc, char **argv) {
   }
   int status = runtime.exit_status;
   zx_dispose(&runtime);
-#ifdef ZIRAN_POSIX_RUNNER
+#ifdef ZIRAN_CONFIGURABLE_RUNNER
   zx_run_providers_dispose(providers);
 #endif
   return status;
 }
+
+#ifdef _WIN32
+#include "platform/windows/entry.h"
+#endif

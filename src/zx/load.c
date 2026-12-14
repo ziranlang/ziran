@@ -2,6 +2,9 @@
 #include "image.h"
 #include "opcodes.h"
 #include "runtime.h"
+#ifdef _WIN32
+#include "../platform/windows/host.h"
+#endif
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -349,6 +352,15 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
 }
 
 void zx_load_file(ZxRuntime *r, const char *path) {
+#ifdef _WIN32
+  size_t length;
+  const void *bytes = zx_windows_map_file(path, &length);
+  if (!bytes) {
+    zx_error("cannot open %s", path);
+  }
+  zx_load(r, bytes, length);
+  UnmapViewOfFile(bytes);
+#else
   FILE *f = fopen(path, "rb");
   if (!f) {
     zx_error("cannot open %s", path);
@@ -366,6 +378,7 @@ void zx_load_file(ZxRuntime *r, const char *path) {
   }
   zx_load(r, bytes, (size_t)n);
   free(bytes);
+#endif
 }
 
 void zx_initialize(ZxRuntime *r) {

@@ -2,12 +2,10 @@
 #include "packages.h"
 #include <errno.h>
 #include <fcntl.h>
-#include <ftw.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/stat.h>
-#include <sys/wait.h>
+#include "../platform/process.h"
 #include <unistd.h>
 #include "../platform/compat.h"
 
@@ -22,79 +20,68 @@ typedef struct {
   const char *root, *registry, *stage, *transfer, *modules, *previous;
   const char *links, *previous_links;
   FILE *headers;
+  HostLock *guard;
   ZxValue records, local_links, latest_indexes, sources, requests;
   int moved, saved, moved_links, saved_links;
 } Project;
 
 static Project project;
 
-static int remove_member(const char *path, const struct stat *status, int type,
-                         struct FTW *info) {
-  (void)status;
-  (void)type;
-  (void)info;
-  return remove(path);
-}
-
 static void cleanup(void) {
-  if ((project.moved_links && unlink(project.links)) ||
-      (project.saved_links && rename(project.previous_links, project.links))) {
+  if ((project.moved_links && host_unlink(project.links)) ||
+      (project.saved_links && host_rename(project.previous_links, project.links))) {
     fprintf(stderr, "ziran: cannot roll back %s: %s\n", project.links, strerror(errno));
     return;
   }
   if (project.moved &&
-      rename(project.modules,
-             package_path(&project.arena, project.transfer, "failed"))) {
+      host_rename(project.modules,
+                  package_path(&project.arena, project.transfer, "failed"))) {
     fprintf(stderr, "ziran: failed to roll back %s: %s\n", project.modules,
             strerror(errno));
     return;
   }
-  if (project.saved && rename(project.previous, project.modules)) {
+  if (project.saved && host_rename(project.previous, project.modules)) {
     fprintf(stderr, "ziran: previous installation is at %s\n", project.previous);
     return;
   }
   if (project.transfer && project.transfer != project.stage &&
-      nftw(project.transfer, remove_member, 16, FTW_DEPTH | FTW_PHYS)) {
+      host_remove_tree(project.transfer)) {
     fprintf(stderr, "ziran: cannot remove install transaction %s\n", project.transfer);
   }
-  if (project.stage && nftw(project.stage, remove_member, 16, FTW_DEPTH | FTW_PHYS)) {
+  if (project.stage && host_remove_tree(project.stage)) {
     fprintf(stderr, "ziran: cannot remove staging directory %s\n", project.stage);
   }
   if (project.headers) {
     fclose(project.headers);
   }
+  host_unlock(project.guard);
   zx_dispose(&project.runtime);
   source_free(&project.arena);
 }
 
 static void write_file(const char *path, const char *data, size_t size) {
-  FILE *out = fopen(path, "wb");
+  FILE *out = host_fopen(path, "wb");
   if (!out || fwrite(data, 1, size, out) != size || fclose(out)) {
     zx_error("cannot write %s: %s", path, strerror(errno));
   }
 }
 
 static void replace(const char *from, const char *to) {
-  if (rename(from, to)) {
+  if (host_rename(from, to)) {
     zx_error("cannot replace %s from %s: %s", to, from, strerror(errno));
   }
 }
 
 static void make_directory(const char *path) {
-  if (mkdir(path, 0755) && errno != EEXIST) {
+  if (host_mkdir(path, 0755) && errno != EEXIST) {
     zx_error("cannot create directory %s: %s", path, strerror(errno));
   }
 }
 
-static void make_directories(Arena *arena, const char *path) {
-  if (package_exists(path)) {
-    return;
+static void make_directories(const char *path) {
+  if (host_mkdirs(path)) {
+    zx_error("cannot create directory %s: %s", path, strerror(errno));
   }
-  const char *slash = strrchr(path, '/');
-  if (slash && slash != path) {
-    make_directories(arena, source_text(arena, path, (size_t)(slash - path)));
-  }
-  make_directory(path);
 }
 
 static const char *stage_path(Project *p, const char *name) {
@@ -123,89 +110,47 @@ static const char *member(Project *p, ZxValue object, const char *field) {
 
 static void run(char *const argv[], FILE *input, const char *output,
                 const char *label) {
-  pid_t child = fork();
-  if (child < 0) {
+  static const char *const tar_environment[] = {"TAR_OPTIONS", NULL};
+  ZiranProcess process = {.argv = (const char *const *)argv,
+                          .input = input,
+                          .output_path = output,
+                          .unset_environment =
+                              !strcmp(argv[0], "tar") ? tar_environment : NULL};
+  ZiranProcessResult result;
+  if (ziran_process_run(&process, &result)) {
     zx_error("cannot start %s: %s", argv[0], strerror(errno));
   }
-  if (!child) {
-    if (input && dup2(fileno(input), STDIN_FILENO) < 0) {
-      _exit(126);
-    }
-    if (output) {
-      int fd = open(output, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_BINARY, 0644);
-      if (fd < 0 || dup2(fd, STDOUT_FILENO) < 0) {
-        _exit(126);
-      }
-    }
-    if (!strcmp(argv[0], "tar")) {
-      unsetenv("TAR_OPTIONS");
-    }
-    execvp(argv[0], argv);
-    _exit(127);
-  }
-  int status;
-  pid_t waited;
-  do {
-    waited = waitpid(child, &status, 0);
-  } while (waited < 0 && errno == EINTR);
-  if (waited < 0 || !WIFEXITED(status) || WEXITSTATUS(status)) {
+  free(result.output);
+  if (result.status) {
     zx_error("%s failed: %s", argv[0], label);
   }
 }
 
 static void copy_transaction_file(Project *p, const char *name) {
-  char *argv[] = {"cp",
-                  "-RP",
-                  "--",
-                  (char *)stage_path(p, name),
-                  package_path(&p->arena, p->transfer, name),
-                  NULL};
-  run(argv, NULL, NULL, name);
-}
-
-static int same_mount(const char *left, const char *right) {
-#ifdef STATX_MNT_ID
-  struct statx left_mount, right_mount;
-  if (!statx(AT_FDCWD, left, 0, STATX_MNT_ID, &left_mount) &&
-      !statx(AT_FDCWD, right, 0, STATX_MNT_ID, &right_mount) &&
-      (left_mount.stx_mask & right_mount.stx_mask & STATX_MNT_ID)) {
-    return left_mount.stx_mnt_id == right_mount.stx_mnt_id;
+  if (host_copy_tree(stage_path(p, name), package_path(&p->arena, p->transfer, name))) {
+    zx_error("cannot copy package transaction %s: %s", name, strerror(errno));
   }
-#endif
-  struct stat left_status, right_status;
-  return !stat(left, &left_status) && !stat(right, &right_status) &&
-         left_status.st_dev == right_status.st_dev;
 }
 
-/* Download in the shared project cache. POSIX rename needs the final
-   transaction and the checkout to occupy the same mount. */
+/* Final replacement must stay on the same volume as the checkout. */
 static void prepare_transaction(Project *p) {
-  if (same_mount(p->root, p->stage)) {
+  if (host_same_mount(p->root, p->stage)) {
     p->transfer = p->stage;
     return;
   }
-  const char *parent = p->root, *writable = NULL;
-  for (;;) {
-    const char *slash = strrchr(parent, '/');
-    if (!slash || !slash[1]) {
-      break;
-    }
-    parent =
-        source_text(&p->arena, parent, (size_t)(slash - parent) + (slash == parent));
-    if (!same_mount(p->root, parent)) {
-      break;
-    }
-    if (!access(parent, W_OK | X_OK)) {
+  char *parent = source_text(&p->arena, p->root, strlen(p->root));
+  const char *writable = NULL;
+  while (host_parent(parent) && host_same_mount(p->root, parent)) {
+    if (host_writable_directory(parent)) {
       writable = parent;
       break;
     }
   }
   if (!writable) {
-    zx_error(
-        "set XDG_CACHE_HOME to a cache outside the project on the same filesystem");
+    zx_error("cannot stage package replacement on the project filesystem");
   }
   char *path = package_path(&p->arena, writable, ".ziran-commit.XXXXXX");
-  if (!mkdtemp(path)) {
+  if (host_temp_dir(path)) {
     zx_error("cannot prepare the package install transaction in %s: %s", writable,
              strerror(errno));
   }
@@ -231,13 +176,10 @@ static void registry_setup(Project *p) {
   }
   const char *token = getenv("ZIRAN_GITEA_TOKEN");
   if (!token || !*token) {
-    const char *base = getenv("XDG_CONFIG_HOME");
-    if (!base || !*base) {
-      const char *home = getenv("HOME");
-      base = home && *home ? package_path(&p->arena, home, ".config") : NULL;
-    }
+    char *base = host_config_home();
     if (base) {
       const char *path = package_path(&p->arena, base, "ziran/package-token");
+      free(base);
       if (package_exists(path)) {
         size_t size;
         char *stored = package_read(&p->arena, path, &size);
@@ -252,9 +194,8 @@ static void registry_setup(Project *p) {
     if (strpbrk(token, "\r\n")) {
       zx_error("invalid package registry token");
     }
-    p->headers = tmpfile();
-    if (!p->headers || fcntl(fileno(p->headers), F_SETFD, FD_CLOEXEC) ||
-        fprintf(p->headers, "Authorization: token %s\n", token) < 0 ||
+    p->headers = host_tmpfile();
+    if (!p->headers || fprintf(p->headers, "Authorization: token %s\n", token) < 0 ||
         fflush(p->headers)) {
       zx_error("cannot prepare registry credentials");
     }
@@ -506,13 +447,13 @@ static void set_provider(Project *p, ZxValue record, ZxValue hosts, ZxValue file
    The installed snapshot keeps sibling package paths for relative C headers. */
 static ZxValue install_source(Project *p, const char *name, const char *commit) {
   const char *relative = member(p, p->sources, name);
-  if (!*relative || *relative == '/' || strpbrk(relative, "\r\n") ||
+  if (!*relative || host_absolute(relative) || strpbrk(relative, "\r\n") ||
       !package_hex(commit, 40)) {
     zx_error("invalid [sources] repository or pin for %s", name);
   }
   char *repository = package_path(&p->arena, p->root, relative);
   const char *directory = package_path(&p->arena, stage_path(p, "next"), name);
-  make_directories(&p->arena, directory);
+  make_directories(directory);
   const char *listing = stage_path(p, "tree");
   char *tree[] = {"git", "-C", repository, "ls-tree", "-rz", (char *)commit, NULL};
   run(tree, NULL, listing, name);
@@ -528,8 +469,7 @@ static ZxValue install_source(Project *p, const char *name, const char *commit) 
     }
     const char *file = tab + 1;
     char *path = package_path(&p->arena, directory, file);
-    make_directories(&p->arena,
-                     source_text(&p->arena, path, strrchr(path, '/') - path));
+    make_directories(source_text(&p->arena, path, strrchr(path, '/') - path));
     char *id = source_text(&p->arena, item + 12, tab - item - 12);
     char *blob[] = {"git", "-C", repository, "cat-file", "blob", id, NULL};
     run(blob, NULL, path, file);
@@ -606,11 +546,11 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
   const char *owner =
       package_path(&p->arena, stage_path(p, "next"),
                    source_text(&p->arena, name, (size_t)(slug - name - 1)));
-  if (mkdir(owner, 0755) && errno != EEXIST) {
+  if (host_mkdir(owner, 0755) && errno != EEXIST) {
     zx_error("cannot stage %s: %s", name, strerror(errno));
   }
   const char *directory = package_path(&p->arena, owner, slug);
-  if (mkdir(directory, 0755)) {
+  if (host_mkdir(directory, 0755)) {
     zx_error("cannot stage %s: %s", name, strerror(errno));
   }
   const char *path = package_path(&p->arena, directory, "manifest.json");
@@ -806,16 +746,6 @@ static char *write_json(Project *p, const char *path, ZxValue value) {
 
 /* Only executable images are installed in the app. Platform build inputs and
    type metadata stay in the managed, lock-addressed project cache. */
-static int prune_empty(const char *path, const struct stat *status, int type,
-                       struct FTW *info) {
-  (void)status;
-  (void)info;
-  if (type == FTW_DP && rmdir(path) && errno != ENOTEMPTY && errno != EEXIST) {
-    return -1;
-  }
-  return 0;
-}
-
 static void cache_package_inputs(Project *p, const char *stamp) {
   const char *cache = package_snapshot_directory(&p->arena, p->root, stamp);
   for (size_t i = 0; i < p->records.heap->length; i++) {
@@ -826,7 +756,7 @@ static void cache_package_inputs(Project *p, const char *stamp) {
     const char *name = text(p, p->records.heap->keys[i], "package name");
     const char *source = package_path(&p->arena, stage_path(p, "next"), name);
     const char *destination = package_path(&p->arena, cache, name);
-    make_directories(&p->arena, destination);
+    make_directories(destination);
     if (get(p, record, "source").type != ZX_STRING) {
       replace(package_path(&p->arena, source, "manifest.json"),
               package_path(&p->arena, destination, "manifest.json"));
@@ -846,12 +776,11 @@ static void cache_package_inputs(Project *p, const char *stamp) {
       }
       const char *target = package_path(&p->arena, destination, file);
       const char *slash = strrchr(target, '/');
-      make_directories(&p->arena,
-                       source_text(&p->arena, target, (size_t)(slash - target)));
+      make_directories(source_text(&p->arena, target, (size_t)(slash - target)));
       replace(package_path(&p->arena, source, file), target);
     }
   }
-  if (nftw(stage_path(p, "next"), prune_empty, 16, FTW_DEPTH | FTW_PHYS)) {
+  if (host_prune_empty(stage_path(p, "next"))) {
     zx_error("cannot clean empty package folders: %s", strerror(errno));
   }
   /* A host-only dependency set still needs an install destination. */
@@ -865,9 +794,9 @@ static void install_tree(Project *p, const char *stamp, const char *lock, int up
   p->modules = package_path(&p->arena, p->root, "modules");
   p->previous = package_path(&p->arena, p->transfer, "previous");
   if (package_exists(p->modules)) {
-    struct stat status;
+    HostFileInfo status;
     const char *marker = package_path(&p->arena, p->modules, PACKAGE_STAMP);
-    if (lstat(p->modules, &status) || !S_ISDIR(status.st_mode) ||
+    if (host_stat(p->modules, 0, &status) || status.kind != HOST_DIRECTORY ||
         !package_exists(marker)) {
       zx_error("%s contains files outside Ziran package management; move it before "
                "installing",
@@ -900,7 +829,7 @@ static const char *write_links(Project *p, ZxValue links);
 static void sync_project(Project *p, int update, ZxValue new_links,
                          const char *new_local) {
   const char *lock = package_path(&p->arena, p->root, PACKAGE_LOCK);
-  int snapshot = new_local ? -1 : package_guard(p->root, 0);
+  HostLock *snapshot = new_local ? NULL : package_guard(p->root, 0);
   if (!update) {
     ZxValue records = package_lock(&p->runtime, &p->arena, lock);
     for (size_t i = 0; i < records.heap->length; i++) {
@@ -936,9 +865,7 @@ static void sync_project(Project *p, int update, ZxValue new_links,
       }
     }
   }
-  if (snapshot >= 0) {
-    close(snapshot);
-  }
+  host_unlock(snapshot);
   p->records = object(p);
   make_directory(stage_path(p, "next"));
   registry_setup(p);
@@ -1011,7 +938,7 @@ static void sync_project(Project *p, int update, ZxValue new_links,
   /* Publish the new snapshot only after the downloads and their checks finish.
      Keep the guard through rollback if any of the renames fail. */
   if (!new_local) {
-    package_guard(p->root, 1);
+    p->guard = package_guard(p->root, 1);
   }
   size_t current_length = 0;
   const char *current_lock =
@@ -1059,7 +986,7 @@ static const char *write_links(Project *p, ZxValue links) {
     return NULL;
   }
   const char *path = package_path(&p->arena, p->transfer, PACKAGE_LINKS);
-  FILE *output = fopen(path, "wb");
+  FILE *output = host_fopen(path, "wb");
   if (!output) {
     zx_error("cannot write %s: %s", path, strerror(errno));
   }
@@ -1095,7 +1022,7 @@ static void link_package(Project *p, const char *name, const char *directory) {
     }
   }
   if (directory) {
-    char *resolved = realpath(directory, NULL);
+    char *resolved = host_realpath(directory);
     if (!resolved || strpbrk(resolved, "\r\n")) {
       zx_error("cannot resolve local package directory: %s", directory);
     }
@@ -1122,7 +1049,7 @@ static void link_package(Project *p, const char *name, const char *directory) {
   const char *dest = package_path(&p->arena, p->root, PACKAGE_LINKS);
   if (temp) {
     replace(temp, dest);
-  } else if (unlink(dest) && errno != ENOENT) {
+  } else if (host_unlink(dest) && errno != ENOENT) {
     zx_error("cannot remove %s: %s", dest, strerror(errno));
   }
   printf("%s %s in %s\n", directory ? "Linked" : "Unlinked", name, p->root);
@@ -1135,7 +1062,7 @@ int package_command(int argc, char **argv) {
   if (argc != (link ? 4 : unlinking ? 3 : 2)) {
     zx_error("usage: ziran update | install | link PACKAGE DIRECTORY | unlink PACKAGE");
   }
-  char *cwd = getcwd(NULL, 0);
+  char *cwd = host_realpath(".");
   if (!cwd) {
     zx_error("cannot read the working directory");
   }
@@ -1147,14 +1074,14 @@ int package_command(int argc, char **argv) {
   }
   const char *cache =
       package_path(&p->arena, package_project_cache(&p->arena, p->root), "packages");
-  make_directories(&p->arena, cache);
+  make_directories(cache);
   char *stage = package_path(&p->arena, cache, "download.XXXXXX");
-  if (!mkdtemp(stage)) {
+  if (host_temp_dir(stage)) {
     zx_error("cannot stage packages in %s: %s", cache, strerror(errno));
   }
   p->stage = stage;
   if (link || unlinking) {
-    package_guard(p->root, 1);
+    p->guard = package_guard(p->root, 1);
     link_package(p, argv[2], link ? argv[3] : NULL);
   } else {
     sync_project(p, !strcmp(command, "update"), zx_void(), NULL);

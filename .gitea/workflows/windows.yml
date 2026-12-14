@@ -1,0 +1,36 @@
+name: Windows hosts
+
+on:
+  pull_request:
+    paths: [src/**, tools/runner/**, tests/windows/**, Makefile, .gitea/workflows/windows.yml]
+  push:
+    branches: [master]
+    paths: [src/**, tools/runner/**, tests/windows/**, Makefile, .gitea/workflows/windows.yml]
+  workflow_dispatch:
+
+jobs:
+  wine:
+    runs-on: build-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the recorded headless providers
+        run: git submodule update --init modules/host modules/math modules/json
+      - name: Verify build host prerequisites
+        run: |
+          set -eu
+          command -v x86_64-w64-mingw32-gcc
+          command -v wine
+          command -v wineserver
+          command -v 7z
+          command -v python3
+      - name: Fetch verified Windows-native GCC
+        run: python3 tests/windows/toolchain.py "$RUNNER_TEMP/windows-gcc"
+      - name: Verify POSIX platform contracts
+        run: make -j1 test-host
+      - name: Build current-tree Windows tools
+        run: make -j1 windows
+      - name: Run Windows executables and native GCC under Wine
+        run: |
+          env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
+            HARMONY_DESKTOP_RECOVERY=0 \
+            python3 tests/windows/run.py --cc "$RUNNER_TEMP/windows-gcc/w64devkit/bin/gcc.exe"

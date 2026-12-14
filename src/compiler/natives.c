@@ -6,8 +6,6 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 /* A native name such as love.graphics.rectangle belongs to the module named by
    its first segment. That module's native.json lists the C sources, packages
@@ -147,11 +145,11 @@ static char *module_directory(Driver *d, ZxValue lock, const char *name,
     return directory;
   }
   if (d->app_root) {
-    char *local = realpath(d->app_root, NULL);
+    char *local = host_realpath(d->app_root);
     if (local) {
       const char *leaf = strrchr(local, '/');
       if (leaf && !strcmp(leaf + 1, name) &&
-          !access(driver_path(d, local, "native.json"), R_OK)) {
+          host_readable(driver_path(d, local, "native.json"))) {
         char *directory = source_text(&d->arena, local, strlen(local));
         free(local);
         return directory;
@@ -160,7 +158,7 @@ static char *module_directory(Driver *d, ZxValue lock, const char *name,
     }
   }
   char *core = driver_path(d, driver_path(d, d->root, "src/zx"), name);
-  if (!access(driver_path(d, core, "native.json"), R_OK)) {
+  if (host_readable(driver_path(d, core, "native.json"))) {
     return core;
   }
   if (d->sdk_lock) {
@@ -173,9 +171,9 @@ static char *module_directory(Driver *d, ZxValue lock, const char *name,
 
 static char *module_source(Driver *d, const char *directory, const char *value) {
   char *candidate = driver_path(d, directory, value);
-  char *resolved = realpath(candidate, NULL);
+  char *resolved = host_realpath(candidate);
   size_t prefix = strlen(directory);
-  struct stat status;
+  HostFileInfo status;
   int within =
       resolved && !strncmp(resolved, directory, prefix) && resolved[prefix] == '/';
   /* The built-in Lua module resolves its frontend from the one canonical
@@ -183,10 +181,10 @@ static char *module_source(Driver *d, const char *directory, const char *value) 
      to its own directory. */
   char *core = driver_path(d, d->root, "src/zx/lua");
   char *frontend = driver_path(d, d->root, "src/compiler/lua");
-  char *canonical = realpath(frontend, NULL);
+  char *canonical = host_realpath(frontend);
   size_t edge = canonical ? strlen(canonical) : 0;
-  char *encoder = realpath(driver_path(d, d->root, "src/compiler/image.c"), NULL);
-  char *fiber = realpath(driver_path(d, d->root, "src/zx/fiber.c"), NULL);
+  char *encoder = host_realpath(driver_path(d, d->root, "src/compiler/image.c"));
+  char *fiber = host_realpath(driver_path(d, d->root, "src/zx/fiber.c"));
   int builtin =
       !strcmp(directory, core) && resolved &&
       ((canonical && !strncmp(resolved, canonical, edge) && resolved[edge] == '/') ||
@@ -194,8 +192,8 @@ static char *module_source(Driver *d, const char *directory, const char *value) 
   free(fiber);
   free(encoder);
   free(canonical);
-  if (!resolved || (!within && !builtin) || stat(resolved, &status) ||
-      !S_ISREG(status.st_mode)) {
+  if (!resolved || (!within && !builtin) || host_stat(resolved, 1, &status) ||
+      status.kind != HOST_FILE) {
     zx_error("invalid native module source: %s", candidate);
   }
   char *file = source_text(&d->arena, resolved, strlen(resolved));
@@ -225,7 +223,7 @@ static NativeDescriptor *native_descriptor(Driver *d, ZxValue lock, const char *
   const char *identity = NULL;
   char *directory = module_directory(d, lock, name, &identity);
   char *manifest = driver_path(d, directory, "native.json");
-  if (access(manifest, R_OK)) {
+  if (!host_readable(manifest)) {
     zx_error("native module %s has no descriptor: %s", name, manifest);
   }
   size_t length;

@@ -2,6 +2,7 @@
 #define ZIRAN_COMPILER_PACKAGES_H
 
 #include "source.h"
+#include "../platform/files.h"
 #include "../zx/json.h"
 #include "../zx/sha256.h"
 
@@ -28,7 +29,7 @@ char *package_find_root(Arena *arena, const char *directory);
 char *package_project_cache(Arena *arena, const char *root);
 const char *package_toml_table(const char *text, const char *name, const char **body,
                                const char **end);
-int package_guard(const char *root, int exclusive);
+HostLock *package_guard(const char *root, int exclusive);
 ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path);
 ZxValue package_manifest_dependencies(ZxRuntime *runtime, ZxValue manifest,
                                       const char *name);

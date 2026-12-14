@@ -4,11 +4,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-
-#ifdef _WIN32
-#include "platform/windows/host.h"
-#endif
+#include "../../platform/files.h"
 
 enum { LUA_COMPARE_BASE = 10, LUA_UNARY_PRIORITY = 8 };
 
@@ -188,13 +184,9 @@ static LuaNode *resolve(Parser *p, const char *text, size_t start) {
 /* Modules */
 
 static char *existing_file(Parser *p, const char *candidate) {
-#ifdef _WIN32
-  char *resolved = zx_windows_canonical_path(candidate);
-#else
-  char *resolved = realpath(candidate, NULL);
-#endif
-  struct stat status;
-  if (!resolved || stat(resolved, &status) || !S_ISREG(status.st_mode)) {
+  char *resolved = host_realpath(candidate);
+  HostFileInfo status;
+  if (!resolved || host_stat(resolved, 1, &status) || status.kind != HOST_FILE) {
     free(resolved);
     return NULL;
   }

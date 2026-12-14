@@ -189,7 +189,7 @@ void driver_declarations(Driver *d, const char *image, const char *types,
   char *file = source_alloc(&d->arena, strlen(image) + 6);
   strcpy(file, image);
   strcat(file, ".d.ts");
-  FILE *out = fopen(file, "wb");
+  FILE *out = host_fopen(file, "wb");
   if (!out) {
     zx_error("cannot write %s", file);
   }

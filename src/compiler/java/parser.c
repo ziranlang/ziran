@@ -2,7 +2,9 @@
  * lowering. The intermediate syntax lives only in the compiler arena. */
 #include "parser.h"
 #include "../parser.h"
-#include <glob.h>
+#include "../../platform/files.h"
+#include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 
@@ -153,8 +155,8 @@ static char *source_import(Java *j, const char *name, size_t at) {
     file[root + i] = name[i] == '.' ? '/' : name[i];
   }
   strcpy(file + root + n, ".java");
-  struct stat status;
-  if (stat(file, &status) || !S_ISREG(status.st_mode)) {
+  HostFileInfo status;
+  if (host_stat(file, 1, &status) || status.kind != HOST_FILE) {
     return NULL;
   }
   Source candidate = {.path = file, .arena = source->arena};
@@ -243,34 +245,46 @@ static void package_imports(Java *j) {
 /* A module owns the list of Java imports its public entry implements. */
 static void binding(Java *j, const char *name, const char *simple, size_t at) {
   const char *root = j->frontend->compiler_root;
-  char *pattern = source_alloc(j->l.source->arena, strlen(root) + 32);
-  sprintf(pattern, "%s/modules/*/java.bindings", root);
-  glob_t files = {0};
+  char *directory = source_alloc(j->l.source->arena, strlen(root) + 9);
+  sprintf(directory, "%s/modules", root);
+  char **names = NULL;
+  int count = host_list(directory, &names);
+  if (count < 0) {
+    zx_error("cannot list Java binding modules %s: %s", directory, strerror(errno));
+  }
   char *target = source_import(j, name, at);
-  if (!glob(pattern, 0, NULL, &files)) {
-    for (size_t i = 0; i < files.gl_pathc; i++) {
-      const char *path = files.gl_pathv[i];
-      FILE *file = fopen(path, "r");
-      if (!file) {
+  for (int i = 0; i < count; i++) {
+    /* Visit each public module binding table, excluding dot directories. */
+    if (names[i][0] != '.') {
+      size_t size = strlen(directory) + strlen(names[i]) + 17;
+      char *path = source_alloc(j->l.source->arena, size);
+      snprintf(path, size, "%s/%s/java.bindings", directory, names[i]);
+      FILE *file = host_fopen(path, "rb");
+      if (!file && errno != ENOENT && errno != ENOTDIR) {
         zx_error("cannot open Java binding table %s", path);
       }
-      char qualified[512], entry[256];
-      while (fscanf(file, "%511s %255s", qualified, entry) == 2) {
-        if (strcmp(name, qualified)) {
-          continue;
+      if (file) {
+        char qualified[512], entry[256];
+        while (fscanf(file, "%511s %255s", qualified, entry) == 2) {
+          if (strcmp(name, qualified)) {
+            continue;
+          }
+          if (target) {
+            source_error(j->l.source, at, "Java: ambiguous import %s", name);
+          }
+          size_t n = (size_t)(strrchr(path, '/') + 1 - path);
+          target = source_alloc(j->l.source->arena, n + strlen(entry) + 1);
+          memcpy(target, path, n);
+          strcpy(target + n, entry);
         }
-        if (target) {
-          source_error(j->l.source, at, "Java: ambiguous import %s", name);
+        if (ferror(file) || fclose(file)) {
+          zx_error("cannot read Java binding table %s", path);
         }
-        size_t n = (size_t)(strrchr(path, '/') + 1 - path);
-        target = source_alloc(j->l.source->arena, n + strlen(entry) + 1);
-        memcpy(target, path, n);
-        strcpy(target + n, entry);
       }
-      fclose(file);
     }
+    free(names[i]);
   }
-  globfree(&files);
+  free(names);
   if (!target) {
     source_error(j->l.source, at, "Java: unsupported import %s", name);
   }

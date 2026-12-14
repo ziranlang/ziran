@@ -7,8 +7,6 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 static ZxValue get(Driver *d, ZxValue object, const char *name) {
   return zx_get(d->runtime, object, zx_utf8(d->runtime, name));
@@ -56,7 +54,7 @@ static int external_service(Driver *d, ZxValue descriptor, const char *path) {
 }
 
 static int external_service_file(Driver *d, const char *path) {
-  if (access(path, F_OK) && errno == ENOENT) {
+  if (!host_exists(path) && errno == ENOENT) {
     return 0;
   }
   return external_service(d, package_json(d->runtime, &d->arena, path), path);
@@ -76,11 +74,12 @@ static int c_identifier(const char *name) {
 
 static char *service_source(Driver *d, const char *directory, const char *value) {
   char *candidate = driver_path(d, directory, value);
-  char *resolved = realpath(candidate, NULL);
+  char *resolved = host_realpath(candidate);
   size_t prefix = strlen(directory);
-  struct stat status;
+  HostFileInfo status;
   if (!resolved || strncmp(resolved, directory, prefix) || resolved[prefix] != '/' ||
-      stat(resolved, &status) || !S_ISREG(status.st_mode) || access(resolved, R_OK)) {
+      host_stat(resolved, 1, &status) || status.kind != HOST_FILE ||
+      !host_readable(resolved)) {
     zx_error("invalid service source: %s", candidate);
   }
   char *file = source_text(&d->arena, resolved, strlen(resolved));
@@ -89,6 +88,9 @@ static char *service_source(Driver *d, const char *directory, const char *value)
 }
 
 static char *locked_file(Driver *d, const char *root, const char *relative) {
+  if (host_absolute(relative)) {
+    zx_error("invalid package host path: %s", relative);
+  }
   const char *part = relative;
   for (;;) {
     const char *slash = strchr(part, '/');
@@ -103,7 +105,7 @@ static char *locked_file(Driver *d, const char *root, const char *relative) {
     part = slash + 1;
   }
   char *path = driver_path(d, root, relative);
-  char *real = realpath(path, NULL);
+  char *real = host_realpath(path);
   if (!real || strcmp(path, real)) {
     zx_error("invalid package host file: %s; run ziran install", path);
   }
@@ -119,7 +121,7 @@ static void verify_source_members(Driver *d, ZxValue files, const char *folder,
   for (size_t i = 0; i < sources.heap->length; i++) {
     const char *source = text(d, sources.heap->items[i]);
     const char *member = *folder ? driver_path(d, folder, source) : source;
-    if (source[0] == '/' || get(d, files, member).type != ZX_STRING) {
+    if (host_absolute(source) || get(d, files, member).type != ZX_STRING) {
       zx_error("source is missing from the package host bundle: %s", member);
     }
   }
@@ -130,7 +132,7 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
                                 const char *record_key) {
   const char *commit = text(d, get(d, record, "commit"));
   char *path = package_directory(&d->arena, d->sdk_lock, package);
-  char *root = realpath(path, NULL);
+  char *root = host_realpath(path);
   if (!root || strpbrk(root, "\r\n")) {
     zx_error("package directory missing or invalid: %s; run ziran install", path);
   }
@@ -474,7 +476,7 @@ static ZxValue service_lock(Driver *d) {
 static void collect_web_service_modules(Driver *d, const char *directory,
                                         const char *service) {
   char *path = driver_path(d, directory, "service.json");
-  if (access(path, F_OK) && errno == ENOENT) {
+  if (!host_exists(path) && errno == ENOENT) {
     return;
   }
   ZxValue descriptor = package_json(d->runtime, &d->arena, path);
@@ -597,7 +599,7 @@ static void services(Driver *d, const char *target, const char *output,
   FILE *header = NULL;
   if (output) {
     driver_directory(output);
-    header = fopen(output, "wb");
+    header = host_fopen(output, "wb");
     if (!header) {
       zx_error("cannot write %s", output);
     }
@@ -615,16 +617,15 @@ static void services(Driver *d, const char *target, const char *output,
        *include_file = NULL, *library_file = NULL;
   if (!strcmp(target, "android")) {
     char *directory = source_text(&d->arena, output, strlen(output));
-    char *slash = strrchr(directory, '/');
-    if (slash) {
-      *slash = 0;
+    if (!host_parent(directory)) {
+      directory = ".";
     }
-    sources = fopen(driver_path(d, directory, "services.sources"), "wb");
-    java = fopen(driver_path(d, directory, "services.java"), "wb");
-    permissions = fopen(driver_path(d, directory, "services.permissions"), "wb");
-    package_file = fopen(driver_path(d, directory, "services.packages"), "wb");
-    include_file = fopen(driver_path(d, directory, "services.includes"), "wb");
-    library_file = fopen(driver_path(d, directory, "services.libraries"), "wb");
+    sources = host_fopen(driver_path(d, directory, "services.sources"), "wb");
+    java = host_fopen(driver_path(d, directory, "services.java"), "wb");
+    permissions = host_fopen(driver_path(d, directory, "services.permissions"), "wb");
+    package_file = host_fopen(driver_path(d, directory, "services.packages"), "wb");
+    include_file = host_fopen(driver_path(d, directory, "services.includes"), "wb");
+    library_file = host_fopen(driver_path(d, directory, "services.libraries"), "wb");
     if (!sources || !java || !permissions || !package_file || !include_file ||
         !library_file) {
       zx_error("cannot write Android service files");
@@ -673,7 +674,7 @@ static void services(Driver *d, const char *target, const char *output,
       host.packages = zx_array(d->runtime, NULL, 0);
     }
     char *manifest = driver_path(d, directory, "service.json");
-    if (access(manifest, R_OK)) {
+    if (!host_readable(manifest)) {
       if (app_registry) {
         zx_error("Android installed-application provider is missing: %s", manifest);
       }
@@ -884,5 +885,5 @@ void driver_services(Driver *d, const char *target, const char *output,
 }
 
 void driver_host_providers(Driver *d, HostProviders *providers) {
-  services(d, "native", NULL, 0, providers);
+  services(d, d->windows ? "windows" : "native", NULL, 0, providers);
 }

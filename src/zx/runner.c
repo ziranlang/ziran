@@ -2,20 +2,32 @@
 #include "run_config.h"
 #include "json.h"
 #include "runner.h"
-#include "ui/html/dom.h"
 #include "opcodes.h"
 #include "c_service.h"
 
-#include <dlfcn.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include "platform/environment.h"
+#include "platform/files.h"
+#include <errno.h>
+#include "platform/windows/host.h"
+#include "platform/windows/providers.h"
+#else
+#include <dlfcn.h>
+#include "ui/html/dom.h"
 #include "platform/posix/image.h"
+#endif
 
 void zx_register_c_service(ZxRuntime *, const char *, ZxCService);
 
 /* Native assets and filesystem providers read this symbol from the host. */
+#ifdef _WIN32
+char zx_app_root[32768 * 3]; /* UTF-8 for up to 32767 UTF-16 code units. */
+#else
 char zx_app_root[PATH_MAX];
+#endif
 
 struct RunLibrary {
   char *path, *name, *entry;
@@ -43,12 +55,49 @@ static ZxValue config_parse(ZxRuntime *r, const char *bytes, size_t length) {
   return config;
 }
 
+#ifdef _WIN32
+static const void *map_file(const char *path, size_t *length) {
+  const void *bytes = zx_windows_map_file(path, length);
+  if (!bytes) {
+    zx_error("cannot read %s", path);
+  }
+  return bytes;
+}
+
+static ZxValue config_file(ZxRuntime *r, const char *path) {
+  size_t length;
+  const void *bytes = map_file(path, &length);
+  ZxValue config = config_parse(r, bytes, length);
+  UnmapViewOfFile(bytes);
+  return config;
+}
+
+static void load_image(ZxRuntime *r, const char *image) {
+  size_t length;
+  const void *bytes = map_file(image, &length);
+  zx_load(r, bytes, length);
+  UnmapViewOfFile(bytes);
+}
+
+RunView zx_run_view_prepare(ZxRuntime *r) {
+  (void)r;
+  zx_error("the Windows runner has no graphical host");
+}
+#else
 static ZxValue config_read(ZxRuntime *r, int fd, const char *path) {
   size_t length;
   void *bytes = zx_posix_map_file(fd, path, &length);
   ZxValue config = config_parse(r, bytes, length);
   munmap(bytes, length);
   return config;
+}
+
+static ZxValue config_file(ZxRuntime *r, const char *path) {
+  return config_read(r, open(path, O_RDONLY), path);
+}
+
+static void load_image(ZxRuntime *r, const char *image) {
+  zx_posix_load_image(r, open(image, O_RDONLY), image, NULL);
 }
 
 RunView zx_run_view_prepare(ZxRuntime *r) {
@@ -64,12 +113,46 @@ RunView zx_run_view_prepare(ZxRuntime *r) {
   prepare(r);
   return run;
 }
+#endif
+
+static char *parent_directory(const char *path) {
+  char *base = strdup(path);
+  if (!base) {
+    zx_error("out of memory");
+  }
+#ifdef _WIN32
+  if (host_parent(base)) {
+    return base;
+  }
+#else
+  char *slash = strrchr(base, '/');
+  if (slash) {
+    slash[slash == base] = 0;
+    return base;
+  }
+#endif
+  free(base);
+  base = strdup(".");
+  if (!base) {
+    zx_error("out of memory");
+  }
+  return base;
+}
 
 /* Launch configuration paths stay relative to the configuration file so a
  * packaged runner, image and providers can move together. */
 static char *resolve_path(const char *base, const char *path) {
-  if (*path == '/') {
-    return strdup(path);
+#ifdef _WIN32
+  int absolute = host_absolute(path);
+#else
+  int absolute = path[0] == '/';
+#endif
+  if (absolute) {
+    char *copy = strdup(path);
+    if (!copy) {
+      zx_error("out of memory");
+    }
+    return copy;
   }
   size_t base_length = strlen(base), path_length = strlen(path);
   int separator = base_length && base[base_length - 1] != '/';
@@ -104,6 +187,9 @@ static RunProviders providers_load(ZxRuntime *r, ZxValue modules, const char *ba
         .string_service = zx_truth(property(r, module, "stringService")),
         .ui = zx_truth(property(r, module, "ui")),
     };
+#ifdef _WIN32
+    providers.needs_view |= providers.libraries[i].ui;
+#endif
     if (*base) {
       free(path);
     }
@@ -111,6 +197,7 @@ static RunProviders providers_load(ZxRuntime *r, ZxValue modules, const char *ba
   return providers;
 }
 
+#ifndef _WIN32
 /* Direct images can use the standard provider pack beside the executable.
  * Explicit package configurations supply their own provider set instead. */
 enum { PACK_NATIVE, PACK_DATA, FIRST_SERVICE };
@@ -195,77 +282,39 @@ static RunProviders direct_providers(ZxRuntime *r, const char *image) {
   return providers;
 }
 
-RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
-  /* Runner options precede the image path; everything after it belongs to
-   * the application and stays visible through the process command line. */
-  const char *configuration_file = NULL;
-  int at = 1;
-  while (at + 1 < argc) {
-    if (!strcmp(argv[at], "--config")) {
-      configuration_file = argv[at + 1];
-      at += 2;
-    } else if (!strcmp(argv[at], "--embed-parent")) {
-      if (setenv(ZIRAN_EMBED_PARENT, argv[at + 1], 1)) {
-        zx_error("cannot pass the embed parent window");
-      }
-      at += 2;
-    } else {
-      break;
-    }
-  }
-  const char *image = at < argc ? argv[at] : NULL;
-  const char *configuration =
-      configuration_file ? configuration_file : getenv(ZIRAN_RUN_CONFIG);
-  const char *descriptor = getenv(ZIRAN_RUN_CONFIG_FD);
-  if (!configuration && !descriptor) {
-    if (!image) {
-      zx_error("usage: ziran-run [--config FILE] [--embed-parent WINDOW] "
-               "app.zx [ARGUMENT...]");
-    }
-    const char *last = strrchr(image, '/');
-    size_t length = last ? (size_t)(last - image) : 1;
-    if (length >= sizeof zx_app_root) {
-      zx_error("invalid application root");
-    }
-    memcpy(zx_app_root, last ? image : ".", length ? length : 1);
-    return direct_providers(runtime, image);
-  }
-  if (!configuration && descriptor) {
-    char *end;
-    long fd = strtol(descriptor, &end, 10);
-    if (end == descriptor || *end || fd <= STDERR_FILENO || fd > INT_MAX ||
-        unsetenv(ZIRAN_RUN_CONFIG_FD)) {
-      zx_error("invalid ZX launch configuration descriptor");
-    }
-    ZxRuntime r = {0};
-    ZxValue config = config_read(&r, (int)fd, "ZX launch configuration");
-    ZxValue modules = property(&r, config, "libraries");
-    ZxValue image_fd = property(&r, config, "imageFd");
-    char *root = text(&r, config, "root");
-    if (modules.type != ZX_ARRAY || image_fd.type != ZX_NUMBER ||
-        !(image_fd.number > STDERR_FILENO && image_fd.number <= INT_MAX) ||
-        strlen(root) >= sizeof zx_app_root) {
-      zx_error("invalid ZX launch configuration");
-    }
-    strcpy(zx_app_root, root);
-    zx_posix_load_image(runtime, (int)image_fd.number, "ZX image", NULL);
-    free(root);
-    RunProviders providers = providers_load(&r, modules, "");
-    zx_dispose(&r);
-    return providers;
+static RunProviders descriptor_providers(ZxRuntime *runtime, const char *descriptor) {
+  char *end;
+  long fd = strtol(descriptor, &end, 10);
+  if (end == descriptor || *end || fd <= STDERR_FILENO || fd > INT_MAX ||
+      unsetenv(ZIRAN_RUN_CONFIG_FD)) {
+    zx_error("invalid ZX launch configuration descriptor");
   }
   ZxRuntime r = {0};
-  ZxValue config = config_read(&r, open(configuration, O_RDONLY), configuration);
+  ZxValue config = config_read(&r, (int)fd, "ZX launch configuration");
+  ZxValue modules = property(&r, config, "libraries");
+  ZxValue image_fd = property(&r, config, "imageFd");
+  char *root = text(&r, config, "root");
+  if (modules.type != ZX_ARRAY || image_fd.type != ZX_NUMBER ||
+      !(image_fd.number > STDERR_FILENO && image_fd.number <= INT_MAX) ||
+      strlen(root) >= sizeof zx_app_root) {
+    zx_error("invalid ZX launch configuration");
+  }
+  strcpy(zx_app_root, root);
+  zx_posix_load_image(runtime, (int)image_fd.number, "ZX image", NULL);
+  free(root);
+  RunProviders providers = providers_load(&r, modules, "");
+  zx_dispose(&r);
+  return providers;
+}
+#endif
+
+static RunProviders configured_providers(ZxRuntime *runtime, const char *configuration,
+                                         const char *image) {
+  ZxRuntime r = {0};
+  ZxValue config = config_file(&r, configuration);
   ZxValue modules = property(&r, config, "libraries");
   ZxValue root = property(&r, config, "root");
-  const char *slash = strrchr(configuration, '/');
-  char *base =
-      slash ? strndup(configuration,
-                      slash == configuration ? 1 : (size_t)(slash - configuration))
-            : strdup(".");
-  if (!base) {
-    zx_error("out of memory");
-  }
+  char *base = parent_directory(configuration);
   if (root.type == ZX_STRING) {
     char *configured = zx_to_utf8_bytes(&r, root, NULL);
     char *resolved = resolve_path(base, configured);
@@ -280,25 +329,145 @@ RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
   } else {
     strcpy(zx_app_root, base);
   }
+#ifdef _WIN32
+  host_normalize(zx_app_root);
+#endif
+  char *resolved_image = NULL;
   if (!image) {
     ZxValue configured = property(&r, config, "image");
     if (configured.type != ZX_STRING) {
       zx_error("usage: ziran-run [--config FILE] app.zx [ARGUMENT...]");
     }
     char *name = zx_to_utf8_bytes(&r, configured, NULL);
-    image = resolve_path(base, name);
+    image = resolved_image = resolve_path(base, name);
     free(name);
   }
   RunProviders providers = providers_load(&r, modules, base);
   free(base);
-  zx_posix_load_image(runtime, open(image, O_RDONLY), image, NULL);
-  if (image != (at < argc ? argv[at] : NULL)) {
-    free((void *)image);
-  }
+  load_image(runtime, image);
+  free(resolved_image);
   zx_dispose(&r);
   return providers;
 }
 
+RunProviders zx_run_image_load(ZxRuntime *runtime, int argc, char **argv) {
+  /* Runner options end at the image. Remaining arguments belong to the app. */
+  const char *configuration = NULL;
+  int at = 1;
+  while (at < argc) {
+    if (!strcmp(argv[at], "--config")) {
+      if (++at == argc) {
+        zx_error("--config requires a launch configuration");
+      }
+      configuration = argv[at++];
+    } else if (!strcmp(argv[at], "--embed-parent")) {
+#ifdef _WIN32
+      zx_error("the Windows runner has no graphical host");
+#else
+      if (++at == argc || setenv(ZIRAN_EMBED_PARENT, argv[at++], 1)) {
+        zx_error("cannot pass the embed parent window");
+      }
+#endif
+    } else {
+      break;
+    }
+  }
+  const char *image = at < argc ? argv[at] : NULL;
+#ifdef _WIN32
+  errno = 0;
+  char *path = configuration ? NULL : host_environment(ZIRAN_RUN_CONFIG);
+  if (!path && errno) {
+    zx_error("cannot read Windows launch configuration path: %s", strerror(errno));
+  }
+  if (configuration || path) {
+    RunProviders providers =
+        configured_providers(runtime, configuration ? configuration : path, image);
+    free(path);
+    return providers;
+  }
+#else
+  if (!configuration) {
+    configuration = getenv(ZIRAN_RUN_CONFIG);
+  }
+  if (configuration) {
+    return configured_providers(runtime, configuration, image);
+  }
+  const char *descriptor = getenv(ZIRAN_RUN_CONFIG_FD);
+  if (descriptor) {
+    return descriptor_providers(runtime, descriptor);
+  }
+#endif
+  if (!image) {
+    zx_error("usage: ziran-run [--config FILE] app.zx [ARGUMENT...]");
+  }
+  char *base = parent_directory(image);
+  if (strlen(base) >= sizeof zx_app_root) {
+    zx_error("invalid application root");
+  }
+  strcpy(zx_app_root, base);
+  free(base);
+#ifdef _WIN32
+  load_image(runtime, image);
+  return (RunProviders){0};
+#else
+  return direct_providers(runtime, image);
+#endif
+}
+
+#ifdef _WIN32
+static void load_library(RunLibrary *library) {
+  /* Resolve imported DLLs beside the selected provider, including after a
+   * package has moved. LOAD_WITH_ALTERED_SEARCH_PATH needs an absolute path. */
+  char *path = host_realpath(library->path);
+  if (!path) {
+    zx_error("cannot open native provider %s: %s", library->name, library->path);
+  }
+  for (char *p = path; *p; p++) {
+    if (*p == '/') {
+      *p = '\\';
+    }
+  }
+  WCHAR *wide = zx_windows_path(path);
+  if (!wide) {
+    zx_error("invalid provider path %s", path);
+  }
+  library->library = LoadLibraryExW(wide, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+  if (!library->library) {
+    zx_error("cannot load native provider %s from %s (Windows error %lu)",
+             library->name, path, (unsigned long)GetLastError());
+  }
+  free(wide);
+  free(path);
+}
+
+static void register_builtins(ZxRuntime *r, RunProviders providers) {
+  void zx_runner_register(ZxRuntime *, void *);
+  unsigned replaced = 0;
+  for (size_t i = 0; i < providers.count; i++) {
+    const RunLibrary *library = &providers.libraries[i];
+    for (size_t k = 0; k < WINDOWS_BUILTIN_COUNT; k++) {
+      if (!library->string_service &&
+          !strcmp(library->entry, windows_builtins[k].entry)) {
+        replaced |= 1u << k;
+      }
+    }
+  }
+  if (!replaced) {
+    zx_runner_register(r, NULL);
+    return;
+  }
+  for (size_t k = 0; k < WINDOWS_BUILTIN_COUNT; k++) {
+    if (!(replaced & (1u << k))) {
+      const char *name = windows_builtins[k].entry;
+      void *entry = (void *)GetProcAddress(GetModuleHandleW(NULL), name);
+      if (!entry) {
+        zx_error("Windows runner has no entry %s", name);
+      }
+      ((void (*)(ZxRuntime *, void *))entry)(r, NULL);
+    }
+  }
+}
+#else
 static void load_library(RunLibrary *library) {
   library->library = dlopen(library->path, RTLD_NOW | RTLD_GLOBAL);
   if (!library->library) {
@@ -306,7 +475,12 @@ static void load_library(RunLibrary *library) {
   }
 }
 
+#endif
+
 void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
+#ifdef _WIN32
+  register_builtins(r, providers);
+#else
   html_dom_install(r);
   /* Headless apps can supply a platform for UI-dependent host services. */
   for (size_t i = 0; i < providers.count; i++) {
@@ -314,6 +488,7 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
       load_library(&providers.libraries[i]);
     }
   }
+#endif
   for (size_t i = 0; i < providers.count; i++) {
     RunLibrary *library = &providers.libraries[i];
     if (!library->library) {
@@ -322,10 +497,12 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
   }
   for (size_t i = 0; i < providers.count; i++) {
     RunLibrary *library = &providers.libraries[i];
-    dlerror();
+#ifdef _WIN32
+    void *entry = (void *)GetProcAddress(library->library, library->entry);
+#else
     void *entry = dlsym(library->library, library->entry);
-    const char *error = dlerror();
-    if (error || !entry) {
+#endif
+    if (!entry) {
       zx_error("native provider %s has no entry %s", library->name, library->entry);
     }
     if (library->runtime_only) {
@@ -341,7 +518,11 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
 void zx_run_providers_dispose(RunProviders providers) {
   for (size_t i = providers.count; i > 0; i--) {
     if (providers.libraries[i - 1].library) {
+#ifdef _WIN32
+      FreeLibrary(providers.libraries[i - 1].library);
+#else
       dlclose(providers.libraries[i - 1].library);
+#endif
     }
     if (!providers.libraries[i - 1].built_in) {
       free(providers.libraries[i - 1].path);

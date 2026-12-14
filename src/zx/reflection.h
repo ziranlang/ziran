@@ -964,8 +964,7 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     if (regexp_fields(target).type == ZX_OBJECT) {
       return zx_boolean(record_write(r, target, key, third, n > 3 ? args[3] : target));
     }
-    double numeric;
-    if (as_view(target) && !typed_index(r, key, &numeric)) {
+    if (as_view(target)) {
       return zx_boolean(record_write(r, target, key, third, n > 3 ? args[3] : target));
     }
     if (target.type == ZX_OBJECT || target.type == ZX_FUNCTION ||
@@ -1505,6 +1504,17 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
       ZxValue width = zx_number(zx_typed_bytes(i));
       builtin_field(r, fields, "BYTES_PER_ELEMENT", width, 0);
       builtin_field(r, proto, "BYTES_PER_ELEMENT", width, 0);
+      if (i == ZX_TA_U8) {
+        const char *const names[] = {"fromBase64", "fromHex"};
+        for (int j = 0; j < 2; j++) {
+          ZxValue hex = zx_boolean(j);
+          ZxValue fn = zx_native_closure(r, typed_byte_decoder, &hex, 1);
+          ZxValue props = function_fields(r, fn, 1);
+          builtin_field(r, props, "name", zx_utf8(r, names[j]), PROP_CONFIG);
+          builtin_field(r, props, "length", zx_number(1), PROP_CONFIG);
+          builtin_field(r, fields, names[j], fn, method);
+        }
+      }
     } else {
       initialize_buffer_prototype(r, proto, i);
     }

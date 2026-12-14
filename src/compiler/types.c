@@ -217,18 +217,19 @@ static Type *date_type(Frontend *f) {
   return t;
 }
 
-static Type *awaited_type(Frontend *f, Type *t) {
+Type *frontend_awaited(Frontend *f, Type *t) {
   if (t->kind == TYPE_PROMISE) {
-    return awaited_type(f, t->element);
+    return frontend_awaited(f, t->element);
   }
   if (t->kind == TYPE_UNION) {
-    return frontend_union(f, awaited_type(f, t->element), awaited_type(f, t->result));
+    return frontend_union(f, frontend_awaited(f, t->element),
+                          frontend_awaited(f, t->result));
   }
   return t;
 }
 
 static Type *promise_item(Frontend *f, Type *value, int settled) {
-  Type *item = awaited_type(f, value);
+  Type *item = frontend_awaited(f, value);
   if (!settled) {
     return item;
   }
@@ -1732,12 +1733,12 @@ Type *frontend_async_iteration_element(Frontend *f, Type *source) {
   if (method && method->kind == ZX_FUNCTION && method->result) {
     Type *next = check_property(f, method->result, "next");
     if (next && next->kind == ZX_FUNCTION && next->result) {
-      return check_property(f, awaited_type(f, next->result), "value");
+      return check_property(f, frontend_awaited(f, next->result), "value");
     }
     return NULL;
   }
   Type *item = frontend_iteration_element(f, source);
-  return item ? awaited_type(f, item) : NULL;
+  return item ? frontend_awaited(f, item) : NULL;
 }
 
 /* Both eager checking and on-demand symbol inference must see the same
@@ -1911,7 +1912,7 @@ static Type *function_type(Frontend *f, Node *n) {
                                          : frontend_infer(f, n->scope, n->a);
     t->result = result ? result : frontend_primitive(f, ZX_VOID);
     if (n->flags & F_ASYNC) {
-      t->result = frontend_promise(f, awaited_type(f, t->result));
+      t->result = frontend_promise(f, frontend_awaited(f, t->result));
     }
   }
   return t;
@@ -3696,7 +3697,7 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
                                                            : ZX_NUMBER);
     break;
   case N_AWAIT:
-    t = awaited_type(f, frontend_infer(f, scope, n->a));
+    t = frontend_awaited(f, frontend_infer(f, scope, n->a));
     break;
   case N_CONDITIONAL: {
     Type *yes = frontend_infer(f, scope, n->b), *no = frontend_infer(f, scope, n->c);

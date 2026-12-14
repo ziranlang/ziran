@@ -225,10 +225,23 @@ build/catch
               Successful compilation alone does not establish Java parity.
             </li>
           </ul>
+          <h2 id="measure-compatibility">Measure compatibility</h2>
           <p>
-            The JDK used by <code>npm run coverage:libgdx</code> runs a separate
-            upstream reference process. Its results measure framework behavior
-            independently of Java language conformance.
+            The
+            <a href="https://ziran-lang.org/coverage/java">Java language report</a>
+            lists the Java SE 21 specification sections with passing, failing and
+            untested examples. Run <code>npm run coverage:java</code> to compare the
+            same source on a reference JDK, the ZX interpreter, the portable JavaScript
+            interpreter and a native executable. Each passing case establishes agreement
+            for that example only.
+          </p>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/libgdx">libGDX API report</a>
+            compares Java and TypeScript callers with upstream libGDX. Run
+            <code>npm run coverage:libgdx</code> for that comparison. Both measurements
+            use a JDK for reference results. Applications compiled to ZX have no JVM
+            dependency.
           </p>
         </article>
       </div>

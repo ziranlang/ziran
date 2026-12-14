@@ -22,6 +22,14 @@
     separate test profiles.
   </p>
   <p>
+    The <a href="/coverage/java">Java report</a> counts the most specific sections
+    of chapters 3–18 in the Java SE 21 Language Specification. Each program must
+    compile to ZX and match the reference JDK output on all three execution paths.
+    The <a href="/coverage/libgdx">libGDX report</a> counts public declarations
+    in the core JAR. Each comparison uses both Java and TypeScript clients on ZX.
+    The game replay is reported separately and adds no API coverage.
+  </p>
+  <p>
     CSS property recognition counts implementation branches. Complete value grammars and
     rendering support require separate tests. TypeScript, Lua and C cases compare the
     backends listed in their reports. React and MUI compare the same component in the
@@ -80,11 +88,14 @@
     >.
   </p>
   <p>
-    Run from the checkout. Lua, LÖVE and CUI coverage require Emscripten on PATH or the
+    Run from the checkout. Java and libGDX comparisons use a reference JDK.
+    Use JDK 21 for the Java language examples. Lua, LÖVE and CUI coverage require Emscripten on PATH or the
     <code>EMCC</code> compiler path set. Three.js, React, MUI, CUI, xterm.js and LÖVE require Chromium on
     PATH or the <code>CHROMIUM</code> executable path.
   </p>
   <pre><code class="language-sh">npm run coverage:javascript -- --limit 6633 --seed 262 --output /tmp/ziran-javascript.json
+npm run coverage:java -- --output /tmp/ziran-java.json
+node tests/coverage/run.ts libgdx --output /tmp/ziran-libgdx.json
 npm run coverage:three -- --output /tmp/ziran-three.json
 npm run coverage:xterm -- --require-complete --output /tmp/ziran-xterm.json
 npm run coverage:marked -- --require-complete --output /tmp/ziran-marked.json

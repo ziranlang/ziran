@@ -1,8 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { compileImage } from "../compiler.ts";
-import { nativeCompiler } from "../native.ts";
+import { freeze } from "./freeze.ts";
 import { cases } from "./cases.ts";
 
 type Result = {
@@ -20,7 +19,7 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
   function run(command: string, args: string[]) {
     const result = spawnSync(command, args, {
       cwd: root,
-      env,
+      env: { ...env, ZIRAN_ROOT: root },
       encoding: "utf8",
       timeout: 60000
     });
@@ -76,10 +75,10 @@ public class Main {
     return { test, source, pkg };
   });
   run("javac", ["--release", "21", "-encoding", "UTF-8", "-d", classes, ...sources]);
-  run("make", ["-s", "-j1", "build/ziran-compile", "build/ziran-run"]);
-  const native = nativeCompiler(root, directory, run);
-  const interpreter = path.join(root, "build/ziran-run");
-  const portable = path.join(root, "tests/coverage/portable.ts");
+  const { compiler, runner, worker, native, finish } = freeze(root, directory, run);
+  const reference = programs.map(({ pkg }) =>
+    run("java", ["-cp", classes, `${pkg}.Main`])
+  );
   const image = path.join(directory, "main.zx");
   function diagnostic(error: unknown) {
     if (error instanceof Error && "code" in error) {
@@ -91,8 +90,23 @@ public class Main {
       .trim()
       .slice(0, 320);
   }
-  return programs.map(({ test, source, pkg }): Result => {
-    const expected = run("java", ["-cp", classes, `${pkg}.Main`]);
+  const canary = path.join(directory, "Canary.java");
+  fs.writeFileSync(
+    canary,
+    "public class Canary { public static void main(String[] args) { System.out.println(42); } }\n"
+  );
+  run(compiler, ["source", canary, "-o", image]);
+  if (
+    [
+      run(runner, [image]),
+      run(process.execPath, [worker, image]),
+      run(native(image), [])
+    ].some((output) => output !== "42\n")
+  ) {
+    throw Error("Java coverage runner failed its output check");
+  }
+  const results = programs.map(({ test, source }, index): Result => {
+    const expected = reference[index];
     if (!expected) {
       throw Error(`No oracle output for ${test.id}`);
     }
@@ -103,7 +117,7 @@ public class Main {
       backends: {}
     };
     try {
-      fs.writeFileSync(image, compileImage(source));
+      run(compiler, ["source", source, "-o", image]);
       result.backends.compile = "pass";
     } catch (error) {
       result.backends.compile = "fail";
@@ -112,8 +126,8 @@ public class Main {
     }
     const errors: string[] = [];
     for (const [name, execute] of Object.entries({
-      zx: () => run(interpreter, [image]),
-      portable: () => run(process.execPath, [portable, image]),
+      zx: () => run(runner, [image]),
+      portable: () => run(process.execPath, [worker, image]),
       native: () => run(native(image), [])
     })) {
       try {
@@ -135,4 +149,5 @@ public class Main {
     }
     return result;
   });
+  return Object.assign(results, { measurement: finish(reference) });
 }

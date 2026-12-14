@@ -1,0 +1,89 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { buildSync } from "esbuild";
+import { freezeNativeRuntime, nativeLinker } from "../native.ts";
+
+type Run = (command: string, args: string[]) => string;
+const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
+const digest = (file: string) => hash(fs.readFileSync(file));
+
+// Use the same compiler, portable runner and native headers for every example,
+// even when another build updates the checkout during the comparisons.
+export function freeze(root: string, dir: string, run: Run) {
+  function capture() {
+    const file = path.join(dir, "inputs.json");
+    run("python3", ["scripts/site_coverage.py", "capture", "java", "--output", file]);
+    return JSON.parse(fs.readFileSync(file, "utf8")) as {
+      inputs: { path: string; sha256: string }[];
+    };
+  }
+  const before = capture();
+  run("make", ["-s", "-j1", "build/ziran-compile", "build/ziran-run"]);
+  const compiler = path.join(dir, "ziran-compile");
+  const runner = path.join(dir, "ziran-run");
+  const worker = path.join(dir, "portable.mjs");
+  fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
+  fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
+  buildSync({
+    entryPoints: [path.join(root, "tests/coverage/portable.ts")],
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    outfile: worker
+  });
+  const headers = before.inputs.filter(
+    (item) => item.path.startsWith("src/") && /\.(h|inc|def)$/.test(item.path)
+  );
+  const include = path.join(dir, "include");
+  for (const item of headers) {
+    const file = path.join(include, item.path);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.copyFileSync(path.join(root, item.path), file);
+    if (digest(file) !== item.sha256) {
+      throw Error(`Header changed while freezing: ${item.path}`);
+    }
+  }
+  const includes = path.join(include, "src");
+  const buildRuntime = freezeNativeRuntime(root, dir, run, includes);
+  const hashes = (snapshot: typeof before) =>
+    snapshot.inputs.map((item) => [item.path, item.sha256]);
+  if (!isDeepStrictEqual(hashes(before), hashes(capture()))) {
+    throw Error(
+      "Java inputs changed while freezing the compiler and runtimes. Rerun measurement."
+    );
+  }
+  const runtime = buildRuntime();
+  const native = nativeLinker(dir, run, compiler, includes, runtime);
+  const fingerprint = () => ({
+    compiler: digest(compiler),
+    runner: digest(runner),
+    worker: digest(worker),
+    native_runtime: digest(runtime),
+    native_headers: hash(
+      JSON.stringify(
+        headers.map((item) => [item.path, digest(path.join(include, item.path))])
+      )
+    )
+  });
+  const artifacts = fingerprint();
+  return {
+    compiler,
+    runner,
+    worker,
+    native,
+    finish(reference: string[]) {
+      if (!isDeepStrictEqual(artifacts, fingerprint())) {
+        throw Error("Java execution artifacts changed during measurement");
+      }
+      return {
+        capture: before,
+        capture_sha256: hash(JSON.stringify(before)),
+        artifacts: { ...artifacts, reference: hash(JSON.stringify(reference)) },
+        validated_before_and_after_freeze: true,
+        artifacts_stable: true
+      };
+    }
+  };
+}

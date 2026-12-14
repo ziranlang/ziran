@@ -159,9 +159,11 @@ and the portable interpreter. See
 - [Lua](docs/lua.md) — Lua 5.1 sources compile to the same ZX images and
   import TypeScript modules.
 
-Opt-in [standards coverage](tests/coverage/README.md) measures HTML, CSS and
-TypeScript behavior separately (`npm run coverage`); full conformance is
-still incomplete.
+[Standards coverage](https://ziran-lang.org/coverage) includes separate reports
+for [Java language examples](https://ziran-lang.org/coverage/java) and the
+[libGDX core API](https://ziran-lang.org/coverage/libgdx). Reproduce them with
+`npm run coverage:java` and `npm run coverage:libgdx`. The [coverage guide](tests/coverage/README.md)
+explains how to read the results and run all suites.
 
 ## Source layout
 

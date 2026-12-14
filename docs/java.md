@@ -80,6 +80,15 @@ source file in the directory stays out of the build. Only the entry file's
   Shared diagnostics map generated tokens to the original Java source and
   can include TypeScript diagnostic codes. Successful compilation alone does not establish Java parity.
 
-The JDK used by `npm run coverage:libgdx` runs a separate upstream reference
-process. Its results measure framework behavior independently of Java language
-conformance.
+## Measure compatibility
+
+The [Java language report](https://ziran-lang.org/coverage/java) lists the Java
+SE 21 specification sections with passing, failing and untested examples. Run
+`npm run coverage:java` to compare the same source on a reference JDK, the ZX
+interpreter, the portable JavaScript interpreter and a native executable. Each
+passing case establishes agreement for that example only.
+
+The [libGDX API report](https://ziran-lang.org/coverage/libgdx) compares Java and
+TypeScript callers with upstream libGDX. Run `npm run coverage:libgdx` for that
+comparison. Both measurements use a JDK for reference results. Applications
+compiled to ZX have no JVM dependency.

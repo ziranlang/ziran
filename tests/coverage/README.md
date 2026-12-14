@@ -57,6 +57,8 @@ collected grammar. Run `python3 tests/coverage/java/refresh.py` to regenerate th
 inventory from the pinned table of contents. The suite uses the saved inventory
 offline.
 
+The runner freezes the compiler, interpreters, native headers and runtime inputs
+before comparing programs and records their hashes in the report.
 The JDK compiles all examples and runs each in its own process. A reference
 failure stops the measurement. Ziran compiles the same files to ZX. A case passes
 when the ZX interpreter, portable JavaScript interpreter and native executable
@@ -66,9 +68,8 @@ These examples measure selected language behaviors. The JDK library and the
 [libGDX API](#libgdx) have no weight in the language score.
 
 ```sh
-python3 scripts/site_coverage.py capture java --output /tmp/java-inputs.json
 npm run coverage:java -- --output /tmp/java-report.json
-python3 scripts/site_coverage.py update --report /tmp/java-report.json --inputs /tmp/java-inputs.json
+python3 scripts/site_coverage.py update --report /tmp/java-report.json
 ```
 
 ## libGDX

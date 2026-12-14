@@ -20,11 +20,13 @@ first paint. The site theme and exported Material UI theme are independent.
   `assets/syntax.js` and loads them on pages with code samples.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
-  `javascript`, `typescript`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
+  `javascript`, `typescript`, `java`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
   `cui`, `xterm` and `marked`. Each page embeds its own report and measurement
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
+- The Java language card opens the [Java SE 21 report](coverage/java.html). Use
+  the [Java coverage workflow](../tests/coverage/README.md#java) to update it.
 - The libGDX card opens the [API report](coverage/libgdx.html). It links to the
   [Petal Catch instructions](../docs/libgdx.md#play-petal-catch). Use the
   [libGDX measurement workflow](../tests/coverage/README.md#libgdx) to update it.

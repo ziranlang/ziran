@@ -27,6 +27,7 @@ SUITES = {
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
+    "java": ("Java", "Java source frontend", "The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. The Java class library and libGDX API are outside this score."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled to ZX against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
@@ -43,7 +44,7 @@ SUITES = {
 
 GROUPS = {
     'frameworks': ('Frameworks and libraries', (*FRAMEWORKS, 'libgdx')),
-    'languages': ('Languages', ('c', 'typescript', 'lua', 'javascript')),
+    'languages': ('Languages', ('c', 'java', 'typescript', 'lua', 'javascript')),
     'web': ('Web standards', ('html', 'css')),
 }
 REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values() for name in names}
@@ -108,7 +109,7 @@ def render(refresh_all=True, *, seed_history=False):
             write_suite(name, suite, measured)
     intro = '''<div class="intro standards-intro">
         <h1>Standards coverage</h1>
-        <p>Open a framework to try it in C, TypeScript or Lua. Choose <strong>Inspect evidence</strong> to see its test cases and sources.</p>
+        <p>Choose a language or framework to inspect its test cases and sources. Java measures the source frontend. The separate libGDX report measures its core API from Java and TypeScript.</p>
         <p class="muted">The rings count exercised inventory entries, including failures. Follow the counts to individual cases or explore <a href="#behavior">behavior checks</a> for rendering, accessibility, application workflows and compiler results.</p>
       </div>'''
     sections = []
@@ -192,9 +193,11 @@ def capture(name):
     directories = [f"tests/coverage/{name}"]
     if name == "javascript":
         directories.append("tests/coverage/conformance")
-    if name in {"c", "typescript", "javascript", "three"}:
+    if name in {"c", "java"}:
+        paths.add("tests/coverage/portable.ts")
+    if name in {"c", "java", "typescript", "javascript", "three"}:
         paths.add("tests/coverage/native.ts")
-    if name in {"c", "typescript", "javascript", "html"}:
+    if name in {"c", "java", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
     if name in {"html", "css"}:
@@ -240,6 +243,10 @@ def capture(name):
             directories += ["tests/coverage/components", "modules/react"]
         if name == "mui":
             directories.append("modules/mui")
+    elif name == "java":
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
+                        "src/platform/web", "modules/host"]
     elif name == "libgdx":
         paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
@@ -361,6 +368,8 @@ def card(name, suite, measured, *, detail=False):
         units = "named exports"
     if name == "libgdx":
         units = "public declarations"
+    if name == "java":
+        units = "JLS sections"
     unresolved = ''
     if s.get('unresolved'):
         unresolved = ' · ' + evidence_ui.count(name, s['unresolved'], ' unresolved', depth='unresolved')
@@ -424,6 +433,8 @@ def explorer(name, suite, measured):
         units = "named exports"
     if name == "libgdx":
         units = "public declarations"
+    if name == "java":
+        units = "JLS sections"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
     return f'''<details id="{name}-features" class="feature-explorer" data-suite="{name}">
       <summary>Explore all {suite['summary']['features']:,} {label} {units}</summary>
@@ -566,6 +577,10 @@ def section(name, suite, measured):
     backends = suite["summary"].get("backends", {})
     backend_names = {}
     backend_label = "Backend"
+    if name == "java":
+        backend_label = "Stage"
+        backend_names = {"compile": "Java to ZX", "zx": "ZX interpreter",
+                         "portable": "Portable JavaScript interpreter", "native": "Native executable"}
     if name in {"marked", "xterm"}:
         frontend_names = {"c": "C", "ts": "TypeScript", "lua": "Lua"}
         backend_label = "Frontend and runtime"
@@ -627,10 +642,14 @@ def section(name, suite, measured):
         units = "named exports"
     if name == "libgdx":
         units = "public declarations"
+    if name == "java":
+        units = "JLS sections"
     gallery = ''
+    if name == "java":
+        gallery = '<a href="/docs/java">Java frontend guide →</a><a href="/coverage/libgdx">libGDX API coverage →</a>'
     if name == "libgdx":
         replay = suite['replay']
-        gallery = '<a href="/docs/libgdx#play-petal-catch">Play Petal Catch from the SDK →</a>'
+        gallery = '<a href="/docs/libgdx#play-petal-catch">Play Petal Catch from the SDK →</a><a href="/coverage/java">Java language coverage →</a>'
         sampling = (f'<p>The separate game replay compared {replay["ticks"]} ticks at '
                    f'{replay["checkpoints"]} checkpoints per client and found '
                    f'{len(replay["mismatches"])} differences.</p>')
@@ -676,6 +695,7 @@ def validated_capture(suite):
         return None
     expected_artifacts = {
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
+        "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
     if (expected_artifacts is None

@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import tkinter as tk
 
-from compare import adb, compare, require_focus
+from compare import adb, compare, open_app, require_focus
 
 
 def frame(serial):
@@ -25,7 +25,15 @@ def show(devices, tool):
     presses = {}
     pending = {}
     labels = {}
-    status = tk.StringVar(value="Tap or drag inside either screen")
+    hint = "Tap or drag inside either screen"
+    status = tk.StringVar(value=hint)
+
+    def reopen(event=None):
+        status.set(hint)
+        for runtime, serial in devices.items():
+            commands[runtime].append(
+                workers[runtime].submit(open_app, serial, runtime, tool)
+            )
 
     def send(runtime, command):
         serial = devices[runtime]
@@ -85,14 +93,18 @@ def show(devices, tool):
             )
             label.bind("<ButtonRelease-1>", lambda e, r=runtime: release(e, r))
             labels[runtime] = label
+        controls = tk.Frame(root, bg="#20252b")
+        controls.grid(row=2, column=0, pady=6)
         tk.Checkbutton(
-            root,
+            controls,
             text="Mirror gestures",
             variable=mirror,
             bg="#20252b",
             fg="white",
             selectcolor="#20252b",
-        ).grid(row=2, column=0, pady=6)
+        ).pack(side="left")
+        tk.Button(controls, text="Reopen both", command=reopen).pack(side="left")
+        root.bind("<F5>", reopen)
         tk.Label(
             root,
             textvariable=status,

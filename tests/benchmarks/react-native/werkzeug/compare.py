@@ -45,6 +45,12 @@ def launch(serial, runtime, tool="calculator"):
                 "android.permission." + permission,
             )
         adb(serial, "shell", "appops", "set", package, "GET_USAGE_STATS", "allow")
+    open_app(serial, runtime, tool)
+    return digest
+
+
+def open_app(serial, runtime, tool):
+    package = package_name(runtime, tool)
     adb(serial, "shell", "input", "keyevent", "KEYCODE_WAKEUP")
     result = adb(
         serial, "shell", "am", "start", "-W", "-n", f"{package}/{ACTIVITY[runtime]}"
@@ -52,7 +58,6 @@ def launch(serial, runtime, tool="calculator"):
     if "Status: ok" not in result:
         raise RuntimeError(result)
     print(runtime, result, flush=True)
-    return digest
 
 
 def require_focus(serial, runtime, tool="calculator"):
@@ -108,7 +113,9 @@ def compare(args, viewer=None):
     devices = sp.check_output(["adb", "devices"], text=True)
     with ExitStack() as stack:
         # Copy only the hardware profile. Never boot or modify the developer's data image.
-        home = Path(stack.enter_context(TemporaryDirectory(prefix="werk-avd-")))
+        # Android checks the full profile capacity even for sparse userdata.
+        # Keep the temporary images on the same build volume as the APKs.
+        home = Path(stack.enter_context(TemporaryDirectory(prefix="avd-", dir=BUILD)))
         env = dict(os.environ, ANDROID_AVD_HOME=str(home), ANDROID_HOME=str(SDK))
         original = Path(os.getenv("ANDROID_AVD_HOME", Path.home() / ".android/avd"))
         config = original / (args.avd + ".avd") / "config.ini"

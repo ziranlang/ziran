@@ -25,8 +25,10 @@ first paint. The site theme and exported Material UI theme are independent.
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
-- Use one grid of standard ring cards. Keep React, React Native and React DOM
-  together. Show the pass rate and Passed, Failing and Untested counts. The
+- Group one grid of standard ring cards into Languages, Frameworks, Libraries,
+  Web standards and Platform APIs. The overview measures compatibility surfaces;
+  the separate module inventory lists shared C99 implementations. Keep React,
+  React Native and React DOM together. Show the pass rate and Passed, Failing and Untested counts. The
   TypeScript card measures diagnostic matches. React Native and React DOM
   measure C99 exports. Select either card for the names. Related checks belong
   in the individual reports. Keep overlapping samples out of inventory totals.

@@ -5,29 +5,40 @@
     any local changes to its inputs. The site displays these saved results independently
     of CI.
   </p>
+  <h2>Compatibility and C99 modules</h2>
+  <p>
+    The overview groups compatibility targets into languages, frameworks, libraries, web
+    standards and platform APIs. They share C99 implementations compiled to ZX. The
+    <a href="/modules">module inventory</a> lists the reusable implementation modules.
+  </p>
+  <p>
+    Android cards count Java and native API declarations; these inventories are
+    currently untested. Android SDK and NDK build tools run on the build host to produce
+    APKs.
+  </p>
   <h2>Reading the charts</h2>
   <p>
-    Each ring shows the percentage passed. Green means passed, red means failing
-    and gray means untested. The TypeScript card counts diagnostic matches.
-    React Native and React DOM check public names against C99 exports. A matching
-    name alone says nothing about runtime behavior.
+    Each ring shows the percentage passed. Green means passed, red means failing and
+    gray means untested. The TypeScript card counts diagnostic matches. React Native and
+    React DOM check public names against C99 exports. A matching name alone says nothing
+    about runtime behavior.
   </p>
   <p>
     The <a href="/coverage/javascript">JavaScript report</a> counts eligible Test262
     files. Open a case to compare the SameValue assertion counts from ZX, native and
-    portable web. The inventory counts a file as passing only when all three agree
-    with the reference. Files without a usable reference remain unresolved even if
-    all three backends completed the assertions. Unsampled files remain untested.
-    The <a href="/coverage/conformance">independent conformance tests</a> measure
-    separate test profiles.
+    portable web. The inventory counts a file as passing only when all three agree with
+    the reference. Files without a usable reference remain unresolved even if all three
+    backends completed the assertions. Unsampled files remain untested. The
+    <a href="/coverage/conformance">independent conformance tests</a> measure separate
+    test profiles.
   </p>
   <p>
-    The <a href="/coverage/java">Java report</a> counts the most specific sections
-    of chapters 3–18 in the Java SE 21 Language Specification. Each program must
-    compile to ZX and match the reference JDK output on all three execution paths.
-    The <a href="/coverage/libgdx">libGDX report</a> counts public declarations
-    in the core JAR. Each comparison uses both Java and TypeScript clients on ZX.
-    The game replay is reported separately and adds no API coverage.
+    The <a href="/coverage/java">Java report</a> counts the most specific sections of
+    chapters 3–18 in the Java SE 21 Language Specification. Each program must compile to
+    ZX and match the reference JDK output on all three execution paths. The
+    <a href="/coverage/libgdx">libGDX report</a> counts public declarations in the core
+    JAR. Each comparison uses both Java and TypeScript clients on ZX. The game replay is
+    reported separately and adds no API coverage.
   </p>
   <p>
     CSS property recognition counts implementation branches. Complete value grammars and
@@ -41,12 +52,12 @@
     >.
   </p>
   <p>
-    The <a href="/coverage/three">Three.js suite</a> counts each named export in
-    r180 once, including constants. The reference runs in Node and, for graphics,
-    offline Chromium. The shared C module must match in the ZX interpreter and
-    a compiled native program. C, Lua and JavaScript also submit a scene through
-    the same compiled module. The cases cover selected operations, including
-    environment map samples. They do not measure full API or rendering parity.
+    The <a href="/coverage/three">Three.js suite</a> counts each named export in r180
+    once, including constants. The reference runs in Node and, for graphics, offline
+    Chromium. The shared C module must match in the ZX interpreter and a compiled native
+    program. C, Lua and JavaScript also submit a scene through the same compiled module.
+    The cases cover selected operations, including environment map samples. They do not
+    measure full API or rendering parity.
   </p>
   <p>
     The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and Lua
@@ -55,27 +66,27 @@
     as additional inputs. Marked supplies the expected HTML for these comparisons.
   </p>
   <p>
-    The <a href="/coverage/xterm">xterm.js suite</a> combines browser and headless
-    API declarations with VT sequences from the reference input handler. C, TypeScript
-    and Lua share Ziran’s libvterm engine. Cases compare observable results with
-    xterm.js, including buffer contents, events and option values.
+    The <a href="/coverage/xterm">xterm.js suite</a> combines browser and headless API
+    declarations with VT sequences from the reference input handler. C, TypeScript and
+    Lua share Ziran’s libvterm engine. Cases compare observable results with xterm.js,
+    including buffer contents, events and option values.
   </p>
   <h2>Behavior and regression evidence</h2>
   <p>
-    <a href="/coverage/behavior">Behavior checks</a> compare observations such as painted pixels,
-    keyboard focus, queued screen reader speech, API responses and compiler diagnostics.
-    Each profile describes its targets and limits. The same input can be checked in multiple
-    profiles. Adding the counts would double-count that work.
+    <a href="/coverage/behavior">Behavior checks</a> compare observations such as
+    painted pixels, keyboard focus, queued screen reader speech, API responses and
+    compiler diagnostics. Each profile describes its targets and limits. The same input
+    can be checked in multiple profiles. Adding the counts would double-count that work.
   </p>
   <p>
-    Single-case counts describe the inventory alone. The CSS query and HTML handler filters
-    isolate declaration checks. Computed styles, visual output and event dispatch have separate
-    results. A target that has no observation earns no credit.
+    Single-case counts describe the inventory alone. The CSS query and HTML handler
+    filters isolate declaration checks. Computed styles, visual output and event
+    dispatch have separate results. A target that has no observation earns no credit.
   </p>
   <p>
     A regression is a previously passing case that now fails. Recovery is the reverse.
-    Comparisons require the same case ID, reference, recorded expected value and target set,
-    with a resolved outcome in both runs. Added and removed cases stay separate.
+    Comparisons require the same case ID, reference, recorded expected value and target
+    set, with a resolved outcome in both runs. Added and removed cases stay separate.
     New profiles show no comparison until there is a previous measurement.
   </p>
   <h2>Reproducing a measurement</h2>
@@ -88,10 +99,11 @@
     >.
   </p>
   <p>
-    Run from the checkout. Java and libGDX comparisons use a reference JDK.
-    Use JDK 21 for the Java language examples. Lua, LÖVE and CUI coverage require Emscripten on PATH or the
-    <code>EMCC</code> compiler path set. Three.js, React, MUI, CUI, xterm.js and LÖVE require Chromium on
-    PATH or the <code>CHROMIUM</code> executable path.
+    Run from the checkout. Java and libGDX comparisons use a reference JDK. Use JDK 21
+    for the Java language examples. Lua, LÖVE and CUI coverage require Emscripten on
+    PATH or the
+    <code>EMCC</code> compiler path set. Three.js, React, MUI, CUI, xterm.js and LÖVE
+    require Chromium on PATH or the <code>CHROMIUM</code> executable path.
   </p>
   <pre><code class="language-sh">npm run coverage:javascript -- --limit 6633 --seed 262 --output /tmp/ziran-javascript.json
 npm run coverage:java -- --output /tmp/ziran-java.json

@@ -410,6 +410,48 @@ main nav a[aria-current="page"] {
     padding-inline: 0.32rem;
   }
 }
+.coverage-intro {
+  padding: 1.2rem 0 0.7rem;
+}
+.coverage-intro + .section-nav {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.coverage-intro p {
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+.coverage-category {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 1.6rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  scroll-margin-top: 1rem;
+}
+.coverage-category:first-child {
+  margin-top: 0.3rem;
+}
+.coverage-category::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.coverage-category > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 1rem;
+  background: var(--site-soft);
+  color: var(--muted);
+  font:
+    550 0.75rem/1.5 system-ui,
+    sans-serif;
+}
 .standards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -441,7 +483,8 @@ main nav a[aria-current="page"] {
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
 }
-.card-heading h2 {
+.card-heading h2,
+.card-heading h3 {
   margin: 0;
   font:
     750 1.08rem/1.4 Manrope,

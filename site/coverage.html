@@ -6,14 +6,14 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Passed, failing and untested coverage by suite."
+      content="Language, framework, library, web standard and platform API compatibility on shared C99 modules."
     />
     <link rel="canonical" href="https://ziran-lang.org/coverage" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
-    <title>Coverage · Ziran</title>
+    <title>Compatibility coverage · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=175a036b9f63" />
+    <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
     <link rel="stylesheet" href="assets/behavior.css?v=413417faa512" />
     <script defer src="assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -95,21 +95,306 @@
       </div>
     </header>
     <main id="main">
-      <nav class="section-nav" aria-label="Coverage reports">
-        <h1>Coverage</h1>
-        <a href="#frameworks">Frameworks</a>
+      <header class="coverage-intro">
+        <h1>Compatibility coverage</h1>
+        <p>Language and API compatibility on shared C99 modules.</p>
+      </header>
+      <nav class="section-nav" aria-label="Coverage categories">
         <a href="#languages">Languages</a>
-        <a href="#web">Web</a>
-        <a href="#platforms">Platforms</a>
+        <a href="#frameworks">Frameworks</a>
+        <a href="#libraries">Libraries</a>
+        <a href="#web">Web standards</a>
+        <a href="#platforms">Platform APIs</a>
       </nav>
       <div class="standards-grid">
+        <h2 class="coverage-category" id="languages">
+          Languages<span aria-label="5 compatibility targets">5</span>
+        </h2>
+        <article id="c-card" class="standard-card" aria-labelledby="c-card-title">
+          <div class="card-heading">
+            <h3 id="c-card-title"><a class="card-link" href="/coverage/c">C</a></h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="c-diagram-title"
+          >
+            <title id="c-diagram-title">C · 475 passed, 0 failing, 0 untested</title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="C">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/c?state=pass#c-features">475</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article id="java-card" class="standard-card" aria-labelledby="java-card-title">
+          <div class="card-heading">
+            <h3 id="java-card-title">
+              <a class="card-link" href="/coverage/java">Java</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="java-diagram-title"
+          >
+            <title id="java-diagram-title">
+              Java · 122 passed, 0 failing, 345 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="72.22300 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-72.22300"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">26.1%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Java">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/java?state=pass#java-features">122</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/java?state=untested#java-features">345</a></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="typescript-card"
+          class="standard-card"
+          aria-labelledby="typescript-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="typescript-card-title">
+              <a class="card-link" href="/coverage/typescript">TypeScript</a>
+            </h3>
+            <small>Diagnostics</small>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="typescript-diagram-title"
+          >
+            <title id="typescript-diagram-title">
+              TypeScript · 1,782 passed, 654 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="202.23809 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="74.22206 276.46015"
+              stroke-dashoffset="-202.23809"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">73.2%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="TypeScript">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a
+                  href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
+                  >1,782</a
+                ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                ><a
+                  href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
+                  >654</a
+                ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="javascript-card"
+          class="standard-card"
+          aria-labelledby="javascript-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="javascript-card-title">
+              <a class="card-link" href="/coverage/javascript">JavaScript</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="javascript-diagram-title"
+          >
+            <title id="javascript-diagram-title">
+              JavaScript · 6,633 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="JavaScript">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/javascript?state=pass#javascript-features"
+                  >6,633</a
+                ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article id="lua-card" class="standard-card" aria-labelledby="lua-card-title">
+          <div class="card-heading">
+            <h3 id="lua-card-title">
+              <a class="card-link" href="/coverage/lua">Lua</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="lua-diagram-title"
+          >
+            <title id="lua-diagram-title">
+              Lua · 266 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Lua">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/lua?state=pass#lua-features">266</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <h2 class="coverage-category" id="frameworks">
+          Frameworks<span aria-label="6 compatibility targets">6</span>
+        </h2>
         <article
           id="react-card"
           class="standard-card"
           aria-labelledby="react-card-title"
         >
-          <div class="card-heading" id="frameworks">
-            <h2 id="react-card-title">React</h2>
+          <div class="card-heading">
+            <h3 id="react-card-title">React</h3>
             <span class="card-actions"
               ><a class="card-details" href="/coverage/react" aria-label="React details"
                 >Details</a
@@ -173,7 +458,7 @@
           aria-labelledby="react-native-card-title"
         >
           <div class="card-heading" id="exports">
-            <h2 id="react-native-card-title">
+            <h3 id="react-native-card-title">
               <button
                 id="react-native"
                 class="card-link"
@@ -181,7 +466,7 @@
               >
                 React Native
               </button>
-            </h2>
+            </h3>
             <small>C99 exports</small>
           </div>
           <svg
@@ -191,7 +476,7 @@
             aria-labelledby="react-native-diagram-title"
           >
             <title id="react-native-diagram-title">
-              React Native · 35 passed, 49 failing, 0 untested
+              React Native · 50 passed, 34 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -199,7 +484,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="115.19173 276.46015"
+              stroke-dasharray="164.55962 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -207,19 +492,19 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="161.26842 276.46015"
-              stroke-dashoffset="-115.19173"
+              stroke-dasharray="111.90054 276.46015"
+              stroke-dashoffset="-164.55962"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">41.7%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">59.5%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
           <ul class="chart-key" aria-label="React Native">
             <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong>35</strong>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong>50</strong>
             </li>
             <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>49</strong>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>34</strong>
             </li>
             <li>
               <i class="swatch untested" aria-hidden="true"></i>Untested<strong
@@ -241,22 +526,32 @@
               ×
             </button>
             <h2>React Native · 0.88.1</h2>
-            <h3>Passed · 35</h3>
+            <h3>Passed · 50</h3>
             <ul>
+              <li><code>react-native.AccessibilityInfo</code></li>
+              <li><code>react-native.Alert</code></li>
               <li><code>react-native.AppRegistry</code></li>
+              <li><code>react-native.AppState</code></li>
+              <li><code>react-native.Appearance</code></li>
               <li><code>react-native.AssetRegistry</code></li>
               <li><code>react-native.Button</code></li>
+              <li><code>react-native.Clipboard</code></li>
               <li><code>react-native.DeviceEventEmitter</code></li>
               <li><code>react-native.DeviceInfo</code></li>
               <li><code>react-native.Dimensions</code></li>
               <li><code>react-native.Easing</code></li>
               <li><code>react-native.EventEmitter</code></li>
               <li><code>react-native.FlatList</code></li>
+              <li><code>react-native.I18nManager</code></li>
               <li><code>react-native.Image</code></li>
               <li><code>react-native.ImageBackground</code></li>
+              <li><code>react-native.Keyboard</code></li>
+              <li><code>react-native.Linking</code></li>
               <li><code>react-native.NativeAppEventEmitter</code></li>
               <li><code>react-native.NativeEventEmitter</code></li>
               <li><code>react-native.NativeModules</code></li>
+              <li><code>react-native.PanResponder</code></li>
+              <li><code>react-native.PermissionsAndroid</code></li>
               <li><code>react-native.PixelRatio</code></li>
               <li><code>react-native.Platform</code></li>
               <li><code>react-native.Pressable</code></li>
@@ -264,61 +559,53 @@
               <li><code>react-native.RootTagContext</code></li>
               <li><code>react-native.ScrollView</code></li>
               <li><code>react-native.SectionList</code></li>
+              <li><code>react-native.Share</code></li>
               <li><code>react-native.StyleSheet</code></li>
               <li><code>react-native.Switch</code></li>
               <li><code>react-native.Text</code></li>
               <li><code>react-native.TextInput</code></li>
+              <li><code>react-native.ToastAndroid</code></li>
               <li><code>react-native.TouchableHighlight</code></li>
               <li><code>react-native.TouchableOpacity</code></li>
               <li><code>react-native.TouchableWithoutFeedback</code></li>
               <li><code>react-native.TurboModuleRegistry</code></li>
               <li><code>react-native.UTFSequence</code></li>
+              <li><code>react-native.Vibration</code></li>
               <li><code>react-native.View</code></li>
               <li><code>react-native.VirtualViewMode</code></li>
               <li><code>react-native.VirtualizedList</code></li>
               <li><code>react-native.VirtualizedSectionList</code></li>
+              <li><code>react-native.useColorScheme</code></li>
+              <li><code>react-native.usePressability</code></li>
               <li><code>react-native.useWindowDimensions</code></li>
             </ul>
-            <h3>Failing · 49</h3>
+            <h3>Failing · 34</h3>
             <ul>
-              <li><code>react-native.AccessibilityInfo</code></li>
               <li><code>react-native.ActionSheetIOS</code></li>
               <li><code>react-native.ActivityIndicator</code></li>
-              <li><code>react-native.Alert</code></li>
               <li><code>react-native.Animated</code></li>
-              <li><code>react-native.AppState</code></li>
-              <li><code>react-native.Appearance</code></li>
               <li><code>react-native.BackHandler</code></li>
-              <li><code>react-native.Clipboard</code></li>
               <li><code>react-native.DevMenu</code></li>
               <li><code>react-native.DevSettings</code></li>
               <li><code>react-native.DrawerLayoutAndroid</code></li>
               <li><code>react-native.DynamicColorIOS</code></li>
-              <li><code>react-native.I18nManager</code></li>
               <li><code>react-native.InputAccessoryView</code></li>
-              <li><code>react-native.Keyboard</code></li>
               <li><code>react-native.KeyboardAvoidingView</code></li>
               <li><code>react-native.LayoutAnimation</code></li>
-              <li><code>react-native.Linking</code></li>
               <li><code>react-native.LogBox</code></li>
               <li><code>react-native.Modal</code></li>
               <li><code>react-native.NativeComponentRegistry</code></li>
               <li><code>react-native.Networking</code></li>
-              <li><code>react-native.PanResponder</code></li>
-              <li><code>react-native.PermissionsAndroid</code></li>
               <li><code>react-native.PlatformColor</code></li>
               <li><code>react-native.ProgressBarAndroid</code></li>
               <li><code>react-native.PushNotificationIOS</code></li>
               <li><code>react-native.RefreshControl</code></li>
               <li><code>react-native.SafeAreaView</code></li>
               <li><code>react-native.Settings</code></li>
-              <li><code>react-native.Share</code></li>
               <li><code>react-native.StatusBar</code></li>
               <li><code>react-native.Systrace</code></li>
-              <li><code>react-native.ToastAndroid</code></li>
               <li><code>react-native.TouchableNativeFeedback</code></li>
               <li><code>react-native.UIManager</code></li>
-              <li><code>react-native.Vibration</code></li>
               <li><code>react-native.codegenNativeCommands</code></li>
               <li><code>react-native.codegenNativeComponent</code></li>
               <li><code>react-native.findNodeHandle</code></li>
@@ -328,8 +615,6 @@
               <li><code>react-native.useAnimatedColor</code></li>
               <li><code>react-native.useAnimatedValue</code></li>
               <li><code>react-native.useAnimatedValueXY</code></li>
-              <li><code>react-native.useColorScheme</code></li>
-              <li><code>react-native.usePressability</code></li>
             </ul>
           </div>
         </article>
@@ -339,11 +624,11 @@
           aria-labelledby="react-dom-card-title"
         >
           <div class="card-heading">
-            <h2 id="react-dom-card-title">
+            <h3 id="react-dom-card-title">
               <button id="react-dom" class="card-link" popovertarget="react-dom-names">
                 React DOM
               </button>
-            </h2>
+            </h3>
             <small>C99 exports</small>
           </div>
           <svg
@@ -424,7 +709,7 @@
         </article>
         <article id="mui-card" class="standard-card" aria-labelledby="mui-card-title">
           <div class="card-heading">
-            <h2 id="mui-card-title">MUI</h2>
+            <h3 id="mui-card-title">MUI</h3>
             <span class="card-actions"
               ><a class="card-details" href="/coverage/mui" aria-label="MUI details"
                 >Details</a
@@ -479,131 +764,9 @@
             </li>
           </ul>
         </article>
-        <article id="cui-card" class="standard-card" aria-labelledby="cui-card-title">
-          <div class="card-heading">
-            <h2 id="cui-card-title">CUI</h2>
-            <span class="card-actions"
-              ><a class="card-details" href="/coverage/cui" aria-label="CUI details"
-                >Details</a
-              ><a class="card-link" href="/cui/playground" aria-label="CUI live example"
-                >Live example</a
-              ></span
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="cui-diagram-title"
-          >
-            <title id="cui-diagram-title">CUI · 12 passed, 0 failing, 0 untested</title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="CUI">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/cui?state=pass#cui-features">12</a></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-        </article>
-        <article
-          id="three-card"
-          class="standard-card"
-          aria-labelledby="three-card-title"
-        >
-          <div class="card-heading">
-            <h2 id="three-card-title">Three.js</h2>
-            <span class="card-actions"
-              ><a
-                class="card-details"
-                href="/coverage/three"
-                aria-label="Three.js details"
-                >Details</a
-              ><a
-                class="card-link"
-                href="/examples/three"
-                aria-label="Three.js live example"
-                >Live example</a
-              ></span
-            >
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="three-diagram-title"
-          >
-            <title id="three-diagram-title">
-              Three.js · 422 passed, 0 failing, 0 untested
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="Three.js">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/three?state=pass#three-features">422</a></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-        </article>
         <article id="love-card" class="standard-card" aria-labelledby="love-card-title">
           <div class="card-heading">
-            <h2 id="love-card-title">LÖVE</h2>
+            <h3 id="love-card-title">LÖVE</h3>
             <span class="card-actions"
               ><a class="card-details" href="/coverage/love" aria-label="LÖVE details"
                 >Details</a
@@ -664,9 +827,9 @@
           aria-labelledby="libgdx-card-title"
         >
           <div class="card-heading">
-            <h2 id="libgdx-card-title">
+            <h3 id="libgdx-card-title">
               <a class="card-link" href="/coverage/libgdx">libGDX</a>
-            </h2>
+            </h3>
           </div>
           <svg
             class="coverage-ring"
@@ -716,13 +879,83 @@
             </li>
           </ul>
         </article>
+        <h2 class="coverage-category" id="libraries">
+          Libraries<span aria-label="4 compatibility targets">4</span>
+        </h2>
+        <article
+          id="three-card"
+          class="standard-card"
+          aria-labelledby="three-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="three-card-title">Three.js</h3>
+            <span class="card-actions"
+              ><a
+                class="card-details"
+                href="/coverage/three"
+                aria-label="Three.js details"
+                >Details</a
+              ><a
+                class="card-link"
+                href="/examples/three"
+                aria-label="Three.js live example"
+                >Live example</a
+              ></span
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="three-diagram-title"
+          >
+            <title id="three-diagram-title">
+              Three.js · 422 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Three.js">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/three?state=pass#three-features">422</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
         <article
           id="marked-card"
           class="standard-card"
           aria-labelledby="marked-card-title"
         >
           <div class="card-heading">
-            <h2 id="marked-card-title">Marked</h2>
+            <h3 id="marked-card-title">Marked</h3>
             <span class="card-actions"
               ><a
                 class="card-details"
@@ -789,7 +1022,7 @@
           aria-labelledby="xterm-card-title"
         >
           <div class="card-heading">
-            <h2 id="xterm-card-title">xterm.js</h2>
+            <h3 id="xterm-card-title">xterm.js</h3>
             <span class="card-actions"
               ><a
                 class="card-details"
@@ -850,90 +1083,24 @@
             </li>
           </ul>
         </article>
-        <article
-          id="typescript-card"
-          class="standard-card"
-          aria-labelledby="typescript-card-title"
-        >
-          <div class="card-heading" id="languages">
-            <h2 id="typescript-card-title">
-              <a class="card-link" href="/coverage/typescript">TypeScript</a>
-            </h2>
-            <small>Diagnostics</small>
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="typescript-diagram-title"
-          >
-            <title id="typescript-diagram-title">
-              TypeScript · 1,782 passed, 654 failing, 0 untested
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="202.23809 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="74.22206 276.46015"
-              stroke-dashoffset="-202.23809"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">73.2%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="TypeScript">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a
-                  href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                  >1,782</a
-                ></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong
-                ><a
-                  href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                  >654</a
-                ></strong
-              >
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-        </article>
-        <article
-          id="javascript-card"
-          class="standard-card"
-          aria-labelledby="javascript-card-title"
-        >
+        <article id="cui-card" class="standard-card" aria-labelledby="cui-card-title">
           <div class="card-heading">
-            <h2 id="javascript-card-title">
-              <a class="card-link" href="/coverage/javascript">JavaScript</a>
-            </h2>
+            <h3 id="cui-card-title">CUI</h3>
+            <span class="card-actions"
+              ><a class="card-details" href="/coverage/cui" aria-label="CUI details"
+                >Details</a
+              ><a class="card-link" href="/cui/playground" aria-label="CUI live example"
+                >Live example</a
+              ></span
+            >
           </div>
           <svg
             class="coverage-ring"
             viewBox="0 0 120 120"
             role="img"
-            aria-labelledby="javascript-diagram-title"
+            aria-labelledby="cui-diagram-title"
           >
-            <title id="javascript-diagram-title">
-              JavaScript · 6,633 passed, 0 failing, 0 untested
-            </title>
+            <title id="cui-diagram-title">CUI · 12 passed, 0 failing, 0 untested</title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
               class="ring-pass"
@@ -955,12 +1122,10 @@
             <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
-          <ul class="chart-key" aria-label="JavaScript">
+          <ul class="chart-key" aria-label="CUI">
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/javascript?state=pass#javascript-features"
-                  >6,633</a
-                ></strong
+                ><a href="/coverage/cui?state=pass#cui-features">12</a></strong
               >
             </li>
             <li>
@@ -973,163 +1138,14 @@
             </li>
           </ul>
         </article>
-        <article id="c-card" class="standard-card" aria-labelledby="c-card-title">
-          <div class="card-heading">
-            <h2 id="c-card-title"><a class="card-link" href="/coverage/c">C</a></h2>
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="c-diagram-title"
-          >
-            <title id="c-diagram-title">C · 475 passed, 0 failing, 0 untested</title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="C">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/c?state=pass#c-features">475</a></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-        </article>
-        <article id="java-card" class="standard-card" aria-labelledby="java-card-title">
-          <div class="card-heading">
-            <h2 id="java-card-title">
-              <a class="card-link" href="/coverage/java">Java</a>
-            </h2>
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="java-diagram-title"
-          >
-            <title id="java-diagram-title">
-              Java · 122 passed, 0 failing, 345 untested
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="72.22300 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-72.22300"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">26.1%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="Java">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/java?state=pass#java-features">122</a></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                ><a href="/coverage/java?state=untested#java-features">345</a></strong
-              >
-            </li>
-          </ul>
-        </article>
-        <article id="lua-card" class="standard-card" aria-labelledby="lua-card-title">
-          <div class="card-heading">
-            <h2 id="lua-card-title">
-              <a class="card-link" href="/coverage/lua">Lua</a>
-            </h2>
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="lua-diagram-title"
-          >
-            <title id="lua-diagram-title">
-              Lua · 266 passed, 0 failing, 0 untested
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="Lua">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/lua?state=pass#lua-features">266</a></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-        </article>
+        <h2 class="coverage-category" id="web">
+          Web standards<span aria-label="2 compatibility targets">2</span>
+        </h2>
         <article id="html-card" class="standard-card" aria-labelledby="html-card-title">
-          <div class="card-heading" id="web">
-            <h2 id="html-card-title">
+          <div class="card-heading">
+            <h3 id="html-card-title">
               <a class="card-link" href="/coverage/html">HTML</a>
-            </h2>
+            </h3>
           </div>
           <svg
             class="coverage-ring"
@@ -1179,9 +1195,9 @@
         </article>
         <article id="css-card" class="standard-card" aria-labelledby="css-card-title">
           <div class="card-heading">
-            <h2 id="css-card-title">
+            <h3 id="css-card-title">
               <a class="card-link" href="/coverage/css">CSS</a>
-            </h2>
+            </h3>
           </div>
           <svg
             class="coverage-ring"
@@ -1229,66 +1245,18 @@
             </li>
           </ul>
         </article>
-        <article id="sdk-card" class="standard-card" aria-labelledby="sdk-card-title">
-          <div class="card-heading" id="platforms">
-            <h2 id="sdk-card-title">
-              <a class="card-link" href="/modules">SDK modules</a>
-            </h2>
-          </div>
-          <svg
-            class="coverage-ring"
-            viewBox="0 0 120 120"
-            role="img"
-            aria-labelledby="sdk-diagram-title"
-          >
-            <title id="sdk-diagram-title">
-              SDK modules · 51 passed, 0 failing, 0 untested
-            </title>
-            <circle class="ring-track" cx="60" cy="60" r="44" />
-            <circle
-              class="ring-pass"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="276.46015 276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <circle
-              class="ring-fail"
-              cx="60"
-              cy="60"
-              r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
-              transform="rotate(-90 60 60)"
-            />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
-            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
-          </svg>
-          <ul class="chart-key" aria-label="SDK modules">
-            <li>
-              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/behavior?suite=sdk&amp;state=pass#observations"
-                  >51</a
-                ></strong
-              >
-            </li>
-            <li>
-              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
-            </li>
-            <li>
-              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
-              >
-            </li>
-          </ul>
-        </article>
+        <h2 class="coverage-category" id="platforms">
+          Platform APIs<span aria-label="4 compatibility targets">4</span>
+        </h2>
         <article
           id="android-card"
           class="standard-card"
           aria-labelledby="android-card-title"
         >
-          <div class="card-heading"><h2 id="android-card-title">Android SDK</h2></div>
+          <div class="card-heading">
+            <h3 id="android-card-title">Android</h3>
+            <small>Java APIs · API 37.0</small>
+          </div>
           <svg
             class="coverage-ring"
             viewBox="0 0 120 120"
@@ -1296,7 +1264,7 @@
             aria-labelledby="android-diagram-title"
           >
             <title id="android-diagram-title">
-              Android SDK · 0 passed, 0 failing, 99,518 untested
+              Android · 0 passed, 0 failing, 99,518 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -1319,7 +1287,7 @@
             <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
-          <ul class="chart-key" aria-label="Android SDK">
+          <ul class="chart-key" aria-label="Android">
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong>0</strong>
             </li>
@@ -1339,7 +1307,8 @@
           aria-labelledby="android-ndk-card-title"
         >
           <div class="card-heading">
-            <h2 id="android-ndk-card-title">Android NDK</h2>
+            <h3 id="android-ndk-card-title">Android NDK</h3>
+            <small>Native C APIs</small>
           </div>
           <svg
             class="coverage-ring"
@@ -1390,7 +1359,10 @@
           class="standard-card"
           aria-labelledby="linux-card-title"
         >
-          <div class="card-heading"><h2 id="linux-card-title">Linux</h2></div>
+          <div class="card-heading">
+            <h3 id="linux-card-title">Linux</h3>
+            <small>Native APIs</small>
+          </div>
           <svg
             class="coverage-ring"
             viewBox="0 0 120 120"
@@ -1440,7 +1412,10 @@
           class="standard-card"
           aria-labelledby="windows-card-title"
         >
-          <div class="card-heading"><h2 id="windows-card-title">Windows</h2></div>
+          <div class="card-heading">
+            <h3 id="windows-card-title">Windows</h3>
+            <small>Win32 APIs</small>
+          </div>
           <svg
             class="coverage-ring"
             viewBox="0 0 120 120"
@@ -1494,7 +1469,7 @@
     </main>
     <footer>
       Saved local measurements · <a href="/coverage">All suites</a> ·
-      <a href="/modules">Module inventory</a> · <a href="#main">Back to top</a>
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
     </footer>
   </body>
 </html>

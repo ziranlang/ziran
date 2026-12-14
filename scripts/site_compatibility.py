@@ -19,7 +19,9 @@ def export_reports():
 
 def platform_inventories():
     android = json.loads((COVERAGE / 'android/pin.json').read_text())
-    yield 'android', 'Android SDK', sum(android['reference'].values())
-    for name, label in [('android-ndk', 'Android NDK'), ('linux', 'Linux'), ('windows', 'Windows')]:
+    yield 'android', 'Android', sum(android['reference'].values()), f"Java APIs · API {android['api_level']}"
+    for name, label, scope in [('android-ndk', 'Android NDK', 'Native C APIs'),
+                               ('linux', 'Linux', 'Native APIs'),
+                               ('windows', 'Windows', 'Win32 APIs')]:
         pin = json.loads((COMPATIBILITY / f'{name}.json').read_text())
-        yield name, label, pin['total']
+        yield name, label, pin['total'], scope

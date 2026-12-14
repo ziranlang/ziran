@@ -53,8 +53,8 @@ TEXT_MANIFEST = {
     "name": "ziran/text",
     "description": "Generic text module for the package fixture.",
     "entries": {
-        "utf8": {"source": "utf8.ts", "kind": "library"},
-        "concat": {"source": "concat.ts", "kind": "library"},
+        "utf8": {"source": "utf8.c", "kind": "library"},
+        "concat": {"source": "concat.c", "kind": "library"},
     },
     "dependencies": {"ziran/bytes": "latest"},
 }
@@ -419,7 +419,7 @@ def run_fixture(workspace, registry):
     )
 
     # A new revision is ignored while locked, and --latest moves deliberately.
-    text_commit_two = bump_revision(text_root, "concat.ts", "revision two")
+    text_commit_two = bump_revision(text_root, "concat.c", "revision two")
     bytes_commit_two = bump_revision(bytes_root, "array.ts", "revision two")
     zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)
@@ -491,7 +491,7 @@ def run_fixture(workspace, registry):
     registry.generic[key] = original_index
 
     # A concurrent publication conflict fails without moving the pointer.
-    text_commit_three = bump_revision(text_root, "utf8.ts", "revision three")
+    text_commit_three = bump_revision(text_root, "utf8.c", "revision three")
     bytes_commit_three = bump_revision(bytes_root, "array.ts", "revision three")
     zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)

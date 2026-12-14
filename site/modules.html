@@ -14,7 +14,7 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0eee5adb56ab" />
-    <link rel="stylesheet" href="assets/coverage-modules.css?v=8c7d26fb22f9" />
+    <link rel="stylesheet" href="assets/coverage-modules.css?v=7e5684ea2dfc" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -109,9 +109,8 @@
       </div>
       <div class="metrics" aria-label="Module totals">
         <div class="metric"><strong>63</strong><span>module packages</span></div>
-        <div class="metric"><strong>53</strong><span>implemented</span></div>
+        <div class="metric"><strong>55</strong><span>implemented</span></div>
         <div class="metric"><strong>8</strong><span>in progress</span></div>
-        <div class="metric"><strong>2</strong><span>archived</span></div>
       </div>
       <section id="modules" aria-labelledby="modules-title">
         <div class="section-head">
@@ -121,9 +120,8 @@
         <p>
           Implemented means declared entries and C source are present. In progress means
           the module README names unresolved behavior. Missing means a declared source
-          is absent. Archived modules remain available to pinned builds and are outside
-          the active SDK. These labels do not certify builds, security, platform parity
-          or every function.
+          is absent. These labels do not certify builds, security, platform parity or
+          every function.
         </p>
         <div class="toolbar" id="module-controls" hidden>
           <label
@@ -142,7 +140,6 @@
               <option value="all">All states</option>
               <option value="implemented">Implemented</option>
               <option value="in progress">In progress</option>
-              <option value="archived">Archived</option>
               <option value="missing">Missing</option>
               <option value="unknown / to inspect">Unknown / to inspect</option>
             </select></label
@@ -1769,31 +1766,30 @@
                   the key separately. OS credential storage is unavailable on the web.
                 </td>
               </tr>
-              <tr data-state="archived" data-module="ed25519">
+              <tr data-state="implemented" data-module="ed25519">
                 <th scope="row">
                   <a href="https://git.waozi.xyz/ziran/ed25519">ziran/ed25519</a
-                  ><small>archive/ed25519</small
-                  ><span class="badge archived security-cell">Archived</span>
+                  ><small>modules/ed25519</small>
                 </th>
                 <td class="module-category">Cryptography</td>
                 <td>
-                  <span class="badge archived">Archived</span>
-                  <p>Retained for pinned builds. Use ML-DSA-44 for new signatures.</p>
+                  <span class="badge implemented">Implemented</span>
+                  <p>Sign and verify messages from older clients.</p>
                 </td>
                 <td>
                   Ed25519 keys, signatures and verification.
                   <details>
                     <summary>Source evidence · 1 entries / 1 C files</summary>
                     <p>
-                      <code>f014bb7516a7705641b28d4efb465d2bdb60fa1c</code><br />clean
+                      <code>bdb55c8333e07703e99d05f17f053975cc305405</code><br />clean
                       module checkout. Links show the base revision; hashes identify the
                       inspected local bytes, including changes.
                     </p>
                     <ul class="evidence">
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/f014bb7516a7705641b28d4efb465d2bdb60fa1c/keys.ts"
-                          >archive/ed25519/keys.ts</a
+                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/bdb55c8333e07703e99d05f17f053975cc305405/keys.ts"
+                          >modules/ed25519/keys.ts</a
                         ><code class="digest"
                           >SHA-256
                           dace4ba4cc51f2d9542edccea96c825119b2c6a7b98e3b6f55ef3208f348bb0d</code
@@ -1801,8 +1797,8 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/f014bb7516a7705641b28d4efb465d2bdb60fa1c/native.json"
-                          >archive/ed25519/native.json</a
+                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/bdb55c8333e07703e99d05f17f053975cc305405/native.json"
+                          >modules/ed25519/native.json</a
                         ><code class="digest"
                           >SHA-256
                           d37b3fd10c3bda4820c804e2538ef5f8e7660a43a48170217b93d109cac50db3</code
@@ -1810,8 +1806,8 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/f014bb7516a7705641b28d4efb465d2bdb60fa1c/openssl.c"
-                          >archive/ed25519/openssl.c</a
+                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/bdb55c8333e07703e99d05f17f053975cc305405/openssl.c"
+                          >modules/ed25519/openssl.c</a
                         ><code class="digest"
                           >SHA-256
                           0ddce1f99e96b7adf150c652271c98cee261853e3818733b11b0cce5c98ac523</code
@@ -1819,17 +1815,17 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/f014bb7516a7705641b28d4efb465d2bdb60fa1c/zx-package.json"
-                          >archive/ed25519/zx-package.json</a
+                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/bdb55c8333e07703e99d05f17f053975cc305405/zx-package.json"
+                          >modules/ed25519/zx-package.json</a
                         ><code class="digest"
                           >SHA-256
-                          f52a2b3ce34efb2fe8953b79e6dd10f401c8f24983e9e4d1a52ebeb2c305731e</code
+                          ef8846fb71d70b6caf3f365a8c9228c90b8e2491ad08108c4f90c070f0a54888</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/f014bb7516a7705641b28d4efb465d2bdb60fa1c/README.md"
-                          >archive/ed25519/README.md</a
+                          href="https://git.waozi.xyz/ziran/ed25519/src/commit/bdb55c8333e07703e99d05f17f053975cc305405/README.md"
+                          >modules/ed25519/README.md</a
                         ><code class="digest"
                           >SHA-256
                           f923f5d7d9364f00bb970139a24dd7f40b61a2c5fcb1942342f483c7022d982a</code
@@ -7568,34 +7564,30 @@
                   </details>
                 </td>
               </tr>
-              <tr data-state="archived" data-module="x25519">
+              <tr data-state="implemented" data-module="x25519">
                 <th scope="row">
                   <a href="https://git.waozi.xyz/ziran/x25519">ziran/x25519</a
-                  ><small>archive/x25519</small
-                  ><span class="badge archived security-cell">Archived</span>
+                  ><small>modules/x25519</small>
                 </th>
                 <td class="module-category">Cryptography</td>
                 <td>
-                  <span class="badge archived">Archived</span>
-                  <p>
-                    Retained for pinned builds. Use ML-KEM-768 in an authenticated
-                    protocol for new integrations.
-                  </p>
+                  <span class="badge implemented">Implemented</span>
+                  <p>Derive shared secrets for existing protocols.</p>
                 </td>
                 <td>
                   X25519 key agreement.
                   <details>
                     <summary>Source evidence · 1 entries / 1 C files</summary>
                     <p>
-                      <code>75d0476d58a88c70ac25ea3a73890029f732d272</code><br />clean
+                      <code>59f26ddb8e83a32eb5788e3ca061ba6bc58660b6</code><br />clean
                       module checkout. Links show the base revision; hashes identify the
                       inspected local bytes, including changes.
                     </p>
                     <ul class="evidence">
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/75d0476d58a88c70ac25ea3a73890029f732d272/keys.ts"
-                          >archive/x25519/keys.ts</a
+                          href="https://git.waozi.xyz/ziran/x25519/src/commit/59f26ddb8e83a32eb5788e3ca061ba6bc58660b6/keys.ts"
+                          >modules/x25519/keys.ts</a
                         ><code class="digest"
                           >SHA-256
                           c95a2e9a77bab60f962b87f2ed32fe795ca42706e1e9c9204915a71ad78b6105</code
@@ -7603,8 +7595,8 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/75d0476d58a88c70ac25ea3a73890029f732d272/native.json"
-                          >archive/x25519/native.json</a
+                          href="https://git.waozi.xyz/ziran/x25519/src/commit/59f26ddb8e83a32eb5788e3ca061ba6bc58660b6/native.json"
+                          >modules/x25519/native.json</a
                         ><code class="digest"
                           >SHA-256
                           7a6450e6ce50ebac005177c7362c8fedb9463c5a903f6fc785bb1c1f45fa3b97</code
@@ -7612,8 +7604,8 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/75d0476d58a88c70ac25ea3a73890029f732d272/openssl.c"
-                          >archive/x25519/openssl.c</a
+                          href="https://git.waozi.xyz/ziran/x25519/src/commit/59f26ddb8e83a32eb5788e3ca061ba6bc58660b6/openssl.c"
+                          >modules/x25519/openssl.c</a
                         ><code class="digest"
                           >SHA-256
                           d3742e12aa5025932a375970944e2fd45c0dbbe6f940acf957ef87d25b6dc954</code
@@ -7621,17 +7613,17 @@
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/75d0476d58a88c70ac25ea3a73890029f732d272/zx-package.json"
-                          >archive/x25519/zx-package.json</a
+                          href="https://git.waozi.xyz/ziran/x25519/src/commit/59f26ddb8e83a32eb5788e3ca061ba6bc58660b6/zx-package.json"
+                          >modules/x25519/zx-package.json</a
                         ><code class="digest"
                           >SHA-256
-                          ac5b8174d9169f82dea4ff363589053ea2081540100873389602ae91f4bdb4b6</code
+                          e4d1e1763edb10ef0415c60849d1f8b06f9e95f8a99b428aa657b5429698f734</code
                         >
                       </li>
                       <li>
                         <a
-                          href="https://git.waozi.xyz/ziran/x25519/src/commit/75d0476d58a88c70ac25ea3a73890029f732d272/README.md"
-                          >archive/x25519/README.md</a
+                          href="https://git.waozi.xyz/ziran/x25519/src/commit/59f26ddb8e83a32eb5788e3ca061ba6bc58660b6/README.md"
+                          >modules/x25519/README.md</a
                         ><code class="digest"
                           >SHA-256
                           5d99639d294c7998238cc64a0e9b28141631a60bdea5704b0aeb55c6ff7670e6</code
@@ -7752,12 +7744,11 @@
             ML-DSA-44 keys for account and device signatures.
           </p>
           <p>
-            <strong>Archived modules.</strong>
-            <a href="https://git.waozi.xyz/ziran/ed25519">Ed25519</a> and
-            <a href="https://git.waozi.xyz/ziran/x25519">X25519</a> remain available to
-            pinned builds. The updated Mesh server accepts Ed25519 proofs from older
-            Inbe and Breeze clients through December 12, 2027 UTC. Upgrade servers
-            before clients.
+            <strong>Compatibility with older clients.</strong> The SDK includes
+            <a href="https://git.waozi.xyz/ziran/ed25519">Ed25519</a> for signatures and
+            <a href="https://git.waozi.xyz/ziran/x25519">X25519</a> for key agreement.
+            Mesh accepts Ed25519 device and delegate proofs from older Inner Breeze
+            (Inbe) and Breeze clients through December 12, 2027 UTC.
           </p>
           <p class="muted">
             Sizes describe raw bytes before encoding. NIST categories describe algorithm
@@ -7771,9 +7762,9 @@
         </div>
         <p id="modules-empty" hidden>No modules match these filters.</p>
         <p class="muted">
-          Entries come from <code>modules/*/zx-package.json</code> and
-          <code>archive/*/zx-package.json</code>. <code>modules/libvterm/</code> is a
-          separate upstream library tree without a Ziran package manifest, so it is
+          Entries come from <code>modules/*/zx-package.json</code>.
+          <code>modules/libvterm/</code> is a separate upstream library tree without
+          a Ziran package manifest, so it is
           excluded from the package count. No missing packages were inferred from a
           roadmap.
         </p>
@@ -7797,8 +7788,8 @@
           <a href="/coverage/cui">CUI measurement</a> used SDK revision
           <code>b33b23076219fa921e3fbfb2c7c8e114de7c865f</code> with the local changes
           listed in its source evidence. Mesh uses revision
-          <code>fa13aa821f67e1c9963825eacb9cec81d3584415</code>. Archived modules use
-          the revisions pinned in <code>5c570b7f47f4a8999cbd576409159cb862b10699</code>.
+          <code>fa13aa821f67e1c9963825eacb9cec81d3584415</code>. Ed25519 and X25519 use
+          the revisions shown in their source evidence, inspected on 2026-12-13.
           Other rows use base <code>316449f6338758b5296ea339ad0fd4c172e8dec5</code>,
           with existing local changes included. This page is a saved inspection and does
           not query the live registry.
@@ -7806,7 +7797,7 @@
       </section>
     </main>
     <footer>
-      Source inspections · 2026-12-11 and 2026-12-12 ·
+      Source inspections · 2026-12-11 to 2026-12-13 ·
       <a href="/coverage">Standards statistics</a> · <a href="#main">Back to top</a>
     </footer>
     <script type="application/json" id="snapshot-data">
@@ -7889,7 +7880,7 @@
           },
           {
             "name": "ed25519",
-            "status": "archived",
+            "status": "implemented",
             "styles": []
           },
           {
@@ -8143,7 +8134,7 @@
           },
           {
             "name": "x25519",
-            "status": "archived",
+            "status": "implemented",
             "styles": []
           },
           {

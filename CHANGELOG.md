@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Report the standard names and lengths of Math functions, including the
+  two-argument signatures of `Math.min` and `Math.max`.
 - Await async generator return values before running `finally`. Forward
   errors during `yield*` and close delegated iterators in the required order.
 - Recheck array length writability after both numeric conversions. Copying

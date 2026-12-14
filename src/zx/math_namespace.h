@@ -103,48 +103,6 @@ static ZxValue math_sum_precise(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static void math_namespace(ZxRuntime *r, ZxValue object) {
   static const struct {
     const char *name;
-    int id;
-  } functions[] = {
-      {"floor", 5},
-      {"ceil", 6},
-      {"sin", ZX_BUILTIN_SIN},
-      {"cos", ZX_BUILTIN_COS},
-      {"tan", ZX_BUILTIN_TAN},
-      {"asin", ZX_BUILTIN_ASIN},
-      {"acos", ZX_BUILTIN_ACOS},
-      {"atan", ZX_BUILTIN_ATAN},
-      {"atan2", ZX_BUILTIN_ATAN2},
-      {"pow", ZX_BUILTIN_POW},
-      {"exp", ZX_BUILTIN_EXP},
-      {"log", ZX_BUILTIN_LOG},
-      {"log2", ZX_BUILTIN_LOG2},
-      {"log10", ZX_BUILTIN_LOG10},
-      {"round", ZX_BUILTIN_ROUND},
-      {"sign", ZX_BUILTIN_SIGN},
-      {"cbrt", ZX_BUILTIN_CBRT},
-      {"hypot", ZX_BUILTIN_HYPOT},
-      {"acosh", ZX_BUILTIN_ACOSH},
-      {"asinh", ZX_BUILTIN_ASINH},
-      {"atanh", ZX_BUILTIN_ATANH},
-      {"clz32", ZX_BUILTIN_CLZ32},
-      {"cosh", ZX_BUILTIN_COSH},
-      {"expm1", ZX_BUILTIN_EXPM1},
-      {"fround", ZX_BUILTIN_FROUND},
-      {"f16round", ZX_BUILTIN_F16ROUND},
-      {"log1p", ZX_BUILTIN_LOG1P},
-      {"sinh", ZX_BUILTIN_SINH},
-      {"tanh", ZX_BUILTIN_TANH},
-      {"imul", ZX_BUILTIN_IMUL},
-      {"random", ZX_BUILTIN_RANDOM},
-      {"trunc", 7},
-      {"abs", 8},
-      {"sqrt", 9},
-      {"min", 10},
-      {"max", 11},
-  };
-
-  static const struct {
-    const char *name;
     double value;
   } constants[] = {
       {"PI", 3.141592653589793},       {"E", 2.718281828459045},
@@ -154,8 +112,9 @@ static void math_namespace(ZxRuntime *r, ZxValue object) {
   };
 
   int method = PROP_WRITE | PROP_CONFIG;
-  for (size_t i = 0; i < sizeof functions / sizeof *functions; i++) {
-    builtin_field(r, object, functions[i].name, zx_builtin(r, functions[i].id), method);
+  for (size_t i = 0; i < sizeof math_statics / sizeof *math_statics; i++) {
+    builtin_field(r, object, math_statics[i].name, zx_builtin(r, math_statics[i].id),
+                  method);
   }
   for (size_t i = 0; i < sizeof constants / sizeof *constants; i++) {
     builtin_field(r, object, constants[i].name, zx_number(constants[i].value), 0);

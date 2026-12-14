@@ -1229,8 +1229,8 @@ public class ZxActivity extends ResultActivity {
             textSize, textColor);
     }
 
-    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,
-        int y, int w, int h, int tinted, int color, int radius, boolean paged) {
+    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, float x,
+        float y, int w, int h, int tinted, int color, int radius, boolean paged) {
         Raster raster = images.get(id);
         if (raster == null && id >= 0) {
             FutureTask<Raster> task = preparing.get(id);

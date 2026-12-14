@@ -734,7 +734,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
-                                   "(Landroid/graphics/Canvas;IIIIIIIIIIIIZ)V");
+                                   "(Landroid/graphics/Canvas;IIIIIFFIIIIIZ)V");
   draw_gauge = (*env)->GetMethodID(env, activity_class, "drawGauge",
                                    "(Landroid/graphics/Canvas;IIIIFFIIIIFI)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
@@ -2242,8 +2242,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
         }
       }
       (*env)->CallVoidMethod(env, activity, draw_image, canvas, (jint)image->resource,
-                             image->sx, image->sy, image->sw, image->sh, image->x,
-                             image->y, image->w, image->h, image->tinted,
+                             image->sx, image->sy, image->sw, image->sh,
+                             image->x + (image->frame_x - roundf(image->frame_x)),
+                             image->y + (image->frame_y - roundf(image->frame_y)),
+                             image->w, image->h, image->tinted,
                              (jint)image->tint, image->radius, (jboolean)image->paged);
       if ((*env)->ExceptionCheck(env)) {
         return;

@@ -228,7 +228,7 @@ typedef struct AppImage {
   void (*result)(void *, int, int);
   void *source;
   unsigned short tinted, paged;
-  short frame_x, frame_y; /* Paint offsets in logical pixels, independent of hit testing. */
+  float frame_x, frame_y; /* Paint offsets in logical pixels, independent of hit testing. */
   unsigned char live_frame;
   int owner_node; /* One-based source index for live image frames, or zero. */
   unsigned long tint;

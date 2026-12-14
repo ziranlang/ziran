@@ -914,6 +914,23 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
 }
 
 void zx_ui_tree_refresh(void) {
+  // Paint offsets belong to a mounted, identified image. A refresh caused by
+  // another control must not paint one unshifted frame between callbacks.
+  struct FramePosition {
+    char *id;
+    float x, y;
+  } positions[BUNDLE_MAX_NODE];
+  size_t moved = 0;
+  for (size_t i = 0; i < zx_ui.frames.count; i++) {
+    const Node *node = &zx_ui.bundle->node[zx_ui.frames.items[i].node];
+    if (node->tag != UI_TAG_img || (!node->image.frame_x && !node->image.frame_y))
+      continue;
+    const char *id = select_string(node, SEM_ID);
+    if (!*id) continue;
+    char *key = strdup(id);
+    if (!key) zx_error("cannot retain image position");
+    positions[moved++] = (struct FramePosition){key, node->image.frame_x, node->image.frame_y};
+  }
   int keep = region_count != 0;
   if (keep) {
     forget_prior_tree();
@@ -942,6 +959,17 @@ void zx_ui_tree_refresh(void) {
   css_cache_tree(0);
   zx_ui_evaluations_close();
   zx_ui.runtime->jsx_generation++;
+  for (size_t i = 0; i < moved; i++) {
+    for (size_t j = 0; j < zx_ui.frames.count; j++) {
+      Node *node = &zx_ui.bundle->node[zx_ui.frames.items[j].node];
+      if (node->tag == UI_TAG_img && !strcmp(select_string(node, SEM_ID), positions[i].id)) {
+        node->image.frame_x = positions[i].x;
+        node->image.frame_y = positions[i].y;
+        break;
+      }
+    }
+    free(positions[i].id);
+  }
   if (css_tree_info_needed()) {
     /* Count-dependent selectors need the finished sibling counts, so styles
      * recompute once with the structural fields filled in. */

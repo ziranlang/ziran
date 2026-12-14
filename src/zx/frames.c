@@ -39,14 +39,14 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
   }
   AppImage *current = &node->image;
   ZxValue x = zx_ui_get(result, "offsetX"), y = zx_ui_get(result, "offsetY");
-  int dx = 0, dy = 0;
+  float next_x = current->frame_x, next_y = current->frame_y;
   if (x.type != ZX_VOID || y.type != ZX_VOID) {
     if (x.type != ZX_NUMBER || y.type != ZX_NUMBER || !isfinite(x.number) ||
         !isfinite(y.number) || fabs(x.number) > 32767 || fabs(y.number) > 32767) {
       zx_error("image frame offsets require finite logical pixels within 32767");
     }
-    dx = (int)round(x.number) - current->frame_x;
-    dy = (int)round(y.number) - current->frame_y;
+    next_x = (float)x.number;
+    next_y = (float)y.number;
     result = zx_ui_get(result, "source");
   }
   int resource = current->resource;
@@ -59,16 +59,23 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
     }
     resource = next.resource;
   }
-  if (!dx && !dy && current->resource == resource) {
+  if (next_x == current->frame_x && next_y == current->frame_y &&
+      current->resource == resource) {
     return ZX_FRAME_IDLE;
   }
-  current->frame_x += dx;
-  current->frame_y += dy;
+  // Keep integer scene bounds and the fractional remainder together. Round
+  // absolute positions, never the change since the previous frame.
+  int dx = (int)roundf(next_x) - (int)roundf(current->frame_x);
+  int dy = (int)roundf(next_y) - (int)roundf(current->frame_y);
+  current->frame_x = next_x;
+  current->frame_y = next_y;
   current->resource = resource;
   int dirty = ZX_FRAME_IDLE;
   for (int i = 0; i < b->scene.nimage; i++) {
     AppImage *image = &b->scene.image[i];
     if (image->owner_node == index + 1) {
+      image->frame_x = next_x;
+      image->frame_y = next_y;
       image->x += dx;
       image->y += dy;
       image->resource = resource;

@@ -12,18 +12,28 @@ final class SceneFrame {
         void draw(Canvas canvas, int part, int padding);
     }
 
-    // Shared with nativePan: generation, y, viewport edges, x, paged axis, modal.
-    final int[] pan = new int[9];
+    // nativeLayers supplies a generation for live images, plus y, viewport
+    // edges, x, paged axis and modal state for a retained pan.
+    final int[] metadata = new int[9];
+    private LiveLayers live;
     private Layers layers;
 
     void draw(Canvas target, int width, int height, float density, Renderer renderer,
-        boolean panning) {
+        int mode) {
         if (width <= 0 || height <= 0)
             return;
         int saved = target.save();
         target.scale(density, density);
         try {
-            if (panning) {
+            if (mode == 2) {
+                if (live == null) {
+                    close();
+                    live = new LiveLayers();
+                }
+                live.draw(target, (int) Math.ceil(width / density),
+                    (int) Math.ceil(height / density), renderer, metadata[0]);
+            } else if (mode == 1) {
+                int[] pan = metadata;
                 if (layers == null
                     || !layers.matches(width, height, density, pan[8] != 0)) {
                     close();
@@ -139,6 +149,42 @@ final class SceneFrame {
         return Build.VERSION.SDK_INT >= 29 ? new NodeLayer(name) : new PictureLayer();
     }
 
+    // Live images keep their original position in paint order. Record the
+    // surrounding controls only once per layout, without caching pixel data.
+    private static final class LiveLayers {
+        private final Layer before = newLayer("ZX before live images");
+        private final Layer after = newLayer("ZX after live images");
+        private int generation, width, height;
+
+        private void record(Layer layer, Renderer renderer, int part) {
+            Canvas canvas = layer.begin(width, height);
+            try {
+                renderer.draw(canvas, part, 0);
+            } finally {
+                layer.end();
+            }
+        }
+
+        void draw(Canvas target, int w, int h, Renderer renderer, int revision) {
+            if (generation != revision || width != w || height != h || !before.ready()
+                || !after.ready()) {
+                generation = revision;
+                width = w;
+                height = h;
+                record(before, renderer, 4);
+                record(after, renderer, 6);
+            }
+            before.draw(target);
+            int saved = target.save();
+            try {
+                renderer.draw(target, 5, 0);
+            } finally {
+                target.restoreToCount(saved);
+            }
+            after.draw(target);
+        }
+    }
+
     private static final class Layers {
         private static final int PADDING = 192;
         private final Layer before;
@@ -214,6 +260,11 @@ final class SceneFrame {
     }
 
     void close() {
+        if (live != null) {
+            live.before.close();
+            live.after.close();
+            live = null;
+        }
         if (layers != null) {
             layers.close();
             layers = null;

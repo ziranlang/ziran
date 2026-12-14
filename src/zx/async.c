@@ -18,7 +18,7 @@
  * continuations attach to its waiter list. Retain promises until their
  * continuations observe settlement so a host pointer can never dangle. */
 
-enum { PROMISE_PENDING, PROMISE_ADOPTING, PROMISE_FULFILLED, PROMISE_REJECTED };
+enum { PROMISE_PENDING, PROMISE_FULFILLED, PROMISE_REJECTED };
 
 enum { TASK_RUNNING, TASK_RUNNABLE, TASK_SUSPENDED, TASK_DEFERRED, TASK_DONE };
 
@@ -34,7 +34,6 @@ typedef struct Async Async;
 struct Waiter {
   Waiter *next;
   Task *task;                                /* resumed when settled */
-  ZxValue adopted;                           /* promise settled by this one */
   void (*callback)(void *, ZxValue, int ok); /* C continuation */
   void *host;
 };
@@ -209,8 +208,7 @@ static void retain(ZxRuntime *r, ZxValue value, Promise *record) {
   record->slot = (uint32_t)async->retained_count;
 }
 
-/* Publish before invoking any callbacks. Splice adopted promises into the
-   same work list so a long chain consumes no additional C stack. */
+/* Publish before invoking any callbacks. */
 static Waiter *publish(ZxRuntime *r, ZxValue promise, ZxValue value, int ok,
                        Waiter *next) {
   Promise *record = promise_record(promise);
@@ -267,8 +265,9 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
     value = zx_call(r, zx_builtin(r, ZX_BUILTIN_TYPE_ERROR), &message, 1);
     ok = 0;
   }
-  /* Fulfillment with an object first reads its then. A callable then other
-     than the intrinsic one runs in a later job with fresh resolving functions. */
+  /* Fulfillment with an object first reads its then. Every callable then
+     runs in a later job with fresh resolving functions, including the intrinsic
+     method whose species lookup and construction are observable. */
   if (ok) {
     ZxValue live[] = {promise, value, zx_void()};
     ZxRoots roots = {r->roots, live, 3};
@@ -285,26 +284,6 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
       value = live[2];
     }
   }
-  /* Only fulfillment adopts another promise. Rejection preserves its reason. */
-  Promise *source = ok ? promise_record(value) : NULL;
-  observe_promise(r, value, source);
-  if (source && source->state >= PROMISE_FULFILLED) {
-    ok = source->state == PROMISE_FULFILLED;
-    value = promise_value(value);
-  } else if (source) {
-    /* Adopt: this promise mirrors the settlement of a pending promise. */
-    Waiter *waiter = calloc(1, sizeof *waiter);
-    if (!waiter) {
-      zx_error("out of memory");
-    }
-    waiter->adopted = promise;
-    waiter->next = source->waiters;
-    source->waiters = waiter;
-    record->state = PROMISE_ADOPTING;
-    retain(r, promise, record);
-    retain(r, value, source);
-    return;
-  }
   Waiter *waiters = publish(r, promise, value, ok, NULL);
   ZxRoots roots = {r->roots, &value, 1};
   r->roots = &roots;
@@ -312,8 +291,6 @@ static void settle(ZxRuntime *r, ZxValue promise, ZxValue value, int ok) {
     Waiter *next = waiters->next;
     if (waiters->task) {
       enqueue_task(r->async, waiters->task);
-    } else if (waiters->adopted.type == ZX_USERDATA) {
-      next = publish(r, waiters->adopted, value, ok, next);
     } else if (waiters->callback) {
       waiters->callback(waiters->host, value, ok);
     }

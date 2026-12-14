@@ -36,6 +36,10 @@
   promises. Preserve observable `then` calls and subclass identity through
   `Promise.prototype.finally`.
 
+- Resolve native promises through queued `then` calls so subclass species and
+  microtask ordering remain observable. Validate Promise species before
+  reading the receiver's `then` property.
+
 ### TypeScript
 
 - Support `instanceof` for TypeScript classes and their subclasses. Instances

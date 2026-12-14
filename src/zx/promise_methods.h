@@ -49,7 +49,7 @@ static ZxValue promise_species(ZxRuntime *r, ZxValue receiver) {
       property_error(r, "invalid promise constructor");
     }
     ZxValue species = zx_get(r, ctor, well_known_key(r, "species"));
-    if (species.type == ZX_FUNCTION) {
+    if (is_constructor(r, species)) {
       return species;
     }
     if (species.type != ZX_NULL && species.type != ZX_VOID) {
@@ -281,9 +281,9 @@ static ZxValue promise_then_reader(ZxRuntime *r, ZxValue fn, const ZxValue *args
 }
 
 /* Resolving with an object reads its then property once. A getter that
- * throws rejects instead of escaping the resolve call. Returns 2 for a
- * promise using the intrinsic then, 1 for another callable then, 0 for a
- * plain value and -1 when reading then threw (the error is in *then). */
+ * throws rejects instead of escaping the resolve call. Returns 1 for a
+ * callable then, 0 for a plain value and -1 when reading then threw (the
+ * error is in *then). Intrinsic then calls still observe promise species. */
 int zx_promise_thenable(ZxRuntime *r, ZxValue value, ZxValue *then) {
   if (value.type != ZX_OBJECT && value.type != ZX_FUNCTION && value.type != ZX_ARRAY &&
       value.type != ZX_USERDATA) {
@@ -299,10 +299,6 @@ int zx_promise_thenable(ZxRuntime *r, ZxValue value, ZxValue *then) {
   }
   if (then->type != ZX_FUNCTION) {
     return 0;
-  }
-  if (zx_is_promise(value) && native_function_is(r, *then, promise_method) &&
-      named(then->heap->items[0], "then")) {
-    return 2;
   }
   return 1;
 }

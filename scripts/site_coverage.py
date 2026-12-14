@@ -393,7 +393,13 @@ def scorecard(name, label, counts, *, url=None, scope='', link=None, popover='')
                'html': 'web', 'sdk': 'platforms'}
     anchor = f' id="{anchors[name]}"' if name in anchors and (url or popover) else ''
     title = escape(label)
-    if url:
+    actions = f'<small>{scope}</small>' if scope else ''
+    if url and name in FRAMEWORKS:
+        example = FRAMEWORKS[name][1]
+        actions = (f'<span class="card-actions">'
+                   f'<a class="card-details" href="{url}" aria-label="{title} details">Details</a>'
+                   f'<a class="card-link" href="{example}" aria-label="{title} live example">Live example</a></span>')
+    elif url:
         title = f'<a class="card-link" href="{url}">{title}</a>'
     elif popover:
         title = f'<button id="{name}" class="card-link" popovertarget="{name}-names">{title}</button>'
@@ -403,9 +409,8 @@ def scorecard(name, label, counts, *, url=None, scope='', link=None, popover='')
         if link and value:
             number = link(state, number)
         key.append(f'<li><i class="swatch {state}" aria-hidden="true"></i>{title_text}<strong>{number}</strong></li>')
-    badge = f'<small>{scope}</small>' if scope else ''
     return f'''<article id="{name}-card" class="standard-card" aria-labelledby="{name}-card-title">
-      <div class="card-heading"{anchor}><h2 id="{name}-card-title">{title}</h2>{badge}</div>
+      <div class="card-heading"{anchor}><h2 id="{name}-card-title">{title}</h2>{actions}</div>
       {coverage_ring(name, label, counts)}
       <ul class="chart-key" aria-label="{label}">{''.join(key)}</ul>
       {popover}</article>'''

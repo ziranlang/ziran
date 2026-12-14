@@ -50,7 +50,9 @@
   `npm run coverage:ui` measures the pinned inventories.
 - On `/coverage`, reuse the standard ring card in one organized grid. Keep
   related entries adjacent. Show only the name, measurement scope when needed,
-  and Passed, Failing and Untested. Keep explanations, lists and tables in the
+  and Passed, Failing and Untested. Preserve both direct actions on framework
+  cards. The card opens the live example and Details opens its report. Keep
+  linked counts available. Keep explanations, lists and tables in the
   drill-downs. Do not add parallel sections or custom card designs. Measure
   C99 public exports from the registered C entries independently of editor
   declarations. Keep export checks separate from behavior tests. React entries

@@ -26,13 +26,13 @@
   touch to C (`plans/2026-12-09-lua-love-shovey.md`, Phase 6b). There are no
   `.zi` files. Generic logic belongs in its own module, and other modules use
   it through dependency headers, never copies.
-- Generic visual modules and generic standalone applications belong to the
-  `kryon` Gitea organization. Generic nonvisual modules without a standalone
-  application belong to `ziran`. All modules in `ziran`, including library
-  forks, must be public. Verify anonymous access when creating or transferring
-  a module. Internal operations repositories such as `mesh-ops` may stay private.
+- Every Ziran module belongs to the `ziran` Gitea organization, including UI
+  modules, library forks and modules used by a standalone app. All modules
+  must be public. Verify anonymous access when creating or transferring one.
+  Only generic standalone applications built with Ziran belong to `kryon`.
+  Internal operations repositories such as `mesh-ops` may stay private.
   Keep Harmony agent orchestration, runtime discovery, dispatch and chat in
-  private Harmony repositories. Generic visual modules and apps expose reusable
+  private Harmony repositories. Generic modules and apps expose reusable
   interfaces without those policies.
 - Keep generic reusable functionality under `modules/`. Released Waozi products
   belong under `apps/waozi/{dew,entity,habits,jungle,lumi,shovey}`. Kryon

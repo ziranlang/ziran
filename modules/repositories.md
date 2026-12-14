@@ -2,10 +2,11 @@
 
 Ziran keeps the C compiler, execution engine, native UI and platform adapters in
 `ziran/ziran`. Each generic SDK module has its own repository, pinned under
-`modules/` as a Git submodule. All modules in `ziran` are public, including
-library forks such as [libvterm](https://git.waozi.xyz/ziran/libvterm).
-New generic visual modules live in `kryon`. The SDK package names still share
-the `ziran` registry namespace. [Taiji](https://git.waozi.xyz/taijios/taiji)
+`modules/` as a Git submodule. All Ziran modules live in public `ziran`
+repositories, including visual modules and library forks such as
+[libvterm](https://git.waozi.xyz/ziran/libvterm). SDK packages use the `ziran`
+registry namespace. Generic standalone applications built with Ziran live in
+`kryon`. [Taiji](https://git.waozi.xyz/taijios/taiji)
 uses the Ziran runtime from its checkout under `apps/taiji/`.
 Released Waozi applications have separate repositories in `waozi-apps` and are
 mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
@@ -18,28 +19,36 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/audio` | [ziran/audio](https://git.waozi.xyz/ziran/audio) |
 | `modules/avif` | [ziran/avif](https://git.waozi.xyz/ziran/avif) |
 | `modules/bytes` | [ziran/bytes](https://git.waozi.xyz/ziran/bytes) |
+| `modules/camera` | [ziran/camera](https://git.waozi.xyz/ziran/camera) |
 | `modules/charts` | [ziran/charts](https://git.waozi.xyz/ziran/charts) |
-| `modules/color` | [ziran/color](https://git.waozi.xyz/ziran/color) |
 | `modules/clipboard` | [ziran/clipboard](https://git.waozi.xyz/ziran/clipboard) |
+| `modules/color` | [ziran/color](https://git.waozi.xyz/ziran/color) |
 | `modules/counter` | [ziran/counter](https://git.waozi.xyz/ziran/counter) |
 | `modules/crypto` | [ziran/crypto](https://git.waozi.xyz/ziran/crypto) |
 | `modules/csv` | [ziran/csv](https://git.waozi.xyz/ziran/csv) |
+| `modules/cui` | [ziran/cui](https://git.waozi.xyz/ziran/cui) |
 | `modules/desktop` | [ziran/desktop](https://git.waozi.xyz/ziran/desktop) |
+| `modules/device-secret` | [ziran/device-secret](https://git.waozi.xyz/ziran/device-secret) |
 | `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
+| `modules/embedded-app` | [ziran/embedded-app](https://git.waozi.xyz/ziran/embedded-app) |
 | `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
 | `modules/formula` | [ziran/formula](https://git.waozi.xyz/ziran/formula) |
-| `modules/graphics` | [ziran/graphics](https://git.waozi.xyz/ziran/graphics) |
+| `modules/gdx` | [ziran/gdx](https://git.waozi.xyz/ziran/gdx) |
+| `modules/gltf` | [ziran/gltf](https://git.waozi.xyz/ziran/gltf) |
 | `modules/gnumeric` | [ziran/gnumeric](https://git.waozi.xyz/ziran/gnumeric) |
+| `modules/graphics` | [ziran/graphics](https://git.waozi.xyz/ziran/graphics) |
 | `modules/host` | [ziran/host](https://git.waozi.xyz/ziran/host) |
 | `modules/http` | [ziran/http](https://git.waozi.xyz/ziran/http) |
 | `modules/i18n` | [ziran/i18n](https://git.waozi.xyz/ziran/i18n) |
 | `modules/icons` | [ziran/icons](https://git.waozi.xyz/ziran/icons) |
+| `modules/image-folders` | [ziran/image-folders](https://git.waozi.xyz/ziran/image-folders) |
 | `modules/json` | [ziran/json](https://git.waozi.xyz/ziran/json) |
 | `modules/kanban` | [ziran/kanban](https://git.waozi.xyz/ziran/kanban) |
+| `modules/libvterm` | [ziran/libvterm](https://git.waozi.xyz/ziran/libvterm) |
 | `modules/love` | [ziran/love](https://git.waozi.xyz/ziran/love) |
 | `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |
-| `modules/migrate` | [ziran/migrate](https://git.waozi.xyz/ziran/migrate) |
 | `modules/mesh` | [ziran/mesh](https://git.waozi.xyz/ziran/mesh) |
+| `modules/migrate` | [ziran/migrate](https://git.waozi.xyz/ziran/migrate) |
 | `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
 | `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
@@ -47,12 +56,16 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/paint` | [ziran/paint](https://git.waozi.xyz/ziran/paint) |
 | `modules/place` | [ziran/place](https://git.waozi.xyz/ziran/place) |
 | `modules/print` | [ziran/print](https://git.waozi.xyz/ziran/print) |
+| `modules/private-storage` | [ziran/private-storage](https://git.waozi.xyz/ziran/private-storage) |
 | `modules/process` | [ziran/process](https://git.waozi.xyz/ziran/process) |
+| `modules/qr` | [ziran/qr](https://git.waozi.xyz/ziran/qr) |
 | `modules/raster` | [ziran/raster](https://git.waozi.xyz/ziran/raster) |
-| `modules/react` | [kryon/react](https://git.waozi.xyz/kryon/react) |
+| `modules/react` | [ziran/react](https://git.waozi.xyz/ziran/react) |
 | `modules/records` | [ziran/records](https://git.waozi.xyz/ziran/records) |
 | `modules/rpc` | [ziran/rpc](https://git.waozi.xyz/ziran/rpc) |
 | `modules/scroll` | [ziran/scroll](https://git.waozi.xyz/ziran/scroll) |
+| `modules/server` | [ziran/server](https://git.waozi.xyz/ziran/server) |
+| `modules/sqlite` | [ziran/sqlite](https://git.waozi.xyz/ziran/sqlite) |
 | `modules/statistics` | [ziran/statistics](https://git.waozi.xyz/ziran/statistics) |
 | `modules/storage` | [ziran/storage](https://git.waozi.xyz/ziran/storage) |
 | `modules/sync` | [ziran/sync](https://git.waozi.xyz/ziran/sync) |
@@ -64,7 +77,8 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/time` | [ziran/time](https://git.waozi.xyz/ziran/time) |
 | `modules/tray` | [ziran/tray](https://git.waozi.xyz/ziran/tray) |
 | `modules/ui` | [ziran/ui](https://git.waozi.xyz/ziran/ui) |
-| `modules/wasm4` | [kryon/wasm4](https://git.waozi.xyz/kryon/wasm4) |
+| `modules/wasm4` | [ziran/wasm4](https://git.waozi.xyz/ziran/wasm4) |
+| `modules/websocket` | [ziran/websocket](https://git.waozi.xyz/ziran/websocket) |
 | `modules/x25519` | [ziran/x25519](https://git.waozi.xyz/ziran/x25519) |
 | `modules/zip` | [ziran/zip](https://git.waozi.xyz/ziran/zip) |
 | `apps/waozi/dew` | [waozi-apps/dew](https://git.waozi.xyz/waozi-apps/dew) |

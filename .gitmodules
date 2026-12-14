@@ -348,11 +348,11 @@
 	url = https://git.waozi.xyz/ziran/gltf.git
 [submodule "modules/react"]
 	path = modules/react
-	url = https://git.waozi.xyz/kryon/react.git
+	url = https://git.waozi.xyz/ziran/react.git
 	branch = master
 [submodule "modules/wasm4"]
 	path = modules/wasm4
-	url = https://git.waozi.xyz/kryon/wasm4.git
+	url = https://git.waozi.xyz/ziran/wasm4.git
 	branch = master
 [submodule "modules/desktop"]
 	path = modules/desktop
@@ -364,5 +364,5 @@
 	branch = master
 [submodule "modules/gdx"]
 	path = modules/gdx
-	url = https://git.waozi.xyz/kryon/gdx.git
+	url = https://git.waozi.xyz/ziran/gdx.git
 	branch = master

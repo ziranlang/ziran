@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add a sheet button and horizontal and vertical scrollbars to Workbook.
+  After opening a menu, move across the menu bar to switch dropdowns.
 - Recheck array length writability after both numeric conversions. Copying
   array methods validate their result length before reading elements and
   read inherited indices and holes in order on array-like receivers.

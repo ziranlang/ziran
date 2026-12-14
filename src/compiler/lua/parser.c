@@ -1,10 +1,8 @@
-#include "../packages.h"
 #include "lua.h"
 #include "../../zx/lua_ops.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../platform/files.h"
 
 enum { LUA_COMPARE_BASE = 10, LUA_UNARY_PRIORITY = 8 };
 
@@ -20,6 +18,7 @@ typedef struct {
   LuaLexer lex;
   Frontend *frontend;
   SourceModule *module;
+  LuaResolve resolve;
   Arena *arena;
   LuaFunction *function;
   BlockScope *scope;
@@ -166,7 +165,7 @@ static LuaNode *resolve(Parser *p, const char *text, size_t start) {
   p->function->uses_globals = 1;
   LuaModule *m = p->result;
   for (size_t i = 0; i < m->global_count; i++) {
-    if (!strcmp(m->globals[i], text)) {
+    if (!strcmp(m->globals[i].name, text)) {
       return n;
     }
   }
@@ -177,102 +176,19 @@ static LuaNode *resolve(Parser *p, const char *text, size_t start) {
       zx_error("out of memory");
     }
   }
-  m->globals[m->global_count++] = text;
+  m->globals[m->global_count++] = (LuaGlobal){.name = text};
   return n;
 }
 
-/* Modules */
-
-static char *existing_file(Parser *p, const char *candidate) {
-  char *resolved = host_realpath(candidate);
-  HostFileInfo status;
-  if (!resolved || host_stat(resolved, 1, &status) || status.kind != HOST_FILE) {
-    free(resolved);
+static SourceModule *require_module(Parser *p, const char *text) {
+  /* Dynamically compiled chunks use the running Lua require function. */
+  if (!p->resolve) {
     return NULL;
   }
-  char *path = source_text(p->arena, resolved, strlen(resolved));
-  free(resolved);
-  return path;
-}
-
-static int has_extension(const char *text) {
-  const char *slash = strrchr(text, '/');
-  const char *dot = strrchr(text, '.');
-  return dot && (!slash || dot > slash) && strlen(dot) <= 5 && dot[1] != '.' &&
-         (!strcmp(dot, ".lua") || !strcmp(dot, ".ts") || !strcmp(dot, ".tsx") ||
-          !strcmp(dot, ".zx") || !strcmp(dot, ".c") || !strcmp(dot, ".css"));
-}
-
-static char *search(Parser *p, const char *base) {
-  static const char *const suffixes[] = {".lua",      "/init.lua", ".ts", ".tsx",
-                                         "/index.ts", ".zx",       ".c",  NULL};
-  size_t length = strlen(base);
-  char *candidate = alloc(p, length + 16);
-  if (has_extension(base)) {
-    return existing_file(p, base);
-  }
-  for (int i = 0; suffixes[i]; i++) {
-    memcpy(candidate, base, length);
-    strcpy(candidate + length, suffixes[i]);
-    char *found = existing_file(p, candidate);
-    if (found) {
-      return found;
-    }
-  }
-  return NULL;
-}
-
-static SourceModule *require_module(Parser *p, const char *text, size_t start) {
-  char *found = NULL;
-  if (!strncmp(text, "ziran/", 6) || !strncmp(text, "waozi/", 6) ||
-      !strncmp(text, "waozi-apps/", 11) || !strncmp(text, "kryon/", 6)) {
-    found = package_resolve(p->frontend, text, PACKAGE_SOURCE);
-  } else if (text[0] == '.' && (text[1] == '/' || (text[1] == '.' && text[2] == '/'))) {
-    const char *slash = strrchr(p->module->path, '/');
-    size_t dir = (size_t)(slash - p->module->path) + 1;
-    char *base = alloc(p, dir + strlen(text) + 1);
-    memcpy(base, p->module->path, dir);
-    strcpy(base + dir, text);
-    found = search(p, base);
-  } else {
-    char *relative = source_text(p->arena, text, strlen(text));
-    if (!has_extension(relative)) {
-      for (char *c = relative; *c; c++) {
-        if (*c == '.') {
-          *c = '/';
-        }
-      }
-    }
-    const char *roots[] = {p->frontend->entry_dir, NULL, NULL};
-    char *modules = NULL;
-    const char *sdk_root = getenv("ZIRAN_ROOT");
-    if (sdk_root && *sdk_root && !package_find_root(p->arena, p->frontend->entry_dir)) {
-      modules = alloc(p, strlen(sdk_root) + strlen(relative) * 2 + 16);
-      sprintf(modules, "%s/modules/%s", sdk_root, relative);
-      roots[1] = modules;
-    }
-    for (int i = 0; !found && i < 2 && roots[i]; i++) {
-      char *base = alloc(p, strlen(roots[i]) + strlen(relative) * 2 + 4);
-      if (i == 0) {
-        sprintf(base, "%s/%s", roots[i], relative);
-        found = search(p, base);
-      } else {
-        /* modules/crypto/sha256.ts for "crypto.sha256", or the module's own
-           entry such as modules/love/love.ts for "love". */
-        found = search(p, roots[i]);
-        if (!found) {
-          const char *leaf = strrchr(relative, '/');
-          sprintf(base, "%s/%s", roots[i], leaf ? leaf + 1 : relative);
-          found = search(p, base);
-        }
-      }
-    }
-  }
-  (void)start;
-  if (!found) {
+  SourceModule *module = p->resolve(p->frontend, p->module, text);
+  if (!module) {
     return NULL;
   }
-  SourceModule *module = frontend_load_path(p->frontend, found, 1);
   LuaRequire *r = alloc(p, sizeof *r);
   r->name = text;
   r->module = module;
@@ -408,7 +324,7 @@ static LuaNode *suffixed_expression(Parser *p) {
       n->list = call_arguments(p);
       if (e->kind == LUA_GLOBAL && !strcmp(e->text, "require") && n->list &&
           n->list->kind == LUA_STRING && !n->list->next) {
-        n->module = require_module(p, n->list->text, n->list->start);
+        n->module = require_module(p, n->list->text);
         if (n->module) {
           n->kind = LUA_REQUIRE;
         }
@@ -872,24 +788,14 @@ static LuaNode *statement(Parser *p) {
   }
 }
 
-LuaModule *lua_parse(Frontend *f, SourceModule *m) {
-  Parser p = {.frontend = f, .module = m, .arena = &f->arena};
+LuaModule *lua_parse(Frontend *f, SourceModule *m, LuaResolve resolve) {
+  Parser p = {.frontend = f, .module = m, .arena = &f->arena, .resolve = resolve};
   p.result = alloc(&p, sizeof *p.result);
   LuaFunction *chunk = alloc(&p, sizeof *chunk);
   chunk->vararg = 1;
   chunk->name = "main chunk";
   p.function = chunk;
   p.result->chunk = chunk;
-  if (f->modules == m && !m->next) {
-    const char *slash = strrchr(m->path, '/');
-    size_t dir = slash ? (size_t)(slash - m->path) + 1 : 0;
-    char *conf = alloc(&p, dir + 9);
-    memcpy(conf, m->path, dir);
-    strcpy(conf + dir, "conf.lua");
-    if (strcmp(conf, m->path) && existing_file(&p, conf)) {
-      frontend_load_path(f, conf, 1);
-    }
-  }
   lua_lex_start(&p.lex, &m->source);
   BlockScope scope;
   open_scope(&p, &scope);

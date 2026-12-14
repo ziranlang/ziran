@@ -161,13 +161,20 @@ struct LuaRequire {
   LuaRequire *next;
 };
 
+typedef SourceModule *(*LuaResolve)(Frontend *, SourceModule *, const char *);
+
+typedef struct {
+  const char *name, *open, *run;
+} LuaGlobal;
+
 typedef struct {
   LuaFunction *chunk;
   LuaRequire *dependencies;
-  const char **globals;
+  LuaGlobal *globals;
   size_t global_count, global_capacity;
 } LuaModule;
 
-LuaModule *lua_parse(Frontend *, SourceModule *);
+LuaModule *lua_parse_file(Frontend *, SourceModule *);
+LuaModule *lua_parse(Frontend *, SourceModule *, LuaResolve);
 void lua_lower(Frontend *, SourceModule *, int runtime_chunk);
 #endif

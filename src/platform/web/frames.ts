@@ -18,6 +18,7 @@ const SERVICE_INTERVAL_MS = 250;
 // app work while a different tab is visible.
 export function frameHost(refresh: (types?: string[]) => void, signal: AbortSignal) {
   let bindings: FrameBinding[] = [];
+  const offsets = new WeakMap<HTMLElement, { id: string; translate: string }>();
   let request: { id: number; background: boolean } | undefined;
   let serving = false;
   let lastTick = -Infinity;
@@ -51,12 +52,23 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
         return;
       }
       const result = invokeHandler(handler, time);
-      if (Number.isFinite(result?.offsetX) && Number.isFinite(result?.offsetY) &&
-          element instanceof HTMLElement && Math.abs(result.offsetX) <= 32767 &&
-          Math.abs(result.offsetY) <= 32767) {
+      if (
+        Number.isFinite(result?.offsetX) &&
+        Number.isFinite(result?.offsetY) &&
+        element instanceof HTMLElement &&
+        Math.abs(result.offsetX) <= 32767 &&
+        Math.abs(result.offsetY) <= 32767
+      ) {
         if (!changed) {
-          const translate = `${result.offsetX}px ${result.offsetY}px`;
-          if (element.style.translate !== translate) element.style.translate = translate;
+          const translate =
+            result.offsetY === 0
+              ? `${result.offsetX}px`
+              : `${result.offsetX}px ${result.offsetY}px`;
+          const previous = offsets.get(element);
+          if (previous?.translate !== translate || previous.id !== element.id) {
+            element.style.translate = translate;
+            offsets.set(element, { id: element.id, translate });
+          }
           if (paint && result.source) paint(result.source);
         }
         continue;
@@ -122,6 +134,15 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
       for (const { element } of wanted) {
         observer ??= new ResizeObserver(schedule);
         observer.observe(element);
+      }
+    }
+    // Reconciliation replaces inline styles. Restore the last frame before
+    // paint, so unrelated updates cannot flash the layout origin for a frame.
+    for (const { element } of wanted) {
+      if (!(element instanceof HTMLElement)) continue;
+      const offset = offsets.get(element);
+      if (offset && offset.id === element.id && !element.style.translate) {
+        element.style.translate = offset.translate;
       }
     }
     bindings = wanted;

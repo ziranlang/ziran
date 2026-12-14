@@ -114,6 +114,11 @@ static void record_diagnostic(Source *s, size_t at, size_t end, int syntax,
   while (*slot && (*slot)->source == s && (*slot)->at >= at) {
     SourceDiagnostic *p = *slot;
     if (p->at == at) {
+      /* A failed scan can also leave the parser expecting a token at the
+       * same offset. Preserve the first syntax error at that position. */
+      if (syntax && p->syntax) {
+        return;
+      }
       if (p->end == item->end && !strcmp(p->message, item->message)) {
         p->syntax |= syntax;
         return;
@@ -147,6 +152,11 @@ void source_range_diagnostic(Source *s, size_t at, size_t end, const char *forma
 }
 
 void source_syntax_diagnostic(Source *s, size_t at, const char *format, ...) {
+  /* A constant eval or Function body must raise its own SyntaxError, even
+   * when the scanner can recover and read the rest of the outer file. */
+  if (s->arena->script_syntax) {
+    longjmp(*s->arena->script_syntax, 1);
+  }
   va_list args;
   va_start(args, format);
   record_diagnostic(s, at, at, 1, format, args);

@@ -8,6 +8,7 @@ typedef struct {
 
 static const ZxClass bigint_class = {"BigInt", free, NULL};
 static int named(ZxValue, const char *);
+static double property_number(ZxRuntime *, ZxValue);
 
 static const BigInt *big_data(ZxValue v) {
   return zx_userdata_data(v, &bigint_class);
@@ -329,7 +330,8 @@ static ZxValue big_truncate(ZxRuntime *r, ZxValue width, ZxValue value, int is_s
   return big_value(r, big_decode(big_window(a, (bits + 31) / 32), bits, is_signed));
 }
 
-static BigInt *big_shift(const BigInt *a, const BigInt *distance, int right) {
+static BigInt *big_shift(ZxRuntime *r, const BigInt *a, const BigInt *distance,
+                         int right) {
   right ^= distance->negative;
   if (!a->n || !distance->n) {
     return big_copy(a);
@@ -339,7 +341,7 @@ static BigInt *big_shift(const BigInt *a, const BigInt *distance, int right) {
     return big_parts(a->negative, a->negative);
   }
   if (distance->n > 1) {
-    zx_error("BigInt shift is too large");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "BigInt shift is too large");
   }
   size_t whole = count / 32, part = count % 32;
   size_t n = right ? a->n + 1 : a->n + whole + 2;
@@ -364,9 +366,9 @@ static BigInt *big_shift(const BigInt *a, const BigInt *distance, int right) {
   return big_decode(v, n * 32, 1);
 }
 
-static BigInt *big_power(const BigInt *a, const BigInt *b) {
+static BigInt *big_power(ZxRuntime *r, const BigInt *a, const BigInt *b) {
   if (b->negative) {
-    zx_error("negative BigInt exponent");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "negative BigInt exponent");
   }
   if (!b->n) {
     return big_parts(1, 0);
@@ -375,7 +377,7 @@ static BigInt *big_power(const BigInt *a, const BigInt *b) {
     return big_parts(a->n, a->negative && (b->words[0] & 1));
   }
   if (b->n > 1) {
-    zx_error("BigInt exponent is too large");
+    zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "BigInt exponent is too large");
   }
   BigInt *power = big_copy(a), *result = big_parts(1, 0);
   for (uint32_t k = b->words[0]; k; k >>= 1) {
@@ -397,6 +399,9 @@ static BigInt *big_power(const BigInt *a, const BigInt *b) {
 static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right) {
   const BigInt *a = big_data(left), *b = big_data(right);
   if (op >= 8 && op <= 11) {
+    if (zx_is_symbol(left) || zx_is_symbol(right)) {
+      zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "cannot compare BigInt and Symbol");
+    }
     int cmp;
     if (a && b) {
       cmp = big_compare(a, b);
@@ -456,7 +461,7 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
     }
     return big_value(r, big_divide(a, b, op == 4));
   case 5:
-    return big_value(r, big_power(a, b));
+    return big_value(r, big_power(r, a, b));
   case 12:
   case 13:
   case 14: {
@@ -471,7 +476,9 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
   }
   case 15:
   case 16:
-    return big_value(r, big_shift(a, b, op == 16));
+    return big_value(r, big_shift(r, a, b, op == 16));
+  case 17:
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "BigInt has no unsigned right shift");
   default:
     zx_error("unsupported BigInt operation");
   }
@@ -487,7 +494,7 @@ static ZxValue big_method(ZxRuntime *r, ZxValue receiver, ZxValue key,
   if (named(key, "toLocaleString")) {
     return big_locale(r, receiver, args, n);
   }
-  double base = !n || args[0].type == ZX_VOID ? 10 : trunc(args[0].number);
+  double base = !n || args[0].type == ZX_VOID ? 10 : trunc(property_number(r, args[0]));
   if (!(base >= 2 && base <= 36)) {
     zx_throw_error(r, ZX_BUILTIN_RANGE_ERROR, "invalid BigInt radix");
   }

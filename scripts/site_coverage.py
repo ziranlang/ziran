@@ -62,7 +62,7 @@ def write_page(name, title, description, content, snapshot=None):
             navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
     else:
         navigation = [f'<a href="#{slug}">{title}</a>' for slug, (title, _) in GROUPS.items()]
-        navigation.extend(['<a href="#behavior">Behavior checks</a>',
+        navigation.extend(['<a href="#platforms">SDK and platforms</a>', '<a href="#behavior">Behavior checks</a>',
                            '<a href="/coverage/conformance">Conformance</a>',
                            '<a href="/coverage/method">Measurement details</a>'])
     data = ''
@@ -97,7 +97,12 @@ def write_suite(name, suite, measured):
 
 def render(refresh_all=True, *, seed_history=False):
     evidence_ui.profiles.cache_clear()
+    evidence_ui.samples.cache_clear()
     profiles = evidence_ui.profiles()
+    for reports, mapping in ((profiles, evidence_ui.RELATED), (evidence_ui.samples(), evidence_ui.SAMPLES)):
+        assigned = {key for keys in mapping.values() for key in keys}
+        if assigned != reports.keys() or not mapping.keys() <= SUITES.keys() | {'sdk'}:
+            raise ValueError(f'Check coverage card assignments for {assigned ^ reports.keys()}')
     cards = {}
     for name in SUITES:
         data = read_snapshot(name)
@@ -109,8 +114,8 @@ def render(refresh_all=True, *, seed_history=False):
             write_suite(name, suite, measured)
     intro = '''<div class="intro standards-intro">
         <h1>Standards coverage</h1>
-        <p>Choose a language or framework to inspect its test cases and sources. Java measures the source frontend. The separate libGDX report measures its core API from Java and TypeScript.</p>
-        <p class="muted">The rings count exercised inventory entries, including failures. Follow the counts to individual cases or explore <a href="#behavior">behavior checks</a> for rendering, accessibility, application workflows and compiler results.</p>
+        <p>Select a count to inspect its cases. The <a href="/coverage/java">Java report</a> measures language support. The <a href="/coverage/libgdx">libGDX report</a> compares framework calls from Java and TypeScript.</p>
+        <p class="muted">Rings show how much of each inventory was exercised, including failures. Related checks can exercise the same program more than once. Their results stay separate so you can see exactly what failed.</p>
       </div>'''
     sections = []
     for slug, (title, names) in GROUPS.items():
@@ -118,6 +123,12 @@ def render(refresh_all=True, *, seed_history=False):
         sections.append(f'''<section id="{slug}" aria-labelledby="{slug}-title">
           <h2 id="{slug}-title">{title}</h2>
           <div class="standards-grid">{group}</div></section>''')
+    sections.append(f'''<section id="platforms" aria-labelledby="platforms-title">
+      <h2 id="platforms-title">SDK and platforms</h2>
+      <article class="standard-card" aria-labelledby="sdk-card-title">
+        <h3 id="sdk-card-title"><a href="/modules">SDK modules and application behavior</a></h3>
+        {evidence_ui.related_checks('sdk')}
+      </article></section>''')
     sections.append(site_behavior.overview(profiles))
     write_page('', 'Standards coverage',
                'Try live framework examples in C, TypeScript and Lua and compare Ziran coverage reports.',
@@ -410,6 +421,7 @@ def card(name, suite, measured, *, detail=False):
       <div class="case-total"><strong>{s['passed']:,} / {s['cases']:,}</strong> registered cases pass<span>{evidence_ui.count(name, s['failed'], ' failing cases', outcome='fail')}{unresolved} · {s['case_pass_percent']:g}% case pass rate</span>{javascript_assertions(suite)}</div>
       {evidence_ui.depth(name, suite, measured)}
       <p class="measurement">Measured <time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time></p>
+      {evidence_ui.related_checks(name) if not detail else ''}
       <div class="card-actions">{link}</div>
     </article>'''
 

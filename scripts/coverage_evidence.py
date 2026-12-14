@@ -1,6 +1,8 @@
 """Use one set of feature indices for inventory depth counts and explorer filters."""
 
+from collections import Counter
 from functools import lru_cache
+import json
 from html import escape
 from urllib.parse import urlencode
 
@@ -8,13 +10,67 @@ import site_behavior as behavior
 
 RELATED = {
     'html': ('handlers', 'web', 'rendering'),
+    'sdk': ('sdk', 'platform', 'checkout'),
     'css': ('properties', 'rendering'),
     'three': ('rendering',),
     'react': ('accessibility', 'reader', 'workflows'),
     'mui': ('accessibility', 'reader', 'workflows'),
     'typescript': ('ts-corpus', 'diagnostics', 'declarations'),
-    'javascript': ('async', 'throws', 'parse', 'modules', 'generated', 'checkout'),
+    'javascript': ('async', 'throws', 'parse', 'modules', 'generated'),
 }
+
+
+SAMPLES = {
+    'javascript': ('test262', 'interactions', 'random'),
+    'typescript': ('typescript', 'invalid'),
+    'html': ('html',),
+    'css': ('css',),
+}
+
+
+@lru_cache(maxsize=1)
+def samples():
+    from site_conformance import LABELS, validate
+    report = json.loads((behavior.SITE / 'assets/conformance.json').read_text())
+    return {key: (LABELS[key], suite) for key, suite in validate(report).items()}
+
+
+def related_checks(name):
+    """Link original observations. Different profiles may check the same program."""
+    rows = []
+
+    def row(page, key, title, counts):
+        links = []
+        for state, label in (('pass', 'passed'), ('fail', 'failed'), ('unresolved', 'unresolved')):
+            value = counts[state]
+            if not value:
+                continue
+            fragment = 'observations' if page == 'behavior' else 'conformance-cases'
+            target = f'/coverage/{page}?suite={key}&amp;state={state}#{fragment}'
+            links.append(f'<a class="{state}-count" href="{target}">{value:,} {label}</a>')
+        rows.append(f'<li><span>{escape(title)}</span><span>{" · ".join(links)}</span></li>')
+
+    for key in RELATED.get(name, ()):
+        profile = profiles()[key]
+        row('behavior', key, profile['title'], Counter(item['status'] for item in profile['results']))
+    for key in SAMPLES.get(name, ()):
+        title, sample = samples()[key]
+        row('conformance', key, title, {'pass': sample['passed'], 'fail': sample['failed'],
+                                         'unresolved': sample['unresolved']})
+    if not rows:
+        return ''
+    note = ''
+    if name == 'typescript':
+        first = {r['id']: r['status'] for r in profiles()['ts-corpus']['results']}
+        exact = {r['id'] for r in profiles()['diagnostics']['results'] if r['status'] == 'fail'}
+        shared = sum(first.get(key) == 'fail' for key in exact)
+        deeper = sum(first.get(key) == 'pass' for key in exact)
+        if shared or deeper:
+            note = (f'<p class="muted">{shared:,} programs failed both compiler checks. '
+                    f'{deeper:,} matched the first error code but differed in the full '
+                    'list of errors or their locations.</p>')
+    return ('<div class="related-checks"><strong>Related checks</strong>'
+            f'<ul>{"".join(rows)}</ul>{note}</div>')
 
 
 def link(name, text, **filters):

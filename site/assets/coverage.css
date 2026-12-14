@@ -402,6 +402,7 @@ main nav a[aria-current="page"] {
 }
 .standards-grid {
   display: grid;
+  align-items: start;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
   gap: 1rem;
   margin: 0.9rem 0 2.2rem;
@@ -454,6 +455,35 @@ main nav a[aria-current="page"] {
 }
 .standards-grid .feature-total {
   margin: 0 0 0.8rem;
+}
+.related-checks {
+  position: relative;
+  z-index: 1;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+.related-checks ul {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+}
+.related-checks li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.1rem 1rem;
+  padding-block: 0.25rem;
+}
+.related-checks a {
+  white-space: nowrap;
+}
+.related-checks .fail-count {
+  color: var(--bad);
+  font-weight: 700;
+}
+.related-checks .unresolved-count {
+  color: var(--warn);
 }
 .card-actions {
   display: flex;

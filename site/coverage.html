@@ -13,7 +13,7 @@
     <title>Standards coverage · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=0eee5adb56ab" />
+    <link rel="stylesheet" href="assets/coverage.css?v=f2c41e342c34" />
     <link rel="stylesheet" href="assets/behavior.css?v=413417faa512" />
     <script defer src="assets/coverage.js?v=6b8e44c2c5d4"></script>
   </head>
@@ -99,6 +99,7 @@
         <a href="#frameworks">Frameworks and libraries</a>
         <a href="#languages">Languages</a>
         <a href="#web">Web standards</a>
+        <a href="#platforms">SDK and platforms</a>
         <a href="#behavior">Behavior checks</a>
         <a href="/coverage/conformance">Conformance</a>
         <a href="/coverage/method">Measurement details</a>
@@ -106,15 +107,15 @@
       <div class="intro standards-intro">
         <h1>Standards coverage</h1>
         <p>
-          Choose a language or framework to inspect its test cases and sources. Java
-          measures the source frontend. The separate libGDX report measures its core API
-          from Java and TypeScript.
+          Select a count to inspect its cases. The
+          <a href="/coverage/java">Java report</a> measures language support. The
+          <a href="/coverage/libgdx">libGDX report</a> compares framework calls from
+          Java and TypeScript.
         </p>
         <p class="muted">
-          The rings count exercised inventory entries, including failures. Follow the
-          counts to individual cases or explore
-          <a href="#behavior">behavior checks</a> for rendering, accessibility,
-          application workflows and compiler results.
+          Rings show how much of each inventory was exercised, including failures.
+          Related checks can exercise the same program more than once. Their results
+          stay separate so you can see exactly what failed.
         </p>
       </div>
       <section id="frameworks" aria-labelledby="frameworks-title">
@@ -195,6 +196,21 @@
                 >2026-12-14 00:23:59.167 UTC</time
               >
             </p>
+            <div class="related-checks">
+              <strong>Related checks</strong>
+              <ul>
+                <li>
+                  <span>Visual rendering</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                      >72 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </div>
             <div class="card-actions">
               <a
                 class="card-link"
@@ -274,6 +290,41 @@
                 >2026-12-13 22:01:31.593 UTC</time
               >
             </p>
+            <div class="related-checks">
+              <strong>Related checks</strong>
+              <ul>
+                <li>
+                  <span>Accessibility</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
+                      >16 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Screen reader</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=reader&amp;state=pass#observations"
+                      >6 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Application workflows</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
+                      >18 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </div>
             <div class="card-actions">
               <a
                 class="card-link"
@@ -359,6 +410,7 @@
                 >2026-12-12 03:02:32.900 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a
                 class="card-link"
@@ -442,6 +494,7 @@
                 >2026-12-13 19:31:58.981 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a
                 class="card-link"
@@ -525,6 +578,7 @@
                 >2026-12-13 19:31:08.129 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a
                 class="card-link"
@@ -604,6 +658,41 @@
                 >2026-12-13 22:09:46.229 UTC</time
               >
             </p>
+            <div class="related-checks">
+              <strong>Related checks</strong>
+              <ul>
+                <li>
+                  <span>Accessibility</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
+                      >16 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Screen reader</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=reader&amp;state=pass#observations"
+                      >6 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Application workflows</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
+                      >18 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </div>
             <div class="card-actions">
               <a
                 class="card-link"
@@ -688,6 +777,7 @@
                 >2026-12-12 14:32:37.172 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a
                 class="card-link"
@@ -774,10 +864,11 @@
             </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-14T01:37:23.367Z"
-                >2026-12-14 01:37:23.367 UTC</time
+              <time datetime="2026-12-14T02:05:15.063Z"
+                >2026-12-14 02:05:15.063 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a
                 class="card-link"
@@ -861,6 +952,7 @@
                 >2026-12-12 14:53:17.133 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a class="card-link" href="/coverage/c" aria-label="Inspect C evidence"
                 >Inspect evidence <span aria-hidden="true">→</span></a
@@ -885,7 +977,7 @@
               aria-labelledby="java-diagram-title"
             >
               <title id="java-diagram-title">
-                Java inventory: 94 JLS sections with passing cases, 28 with failures,
+                Java inventory: 122 JLS sections with passing cases, 0 with failures,
                 345 untested, out of 467.
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
@@ -894,7 +986,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="55.64723 276.46015"
+                stroke-dasharray="72.22300 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -902,8 +994,8 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="16.57577 276.46015"
-                stroke-dashoffset="-55.64723"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-72.22300"
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">26.12%</text>
@@ -917,23 +1009,17 @@
             <ul class="chart-key" aria-label="Java feature evidence">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i
-                ><a href="/coverage/java?state=pass#java-features">94 passing</a>
+                ><a href="/coverage/java?state=pass#java-features">122 passing</a>
               </li>
-              <li>
-                <i class="swatch fail" aria-hidden="true"></i
-                ><a href="/coverage/java?state=fail#java-features">28 failing</a>
-              </li>
+              <li><i class="swatch fail" aria-hidden="true"></i>0 failing</li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i
                 ><a href="/coverage/java?state=untested#java-features">345 untested</a>
               </li>
             </ul>
             <div class="case-total">
-              <strong>96 / 124</strong> registered cases pass<span
-                ><a href="/coverage/java?outcome=fail#java-features"
-                  >28 failing cases</a
-                >
-                · 77.42% case pass rate</span
+              <strong>124 / 124</strong> registered cases pass<span
+                >0 failing cases · 100% case pass rate</span
               >
             </div>
             <p class="depth-links">
@@ -943,10 +1029,11 @@
             </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-14T01:37:19.244Z"
-                >2026-12-14 01:37:19.244 UTC</time
+              <time datetime="2026-12-14T02:05:12.763Z"
+                >2026-12-14 02:05:12.763 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a
                 class="card-link"
@@ -1029,6 +1116,77 @@
                 >2026-12-12 17:44:13.489 UTC</time
               >
             </p>
+            <div class="related-checks">
+              <strong>Related checks</strong>
+              <ul>
+                <li>
+                  <span>TypeScript upstream</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
+                      >2,184 passed</a
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
+                      >1,011 failed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Diagnostic accuracy</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
+                      >387 passed</a
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
+                      >2,141 failed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Imports and declarations</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=declarations&amp;state=pass#observations"
+                      >16 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Microsoft TypeScript</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=typescript&amp;state=pass#conformance-cases"
+                      >256 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Invalid TypeScript</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=invalid&amp;state=pass#conformance-cases"
+                      >8 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+              <p class="muted">
+                1,011 programs failed both compiler checks. 1,130 matched the first
+                error code but differed in the full list of errors or their locations.
+              </p>
+            </div>
             <div class="card-actions">
               <a
                 class="card-link"
@@ -1107,6 +1265,7 @@
                 >2026-12-11 20:48:52.400 UTC</time
               >
             </p>
+
             <div class="card-actions">
               <a
                 class="card-link"
@@ -1192,6 +1351,115 @@
                 >2026-12-13 20:27:34.246 UTC</time
               >
             </p>
+            <div class="related-checks">
+              <strong>Related checks</strong>
+              <ul>
+                <li>
+                  <span>Test262 · async completion</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=async&amp;state=pass#observations"
+                      >107 passed</a
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=async&amp;state=fail#observations"
+                      >7 failed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=async&amp;state=unresolved#observations"
+                      >14 unresolved</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Test262 · exceptions</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=throws&amp;state=pass#observations"
+                      >122 passed</a
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=throws&amp;state=fail#observations"
+                      >2 failed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=throws&amp;state=unresolved#observations"
+                      >4 unresolved</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Test262 · syntax errors</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=parse&amp;state=pass#observations"
+                      >128 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>JavaScript modules</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=modules&amp;state=pass#observations"
+                      >6 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Generated programs</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=generated&amp;state=pass#observations"
+                      >512 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Test262 · JavaScript</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=test262&amp;state=pass#conformance-cases"
+                      >256 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Feature interactions</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=interactions&amp;state=pass#conformance-cases"
+                      >16 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Randomized programs</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=random&amp;state=pass#conformance-cases"
+                      >128 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </div>
             <div class="card-actions">
               <a
                 class="card-link"
@@ -1281,6 +1549,57 @@
                 >2026-12-12 17:38:11.913 UTC</time
               >
             </p>
+            <div class="related-checks">
+              <strong>Related checks</strong>
+              <ul>
+                <li>
+                  <span>HTML event handlers</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=handlers&amp;state=pass#observations"
+                      >87 passed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=handlers&amp;state=unresolved#observations"
+                      >2 unresolved</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>DOM and Web APIs</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=web&amp;state=pass#observations"
+                      >19 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Visual rendering</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                      >72 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>WPT · HTML references</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=html&amp;state=pass#conformance-cases"
+                      >2,231 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </div>
             <div class="card-actions">
               <a
                 class="card-link"
@@ -1361,10 +1680,57 @@
             </p>
             <p class="measurement">
               Measured
-              <time datetime="2026-12-12T17:45:23.542Z"
-                >2026-12-12 17:45:23.542 UTC</time
+              <time datetime="2026-12-14T01:59:33.949Z"
+                >2026-12-14 01:59:33.949 UTC</time
               >
             </p>
+            <div class="related-checks">
+              <strong>Related checks</strong>
+              <ul>
+                <li>
+                  <span>Computed CSS properties</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=properties&amp;state=pass#observations"
+                      >338 passed</a
+                    >
+                    ·
+                    <a
+                      class="fail-count"
+                      href="/coverage/behavior?suite=properties&amp;state=fail#observations"
+                      >1 failed</a
+                    >
+                    ·
+                    <a
+                      class="unresolved-count"
+                      href="/coverage/behavior?suite=properties&amp;state=unresolved#observations"
+                      >187 unresolved</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>Visual rendering</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/behavior?suite=rendering&amp;state=pass#observations"
+                      >72 passed</a
+                    ></span
+                  >
+                </li>
+                <li>
+                  <span>WPT · CSS colors</span
+                  ><span
+                    ><a
+                      class="pass-count"
+                      href="/coverage/conformance?suite=css&amp;state=pass#conformance-cases"
+                      >238 passed</a
+                    ></span
+                  >
+                </li>
+              </ul>
+            </div>
             <div class="card-actions">
               <a
                 class="card-link"
@@ -1376,14 +1742,59 @@
           </article>
         </div>
       </section>
+      <section id="platforms" aria-labelledby="platforms-title">
+        <h2 id="platforms-title">SDK and platforms</h2>
+        <article class="standard-card" aria-labelledby="sdk-card-title">
+          <h3 id="sdk-card-title">
+            <a href="/modules">SDK modules and application behavior</a>
+          </h3>
+          <div class="related-checks">
+            <strong>Related checks</strong>
+            <ul>
+              <li>
+                <span>SDK modules</span
+                ><span
+                  ><a
+                    class="pass-count"
+                    href="/coverage/behavior?suite=sdk&amp;state=pass#observations"
+                    >51 passed</a
+                  ></span
+                >
+              </li>
+              <li>
+                <span>Platform parity</span
+                ><span
+                  ><a
+                    class="pass-count"
+                    href="/coverage/behavior?suite=platform&amp;state=pass#observations"
+                    >2 passed</a
+                  ></span
+                >
+              </li>
+              <li>
+                <span>Cross-platform checkout</span
+                ><span
+                  ><a
+                    class="pass-count"
+                    href="/coverage/behavior?suite=checkout&amp;state=pass#observations"
+                    >12 passed</a
+                  ></span
+                >
+              </li>
+            </ul>
+          </div>
+        </article>
+      </section>
       <section id="behavior" aria-labelledby="behavior-title">
         <div class="section-head">
           <h2 id="behavior-title">Behavior checks</h2>
           <a href="/coverage/behavior">Explore results and targets →</a>
         </div>
         <p>
-          These checks exercise specific behaviors beyond the inventory rings. Counts
-          can overlap across profiles. Select a result to inspect individual cases.
+          These are the behavior results linked from the cards above. A program can pass
+          one check and fail another. For example, the TypeScript upstream check
+          compares acceptance or the first error code. Diagnostic accuracy compares
+          every error code and source position in order.
         </p>
         <div class="table-wrap">
           <table class="behavior-summary" aria-label="Behavior profiles">
@@ -1407,17 +1818,12 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=accessibility&amp;state=pass#observations"
-                    >12</a
+                    >16</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a
-                    href="/coverage/behavior?suite=accessibility&amp;state=fail#observations"
-                    >4</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
-                <td data-label="Local run">2026-12-13</td>
+                <td data-label="Local run">2026-12-14</td>
               </tr>
               <tr>
                 <th scope="row">
@@ -1427,12 +1833,12 @@
                 </th>
                 <td data-label="Passed" class="pass-count">
                   <a href="/coverage/behavior?suite=async&amp;state=pass#observations"
-                    >106</a
+                    >107</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a href="/coverage/behavior?suite=async&amp;state=fail#observations"
-                    >8</a
+                    >7</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">
@@ -1486,13 +1892,13 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                    >383</a
+                    >387</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                    >2,148</a
+                    >2,141</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
@@ -1559,14 +1965,10 @@
                 </th>
                 <td data-label="Passed" class="pass-count">
                   <a href="/coverage/behavior?suite=parse&amp;state=pass#observations"
-                    >77</a
+                    >128</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a href="/coverage/behavior?suite=parse&amp;state=fail#observations"
-                    >51</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
                 <td data-label="Local run">2026-12-14</td>
               </tr>
@@ -1668,12 +2070,12 @@
                 </th>
                 <td data-label="Passed" class="pass-count">
                   <a href="/coverage/behavior?suite=throws&amp;state=pass#observations"
-                    >118</a
+                    >122</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a href="/coverage/behavior?suite=throws&amp;state=fail#observations"
-                    >6</a
+                    >2</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">
@@ -1694,13 +2096,13 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
-                    >2,144</a
+                    >2,184</a
                   >
                 </td>
                 <td data-label="Failed" class="fail-count">
                   <a
                     href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
-                    >1,051</a
+                    >1,011</a
                   >
                 </td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
@@ -1731,17 +2133,12 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=workflows&amp;state=pass#observations"
-                    >14</a
+                    >18</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a
-                    href="/coverage/behavior?suite=workflows&amp;state=fail#observations"
-                    >4</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
-                <td data-label="Local run">2026-12-13</td>
+                <td data-label="Local run">2026-12-14</td>
               </tr>
             </tbody>
           </table>

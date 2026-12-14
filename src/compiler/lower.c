@@ -1174,6 +1174,17 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
       uint32_t absent = undefined(&child),
                condition = TEMP(&child, BINARY, 6, value, absent),
                skip = EMIT(&child, BRANCH, condition, 0);
+      /* JavaScript module construction supplies new.target via Reflect.construct.
+       * Reject ordinary calls before evaluating user parameter defaults. */
+      if (!i && type->receiver && (node->flags & F_CLASS) &&
+          frontend_javascript(f->module) && !f->module->script) {
+        uint32_t error = TEMP(&child, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+        EMIT(&child, THROW,
+             TEMP(&child, CALL, error,
+                  string(&child, "Class constructor requires new")));
+        output(&child)->code[skip].args[1] = output(&child)->length;
+        continue;
+      }
       child.pending = p;
       value = named_value(&child, p->b, binding_name(p->a));
       child.pending = NULL;
@@ -2297,8 +2308,7 @@ static uint32_t expression(Function *f, Node *n) {
         return TEMP(f, CALL, check, value, target);
       }
       /* JavaScript subclasses need the full prototype chain via @@hasInstance. */
-      int dynamic = disposable || id == ZX_BUILTIN_REGEXP;
-      if ((!dynamic || !frontend_javascript(f->module)) &&
+      if (!frontend_javascript(f->module) &&
           ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
            id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_REGEXP ||
            disposable || id == ZX_BUILTIN_PROMISE)) {
@@ -2460,6 +2470,12 @@ static uint32_t expression(Function *f, Node *n) {
     }
     if (!strcmp(n->text, "[[ToPropertyKey]]")) {
       return property_key(f, value);
+    }
+    int heritage = !strcmp(n->text, "[[ClassHeritage]]");
+    if (heritage || !strcmp(n->text, "[[ClassPrototype]]")) {
+      uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+      uint32_t prototype = TEMP(f, CALL, get, string(f, "ClassPrototype"), value);
+      return heritage ? TEMP(f, ARRAY, value, prototype) : prototype;
     }
     if (!strcmp(n->text, "void")) {
       return undefined(f);

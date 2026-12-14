@@ -70,6 +70,11 @@
   yield inside object literals. Copy spread properties in key order before
   later yields, without calling inherited setters.
 
+- Evaluate JavaScript class keys once, preserve getter and setter order, and
+  use the actual receiver for inherited static accessors. Validate the base
+  class before computing member names and follow the prototype chain for
+  built-in subclasses, including promises and generator functions.
+
 - Infer the results of Promise callbacks, including asynchronous returns and
   error recovery. Check spread arguments to `push`, `unshift` and `splice`
   against the array element type.

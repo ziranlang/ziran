@@ -48,6 +48,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
   recovering 22 failures. All 23 `using` statement cases pass, including the
   three closures that read a binding before initialization.
+  Of the earlier class failures, 85 of the 111 pass on ZX, emitted native
+  and portable web. Ten already passed before the class changes. The other
+  75 cover property names, accessors, heritage and built-in subclasses.
+  Direct class invocation and async disposal returning a Promise also pass
+  on all three runners.
   All nine generator object-literal regressions pass on ZX, emitted native
   and portable web. All 58 selected spread cases pass on ZX and portable.
   The 691-case ZX sample retains all 652 earlier passes and reaches 673.

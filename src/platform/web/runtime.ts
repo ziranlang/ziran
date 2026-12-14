@@ -629,6 +629,8 @@ export class Runtime {
         }
       }.toString
     });
+    // Async host methods produce native promises in the same guest realm.
+    this.prototypes.set(Promise.prototype, promiseConstructor.prototype);
     this.promiseCatch = {
       catch(this: unknown, rejected: unknown) {
         return Reflect.apply(runtime.readProperty(this, "then"), this, [
@@ -728,7 +730,9 @@ export class Runtime {
               ? runtime.stringPrototype
               : this === runtime.objectConstructor
                 ? runtime.objectPrototype
-                : runtime.errorPrototypes.get(this);
+                : this === promiseConstructor
+                  ? promiseConstructor.prototype
+                  : runtime.errorPrototypes.get(this);
         if (prototype) {
           return Object(value) === value && runtime.hasPrototype(value, prototype);
         }
@@ -1111,6 +1115,12 @@ export class Runtime {
         case 103:
           return this.prototypeOf(args[0]);
         case 104: {
+          if (args[0] === "ClassPrototype" && args.length === 2) {
+            // Native class heritage checks constructibility before reading
+            // the prototype, including for bound functions and proxies.
+            const derived = class extends args[1] {};
+            return Object.getPrototypeOf(derived.prototype);
+          }
           if (args[0] === "ShadowRealmConstructor") {
             this.shadowRealm ??= shadowRealmIntrinsic();
             return this.shadowRealm.constructor;
@@ -1646,6 +1656,12 @@ export class Runtime {
       return Reflect.get(this.objectPrototype, key, obj);
     }
     const member = getProperty(obj, key);
+    if (
+      obj === promiseConstructor &&
+      member === Function.prototype[Symbol.hasInstance]
+    ) {
+      return this.functionPrototype[Symbol.hasInstance];
+    }
     return member === promiseCatchIntrinsic ? this.promiseCatch : member;
   };
   private writeProperty = (obj, key, value) => {

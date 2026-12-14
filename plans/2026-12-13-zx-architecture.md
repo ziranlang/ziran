@@ -4,6 +4,10 @@ See [architecture](../docs/architecture.md) for the shared ZX program, standalon
 `zx2c` and native build routes. The [libGDX reference suite](../tests/coverage/README.md#libgdx)
 tracks individual signatures.
 
+Use the [ZX03 specification draft](zx03/README.md) for proposed image,
+optimizer and execution changes. Its [acceptance criteria](zx03/acceptance.md)
+separate portable module coverage, compiled execution and application speed.
+
 ## Shared capabilities
 
 Use [portable C modules](../docs/vision.md) with typed ZX exports. Keep one

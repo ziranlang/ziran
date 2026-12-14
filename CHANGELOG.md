@@ -23,6 +23,13 @@
 - Await async generator return values before running `finally`. Forward
   errors during `yield*` and close delegated iterators in the required order.
 
+- Reject null and undefined `Object.hasOwn` receivers before converting the
+  property key.
+
+- Convert numeric operands in order before touching the next operand's
+  conversion hooks. Throw the standard error objects for BigInt shifts,
+  exponents and Symbol comparisons, and coerce BigInt string radices.
+
 ### TypeScript
 
 - Support `instanceof` for TypeScript classes and their subclasses. Instances

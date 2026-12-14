@@ -21,9 +21,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   portable snapshot passes 14,584 / 14,918 files (97.8%): 145 throw on ZX,
   47 fail compilation and 142 have no reference result. No additional cases
   fail only on portable web. Compared with the frozen 14,380-pass snapshot,
-  this recovers 204 files with no regressions. Of these gains, 68 come from
-  the controlled harness corrections described below. The full native sweep
-  is still needed before widening the published inventory.
+  this recovers 204 files with no regressions. Of these gains, 28 come from
+  removing the extra wrapper block. A separate controlled run restores 40
+  missing import fixtures and passes all 40 on ZX and portable with the same
+  frozen binaries; these are harness corrections. The full native sweep is
+  still needed before widening the published inventory.
   All 1,596 reference-resolved Temporal files pass on ZX, native and portable;
   seven more have no reference result. Eight typed and JavaScript constructor
   probes agree on ZX, native and portable runners. A separate catch-pattern
@@ -53,9 +55,15 @@ passes on ZX, native and portable web, so the public number does not regress.
   validation. `Object.fromEntries` passes all 13 selected genuine files on
   all three runners, recovering six failures. Another 208 assertions agree
   with Node 26 on entry access, key conversion, descriptors and iterator cleanup.
+  Numeric conversion order and BigInt errors recover 20 genuine files on all
+  three runners. All 443 selected numeric and BigInt files pass on ZX and
+  portable web without regressions; another 176 Node assertions pass on all
+  three, including rejected radices, negative exponents and oversized shifts.
   Math function names and lengths match Node 26 in 481 assertions on all
   three runners. All 22 reference-backed Math files pass on ZX, emitted native
   and portable web, recovering the two `min` and `max` length failures.
+  `Object.hasOwn` receiver validation passes all five selected genuine files
+  and 27 additional Node assertions on all three runners.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

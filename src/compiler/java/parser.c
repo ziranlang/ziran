@@ -7,13 +7,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include "assignment.h"
 
 typedef struct Name {
   struct Name *next;
   const char *name, *type;
   int is_static;
   const char *parameter, *overload;
-  struct Name *functional;
+  struct Name *functional, *members, *parameters;
+  const char *base;
+  int varargs, is_interface, is_final;
+  Lexer body;
 } Name;
 
 typedef struct Reference {
@@ -31,6 +35,12 @@ typedef struct {
   const char *owner, *entry, *result, *package;
   Name *members, *locals, *declared_types, *type_parameters;
   Reference *references;
+  Name *imports, *static_imports, *patterns, *qualified;
+  int abstract, is_final, is_native, in_switch, in_constructor;
+  Name *descriptor;
+  Source *original;
+  size_t *offsets;
+  unsigned serial;
   unsigned depth;
 } Java;
 
@@ -39,14 +49,32 @@ static void error(Java *j, const char *message) {
                j->l.token.text);
 }
 
+static const char *format(Java *j, const char *pattern, ...) {
+  va_list args, copy;
+  va_start(args, pattern);
+  va_copy(copy, args);
+  int length = vsnprintf(NULL, 0, pattern, args);
+  va_end(args);
+  if (length < 0) {
+    error(j, "cannot format Java declaration");
+  }
+  char *result = source_alloc(j->l.source->arena, (size_t)length + 1);
+  vsnprintf(result, (size_t)length + 1, pattern, copy);
+  va_end(copy);
+  return result;
+}
+
 static void append(Java *j, const char *text, size_t n) {
   if (j->normalized && n && *text != ' ' && *text != '\n') {
     Arena *arena = j->l.source->arena;
     size_t origin = text == j->last.text ? j->last.start : j->l.token.start;
+    if (j->offsets) {
+      origin = j->offsets[origin];
+    }
     SourcePosition *prev = arena->positions;
     if (!prev || prev->generated != j->normalized || prev->origin != origin) {
       SourcePosition *position = source_alloc(arena, sizeof *position);
-      *position = (SourcePosition){prev, j->normalized, j->l.source, j->length, origin};
+      *position = (SourcePosition){prev, j->normalized, j->original, j->length, origin};
       arena->positions = position;
     }
   }
@@ -222,7 +250,47 @@ static void reference(Java *j) {
   j->references = r;
 }
 
+/* A qualified source name may be followed by a field or method selector.
+ * Only consume a package prefix if a matching Java source unit exists. */
+static void qualify(Java *j) {
+  if (!j->normalized || j->l.token.kind != TOK_NAME || !after(j, ".") ||
+      lookup(j->locals, j->l.token.text) || lookup(j->members, j->l.token.text) ||
+      lookup(j->declared_types, j->l.token.text) || token_is(&j->l, "this") ||
+      token_is(&j->l, "super") || token_is(&j->l, "System")) {
+    return;
+  }
+  Lexer look = j->l;
+  const char *qualified = look.token.text;
+  lex_next(&look);
+  while (token_take(&look, ".") && look.token.kind == TOK_NAME) {
+    const char *simple = look.token.text;
+    qualified = format(j, "%s.%s", qualified, simple);
+    if (strlen(qualified) > 512) {
+      error(j, "qualified name too long");
+    }
+    const char *file = source_import(j, qualified, j->l.token.start);
+    if (file) {
+      Name *known = lookup(j->declared_types, simple);
+      if (known && (!known->type || strcmp(known->type, qualified))) {
+        error(j, "ambiguous qualified source name");
+      }
+      if (!known) {
+        declare(j, &j->qualified, simple, file, 0);
+        declare(j, &j->declared_types, simple, qualified, 0);
+      }
+      while (j->l.token.start < look.token.start) {
+        next(j);
+      }
+      return;
+    }
+    lex_next(&look);
+  }
+}
+
 static void package_imports(Java *j) {
+  for (Name *name = j->qualified; name; name = name->next) {
+    emit_import(j, name->name, name->type);
+  }
   for (Reference *r = j->references; r; r = r->next) {
     const char *simple = r->token.text, *name = simple;
     if (lookup(j->declared_types, simple)) {
@@ -235,6 +303,19 @@ static void package_imports(Java *j) {
       name = qualified;
     }
     const char *file = source_import(j, name, r->token.start);
+    if (!file) {
+      for (Name *scope = j->imports; scope; scope = scope->next) {
+        const char *candidate =
+            source_import(j, format(j, "%s.%s", scope->name, simple), r->token.start);
+        if (candidate) {
+          if (file && strcmp(file, candidate)) {
+            source_error(j->l.source, r->token.start, "Java: ambiguous import %s",
+                         simple);
+          }
+          file = candidate;
+        }
+      }
+    }
     if (file) {
       j->l.token.start = r->token.start;
       emit_import(j, simple, file);
@@ -292,10 +373,52 @@ static void binding(Java *j, const char *name, const char *simple, size_t at) {
 }
 
 static void path(Java *j, int imported) {
+  int is_static = imported && take(j, "static");
   size_t at = j->l.token.start;
   const char *simple = identifier(j);
   char *name = source_text(j->l.source->arena, simple, strlen(simple));
   while (take(j, ".")) {
+    if (imported && !is_static && take(j, "*")) {
+      declare(j, &j->imports, name, NULL, 0);
+      expect(j, ";");
+      return;
+    }
+    if (is_static && (token_is(&j->l, "*") || after(j, ";"))) {
+      if (take(j, "*")) {
+        const char *file = source_import(j, name, at);
+        if (!file) {
+          error(j, "static wildcard import requires a source class");
+        }
+        Source unit = {.path = file, .arena = j->l.source->arena};
+        unit.text = frontend_read_source(j->frontend, file, &unit.length);
+        Lexer l = {.source = &unit, .java_literals = 1};
+        int depth = 0;
+        lex_next(&l);
+        while (l.token.kind != TOK_END) {
+          if (token_is(&l, "{")) {
+            depth++;
+          }
+          if (token_is(&l, "}")) {
+            depth--;
+          }
+          if (depth == 1 && token_take(&l, "static")) {
+            while (token_take(&l, "public") || token_take(&l, "final")) {
+            }
+            if (l.token.kind == TOK_NAME) {
+              lex_next(&l);
+              if (l.token.kind == TOK_NAME) {
+                declare(j, &j->static_imports, l.token.text, simple, 1);
+              }
+            }
+            continue;
+          }
+          lex_next(&l);
+        }
+      } else {
+        declare(j, &j->static_imports, identifier(j), simple, 1);
+      }
+      break;
+    }
     simple = identifier(j);
     size_t n = strlen(name) + strlen(simple) + 2;
     if (n > 512) {
@@ -317,15 +440,28 @@ static void path(Java *j, int imported) {
   expect(j, ";");
 }
 
+static int integral(const char *name);
+
 static const char *mapped_type(Java *j, const char *base) {
-  if (!strcmp(base, "double") || !strcmp(base, "float") || !strcmp(base, "int")) {
+  if (!strcmp(base, "double") || !strcmp(base, "float") || integral(base)) {
     return "number";
+  }
+  if (!strcmp(base, "Object") && !lookup(j->declared_types, base)) {
+    return "unknown";
   }
   if (!strcmp(base, "String")) {
     return "string";
   }
   if (!strcmp(base, "Integer") && !lookup(j->declared_types, base)) {
     return "Number";
+  }
+  Name *descriptor = lookup(j->declared_types, base);
+  if (descriptor && descriptor->parameters) {
+    const char *raw = base;
+    for (Name *param = descriptor->parameters; param; param = param->next) {
+      raw = format(j, "%s%cany", raw, raw == base ? '<' : ',');
+    }
+    return format(j, "%s>", raw);
   }
   return base;
 }
@@ -336,14 +472,32 @@ static const char *parameterized(Java *j, const char *name, int declaration) {
   if (!take(j, "<")) {
     return name;
   }
+  if (!declaration && take(j, ">")) {
+    return name;
+  }
   const char *prefix = name;
   do {
     if (!declaration) {
       reference(j);
     }
-    const char *arg = identifier(j);
+    const char *arg;
+    if (!declaration && take(j, "?")) {
+      arg = take(j, "extends") ? identifier(j) : "Object";
+      if (take(j, "super")) {
+        identifier(j);
+      }
+    } else {
+      arg = identifier(j);
+    }
     if (declaration) {
       declare(j, &j->type_parameters, arg, NULL, 0);
+      if (take(j, "extends")) {
+        const char *bound = identifier(j);
+        arg = format(j, "%s extends %s", arg, mapped_type(j, bound));
+        while (take(j, "&")) {
+          arg = format(j, "%s & %s", arg, identifier(j));
+        }
+      }
     } else {
       arg = mapped_type(j, arg);
     }
@@ -358,18 +512,15 @@ static const char *parameterized(Java *j, const char *name, int declaration) {
 }
 
 static const char *type(Java *j) {
-  if (token_is(&j->l, "long") || token_is(&j->l, "short") || token_is(&j->l, "byte") ||
-      token_is(&j->l, "char")) {
+  if (token_is(&j->l, "long")) {
     error(j, "unsupported primitive");
   }
+  qualify(j);
   reference(j);
   const char *name = parameterized(j, identifier(j), 0);
-  if (take(j, "[")) {
+  while (take(j, "[")) {
     expect(j, "]");
-    size_t n = strlen(name) + 3;
-    char *array = source_alloc(j->l.source->arena, n);
-    snprintf(array, n, "%s[]", name);
-    return array;
+    name = format(j, "%s[]", name);
   }
   return name;
 }
@@ -380,7 +531,7 @@ static void annotation(Java *j, const char *name) {
   const char *base = source_text(j->l.source->arena, name, n);
   write_word(j, mapped_type(j, base));
   if (name[n]) {
-    write_word(j, "[]");
+    write_word(j, name + n);
   }
 }
 
@@ -388,27 +539,59 @@ static const char *initial(const char *name) {
   if (!strcmp(name, "boolean")) {
     return "false";
   }
-  if (!strcmp(name, "int") || !strcmp(name, "float") || !strcmp(name, "double")) {
+  if (integral(name) || !strcmp(name, "float") || !strcmp(name, "double")) {
     return "0";
   }
   return "null";
 }
 
 static int modifiers(Java *j) {
+  j->abstract = j->is_final = j->is_native = 0;
   int is_static = 0;
   for (;;) {
     if (take(j, "static")) {
       is_static = 1;
-    } else if (take(j, "@")) {
-      expect(j, "Override");
+    } else if (take(j, "abstract")) {
+      j->abstract = 1;
+    } else if (take(j, "final")) {
+      j->is_final = 1;
+    } else if (take(j, "native")) {
+      j->is_native = 1;
+    } else if (token_is(&j->l, "@") && !after(j, "interface")) {
+      next(j);
+      identifier(j);
+      while (take(j, ".")) {
+        identifier(j);
+      }
+      if (take(j, "(")) {
+        unsigned depth = 1;
+        while (depth) {
+          if (j->l.token.kind == TOK_END) {
+            error(j, "unterminated annotation");
+          }
+          if (token_is(&j->l, "(")) {
+            depth++;
+          }
+          if (token_is(&j->l, ")")) {
+            depth--;
+          }
+          next(j);
+        }
+      }
+    } else if (token_is(&j->l, "non") && after(j, "-")) {
+      next(j);
+      expect(j, "-");
+      expect(j, "sealed");
     } else if (!take(j, "public") && !take(j, "private") && !take(j, "protected") &&
-               !take(j, "final")) {
+               !take(j, "strictfp") && !take(j, "transient") && !take(j, "volatile") &&
+               !take(j, "sealed")) {
       return is_static;
     }
   }
 }
 
 static void expression(Java *j, const char *target);
+static void block(Java *j);
 
 static void arguments(Java *j) {
   expect(j, "(");
@@ -514,6 +697,11 @@ static int integral(const char *name) {
 }
 
 static void convert(Java *j, size_t start, const char *target, const char *from) {
+  if (target && !strcmp(from, "Integer") && !lookup(j->declared_types, from) &&
+      (integral(target) || !strcmp(target, "double") || !strcmp(target, "float"))) {
+    wrap(j, start, "Number(", ")");
+    from = "int";
+  }
   if (!target || (!strcmp(target, from) && strcmp(target, "int"))) {
     return;
   }
@@ -640,13 +828,47 @@ static const char *overloaded_call(Java *j, Name *method) {
   return resolved->type;
 }
 
+static const char *class_marker(Java *j, const char *name, int declaration);
+
+static const char *type_test(Java *j, const char *name) {
+  if (!strcmp(name, "String")) {
+    return "typeof value === 'string'";
+  }
+  if (!strcmp(name, "Object")) {
+    return "value != null";
+  }
+  const char *base = source_text(j->l.source->arena, name, strcspn(name, "<"));
+  return format(j, "typeof value === 'object' && value !== null && %s in value",
+                class_marker(j, base, 0));
+}
+
 static const char *operand(Java *j) {
+  qualify(j);
   Token t = j->l.token;
   const char *kind = "";
   if (token_is(&j->l, "(")) {
     Lexer look = j->l;
     lex_next(&look);
     const char *cast = look.token.text;
+    if (look.token.kind == TOK_NAME && !lookup(j->locals, cast) &&
+        (lookup(j->declared_types, cast) || !strcmp(cast, "String") ||
+         !strcmp(cast, "Object"))) {
+      lex_next(&look);
+      if (token_is(&look, ")") || token_is(&look, "<")) {
+        next(j);
+        cast = type(j);
+        expect(j, ")");
+        size_t start = j->length;
+        operation(j, 14);
+        const char *prefix =
+            format(j,
+                   "((value: unknown) => { if (value !== null && !(%s)) throw new "
+                   "Error('ClassCastException'); return value as %s; })(",
+                   type_test(j, cast), mapped_type(j, cast));
+        wrap(j, start, prefix, ")");
+        return cast;
+      }
+    }
     if (look.token.kind == TOK_NAME &&
         (integral(cast) || !strcmp(cast, "float") || !strcmp(cast, "double"))) {
       next(j);
@@ -678,17 +900,21 @@ static const char *operand(Java *j) {
     switch_body(j, 1);
     write_word(j, "})()");
   } else if (take(j, "new")) {
+    qualify(j);
     reference(j);
     const char *name = parameterized(j, identifier(j), 0);
     if (take(j, "[")) {
+      kind = format(j, "%s[]", name);
       if (take(j, "]")) {
         array_initializer(j, name);
       } else {
-        write_word(j, "new Array(");
+        write_word(
+            j, "((length: number) => { if (length < 0) throw new "
+               "Error('NegativeArraySizeException'); return new Array(length).fill(");
+        write_word(j, initial(name));
+        write_word(j, "); })(");
         expression(j, "int");
         expect(j, "]");
-        write_word(j, ").fill(");
-        write_word(j, initial(name));
         write_word(j, ")");
       }
     } else {
@@ -733,14 +959,19 @@ static const char *operand(Java *j) {
       kind = "boolean";
     } else if (token_is(&j->l, "this") || token_is(&j->l, j->owner)) {
       kind = j->owner;
+    } else if ((n = lookup(j->static_imports, t.text))) {
+      write_word(j, n->type);
+      write_word(j, ".");
+      n = NULL;
     } else if (after(j, ".")) {
       reference(j);
+      kind = t.text;
     }
     const char *name = identifier(j);
     if (n && n->overload) {
       kind = overloaded_call(j, n);
     } else {
-      write_word(j, name);
+      write_word(j, n && n->base ? n->base : name);
     }
   } else {
     error(j, "expected an expression");
@@ -767,12 +998,14 @@ static const char *operand(Java *j) {
       }
       expect(j, "]");
       write_word(j, "]");
-      kind = strchr(kind, '[')
-                 ? source_text(j->l.source->arena, kind, strcspn(kind, "["))
-                 : "";
+      kind = strchr(kind, '[') ? source_text(j->l.source->arena, kind, strlen(kind) - 2)
+                               : "";
     } else if (take(j, ".")) {
       const char *name = identifier(j);
-      Name *field = !strcmp(kind, j->owner) ? lookup(j->members, name) : NULL;
+      Name *owner = lookup(j->declared_types, kind);
+      Name *field = !strcmp(kind, j->owner) ? lookup(j->members, name)
+                    : owner                 ? lookup(owner->members, name)
+                                            : NULL;
       kind = field                                          ? field->type
              : strchr(kind, '[') && !strcmp(name, "length") ? "int"
                                                             : "";
@@ -827,12 +1060,18 @@ static const char *operation(Java *j, int minimum) {
     }
     if (take(j, "instanceof")) {
       reference(j);
-      const char *marker = class_marker(j, identifier(j), 0);
-      const char *test = "((value: unknown) => typeof value === 'object' && value !== "
-                         "null && %s in value)(";
-      size_t length = strlen(test) + strlen(marker) + 1;
-      char *prefix = source_alloc(j->l.source->arena, length);
-      snprintf(prefix, length, test, marker);
+      const char *tested = type(j);
+      const char *test = type_test(j, tested);
+      const char *prefix = format(j, "((value: unknown) => %s)(", test);
+      if (j->l.token.kind == TOK_NAME) {
+        const char *binding = identifier(j);
+        declare(j, &j->patterns, binding, tested, 0);
+        declare(j, &j->locals, binding, tested, 0);
+        prefix = format(j,
+                        "((value: unknown) => { if (!(%s)) return false; %s = value as "
+                        "%s; return true; })(",
+                        test, binding, mapped_type(j, tested));
+      }
       wrap(j, start, prefix, ")");
       left = "boolean";
       continue;
@@ -865,6 +1104,12 @@ static const char *operation(Java *j, int minimum) {
       j->buffer[operator_at + 1] = *op;
       wrap(j, start, "((Number(", ") !== 0)");
     } else if (level == 11 || (integral(left) && integral(right))) {
+      if (!strcmp(op, "/") || !strcmp(op, "%")) {
+        wrap(j, rhs,
+             "((divisor: number) => { if (divisor === 0) throw new "
+             "Error('ArithmeticException'); return divisor; })(",
+             ")");
+      }
       if (!strcmp(op, "*")) {
         j->buffer[operator_at] = ',';
         wrap(j, start, "Math.imul(", ")");
@@ -890,37 +1135,113 @@ static const char *operation(Java *j, int minimum) {
 }
 
 static void expression(Java *j, const char *target) {
-  if (target && j->l.token.kind == TOK_NAME && after(j, "->")) {
+  Lexer look = j->l;
+  int parenthesized = token_take(&look, "(");
+  if (parenthesized) {
+    if (look.token.kind == TOK_NAME) {
+      lex_next(&look);
+      if (look.token.kind == TOK_NAME) {
+        lex_next(&look);
+      }
+    }
+    parenthesized = token_take(&look, ")") && token_is(&look, "->");
+  }
+  if (target && j->l.token.kind == TOK_NAME && after(j, ":")) {
+    Name *descriptor = lookup(j->declared_types, target);
+    Name *method = descriptor ? descriptor->functional : NULL;
+    if (!method) {
+      error(j, "method reference requires a functional interface");
+    }
+    const char *receiver = identifier(j);
+    expect(j, ":");
+    expect(j, ":");
+    const char *member = identifier(j);
+    Name *bound = lookup(j->locals, receiver);
+    if (bound) {
+      write_word(j, "(($receiver");
+      annotation(j, bound->type);
+      write_word(j, ") => { if ($receiver == null) throw new "
+                    "Error('NullPointerException'); return");
+    }
+    write_word(j, "({");
+    write_word(j, method->name);
+    write_word(j, ": (");
+    if (method->parameter) {
+      write_word(j, "$argument");
+      annotation(j, method->parameter);
+    }
+    write_word(j, ") =>");
+    if (!strcmp(member, "new")) {
+      write_word(j, "new");
+      write_word(j, receiver);
+    } else {
+      write_word(j, bound ? "$receiver" : receiver);
+      write_word(j, ".");
+      write_word(j, member);
+    }
+    write_word(j, method->parameter ? "($argument) })" : "() })");
+    if (bound) {
+      write_word(j, "; })(");
+      write_word(j, bound->base ? bound->base : receiver);
+      write_word(j, ")");
+    }
+    return;
+  }
+  if (target && (parenthesized || (j->l.token.kind == TOK_NAME && after(j, "->")))) {
     Name *descriptor = lookup(j->declared_types, target);
     Name *method = descriptor ? descriptor->functional : NULL;
     if (!method) {
       error(j, "expected a single-method interface declared in this source");
     }
     Name *scope = j->locals;
-    const char *parameter = identifier(j);
+    if (parenthesized) {
+      expect(j, "(");
+    }
+    const char *parameter = NULL;
+    if (!token_is(&j->l, ")")) {
+      parameter = identifier(j);
+      if (j->l.token.kind == TOK_NAME) {
+        parameter = identifier(j);
+      }
+      if (!method->parameter) {
+        error(j, "lambda parameter count mismatch");
+      }
+      declare(j, &j->locals, parameter, method->parameter, 0);
+    } else if (method->parameter) {
+      error(j, "missing lambda parameter");
+    }
+    if (parenthesized) {
+      expect(j, ")");
+    }
     expect(j, "->");
-    declare(j, &j->locals, parameter, method->parameter, 0);
     write_word(j, "({");
     write_word(j, method->name);
     write_word(j, ": (");
-    write_word(j, parameter);
-    annotation(j, method->parameter);
+    if (parameter) {
+      write_word(j, parameter);
+      annotation(j, method->parameter);
+    }
     write_word(j, ") =>");
-    expression(j, method->type);
+    if (token_is(&j->l, "{")) {
+      const char *result = j->result;
+      j->result = method->type;
+      block(j);
+      j->result = result;
+    } else {
+      expression(j, method->type);
+    }
     write_word(j, "})");
     j->locals = scope;
     return;
   }
   if (target && strchr(target, '[') && token_is(&j->l, "{")) {
-    array_initializer(j, source_text(j->l.source->arena, target, strcspn(target, "[")));
+    array_initializer(j, source_text(j->l.source->arena, target, strlen(target) - 2));
     return;
   }
   size_t start = j->length;
   const char *from = operation(j, 2);
   convert(j, start, target, from);
 }
-
-static void block(Java *j);
 
 static void statement(Java *j);
 
@@ -974,9 +1295,22 @@ static void switch_body(Java *j, int as_expression) {
     } else {
       error(j, "expected a switch expression arm");
     }
-    expect(j, as_expression ? "->" : ":");
+    int arrow = take(j, "->");
+    if (!arrow) {
+      expect(j, ":");
+    }
     write_word(j, ":");
-    if (as_expression) {
+    if (as_expression && token_is(&j->l, "{")) {
+      j->in_switch++;
+      block(j);
+      j->in_switch--;
+    } else if (!as_expression && arrow) {
+      statement(j);
+      write_word(j, "break;");
+    } else if (as_expression) {
+      if (!arrow) {
+        expect(j, "yield");
+      }
       write_word(j, "return");
       expression(j, NULL);
       expect(j, ";");
@@ -991,6 +1325,21 @@ static void switch_body(Java *j, int as_expression) {
 }
 
 static void statement_body(Java *j) {
+  if (take(j, "assert")) {
+    // Java launchers disable assertions by default. Parse and check both
+    // operands while keeping their side effects out of ordinary execution.
+    write_word(j, "if (false) { if (!(");
+    expression(j, NULL);
+    write_word(j, ")) throw new Error(");
+    if (take(j, ":")) {
+      write_word(j, "String(");
+      expression(j, NULL);
+      write_word(j, ")");
+    }
+    expect(j, ";");
+    write_word(j, "); }");
+    return;
+  }
   if (take(j, ";")) {
     write_word(j, "{}");
     return;
@@ -1080,8 +1429,11 @@ static void statement_body(Java *j) {
     }
     return;
   }
-  if (take(j, "return")) {
+  if (take(j, "return") || (j->in_switch && take(j, "yield"))) {
     write_word(j, "return");
+    if (token_is(&j->l, ";") && j->in_constructor) {
+      write_word(j, "this");
+    }
     if (!token_is(&j->l, ";")) {
       expression(j, j->result);
     }
@@ -1091,10 +1443,16 @@ static void statement_body(Java *j) {
   } else if (take(j, "try")) {
     write_word(j, "try");
     block(j);
-    expect(j, "catch");
+    if (!take(j, "catch")) {
+      expect(j, "finally");
+      write_word(j, "finally");
+      block(j);
+      return;
+    }
     expect(j, "(");
-    if (!take(j, "RuntimeException")) {
-      expect(j, "Exception");
+    const char *caught = identifier(j);
+    if (strcmp(caught, "Exception") && strcmp(caught, "RuntimeException")) {
+      error(j, "expected Exception or RuntimeException");
     }
     write_word(j, "catch (");
     write_word(j, identifier(j));
@@ -1107,12 +1465,16 @@ static void statement_body(Java *j) {
     }
     return;
   } else {
-    take(j, "final");
+    modifiers(j);
+    qualify(j);
     Lexer look = j->l;
     lex_next(&look);
     if (token_take(&look, "<")) {
-      while (look.token.kind == TOK_NAME) {
+      while (look.token.kind == TOK_NAME || token_is(&look, "?")) {
         lex_next(&look);
+        if (token_take(&look, "extends") || token_take(&look, "super")) {
+          lex_next(&look);
+        }
         if (!token_take(&look, ",")) {
           break;
         }
@@ -1131,7 +1493,10 @@ static void statement_body(Java *j) {
       for (;;) {
         const char *name = identifier(j);
         declare(j, &j->locals, name, kind, 0);
-        write_word(j, name);
+        if (lookup(j->declared_types, name)) {
+          j->locals->base = format(j, "$local%u", ++j->serial);
+        }
+        write_word(j, j->locals->base ? j->locals->base : name);
         if (!inferred) {
           annotation(j, kind);
           if (token_is(&j->l, "=") && after(j, "null") && !integral(kind) &&
@@ -1158,7 +1523,7 @@ static void statement_body(Java *j) {
         write_word(j, n->is_static ? j->owner : "this");
         write_word(j, ".");
       }
-      write_word(j, name);
+      write_word(j, n && n->base ? n->base : name);
       if (take(j, "/=")) {
         if (n && integral(n->type)) {
           write_word(j, "= ((");
@@ -1195,6 +1560,20 @@ static void statement(Java *j) {
   j->depth--;
 }
 
+static void block_statement(Java *j) {
+  size_t start = j->length;
+  Name *patterns = j->patterns;
+  statement(j);
+  while (j->patterns != patterns) {
+    Name *pattern = j->patterns;
+    wrap(j, start,
+         format(j, "let %s = null as unknown as %s; ", pattern->name,
+                mapped_type(j, pattern->type)),
+         "");
+    j->patterns = pattern->next;
+  }
+}
+
 static void block_with_parameters(Java *j, Name *parameters) {
   if (++j->depth > 160) {
     error(j, "block nesting too deep");
@@ -1211,7 +1590,7 @@ static void block_with_parameters(Java *j, Name *parameters) {
     }
   }
   while (!take(j, "}")) {
-    statement(j);
+    block_statement(j);
   }
   write_word(j, "}");
   j->locals = scope;
@@ -1231,6 +1610,9 @@ static const char *single_parameter(Java scan) {
   }
   take(&scan, "final");
   const char *parameter = type(&scan);
+  if (token_is(&scan.l, "...")) {
+    return NULL;
+  }
   identifier(&scan);
   return token_is(&scan.l, ")") && !strpbrk(parameter, "[<") ? parameter : NULL;
 }
@@ -1244,13 +1626,38 @@ static const char *overload_name(Java *j, Name *method) {
 
 /* Java member lookup is independent of declaration order. Collect names
  * before parsing initializers and method bodies, respecting nested blocks. */
+static void skip_body(Java *j) {
+  expect(j, "{");
+  int depth = 1;
+  while (depth) {
+    if (j->l.token.kind == TOK_END) {
+      error(j, "unterminated block");
+    }
+    if (token_is(&j->l, "{")) {
+      depth++;
+    }
+    if (token_is(&j->l, "}")) {
+      depth--;
+    }
+    next(j);
+  }
+}
+
 static void class_names(Java *j) {
   Java scan = *j;
   scan.normalized = NULL;
   scan.buffer = NULL;
   scan.capacity = scan.length = 0;
   while (!token_is(&scan.l, "}")) {
+    if (take(&scan, ";")) {
+      continue;
+    }
     int is_static = modifiers(&scan);
+    if (token_is(&scan.l, "{")) {
+      skip_body(&scan);
+      continue;
+    }
+    parameterized(&scan, "", 1);
     int constructor = token_is(&scan.l, j->owner) && after(&scan, "(");
     const char *kind = constructor ? "void" : type(&scan);
     const char *name = identifier(&scan);
@@ -1259,6 +1666,7 @@ static void class_names(Java *j) {
       declare(j, &j->members, name, kind, is_static);
       Name *method = j->members;
       method->parameter = single_parameter(scan);
+      method->is_final = scan.is_final;
       if (previous) {
         for (Name *p = previous; p; p = lookup(p->next, name)) {
           if (!p->parameter || !method->parameter ||
@@ -1292,10 +1700,30 @@ static void class_names(Java *j) {
 }
 
 static void member(Java *j, int interface) {
+  if (take(j, ";")) {
+    return;
+  }
   int is_static = modifiers(j);
   if (is_static) {
     write_word(j, "static");
   }
+  if (token_is(&j->l, "{")) {
+    if (!is_static) {
+      write_word(j, format(j, "'[[initializer:%u]]' = (() =>", ++j->serial));
+    }
+    block(j);
+    if (!is_static) {
+      write_word(j, ")();");
+    }
+    return;
+  }
+  int abstract = j->abstract && !interface;
+  int native = j->is_native;
+  if (abstract) {
+    write_word(j, "abstract");
+  }
+  Name *scope = j->type_parameters;
+  const char *generics = parameterized(j, "", 1);
   int constructor = token_is(&j->l, j->owner) && after(j, "(");
   const char *kind = constructor ? "void" : type(j);
   const char *name = identifier(j);
@@ -1304,16 +1732,23 @@ static void member(Java *j, int interface) {
     name = resolve_method(j, method, single_parameter(*j))->overload;
   }
   write_word(j, constructor ? "constructor" : name);
+  if (*generics && !constructor) {
+    write_word(j, generics);
+  }
   if (!take(j, "(")) {
     annotation(j, kind);
-    if (lookup(j->type_parameters, kind) && !token_is(&j->l, "=")) {
-      write_word(j, "| null");
-    }
+
     write_word(j, "=");
     if (take(j, "=")) {
       expression(j, kind);
     } else {
       write_word(j, initial(kind));
+      if (!strcmp(initial(kind), "null")) {
+        write_word(j, "as unknown as");
+        size_t end = strcspn(kind, "[");
+        write_word(j, mapped_type(j, source_text(j->l.source->arena, kind, end)));
+        write_word(j, kind + end);
+      }
     }
     expect(j, ";");
     write_word(j, ";");
@@ -1325,7 +1760,12 @@ static void member(Java *j, int interface) {
   if (!token_is(&j->l, ")")) {
     for (;;) {
       take(j, "final");
-      const char *parameter = type(j), *key = identifier(j);
+      const char *parameter = type(j);
+      if (take(j, "...")) {
+        write_word(j, "...");
+        parameter = format(j, "%s[]", parameter);
+      }
+      const char *key = identifier(j);
       declare(j, &j->locals, key, parameter, 0);
       write_word(j, key);
       annotation(j, parameter);
@@ -1340,11 +1780,22 @@ static void member(Java *j, int interface) {
   if (!constructor) {
     annotation(j, kind);
   }
-  if (interface) {
+  if (take(j, "throws")) {
+    do {
+      reference(j);
+      identifier(j);
+    } while (take(j, ","));
+  }
+  if (native) {
+    expect(j, ";");
+    write_word(j, "{ throw new Error('UnsatisfiedLinkError'); }");
+  } else if (interface || abstract) {
     expect(j, ";");
     write_word(j, ";");
   } else {
+    j->in_constructor = constructor;
     block_with_parameters(j, constructor ? NULL : j->locals);
+    j->in_constructor = 0;
   }
   if (is_static && !strcmp(name, "main")) {
     if (j->entry || strcmp(kind, "void") || !j->locals || j->locals->next ||
@@ -1354,13 +1805,70 @@ static void member(Java *j, int interface) {
     j->entry = j->owner;
   }
   j->locals = NULL;
+  j->type_parameters = scope;
+}
+
+/* Unicode escapes precede tokenization, even inside comments. Only an
+ * eligible backslash starts an escape. Map translated bytes back to their
+ * spelling when the shared checker reports a source location. */
+static void unicode_input(Java *j) {
+  Source *original = j->original;
+  const char *text = original->text;
+  if (!strstr(text, "\\u")) {
+    return;
+  }
+  size_t size = original->length;
+  char *bytes = source_alloc(original->arena, size + 1);
+  size_t *offsets = source_alloc(original->arena, (size + 1) * sizeof *offsets);
+  size_t n = 0, slashes = 0;
+  int escaped = 0;
+  for (size_t i = 0; i < size;) {
+    size_t at = i;
+    unsigned c = (unsigned char)text[i++];
+    if (c == '\\' && i < size && text[i] == 'u' && (escaped || !(slashes % 2))) {
+      while (i < size && text[i] == 'u') {
+        i++;
+      }
+      c = 0;
+      for (int k = 0; k < 4; k++) {
+        if (i == size || !text[i] || !strchr("0123456789abcdefABCDEF", text[i])) {
+          source_error(original, at, "Java: invalid Unicode escape");
+        }
+        unsigned d = (unsigned char)text[i++];
+        c = 16 * c + (d <= '9' ? d - '0' : (d | 32) - 'a' + 10);
+      }
+      if (c >= 2048) {
+        offsets[n] = at;
+        bytes[n++] = (char)(224 | (c >> 12));
+        offsets[n] = at;
+        bytes[n++] = (char)(128 | ((c >> 6) & 63));
+      } else if (c >= 128) {
+        offsets[n] = at;
+        bytes[n++] = (char)(192 | (c >> 6));
+      }
+      escaped = 1;
+    } else {
+      escaped = 0;
+    }
+    slashes = c == '\\' ? slashes + 1 : 0;
+    offsets[n] = at;
+    bytes[n++] = (char)(escaped && c >= 128 ? 128 | (c & 63) : c);
+  }
+  offsets[n] = size;
+  bytes[n] = 0;
+  Source *input = source_alloc(original->arena, sizeof *input);
+  *input = (Source){original->path, bytes, n, original->arena};
+  j->l.source = input;
+  j->offsets = offsets;
 }
 
 Node *java_parse(Frontend *frontend, Source *source) {
   Source *normalized = source_alloc(source->arena, sizeof *normalized);
   Java j = {.l = {.source = source, .java_literals = 1},
             .frontend = frontend,
+            .original = source,
             .normalized = normalized};
+  unicode_input(&j);
   next(&j);
   write_word(&j, "import { print as $println } from \"ziran\";");
   if (take(&j, "package")) {
@@ -1374,40 +1882,81 @@ Node *java_parse(Frontend *frontend, Source *source) {
   }
   while (j.l.token.kind != TOK_END) {
     modifiers(&j);
+    if (take(&j, ";")) {
+      continue;
+    }
+    if (take(&j, "@")) {
+      expect(&j, "interface");
+      const char *annotation = identifier(&j);
+      declare(&j, &j.declared_types, annotation, NULL, 0);
+      skip_body(&j);
+      continue;
+    }
     int interface = take(&j, "interface");
     if (!interface) {
       expect(&j, "class");
     }
-    write_word(&j, interface ? "export interface" : "export class");
+    write_word(&j, interface    ? "export interface"
+                   : j.abstract ? "export abstract class"
+                                : "export class");
     j.owner = identifier(&j);
     declare(&j, &j.declared_types, j.owner, NULL, 0);
+    j.descriptor = j.declared_types;
+    j.descriptor->is_interface = interface;
+    j.descriptor->is_final = j.is_final;
     j.members = NULL;
     j.type_parameters = NULL;
     write_word(&j, parameterized(&j, j.owner, 1));
+    j.descriptor->parameters = j.type_parameters;
     if (take(&j, "extends")) {
       write_word(&j, "extends");
-      reference(&j);
-      write_word(&j, identifier(&j));
+      do {
+        const char *base = type(&j);
+        Name *parent = lookup(j.declared_types, base);
+        if (parent && parent->is_final) {
+          error(&j, "cannot extend final class");
+        }
+        j.descriptor->base = base;
+        write_word(&j, base);
+        if (!interface || !take(&j, ",")) {
+          break;
+        }
+        write_word(&j, ",");
+      } while (1);
     }
+    Name *interfaces = NULL;
     if (take(&j, "implements")) {
       write_word(&j, "implements");
       do {
-        reference(&j);
-        write_word(&j, identifier(&j));
+        const char *implemented = type(&j);
+        write_word(&j, implemented);
+        declare(&j, &interfaces,
+                source_text(source->arena, implemented, strcspn(implemented, "<")),
+                NULL, 0);
         if (token_is(&j.l, ",")) {
           write_word(&j, ",");
         }
       } while (take(&j, ","));
     }
+    if (take(&j, "permits")) {
+      do {
+        reference(&j);
+        identifier(&j);
+      } while (take(&j, ","));
+    }
     expect(&j, "{");
     write_word(&j, "{");
     class_names(&j);
+    j.descriptor->members = j.members;
     if (!interface) {
+      for (Name *n = interfaces; n; n = n->next) {
+        write_word(&j, class_marker(&j, n->name, 0));
+        write_word(&j, "= true;");
+      }
       write_word(&j, class_marker(&j, j.owner, 1));
       write_word(&j, "= true;");
     }
-    if (interface && j.members && !j.members->next && j.members->parameter &&
-        !j.members->is_static) {
+    if (interface && j.members && !j.members->next && !j.members->is_static) {
       j.declared_types->functional = j.members;
     }
     while (!take(&j, "}")) {
@@ -1422,5 +1971,7 @@ Node *java_parse(Frontend *frontend, Source *source) {
   }
   package_imports(&j);
   *normalized = (Source){source->path, j.buffer, j.length, source->arena};
-  return source_parse(normalized, 0);
+  Node *root = source_parse(normalized, 0);
+  java_assignments(root);
+  return root;
 }

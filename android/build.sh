@@ -49,6 +49,7 @@ project_key=$(printf '%s' "$PROJECT" | sha256sum)
 PROJECT_CACHE=$CACHE_HOME/ziran/projects/${project_key%% *}
 BUILD_BASE=${ZIRAN_ANDROID_BUILD:-$PROJECT_CACHE/build}
 mkdir -p "$BUILD_BASE"
+BUILD_BASE=$(realpath "$BUILD_BASE")
 BUILD=$(mktemp -d "$BUILD_BASE/android-XXXXXXXX")
 ENTRY=$(basename "$APP")
 ENTRY=${ENTRY%.*}
@@ -90,6 +91,7 @@ install_apk() {
 
 SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}
 NDK=${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)}
+case "$NDK" in /*|"") ;; *) NDK=$PWD/$NDK ;; esac
 BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
 PLATFORM=$(ls -d "$SDK"/platforms/android-* 2>/dev/null | sort -V | tail -1)
 JAR=$PLATFORM/android.jar
@@ -123,7 +125,9 @@ case "$OPTIMIZATION" in
     -O2|-Os|-Oz) ;;
     *) echo 'ZIRAN_ANDROID_OPTIMIZATION must be -O2, -Os or -Oz' >&2; exit 1 ;;
 esac
-CFLAGS="$OPTIMIZATION -gline-tables-only -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$NDK/sources/android/native_app_glue -ffunction-sections -fdata-sections -flto=thin -fvisibility=hidden -fno-unwind-tables -fno-asynchronous-unwind-tables"
+LTO_FLAGS="$OPTIMIZATION -gline-tables-only -fPIC -ffunction-sections -fdata-sections -flto=thin"
+LTO_FLAGS="$LTO_FLAGS -fvisibility=hidden -fno-unwind-tables -fno-asynchronous-unwind-tables"
+CFLAGS="$LTO_FLAGS -std=gnu11 -Wall -Wextra -Wno-unused-parameter"
 # Android discovers only JNI and NativeActivity entry points dynamically.
 cat >"$BUILD/android-exports.h" <<'EOF'
 #ifndef __ASSEMBLER__
@@ -134,7 +138,6 @@ EOF
 cat >"$BUILD/android-exports.map" <<'EOF'
 { global: Java_*; JNI_OnLoad*; ANativeActivity_onCreate*; local: *; };
 EOF
-CFLAGS="$CFLAGS -include $BUILD/android-exports.h"
 LDFLAGS=""
 if [ "$(head -c 4 "$IMAGE")" != ZX02 ]; then
     echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
@@ -202,16 +205,8 @@ static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) 
 #endif
 EOF
 fi
-CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"
 RUNTIME_SOURCES=$(make -s --no-print-directory android-runtime-sources)
-SOURCES="$APP_SOURCE src/platform/android/zx_host.c src/platform/android/svg.c $RUNTIME_SOURCES"
-set --
-while IFS= read -r source; do
-    set -- "$@" "$source"
-done <"$BUILD/services.sources"
-while IFS= read -r directory; do
-    set -- "$@" -iquote "$directory"
-done <"$BUILD/services.includes"
+SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c $RUNTIME_SOURCES"
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then
     ACTIVITY=com.ziran.app.RunnerActivity
@@ -284,7 +279,6 @@ if [ "$NEEDS_SQLITE" = 1 ]; then
         echo 'sqlite amalgamation 3.54.1 verified'
         rm -f "$SQLITE_ZIP"
     fi
-    CFLAGS="$CFLAGS -I$SQLITE"
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
 if [ -s "$BUILD/services.permissions" ]; then
@@ -308,6 +302,38 @@ if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then
     ./ziran icons "$PROJECT/assets/icon.png" -o "$RES"
 fi
 
+# Prefix maps cover headers and __FILE__, but ThinLTO also hashes LLVM's
+# source_filename. Give Clang a relative input from each source tree and
+# give the linker stable object names in the original source order.
+compile_source() {
+    source=$1
+    shift
+    case "$source" in
+        "$BUILD"/*) root=$BUILD ;;
+        "$SQLITE"/*) root=$SQLITE ;;
+        "$NDK"/*) root=$NDK ;;
+        "$ZIRAN_ROOT"/*) root=$ZIRAN_ROOT ;;
+        "$PROJECT"/*) root=$PROJECT ;;
+        /*) # Independently linked service outside the project and SDK
+            root=${source%/*}
+            set -- "$@" "-ffile-prefix-map=$root=."
+            ;;
+        *) root=$ZIRAN_ROOT ;;
+    esac
+    object_count=$((object_count + 1))
+    objects="$objects $object_count.o"
+    (
+        cd "$root"
+        "$TOOLCHAIN/$cc" $CFLAGS -ffile-compilation-dir=. \
+            "-ffile-prefix-map=$ZIRAN_ROOT=." "-ffile-prefix-map=$PROJECT=/ziran-android-project" \
+            "-ffile-prefix-map=$BUILD=/ziran-android-build" "-ffile-prefix-map=$SQLITE=/ziran-android-sqlite" \
+            "-ffile-prefix-map=$NDK=/ziran-android-ndk" \
+            -I"$ZIRAN_ROOT/src" -I"$NDK/sources/android/native_app_glue" -I"$ZIRAN_ROOT/modules/host" \
+            -include "$BUILD/android-exports.h" -include "$BUILD/services.h" \
+            ${SQLITE_SOURCE:+-I"$SQLITE"} "$@" -c "${source#"$root"/}" -o "$out/$object_count.o"
+    )
+}
+
 ABIS=${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}
 for abi in $ABIS; do
     case $abi in
@@ -320,6 +346,7 @@ for abi in $ABIS; do
     mkdir -p "$out"
     echo "building $abi"
     size_flags=
+    compile_flags=
     if [ "$COMPRESSION" = maximum ] && [ "$OPTIMIZATION" != -O2 ]; then
         size_flags=-Wl,--icf=safe
         # Outlining repeated ARM64 sequences replaces compressible instructions
@@ -329,11 +356,12 @@ for abi in $ABIS; do
         fi
         # Sharing heap checks shrinks ARM64 code but costs space with Thumb-2.
         if [ "$abi" = arm64-v8a ] && [ "$RUNNER" != 1 ]; then
-            size_flags="$size_flags -DZIRAN_COMPACT_NATIVE"
+            compile_flags=-DZIRAN_COMPACT_NATIVE
         fi
         # ARMv7 supports Thumb-2 throughout the Android ABI. Keep the ISA
         # selection local to this target in a multi-ABI build.
         if [ "$abi" = armeabi-v7a ]; then
+            compile_flags=-mthumb
             size_flags="$size_flags -mthumb"
         fi
     fi
@@ -342,7 +370,8 @@ for abi in $ABIS; do
     PNG_FLAGS=
     if [ "$USES_THREE" = 1 ]; then
         png=$(sh android/png.sh "$abi" "$NDK")
-        PNG_FLAGS="-I$png/include $png/libpng.a -lz"
+        compile_flags="$compile_flags -I$png/include"
+        PNG_FLAGS="$png/libpng.a -lz"
     fi
     make -s "$COMPILER_BUILD/ziran-android-crypto"
     CRYPTO_PREFIX=$("$COMPILER_BUILD/ziran-android-crypto" "$abi" "$NDK" \
@@ -362,15 +391,39 @@ for abi in $ABIS; do
         fi
         LIBRARY_FLAGS="$LIBRARY_FLAGS -l$library"
     done <"$BUILD/services.libraries"
-    SQLITE_OBJECT=
+    set -- $compile_flags
+    while IFS= read -r directory; do
+        case "$directory" in /*) ;; *) directory=$ZIRAN_ROOT/$directory ;; esac
+        set -- "$@" -iquote "$directory"
+    done <"$BUILD/services.includes"
+    # packages.sh returns both pkg-config cflags and libraries.
+    for flag in $PACKAGE_FLAGS; do
+        case "$flag" in
+            -L*|-l*|-Wl,*|*.a|*.so) ;;
+            *) set -- "$@" "$flag" ;;
+        esac
+    done
+    object_count=0
+    objects=
+    for source in "$APP_SOURCE" $SOURCES; do
+        compile_source "$source" "$@"
+    done
+    while IFS= read -r source; do
+        compile_source "$source" "$@"
+    done <"$BUILD/services.sources"
     if [ -n "$SQLITE_SOURCE" ]; then
-        SQLITE_OBJECT=$out/sqlite.o
-        "$TOOLCHAIN/$cc" $CFLAGS -include android/sqlite_config.h \
-            -c "$SQLITE_SOURCE" -o "$SQLITE_OBJECT"
+        compile_source "$SQLITE_SOURCE" -include "$ZIRAN_ROOT/android/sqlite_config.h"
     fi
-    "$TOOLCHAIN/$cc" $CFLAGS $size_flags $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
-        -Wl,--version-script="$BUILD/android-exports.map" \
-        -o "$out/libziran.so" $SOURCES "$@" $SQLITE_OBJECT $GLUE $PACKAGE_FLAGS $LIBRARY_FLAGS $PNG_FLAGS -landroid -llog -lm
+    if [ -n "$GLUE" ]; then
+        compile_source "$GLUE" "$@"
+    fi
+    (
+        cd "$out"
+        "$TOOLCHAIN/$cc" $LTO_FLAGS $size_flags $LDFLAGS -shared -Wl,-soname,libziran.so \
+            -Wl,--build-id=sha1,--gc-sections,--exclude-libs,ALL,--thinlto-jobs=2 \
+            -Wl,--version-script="$BUILD/android-exports.map" \
+            -o libziran.so $objects $PACKAGE_FLAGS $LIBRARY_FLAGS $PNG_FLAGS -landroid -llog -lm
+    )
     mkdir -p "$BUILD/symbols/$abi"
     "$TOOLCHAIN/llvm-objcopy" --only-keep-debug \
         "$out/libziran.so" "$BUILD/symbols/$abi/libziran.so"

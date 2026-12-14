@@ -10,7 +10,7 @@ export default function App() {
       () => {}
     )
   );
-  if (__DEV__ || !global.HermesInternal) {
+  if (__DEV__ || !("HermesInternal" in globalThis)) {
     throw new Error("Expected release Hermes");
   }
   return (

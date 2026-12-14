@@ -213,6 +213,9 @@ static Node *function(Parser *p, int declaration, int is_async) {
     n->flags |= F_ASYNC;
   }
   token_expect(l, "function");
+  if (!frontend_javascript_source(l->source)) {
+    n->flags |= F_ORDINARY_FUNCTION;
+  }
   size_t generator_start = l->token.start;
   int generator = token_take(l, "*");
   if (!is_async && !generator && frontend_javascript_source(l->source)) {
@@ -1188,6 +1191,9 @@ static Node *primary(Parser *p) {
     Node *computed_receiver = NULL;
     int accessors = 0, shorthand_default = 0;
     while (!token_take(l, "}")) {
+      if (l->token.kind == TOK_END && !frontend_javascript_source(l->source)) {
+        source_syntax_error(l->source, l->token.start, "TS1005: '}' expected.");
+      }
       /* An unbracketed template cannot begin a property. Close the
        * malformed literal here so the expression parser scans the whole
        * template, including its substitutions, before resynchronizing. */
@@ -1209,6 +1215,16 @@ static Node *primary(Parser *p) {
         }
         continue;
       }
+      int typed = !frontend_javascript_source(l->source);
+      if (typed) {
+        const char *modifier = l->token.text;
+        size_t at = l->token.start;
+        if (member_prefix(l, "public") || member_prefix(l, "private") ||
+            member_prefix(l, "protected") || member_prefix(l, "readonly")) {
+          source_diagnostic(l->source, at, "TS1042: '%s' modifier cannot be used here.",
+                            modifier);
+        }
+      }
       Node *prop = make(p, N_PROPERTY);
       int async_method = member_prefix(l, "async");
       int generator = token_take(l, "*");
@@ -1218,8 +1234,10 @@ static Node *primary(Parser *p) {
                                                        : NULL;
       size_t property_start = l->token.start;
       prop->name_start = property_start;
+      int shorthand = l->token.kind == TOK_NAME && !parse_keyword(l);
       if (token_take(l, "[")) {
-        prop->b = parse_expression(p, 2);
+        prop->b = parse_expression(p, typed ? 1 : 2);
+        prop->end = l->token.start;
         token_expect(l, "]");
         if (generator || token_is(l, ":")) {
           check_yield_result(p, prop->b);
@@ -1235,6 +1253,11 @@ static Node *primary(Parser *p) {
           prop->b->text_length = key.text_length;
         }
       }
+      if (typed && token_is(l, "?")) {
+        source_diagnostic(l->source, l->token.start,
+                          "TS1162: An object member cannot be declared optional.");
+        lex_next(l);
+      }
       if ((generator || accessor || async_method) && !token_is(l, "(") &&
           !token_is(l, "<")) {
         source_syntax_error(l->source, l->token.start, "TS1005: '(' expected.");
@@ -1246,6 +1269,14 @@ static Node *primary(Parser *p) {
             duplicate = prop;
           }
           prototype = prop;
+        }
+        if (typed && (token_is(l, "return") || token_is(l, "break") ||
+                      token_is(l, "continue") || token_is(l, "throw"))) {
+          /* The next keyword can start a property after the missing value. */
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1109: Expression expected.");
+          p->syntax_error = 1;
+          continue;
         }
         prop->a = parse_expression(p, 2);
       } else if (token_is(l, "(") || token_is(l, "<")) {
@@ -1308,8 +1339,16 @@ static Node *primary(Parser *p) {
         }
         prop->a = method;
       } else {
-        if (prop->b) {
-          source_syntax_error(l->source, prop->start, "TS1005: ':' expected.");
+        if (prop->b || (typed && !shorthand)) {
+          if (typed && token_is(l, ";")) {
+            source_syntax_diagnostic(l->source, l->token.start,
+                                     "TS1005: ':' expected.");
+            p->syntax_error = 1;
+            lex_next(l);
+            continue;
+          }
+          source_syntax_error(l->source, typed ? l->token.start : prop->start,
+                              "TS1005: ':' expected.");
         }
         if (frontend_javascript_source(l->source) && p->strict) {
           static const char *const restricted[] = {"implements", "interface", "package",
@@ -1343,6 +1382,12 @@ static Node *primary(Parser *p) {
       }
       parse_append(&n->items, &tail, prop);
       if (!token_is(l, "}")) {
+        if (typed && (l->token.kind == TOK_NAME || l->token.kind == TOK_STRING ||
+                      l->token.kind == TOK_NUMBER || token_is(l, "["))) {
+          source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
+          p->syntax_error = 1;
+          continue;
+        }
         token_expect(l, ",");
       }
     }
@@ -1476,8 +1521,9 @@ static Node *primary(Parser *p) {
                  "TS2465: 'this' cannot be referenced in a computed property name.");
   }
   if (token_is(l, "this") && p->namespace_body) {
-    source_error(l->source, n->start,
-                 "TS2331: 'this' cannot be referenced in a namespace body.");
+    source_diagnostic(l->source, n->start,
+                      "TS2331: 'this' cannot be referenced in a namespace body.");
+    n->flags |= F_NAMESPACE;
   }
   if (token_is(l, "super") && p->computed_name) {
     source_error(l->source, n->start,
@@ -2191,7 +2237,14 @@ Node *parse_expression(Parser *p, int minimum) {
       binary->name_start = l->token.start;
     }
     binary->a = left;
+    /* Assignment and comma operands inherit the for head's NoIn grammar.
+     * Parenthesized subexpressions may still contain an ordinary in operator. */
+    unsigned head = p->for_head_depth;
+    if (p->depth == head && level <= 2) {
+      p->for_head_depth++;
+    }
     binary->b = parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
+    p->for_head_depth = head;
     if (!strcmp(op, "??") || !strcmp(op, "||") || !strcmp(op, "&&")) {
       for (int side = 0; side < 2; side++) {
         Node *operand = side ? binary->b : binary->a;
@@ -3415,6 +3468,15 @@ static Node *parse_statement_body(Parser *p) {
             "TS1185: 'import.meta' cannot be the target of a 'for...of' loop.");
       }
       Node *assignment = NULL;
+      /* An invalid target still has its own type and name diagnostics. Keep
+       * it in the unused increment slot instead of synthesizing a write. */
+      if (n->kind == N_FOR_IN && n->a && !frontend_javascript_source(l->source) &&
+          ((n->a->kind == N_NAME && !strcmp(n->a->text, "this")) ||
+           n->a->kind == N_CALL || n->a->kind == N_BINARY || n->a->kind == N_NUMBER ||
+           n->a->kind == N_STRING || n->a->kind == N_BOOL || n->a->kind == N_NULL)) {
+        n->c = n->a;
+        n->a = class_node(n->c, N_VARIABLES, NULL);
+      }
       if (n->a &&
           (n->a->kind == N_NAME || n->a->kind == N_GET || n->a->kind == N_INDEX ||
            n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {

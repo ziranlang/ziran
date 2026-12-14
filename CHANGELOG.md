@@ -18,6 +18,10 @@
   with typed errors. Preserve exact duration totals and relative-date arithmetic,
   and require construction with `new` in JavaScript and typed sources.
 
+- Export recursive class instance types and resolve types through namespace
+  imports. Preserve the result type of each position in `Promise.all` and
+  `Promise.allSettled` for array literals and fixed tuples.
+
 - Add streaming UTF-8 `TextDecoder` and `TextEncoder` to `ziran/bytes`.
   Buffer slices share their original bytes and retain typed array methods.
   C99 modules can inspect prototypes and throw `TypeError` and `RangeError`.

@@ -567,7 +567,11 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
           /* F_TEMPLATE marks a class instance type declaration, so a same-name
            * interface merges with the class instead of duplicating it. */
           instance->flags |= F_TEMPLATE;
-          frontend_declare(f, scope, instance->text, instance, 1);
+          Symbol *type = frontend_declare(f, scope, instance->text, instance, 1);
+          /* Retain the name of the class shape for recursive signatures. */
+          if (instance->annotation && (instance->annotation->flags & F_CLASS)) {
+            instance->annotation->symbol = type;
+          }
         }
       }
     } else if (n->kind == N_FUNCTION) {

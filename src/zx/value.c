@@ -2,6 +2,7 @@
 #include "heap.h"
 #include "json.h"
 #include "lua_ops.h"
+#include "lua_scalar.h"
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
@@ -168,6 +169,8 @@ static void release(ZxRuntime *r, ZxHeap *h) {
       r->spare_string = h;
       return;
     }
+  } else if (h->type == ZX_FUNCTION && h->builtin == ZX_HEAP_CLOSURE) {
+    free(h->data);
   } else if (h->type == ZX_TABLE) {
     zx_table_release(h);
   } else if (h->type == ZX_USERDATA) {
@@ -465,6 +468,10 @@ ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures, size_t n)
   ZxValue v = heap(r, ZX_FUNCTION, n);
   v.heap->function = fn;
   v.heap->builtin = -1;
+  if (zx_scalar_function(&r->program.functions[fn])) {
+    v.heap->data = allocate(sizeof(ZxScalarCache));
+    r->allocation_bytes += sizeof(ZxScalarCache);
+  }
   if (n) {
     memcpy(v.heap->items, captures, n * sizeof *captures);
   }

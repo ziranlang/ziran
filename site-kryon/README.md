@@ -29,6 +29,10 @@ sh apps/kryon/workbook/build-web.sh
 ./ziran build examples/frameworks/xterm.tsx --target web -o "$PWD/site-kryon/live/terminal/index"
 ```
 
+After any live app rebuild, run `node site-kryon/design/live.mjs` from the
+Ziran root. It restores the inline loading bar for Explorer, Kanban and
+Workbook and updates each page's integrity and cache version from its build.
+
 Use the current `modules/mui` and `modules/theme` links for Explorer and Kanban
 until their package locks include the browser palette and iframe appearance
 updates. Kanban also uses `modules/process` and `modules/kanban` for local files.

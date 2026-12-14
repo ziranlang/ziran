@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Show a loading bar until the live Workbook, Kanban and Explorer views open.
+- Keep Workbook menus, tools, ranges and sheet tabs readable in light and dark
+  themes. Choose a theme under View and add sheets after the last visible tab.
 - Add a sheet button and horizontal and vertical scrollbars to Workbook.
   After opening a menu, move across the menu bar to switch dropdowns.
 - Recheck array length writability after both numeric conversions. Copying

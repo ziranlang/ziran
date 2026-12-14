@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kryon {{app}}</title>
+  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="{{integrity}}">
+  <link rel="modulepreload" href="./index-native-module.mjs">
+  <link rel="preload" as="fetch" crossorigin href="./index.wasm">
+  <link rel="modulepreload" href="./index.js?v={{version}}">
+  <style>
+    body { margin: 0; font: 16px sans-serif; color: white; background: #202020; }
+    p { margin: 8px 0; }
+    button { padding: 6px; background: #333; color: inherit; border: 0; }
+    #kryon-start {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 14px;
+      color-scheme: light dark;
+      color: light-dark(#162e33, #e1eeeb);
+      background: light-dark(#fff, #101c1f);
+      font: 550 15px/1.4 system-ui, sans-serif;
+      text-align: center;
+    }
+    #kryon-start [role="progressbar"] {
+      width: min(220px, 68vw);
+      height: 5px;
+      border-radius: 4px;
+      background: light-dark(#d6e5e3, #34494c);
+      overflow: hidden;
+    }
+    #kryon-start [role="progressbar"]::before {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: inherit;
+      background: light-dark(#047456, #65dfb7);
+      transform: translateX(75%);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #kryon-start [role="progressbar"]::before {
+        animation: kryon-load 1.1s ease-in-out infinite alternate;
+      }
+    }
+    @keyframes kryon-load {
+      from { transform: translateX(0); }
+      to { transform: translateX(150%); }
+    }
+  </style>
+</head>
+<body>
+  <aside id="kryon-start" role="status">
+    <span id="kryon-label">Loading {{app}}…</span>
+    <div role="progressbar" aria-labelledby="kryon-label"></div>
+  </aside>
+  <script type="module">
+    const app = "{{app}}";
+    const loading = document.getElementById("kryon-start");
+    const frame = window.frameElement;
+    let scheme = frame ? getComputedStyle(frame).colorScheme : null;
+    if (app === "Workbook") {
+      if (!frame) scheme = new URLSearchParams(location.search).get("theme");
+      try {
+        scheme = localStorage.getItem("kryon.workbook.theme") || scheme || localStorage.getItem("kryon-theme");
+      } catch {}
+    }
+    if (scheme === "light" || scheme === "dark") {
+      loading.style.colorScheme = scheme;
+    }
+    import("./index.js?v={{version}}").catch((error) => {
+      loading.textContent = app + " couldn’t start. Reload to try again.";
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

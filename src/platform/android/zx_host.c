@@ -679,7 +679,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   register_image =
       (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BIZ)Z");
   create_rgba = (*env)->GetMethodID(env, activity_class, "createRgba",
-                                    "(III)Landroid/graphics/Bitmap;");
+                                    "(IIIIIII)Landroid/graphics/Bitmap;");
   restore_image = (*env)->GetMethodID(env, activity_class, "restoreImage", "(IZ)Z");
   prepare_image = (*env)->GetMethodID(env, activity_class, "prepareImage", "(I[BI)V");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(IZ)V");
@@ -1390,21 +1390,16 @@ static void premultiply_row(unsigned char *out, const unsigned char *src, unsign
   }
 }
 
-// Read the decoder's RGBA buffer directly. This runs on the image worker as
-// well as on first paint, so it must not touch the UI or the ZX machine.
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePageBounds(
-    JNIEnv *env, jclass cls, jobject bitmap, jintArray bounds) {
-  AndroidBitmapInfo info;
-  void *pixels;
-  if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
-      info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 ||
-      AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
-    return JNI_FALSE;
+// Preserve logical coordinates while trimming empty pixels before upload.
+static int rgba_bounds(const unsigned char *pixels, int w, int h, size_t stride,
+                       jint rect[4]) {
+  // Full-bleed textures should cost only two alpha reads.
+  if (pixels[3] && pixels[(h - 1) * stride + 4 * (w - 1) + 3]) {
+    return 0;
   }
-  int w = info.width, h = info.height;
   int left = w, right = 0, top = h, bottom = 0;
   for (int y = 0; y < h; y++) {
-    const unsigned char *row = (const unsigned char *)pixels + (size_t)y * info.stride;
+    const unsigned char *row = pixels + y * stride;
     int x = 0;
     while (x < w && !row[4 * x + 3]) {
       x++;
@@ -1425,20 +1420,42 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePageBounds(
     }
     right = x;
   }
-  if (AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS ||
-      !bottom) {
-    return JNI_FALSE;
+  if (!bottom) {
+    return 0;
   }
   // Leave one transparent texel around the artwork for bilinear filtering.
   left -= left > 0;
   top -= top > 0;
   right += right < w;
   bottom += bottom < h;
-  // Avoid allocating a second bitmap for small savings.
-  if ((right - left) * (bottom - top) > w * h * 7 / 8) {
+  // Avoid cropping for small savings.
+  if ((right - left) * (bottom - top) > (int64_t)w * h * 7 / 8) {
+    return 0;
+  }
+  rect[0] = left;
+  rect[1] = top;
+  rect[2] = right - left;
+  rect[3] = bottom - top;
+  return 1;
+}
+
+// Read the decoder's RGBA buffer directly. This runs on the image worker as
+// well as on first paint, so it must not touch the UI or the ZX machine.
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePageBounds(
+    JNIEnv *env, jclass cls, jobject bitmap, jintArray bounds) {
+  AndroidBitmapInfo info;
+  void *pixels;
+  if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
+      info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 ||
+      AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
     return JNI_FALSE;
   }
-  jint rect[] = {left, top, right - left, bottom - top};
+  jint rect[4];
+  int trimmed = rgba_bounds(pixels, info.width, info.height, info.stride, rect);
+  if (AndroidBitmap_unlockPixels(env, bitmap) != ANDROID_BITMAP_RESULT_SUCCESS ||
+      !trimmed) {
+    return JNI_FALSE;
+  }
   (*env)->SetIntArrayRegion(env, bounds, 0, 4, rect);
   return JNI_TRUE;
 }
@@ -1456,23 +1473,31 @@ static int register_rgba(JNIEnv *env, const AppImage *image) {
       image->length - 8 != (size_t)w * h * 4) {
     return 0;
   }
-  jobject bmp = (*env)->CallObjectMethod(env, activity, create_rgba, image->resource,
-                                         (jint)w, (jint)h);
+  src += 8;
+  jint rect[4] = {0, 0, (jint)w, (jint)h};
+  // Limit synchronous scanning to small live frames. Do this before creating
+  // the bitmap so empty margins never reach the allocator or the GPU.
+  if (image->resource < 0 && w * h >= 4096 && w * h <= 512 * 512) {
+    rgba_bounds(src, w, h, w * 4, rect);
+  }
+  unsigned width = rect[2], height = rect[3];
+  jobject bmp =
+      (*env)->CallObjectMethod(env, activity, create_rgba, image->resource, (jint)w,
+                               (jint)h, rect[0], rect[1], rect[2], rect[3]);
   if (!bmp) {
     return 0;
   }
   AndroidBitmapInfo info;
   void *pixels;
   int ok = AndroidBitmap_getInfo(env, bmp, &info) == ANDROID_BITMAP_RESULT_SUCCESS &&
-           info.format == ANDROID_BITMAP_FORMAT_RGBA_8888 && info.width == w &&
-           info.height == h && info.stride >= w * 4 &&
+           info.format == ANDROID_BITMAP_FORMAT_RGBA_8888 && info.width == width &&
+           info.height == height && info.stride >= width * 4 &&
            AndroidBitmap_lockPixels(env, bmp, &pixels) == ANDROID_BITMAP_RESULT_SUCCESS;
   if (ok) {
-    src += 8;
-    for (unsigned y = 0; y < h; y++) {
+    src += ((size_t)rect[1] * w + rect[0]) * 4;
+    for (unsigned y = 0; y < height; y++) {
       unsigned char *row = (unsigned char *)pixels + y * (size_t)info.stride;
-      premultiply_row(row, src, w);
-      src += w * 4;
+      premultiply_row(row, src + (size_t)y * w * 4, width);
     }
     ok = AndroidBitmap_unlockPixels(env, bmp) == ANDROID_BITMAP_RESULT_SUCCESS;
   }

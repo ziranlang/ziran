@@ -17,6 +17,8 @@ struct Location {
   Symbol *symbol;
   uint32_t slot;
   Location *next;
+  Symbol *ready; /* Shared by the declaration and closures that can run early. */
+  int pending;   /* Initialization does not yet dominate subsequent accesses. */
 };
 typedef struct Loop Loop;
 
@@ -37,8 +39,7 @@ struct Function {
   Loop *loop;
   Symbol *generator;
   int tries, finishing;
-  Node *pending;   /* First parameter whose default has not been evaluated. */
-  Node *declaring; /* Lexical declaration whose initializer is being evaluated. */
+  Node *pending; /* First parameter whose default has not been evaluated. */
 };
 
 static ZxFunction *output(Function *f) {
@@ -380,9 +381,16 @@ static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
   return result;
 }
 
-typedef enum { BIND_LOCAL, BIND_EXISTING, BIND_LEXICAL, BIND_ASSIGN } BindMode;
+typedef enum {
+  BIND_LOCAL,
+  BIND_CAPTURE,
+  BIND_EXISTING,
+  BIND_LEXICAL,
+  BIND_ASSIGN
+} BindMode;
 
 static void bind_pattern(Function *, Node *, uint32_t, BindMode);
+static void allocate_pattern(Function *, Node *, int);
 static uint32_t named_value(Function *, Node *, const char *);
 static uint32_t property_key(Function *, uint32_t);
 static uint32_t unresolved_name(Function *, Node *);
@@ -407,6 +415,9 @@ static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param
   fn->parameters[0] = 255;
   if (param) {
     uint32_t value = TEMP(&child, LOCAL_GET, 0);
+    if (param->kind != N_NAME && frontend_javascript(f->module)) {
+      allocate_pattern(&child, param, 0);
+    }
     bind_pattern(&child, param, value, BIND_LOCAL);
   }
   if (body == f->module->tree) {
@@ -510,17 +521,21 @@ static void finish(Function *f) {
   fn->captures = f->ncaptures;
 }
 
-static uint32_t local(Function *f, Symbol *symbol) {
+static Location *local_binding(Function *f, Symbol *symbol) {
   symbol = frontend_resolve(symbol);
   for (Location *l = f->bindings; l; l = l->next) {
     if (l->symbol == symbol) {
-      return l->slot;
+      return l;
     }
   }
   Location *l = source_alloc(&f->frontend->arena, sizeof *l);
-  *l = (Location){symbol, f->locals++, f->bindings};
+  *l = (Location){.symbol = symbol, .slot = f->locals++, .next = f->bindings};
   f->bindings = l;
-  return l->slot;
+  return l;
+}
+
+static uint32_t local(Function *f, Symbol *symbol) {
+  return local_binding(f, symbol)->slot;
 }
 
 typedef struct {
@@ -554,44 +569,48 @@ static Place location(Function *f, Symbol *symbol, Node *node) {
     return parent;
   }
   Location *l = source_alloc(&f->frontend->arena, sizeof *l);
-  *l = (Location){symbol, f->ncaptures++, f->captures};
+  *l = (Location){.symbol = symbol, .slot = f->ncaptures++, .next = f->captures};
   f->captures = l;
   return (Place){.kind = 2, .slot = l->slot};
 }
 
-/* A JavaScript let, const or class binding cannot be used before its
- * declaration has run. A use in the same function always fails when it
- * precedes the declaration in the source or sits in its own initializer, and
- * so does a parameter default that reads a parameter not yet initialized. */
-static int dead_zone(Function *f, Symbol *s, Node *use) {
-  if (!frontend_javascript(f->module)) {
-    return 0;
+/* A closure compiled before a declaration can be called on either side of
+ * it. Capture an initially undefined flag alongside the binding. Outside
+ * loops and switches, create the flag only on a potentially early access. */
+static Symbol *lexical_flag(Function *f, Symbol *s, int initializing) {
+  if (!s || s->module || !s->declaration || !frontend_javascript(f->module) ||
+      (s->declaration->kind != N_BIND && s->declaration->kind != N_TRY) ||
+      (s->declaration->flags & F_VAR)) {
+    return NULL;
   }
-  for (Node *p = f->pending; p; p = p->next) {
-    if (p->a->kind == N_NAME && frontend_resolve(p->a->symbol) == s) {
-      return 1;
+  for (; f; f = f->parent) {
+    for (Location *l = f->bindings; l; l = l->next) {
+      if (l->symbol != s) {
+        continue;
+      }
+      if (!l->pending) {
+        return NULL;
+      }
+      if (initializing) {
+        /* A switch case can skip the declaration. Check the owner's control
+         * flow even when a destructuring try body performs the write. */
+        l->pending = f->loop && f->loop->is_switch;
+      } else if (!l->ready) {
+        l->ready = source_alloc(&f->frontend->arena, sizeof *l->ready);
+        local(f, l->ready);
+      }
+      return l->ready;
     }
   }
-  Node *declared = s->declaration;
-  if (!declared || s->module || declared->kind != N_BIND || (declared->flags & F_VAR) ||
-      declared->source != use->source || !strncmp(s->name, "[[", 2)) {
-    return 0;
+  return NULL;
+}
+
+static uint32_t load_symbol(Function *f, Symbol *s, Node *n) {
+  Place l = location(f, s, n);
+  if (!l.kind) {
+    return TEMP(f, GLOBAL_GET, l.module, l.slot);
   }
-  /* Desugared code reuses source positions, so the name must be written at
-   * the use. */
-  size_t length = strlen(s->name);
-  if (use->start + length > use->source->length ||
-      memcmp(use->source->text + use->start, s->name, length)) {
-    return 0;
-  }
-  int local = 0;
-  for (Location *l = f->bindings; l && !local; l = l->next) {
-    local = l->symbol == s;
-  }
-  if (!local) {
-    return 0;
-  }
-  return use->start < declared->start || declared == f->declaring;
+  return temporary(f, l.kind == 1 ? ZX_OP_LOCAL_GET : ZX_OP_CAPTURE_GET, &l.slot, 1);
 }
 
 static void check_lexical(Function *f, Symbol *symbol, Node *use) {
@@ -599,17 +618,27 @@ static void check_lexical(Function *f, Symbol *symbol, Node *use) {
   if (!s) {
     return;
   }
-  if (use && dead_zone(f, s, use)) {
-    uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
-    EMIT(
-        f, THROW,
-        TEMP(f, CALL, error, string(f, "Cannot access binding before initialization")));
-    return;
+  if (frontend_javascript(f->module)) {
+    for (Node *p = f->pending; p; p = p->next) {
+      if (p->a->kind == N_NAME && frontend_resolve(p->a->symbol) == s) {
+        uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);
+        EMIT(f, THROW,
+             TEMP(f, CALL, error,
+                  string(f, "Cannot access binding before initialization")));
+        return;
+      }
+    }
   }
-  if (!s->lexical_ready) {
-    return;
+  uint32_t ready;
+  if (s->lexical_ready) {
+    ready = TEMP(f, GLOBAL_GET, s->module->index, s->lexical_ready);
+  } else {
+    Symbol *flag = lexical_flag(f, s, 0);
+    if (!flag) {
+      return;
+    }
+    ready = load_symbol(f, flag, use);
   }
-  uint32_t ready = TEMP(f, GLOBAL_GET, s->module->index, s->lexical_ready);
   uint32_t fail = EMIT(f, BRANCH, ready, 0);
   uint32_t valid = EMIT(f, JUMP, 0);
   output(f)->code[fail].args[1] = output(f)->length;
@@ -621,11 +650,7 @@ static void check_lexical(Function *f, Symbol *symbol, Node *use) {
 
 static uint32_t read_symbol(Function *f, Symbol *s, Node *n) {
   check_lexical(f, s, n);
-  Place l = location(f, s, n);
-  if (!l.kind) {
-    return TEMP(f, GLOBAL_GET, l.module, l.slot);
-  }
-  return temporary(f, l.kind == 1 ? ZX_OP_LOCAL_GET : ZX_OP_CAPTURE_GET, &l.slot, 1);
+  return load_symbol(f, s, n);
 }
 
 static void write_symbol(Function *f, Symbol *s, uint32_t value, Node *n) {
@@ -879,7 +904,7 @@ static void bind_array(Function *f, Node *p, uint32_t value, BindMode mode) {
   }
   if (mode == BIND_LOCAL) {
     pattern_locals(f, p);
-    mode = BIND_EXISTING;
+    mode = BIND_CAPTURE;
   }
   Symbol *saved = source_alloc(&f->frontend->arena, sizeof *saved);
   EMIT(f, LOCAL_NEW, local(f, saved), record);
@@ -923,6 +948,12 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
       check_lexical(f, p->symbol, p);
     }
     write_symbol(f, p->symbol, value, p);
+    if (mode == BIND_LOCAL || mode == BIND_CAPTURE) {
+      Symbol *flag = lexical_flag(f, frontend_resolve(p->symbol), 1);
+      if (flag) {
+        write_symbol(f, flag, TEMP(f, BOOLEAN, 1), p);
+      }
+    }
     return;
   }
   if (p->kind == N_ARRAY && frontend_javascript(f->module)) {
@@ -1323,6 +1354,7 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
            TEMP(f, CALL, error, string(f, "Assignment to an import binding")));
       return;
     }
+    check_lexical(f, r.symbol, r.node);
     Symbol *target = frontend_resolve(r.symbol);
     if (frontend_javascript(f->module) && target && target->declaration &&
         target->declaration->kind == N_BIND && (target->declaration->flags & F_CONST)) {
@@ -1331,7 +1363,6 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
            TEMP(f, CALL, error, string(f, "Assignment to constant variable")));
       return;
     }
-    check_lexical(f, r.symbol, r.node);
     write_symbol(f, r.symbol, value, r.node);
   } else if (r.node->c) {
     uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_REFLECT_SET);
@@ -2472,9 +2503,21 @@ static uint32_t expression(Function *f, Node *n) {
 
 static void allocate_pattern(Function *f, Node *n, int renew) {
   if (n->kind == N_NAME) {
-    uint32_t slot = local(f, n->symbol),
-             value = renew ? TEMP(f, LOCAL_GET, slot) : undefined(f);
-    EMIT(f, LOCAL_NEW, slot, value);
+    Location *binding = local_binding(f, n->symbol);
+    uint32_t value = renew ? TEMP(f, LOCAL_GET, binding->slot) : undefined(f);
+    EMIT(f, LOCAL_NEW, binding->slot, value);
+    if (!renew && frontend_javascript(f->module) && n->text[0] != '#' &&
+        strncmp(n->text, "[[", 2)) {
+      binding->pending = 1;
+      /* Re-entered blocks need a fresh flag before creating any closures.
+       * Elsewhere a fresh frame already provides an undefined local. */
+      if (f->loop) {
+        Symbol *flag = lexical_flag(f, binding->symbol, 0);
+        if (flag) {
+          EMIT(f, LOCAL_NEW, local(f, flag), value);
+        }
+      }
+    }
   } else {
     for (Node *b = n->items; b; b = b->next) {
       if (b->kind != N_EMPTY) {
@@ -2750,9 +2793,7 @@ static void statement(Function *f, Node *n, int global) {
       if ((n->flags & F_VAR) && !b->b) {
         continue;
       }
-      f->declaring = b;
       uint32_t value = named_value(f, b->b, binding_name(b->a));
-      f->declaring = NULL;
       BindMode mode = global || (n->flags & F_VAR) ? BIND_EXISTING : BIND_LOCAL;
       if (global && (f->module->script || f->module->cycle) && !(n->flags & F_VAR)) {
         mode = BIND_LEXICAL;
@@ -2871,6 +2912,11 @@ static void statement(Function *f, Node *n, int global) {
     Loop loop = {.parent = f->loop, .label = n->text, .tries = f->tries};
     f->loop = &loop;
     Node *pattern = n->a->items->a;
+    /* A closure in the iterable expression keeps the uninitialized head
+     * binding, separate from every iteration's initialized binding. */
+    if (frontend_javascript(f->module) && !(n->a->flags & F_VAR)) {
+      allocate_pattern(f, pattern, 0);
+    }
     uint32_t collection = expression(f, n->b);
     if (n->kind == N_FOR_IN) {
       uint32_t keys = TEMP(f, BUILTIN, ZX_BUILTIN_FOR_IN_KEYS);

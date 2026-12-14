@@ -1453,8 +1453,9 @@ static Scope *core(Frontend *f) {
                {"Intl", -2},
                {"Proxy", -2},
                {"Object", -2},
-               {"NaN", -3},
-               {"Infinity", -3},
+               {"NaN", FRONTEND_GLOBAL_CONSTANT},
+               {"Infinity", FRONTEND_GLOBAL_CONSTANT},
+               {"undefined", FRONTEND_GLOBAL_CONSTANT},
                {"Number", ZX_BUILTIN_NUMBER}};
 
   static Source source = {"ziran", "", 0, NULL};

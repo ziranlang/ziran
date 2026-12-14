@@ -34,6 +34,7 @@ struct Function {
   Frontend *frontend;
   SourceModule *module;
   Function *parent;
+  Node *function; /* The source function or method this frame lowers. */
   uint32_t index, registers, locals, ncaptures;
   Location *bindings, *captures;
   Loop *loop;
@@ -683,6 +684,11 @@ static void check_lexical(Function *f, Symbol *symbol, Node *use) {
 }
 
 static uint32_t read_symbol(Function *f, Symbol *s, Node *n) {
+  if (s && s->builtin == FRONTEND_GLOBAL_CONSTANT) {
+    return !strcmp(s->name, "undefined")
+               ? undefined(f)
+               : number(f, !strcmp(s->name, "NaN") ? NAN : INFINITY);
+  }
   check_lexical(f, s, n);
   return load_symbol(f, s, n);
 }
@@ -1104,7 +1110,14 @@ static const char *lambda_name(Function *f, const char *name) {
  * itself, written in double brackets, name nothing. */
 static uint32_t named_value(Function *f, Node *value, const char *name) {
   if (!value || !name || !strncmp(name, "[[", 2) || !frontend_javascript(f->module) ||
-      value->kind != N_FUNCTION || value->text || (value->flags & F_CLASS)) {
+      value->kind != N_FUNCTION || (value->flags & F_CLASS)) {
+    return expression(f, value);
+  }
+  if (value->text && !(value->flags & F_ARROW)) {
+    /* A named expression keeps its own binding name. */
+    return closure(f, value, value->text);
+  }
+  if (value->text) {
     return expression(f, value);
   }
   if (value->flags & (F_CONSTRUCT | F_GENERATOR)) {
@@ -1155,6 +1168,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     name = lambda_name(f, name);
   }
   start(&child, f->frontend, f->module, f, name ? name : "<lambda>", node->start);
+  child.function = node;
   Type *type = frontend_infer(f->frontend, node->scope, node);
   if ((node->flags & F_GENERATOR) && frontend_javascript(f->module)) {
     child.generator = source_alloc(&f->frontend->arena, sizeof *child.generator);
@@ -1397,6 +1411,43 @@ static uint32_t read_reference(Function *f, Reference *ref) {
   return r.symbol ? read_symbol(f, r.symbol, r.node) : TEMP(f, GET, r.object, r.key);
 }
 
+/* Strictness follows the parser's per-source rule: modules are strict and
+ * plain scripts become strict through a top-level directive prologue. Writes
+ * to a function expression's immutable self binding use the same rule. */
+static int strict_javascript(SourceModule *module) {
+  if (!frontend_javascript(module)) {
+    return 0;
+  }
+  size_t length = strlen(module->source.path);
+  if (length >= 4 && !strcmp(module->source.path + length - 4, ".mjs")) {
+    return 1;
+  }
+  Lexer look = {.source = &module->source};
+  lex_next(&look);
+  while (look.token.kind == TOK_STRING) {
+    if (look.token.text && !strcmp(look.token.text, "use strict")) {
+      return 1;
+    }
+    lex_next(&look);
+    if (look.token.kind == TOK_STRING || token_take(&look, ";")) {
+      continue;
+    }
+    break;
+  }
+  return 0;
+}
+
+/* Nested functions and compiler-generated thunks inherit strict code. */
+static int strict_context(Function *f) {
+  SourceModule *module = f->module;
+  for (; f; f = f->parent) {
+    if (f->function && (f->function->flags & F_STRICT_BODY)) {
+      return 1;
+    }
+  }
+  return strict_javascript(module);
+}
+
 static void write_reference(Function *f, Reference r, uint32_t value) {
   private_reference(f, &r);
   if (r.node->kind == N_NAME && !r.symbol) {
@@ -1404,6 +1455,16 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
     return;
   }
   if (r.symbol) {
+    /* PutValue runs after RHS evaluation, even for a non-writable global. */
+    if (r.symbol->builtin == FRONTEND_GLOBAL_CONSTANT &&
+        frontend_javascript(f->module)) {
+      if (strict_context(f)) {
+        uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
+        EMIT(f, THROW,
+             TEMP(f, CALL, error, string(f, "Assignment to read-only global")));
+      }
+      return;
+    }
     if (r.symbol->alias && frontend_javascript(f->module)) {
       uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
       EMIT(f, THROW,
@@ -1412,8 +1473,15 @@ static void write_reference(Function *f, Reference r, uint32_t value) {
     }
     check_lexical(f, r.symbol, r.node);
     Symbol *target = frontend_resolve(r.symbol);
-    if (frontend_javascript(f->module) && target && target->declaration &&
-        target->declaration->kind == N_BIND && (target->declaration->flags & F_CONST)) {
+    Node *declared = target ? target->declaration : NULL;
+    if (frontend_javascript(f->module) && declared && declared->kind == N_BIND &&
+        (declared->flags & F_CONST)) {
+      /* Only the private name of a function expression ignores sloppy writes.
+       * Ordinary const bindings throw regardless of their initial value. */
+      if (declared->text && !strcmp(declared->text, "[[FunctionName]]") &&
+          !strict_context(f)) {
+        return;
+      }
       uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_TYPE_ERROR);
       EMIT(f, THROW,
            TEMP(f, CALL, error, string(f, "Assignment to constant variable")));
@@ -1985,9 +2053,6 @@ static uint32_t expression(Function *f, Node *n) {
       uint32_t active = TEMP(f, CALL, document);
       uint32_t window = TEMP(f, GET, active, string(f, "defaultView"));
       return TEMP(f, GET, window, string(f, s->name));
-    }
-    if (s && s->builtin == -3) {
-      return number(f, !strcmp(s->name, "NaN") ? NAN : INFINITY);
     }
     if (!s && frontend_javascript(f->module) && strcmp(n->text, "super")) {
       uint32_t error = TEMP(f, BUILTIN, ZX_BUILTIN_REFERENCE_ERROR);

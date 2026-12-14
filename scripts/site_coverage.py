@@ -44,11 +44,14 @@ SUITES = {
 
 
 GROUPS = {
-    'frameworks': ('Frameworks and libraries', (*FRAMEWORKS, 'libgdx')),
-    'languages': ('Languages', ('c', 'java', 'typescript', 'lua', 'javascript')),
+    'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua')),
+    'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
+    'libraries': ('Libraries', ('three', 'marked', 'xterm', 'cui')),
     'web': ('Web standards', ('html', 'css')),
+    'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
 }
-REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values() for name in names}
+REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
+           for name in names if name in SUITES}
 if REPORTS.keys() != SUITES.keys():
     raise ValueError('Each coverage suite needs a group')
 REPORTS.update(behavior='Behavior checks', conformance='Conformance', method='Measurement details')
@@ -62,8 +65,7 @@ def write_page(name, title, description, content, snapshot=None):
             current = ' aria-current="page"' if slug == name else ''
             navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
     else:
-        navigation = ['<a href="#frameworks">Frameworks</a>', '<a href="#languages">Languages</a>',
-                      '<a href="#web">Web</a>', '<a href="#platforms">Platforms</a>']
+        navigation = [f'<a href="#{key}">{label}</a>' for key, (label, _) in GROUPS.items()]
     data = ''
     if snapshot:
         # Fixture strings must never close the JSON script tag.
@@ -74,7 +76,9 @@ def write_page(name, title, description, content, snapshot=None):
         path=path, title=escape(title), description=escape(description),
         header=site_header(path), assets='../assets' if name else 'assets',
         navigation='\n'.join(navigation), content=content, snapshot=data,
-        heading='' if name else '<h1>Coverage</h1>')
+        heading='' if name else '<header class="coverage-intro"><h1>Compatibility coverage</h1>'
+        '<p>Language and API compatibility on shared C99 modules.</p></header>',
+        navigation_label='Coverage reports' if name else 'Coverage categories')
     page = SITE / (path[1:] + '.html')
     page.parent.mkdir(exist_ok=True)
     page.write_text(html)
@@ -109,23 +113,25 @@ def render(refresh_all=True, *, seed_history=False):
         suite, measured = data[name], data['measurements'][name]
         if seed_history and 'comparison' not in measured:
             evidence_ui.previous_run(name, suite, measured, git)
-        cards[name] = card(name, suite)
+        cards[name] = card(name, suite, heading=3)
         if refresh_all:
             write_suite(name, suite, measured)
     for key, label, report in site_compatibility.export_reports():
-        cards[key] = export_card(key, label, report)
-    cards['sdk'] = profile_card('sdk', 'SDK modules', 'sdk', '/modules')
-    for key, label, total in site_compatibility.platform_inventories():
-        cards[key] = scorecard(key, label, (0, 0, total))
+        cards[key] = export_card(key, label, report, heading=3)
+    for key, label, total, scope in site_compatibility.platform_inventories():
+        cards[key] = scorecard(key, label, (0, 0, total), scope=scope, heading=3)
 
-    # Keep related suites together even when the number of columns changes.
-    order = ('react', 'react-native', 'react-dom', 'mui', 'cui', 'three', 'love',
-             'libgdx', 'marked', 'xterm', 'typescript', 'javascript', 'c', 'java',
-             'lua', 'html', 'css', 'sdk', 'android', 'android-ndk', 'linux', 'windows')
+    order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != cards.keys() or len(order) != len(cards):
-        raise ValueError('Each coverage card needs one place in the grid')
-    grid = ''.join(cards[key] for key in order)
-    write_page('', 'Coverage', 'Passed, failing and untested coverage by suite.',
+        raise ValueError('Each compatibility card needs one category')
+    groups = []
+    for key, (label, names) in GROUPS.items():
+        groups.append(f'<h2 class="coverage-category" id="{key}">{label}'
+                      f'<span aria-label="{len(names)} compatibility targets">{len(names)}</span></h2>'
+                      + ''.join(cards[name] for name in names))
+    grid = ''.join(groups)
+    write_page('', 'Compatibility coverage',
+               'Language, framework, library, web standard and platform API compatibility on shared C99 modules.',
                f"""<div class="standards-grid">{grid}</div>
                <nav class="report-links" aria-label="Detailed results">
                  <a id="behavior" href="/coverage/behavior">Behavior</a>
@@ -388,10 +394,8 @@ def coverage_ring(name, label, counts):
       </svg>'''
 
 
-def scorecard(name, label, counts, *, url=None, scope='', link=None, popover=''):
-    anchors = {'react': 'frameworks', 'react-native': 'exports', 'typescript': 'languages',
-               'html': 'web', 'sdk': 'platforms'}
-    anchor = f' id="{anchors[name]}"' if name in anchors and (url or popover) else ''
+def scorecard(name, label, counts, *, url=None, scope='', link=None, popover='', heading=2):
+    anchor = ' id="exports"' if name == 'react-native' and popover else ''
     title = escape(label)
     actions = f'<small>{scope}</small>' if scope else ''
     if url and name in FRAMEWORKS:
@@ -410,44 +414,44 @@ def scorecard(name, label, counts, *, url=None, scope='', link=None, popover='')
             number = link(state, number)
         key.append(f'<li><i class="swatch {state}" aria-hidden="true"></i>{title_text}<strong>{number}</strong></li>')
     return f'''<article id="{name}-card" class="standard-card" aria-labelledby="{name}-card-title">
-      <div class="card-heading"{anchor}><h2 id="{name}-card-title">{title}</h2>{actions}</div>
+      <div class="card-heading"{anchor}><h{heading} id="{name}-card-title">{title}</h{heading}>{actions}</div>
       {coverage_ring(name, label, counts)}
       <ul class="chart-key" aria-label="{label}">{''.join(key)}</ul>
       {popover}</article>'''
 
 
-def profile_card(name, label, profile, url, scope=''):
+def profile_card(name, label, profile, url, scope='', *, heading=2):
     counts = Counter(row['status'] for row in evidence_ui.profiles()[profile]['results'])
     return scorecard(name, label, (counts['pass'], counts['fail'], counts['unresolved']),
-                     url=url, scope=scope,
+                     url=url, scope=scope, heading=heading,
                      link=lambda state, text: site_behavior.link(profile, text, 'unresolved' if state == 'untested' else state))
 
 
-def export_card(name, label, report):
+def export_card(name, label, report, *, heading=2):
     lists = []
-    for field, heading in [('exposed', 'Passed'), ('absent', 'Failing')]:
+    for field, label_text in [('exposed', 'Passed'), ('absent', 'Failing')]:
         names = report[field]
         if names:
             items = ''.join(f'<li><code>{escape(symbol)}</code></li>' for symbol in names)
-            lists.append(f'<h3>{heading} · {len(names)}</h3><ul>{items}</ul>')
+            lists.append(f'<h3>{label_text} · {len(names)}</h3><ul>{items}</ul>')
     popup = f'''<div popover id="{name}-names" class="export-names" aria-label="{label} exports">
       <button popovertarget="{name}-names" popovertargetaction="hide" aria-label="Close">×</button>
       <h2>{label} · {escape(report['version'])}</h2>{''.join(lists)}</div>'''
-    return scorecard(name, label, (len(report['exposed']), report['missing'], 0), scope='C99 exports', popover=popup)
+    return scorecard(name, label, (len(report['exposed']), report['missing'], 0), scope='C99 exports', popover=popup, heading=heading)
 
 
-def card(name, suite, *, detail=False):
+def card(name, suite, *, detail=False, heading=2):
     label = SUITES[name][0]
     if name == 'typescript':
         if detail:
             return profile_card(name, 'Diagnostics', 'diagnostics', None)
-        return profile_card(name, label, 'diagnostics', '/coverage/typescript', 'Diagnostics')
+        return profile_card(name, label, 'diagnostics', '/coverage/typescript', 'Diagnostics', heading=heading)
     statuses = Counter(feature['status'] for feature in suite['features'])
     counts = (statuses['pass'], statuses['fail'], suite['summary']['untested_features'])
     if sum(counts) != suite['summary']['features']:
         raise ValueError(f'Incomplete inventory for {name}')
     return scorecard(name, 'Inventory' if detail else label, counts,
-                     url=None if detail else f'/coverage/{name}',
+                     url=None if detail else f'/coverage/{name}', heading=heading,
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 

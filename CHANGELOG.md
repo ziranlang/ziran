@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Group compatibility coverage into languages, frameworks, libraries, web standards
+  and platform APIs. Keep C99 module inventories separate and clarify Android API scopes.
+
 - Report TypeScript class heritage, constructor, super call and for-in errors at their original tokens and recover additional diagnostics.
 
 - Draw animated radial gauges and their counters directly on Android Canvas

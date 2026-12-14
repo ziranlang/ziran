@@ -34,6 +34,8 @@ static uint32_t word(Reader *r) {
   return zx_image_word(p);
 }
 
+#include "read03.h"
+
 /* Web images can store UTF-8 strings and unsigned LEB128 instruction
  * records. The other fields, including lengths and offsets, stay fixed. */
 #define COMPACT_RECORD UINT32_C(0x80000000)
@@ -87,6 +89,13 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
     zx_error("runtime already has a program");
   }
   Reader in = {bytes, size, 0};
+  if (layout) {
+    *layout = (ZxImageLayout){0};
+  }
+  if (size >= 4 && !memcmp(bytes, "ZX03", 4)) {
+    load03(r, &in, layout, bindings);
+    return;
+  }
   if (!zx_image_has_magic(bytes, size)) {
     zx_error("not a current ZX image");
   }

@@ -397,6 +397,9 @@ struct Frontend {
 SourceModule *frontend_load_path(Frontend *, const char *path, int runtime);
 FILE *frontend_open(Frontend *, const char *path);
 char *frontend_read_source(Frontend *, const char *path, size_t *length);
+
+enum { LINK_EXTERNAL_PACKAGES = 1, LINK_KEEP_INTERFACES = 2 };
+
 void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
                      FILE *declarations, FILE *bindings, SourceOverlay *overlays,
                      int external_packages);

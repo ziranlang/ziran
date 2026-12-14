@@ -42,7 +42,7 @@ one word. Forward table references are allowed and checked after decoding.
 - An export is `text name, global slot, text publicType, signature? callable`. A binding is `text name, value`. Names at a location describe the visible bindings until the next location in that block. Lines and columns start at one, columns count UTF-16 units. Locations sort by unique `(function, block, instruction)`. Keep binding data when required by reflection or the debug library. Files use reproducible module-relative names.
 - Deduplicate identical text, bytes and signatures. Preserve UTF-16 units exactly. Identity, import and export names are nonempty and contain no NUL. Require unique module identities, export names within a module and import triples. String equality uses exact code units. Do not normalize names at load time.
 - Modules are in initialization order. Link dependency components before their importers. Within a cycle use source dependency order in depth-first postorder, starting at root, visiting a module once. Emit only reachable modules. Allocate all slots before initialization. A read of an uninitialized slot traps unless the frontend has explicitly initialized it to a language value. The root may be a library with neither entry. A present entry references a callable export. Launch arguments and UI entry behavior follow the existing host interfaces.
-- Convention `0` is exact positional parameters, convention `1` receives a single `dyn` argument pack and returns `dyn`. The pack holds the actual count and values, including zero arguments. Frontends implement missing parameters, extra arguments, Lua result expansion and default arguments explicitly. Initializers are capture-free, convention 0, `() → void`. They publish exports through slots. Lua chunk results bind the default export. The linker inserts entry adapters when signatures differ. A provider must match interface, operation, ABI version and signature exactly.
+- Convention `0` is exact positional parameters, convention `1` receives a single `dyn` argument pack and returns `dyn`. Convention `2` takes the same pack for single-result variadic callbacks. Convention `3` takes positional parameters and produces a promise for the async body. The pack holds the actual count and values, including zero arguments. Frontends implement missing parameters, extra arguments, Lua result expansion and default arguments explicitly. Initializers are capture-free, convention 0, `() → void`. They publish exports through slots. Lua chunk results bind the default export. The linker inserts entry adapters when signatures differ. A provider must match interface, operation, ABI version and signature exactly.
 - A module may read another module's declared exported slots. Only the owner writes its slots. Exports with a callable signature hold a `fn` checked against that signature when bound. Typed direct links require matching parameter, result and convention records. Bindings that can be replaced must remain observable.
 
 ## Types, storage and control flow
@@ -59,6 +59,7 @@ one word. Forward table references are allowed and checked after decoding.
 | 12 | `cell` | Shared mutable location containing `dyn` |
 | 13 | `ptr` | Portable C block handle and byte offset |
 | 14 | `handle` | Opaque host reference with checked owner and lifetime |
+| 15, 16, 17 | `array, object, null` | Checked positional parameter types. Object accepts userdata under the shared runtime ABI |
 
 A block is `vec(type) parameters, vec(instruction) instructions`. The first block
 is the only entry, has no incoming edges and its parameters match the function
@@ -120,6 +121,7 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 53 | `argument.pack` | `values…` | `dyn` pack of dynamic values with explicit count |
 | 54 | `argument.get` | `x ordinal` | `dyn` pack → `dyn`, zero-based, absent yields undefined |
 | 55 | `argument.rest` | `x ordinal` | `dyn` pack → `dyn` pack from ordinal through end, possibly empty |
+| 56 | `cell.renew` | `c x` | Rebind a local cell to fresh storage initialized to `dyn` x. Closures keep their previous storage. Captures cannot be rebound |
 | 56 | `function.check` | `x signature` | `fn → fn`, throws on mismatch |
 | 57 | `ptr.resize` | `p x` | `ptr, i32 → ptr`, standard portable `realloc` behavior |
 | 58 | `ptr.clear` | `p x` | `ptr, i32 → void`, set x bytes at p to zero |
@@ -135,6 +137,7 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 83 | `throw` | `x` | Raise `dyn`, unwind to nearest active handler |
 | 84 | `tail` | `signature x values…` | As indirect call with identical result type, replace current frame |
 | 85 | `unreachable` | empty | Trap if executed, never permission for host undefined behavior |
+| 86 | `lua.tail` | `callFlags callee values…` | Replace the current Lua frame with a dynamic call. Preserve receiver, diagnostics, expansion and multiple returns. Bit 0 must be zero |
 
 Terminators have type `void`. Protected evaluation uses the `TRY` intrinsic
 with closures. Propagate exceptions through direct and indirect calls and
@@ -216,7 +219,10 @@ power. Lua unary `0..2` uses minus, logical not and length. Lua comparisons
 bit 0 to retain all results, bit 31 for receiver syntax and bits 2–30 for zero
 or one plus a diagnostic text index. Reject expansion without a final input.
 Service and provider references use declared imports. Lua strings use raw bytes.
-Represent tail calls with `tail` and a matching adapter for dynamic packing.
+Use `tail` for typed calls and `lua.tail` for dynamic Lua dispatch. The current
+host ABI uses `zx.native`, `zx.service` and `zx.value-service` with version `1`
+and a convention 1 signature. A binding carries the interface and operation
+separately. Preserve their distinction when linking a standalone image.
 Preserve protected-call, stack-inspection and debug behavior during adaptation.
 On a dynamic call, pack arguments once for convention 1. For convention 0,
 apply the public signature adapter and check the resulting argument types.

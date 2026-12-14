@@ -1,11 +1,36 @@
 # ZX03 specification
 
-**Design draft 1 · 14 December 2026 · open work.** The shipping image is
+**Experimental draft 2 · 14 December 2026 · open work.** The shipping image is
 [ZX02](../../docs/bundle.md). This proposal defines the next portable program,
 the optimizing compiler that consumes it and the evidence needed to ship it.
 The format and implementation choices below are proposed engineering decisions.
-They describe requirements for ZX03 implementations. They do not describe
-features available in the current CLI.
+The CLI implements a subset. Keep the release target on ZX02 until the
+[acceptance gates](acceptance.md) are met.
+
+```sh
+./ziran build examples/greetings/main.ts --target zx03 -o /tmp/greetings.zx
+./ziran inspect /tmp/greetings.zx --details
+./ziran run /tmp/greetings.zx
+./ziran build /tmp/greetings.zx --target native -o /tmp/greetings
+/tmp/greetings
+```
+
+The experimental source target shares the frontend linker. It encodes reachable
+blocks, typed entry parameters, block-local SSA, explicit mutable cells, resources,
+provider imports and signatures. It reopens and verifies the image before writing.
+The reader expands the graph into the shared execution IR. Inspection includes
+the image digest, block count, value count and resource offsets. Byte offsets
+refer to the portable image. Instruction counts refer to decoded operations.
+
+The current implementation accepts entry and block-local definitions, with
+cross-block state in cells. Direct calls currently cover owner accessors for
+linked translation units. Other calls use dynamic operations. The loader checks
+provider ABI records and delegates actual binding to the existing host. General
+block arguments, arbitrary direct calls, full location and Lua debug metadata,
+preflight matching of every provider, integer and pointer operations, adaptive
+compilation and the deployment gates remain open. The player still interprets
+images unless a native build is requested. Keep experimental results separate
+from the production benchmark.
 
 | Read | Question it settles |
 | --- | --- |

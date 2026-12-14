@@ -460,6 +460,58 @@ static void source_comment(FILE *out, const ZxProgram *p, const ZxFunction *f) {
   free(file);
 }
 
+/* Use only facts established on every path into this instruction. Entry
+ * parameter types are checked by zx_native_frame. Forget register facts at
+ * joins and calls where debug hooks can mutate the active stack. */
+static int emit_numeric(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                        const Registers *registers, const ZxInstruction *op,
+                        unsigned char *known) {
+  const uint32_t *a = op->args;
+  switch (op->op) {
+  case ZX_OP_BINARY:
+  case ZX_OP_LUA_ARITH:
+    if (a[1] < 4 && a[2] < f->registers && a[3] < f->registers && known[a[2]] &&
+        known[a[3]]) {
+      fputs("  ", out);
+      reference(out, p, f, registers, 'R', a[0]);
+      fputs(" = (ZxValue){ZX_NUMBER, ", out);
+      reference(out, p, f, registers, 'R', a[2]);
+      fprintf(out, ".number %c ", "+-*/"[a[1]]);
+      reference(out, p, f, registers, 'R', a[3]);
+      fputs(".number, NULL};\n", out);
+      known[a[0]] = 1;
+      return 1;
+    }
+    break;
+  case ZX_OP_NUMBER:
+  case ZX_OP_ARGUMENT:
+  case ZX_OP_MOVE:
+    if (a[0] >= f->registers) {
+      zx_error("bad numeric destination");
+    }
+    known[a[0]] = op->op == ZX_OP_NUMBER ||
+                  (op->op == ZX_OP_ARGUMENT && a[1] < f->arity &&
+                   f->parameters[a[1]] == ZX_NUMBER) ||
+                  (op->op == ZX_OP_MOVE && a[1] < f->registers && known[a[1]]);
+    return 0;
+  case ZX_OP_UNDEFINED:
+  case ZX_OP_BOOLEAN:
+  case ZX_OP_NULL:
+  case ZX_OP_LOCAL_GET:
+    if (a[0] >= f->registers) {
+      zx_error("bad numeric destination");
+    }
+    known[a[0]] = 0;
+    return 0;
+  case ZX_OP_LINE:
+    return 0;
+  default:
+    break;
+  }
+  memset(known, 0, f->registers);
+  return 0;
+}
+
 static void number_literal(FILE *out, const ZxProgram *p, const ZxFunction *f,
                            const Registers *registers, const uint32_t *args) {
   uint64_t bits = (uint64_t)args[1] | ((uint64_t)args[2] << 32);
@@ -495,6 +547,10 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
       labels[op->args[1]] = 1;
     }
   }
+  unsigned char *known = calloc(f->registers ? f->registers : 1, 1);
+  if (!known) {
+    zx_error("out of memory");
+  }
   source_comment(out, p, f);
   /* Expanding C lookup tables and large switches can produce tens of thousands
      of frame accesses in a single function. Bound the optimizer's work on
@@ -523,7 +579,11 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = &f->code[i];
     if (labels[i]) {
+      memset(known, 0, f->registers);
       fprintf(out, "L%u:\n", i);
+    }
+    if (emit_numeric(out, p, f, &registers, op, known)) {
+      continue;
     }
     if (needs_safepoint(op)) {
       fputs("  zx_heap_safepoint(r);\n", out);
@@ -575,6 +635,7 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   }
   fputs("}\n\n", out);
   free(registers.slots);
+  free(known);
   free(labels);
 }
 

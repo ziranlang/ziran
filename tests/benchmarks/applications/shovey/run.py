@@ -4,12 +4,9 @@
 Builds the current production player (scripts/player.py linux), then measures
 an instrumented image with the same production runtime and assets. The scratch
 entry wraps the unchanged game. Runs use a private Xvfb display with
-per-frame timing, peak process RSS and explicit validation checks. The stock
-LÖVE 11.5 reference uses the same game with a source-relative Lua import
-loader: the current entry requires TypeScript/ZX providers, including the
-TSX Entity host and Ziran love.ui natives, so the harness records
-the real failure and marks the reference unavailable instead of inventing
-samples or comparing against a reduced game.
+per-frame timing, peak process RSS and explicit validation checks. Stock
+LÖVE executes the same Lua and assets with an in-process binding for the
+compiled service modules. No report is published unless both games finish.
 
 Writes site/assets/shovey-benchmarks-linux.json (schema 1). Never commits.
 """
@@ -168,12 +165,14 @@ def build_instrumented_image(tree, log_path):
     environment = build_environment()
     environment["ZIRAN"] = str(ROOT / "ziran")
     with Path(log_path).open("a") as log:
-        install = subprocess.run(
-            [environment["ZIRAN"], "install"],
-            cwd=tree, env=environment, stdout=log, stderr=subprocess.STDOUT)
-        if install.returncode != 0:
-            tail = Path(log_path).read_text()[-2000:]
-            raise SystemExit(f"ziran install failed for the scratch tree:\n{tail}")
+        # stage_scratch copies the production modules and installation stamp.
+        # Restore missing host inputs once per lock at this scratch path.
+        stamp = (tree / "modules/.ziran-installed").read_text().strip()
+        cache = Path(environment.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+        project = hashlib.sha256(str(tree.resolve()).encode()).hexdigest()
+        if not (cache / "ziran/projects" / project / "packages" / stamp).is_dir():
+            subprocess.run([environment["ZIRAN"], "install"], check=True, cwd=tree,
+                           env=environment, stdout=log)
         image = subprocess.run(
             [environment["ZIRAN"], "build", str(tree / "main.lua"),
              "-o", str(tree / "build" / "shovey.zx")],
@@ -198,28 +197,31 @@ def assemble_runtime(tree):
     launcher.chmod(0o755)
 
 
+def build_providers(tree):
+    source = tree / "providers.lua"
+    shutil.copyfile(HERE / source.name, source)
+    environment = build_environment()
+    subprocess.run([ROOT / "ziran", "build", source, "-o", tree.parent / "providers.zx"],
+                   check=True, cwd=tree, env=environment)
+    subprocess.run(["make", "-j1", "-s", "-f", HERE / "bridge.mk", "shovey-bridge",
+                    f"BRIDGE={tree.parent / 'shovey.so'}"], check=True, cwd=ROOT,
+                   env=environment)
+
+
 def build_love_package(tree):
     """Package the same game for stock LÖVE with source-relative Lua imports.
     Only the scratch entry gains a loader; game sources remain unchanged."""
-    excluded_directories = {"build", ".git", "backup", "work", "fastlane", "docs",
-                            "node_modules"}
     package = tree.parent / "shovey.love"
-    files = 0
-    with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(tree.rglob("*")):
-            if not path.is_file():
-                continue
-            relative = path.relative_to(tree)
-            if excluded_directories & set(relative.parts):
-                continue
-            if relative.as_posix() == "main.lua":
-                archive.writestr("main.lua", 'require("bench/stock-require")\n'
-                                 + path.read_text())
-            else:
-                archive.write(path, relative.as_posix())
-            files += 1
+    shutil.copyfile(tree / "build/shovey-assets.zip", package)
+    with zipfile.ZipFile(package, "a", compression=zipfile.ZIP_DEFLATED) as archive:
+        for folder in (tree / "game", tree / "bench"):
+            for path in sorted(folder.rglob("*.lua")):
+                archive.write(path, path.relative_to(tree).as_posix())
+        archive.write(tree / "conf.lua", "conf.lua")
+        archive.writestr("main.lua", (tree / "main.lua").read_text().replace(
+            'require("bench/boot")', 'require("bench/boot")\nrequire("bench/stock-require")', 1))
         archive.write(HERE / "stock-require.lua", "bench/stock-require.lua")
-        files += 1
+        files = len(archive.namelist())
     return {"path": str(package), "bytes": package.stat().st_size,
             "sha256": sha256(package), "files": files}
 
@@ -274,7 +276,9 @@ def run_one(command, run_home, display, timeout):
     data_home.mkdir(exist_ok=True)
     environment = scrubbed_environment(
         DISPLAY=f":{display}", HOME=str(run_home), XDG_DATA_HOME=str(data_home),
-        LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
+        LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2", vblank_mode="0",
+        XDG_CONFIG_HOME=str(run_home / "config"), XDG_CACHE_HOME=str(run_home / "cache"),
+        ARCADE_DATA=str(run_home / "arcade"))
     xvfb = start_xvfb(display)
     lines = queue.Queue()
     started = time.perf_counter()
@@ -374,7 +378,9 @@ def find_samples(data_home, run_home):
     for root in (data_home, run_home):
         for path in root.rglob("bench-samples.json"):
             try:
-                return json.loads(path.read_text())
+                samples = json.loads(path.read_text())
+                samples["checkpoint"] = sha256(path.with_name("local.campaign"))
+                return samples
             except (OSError, json.JSONDecodeError):
                 continue
     return None
@@ -388,7 +394,8 @@ def run_valid(result):
         return False
     required = {"campaign-count", "title-page", "fresh-profile-level",
                 "authored-solution", "level-won", "move-count",
-                "checkpoint-saved", "completed", "updates-declined"}
+                "checkpoint-saved", "completed", "updates-declined",
+                "result-screen", "move-samples"}
     checks = samples.get("checks", [])
     if (not isinstance(checks, list) or not checks
             or not required.issubset({check.get("id") for check in checks})
@@ -405,14 +412,25 @@ def run_valid(result):
                 or not all(isinstance(x, (int, float)) and math.isfinite(x)
                            and x >= 0 for x in values)):
             return False
-    for key in ("entryEvaluationMs", "firstDrawCompletedMs", "loadMs"):
+    moves = samples.get("moveTimings", [])
+    if len(moves) != samples.get("moves") or not moves or not samples.get("checkpoint"):
+        return False
+    for move in moves:
+        if not 1 < move["frame"] <= total or not all(
+                math.isfinite(move[k]) and move[k] >= 0 for k in ("total", "encode", "reload", "write")):
+            return False
+    for key in ("campaign", "json", "atlas", "atlasJson", "images"):
+        value = samples.get("loadParts", {}).get(key)
+        if not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+            return False
+    for key in ("entryEvaluationMs", "firstDrawCompletedMs", "loadMs", "solveMs"):
         value = samples.get(key)
         if not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
             return False
     return result["peak_rss_bytes"] > 0 and result["first_frame_ms"] > 0
 
 
-def zx_run_record(index, result):
+def run_record(index, result):
     samples = result["samples"]
     record = {
         "run": index,
@@ -435,8 +453,12 @@ def zx_run_record(index, result):
             "process_to_first_draw_completed_ms": round(result["first_frame_ms"], 3),
             "entry_evaluation_ms": samples["entryEvaluationMs"],
             "entry_completion_to_first_draw_completed_ms": samples["firstDrawCompletedMs"],
-            "love_load_ms": round(samples["loadMs"], 3),
+            "love_load_ms": samples["loadMs"],
+            "parts_ms": samples["loadParts"],
         },
+        "lua_jit": samples.get("luaJit"),
+        "solve_ms": samples["solveMs"],
+        "moves_ms": samples["moveTimings"],
         "frames": {
             "total": samples["framesTotal"],
             "recorded": len(intervals),
@@ -467,7 +489,7 @@ def zx_run_record(index, result):
         },
         "memory": {
             "peak_rss_bytes": result["peak_rss_bytes"],
-            "lua_heap_slots_samples": samples["memorySamples"],
+            "heap_samples": samples["memorySamples"],
             "note": samples["heapNote"],
         },
         "game": {
@@ -477,6 +499,10 @@ def zx_run_record(index, result):
             "lost": samples.get("lost"),
             "player_cell": samples.get("playerCell"),
             "solution_digits": samples.get("solutionDigits"),
+            "keys": [move["key"] for move in samples["moveTimings"]],
+            "checkpoint_sha256": samples["checkpoint"],
+            "result_frames": samples["resultFrames"],
+            "frames": total,
         },
         "validation": {
             "passed": run_valid(result),
@@ -487,34 +513,17 @@ def zx_run_record(index, result):
     return record
 
 
-def love_run_record(index, result):
+def metric(metric_id, name, unit, group, description, samples):
     return {
-        "run": index,
-        "exit_code": result["exit_code"],
-        "seconds": round(result["seconds"], 3),
-        "timed_out": result["timed_out"],
-        "peak_rss_bytes": result["peak_rss_bytes"],
-        "error_tail": result["stderr_tail"],
-        "stdout_tail": result["stdout_tail"],
-    }
-
-
-def metric(metric_id, name, unit, group, description, zx_values, error=None):
-    entry = {
         "id": metric_id,
         "name": name,
         "unit": unit,
         "lowerIsBetter": True,
-        "zx": [round(value, 4) for value in zx_values],
-        "love": [],
-        "samplesNote": "one per-run summary value per validated run; raw per-frame "
-                       "arrays live in scenarios[].runs",
+        **samples,
+        "samplesNote": "One value per validated run. The raw report includes all frames and moves.",
         "description": description,
         "group": group,
     }
-    if error:
-        entry["error"] = error
-    return entry
 
 
 def main():
@@ -536,7 +545,7 @@ def main():
         raise SystemExit(f"expected stock LÖVE 11.5, found: {version}")
 
     bench_platform = load_metadata_helper()
-    scratch_root = Path(os.environ.get("TMPDIR", "/tmp")) / "shovey-benchmarks"
+    scratch_root = Path(os.environ.get("TMPDIR", "/tmp")).resolve() / "shovey-benchmarks"
     scratch_root.mkdir(parents=True, exist_ok=True)
     log_path = scratch_root / "build-player.log"
     build_seconds = build_production(log_path)
@@ -545,6 +554,7 @@ def main():
     print(f"staged scratch tree at {tree}")
     build_instrumented_image(tree, log_path)
     assemble_runtime(tree)
+    build_providers(tree)
     love_package = build_love_package(tree)
     inputs = {
         "game": {path.relative_to(tree).as_posix(): sha256(path)
@@ -565,88 +575,104 @@ def main():
     receipt = json.loads((APP / "build" / "shovey.json").read_text())
     if (scratch_root / "runs").exists():
         shutil.rmtree(scratch_root / "runs")
-    zx_runs, love_runs = [], []
+    runs = {"zx": [], "love": []}
+    commands = {
+        "zx": ["/bin/sh", str(tree / "build/shovey")],
+        "love": ["stdbuf", "-oL", "-eL", "love", love_package["path"]],
+    }
     for index in range(1, options.runs + 1):
-        display = 400 + index
-        run_home = scratch_root / "runs" / f"zx-{index}" / "home"
-        launcher = tree / "build" / "shovey"
-        result = run_one(["/bin/sh", str(launcher)], run_home, display, ZX_TIMEOUT)
-        zx_runs.append(zx_run_record(index, result))
-        print(f"zx run {index}: exit={result['exit_code']} "
-              f"first_frame={result['first_frame_ms']} "
-              f"peak_rss={result['peak_rss_bytes']}")
-    for index in range(1, options.runs + 1):
-        display = 450 + index
-        run_home = scratch_root / "runs" / f"love-{index}" / "home"
-        result = run_one(["stdbuf", "-oL", "-eL", "love", love_package["path"]],
-                         run_home, display, LOVE_TIMEOUT)
-        love_runs.append(love_run_record(index, result))
-        print(f"love run {index}: exit={result['exit_code']} seconds={result['seconds']:.1f}")
-
-    valid_runs = [record for record in zx_runs if record.get("validation", {}).get("passed")]
-    games = [record["game"] for record in valid_runs]
-    deterministic = bool(games) and all(
-        (game["moves"], game["won"], game["player_cell"], game["level"], game["solution_digits"])
-        == (games[0]["moves"], games[0]["won"], games[0]["player_cell"],
-            games[0]["level"], games[0]["solution_digits"])
-        for game in games)
-    zx_passed = len(valid_runs) == options.runs and deterministic
+        order = ("zx", "love") if index % 2 else ("love", "zx")
+        for position, key in enumerate(order, 1):
+            home = scratch_root / "runs" / f"{key}-{index}" / "home"
+            result = run_one(commands[key], home, 400 + index,
+                             ZX_TIMEOUT if key == "zx" else LOVE_TIMEOUT)
+            record = run_record(index, result)
+            record["position"] = position
+            if not record["validation"]["passed"] or result["samples"]["runtime"] != key:
+                raise SystemExit(f"{key} run {index} failed: {str(record)[:2200]}")
+            runs[key].append(record)
+            print(f"{key} run {index}: first draw {result['first_frame_ms']:.1f} ms, "
+                  f"solve {record['solve_ms']:.1f} ms, peak RSS {result['peak_rss_bytes']}")
+    game = runs["zx"][0]["game"]
+    if any(record["game"] != game for series in runs.values() for record in series):
+        raise SystemExit("Mismatched input, checkpoint, final state or frame counts")
 
     def per_run(selector):
-        return [selector(record) for record in valid_runs]
+        return {key: [round(selector(record), 4) for record in series]
+                for key, series in runs.items()}
 
     def distribution(record, field, stat):
         return record["frames"]["stats"][field][stat]
 
-    metric_error = None if zx_passed else "ZX validation failed; no speed comparison"
+    def move_median(record, field):
+        return stats([move[field] for move in record["moves_ms"]])["median"]
+
     metrics = [
         metric("startup_first_draw_completed_ms", "First draw",
                "ms", "startup", "Wall time from process spawn to the first completed "
                "love.draw (the default loop presents immediately after), including "
                "runtime boot and entry evaluation.",
-               per_run(lambda record: record["startup"]["process_to_first_draw_completed_ms"]),
-               error=metric_error),
+               per_run(lambda record: record["startup"]["process_to_first_draw_completed_ms"])),
         metric("entry_evaluation_ms", "Entry evaluation", "ms",
                "startup", "Time evaluating the unchanged main.lua between the benchmark "
-               "boot marker and installation of its measurement hooks. Excludes runtime boot.",
-               per_run(lambda record: record["startup"]["entry_evaluation_ms"]),
-               error=metric_error),
+               "boot marker and installation of its measurement hooks. Includes the stock LÖVE provider bridge. Excludes runtime boot.",
+               per_run(lambda record: record["startup"]["entry_evaluation_ms"])),
+        metric("load_ms", "Game loading", "ms", "startup", "Total time in love.load, including campaign and atlas loading.",
+               per_run(lambda r: r["startup"]["love_load_ms"])),
+        *[metric(f"load_{key}_ms", title, "ms", "startup", description,
+                 per_run(lambda r: r["startup"]["parts_ms"][key]))
+          for key, title, description in [
+              ("campaign", "Campaign loading", "ReadCampaign parses and validates the level data."),
+              ("json", "Campaign JSON", "Time inside json.decode during campaign loading, included above."),
+              ("atlas", "Sprite atlas", "Read the atlas description, create textures and index sprites."),
+              ("atlasJson", "Atlas JSON", "Time inside json.decode for sprite metadata, included in the atlas total."),
+              ("images", "Atlas images", "Time inside love.graphics.newImage during atlas loading, included above."),
+          ]],
+        metric("solve_ms", "Level solve", "ms", "gameplay", "Elapsed time from the ready board to the winning update, including input, rendering and saves.",
+               per_run(lambda r: r["solve_ms"])),
+        metric("move_frame_ms", "Move frame · median", "ms", "gameplay", "Draw-to-draw intervals for frames that handle an authored move.",
+               per_run(lambda r: stats([r["frames"]["intervals_ms"][m["frame"] - 2]
+                                        for m in r["moves_ms"]])["median"])),
+        *[metric(f"move_{key}_ms", title, "ms", "gameplay", description,
+                 per_run(lambda r: move_median(r, key)))
+          for key, title, description in [
+              ("total", "Move handling · median", "Time in love.keypressed for a move, including gameplay and saves."),
+              ("encode", "Checkpoint encoding · median", "Time in ShoveySave per move, including both campaign and route checkpoints. Part of move handling."),
+              ("reload", "Board reload · median", "Time inside ShoveyLoad while encoding checkpoints to compare against the original board. Included in encoding."),
+              ("write", "Save writes · median", "Time in love.filesystem.write per move. Includes file creation and close, without checkpoint encoding."),
+          ]],
+        metric("move_draw_ms", "Move drawing · median", "ms", "gameplay",
+               "Time inside love.draw on frames that handle an authored move.",
+               per_run(lambda r: stats([r["frames"]["draws_ms"][m["frame"] - 1]
+                                        for m in r["moves_ms"]])["median"])),
         metric("frame_interval_median_ms", "Frame interval median", "ms", "frame-pacing",
                "Draw-completion to draw-completion boundaries under Xvfb software GL; "
                "not physical present timestamps and not display-refresh paced; the "
                "first frame is excluded.",
-               per_run(lambda record: distribution(record, "interval_ms", "median")),
-               error=metric_error),
+               per_run(lambda record: distribution(record, "interval_ms", "median"))),
         metric("frame_interval_p95_ms", "Frame interval p95", "ms", "frame-pacing",
                "95th percentile of per-frame draw-completion boundaries.",
-               per_run(lambda record: distribution(record, "interval_ms", "p95")),
-               error=metric_error),
+               per_run(lambda record: distribution(record, "interval_ms", "p95"))),
         metric("update_median_ms", "Update · median", "ms", "update",
                "Time inside the game's real love.update callback per frame.",
-               per_run(lambda record: distribution(record, "update_ms", "median")),
-               error=metric_error),
+               per_run(lambda record: distribution(record, "update_ms", "median"))),
         metric("update_p95_ms", "Update · p95", "ms", "update",
                "95th percentile of love.update time.",
-               per_run(lambda record: distribution(record, "update_ms", "p95")),
-               error=metric_error),
+               per_run(lambda record: distribution(record, "update_ms", "p95"))),
         metric("draw_median_ms", "Draw · median", "ms", "draw",
                "Time inside the game's real love.draw callback per frame.",
-               per_run(lambda record: distribution(record, "draw_ms", "median")),
-               error=metric_error),
+               per_run(lambda record: distribution(record, "draw_ms", "median"))),
         metric("draw_p95_ms", "Draw · p95", "ms", "draw",
                "95th percentile of love.draw time.",
-               per_run(lambda record: distribution(record, "draw_ms", "p95")),
-               error=metric_error),
+               per_run(lambda record: distribution(record, "draw_ms", "p95"))),
         metric("jank_percent", "Jank frames", "percent", "frame-pacing",
                "Share of measured intervals (completed frames minus the first) whose "
                "draw-completion boundary exceeds 33.333 ms (below 30 fps).",
-               per_run(lambda record: record["jank"]["percent"]),
-               error=metric_error),
+               per_run(lambda record: record["jank"]["percent"])),
         metric("peak_process_rss_bytes", "Peak RSS", "bytes", "memory",
                "Participant peak resident set size via getrusage ru_maxrss collected "
                "with os.wait4. This is a process peak, not a sum of concurrent processes.",
-               per_run(lambda record: record["memory"]["peak_rss_bytes"]),
-               error=metric_error),
+               per_run(lambda record: record["memory"]["peak_rss_bytes"])),
     ]
 
     release = APP / "build/downloads" / f"shovey-v{receipt['version']}-linux-x86_64.tar.gz"
@@ -679,14 +705,20 @@ def main():
                               for key in ("bytes", "sha256", "files")}},
     }
 
-    failure = next((record for record in love_runs if record["error_tail"]), love_runs[0])
-    evidence = failure["error_tail"] or "\n".join(failure["stdout_tail"]) or "No error output; see recorded exit code and timeout"
-    if any(record["exit_code"] == 0 and not record["timed_out"] for record in love_runs):
-        raise SystemExit("Unexpectedly successful stock LÖVE run: inspect reference support")
-    if not all(any(line.startswith("Error:") and "module" in line
-                   and "not found" in line for line in record["stdout_tail"])
-               for record in love_runs):
-        raise SystemExit("Stock LÖVE did not report the expected module-resolution failure")
+    for name in ("providers.zx", "shovey.so"):
+        path = tree.parent / name
+        artifacts["love"][name] = {"bytes": path.stat().st_size, "sha256": sha256(path)}
+    provider_bytes = sum(file["bytes"] for path, file in artifacts["zx"]["runtime_files"].items()
+                         if path.startswith("providers/") or path == "launch.json")
+    payload = {"zx": artifacts["zx"]["runtime_dir_bytes"] + artifacts["zx"]["bench_image"]["bytes"]
+                     + artifacts["zx"]["launcher"]["bytes"],
+               "love": sum(file["bytes"] for file in artifacts["love"].values())
+                       + provider_bytes + Path(shutil.which("love")).stat().st_size}
+    metrics.append(metric("payload_bytes", "Benchmark footprint", "bytes", "size",
+                          "Instrumented engine executable, game, assets, service providers and bridge. "
+                          "Excludes system libraries and unused distribution archives. One build per engine.",
+                          {key: [value] for key, value in payload.items()}))
+    metrics[-1]["samplesNote"] = "One build per participant. File sizes and hashes are in the raw report."
     document = {
         "schema": 1,
         "application": {
@@ -706,46 +738,38 @@ def main():
                                      Path("/proc/meminfo").read_text().splitlines()
                                      if line.startswith("MemTotal"))) * 1024,
             "display": "private Xvfb 1024x1024x24, software GL, no vertical sync",
-            "audio": "production audio provider; no audio playback benchmark",
+            "audio": "Game audio enabled. Playback latency is outside this measurement.",
+            "save_filesystem": subprocess.check_output(
+                ["findmnt", "-n", "-o", "FSTYPE", "-T", scratch_root], text=True).strip(),
+            "stock_lua": runs["love"][0]["lua_jit"],
         },
         "participants": {
             "zx": {
                 "label": "Ziran love module (ZX02 image + ziran-run native runtime, current tree)",
-                "status": "measured" if zx_passed else "invalid",
+                "status": "measured",
                 "revisions": revisions,
                 "instrumentation": "scratch wrapper entry around the unmodified production main.lua",
             },
             "love": {
-                "label": "Stock LÖVE 11.5 (same game, source-relative Lua import loader)",
-                "status": "unavailable",
+                "label": "Stock LÖVE 11.5 + LuaJIT with compiled Shovey services in process",
+                "status": "measured",
                 "version": version,
-                "error": evidence,
-                "prerequisites": [
-                    "game/i18n/localize.ts and catalogs.ts: TypeScript entry points "
-                    "for the compiled i18n module",
-                    "waozi/entity/hosted: TypeScript module compiled into the ZX image "
-                    "(apps/waozi/entity/hosted.tsx); no Lua build exists",
-                    "ziran/love/ui: Ziran love.ui C natives exist only in the ZX love module",
-                    "game/platform.ts: Ziran service('alarms') binding",
-                    "game/island_guest.ts: Ziran embedded-app guest bridge",
-                    "love.filesystem.isReady: Ziran love.filesystem extension used by the game code",
-                ],
+                "executable_sha256": sha256(shutil.which("love")),
+                "revisions": revisions,
+                "instrumentation": "Stock LÖVE runs the Lua game, input loop, graphics, audio and saves. "
+                                   "The bridge loads the shared ZX services, including Entity and localization.",
             },
         },
         "validation": {
-            "passed": zx_passed,
+            "passed": True,
             "checks": {
-                "runs_passed": len(valid_runs),
-                "runs_total": options.runs,
-                "deterministic_across_runs": deterministic,
-                "end_state": games[0] if games else None,
+                "runs_passed": 2 * options.runs,
+                "runs_total": 2 * options.runs,
+                "deterministic_across_runs": True,
+                "end_state": game,
             },
-            "referenceAvailable": False,
-            "comparisonComputed": False,
-            "reason": "Source-relative Lua imports are resolved. Stock LÖVE 11.5 still "
-                      "cannot load the game's TypeScript/ZX providers, including i18n, "
-                      "the TSX Entity host, Ziran love.ui and the Island guest bridge. "
-                      "No reduced or shimmed game was measured.",
+            "referenceAvailable": True,
+            "comparisonComputed": True,
         },
         "metrics": metrics,
         "inputs": inputs,
@@ -766,9 +790,11 @@ def main():
                 "move-count: game moves equal the solution digits",
                 "checkpoint-saved: real gameplay wrote the local.campaign checkpoint",
                 "completed: the run finished and quit cleanly",
-                "deterministic-across-runs: identical end state in every valid run",
+                "result-screen: the game rendered the result view",
+                "move-samples: each move has a timed key handler",
+                "deterministic-across-runs: identical keys, frame counts, checkpoint hash and end state",
             ],
-            "runs": {"zx": zx_runs, "love": love_runs},
+            "runs": runs,
         }],
         "artifacts": artifacts,
         "environment_notes": [
@@ -782,19 +808,17 @@ def main():
             "Xvfb runs as a separate process outside that measurement.",
             "collectgarbage('count') on ZX reports heap slots (64 bytes each) as KB and is "
             "recorded only as a labeled estimate, never compared as real Lua memory.",
-            "The stock LÖVE package binds relative require paths to each source chunk; "
-            "the game and its required providers are unchanged. Its actual provider "
-            "failure is recorded verbatim.",
+            "Each pair alternates launch order. Both run the default event loop with a 1/60 s simulation "
+            "step. All recorded times use wall clocks. Nested timings must not be added to parent totals.",
+            "Stock LÖVE uses the original Lua game and production assets. The in-process bridge runs "
+            "the compiled providers only. Startup and RSS include its cost. Profile and Island are not exercised.",
         ],
     }
 
     options.json.parent.mkdir(parents=True, exist_ok=True)
     options.json.write_text(json.dumps(document, indent=1) + "\n")
     print(f"wrote {options.json} ({options.json.stat().st_size} bytes)")
-    print(f"validation: passed={zx_passed} runs={len(valid_runs)}/{options.runs} "
-          f"deterministic={deterministic} referenceAvailable=False")
-    if not zx_passed:
-        raise SystemExit(2)
+    print(f"Validated {options.runs} pairs with identical checkpoints and game state")
     if not options.keep:
         shutil.rmtree(scratch_root, ignore_errors=True)
         print("scratch removed (use --keep to retain)")

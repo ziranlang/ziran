@@ -1,69 +1,65 @@
-# Shovey full-application benchmark (Linux: ZX vs stock LÖVE 11.5)
+# Shovey on Linux with Ziran and stock LÖVE
 
-Measures current-tree Shovey end to end. First it builds the canonical
-production player with `scripts/player.py linux`. It then compiles a scratch
-entry around the unchanged game and measures that image with a copy of the
-same production runtime, launcher and assets. Production package sizes and
-instrumented image hashes are recorded separately. Hooks inject real key
-events, observe game state and save raw measurements in an isolated profile.
-
-## Scenario
-
-`classic-level-1`: a fresh profile boots to the title, the harness presses
-return, then replays the campaign's own authored solution digits for classic
-level 1 as keyboard events and waits for the real win state and result screen.
-The first-run download dialog is declined through queued pointer events and
-tutorial prompts are acknowledged through the game's keyboard handler.
-Every run validates: campaign count, title page, fresh-profile level, download choice, authored
-solution, level won, move count, saved checkpoint and clean completion, plus
-identical end state across runs.
-
-## Run
+Run from the Ziran repository with its current Shovey checkout and locked
+modules installed. The Linux host needs the Shovey player build dependencies,
+stock LÖVE 11.5 with LuaJIT, LuaJIT development headers (`libluajit-5.1-dev`
+on Debian), Xvfb, Mesa software GL, `findmnt`, `make` and `pkg-config`.
+`LUAJIT_CFLAGS` can point to the installed LuaJIT headers.
 
 ```sh
 TMPDIR=/mnt/storage/Projects/tmp \
-  python3 tests/benchmarks/applications/shovey/run.py
+  tests/benchmarks/applications/run --app shovey --platform linux
 ```
 
-Options: `--runs N` (default 5), `--json FILE` (default
-`site/assets/shovey-benchmarks-linux.json`), `--keep` (retain the scratch tree
-under TMPDIR for debugging). Each run uses a private Xvfb display with
-`DISPLAY`/`WAYLAND_DISPLAY`/`XAUTHORITY`/`DBUS_SESSION_BUS_ADDRESS` scrubbed
-and a fresh `HOME`/`XDG_DATA_HOME`, so no owner save data is read or written.
-The production build writes its normal generated assets and build artifacts.
-The harness never changes game code, owner profiles or commits.
+`--runs N` sets the number of pairs (default five). `--output FILE` changes
+the report path from `site/assets/shovey-benchmarks-linux.json`. `--keep`
+retains the scratch tree under TMPDIR. Use the same filesystem for all runs
+when comparing reports. It holds both participants' isolated save folders.
 
-## Stock LÖVE reference status
+## What runs
 
-The same game is zipped as a `.love` package and attempted under stock
-LÖVE 11.5 with the same environment. Its scratch entry first installs
-`stock-require.lua`: every Lua chunk gets a source-relative `require` binding,
-with canonical cache keys shared across relative import spellings. This also handles
-imports inside later callbacks and tail calls. It resolves imports such as
-`./shop/reward_card` from `game/player.lua` without changing game files.
+The harness builds the current production player with `scripts/player.py linux`.
+It compiles an instrumented entry with that compiler and runs it with the
+packaged ZX runner, native providers and production assets.
 
-Stock LÖVE then reaches the first non-Lua dependency, `game/i18n/localize.ts`.
-The current production entry requires compiled i18n and catalog providers, the
-TSX Entity host (`waozi/entity/hosted`), the Ziran `love.ui` C natives
-(`ziran/love/ui`), the TS platform binding (`game/platform.ts`), the Island
-guest bridge (`game/island_guest.ts`) and the Ziran `love.filesystem.isReady`
-extension, so stock LÖVE 11.5 cannot run the full game. The harness records
-the real failure verbatim (`participants.love.status = "unavailable"`), keeps
-the reference sample arrays empty and computes no speed comparison. Building a
-working stock-LÖVE provider bridge remains unfinished: the ZX runtime has no
-Lua 5.1 C module ABI adapter, and its installed packages are compiled ZX images.
-The remaining port must preserve Entity, profile UI, Island and all other game
-features before a full-game comparison can be measured.
+The other command is `love shovey.love`. Stock LÖVE runs the original game
+Lua in LuaJIT, including the event loop, gameplay, graphics, audio and save
+writes. The archive starts with the production asset ZIP. `stock-require.lua`
+binds relative imports to their source chunks and supplies Linux filesystem
+extensions. `providers.lua` imports Shovey's non-Lua dependencies in a separate
+ZX image. `bridge.c` exposes those modules to LuaJIT in the same process,
+using the production provider libraries and the same VM sources as the runner.
+This includes Entity, localization, hashes, HTTP, the UI and Island bindings.
+The bridge has no game loop. Its startup, memory and file sizes count toward
+LÖVE. The benchmark covers Classic gameplay. It does not test the profile UI,
+sign-in, purchases, downloads or playing the Island guest.
 
-## Measurement notes
+## Workload and verification
 
-- Startup: process spawn to the first completed `love.draw` via flushed
-  markers, plus entry-evaluation and entry-completion-to-first-draw intervals.
-- Frame pacing: draw-completion to draw-completion boundaries per frame; the
-  first frame has no previous completion and is excluded from intervals and
-  jank. Under Xvfb software GL there is no display-refresh pacing; raw
-  intervals are reported as measured.
-- Memory: peak process RSS via `getrusage` (`ru_maxrss` through `os.wait4`);
-  Xvfb runs outside that process tree. ZX `collectgarbage('count')` is a heap-slot estimate (64
-  bytes per slot) recorded as a labeled diagnostic only, never compared as
-  real Lua memory.
+Each pair alternates launch order. Each process runs on private Xvfb with two
+software GL threads and a fresh home and save directory. The default loops run
+freely. Only the simulation step is fixed at 1/60 second so the same animations
+and result screen span the same frames. Durations use real elapsed time.
+
+The harness opens Classic 1 from the title, declines the update prompt, advances
+the guide and queues each authored move through normal keyboard events. It
+waits for the win, continues for 120 frames and verifies the result view drew.
+Both sides must pass every check, exit cleanly and match on moves, key sequence,
+player cell, level, outcome, frame counts and SHA-256 of `local.campaign`.
+A failure stops publication and leaves the previous report intact.
+
+## Reading the measurements
+
+- First draw runs from process launch to completion of the first `love.draw`.
+  Entry evaluation includes loading the bridge in LÖVE. Game loading includes
+  both the campaign and sprite atlas. Each JSON measurement is nested inside
+  its corresponding load operation.
+- A move frame includes dispatch, the key handler, update, draw and loop overhead.
+  Checkpoint encoding includes reloading the original board for comparison.
+  File writes are separate. Both are inside the key handler. Timings overlap.
+- Frame intervals run from one draw completion to the next. The first frame
+  has no interval. These are software-rendered timings without physical display
+  pacing. The overall median includes time on the result screen.
+- Peak RSS comes from `wait4`. Xvfb is a separate process. LuaJIT heap samples
+  and ZX heap-slot estimates remain separate diagnostics. Footprint counts the
+  instrumented game, engine, providers and assets once, excluding system libraries.

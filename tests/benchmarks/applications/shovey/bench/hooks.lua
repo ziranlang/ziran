@@ -6,7 +6,7 @@
 -- required around it. The hooks observe timing, inject the scripted key
 -- events through the normal event queue exactly like a real keyboard, read
 -- the game state for validation and write one samples file into the run's
--- isolated save directory. They change no game behavior.
+-- isolated save directory. Both games advance at the same 60 Hz simulation step.
 
 local hooks = {}
 
@@ -18,6 +18,7 @@ local JANK_MS = 1000 / 30     -- frame intervals below 30 fps count as jank
 local KEYS = {[0] = "left", [1] = "up", [2] = "right", [3] = "down"}
 
 local bench
+local stock = not love._tao
 
 local function flush()
   pcall(function() io.stdout:flush() end)
@@ -72,7 +73,7 @@ local function sampleMemory()
       luaKb = kb,
       -- collectgarbage('count') reports heap slots (64 bytes each) as KB;
       -- an estimate of live ZX values, not allocator bytes.
-      slots = math.floor(kb * 16),
+      slots = not stock and math.floor(kb * 16) or nil,
     }
   end
 end
@@ -115,6 +116,8 @@ local function finalize()
   local ok, checkpoint = pcall(love.filesystem.read, "local.campaign")
   check("checkpoint-saved", ok and checkpoint ~= nil and checkpoint ~= "",
     tostring(ok and checkpoint and #checkpoint or 0) .. " bytes")
+  check("result-screen", bench.resultFrames > 0, tostring(bench.resultFrames))
+  check("move-samples", #bench.moves == bench.step, tostring(#bench.moves))
   sampleMemory()
   local game = bench.player.game or {}
   local samples = {
@@ -122,6 +125,12 @@ local function finalize()
     scenario = "classic-level-1",
     entryEvaluationMs = bench.entryEvaluationMs,
     loadMs = bench.loadMs,
+    loadParts = bench.loadParts,
+    moveTimings = bench.moves,
+    resultFrames = bench.resultFrames,
+    runtime = stock and "love" or "zx",
+    luaJit = stock and jit.version or nil,
+    solveMs = bench.solveMs,
     firstDrawCompletedMs = bench.firstDrawCompletedMs,
     framesTotal = bench.framesTotal,
     jankFrames = bench.jank,
@@ -137,7 +146,7 @@ local function finalize()
     updatesAll = bench.updateTotal,
     drawsAll = bench.drawTotal,
     memorySamples = bench.memory,
-    heapNote = "collectgarbage('count') reports ZX heap slots (64 bytes per slot) as KB; "
+    heapNote = stock and "LuaJIT memory in KiB, excluding the provider VM" or "collectgarbage('count') reports ZX heap slots (64 bytes per slot) as KB; "
       .. "an estimate of live values, not allocator bytes",
     intervalsNote = "draw-completion to draw-completion boundaries, not physical "
       .. "present timestamps; the first frame is excluded",
@@ -200,6 +209,7 @@ local function scenario()
       bench.solution = tostring((player.campaign and player.campaign.solutions[bench.level]) or "")
       check("authored-solution", string.match(bench.solution, "^%d+$") ~= nil,
         tostring(#bench.solution) .. " digits")
+      bench.solveStart = now()
       bench.step = 0
       bench.phase, bench.watch = "solve", bench.framesTotal
       record("phase", "solve")
@@ -213,6 +223,7 @@ local function scenario()
       check("level-won", true, "moves=" .. tostring(game.moves))
       check("move-count", game.moves == #bench.solution,
         tostring(game.moves) .. "/" .. tostring(#bench.solution))
+      bench.solveMs = (now() - bench.solveStart) * 1000
       bench.wonFrame = bench.framesTotal
       bench.phase, bench.settle = "settle", 0
       record("phase", "settle")
@@ -263,8 +274,94 @@ function hooks.install()
     step = 0,
     watch = 0,
     settle = 0,
+    loadParts = {}, moves = {}, resultFrames = 0,
     player = require("../game/player"),
   }
+  -- Time nested operations without changing their inputs or outputs. These
+  -- load functions each return a single value. Split JSON by its caller.
+  local levels = require("../game/puzzle/levels")
+  local json = require("../game/puzzle/json")
+  local atlas = require("../game/ui/sprite_atlas")
+  local engine = require("../game/puzzle/engine")
+  local result = require("../game/play/result_view")
+  local campaign, decode, loadAtlas = levels.ReadCampaign, json.decode, atlas.load
+  local renderResult = result.draw
+  result.draw = function(...)
+    bench.resultFrames = bench.resultFrames + 1
+    return renderResult(...)
+  end
+  local function timeDecode(name)
+    bench.loadParts[name] = 0
+    json.decode = function(...)
+      local before = now()
+      local value = decode(...)
+      bench.loadParts[name] = bench.loadParts[name] + (now() - before) * 1000
+      return value
+    end
+  end
+  levels.ReadCampaign = function(...)
+    local start = now()
+    timeDecode("json")
+    local value = campaign(...)
+    json.decode = decode
+    bench.loadParts.campaign = (now() - start) * 1000
+    return value
+  end
+  atlas.load = function(...)
+    local start = now()
+    local newImage, imageMs = love.graphics.newImage, 0
+    love.graphics.newImage = function(...)
+      local before = now()
+      local image = newImage(...)
+      imageMs = imageMs + (now() - before) * 1000
+      return image
+    end
+    timeDecode("atlasJson")
+    local value = loadAtlas(...)
+    json.decode = decode
+    love.graphics.newImage = newImage
+    bench.loadParts.images = imageMs
+    bench.loadParts.atlas = (now() - start) * 1000
+    return value
+  end
+
+  local keypressed, save, write = love.keypressed, engine.ShoveySave, love.filesystem.write
+  local move
+  local loadBoard = engine.ShoveyLoad
+  local encoding = false
+  engine.ShoveyLoad = function(...)
+    if not encoding then return loadBoard(...) end
+    local start = now()
+    local ok = loadBoard(...)
+    move.reload = move.reload + (now() - start) * 1000
+    return ok
+  end
+  engine.ShoveySave = function(...)
+    if not move then return save(...) end
+    local start = now()
+    encoding = true
+    local value = save(...)
+    encoding = false
+    move.encode = move.encode + (now() - start) * 1000
+    move.encodes = move.encodes + 1
+    return value
+  end
+  love.filesystem.write = function(...)
+    if not move then return write(...) end
+    local start = now()
+    local ok, err = write(...)
+    move.write = move.write + (now() - start) * 1000
+    return ok, err
+  end
+  love.keypressed = function(key, ...)
+    if bench.phase ~= "solve" then return keypressed(key, ...) end
+    move = {frame = bench.framesTotal + 1, key = key, encode = 0, encodes = 0, reload = 0, write = 0}
+    local start = now()
+    keypressed(key, ...)
+    move.total = (now() - start) * 1000
+    bench.moves[#bench.moves + 1] = move
+    move = nil
+  end
   local realLoad = love.load
   local realUpdate = love.update
   local realDraw = love.draw
@@ -281,7 +378,7 @@ function hooks.install()
   love.update = function(dt, ...)
     local start = now()
     if realUpdate then
-      realUpdate(dt, ...)
+      realUpdate(1 / 60, ...)
     end
     local duration = (now() - start) * 1000
     pendingUpdate = duration

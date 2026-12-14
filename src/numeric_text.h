@@ -24,14 +24,15 @@ typedef struct {
   int mode;
 } NumericLocale;
 
-/* The C runtime changes only the calling thread's display locale here. */
+/* The C runtime changes only the calling thread's display locale here.
+   msvcrt.dll has no per-thread locale and returns -1, so its runners switch
+   the process locale instead, and only when LC_NUMERIC is not already "C". */
 static inline NumericLocale numeric_locale_enter(void) {
   int mode = _configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
-  if (mode < 0) {
-    fputs("ziran: cannot select thread numeric locale\n", stderr);
-    exit(EXIT_FAILURE);
-  }
   const char *current = setlocale(LC_NUMERIC, NULL);
+  if (mode < 0 && current && !strcmp(current, "C")) {
+    return (NumericLocale){NULL, mode};
+  }
   char *previous = current ? strdup(current) : NULL;
   if (!previous || !setlocale(LC_NUMERIC, "C")) {
     fputs("ziran: cannot select numeric locale\n", stderr);
@@ -41,9 +42,13 @@ static inline NumericLocale numeric_locale_enter(void) {
 }
 
 static inline void numeric_locale_leave(NumericLocale locale) {
-  setlocale(LC_NUMERIC, locale.previous);
-  free(locale.previous);
-  _configthreadlocale(locale.mode);
+  if (locale.previous) {
+    setlocale(LC_NUMERIC, locale.previous);
+    free(locale.previous);
+  }
+  if (locale.mode >= 0) {
+    _configthreadlocale(locale.mode);
+  }
 }
 #else
 typedef struct {

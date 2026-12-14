@@ -145,6 +145,12 @@ export const cases = [
     "3"
   ],
   [
+    "class-extends-error",
+    "syntax/HeritageClause",
+    'class E extends Error{code=7;}class F extends E{constructor(m:string){super(m);}}export function main(){try{throw new F("boom");}catch(e){if(e instanceof Error)print(e.message,(e as E).code,String(e));}}',
+    "boom 7 Error: boom"
+  ],
+  [
     "exception",
     "syntax/TryStatement",
     'export function main(){try{throw 4;}catch(e){if(typeof e==="number")print(e);}}',

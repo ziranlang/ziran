@@ -514,6 +514,40 @@ static Node *class_guard(Node *at, Node *condition, const char *error) {
   return guard;
 }
 
+/* A TypeScript instance is a plain record with no prototype link, so
+ * instanceof asks a hidden per-class brand, like a shared #private name. The
+ * receiver joins it once allocated; a derived chain brands every level. */
+static Node *class_brand_add(Node *at, const char *brand) {
+  Node *add = class_node(at, N_EXPR, NULL);
+  add->a = class_call(at, brand, "add", class_node(at, N_NAME, "this"));
+  return add;
+}
+
+static void class_brand(Node *name, const char *brand, Node **keys, Node **last) {
+  Node *create = class_node(name, N_CALL, NULL);
+  create->flags = F_CONSTRUCT;
+  create->a = class_node(name, N_NAME, "WeakSet");
+  parse_append(keys, last, class_binding(class_node(name, N_NAME, brand), create));
+  Node *test = class_node(name, N_FUNCTION, NULL);
+  test->flags = F_ARROW;
+  test->items = class_node(name, N_PARAM, NULL);
+  test->items->a = class_node(name, N_NAME, "value");
+  test->items->annotation = class_node(name, N_TYPE_NAME, "any");
+  test->annotation = class_node(name, N_TYPE_NAME, "boolean");
+  test->a = class_node(name, N_BLOCK, NULL);
+  test->a->items = class_node(name, N_RETURN, NULL);
+  test->a->items->a = class_call(name, brand, "has", class_node(name, N_NAME, "value"));
+  Node *define = class_node(name, N_EXPR, NULL);
+  define->a = class_call(name, "Object", "defineProperty",
+                         class_node(name, N_NAME, name->text));
+  Node *key = define->a->items->next = class_node(name, N_STRING, "@@hasInstance");
+  key->text_length = strlen(key->text);
+  Node *descriptor = key->next = class_node(name, N_OBJECT, NULL);
+  descriptor->items = class_node(name, N_PROPERTY, "value");
+  descriptor->items->a = test;
+  parse_append(keys, last, define);
+}
+
 #include "parse_decorator.h"
 
 static Node *base_parameters(Node *factory) {
@@ -1248,6 +1282,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
   int adapter = base && !source_base && !js_class && !error_base;
+  char *brand = NULL;
+  if (!js_class && !adapter) {
+    brand = source_alloc(l->source->arena, 48);
+    snprintf(brand, 48, "[[Brand%zu]]", factory->start);
+  }
   if (dynamic_base && !constructor) {
     factory->items = base_parameters(factory);
   }
@@ -1459,6 +1498,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     } else {
       parse_append(&body->items, &tail,
                    class_binding(class_node(factory, N_NAME, "this"), receiver));
+      if (brand) {
+        parse_append(&body->items, &tail, class_brand_add(factory, brand));
+      }
     }
   }
   if (!js_class && source_base && methods) {
@@ -1493,13 +1535,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     result->a = class_node(factory, N_NAME, "this");
     parse_append(&body->items, &tail, result);
   }
-  if (!name && (keys || static_body->items)) {
+  if (!name && (brand || keys || static_body->items)) {
     char *key = source_alloc(l->source->arena, 48);
     snprintf(key, 48, "[[Class%zu]]", factory->start);
     name = class_node(factory, N_NAME, key);
   }
   if (!name) {
     return value;
+  }
+  if (brand) {
+    class_brand(name, brand, &keys, &last_key);
   }
   Node *binding = class_binding(name, value);
   if (declaration && !js_class && frontend_javascript_source(l->source)) {

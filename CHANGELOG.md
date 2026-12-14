@@ -47,6 +47,12 @@
   object with matching fields fails it. The checker narrows unions in both
   branches and preserves the type arguments of matching generic instances.
 
+### HTML
+
+- Keep navigation handlers connected to their promises, resolve dynamic
+  `data:` imports through the document loader and accept a leading `super()`
+  call in derived web host constructors such as audio worklet processors.
+
 ### CSS
 
 - Resolve `font-size-adjust: from-font` from the selected font’s x-height,

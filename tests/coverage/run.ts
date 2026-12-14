@@ -568,7 +568,11 @@ async function html(): Promise<Result[]> {
     "src/ui/text_input.c",
     "src/ui/range_values.c",
     "src/ui/gauge.c",
-    "src/ui/tree.c"
+    "src/ui/tree.c",
+    // Retain only the tree operations used by the headless input probe.
+    // The paint commands depend on the graphical host's error handler.
+    "-ffunction-sections",
+    "-Wl,--gc-sections"
   ]);
   const results: Result[] = htmlCases.map(({ id, feature }) => {
     const result = command(probe, [id]);

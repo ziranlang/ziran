@@ -2,6 +2,7 @@
 #include "frontend.h"
 #include <ctype.h>
 #include <string.h>
+#include <strings.h>
 
 static Node *make(Parser *p, int kind) {
   return source_node(p->lex.source, kind, p->lex.token.start);
@@ -690,6 +691,12 @@ static int literal_import(Lexer look) {
       look.token.kind != TOK_STRING) {
     return 0;
   }
+  /* A data URL is a host module request, even when its entire specifier is
+   * known at compile time. Keep import.meta and namespace caching with the
+   * document loader just as for a computed URL. */
+  if (!strncasecmp(look.token.text, "data:", 5)) {
+    return 0;
+  }
   /* An empty specifier names no module. JavaScript reports that through the
    * promise when the import runs. */
   if (!look.token.text_length && frontend_javascript_source(look.source)) {
@@ -1218,11 +1225,18 @@ static Node *primary(Parser *p) {
       return n;
     }
   }
+  /* Web host classes use the adapter constructor path, which consumes and
+   * validates the leading super() call without a JavaScript home object. */
   if (token_is(l, "super") && frontend_javascript_source(l->source) && !p->home) {
-    source_error(
-        l->source, n->start,
-        "TS1189: 'super' can only be referenced in members of derived classes or "
-        "object literal expressions.");
+    Lexer look = *l;
+    lex_next(&look);
+    if (!web_script(l->source) || !p->derived || !p->constructor ||
+        (p->constructor->flags & F_CONSTRUCT) || !token_is(&look, "(")) {
+      source_error(
+          l->source, n->start,
+          "TS1189: 'super' can only be referenced in members of derived classes or "
+          "object literal expressions.");
+    }
   }
   if (token_is(l, "super") && p->class_depth && !p->derived) {
     source_error(l->source, n->start,

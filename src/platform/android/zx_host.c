@@ -76,7 +76,8 @@ static jmethodID register_image, create_rgba, prepare_image, restore_image, draw
 static jmethodID backdrop, gradient_tile, gradient_strip;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
-static jmethodID paint_opacity;
+static jmethodID paint_layer;
+static jmethodID paint_transform;
 static jmethodID picture_available, picture_configure, picture_enter;
 static jmethodID playback_configure;
 static ZxValue picture_callback;
@@ -270,6 +271,7 @@ static int can_record_pan(const App *app) {
     }
     int kind = app->paint[i].kind;
     depth += (kind == PaintOpacityBegin) - (kind == PaintOpacityEnd);
+    depth += app_transform_group(&app->paint[i]) - (kind == PaintTransformEnd);
     if (kind == PaintBackdrop && i >= content.from.paint && i < content.to.paint) {
       return 0;
     }
@@ -690,11 +692,13 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   begin_frame = (*env)->GetMethodID(env, activity_class, "beginFrame",
                                     "(Landroid/graphics/Canvas;IZ)V");
   paint_clip = (*env)->GetMethodID(env, activity_class, "paintClip",
-                                   "(Landroid/graphics/Canvas;IIIIZII)V");
-  paint_opacity = (*env)->GetMethodID(env, activity_class, "paintOpacity",
-                                      "(Landroid/graphics/Canvas;I)V");
-  if (!begin_frame || !paint_clip || !paint_opacity || !gradient_tile ||
-      !gradient_strip) {
+                                   "(Landroid/graphics/Canvas;IIIIZIIIIII)V");
+  paint_transform = (*env)->GetMethodID(env, activity_class, "paintTransform",
+                                        "(Landroid/graphics/Canvas;FFFFFF)V");
+  paint_layer = (*env)->GetMethodID(env, activity_class, "paintLayer",
+                                    "(Landroid/graphics/Canvas;I)V");
+  if (!begin_frame || !paint_clip || !paint_transform || !paint_layer ||
+      !gradient_tile || !gradient_strip) {
     return;
   }
   input_modifiers = 0;
@@ -999,11 +1003,12 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
       continue;
     }
     jobjectArray result = (*env)->NewObjectArray(
-        env, 40, (*env)->FindClass(env, "java/lang/String"), NULL);
+        env, 41, (*env)->FindClass(env, "java/lang/String"), NULL);
     const char *strings[] = {id, value, type, hint};
     AppClip input_box = {button->x, button->y, button->w, button->h};
-    AppClip visible =
-        node->clipped ? app_clip_intersect(input_box, node->clip) : input_box;
+    AppClip visible = scene->editor.clipped
+                          ? app_clip_intersect(input_box, scene->editor.clip)
+                          : input_box;
     int input_clip[] = {visible.x - button->x, visible.y - button->y, visible.w,
                         visible.h};
     int caret_token = 0, caret_value = -1;
@@ -1024,7 +1029,16 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
           text_input_utf16(value, run->end), run->font.size, run->font.weight,
           run->font.italic, run->color, run->decoration);
     }
-    for (int j = 0; j < 40; j++) {
+    /* The native editor is positioned at the field corner in its own view. */
+    char transform[128] = "";
+    if (scene->editor.transformed) {
+      float m[6];
+      memcpy(m, scene->editor.transform, sizeof m);
+      app_transform_shift(m, -button->x, -button->y);
+      snprintf(transform, sizeof transform, "%.9g,%.9g,%.9g,%.9g,%.9g,%.9g", m[0], m[2],
+               m[4], m[1], m[3], m[5]);
+    }
+    for (int j = 0; j < 41; j++) {
       char number[32];
       const char *value = j < 4 ? strings[j] : number;
       if (j >= 4 && j < 8) {
@@ -1102,6 +1116,8 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
       }
       if (j == 39) {
         value = rich;
+      } else if (j == 40) {
+        value = transform;
       }
       jstring s = java_text(value);
       (*env)->SetObjectArrayElement(env, result, j, s);
@@ -1811,7 +1827,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
   }
   int clipped = 0;
   AppClip active = {0};
-  int painted_shape = 0;
+  int painted_shape = 0, transforms = 0, hidden = 0;
   AppShape shape_active = {0};
   for (int at = from; at < end; at++) {
     AppPaint command = scene->paint[at];
@@ -1826,13 +1842,25 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
         command.clip.y += node->y - pan->layout_y;
       }
     }
-    if (!visible_paint(command, paints)) {
+    if (command.kind == PaintTransformBegin && !app_transform_group(&command)) {
       continue;
     }
-    if (command.kind == PaintOpacityBegin || command.kind == PaintOpacityEnd) {
+    if (hidden || (app_transform_group(&command) &&
+                   !app_transform_determinant(command.transform))) {
+      /* A singular transform paints no pixels, even for unclipped labels. */
+      hidden += app_transform_group(&command) - (command.kind == PaintTransformEnd);
+      continue;
+    }
+    if (!transforms && !app_transform_group(&command) &&
+        !visible_paint(command, paints)) {
+      continue;
+    }
+    if (command.kind == PaintOpacityBegin || command.kind == PaintOpacityEnd ||
+        command.kind == PaintTransformEnd) {
+      transforms -= command.kind == PaintTransformEnd;
       int alpha = command.kind == PaintOpacityBegin ? (command.index + 128) / 257 : -1;
-      (*env)->CallVoidMethod(env, activity, paint_opacity, canvas, alpha);
-      clipped = 0;
+      (*env)->CallVoidMethod(env, activity, paint_layer, canvas, alpha);
+      clipped = painted_shape = 0;
       if ((*env)->ExceptionCheck(env)) {
         return;
       }
@@ -1846,7 +1874,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
                              command.clip.y, command.clip.w, command.clip.h,
                              (jboolean)command.clipped,
                              (jint)(command.shape_count ? command.shape.kind : 0),
-                             (jint)command.shape.radius);
+                             (jint)command.shape.radius, command.shape.x,
+                             command.shape.y, command.shape.w, command.shape.h);
       clipped = command.clipped;
       active = command.clip;
       painted_shape = command.shape_count;
@@ -1854,6 +1883,17 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
       if ((*env)->ExceptionCheck(env)) {
         return;
       }
+    }
+    if (app_transform_group(&command)) {
+      const float *m = command.transform;
+      (*env)->CallVoidMethod(env, activity, paint_transform, canvas, m[0], m[1], m[2],
+                             m[3], m[4], m[5]);
+      if ((*env)->ExceptionCheck(env)) {
+        return;
+      }
+      transforms++;
+      clipped = painted_shape = 0;
+      continue;
     }
     int i = command.index;
     if (command.kind == PaintBackdrop) {
@@ -1867,23 +1907,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
           (jint)(r->background_gradient || r->css_box.active ? 0 : r->border),
           (jint)r->border_color);
       if (r->background_gradient || r->css_box.active) {
-        AppClip image_clip = paints;
+        /* Inside a transform only the Canvas knows the device clip. */
+        AppClip image_clip = transforms ? (AppClip){r->x, r->y, r->w, r->h} : paints;
         if (command.clipped) {
-          int right = image_clip.x + image_clip.w, bottom = image_clip.y + image_clip.h;
-          if (image_clip.x < command.clip.x) {
-            image_clip.x = command.clip.x;
-          }
-          if (image_clip.y < command.clip.y) {
-            image_clip.y = command.clip.y;
-          }
-          if (right > command.clip.x + command.clip.w) {
-            right = command.clip.x + command.clip.w;
-          }
-          if (bottom > command.clip.y + command.clip.h) {
-            bottom = command.clip.y + command.clip.h;
-          }
-          image_clip.w = right - image_clip.x;
-          image_clip.h = bottom - image_clip.y;
+          image_clip = app_clip_intersect(image_clip, command.clip);
         }
         if ((*env)->ExceptionCheck(env) || !draw_gradient(env, canvas, r, image_clip)) {
           return;
@@ -1916,9 +1943,11 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
                         .color = b->color,
                         .css_box = b->css_box,
                         .background_gradient = b->background_gradient};
-        if (!draw_gradient(env, canvas, &face,
-                           command.clipped ? app_clip_intersect(paints, command.clip)
-                                           : paints)) {
+        AppClip image_clip = transforms ? (AppClip){b->x, b->y, b->w, b->h} : paints;
+        if (command.clipped) {
+          image_clip = app_clip_intersect(image_clip, command.clip);
+        }
+        if (!draw_gradient(env, canvas, &face, image_clip)) {
           return;
         }
       }

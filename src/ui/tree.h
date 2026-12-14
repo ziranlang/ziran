@@ -25,6 +25,25 @@ const char *ui_node_id(const Node *);
 int ui_node_find(const Bundle *, const char *id);
 int ui_node_contains(const Bundle *, int root, int index);
 int ui_node_pointer_hit(const Bundle *, int root, int x, int y);
+/* The center of window pixel (x, y) in the coordinates of node INDEX's box,
+ * through every transformed element above it. Fails when a clip or shape
+ * on the way, or the node's own, excludes it. */
+int ui_node_hit_point(const Bundle *, int index, int x, int y, double *out_x,
+                      double *out_y);
+/* Window pixel (x, y) in node INDEX's coordinates regardless of clips, for
+ * gestures that keep tracking outside the element. */
+int ui_node_local_point(const Bundle *, int index, int x, int y, int *out_x,
+                        int *out_y);
+/* Whether window pixel (x, y) falls on node INDEX's box inside its clips. */
+int ui_node_box_hit(const Bundle *, int index, int x, int y);
+int ui_node_window_transform(const Bundle *, int index, float matrix[6]);
+/* Window bounds of node INDEX's box through its transformed ancestors. */
+AppClip ui_node_window_box(const Bundle *, int index);
+/* Opens a transform group for each transformed element from the root down
+ * to node INDEX, so later commands in its coordinates paint where it does.
+ * Returns the number of groups ui_node_transform_close must end. */
+int ui_node_transform_open(Bundle *, int index);
+void ui_node_transform_close(Bundle *, int count);
 int ui_node_visible(const Bundle *, int index);
 int ui_node_rendered(const Bundle *, int index);
 int ui_form_control(const Node *);

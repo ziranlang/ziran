@@ -14,8 +14,10 @@ typedef struct {
   AppClip editor;
   unsigned long background;
   uint64_t fonts;
-  int capacity;
+  int capacity, space_capacity;
   UiPaintState *paints, *pending;
+  /* Enclosing transform groups while one scene is measured. */
+  struct TransformSpace *spaces;
   /* Reuse the opacity stack as a lookup table when paint order changes. */
   int16_t positions[MAX_PAINT_ITEMS + 1];
 } UiDamage;

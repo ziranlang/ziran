@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Paint CSS rotations, skews and fractional scales on native boxes, borders,
+  text and images. X11 and Android now follow the transformed edges for
+  rendering and pointer input, and repaint the moved bounds.
+
 - Diagnose invalid JavaScript and TypeScript regular expression literals
   during compilation, including malformed Unicode properties, named captures,
   backreferences, class set expressions and quantifiers.

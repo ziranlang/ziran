@@ -18,15 +18,34 @@ static void extent(AppClip box, int *right, int *bottom) {
   }
 }
 
-static void child_extent(const Bundle *b, int index, int *right, int *bottom) {
+/* MATRIX maps the coordinates of a transformed ancestor's subtree into the
+ * scrollport's, or is NULL outside one. */
+static void child_extent(const Bundle *b, int index, const float *matrix, int *right,
+                         int *bottom) {
   const Node *n = &b->node[index];
+  const float *outer = matrix;
+  float mapped[6];
+  if (n->transformed) {
+    if (outer) {
+      app_transform_multiply(outer, n->transform, mapped);
+    } else {
+      memcpy(mapped, n->transform, sizeof mapped);
+    }
+    matrix = mapped;
+  }
   AppClip box = {n->x, n->y, n->w, n->h};
+  if (matrix) {
+    box = app_transform_extent(matrix, box, 0);
+  }
   if (n->clipped) {
-    box = app_clip_intersect(box, n->clip);
+    /* A transformed element's clip is in its parent's coordinates. */
+    const float *space = n->transformed ? outer : matrix;
+    box =
+        app_clip_intersect(box, space ? app_transform_bounds(space, n->clip) : n->clip);
   }
   extent(box, right, bottom);
   for (int i = 0; i < n->nkids; i++) {
-    child_extent(b, n->kids[i], right, bottom);
+    child_extent(b, n->kids[i], matrix, right, bottom);
   }
 }
 
@@ -40,14 +59,22 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   int border = (s->flags & STYLE_BORDER) ? s->border : 0;
   int right = n->x + border, bottom = n->y + border;
   for (int i = 0; i < n->nkids; i++) {
-    child_extent(b, n->kids[i], &right, &bottom);
+    child_extent(b, n->kids[i], NULL, &right, &bottom);
   }
   /* The scrollport can move these commands in place if their clip comes
    * entirely from its own viewport and the fixed ancestor clips. */
   int retained =
       content.from.paint < content.to.paint && s->overflow_y != OVERFLOW_VISIBLE;
+  int grouped = 0;
   for (int i = content.from.paint; i < content.to.paint; i++) {
     AppPaint *p = &b->scene.paint[i];
+    if (app_transform_group(p)) {
+      /* Transformed boxes already extend the content through their nodes,
+       * and their commands cannot move with plain clips. */
+      grouped = 1;
+      i = layout_group_end(b, i);
+      continue;
+    }
     AppClip box = {0};
     if (p->kind == PaintText) {
       AppText *t = &b->scene.text[p->index];
@@ -88,6 +115,16 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
       b->scene.image[i].paged = 1;
     }
   }
+  /* A retained blit moves in window pixels. A transformed ancestor can
+   * change both the direction and the distance of that movement. */
+  for (int at = index; retained && at >= 0; at = b->node[at].parent) {
+    if (b->style[b->node[at].style_id].transform_set) {
+      retained = 0;
+    }
+  }
+  if (grouped) {
+    retained = 0;
+  }
   scroll->retained = retained;
   if (retained) {
     scroll->content = content;
@@ -122,6 +159,9 @@ static void reposition_nodes(Bundle *b, Node *n, int dx, int dy, const AppClip *
     Node *child = &b->node[n->kids[i]];
     child->x += dx;
     child->y += dy;
+    if (child->transformed) {
+      app_transform_shift(child->transform, (float)dx, (float)dy);
+    }
     if (clip) {
       child->clip = *clip;
     }

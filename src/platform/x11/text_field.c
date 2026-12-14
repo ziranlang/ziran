@@ -4,10 +4,15 @@
 #include <stdlib.h>
 #include <math.h>
 
-void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
-                         X11TextFont *font, const XftColor *foreground,
-                         const XftColor *selected_text, unsigned long background,
-                         unsigned long selection, const AppEditor *editor,
+static void fill(cairo_t *draw, unsigned long color, int x, int y, int w, int h) {
+  cairo_set_source_rgb(draw, ((color >> 16) & 255) / 255.0,
+                       ((color >> 8) & 255) / 255.0, (color & 255) / 255.0);
+  cairo_rectangle(draw, x, y, w, h);
+  cairo_fill(draw);
+}
+
+void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
+                         const XftColor *selected_text, const AppEditor *editor,
                          X11TextFont *(*resolve)(int, int, int, int)) {
   int width = editor->w - editor->padding_left - editor->padding_right;
   int height = editor->h - editor->padding_top - editor->padding_bottom;
@@ -29,15 +34,16 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
   if (area.w <= 0 || area.h <= 0) {
     return;
   }
-  XRectangle clip = {area.x, area.y, (unsigned short)area.w, (unsigned short)area.h};
-  XSetClipRectangles(display, gc, 0, 0, &clip, 1, Unsorted);
   cairo_save(draw);
-  cairo_reset_clip(draw);
-  cairo_rectangle(draw, clip.x, clip.y, clip.width, clip.height);
+  if (editor->transformed) {
+    const float *m = editor->transform;
+    cairo_matrix_t matrix = {m[0], m[1], m[2], m[3], m[4], m[5]};
+    cairo_transform(draw, &matrix);
+  }
+  cairo_rectangle(draw, area.x, area.y, area.w, area.h);
   cairo_clip(draw);
   if (*editor->text && style_background_alpha(editor->bg) == 255) {
-    XSetForeground(display, gc, background);
-    XFillRectangle(display, window, gc, clip.x, clip.y, clip.width, clip.height);
+    fill(draw, editor->bg, area.x, area.y, area.w, area.h);
   }
   TextLayout layout;
   text_layout_init_runs(&layout, editor->text, width, editor->multiline,
@@ -55,7 +61,7 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
     TextLine line = layout.lines[i];
     int top = y + (int)i * line_height +
               (editor->multiline ? (line_height - font->height) / 2 : 0);
-    if (top + font->height <= clip.y || top >= clip.y + clip.height) {
+    if (top + font->height <= area.y || top >= area.y + area.h) {
       continue;
     }
     size_t a = low > line.start ? low : line.start;
@@ -74,9 +80,7 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
         right += 3;
       }
       if (editor->selection_bg != STYLE_TRANSPARENT) {
-        XSetForeground(display, gc, selection);
-        XFillRectangle(display, window, gc, x + left, top, (unsigned)(right - left),
-                       (unsigned)font->height);
+        fill(draw, editor->selection_bg, x + left, top, right - left, font->height);
       }
     }
     if (line.end - line.start > INT_MAX) {
@@ -125,11 +129,9 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
   size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);
   TextLine line = layout.lines[row];
   int caret = text_layout_width(&layout, line.start, editor->cursor);
-  XSetForeground(display, gc, foreground->pixel);
   int top = y + (int)row * line_height +
             (editor->multiline ? (line_height - font->height) / 2 : 0);
-  XDrawLine(display, window, gc, x + caret, top, x + caret, top + font->height - 1);
+  fill(draw, editor->color, x + caret, top, 1, font->height);
   text_layout_dispose(&layout);
-  XSetClipMask(display, gc, None);
   cairo_restore(draw);
 }

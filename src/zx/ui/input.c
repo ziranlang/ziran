@@ -300,7 +300,9 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   view->y = button->y;
   view->w = button->w;
   view->h = button->h;
-  view->clipped = node->clipped;
+  view->transformed =
+      ui_node_window_transform(zx_ui.bundle, button->arg, view->transform);
+  view->clipped = node->clipped && !node->transformed;
   view->clip = node->clip;
   view->font = button->font;
   view->size = button->size;

@@ -53,7 +53,8 @@ void x11_scene3d_host(void (*draw)(Display *, Drawable, const AppImage *,
   draw_scene3d = draw;
 }
 
-static void (*draw_image)(Display *, Drawable, const AppImage *, const AppClip *);
+static void (*draw_image)(Display *, Drawable, const AppImage *, const AppClip *,
+                          cairo_t *);
 static void (*close_images)(Display *);
 static void (*prune_images)(Display *, const App *);
 static int (*prepare_image)(Display *, Window);
@@ -65,8 +66,8 @@ void x11_appearance_host(X11AppearanceDraw draw, void *state) {
   appearance_state = state;
 }
 
-void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *,
-                                 const AppClip *),
+void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *, const AppClip *,
+                                 cairo_t *),
                     void (*prune)(Display *, const App *),
                     int (*prepare)(Display *, Window), void (*close)(Display *)) {
   draw_image = draw;
@@ -1367,6 +1368,201 @@ int x11_scroll_text_strip(const App *app, AppClip port, int dy, AppClip *strip,
   return 1;
 }
 
+static void paint_line(const AppText *line) {
+  cairo_t *cr = x11.text_painter;
+  cairo_save(cr);
+  if (line->clip_w > 0) {
+    cairo_rectangle(cr, line->clip_x, line->clip_y, line->clip_w, line->clip_h);
+    cairo_clip(cr);
+  }
+  char *masked = line->password ? text_input_mask(line->text) : NULL;
+  const char *value = masked ? masked : line->text;
+  X11TextFont *f = resolve_font(line->font, line->size, line->weight, line->italic);
+  draw_label(f, line->color, line->x, line->y + f->ascent, value, line->letter_spacing);
+  if (line->decoration && value) {
+    /* Underline sits just under the baseline; the strike crosses the
+     * upper part of the x-height. The text painter keeps the clip. */
+    unsigned long ink = line->decoration_color;
+    XRenderColor rgb = render_color(ink);
+    cairo_set_source_rgba(x11.text_painter, rgb.red / 65535.0, rgb.green / 65535.0,
+                          rgb.blue / 65535.0, rgb.alpha / 65535.0);
+    int text_width = x11_text_width(f, value, strlen(value), line->letter_spacing);
+    if (line->decoration & DECORATION_UNDERLINE) {
+      cairo_rectangle(x11.text_painter, line->x,
+                      line->y + f->ascent + f->descent / 2 + 1, text_width, 1);
+      cairo_fill(x11.text_painter);
+    }
+    if (line->decoration & DECORATION_LINE_THROUGH) {
+      cairo_rectangle(x11.text_painter, line->x, line->y + f->ascent - f->ascent / 3,
+                      text_width, 1);
+      cairo_fill(x11.text_painter);
+    }
+  }
+  free(masked);
+  cairo_restore(cr);
+}
+
+static void local_clip(cairo_t *cr, const AppPaint *p) {
+  if (p->clipped) {
+    /* Overflow can be unbounded on just one axis. Limit those coordinates
+     * before Cairo converts the transformed path to fixed point. */
+    double left, top, right, bottom;
+    cairo_clip_extents(cr, &left, &top, &right, &bottom);
+    left = fmax(floor(left), p->clip.x);
+    top = fmax(floor(top), p->clip.y);
+    right = fmin(ceil(right), (double)p->clip.x + p->clip.w);
+    bottom = fmin(ceil(bottom), (double)p->clip.y + p->clip.h);
+    cairo_rectangle(cr, left, top, fmax(0, right - left), fmax(0, bottom - top));
+    cairo_clip(cr);
+  }
+  if (p->shape_count) {
+    const AppShape *shape = &p->shape;
+    if (shape->kind == APP_SHAPE_CIRCLE && shape->w > 0 && shape->h > 0) {
+      cairo_save(cr);
+      cairo_translate(cr, shape->x + shape->w / 2.0, shape->y + shape->h / 2.0);
+      cairo_scale(cr, shape->w / 2.0, shape->h / 2.0);
+      cairo_arc(cr, 0, 0, 1, 0, 2 * M_PI);
+      cairo_restore(cr);
+    } else {
+      x11_round_path(cr, shape->x, shape->y, shape->w, shape->h, shape->radius);
+    }
+    cairo_clip(cr);
+  }
+}
+
+/* Native theme, SVG and 3D providers draw over an opaque X visual. Recover
+ * their premultiplied pixels without including the window behind them:
+ * over black gives source RGB, over white adds (1 - alpha) to each channel. */
+static void transform_provider(cairo_t *cr, AppClip box, const AppImage *source,
+                               AppAppearance appearance, unsigned long *foreground) {
+  if (box.w <= 0 || box.h <= 0) {
+    return;
+  }
+  if (box.w > 16384 || box.h > 16384 || (long long)box.w * box.h > 16777216) {
+    die_x11("transformed provider surface exceeds 16 megapixels");
+  }
+  Display *d = x11.d;
+  int screen = DefaultScreen(d);
+  AppClip area = {0, 0, box.w, box.h};
+  Pixmap target =
+      XCreatePixmap(d, x11.frame.pixels, box.w, box.h, DefaultDepth(d, screen));
+  cairo_surface_t *surface =
+      cairo_xlib_surface_create(d, target, DefaultVisual(d, screen), box.w, box.h);
+  cairo_surface_t *samples[2];
+  for (int white = 0; white < 2; white++) {
+    cairo_t *base = cairo_create(surface);
+    cairo_set_source_rgb(base, white, white, white);
+    cairo_paint(base);
+    cairo_destroy(base);
+    cairo_surface_flush(surface);
+    if (source) {
+      AppImage image = *source;
+      image.x = image.y = 0;
+      if (image.svg && draw_svg) {
+        draw_svg(d, target, &image, box.w, box.h, &area);
+      } else if (image.scene3d && draw_scene3d) {
+        draw_scene3d(d, target, &image, &area);
+      } else {
+        die_x11("transformed image renderer is unavailable");
+      }
+    } else if (draw_appearance) {
+      draw_appearance(appearance_state, d, target, box.w, box.h, area, area, appearance,
+                      foreground);
+    } else {
+      die_x11("transformed control appearance provider is unavailable");
+    }
+    cairo_surface_mark_dirty(surface);
+    samples[white] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, box.w, box.h);
+    cairo_t *copy = cairo_create(samples[white]);
+    cairo_set_source_surface(copy, surface, 0, 0);
+    cairo_paint(copy);
+    if (cairo_status(copy) != CAIRO_STATUS_SUCCESS) {
+      die_x11("cannot read transformed provider surface");
+    }
+    cairo_destroy(copy);
+    cairo_surface_flush(samples[white]);
+  }
+  cairo_surface_destroy(surface);
+  XFreePixmap(d, target);
+  uint32_t *black = (uint32_t *)cairo_image_surface_get_data(samples[0]);
+  uint32_t *white = (uint32_t *)cairo_image_surface_get_data(samples[1]);
+  for (int i = 0; i < box.w * box.h; i++) {
+    unsigned alpha = 255 - ((white[i] & 255) - (black[i] & 255));
+    black[i] = (black[i] & 0xffffff) | (alpha << 24);
+  }
+  cairo_surface_mark_dirty(samples[0]);
+  cairo_set_source_surface(cr, samples[0], box.x, box.y);
+  cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
+  cairo_rectangle(cr, box.x, box.y, box.w, box.h);
+  cairo_fill(cr);
+  cairo_surface_destroy(samples[0]);
+  cairo_surface_destroy(samples[1]);
+}
+
+static void paint_transformed(const App *app, const AppPaint *command) {
+  cairo_t *cr = x11.text_painter;
+  int i = command->index;
+  cairo_save(cr);
+  local_clip(cr, command);
+  if (command->kind == PaintText) {
+    paint_line(&app->text[i]);
+  } else if (command->kind == PaintImage) {
+    const AppImage *image = &app->image[i];
+    if (image->svg || image->scene3d) {
+      transform_provider(cr, (AppClip){image->x, image->y, image->w, image->h}, image,
+                         (AppAppearance){0}, NULL);
+    } else if (draw_image) {
+      draw_image(x11.d, x11.frame.pixels, image, NULL, cr);
+    } else {
+      die_x11("transformed bitmap renderer is unavailable");
+    }
+  } else if (command->kind == PaintRect || command->kind == PaintButton) {
+    const AppButton *button = command->kind == PaintButton ? &app->button[i] : NULL;
+    AppRect face;
+    const AppRect *r;
+    unsigned long foreground = 0;
+    if (button) {
+      face = (AppRect){.x = button->x,
+                       .y = button->y,
+                       .w = button->w,
+                       .h = button->h,
+                       .color = button->color,
+                       .radius = button->radius,
+                       .border = button->border,
+                       .border_color = button->border_color,
+                       .shadows = button->shadows,
+                       .css_box = button->css_box,
+                       .background_gradient = button->background_gradient,
+                       .appearance = button->appearance};
+      foreground = button->foreground;
+      r = &face;
+    } else {
+      r = &app->rect[i];
+    }
+    if (r->appearance.kind) {
+      transform_provider(cr, (AppClip){r->x, r->y, r->w, r->h}, NULL, r->appearance,
+                         button ? &foreground : NULL);
+    } else if (!x11_transformed_box(cr, r)) {
+      die_x11("cannot rasterize transformed CSS box");
+    }
+    if (button && button->label) {
+      X11TextFont *font =
+          resolve_font(button->font, button->size, button->weight, button->italic);
+      int width = x11_text_width(font, button->label, strlen(button->label),
+                                 button->letter_spacing);
+      draw_label(font, foreground, r->x + (r->w - width) / 2,
+                 r->y + (r->h + font->ascent - font->descent) / 2, button->label,
+                 button->letter_spacing);
+    }
+  } else {
+    die_x11("unsupported transformed paint kind %d", command->kind);
+  }
+  cairo_restore(cr);
+  if (cairo_status(cr) != CAIRO_STATUS_SUCCESS) {
+    die_x11("transformed paint failed: %s", cairo_status_to_string(cairo_status(cr)));
+  }
+}
+
 static void paint_region(const App *a, const AppClip *damage) {
   cairo_surface_t *text_surface = cairo_xlib_surface_create(
       x11.d, x11.frame.pixels, DefaultVisual(x11.d, DefaultScreen(x11.d)), a->w, a->h);
@@ -1381,7 +1577,7 @@ static void paint_region(const App *a, const AppClip *damage) {
   XFillRectangle(x11.d, x11.frame.pixels, x11.gc, damage->x, damage->y,
                  (unsigned)damage->w, (unsigned)damage->h);
   OpacityLayer opacity[MAX_PAINT / 2];
-  int opacity_depth = 0;
+  int opacity_depth = 0, transforms = 0;
   GC opacity_copy = NULL;
   XRenderPictFormat *opacity_format = NULL;
   Picture opacity_destination = None;
@@ -1390,6 +1586,28 @@ static void paint_region(const App *a, const AppClip *damage) {
       continue;
     }
     AppPaint command = a->paint[at];
+    if (command.kind == PaintTransformBegin) {
+      if (app_transform_group(&command)) {
+        cairo_t *cr = x11.text_painter;
+        cairo_save(cr);
+        if (!transforms++) {
+          cairo_surface_mark_dirty(text_surface);
+          text_clip_set(&clip);
+        }
+        local_clip(cr, &command);
+        const float *m = command.transform;
+        cairo_matrix_t matrix = {m[0], m[1], m[2], m[3], m[4], m[5]};
+        cairo_transform(cr, &matrix);
+      }
+      continue;
+    }
+    if (command.kind == PaintTransformEnd) {
+      cairo_restore(x11.text_painter);
+      if (!--transforms) {
+        cairo_surface_flush(text_surface);
+      }
+      continue;
+    }
     if (command.kind == PaintOpacityBegin) {
       if (!opacity_copy) {
         opacity_copy = XCreateGC(x11.d, x11.frame.pixels, 0, NULL);
@@ -1407,6 +1625,10 @@ static void paint_region(const App *a, const AppClip *damage) {
       cairo_surface_flush(text_surface);
       opacity_end(opacity[--opacity_depth], opacity_format, opacity_destination);
       cairo_surface_mark_dirty(text_surface);
+      continue;
+    }
+    if (transforms) {
+      paint_transformed(a, &command);
       continue;
     }
     AppClip paint_clip =
@@ -1450,153 +1672,104 @@ static void paint_region(const App *a, const AppClip *damage) {
         text_clip_set(&command_clip);
         active = paint_clip;
       }
-    if (command.kind == PaintBackdrop) {
-      unsigned int paint = (unsigned int)i, alpha = (paint & 255) * 257;
-      XRenderColor color = {(unsigned short)(((paint >> 24) & 255) * alpha / 255),
-                            (unsigned short)(((paint >> 16) & 255) * alpha / 255),
-                            (unsigned short)(((paint >> 8) & 255) * alpha / 255),
-                            (unsigned short)alpha};
-      XRenderFillRectangle(x11.d, PictOpOver, XftDrawPicture(x11.draw), &color, 0, 0,
-                           a->w, a->h);
-    } else if (command.kind == PaintRect) {
-      const AppRect *r = &a->rect[i];
-      if (r->appearance.kind) {
-        if (!draw_appearance) {
-          die_x11("native control appearance provider is unavailable");
-        }
-        draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
-                        (AppClip){r->x, r->y, r->w, r->h}, paint_clip, r->appearance,
-                        NULL);
-        continue;
-      }
-      x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &r->shadows, r->x, r->y, r->w,
-                       r->h, r->radius, &paint_clip);
-      if (!r->css_box.active && r->color != STYLE_TRANSPARENT) {
-        fill_round(r->x, r->y, r->w, r->h, r->radius, r->color, &paint_clip);
-      }
-      if ((r->background_gradient || r->css_box.active) &&
-          !x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, r, &paint_clip)) {
-        die_x11("gradient painting failed");
-      }
-      if (!r->css_box.active && r->border) {
-        stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border, r->border_color,
-                     &paint_clip);
-      }
-    } else if (command.kind == PaintText) {
-      const AppText *line = &a->text[i];
-      char *masked = line->password ? text_input_mask(line->text) : NULL;
-      const char *value = masked ? masked : line->text;
-      if (line->clip_w > 0) {
-        int left = line->clip_x > paint_clip.x ? line->clip_x : paint_clip.x;
-        int top = line->clip_y > paint_clip.y ? line->clip_y : paint_clip.y;
-        int right = line->clip_x + line->clip_w, bottom = line->clip_y + line->clip_h;
-        if (right > paint_clip.x + paint_clip.w) {
-          right = paint_clip.x + paint_clip.w;
-        }
-        if (bottom > paint_clip.y + paint_clip.h) {
-          bottom = paint_clip.y + paint_clip.h;
-        }
-        if (right <= left || bottom <= top) {
-          free(masked);
+      if (command.kind == PaintBackdrop) {
+        unsigned int paint = (unsigned int)i, alpha = (paint & 255) * 257;
+        XRenderColor color = {(unsigned short)(((paint >> 24) & 255) * alpha / 255),
+                              (unsigned short)(((paint >> 16) & 255) * alpha / 255),
+                              (unsigned short)(((paint >> 8) & 255) * alpha / 255),
+                              (unsigned short)alpha};
+        XRenderFillRectangle(x11.d, PictOpOver, XftDrawPicture(x11.draw), &color, 0, 0,
+                             a->w, a->h);
+      } else if (command.kind == PaintRect) {
+        const AppRect *r = &a->rect[i];
+        if (r->appearance.kind) {
+          if (!draw_appearance) {
+            die_x11("native control appearance provider is unavailable");
+          }
+          draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
+                          (AppClip){r->x, r->y, r->w, r->h}, paint_clip, r->appearance,
+                          NULL);
           continue;
         }
-        XRectangle text_clip = {left, top, (unsigned short)(right - left),
-                                (unsigned short)(bottom - top)};
-        XftDrawSetClipRectangles(x11.draw, 0, 0, &text_clip, 1);
-        text_clip_set(&text_clip);
-      }
-      X11TextFont *f = resolve_font(a->text[i].font, a->text[i].size, a->text[i].weight,
-                                    a->text[i].italic);
-      draw_label(f, line->color, line->x, line->y + f->ascent, value,
-                 line->letter_spacing);
-      if (line->decoration && value) {
-        /* Underline sits just under the baseline; the strike crosses the
-         * upper part of the x-height. The text painter keeps the clip. */
-        unsigned long ink = line->decoration_color;
-        XRenderColor rgb = render_color(ink);
-        cairo_set_source_rgba(x11.text_painter, rgb.red / 65535.0, rgb.green / 65535.0,
-                              rgb.blue / 65535.0, rgb.alpha / 65535.0);
-        int text_width = x11_text_width(f, value, strlen(value), line->letter_spacing);
-        if (line->decoration & DECORATION_UNDERLINE) {
-          cairo_rectangle(x11.text_painter, line->x,
-                          line->y + f->ascent + f->descent / 2 + 1, text_width, 1);
-          cairo_fill(x11.text_painter);
+        x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &r->shadows, r->x, r->y, r->w,
+                         r->h, r->radius, &paint_clip);
+        if (!r->css_box.active && r->color != STYLE_TRANSPARENT) {
+          fill_round(r->x, r->y, r->w, r->h, r->radius, r->color, &paint_clip);
         }
-        if (line->decoration & DECORATION_LINE_THROUGH) {
-          cairo_rectangle(x11.text_painter, line->x,
-                          line->y + f->ascent - f->ascent / 3, text_width, 1);
-          cairo_fill(x11.text_painter);
+        if ((r->background_gradient || r->css_box.active) &&
+            !x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, r, &paint_clip)) {
+          die_x11("gradient painting failed");
         }
-      }
-      if (line->clip_w > 0) {
-        XftDrawSetClipRectangles(x11.draw, 0, 0, &command_clip, 1);
-        text_clip_set(&command_clip);
-      }
-      free(masked);
-    } else if (command.kind == PaintButton) {
-      const AppButton *b = &a->button[i];
-      X11TextFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
-      unsigned long foreground = b->foreground;
-      if (b->appearance.kind) {
-        if (!draw_appearance) {
-          die_x11("native control appearance provider is unavailable");
-        }
-        draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
-                        (AppClip){b->x, b->y, b->w, b->h}, paint_clip, b->appearance,
-                        &foreground);
-      } else {
-        x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &b->shadows, b->x, b->y, b->w,
-                         b->h, b->radius, &paint_clip);
-        if (b->css_box.active) {
-          AppRect face = {.x = b->x,
-                          .y = b->y,
-                          .w = b->w,
-                          .h = b->h,
-                          .color = b->color,
-                          .css_box = b->css_box,
-                          .background_gradient = b->background_gradient};
-          if (!x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, &face,
-                                 &paint_clip)) {
-            die_x11("CSS button border painting failed");
-          }
-        }
-        if (!b->css_box.active && b->color != STYLE_TRANSPARENT) {
-          fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
-        }
-        if (!b->css_box.active && b->border) {
-          stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color,
+        if (!r->css_box.active && r->border) {
+          stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border, r->border_color,
                        &paint_clip);
         }
-      }
-      if (b->label) {
-        int tw;
-        tw = text_font_width(
-            (TextFont){b->font, b->size, b->weight, b->italic, b->letter_spacing},
-            b->label);
-        int tx = b->x + (b->w - tw) / 2;
-        int ty = b->y + (b->h + f->ascent - f->descent) / 2;
-        draw_label(f, foreground, tx, ty, b->label, b->letter_spacing);
-      }
-    } else if (command.kind == PaintImage) {
-      if (a->image[i].scene3d) {
-        if (!draw_scene3d) {
-          die_x11("3D renderer module is unavailable");
+      } else if (command.kind == PaintText) {
+        paint_line(&a->text[i]);
+      } else if (command.kind == PaintButton) {
+        const AppButton *b = &a->button[i];
+        X11TextFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
+        unsigned long foreground = b->foreground;
+        if (b->appearance.kind) {
+          if (!draw_appearance) {
+            die_x11("native control appearance provider is unavailable");
+          }
+          draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
+                          (AppClip){b->x, b->y, b->w, b->h}, paint_clip, b->appearance,
+                          &foreground);
+        } else {
+          x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &b->shadows, b->x, b->y,
+                           b->w, b->h, b->radius, &paint_clip);
+          if (b->css_box.active) {
+            AppRect face = {.x = b->x,
+                            .y = b->y,
+                            .w = b->w,
+                            .h = b->h,
+                            .color = b->color,
+                            .css_box = b->css_box,
+                            .background_gradient = b->background_gradient};
+            if (!x11_gradient_draw(x11.d, x11.frame.pixels, a->w, a->h, &face,
+                                   &paint_clip)) {
+              die_x11("CSS button border painting failed");
+            }
+          }
+          if (!b->css_box.active && b->color != STYLE_TRANSPARENT) {
+            fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
+          }
+          if (!b->css_box.active && b->border) {
+            stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color,
+                         &paint_clip);
+          }
         }
-        draw_scene3d(x11.d, x11.frame.pixels, &a->image[i], &paint_clip);
-        continue;
-      }
-      if (a->image[i].svg) {
-        if (!draw_svg) {
-          die_x11("SVG renderer module is unavailable");
+        if (b->label) {
+          int tw;
+          tw = text_font_width(
+              (TextFont){b->font, b->size, b->weight, b->italic, b->letter_spacing},
+              b->label);
+          int tx = b->x + (b->w - tw) / 2;
+          int ty = b->y + (b->h + f->ascent - f->descent) / 2;
+          draw_label(f, foreground, tx, ty, b->label, b->letter_spacing);
         }
-        draw_svg(x11.d, x11.frame.pixels, &a->image[i], a->w, a->h, &paint_clip);
-        continue;
+      } else if (command.kind == PaintImage) {
+        if (a->image[i].scene3d) {
+          if (!draw_scene3d) {
+            die_x11("3D renderer module is unavailable");
+          }
+          draw_scene3d(x11.d, x11.frame.pixels, &a->image[i], &paint_clip);
+          continue;
+        }
+        if (a->image[i].svg) {
+          if (!draw_svg) {
+            die_x11("SVG renderer module is unavailable");
+          }
+          draw_svg(x11.d, x11.frame.pixels, &a->image[i], a->w, a->h, &paint_clip);
+          continue;
+        }
+        if (!draw_image) {
+          die_x11("image renderer module is unavailable");
+        }
+        draw_image(x11.d, x11.frame.pixels, &a->image[i], &paint_clip, NULL);
       }
-      if (!draw_image) {
-        die_x11("image renderer module is unavailable");
-      }
-      draw_image(x11.d, x11.frame.pixels, &a->image[i], &paint_clip);
-    }
       if (!command.shape_count) {
         break;
       }
@@ -1609,16 +1782,14 @@ static void paint_region(const App *a, const AppClip *damage) {
   XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
   XftDrawSetClipRectangles(x11.draw, 0, 0, &clip, 1);
   text_clip_set(&clip);
-  if (a->editor.visible) {
+  if (a->editor.visible &&
+      (!a->editor.transformed || app_transform_determinant(a->editor.transform))) {
     const AppEditor *editor = &a->editor;
     X11TextFont *font =
         resolve_font(editor->font, editor->size, editor->weight, editor->italic);
-    XftColor foreground = {.pixel = get_pixel(editor->color),
-                           .color = render_color(editor->color)};
     XftColor selected = {.color = render_color(editor->selection_color)};
-    x11_text_field_draw(x11.d, x11.frame.pixels, x11.gc, x11.text_painter, font,
-                        &foreground, &selected, get_pixel(editor->bg),
-                        get_pixel(editor->selection_bg), editor, resolve_font);
+    cairo_surface_mark_dirty(text_surface);
+    x11_text_field_draw(x11.text_painter, font, &selected, editor, resolve_font);
   }
   XftDrawSetClip(x11.draw, NULL);
   cairo_destroy(x11.text_painter);

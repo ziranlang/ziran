@@ -472,7 +472,8 @@ static void resolve_names(Bundle *b) {
 static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, int ah) {
   Node *src = &b->node[idx];
   int id;
-  int x = src->x, y = src->y, w = src->w, h = src->h;
+  AppClip window = ui_node_window_box(b, idx);
+  int x = window.x, y = window.y, w = window.w, h = window.h;
 
   if (!visible(b, src)) {
     return;

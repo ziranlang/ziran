@@ -1,5 +1,7 @@
 #include "images.h"
 #include "image_mask.h"
+#include "gradient.h"
+#include <cairo/cairo-xlib-xrender.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/Xrender.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
@@ -424,24 +426,12 @@ static int prepare_page(Display *d, Window win) {
 }
 
 void x11_image_draw(Display *d, Drawable win, const AppImage *source,
-                    const AppClip *clip) {
+                    const AppClip *clip, cairo_t *draw) {
   AppImage resolved = *source;
   if (!app_load_image(&resolved)) {
     return;
   }
   source = &resolved;
-  if (destination_drawable != win) {
-    if (destination) {
-      XRenderFreePicture(d, destination);
-    }
-    destination = XRenderCreatePicture(
-        d, win, XRenderFindVisualFormat(d, DefaultVisual(d, DefaultScreen(d))), 0,
-        NULL);
-    destination_drawable = win;
-  }
-  XRectangle rectangle = {clip->x, clip->y, (unsigned short)clip->w,
-                          (unsigned short)clip->h};
-  XRenderSetPictureClipRectangles(d, destination, 0, 0, &rectangle, 1);
   Image *image = load(d, win, source);
   app_image_result(source, image != NULL);
   if (!image) {
@@ -485,6 +475,47 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
       resolved.h = height > 0 ? height : 1;
     }
   }
+  if (draw) {
+    /* Sample the cached premultiplied pixmap through the current CSS matrix.
+     * The destination path supplies coverage, including rounded corners. */
+    cairo_surface_t *surface = cairo_xlib_surface_create_with_xrender_format(
+        d, image->pixmap, DefaultScreenOfDisplay(d),
+        XRenderFindStandardFormat(d, PictStandardARGB32), image->w, image->h);
+    x11_round_path(draw, source->x, source->y, source->w, source->h, source->radius);
+    cairo_clip(draw);
+    cairo_translate(draw, source->x, source->y);
+    cairo_scale(draw, source->w / width, source->h / height);
+    cairo_pattern_t *pattern = cairo_pattern_create_for_surface(surface);
+    cairo_matrix_t crop;
+    cairo_matrix_init_translate(&crop, sx, sy);
+    cairo_pattern_set_matrix(pattern, &crop);
+    cairo_pattern_set_extend(pattern, CAIRO_EXTEND_PAD);
+    cairo_pattern_set_filter(pattern, CAIRO_FILTER_BILINEAR);
+    if (source->tinted) {
+      cairo_set_source_rgb(draw, ((source->tint >> 16) & 255) / 255.0,
+                           ((source->tint >> 8) & 255) / 255.0,
+                           (source->tint & 255) / 255.0);
+      cairo_mask(draw, pattern);
+    } else {
+      cairo_set_source(draw, pattern);
+      cairo_paint(draw);
+    }
+    cairo_pattern_destroy(pattern);
+    cairo_surface_destroy(surface);
+    return;
+  }
+  if (destination_drawable != win) {
+    if (destination) {
+      XRenderFreePicture(d, destination);
+    }
+    destination = XRenderCreatePicture(
+        d, win, XRenderFindVisualFormat(d, DefaultVisual(d, DefaultScreen(d))), 0,
+        NULL);
+    destination_drawable = win;
+  }
+  XRectangle rectangle = {clip->x, clip->y, (unsigned short)clip->w,
+                          (unsigned short)clip->h};
+  XRenderSetPictureClipRectangles(d, destination, 0, 0, &rectangle, 1);
   Picture rounded = x11_image_mask(d, win, source->w, source->h, source->radius);
   XTransform transform = {{{XDoubleToFixed(width / source->w), 0, XDoubleToFixed(sx)},
                            {0, XDoubleToFixed(height / source->h), XDoubleToFixed(sy)},

@@ -1,4 +1,5 @@
 #include "tree.h"
+#include <math.h>
 #include <string.h>
 
 const UiElement ui_elements[UI_TAG_LIMIT] = {
@@ -201,11 +202,134 @@ int ui_form_implicit_target(const Bundle *b, int index) {
   return fields <= 1 ? form : UI_FORM_ENTER_BLOCKED;
 }
 
+/* Window coordinates reach an element's own through every transformed
+ * element from the root down. Each one's clip and outer shape apply first,
+ * in its parent's coordinates. */
+static int map_into(const Bundle *b, int index, int clipped, double *x, double *y) {
+  if (index < 0) {
+    return 1;
+  }
+  const Node *n = &b->node[index];
+  if (!map_into(b, n->parent, clipped, x, y)) {
+    return 0;
+  }
+  if (!n->transformed) {
+    return 1;
+  }
+  if (clipped && n->clipped &&
+      !(*x >= n->clip.x && *y >= n->clip.y && *x < (double)n->clip.x + n->clip.w &&
+        *y < (double)n->clip.y + n->clip.h)) {
+    return 0;
+  }
+  if (clipped && n->outer_shape_count &&
+      !app_shape_contains(&n->outer_shape, (float)*x, (float)*y)) {
+    return 0;
+  }
+  return app_transform_inverse_point(n->transform, *x, *y, x, y);
+}
+
+int ui_node_local_point(const Bundle *b, int index, int x, int y, int *out_x,
+                        int *out_y) {
+  double px = x + 0.5, py = y + 0.5;
+  if (!map_into(b, index, 0, &px, &py)) {
+    return 0;
+  }
+  if (!(fabs(px) < (1 << 29) && fabs(py) < (1 << 29))) {
+    return 0;
+  }
+  *out_x = (int)floor(px);
+  *out_y = (int)floor(py);
+  return 1;
+}
+
+int ui_node_hit_point(const Bundle *b, int index, int x, int y, double *out_x,
+                      double *out_y) {
+  double px = x + 0.5, py = y + 0.5;
+  if (!map_into(b, index, 1, &px, &py)) {
+    return 0;
+  }
+  const Node *n = &b->node[index];
+  if (n->clipped && !n->transformed &&
+      !(px >= n->clip.x && py >= n->clip.y && px < (double)n->clip.x + n->clip.w &&
+        py < (double)n->clip.y + n->clip.h)) {
+    return 0;
+  }
+  if (n->shape_count && !app_shape_contains(&n->shape, (float)px, (float)py)) {
+    return 0;
+  }
+  *out_x = px;
+  *out_y = py;
+  return 1;
+}
+
+int ui_node_box_hit(const Bundle *b, int index, int x, int y) {
+  const Node *n = &b->node[index];
+  double px, py;
+  return n->w > 0 && n->h > 0 && ui_node_hit_point(b, index, x, y, &px, &py) &&
+         px >= n->x && py >= n->y && px < (double)n->x + n->w &&
+         py < (double)n->y + n->h;
+}
+
+int ui_node_window_transform(const Bundle *b, int index, float matrix[6]) {
+  memcpy(matrix, (float[6]){1, 0, 0, 1, 0, 0}, 6 * sizeof(float));
+  int mapped = 0;
+  for (int at = index; at >= 0; at = b->node[at].parent) {
+    if (b->node[at].transformed) {
+      app_transform_multiply(b->node[at].transform, matrix, matrix);
+      mapped = 1;
+    }
+  }
+  return mapped;
+}
+
+AppClip ui_node_window_box(const Bundle *b, int index) {
+  const Node *n = &b->node[index];
+  AppClip box = {n->x, n->y, n->w, n->h};
+  float matrix[6];
+  return ui_node_window_transform(b, index, matrix)
+             ? app_transform_extent(matrix, box, 0)
+             : box;
+}
+
+int ui_node_transform_open(Bundle *b, int index) {
+  if (index < 0) {
+    return 0;
+  }
+  const Node *n = &b->node[index];
+  int count = ui_node_transform_open(b, n->parent);
+  if (!n->transformed) {
+    return count;
+  }
+  if (b->scene.npaint >= MAX_PAINT) {
+    bundle_fatal("too many paint commands");
+  }
+  AppPaint open = {.kind = PaintTransformBegin,
+                   .index = 1,
+                   .clipped = n->clipped,
+                   .clip = n->clip,
+                   .shape_count = n->outer_shape_count,
+                   .shape = n->outer_shape};
+  memcpy(open.transform, n->transform, sizeof open.transform);
+  b->scene.paint[b->scene.npaint++] = open;
+  return count + 1;
+}
+
+void ui_node_transform_close(Bundle *b, int count) {
+  while (count-- > 0) {
+    if (b->scene.npaint >= MAX_PAINT) {
+      bundle_fatal("too many paint commands");
+    }
+    b->scene.paint[b->scene.npaint++] =
+        (AppPaint){.kind = PaintTransformEnd, .index = 1};
+  }
+}
+
 /* Hit descendants before the surface itself. pointer-events is inherited, but
  * a child may explicitly restore auto inside a non-interactive parent. */
 int ui_node_pointer_hit(const Bundle *b, int root, int x, int y) {
   const Node *n = &b->node[root];
-  if (n->clipped && !app_clip_contains(n->clip, x, y)) {
+  double px, py;
+  if (!ui_node_hit_point(b, root, x, y, &px, &py)) {
     return -1;
   }
   for (int i = n->nkids - 1; i >= 0; i--) {
@@ -214,9 +338,8 @@ int ui_node_pointer_hit(const Bundle *b, int root, int x, int y) {
       return hit;
     }
   }
-  return !b->style[n->style_id].pointer_events && n->w > 0 && n->h > 0 && x >= n->x &&
-                 y >= n->y && (double)x < (double)n->x + n->w &&
-                 (double)y < (double)n->y + n->h
+  return !b->style[n->style_id].pointer_events && n->w > 0 && n->h > 0 && px >= n->x &&
+                 py >= n->y && px < (double)n->x + n->w && py < (double)n->y + n->h
              ? root
              : -1;
 }

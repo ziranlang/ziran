@@ -1,0 +1,17 @@
+{
+  "android_version": "17",
+  "api_level": "37.0",
+  "class_files": 6440,
+  "jar_bytes": 43044472,
+  "packages": 299,
+  "platform": "android-37.0",
+  "platform_revision": 2,
+  "reference": {
+    "constructor": 5645,
+    "field": 32797,
+    "method": 54641,
+    "type": 6435
+  },
+  "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "uncounted_classes": 5
+}

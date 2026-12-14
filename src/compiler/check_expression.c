@@ -713,7 +713,16 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
       }
     } else if (kind == ARRAY_ITEMS || (kind == ARRAY_SEARCH && i == 0) ||
                (kind == ARRAY_REPLACE && i == 1) || (kind == ARRAY_SPLICE && i >= 2)) {
-      require_array_item(arg, check_expression(c, arg, item), receiver);
+      if ((arg->flags & F_SPREAD) && (kind == ARRAY_ITEMS || kind == ARRAY_SPLICE)) {
+        Type *spread = check_expression(c, arg->a, NULL);
+        Type *element = frontend_iteration_element(f, spread);
+        if (!element) {
+          source_error(arg->source, arg->start, "TS2488: spread requires an iterable");
+        }
+        require_array_item(arg, element, receiver);
+      } else {
+        require_array_item(arg, check_expression(c, arg, item), receiver);
+      }
     } else {
       Type *index = primitive(c, ZX_NUMBER);
       if (i >= method->min) {
@@ -1003,6 +1012,44 @@ static Type *array_factory(Check *c, Node *n, int id) {
 }
 
 static Type *check_part(Check *c, Node *n, Type *expected);
+
+/* A fulfilled handler replaces the original value, a rejected handler
+ * adds a possible recovery value, and finally preserves the original one. */
+static Type *promise_reaction(Check *c, Node *n, Type *receiver) {
+  Frontend *f = c->frontend;
+  const char *method = n->a->text;
+  int then = !strcmp(method, "then"), cleanup = !strcmp(method, "finally");
+  Type *result = receiver->element;
+  n->a->type = check_property(f, receiver, method);
+  for (Node *arg = n->items; arg; arg = arg->next) {
+    int fulfilled = then && arg == n->items;
+    Type *fn = primitive(c, ZX_FUNCTION);
+    if (!cleanup) {
+      fn->arity = fn->required = 1;
+      fn->parameters = source_alloc(&f->arena, sizeof *fn->parameters);
+      fn->parameters[0] = fulfilled ? receiver->element : primitive(c, TYPE_ANY);
+    }
+    fn->result = primitive(c, TYPE_UNKNOWN);
+    Type *handler = check_expression(c, arg, fn);
+    Type *present = strip_nullish(f, handler);
+    if (!present) {
+      continue;
+    }
+    require_type(arg, present, fn);
+    if (cleanup) {
+      continue;
+    }
+    Type *returned = present->kind == ZX_FUNCTION && present->result
+                         ? frontend_awaited(f, present->result)
+                         : primitive(c, TYPE_ANY);
+    if (fulfilled && (check_assignable(frontend_undefined(f), handler, 0) ||
+                      check_assignable(primitive(c, ZX_NULL), handler, 0))) {
+      returned = check_union(f, returned, receiver->element);
+    }
+    result = fulfilled ? returned : check_union(f, result, returned);
+  }
+  return frontend_promise(f, result);
+}
 
 static Type *call(Check *c, Node *n, Type *context) {
   int op;
@@ -1422,6 +1469,12 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     int kind = frontend_kind(receiver);
     const char *method = member->text;
+    if (receiver->kind == TYPE_PROMISE && !member->annotation &&
+        (!strcmp(method, "then") || !strcmp(method, "catch") ||
+         !strcmp(method, "finally")) &&
+        argument_count(n->items) <= (!strcmp(method, "then") ? 2u : 1u)) {
+      return promise_reaction(c, n, receiver);
+    }
     if (frontend_stack_type(receiver) >= 0 &&
         (!strcmp(method, "use") || !strcmp(method, "adopt"))) {
       int adopt = !strcmp(method, "adopt");

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Infer the results of Promise callbacks, including asynchronous returns and
+  error recovery. Check spread arguments to `push`, `unshift` and `splice`
+  against the array element type.
+
 - Share `DisposableStack` and `AsyncDisposableStack` methods on their prototypes.
   Validate receivers, honor subclass construction and await async cleanup in
   reverse registration order, preserving each error when several callbacks fail.

@@ -496,6 +496,19 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
   }
   if (pattern->kind == N_TYPE_OBJECT &&
       (value->kind == ZX_OBJECT || value->kind == ZX_FUNCTION)) {
+    /* The identity mapping { [K in keyof T]: T[K] } supplies the same
+     * inference candidate as a direct T parameter. */
+    Node *item = pattern->items;
+    if (item && !item->next && (item->flags & F_MAPPED) &&
+        !(item->flags & (F_OPTIONAL | F_READONLY)) && item->a->kind == N_TYPE_KEYOF &&
+        item->a->a->kind == N_TYPE_NAME && !strcmp(item->a->a->text, param) &&
+        item->annotation && item->annotation->kind == N_TYPE_INDEX &&
+        item->annotation->a->kind == N_TYPE_NAME &&
+        !strcmp(item->annotation->a->text, param) &&
+        item->annotation->b->kind == N_TYPE_NAME &&
+        !strcmp(item->annotation->b->text, item->text)) {
+      return value;
+    }
     for (Node *field = pattern->items; field; field = field->next) {
       for (Symbol *actual = value->properties; actual; actual = actual->next) {
         if (field->text && !strcmp(field->text, actual->name)) {
@@ -647,6 +660,12 @@ static Type *substitute_result(Frontend *f, Scope *local, Type *result, unsigned
   if (result->syntax && result->syntax->kind == N_TYPE_PARAMETER) {
     Symbol *param = frontend_find(local, result->syntax->text, 1);
     return param && param->declaration == result->syntax ? param->type : result;
+  }
+  if (result->kind == TYPE_INDEXED) {
+    Type *object = substitute_result(f, local, result->element, depth + 1, bindings);
+    Type *key = substitute_result(f, local, result->result, depth + 1, bindings);
+    Type *read = frontend_indexed(f, object, key);
+    return read ? read : result;
   }
   if (result->kind != ZX_FUNCTION && !(result->kind == ZX_OBJECT && !result->name) &&
       result->kind != TYPE_UNION && result->kind != ZX_ARRAY &&
@@ -927,6 +946,50 @@ static Type *literal_candidates(Frontend *f, Scope *scope, Node *formal, Node *a
   return values ? values : inferred;
 }
 
+/* Direct keyof T arguments infer an intersection of records. Contextual
+ * results and values of type T have priority over these key-only records. */
+static void infer_record_keys(Frontend *f, Type *record, Type *key) {
+  if (key->kind == TYPE_UNION) {
+    infer_record_keys(f, record, key->element);
+    infer_record_keys(f, record, key->result);
+    return;
+  }
+  Type *field = frontend_primitive(f, TYPE_UNKNOWN);
+  if (key->kind == TYPE_LITERAL) {
+    Symbol *member = property(f, record, key->name, field, 0);
+    member->numeric_key = key->element->kind == ZX_NUMBER;
+  } else if (key->kind == ZX_STRING) {
+    record->element = field;
+  } else if (key->kind == ZX_NUMBER) {
+    record->number_index = field;
+  } else if (key->kind == TYPE_SYMBOL) {
+    record->symbol_index = field;
+  }
+}
+
+static Type *infer_key_record(Frontend *f, Scope *scope, Node *formal, Node *arg,
+                              Node *param) {
+  Type *record = NULL;
+  for (; formal && arg; formal = formal->next, arg = arg->next) {
+    Node *key = formal->annotation;
+    if (!key || key->kind != N_TYPE_KEYOF || key->a->kind != N_TYPE_NAME ||
+        strcmp(key->a->text, param->text) || (arg->flags & F_SPREAD)) {
+      continue;
+    }
+    Type *actual = arg->kind == N_STRING   ? frontend_literal(f, arg, ZX_STRING)
+                   : arg->kind == N_NUMBER ? frontend_literal(f, arg, ZX_NUMBER)
+                                           : frontend_infer(f, scope, arg);
+    if (!actual || !frontend_property_key(actual)) {
+      continue;
+    }
+    if (!record) {
+      record = frontend_primitive(f, ZX_OBJECT);
+    }
+    infer_record_keys(f, record, actual);
+  }
+  return record;
+}
+
 /* When arguments give no candidate, the expected result takes precedence
  * over a default. An inferred return such as U | undefined has no syntax to
  * match, so peel its containers and compare the original parameter itself. */
@@ -1038,8 +1101,20 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
           break;
         }
       }
+      if (!value && fn->receiver &&
+          (call->a->kind == N_GET || call->a->kind == N_INDEX)) {
+        Type *receiver = frontend_infer(f, scope, call->a->a);
+        if (call->a->flags & F_OPTIONAL) {
+          receiver = check_without(f, check_without(f, receiver, ZX_VOID), ZX_NULL);
+        }
+        value = infer_argument(f, decl->scope, decl->items->annotation, param->text,
+                               receiver);
+      }
       if (!value && context) {
         value = contextual_argument(f, fn, param, context);
+      }
+      if (!value) {
+        value = infer_key_record(f, scope, first, call->items, param);
       }
     }
     /* With no inference candidates an unconstrained parameter is unknown.

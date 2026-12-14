@@ -1074,6 +1074,12 @@ static Type *mapped_value(Frontend *f, Scope *scope, Node *prop, Type *key) {
 
 static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
                           Type *key) {
+  if (key->kind == TYPE_UNION && key->syntax && key->syntax->kind == N_TYPE_KEYOF) {
+    /* Open mappings have no enumerable set of members yet. Check the
+     * expression with the dependent key, then expand on instantiation. */
+    mapped_value(f, scope, prop, key);
+    return;
+  }
   if (key->kind == TYPE_UNION) {
     map_type_keys(f, scope, object, prop, key->element);
     map_type_keys(f, scope, object, prop, key->result);
@@ -1127,6 +1133,12 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   }
   if (b->syntax && b->syntax->kind == N_TYPE_PARAMETER && check_assignable(b, a, 0)) {
     return b;
+  }
+  if (a->syntax && a->syntax->kind == N_TYPE_PARAMETER && a->element &&
+      a->element->kind == ZX_OBJECT && b->syntax &&
+      b->syntax->kind == N_TYPE_PARAMETER && b->element &&
+      b->element->kind == ZX_OBJECT) {
+    return intersect_types(f, a->element, b->element, depth + 1);
   }
   if (a->kind == TYPE_UNION || b->kind == TYPE_UNION) {
     if (a->kind != TYPE_UNION) {
@@ -1187,6 +1199,77 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     }
   }
   return out;
+}
+
+/* keyof a union contains only keys shared by all its constituents. Index
+ * signatures participate in that intersection just like named members. */
+static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) {
+  if (!object || depth > 64) {
+    return frontend_primitive(f, TYPE_NEVER);
+  }
+  if (object->kind == TYPE_UNION) {
+    Type *left = type_keys(f, object->element, syntax, depth + 1);
+    Type *right = type_keys(f, object->result, syntax, depth + 1);
+    return intersect_types(f, left, right, 0);
+  }
+  int generic = object->syntax && object->syntax->kind == N_TYPE_PARAMETER;
+  if (generic && object->element && object->element->kind != TYPE_UNKNOWN &&
+      object->element->kind != TYPE_NON_PRIMITIVE) {
+    return type_keys(f, object->element, syntax, depth + 1);
+  }
+  if (generic || object->kind == TYPE_ANY || object->kind == TYPE_NEVER) {
+    Type *keys = frontend_union(f, frontend_primitive(f, ZX_STRING),
+                                frontend_primitive(f, ZX_NUMBER));
+    keys = frontend_union(f, keys, frontend_primitive(f, TYPE_SYMBOL));
+    /* The upper bound of an unresolved key is PropertyKey. Preserve the
+     * operand so an arbitrary key cannot be assigned to keyof T. */
+    if (generic) {
+      keys->syntax = syntax;
+    }
+    return keys;
+  }
+  if (object->kind == TYPE_UNKNOWN || object->kind == TYPE_NON_PRIMITIVE ||
+      object->kind == ZX_VOID || object->kind == ZX_NULL) {
+    return frontend_primitive(f, TYPE_NEVER);
+  }
+  Type *keys = NULL;
+  if (object->kind == ZX_ARRAY) {
+    keys = frontend_union(f, frontend_primitive(f, ZX_NUMBER),
+                          frontend_literal(f, &(Node){.text = "length"}, ZX_STRING));
+  } else if (object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION) {
+    if (object->kind == ZX_OBJECT && object->element) {
+      keys = frontend_union(f, frontend_primitive(f, ZX_STRING),
+                            frontend_primitive(f, ZX_NUMBER));
+    } else if (object->number_index) {
+      keys = frontend_primitive(f, ZX_NUMBER);
+    }
+    if (object->symbol_index) {
+      keys = frontend_union(f, keys, frontend_primitive(f, TYPE_SYMBOL));
+    }
+  } else {
+    source_error(syntax->source, syntax->start, "keyof requires an object type");
+  }
+  Type *indexes = keys;
+  for (Symbol *member = object->properties; member; member = member->next) {
+    if (member->declaration &&
+        (member->declaration->flags & (F_PRIVATE | F_PROTECTED))) {
+      continue;
+    }
+    Node *decl = member->declaration;
+    int numeric = member->numeric_key ||
+                  (decl && decl->kind == N_PROPERTY &&
+                   ((decl->d && decl->d->kind == N_NUMBER) ||
+                    (decl->source && decl->name_start < decl->source->length &&
+                     isdigit((unsigned char)decl->source->text[decl->name_start]))));
+    Type *key = frontend_primitive(f, TYPE_LITERAL);
+    key->name = member->name;
+    key->element = frontend_primitive(f, numeric ? ZX_NUMBER : ZX_STRING);
+    key->syntax = syntax;
+    if (!indexes || !check_assignable(key, indexes, 0)) {
+      keys = frontend_union(f, keys, key);
+    }
+  }
+  return keys ? keys : frontend_primitive(f, TYPE_NEVER);
 }
 
 #include "generic_types.h"
@@ -1592,44 +1675,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     break;
   case N_TYPE_KEYOF: {
     Type *object = frontend_type(f, scope, n->a);
-    Type *first = object;
-    while (first->kind == TYPE_UNION) {
-      first = first->element;
-    }
-    if (first->syntax && first->syntax->kind == N_TYPE_PARAMETER) {
-      first = first->element;
-    }
-    if (first && first->kind == ZX_ARRAY) {
-      t = frontend_primitive(f, ZX_NUMBER);
-      for (Symbol *member = first->properties; member; member = member->next) {
-        t = frontend_union(
-            f, t, frontend_literal(f, &(Node){.text = member->name}, ZX_STRING));
-      }
-      t = frontend_union(f, t,
-                         frontend_literal(f, &(Node){.text = "length"}, ZX_STRING));
-      break;
-    }
-    if (!first || first->kind != ZX_OBJECT) {
-      source_error(n->source, n->start, "keyof requires an object type");
-    }
-    if (first->element && first == object) {
-      t = frontend_union(f, frontend_primitive(f, ZX_STRING),
-                         frontend_primitive(f, ZX_NUMBER));
-    } else {
-      // Only names shared by every member can index an object union.
-      for (Symbol *member = first->properties; member; member = member->next) {
-        Type *key = frontend_primitive(f, TYPE_LITERAL);
-        key->name = member->name;
-        key->syntax = n;
-        key->element = frontend_primitive(f, ZX_STRING);
-        if (first == object || frontend_indexed(f, object, key)) {
-          t = frontend_union(f, t, key);
-        }
-      }
-    }
-    if (!t) {
-      t = frontend_primitive(f, ZX_VOID);
-    }
+    t = type_keys(f, object, n, 0);
     break;
   }
   case N_TYPE_INDEX:
@@ -2128,6 +2174,13 @@ Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) 
     Node *suffix = source_node(pattern->source, N_TYPE_TUPLE, pattern->start);
     suffix->items = item;
     return frontend_type(f, pattern->scope, suffix);
+  }
+  if (value->syntax && value->syntax->kind == N_TYPE_PARAMETER && value->element) {
+    if (value->element->kind == TYPE_UNKNOWN ||
+        value->element->kind == TYPE_NON_PRIMITIVE) {
+      return frontend_primitive(f, ZX_OBJECT);
+    }
+    return frontend_rest_type(f, value->element, pattern, index);
   }
   if (value->kind == TYPE_ANY || value->kind == TYPE_UNKNOWN) {
     return value;

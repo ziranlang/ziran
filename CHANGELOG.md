@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Infer TypeScript `keyof` arguments from receivers and property names. Keep
+  the connection between a generic key and its value in `T[K]` when checking
+  reads, assignments and inferred return types.
 - Preserve JavaScript getter and setter pairs when building object literals.
   Check TypeScript accessor signatures consistently in classes, objects and
   interfaces, and report independent errors on duplicate declarations.

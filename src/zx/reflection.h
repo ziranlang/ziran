@@ -921,6 +921,9 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
   }
   case ZX_BUILTIN_REFLECT_GET: {
     ZxValue key = property_key(r, arg), receiver = n > 2 ? third : target;
+    if (target.type == ZX_ARRAY) {
+      return array_get_as(r, target, key, receiver);
+    }
     if (target.type == ZX_FUNCTION) {
       return function_get_as(r, target, key, receiver);
     }
@@ -1362,7 +1365,7 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     for (size_t i = 0; i < sizeof array_method_names / sizeof *array_method_names;
          ++i) {
       const char *key = array_method_names[i];
-      ZxValue fn = sequence_member(r, ZX_ARRAY, proto, zx_utf8(r, key));
+      ZxValue fn = sequence_member(r, ZX_ARRAY, zx_void(), zx_utf8(r, key));
       builtin_field(r, fields, key, fn, method);
       if (!strcmp(key, "values")) {
         ZxValue iterator = well_known_key(r, "iterator");

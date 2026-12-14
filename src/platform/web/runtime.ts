@@ -3045,7 +3045,8 @@ for (const name of Object.getOwnPropertyNames(Date.prototype)) {
 }
 
 function getProperty(obj, key) {
-  if ((key === "length" || typeof key === "number") && Array.isArray(obj)) {
+  // Array methods are shared data properties. The call supplies the receiver.
+  if (Array.isArray(obj)) {
     return obj[key];
   }
   // Ordinary data reads and ZX functions need no browser receiver adapter.
@@ -3057,7 +3058,6 @@ function getProperty(obj, key) {
   }
   if (
     typeof obj === "object" &&
-    !Array.isArray(obj) &&
     ((value !== undefined && typeof value !== "function" && key !== "constructor") ||
       weakMapHas.call(functionNames, value))
   ) {
@@ -3073,7 +3073,6 @@ function getProperty(obj, key) {
   if (
     value === undefined &&
     typeof obj === "object" &&
-    !Array.isArray(obj) &&
     typeof key === "string" &&
     key !== "constructor" &&
     key !== "getOrInsert" &&
@@ -3093,8 +3092,6 @@ function getProperty(obj, key) {
   // Extracted prototype methods must accept the receiver supplied by .call
   // and .apply. Binding these to the prototype loses generic array semantics.
   if (
-    obj === Array.prototype ||
-    (Array.isArray(obj) && Object.hasOwn(obj, realmPrototype)) ||
     obj === Object.prototype ||
     obj === Function.prototype ||
     realmFunctions.has(obj)
@@ -3110,7 +3107,7 @@ function getProperty(obj, key) {
     // .apply instead of the prototype object itself.
     return value;
   }
-  if (typeof key === "symbol" && (Array.isArray(obj) || typeof obj === "string")) {
+  if (typeof key === "symbol" && typeof obj === "string") {
     const member = value;
     return key === Symbol.iterator && typeof member === "function"
       ? member.bind(obj)
@@ -3189,12 +3186,7 @@ function getProperty(obj, key) {
   }
   if (
     (typeof obj === "number" && numberMethods.has(key)) ||
-    (typeof obj === "string" && stringMethods.has(key)) ||
-    (Array.isArray(obj) &&
-      (arrayMethods.has(key) ||
-        ["join", "toString", "toLocaleString", "entries", "keys", "values"].includes(
-          key
-        )))
+    (typeof obj === "string" && stringMethods.has(key))
   ) {
     const callable = (...args: unknown[]) => method(obj, key, args);
     const member = typeof obj === "string" ? stringDescriptors[key]?.value : value;
@@ -3218,8 +3210,7 @@ function getProperty(obj, key) {
   return typeof member === "function" &&
     key !== "constructor" &&
     !obj[realmPrototype] &&
-    ((typeof key === "string" && Array.prototype[key] === member) ||
-      obj instanceof Promise ||
+    (obj instanceof Promise ||
       obj instanceof Error ||
       (typeof DOMParser !== "undefined" && obj instanceof DOMParser) ||
       (typeof Node !== "undefined" && obj instanceof Node) ||
@@ -3456,7 +3447,7 @@ function method(value, name, args) {
     ) {
       args[0] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
     }
-    return Array.prototype[name].apply(value, args);
+    return Reflect.apply(value[name], value, args);
   }
   if (typeof value === "number" && numberMethods.has(name)) {
     // Number receivers keep host dispatch; non-numbers reject per spec.

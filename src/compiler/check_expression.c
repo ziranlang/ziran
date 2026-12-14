@@ -14,6 +14,16 @@ static void check_strict_write(Check *c, Node *target) {
   }
 }
 
+/* Strict arithmetic and ordered comparisons reject nullish literals at the
+ * operand. String concatenation and equality have separate coercion rules. */
+static void check_nullish_literal(Node *value) {
+  if (value->kind == N_NULL || value->kind == N_UNDEFINED) {
+    source_error(value->source, value->start,
+                 "TS18050: The value '%s' cannot be used here.",
+                 value->kind == N_NULL ? "null" : "undefined");
+  }
+}
+
 static Type *primitive(Check *c, int kind) {
   return frontend_primitive(c->frontend, kind);
 }
@@ -2497,12 +2507,24 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *b = check_expression(c, n->b, NULL);
-    if ((!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "==") ||
-         !strcmp(op, "!=")) &&
+    int equality = !strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "==") ||
+                   !strcmp(op, "!=");
+    int concatenation = !strcmp(op, "+") && (frontend_kind(a) == ZX_STRING ||
+                                             frontend_kind(b) == ZX_STRING);
+    const char *extension = strrchr(n->source->path, '.');
+    int typed = extension && (!strcmp(extension, ".ts") || !strcmp(extension, ".tsx") ||
+                              !strcmp(extension, ".mts") || !strcmp(extension, ".cts"));
+    if (typed && !equality && !concatenation && strcmp(op, "in") &&
+        strcmp(op, "instanceof") && strcmp(op, ",")) {
+      check_nullish_literal(n->a);
+      check_nullish_literal(n->b);
+    }
+    if (equality &&
         ((a->kind == TYPE_UNION && b->kind == TYPE_LITERAL) ||
-         (b->kind == TYPE_UNION && a->kind == TYPE_LITERAL)) &&
+         (b->kind == TYPE_UNION && a->kind == TYPE_LITERAL) ||
+         (typed && a->kind == TYPE_LITERAL && b->kind == TYPE_LITERAL)) &&
         !check_assignable(a, b, 0) && !check_assignable(b, a, 0)) {
-      source_error(n->source, n->start,
+      source_error(n->source, n->a->start,
                    "TS2367: this comparison appears unintentional because the types "
                    "have no overlap");
     }
@@ -2517,8 +2539,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
         !strcmp(op, ">=")) {
       t = primitive(c, ZX_BOOLEAN);
-    } else if (!strcmp(op, "+") &&
-               (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {
+    } else if (concatenation) {
       t = primitive(c, ZX_STRING);
       if ((n->flags & F_TEMPLATE) && a->kind == TYPE_LITERAL &&
           b->kind == TYPE_LITERAL) {

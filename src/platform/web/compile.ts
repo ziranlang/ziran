@@ -113,8 +113,6 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
     }
     return register(i, true);
   };
-  const inBounds = (obj: string, key: string) =>
-    `Array.isArray(${obj}) && (${key}>>>0)===${key} && ${key}<${obj}.length`;
   const globalSlot = (m: number, slot: number) => {
     if (!program.modules[m] || slot >= program.modules[m].slots) {
       valid = false;
@@ -129,18 +127,15 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
   const head = lambda ? "({" : "function ";
   out.push(
     `compiled[${id}]=${fn.captures ? "captures=>" : ""}${head}zx${id}(${params}){`,
-    `if(vm.depth===512)throw Error("function call depth exceeded");`
+    fn.arity ? `checkFrame(${id},arguments.length,${fn.arity});` : `checkFrame();`
   );
-  if (fn.arity) {
-    out.push(`if(arguments.length<${fn.arity})missing(${id},arguments.length);`);
-  }
   fn.parameters.forEach((type, i) => {
     if (type === 255) {
       return;
     }
     const mismatch =
       type === 1 ? `typeof l${i}!=="number"` : `valueType(l${i})!==${type}`;
-    out.push(`if(${mismatch})throw Error("function argument type mismatch");`);
+    out.push(`if(${mismatch})badArgument();`);
   });
   // Crossing into Wasm and synchronizing C storage costs more than a few
   // scalar operations. Enter at loops and substantial arithmetic blocks.
@@ -266,7 +261,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           return;
         }
         const cell = `captures[${index}]`;
-        out.push(`if(!${cell})throw Error("bad capture");`);
+        out.push(`if(!${cell})badCapture();`);
         if (op === OP.CAPTURE_SET) {
           out.push(`${cell}.value=${reg(b)};`);
           continue;
@@ -338,7 +333,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         if (c >= program.strings.length) {
           return;
         }
-        expression = `vm.normalizeArray(method(${reg(b)},strings[${c}],[${instruction.slice(4).map(reg)}]))`;
+        expression = `callMethod(${reg(b)},${c},[${instruction.slice(4).map(reg)}])`;
         break;
       case OP.BUILTIN:
         expression = `vm.builtin(${b})`;
@@ -374,17 +369,17 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         if (b > fn.arity) {
           return;
         }
-        expression = `Object.setPrototypeOf(Array.prototype.slice.call(arguments,${b}),vm.arrayPrototype)`;
+        expression = `array(Array.prototype.slice.call(arguments,${b}))`;
         break;
       case OP.SPREAD_ARRAY:
         if (instruction.length % 2) {
           return;
         }
-        expression = `Object.setPrototypeOf(spread([${instruction.slice(2).map(reg)}]),vm.arrayPrototype)`;
+        expression = `array(spread([${instruction.slice(2).map(reg)}]))`;
         break;
       case OP.ARRAY: {
         const literal = `[${instruction.slice(2).map(reg)}]`;
-        expression = `Object.setPrototypeOf(${literal},vm.arrayPrototype)`;
+        expression = `array(${literal})`;
         // A method call passes a fresh argument list to Reflect.apply. Its
         // own indexed elements are the only observable part if no successor
         // reads the list. Keep the guest prototype for every escaping array.
@@ -415,7 +410,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       }
       case OP.OBJECT: {
         const fields = new Map<string, string>();
-        const entries = ["__proto__:vm.objectPrototype"];
+        const entries = ["__proto__:objectPrototype"];
         for (let i = 2; i < instruction.length; i += 2) {
           const name = `field${pc}_${i}`;
           const key = instruction[i];
@@ -437,10 +432,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         } else {
           const obj = reg(b),
             key = reg(c);
-          expression = `get(${obj},${key})`;
-          if (kinds.get(c) === "number") {
-            expression = `${inBounds(obj, key)} ? ${obj}[${key}] : ${expression}`;
-          }
+          const read = kinds.get(c) === "number" ? "getIndex" : "get";
+          expression = `${read}(${obj},${key})`;
         }
         break;
       }
@@ -448,10 +441,8 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         const obj = reg(a),
           key = reg(b),
           value = reg(c);
-        if (kinds.get(b) === "number") {
-          out.push(`if(${inBounds(obj, key)})${obj}[${key}]=${value};else`);
-        }
-        out.push(`set(${obj},${key},${value});`);
+        const write = kinds.get(b) === "number" ? "setIndex" : "set";
+        out.push(`${write}(${obj},${key},${value});`);
         continue;
       }
       default:
@@ -539,6 +530,10 @@ function dropUnused(
 // A standalone build can emit the very same factory as the dynamic runner.
 // Only emit() constructs executable text. Guest data stays in the ZX image.
 export function compileSource(program: ZxProgram) {
+  return compileBundle(program)?.source;
+}
+
+export function compileBundle(program: ZxProgram) {
   // Keep preparation bounded for large linked images. Functions outside
   // this budget continue to use the VM's ordinary lazy execution frames.
   const sources: string[] = [];
@@ -564,9 +559,22 @@ export function compileSource(program: ZxProgram) {
   if (!sources.length) {
     return;
   }
-  return [
+  const source = [
     `function(vm, binary, get, set, valueType, missing, method, spread, unary){`,
     `const compiled=Object.create(null),globals=vm.globals,strings=vm.program.strings,apply=vm.builtin(${reflectApply});`,
+    // Each factory belongs to one runtime. Keep checks and numeric array
+    // access in small, shared functions instead of repeating them at each use.
+    `const objectPrototype=vm.objectPrototype;`,
+    `function checkFrame(id,actual,required){`,
+    `if(vm.depth===512)throw Error("function call depth exceeded");`,
+    `if(actual<required)missing(id,actual);}`,
+    `function badArgument(){throw Error("function argument type mismatch");}`,
+    `function badCapture(){throw Error("bad capture");}`,
+    `function array(items){return Object.setPrototypeOf(items,vm.arrayPrototype);}`,
+    `function callMethod(obj,key,args){return vm.normalizeArray(method(obj,strings[key],args));}`,
+    `function inBounds(obj,key){return Array.isArray(obj) && (key>>>0)===key && key<obj.length;}`,
+    `function getIndex(obj,key){return inBounds(obj,key)?obj[key]:get(obj,key);}`,
+    `function setIndex(obj,key,value){if(inBounds(obj,key))obj[key]=value;else set(obj,key,value);}`,
     // Share checks without allocating a rest array on each VM call.
     ...Array.from(calls, (count) => {
       const args = names("arg", count);
@@ -581,6 +589,7 @@ export function compileSource(program: ZxProgram) {
     ...sources,
     `return {compiled,numeric:[${numeric}]};}`
   ].join("\n");
+  return { source, usesNumeric: numeric.length > 0 };
 }
 
 declare const __ZIRAN_PRECOMPILED_IMAGE__: boolean;

@@ -205,21 +205,51 @@ function checkProgram(
   return p;
 }
 
-export function encode(p: ZxProgram) {
+// Only web packaging opts into the compact record forms. The canonical
+// encoder keeps the exact fixed-width representation for portable artifacts.
+const compactFlag = 0x80000000;
+
+function varSize(n: number) {
+  return n < 128 ? 1 : n < 16384 ? 2 : n < 2097152 ? 3 : n < 268435456 ? 4 : 5;
+}
+
+export function encode(p: ZxProgram, compact = false) {
   validate(p);
   // Header, table counts, root and entry slots. Count complete records first
   // so even a large linked app needs only one output buffer.
   let size = imageMagic.length + 8 * 4;
+  const shortStrings = new Map<string, Uint8Array>();
+  const utf8 = new TextEncoder();
   for (const text of p.strings) {
-    size += 4 + text.length * 2;
+    // TextEncoder would replace unpaired UTF-16 surrogates. Keep their units.
+    if (compact && text.length && !/[\ud800-\udfff]/u.test(text)) {
+      const bytes = utf8.encode(text);
+      if (bytes.length < text.length * 2) {
+        shortStrings.set(text, bytes);
+      }
+    }
+    size += 4 + (shortStrings.get(text)?.length ?? text.length * 2);
   }
   for (const m of p.modules) {
     size += 16 + m.exports.length * 16;
   }
   for (const f of p.functions) {
     size += 32 + f.parameters.length * 4;
+    if (compact) {
+      size += 4; // Total number of operands for one allocation on load.
+    }
     for (const op of f.code) {
-      size += (op.length + 1) * 4;
+      if (compact) {
+        size += varSize(op[0]);
+        if (operandCounts[op[0]] < 0) {
+          size += varSize(op.length - 1);
+        }
+        for (let i = 1; i < op.length; i++) {
+          size += varSize(op[i]);
+        }
+      } else {
+        size += (op.length + 1) * 4;
+      }
     }
   }
   for (const resource of p.resources ?? []) {
@@ -234,9 +264,23 @@ export function encode(p: ZxProgram) {
     view.setUint32(at, n, true);
     at += 4;
   };
+  const variable = (n: number) => {
+    while (n >= 128) {
+      out[at++] = (n & 127) | 128;
+      n >>>= 7;
+    }
+    out[at++] = n;
+  };
   word(imageVersion);
   word(p.strings.length);
   for (const s of p.strings) {
+    const bytes = shortStrings.get(s);
+    if (bytes) {
+      word(compactFlag | bytes.length);
+      out.set(bytes, at);
+      at += bytes.length;
+      continue;
+    }
     word(s.length);
     for (let i = 0; i < s.length; i++) {
       view.setUint16(at, s.charCodeAt(i), true);
@@ -262,15 +306,28 @@ export function encode(p: ZxProgram) {
     for (const n of f.parameters) {
       word(n);
     }
-    for (const n of [f.result, f.captures, f.locals, f.registers, f.code.length]) {
+    for (const n of [f.result, f.captures, f.locals, f.registers]) {
       word(n);
     }
+    word(f.code.length | (compact ? compactFlag : 0));
+    const totalAt = at;
+    let total = 0;
+    if (compact) {
+      word(0);
+    }
+    const operand = compact ? variable : word;
     for (const op of f.code) {
-      word(op[0]);
-      word(op.length - 1);
-      for (let i = 1; i < op.length; i++) {
-        word(op[i]);
+      operand(op[0]);
+      if (!compact || operandCounts[op[0]] < 0) {
+        operand(op.length - 1);
       }
+      total += op.length - 1;
+      for (let i = 1; i < op.length; i++) {
+        operand(op[i]);
+      }
+    }
+    if (compact) {
+      view.setUint32(totalAt, total, true);
     }
   }
   word(p.root);
@@ -350,9 +407,19 @@ export function decode(
   // TextDecoder handles unaligned little-endian input. Preserve raw code units
   // whenever decoding may have substituted a lone surrogate with U+FFFD.
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
+  const textUtf8 = new TextDecoder("utf-8", { ignoreBOM: true });
   const units: number[] = [];
   for (let n = count(); n; n--) {
-    const size = count();
+    const record = word();
+    const size = record & ~compactFlag;
+    if (record & compactFlag) {
+      if (size > bytes.length - at) {
+        throw Error("truncated string");
+      }
+      strings.push(textUtf8.decode(bytes.subarray(at, at + size)));
+      at += size;
+      continue;
+    }
     if (size > (bytes.length - at) / 2) {
       throw Error("truncated string");
     }
@@ -388,6 +455,54 @@ export function decode(
     }
     modules.push(m);
   }
+  const variable = () => {
+    let n = 0;
+    for (let shift = 0; shift <= 28; shift += 7) {
+      const b = bytes[at++];
+      if (b === undefined || (shift === 28 && b > 15)) {
+        throw Error("invalid ZX integer");
+      }
+      n |= (b & 127) << shift;
+      if (b < 128) {
+        return n >>> 0;
+      }
+    }
+    throw Error("invalid ZX integer");
+  };
+  // Expand to the same lazy instruction storage used for ordinary images.
+  const compactBody = (length: number) => {
+    const total = count();
+    if (length + total > bytes.length - at || total < length) {
+      throw Error("invalid compact ZX function");
+    }
+    const body = new DataView(new ArrayBuffer(4 * (1 + 2 * length + total)));
+    body.setUint32(0, length, true);
+    let offset = 4,
+      remaining = total;
+    for (let i = 0; i < length; i++) {
+      const op = variable(),
+        arity = operandCounts[op];
+      if (!arity) {
+        throw Error("invalid instruction");
+      }
+      const size = arity > 0 ? arity : variable();
+      if (size > remaining) {
+        throw Error("invalid compact ZX operand count");
+      }
+      remaining -= size;
+      body.setUint32(offset, op, true);
+      body.setUint32(offset + 4, size, true);
+      offset += 8;
+      for (let j = 0; j < size; j++) {
+        body.setUint32(offset, variable(), true);
+        offset += 4;
+      }
+    }
+    if (remaining) {
+      throw Error("invalid compact ZX operand count");
+    }
+    return body;
+  };
   const functions: ZxFunction[] = [],
     bodies: DataView[] = [];
   for (let n = count(); n; n--) {
@@ -411,7 +526,12 @@ export function decode(
     f.locals = word();
     f.registers = word();
     const start = at;
-    const length = count();
+    const length = word();
+    if (length & compactFlag) {
+      bodies.push(compactBody(length & ~compactFlag));
+      functions.push(f);
+      continue;
+    }
     if (length > (bytes.length - at) / 8) {
       throw Error("truncated ZX image");
     }

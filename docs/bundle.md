@@ -22,6 +22,29 @@ The native loader validates records and consumes the complete image before
 execution. Resources retain their bytes through compilation and linking.
 A platform renderer decodes image resources when the UI requests them.
 
+## Compact records in web builds
+
+A precompiled web build retains every instruction in the ZX image. The web
+packager can set bit 31 in two record lengths. Module, entry and resource
+records remain unchanged. Both the native loader and the web runtime accept
+these forms. Ordinary `ziran build --target zx` and `ziran encode` continue to
+write the original fixed-width records.
+
+- A flagged string length gives the UTF-8 byte count in bits 0 through 30.
+  A leading byte-order mark represents U+FEFF. Strings containing unpaired
+  surrogates or requiring as many UTF-8 bytes as UTF-16 bytes keep their
+  UTF-16 representation.
+- A flagged instruction count gives the instruction count in bits 0 through
+  30. A fixed-width word follows with the total number of operands in the
+  function. Opcodes and operands use unsigned LEB128 with a 32-bit limit.
+  Fixed operand counts come from `src/zx/instructions.def`. For instructions
+  with variable arity, an unsigned LEB128 operand count follows the opcode.
+  The loader checks the total and applies the same instruction validation to
+  both encodings.
+
+Ship the web loader and its integrity-matched image together. Older readers
+that predate compact records require the ordinary ZX build.
+
 ## Build and inspect
 
 ```sh

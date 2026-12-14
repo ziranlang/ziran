@@ -17,6 +17,7 @@ import { documents as htmlDocuments } from "./html/documents.ts";
 import { markup as htmlMarkup } from "./html/markup.ts";
 import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
+import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
 import { nativeCompiler } from "./native.ts";
 import { cases as luaCases } from "./lua/cases.ts";
@@ -699,7 +700,12 @@ async function typescript(reference: Inventory): Promise<Result[]> {
   }
   const directory = path.join(scratch, "typescript");
   const probes = tsSuite();
-  const expected = tsOracle(directory, probes, command);
+  const expected = tsOracle(
+    directory,
+    probes,
+    command,
+    referenceEngine("node", requireCommand)
+  );
   buildCompiler();
   requireCommand("make", ["-j1", "build/ziran-run"]);
   const build = nativeCompiler(root, directory, requireCommand);

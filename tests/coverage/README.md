@@ -267,6 +267,11 @@ implementations in `modules/react` and `modules/mui/material`.
   inventory; declarations marked deprecated are recorded separately.
   Fixtures use strict checking, ESNext, ESM and bundler resolution. No older
   target, CommonJS or deprecated compiler options are used by the oracle.
+  The emitted reference programs run in the same version-checked Node as
+  Test262, pinned in [sources.json](conformance/sources.json). The host Node
+  can have different built-ins. For example, Node 22 registers its disposal
+  symbols under `nodejs.dispose` and `nodejs.asyncDispose`. The probes compare
+  both the description and registry membership of every well-known symbol.
 
 - Lua: the [Lua 5.1 Reference Manual](https://www.lua.org/manual/5.1/manual.html),
   the version `docs/lua.md` targets. The inventory holds every language section

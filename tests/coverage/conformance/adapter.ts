@@ -47,6 +47,38 @@ type Adapter = {
   detail: (error: unknown) => string;
 };
 
+function referenceVersions() {
+  return JSON.parse(
+    fs.readFileSync(path.join(import.meta.dirname, "sources.json"), "utf8")
+  ).test262;
+}
+
+export function referenceEngine(name: "node" | "bun", requireCommand: RequireCommand) {
+  const version = referenceVersions()[name];
+  const reported = name === "node" ? "process.versions.node" : "Bun.version";
+  const [executable, actual] = JSON.parse(
+    requireCommand(
+      "npm",
+      [
+        "exec",
+        "--yes",
+        "--prefer-offline",
+        `--package=${name}@${version}`,
+        "--",
+        name,
+        "-p",
+        `JSON.stringify([process.execPath, ${reported}])`
+      ],
+      undefined,
+      300000
+    )
+  );
+  if (actual !== version) {
+    throw Error(`Unexpected reference engine: ${name} ${actual}, pinned ${version}`);
+  }
+  return executable as string;
+}
+
 // Keep the Test262 engines independent of the Node installation used to run
 // the compiler tools, generated programs and portable Ziran interpreter. Node
 // supplies V8 and Bun supplies JavaScriptCore. The bundles are written to the
@@ -56,33 +88,7 @@ export function prepareReference(
   bundles: { builtins: string; engine262: string },
   requireCommand: RequireCommand
 ): References {
-  const sources = JSON.parse(
-    fs.readFileSync(path.join(import.meta.dirname, "sources.json"), "utf8")
-  );
-  const pin = sources.test262;
-  function engine(name: string, version: string, reported: string) {
-    const [executable, actual] = JSON.parse(
-      requireCommand(
-        "npm",
-        [
-          "exec",
-          "--yes",
-          "--prefer-offline",
-          `--package=${name}@${version}`,
-          "--",
-          name,
-          "-p",
-          `JSON.stringify([process.execPath, ${reported}])`
-        ],
-        undefined,
-        300000
-      )
-    );
-    if (actual !== version) {
-      throw Error(`Unexpected Test262 engine: ${name} ${actual}, pinned ${version}`);
-    }
-    return executable as string;
-  }
+  const pin = referenceVersions();
   function installed(name: string, version: string) {
     const actual = JSON.parse(
       fs.readFileSync(path.join(root, "node_modules", name, "package.json"), "utf8")
@@ -109,8 +115,8 @@ export function prepareReference(
     outfile: bundles.engine262
   });
   return {
-    node: engine("node", pin.node, "process.versions.node"),
-    jsc: engine("bun", pin.bun, "Bun.version"),
+    node: referenceEngine("node", requireCommand),
+    jsc: referenceEngine("bun", requireCommand),
     ...bundles
   };
 }

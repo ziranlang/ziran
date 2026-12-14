@@ -63,7 +63,7 @@ export function primitives(p: Probes) {
   ]) {
     p.run(
       `SymbolConstructor.${key}`,
-      `print(typeof Symbol.${key}, Symbol.${key}.description);`
+      `print(typeof Symbol.${key}, Symbol.${key}.description, Symbol.keyFor(Symbol.${key}) === undefined);`
     );
   }
   p.result("SymbolConstructor.metadata", "Symbol.metadata", "symbol");

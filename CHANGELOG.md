@@ -21,6 +21,10 @@
   with typed errors. Preserve exact duration totals and relative-date arithmetic,
   and require construction with `new` in JavaScript and typed sources.
 
+- Read from open file handles and write to descriptors at a specified offset
+  or the current position. The process module also exposes `fsyncSync`,
+  `closeSync` and `statfsSync` for durable writes and disk space queries.
+
 - Export recursive class instance types and resolve types through namespace
   imports. Preserve the result type of each position in `Promise.all` and
   `Promise.allSettled` for array literals and fixed tuples.

@@ -811,8 +811,20 @@ function showGameProfile(data) {
     (run) =>
       (100 * run.moves_ms.reduce((sum, move) => sum + move.encode, 0)) / run.solve_ms
   );
+  function relativeTime(id, name) {
+    const stock = value(id, "love");
+    const elapsed = value(id, "zx");
+    if (!stock) {
+      return `${elapsed.toFixed(1)} ms of ${name}`;
+    }
+    const percent = (100 * Math.abs(elapsed - stock)) / stock;
+    return percent < 0.05
+      ? `the same ${name}`
+      : `${percent.toFixed(1)}% ${elapsed < stock ? "less" : "more"} ${name}`;
+  }
+  const comparison = `From launch to exit, Ziran used ${relativeTime("process_ms", "wall time")} and ${relativeTime("cpu_ms", "CPU time")} compared with LÖVE. `;
   byId("game-finding").textContent =
-    `${finding}Encoding ${encodes} checkpoints takes ${share.toFixed(0)}% of Ziran’s solve time. That includes rebuilding the original board, which took ${reload("zx").toFixed(1)} ms in Ziran and ${reload("love").toFixed(1)} ms in LÖVE. Move handling excludes saves. Startup JSON includes campaign and sprite data.`;
+    `${comparison}${finding}Encoding ${encodes} checkpoints takes ${share.toFixed(0)}% of Ziran’s solve time. That includes rebuilding the original board, which took ${reload("zx").toFixed(1)} ms in Ziran and ${reload("love").toFixed(1)} ms in LÖVE. Move handling excludes saves. Startup JSON includes campaign and sprite data.`;
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${pairs} pairs · Matching saves`;
   byId("application-summary").textContent =

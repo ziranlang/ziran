@@ -1155,8 +1155,8 @@ static Node *primary(Parser *p) {
     n = parse_expression(p, 1);
     token_expect(l, ")");
     /* Explicit grouping exempts an operand from the ?? and ** checks. */
-    if (n->kind == N_BINARY || n->kind == N_UNARY || n->kind == N_AWAIT ||
-        n->kind == N_CAST) {
+    if (n->kind == N_BINARY || n->kind == N_UNARY || n->kind == N_POSTFIX ||
+        n->kind == N_AWAIT || n->kind == N_CAST) {
       n->flags |= F_ARROW;
     }
     return n;
@@ -1958,6 +1958,12 @@ Node *parse_expression(Parser *p, int minimum) {
     left->a = parse_expression(p, update ? 16 : 15);
     if (update) {
       Node *operand = left->a;
+      if ((operand->kind == N_AWAIT || operand->kind == N_UNARY) &&
+          !(operand->flags & F_ARROW)) {
+        source_syntax_diagnostic(l->source, operand->start,
+                                 "TS1109: Expression expected.");
+        p->syntax_error = 1;
+      }
       private_target(operand, 1);
       if (operand->kind == N_NAME &&
           (!strcmp(operand->text, "eval") || !strcmp(operand->text, "arguments"))) {
@@ -2093,8 +2099,9 @@ Node *parse_expression(Parser *p, int minimum) {
     }
     if (!l->token.line_break_before && (token_is(l, "++") || token_is(l, "--"))) {
       if (!frontend_javascript_source(l->source) &&
-          (minimum == 16 || (left->kind == N_UNARY && (!strcmp(left->text, "++") ||
-                                                       !strcmp(left->text, "--"))))) {
+          (minimum == 16 || (left->kind == N_POSTFIX && !(left->flags & F_ARROW)) ||
+           (left->kind == N_UNARY &&
+            (!strcmp(left->text, "++") || !strcmp(left->text, "--"))))) {
         break;
       }
       if (frontend_javascript_source(l->source)) {

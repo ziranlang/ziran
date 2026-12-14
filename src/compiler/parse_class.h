@@ -171,7 +171,7 @@ static int member_prefix(Lexer *l, const char *word) {
       (strcmp(word, "static") || !token_is(&look, "{"))) {
     return 0;
   }
-  if (look.token.line_break_before) {
+  if (look.token.line_break_before && strcmp(word, "static")) {
     return 0;
   }
   *l = look;
@@ -187,6 +187,30 @@ typedef struct {
 static ClassModifiers class_modifiers(Parser *p) {
   Lexer *l = &p->lex;
   ClassModifiers m = {.start = l->token.start};
+  Lexer block = *l;
+  int static_prefix = 0, prefixes = 0;
+  for (;;) {
+    if (member_prefix(&block, "static")) {
+      static_prefix = 1;
+    } else if (!(member_prefix(&block, "public") ||
+                 member_prefix(&block, "protected") ||
+                 member_prefix(&block, "private") ||
+                 member_prefix(&block, "readonly") ||
+                 member_prefix(&block, "declare") ||
+                 member_prefix(&block, "abstract") || member_prefix(&block, "async") ||
+                 member_prefix(&block, "export"))) {
+      break;
+    }
+    prefixes++;
+  }
+  if (static_prefix && token_is(&block, "{")) {
+    if (prefixes > 1) {
+      source_diagnostic(l->source, m.start, "TS1184: Modifiers cannot appear here.");
+    }
+    *l = block;
+    m.is_static = 1;
+    return m;
+  }
   for (;;) {
     const char *word = l->token.text;
     size_t at = l->token.start;
@@ -1021,7 +1045,17 @@ static void class_missing_implementation(Node *signatures, Node *next_method) {
   }
 }
 
-static void class_preserve_signatures(Node *signatures, Node **members, Node **last) {
+typedef struct ClassMethodSignature ClassMethodSignature;
+
+struct ClassMethodSignature {
+  Node *member;
+  int group, implementation, is_static;
+  ClassMethodSignature *next;
+};
+
+static void class_preserve_signatures(Node *signatures, ClassMethodSignature *metadata,
+                                      Node *shape, Node *statics, Node **last_instance,
+                                      Node **last_static) {
   for (Node *sig = signatures; sig;) {
     Node *next = sig->next;
     sig->next = NULL;
@@ -1031,19 +1065,19 @@ static void class_preserve_signatures(Node *signatures, Node **members, Node **l
         sig->annotation->a = class_node(sig, N_TYPE_NAME, "any");
         sig->annotation->a->flags |= F_OMITTED;
       }
-      parse_append(members, last, sig);
+      int is_static = 0;
+      for (ClassMethodSignature *entry = metadata; entry; entry = entry->next) {
+        if (entry->member == sig) {
+          is_static = entry->is_static;
+          break;
+        }
+      }
+      parse_append(is_static ? &statics->items : &shape->items,
+                   is_static ? last_static : last_instance, sig);
     }
     sig = next;
   }
 }
-
-typedef struct ClassMethodSignature ClassMethodSignature;
-
-struct ClassMethodSignature {
-  Node *member;
-  int group, implementation, is_static;
-  ClassMethodSignature *next;
-};
 
 static void class_overload_modifiers(ClassMethodSignature *signatures) {
   for (ClassMethodSignature *sig = signatures; sig; sig = sig->next) {
@@ -1247,6 +1281,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
   }
   if (token_take(l, "extends")) {
+    if (!js_class && token_is(l, "void")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1109: Expression expected.");
+      p->syntax_error = 1;
+    }
     if (js_class && token_is(l, "null")) {
       base = make(p, N_NULL);
       lex_next(l);
@@ -1452,12 +1491,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     /* A private auto-accessor uses the same per-instance storage as a
      * private field. Its get/set operations are lexical and unobservable. */
     Lexer auto_accessor = *l;
-    int automatic = member_prefix(&auto_accessor, "accessor") &&
-                    (js_class || token_is(&auto_accessor, "#"));
+    int automatic = member_prefix(&auto_accessor, "accessor");
     if (automatic) {
       *l = auto_accessor;
     }
     int computed = token_is(l, "[");
+    int constructor_name = token_is(l, "constructor");
     size_t hash_at = l->token.start;
     int private_name_token = token_take(l, "#");
     if (private_name_token) {
@@ -1621,6 +1660,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->home = NULL;
     }
     int is_method = token_is(l, "(") || token_is(l, "<");
+    if (!is_method && constructor_name && !accessor && !automatic) {
+      source_syntax_diagnostic(l->source, l->token.start, "TS1005: '(' expected.");
+      p->syntax_error = 1;
+    }
     if (is_method) {
       member->flags |= F_METHOD_NAME;
     }
@@ -1648,9 +1691,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     if (missing_signatures && !is_method) {
       class_missing_implementation(missing_signatures, NULL);
-      class_preserve_signatures(missing_signatures,
-                                overload_static ? &statics->items : &shape->items,
-                                overload_static ? &last_static : &properties);
+      class_preserve_signatures(missing_signatures, signatures, shape, statics,
+                                &properties, &last_static);
     }
     if (!js_class && !is_method && member->d && member->d->kind != N_NAME &&
         member->d->kind != N_GET && member->d->kind != N_INDEX) {
@@ -1734,9 +1776,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         class_missing_implementation(
             missing_signatures,
             token_is(l, "{") && !is_constructor && !accessor ? member : NULL);
-        class_preserve_signatures(missing_signatures,
-                                  overload_static ? &statics->items : &shape->items,
-                                  overload_static ? &last_static : &properties);
+        class_preserve_signatures(missing_signatures, signatures, shape, statics,
+                                  &properties, &last_static);
       }
       if (!accessor && !is_constructor) {
         ClassMethodSignature *sig = source_alloc(l->source->arena, sizeof *sig);
@@ -1771,7 +1812,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           continue;
         }
         if (overloads && (member->flags & F_ABSTRACT)) {
-          class_preserve_signatures(overloads, members, last);
+          class_preserve_signatures(overloads, signatures, shape, statics, &properties,
+                                    &last_static);
           overloads = last_overload = NULL;
         }
         if (modifiers.declare && !p->ambient) {
@@ -2100,8 +2142,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       Node *definition = auto_accessor_definition(
           p, member, is_static, is_static ? &static_body->items : &fields,
           is_static ? &static_tail : &last_field);
-      class_definition_target(definition, is_static);
-      parse_append(&definitions, &last_definition, definition);
+      if (js_class) {
+        class_definition_target(definition, is_static);
+        parse_append(&definitions, &last_definition, definition);
+      } else {
+        parse_append(is_static ? &static_body->items : &methods,
+                     is_static ? &static_tail : &last_method, definition);
+      }
+      parse_append(members, last, member);
       continue;
     }
     if (private_name_token && !p->ambient) {
@@ -2159,9 +2207,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   p->home = outer_home;
   if (overloads) {
     class_missing_implementation(overloads, NULL);
-    class_preserve_signatures(overloads,
-                              overload_static ? &statics->items : &shape->items,
-                              overload_static ? &last_static : &properties);
+    class_preserve_signatures(overloads, signatures, shape, statics, &properties,
+                              &last_static);
   }
   class_overload_modifiers(signatures);
   class_abstract_overloads(signatures);
@@ -2171,7 +2218,15 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (member->flags & (F_PRIVATE | F_PROTECTED)) {
         member->declaring_class = shape;
       }
-      if (!member->c || member->annotation) {
+      if (!member->c) {
+        continue;
+      }
+      /* An annotated setter contextually types an unannotated getter, in
+       * either declaration order. The getter still owns its read type. */
+      if (member->annotation) {
+        if (member->b && !member->b->annotation) {
+          member->b->annotation = member->annotation;
+        }
         continue;
       }
       if (!member->b) {
@@ -2213,6 +2268,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       for (PrivateSlot *slot = slots; slot; slot = slot->next) {
         if (slot->member) {
           Node *key = class_node(slot->member, N_NAME, slot->name);
+          key->declaring_class = strncmp(slot->name, "#[[", 3) ? shape : NULL;
           key->flags = slot->is_static ? F_CONSTRUCT : 0;
           Node *member = slot->member;
           member->declaring_class = shape;
@@ -2278,6 +2334,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     Node *binding = ambient_binding(name, statics);
     binding->next = instance;
+    if (declaration) {
+      factory->flags |= F_CLASS;
+      factory->annotation = shape;
+      Node *local = class_node(name, N_NAME, name->text);
+      local->a = factory;
+      local->next = p->local_classes;
+      p->local_classes = local;
+    }
     return binding;
   }
   Node *body = factory->a = class_node(factory, N_BLOCK, NULL), *tail = NULL;

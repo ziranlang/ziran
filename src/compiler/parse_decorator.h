@@ -189,16 +189,32 @@ static void class_definition_target(Node *definition, int is_static) {
  * storage slot for each receiver. Reuse the normal private brand checks. */
 static Node *auto_accessor_definition(Parser *p, Node *member, int is_static,
                                       Node **fields, Node **last) {
-  const char *name = class_temp(member, "Backing");
+  const char *storage = class_temp(member, "Backing");
+  char *name = source_alloc(member->source->arena, strlen(storage) + 2);
+  snprintf(name, strlen(storage) + 2, "#%s", storage);
   PrivateSlot *slot = private_slot(p, name);
   slot->shared = 1;
   slot->is_static = is_static;
   slot->member = class_node(member, N_PROPERTY, name);
   slot->member->b = member->b;
+  slot->member->annotation = member->annotation;
+  Node *annotation = member->annotation;
+  if (!annotation && member->b) {
+    annotation = class_node(member, N_TYPE_INDEX, NULL);
+    annotation->a = class_node(member, N_TYPE_OBJECT, NULL);
+    Node *value = annotation->a->items = class_node(member, N_PROPERTY, "value");
+    value->b = member->b;
+    annotation->b = class_node(member, N_TYPE_LITERAL, "value");
+    annotation->b->flags = TOK_STRING;
+  }
+  if (!annotation) {
+    annotation = class_node(member, N_TYPE_NAME, "any");
+  }
   slot->binding = class_node(member, N_EMPTY, NULL);
   parse_append(fields, last, slot->binding);
   Node *definition = accessor_definition(member);
   Node *get = class_node(member, N_FUNCTION, NULL);
+  get->annotation = annotation;
   get->a = class_node(member, N_BLOCK, NULL);
   get->a->items = class_node(member, N_RETURN, NULL);
   get->a->items->a =
@@ -207,7 +223,7 @@ static Node *auto_accessor_definition(Parser *p, Node *member, int is_static,
   Node *set = class_node(member, N_FUNCTION, NULL);
   set->items = class_node(member, N_PARAM, NULL);
   set->items->a = class_node(member, N_NAME, "value");
-  set->items->annotation = class_node(member, N_TYPE_NAME, "any");
+  set->items->annotation = annotation;
   set->a = class_node(member, N_BLOCK, NULL);
   Node *write = set->a->items = class_node(member, N_EXPR, NULL);
   write->a = class_node(member, N_BINARY, "=");

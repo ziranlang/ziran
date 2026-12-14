@@ -8,6 +8,7 @@ struct Narrow {
   Node *expression;
   Type *type;
   Narrow *next;
+  int assigned;
 };
 
 struct CheckLabel {
@@ -52,5 +53,7 @@ Type *check_object_spread(Check *, Node *object, Node *entry, Type *result,
 void check_object_property(Check *, Type *, Symbol *);
 int check_object_overwritten(Frontend *, Node *entry);
 void check_remember(Check *, Node *, Type *);
+void check_assign(Check *, Node *, Type *);
+int check_assigned(Check *, Node *);
 Type *check_known(Check *, Node *);
 #endif

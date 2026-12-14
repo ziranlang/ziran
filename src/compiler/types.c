@@ -219,6 +219,11 @@ static int append_overload(Type *object, Node *members, Node *member, Type *sign
   }
   for (Node *earlier = members; earlier && earlier != member; earlier = earlier->next) {
     if (earlier == first->declaration) {
+      if (first->optional != !!(member->flags & F_OPTIONAL)) {
+        source_diagnostic(
+            member->source, member->start,
+            "TS2386: Overload signatures must all be optional or required.");
+      }
       Type *tail = first->type;
       while (tail->next) {
         tail = tail->next;
@@ -1409,7 +1414,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
             return n->type = body->type ? body->type : body->a->type;
           }
         }
-        if (owner && owner->kind == N_FUNCTION && (owner->flags & F_CLASS)) {
+        if (owner && owner->annotation &&
+            ((owner->kind == N_FUNCTION && (owner->flags & F_CLASS)) ||
+             (owner->kind == N_TYPE && (owner->annotation->flags & F_CLASS)))) {
           return n->type = frontend_type(f, current, owner->annotation);
         }
       }
@@ -2079,6 +2086,16 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Type *pt = prop->b && !prop->annotation
                      ? frontend_infer(f, scope, prop->b)
                      : frontend_type(f, scope, prop->annotation);
+      if (!prop->annotation && prop->b && (prop->flags & F_READONLY) &&
+          !(prop->flags & F_PARAMETER_PROPERTY)) {
+        int kind = prop->b->kind == N_NUMBER   ? ZX_NUMBER
+                   : prop->b->kind == N_STRING ? ZX_STRING
+                   : prop->b->kind == N_BOOL   ? ZX_BOOLEAN
+                                               : -1;
+        if (kind >= 0) {
+          pt = frontend_literal(f, prop->b, kind);
+        }
+      }
       /* Method bodies are bound to the original class. Specialize the
        * resulting signature without rebinding that shared body. */
       if ((n->flags & F_CLASS) && prop->b && !prop->annotation && scope->owner &&
@@ -2376,6 +2393,22 @@ Type *frontend_rest_type(Frontend *f, Type *value, Node *pattern, size_t index) 
   return rest;
 }
 
+static Node *pattern_binding(Node *pattern, const char *name) {
+  if (!pattern) {
+    return NULL;
+  }
+  if (pattern->kind == N_NAME) {
+    return !strcmp(pattern->text, name) ? pattern : NULL;
+  }
+  for (Node *part = pattern->items; part; part = part->next) {
+    Node *binding = pattern_binding(part->a, name);
+    if (binding) {
+      return binding;
+    }
+  }
+  return NULL;
+}
+
 static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *value) {
   if (pattern->kind == N_NAME) {
     return !strcmp(pattern->text, name) ? value : NULL;
@@ -2439,11 +2472,15 @@ static Type *function_type(Frontend *f, Node *n) {
     frontend_declare_type_parameters(f, n->scope, n);
   }
   if (t->constructor && n->b) {
+    Node *static_owner = source_node(n->source, N_BLOCK, n->start);
+    static_owner->type_parameters = n->type_parameters;
+    Scope *static_scope = frontend_scope(f, n->scope->parent, static_owner);
     for (Node *field = n->b->items; field; field = field->next) {
-      Type *value = field->annotation ? frontend_type(f, n->scope, field->annotation)
-                                      : frontend_infer(f, n->scope, field->a);
+      Type *value = field->annotation
+                        ? frontend_type(f, static_scope, field->annotation)
+                        : frontend_infer(f, static_scope, field->a);
       if (!strcmp(field->text, "[]")) {
-        set_index_type(t, frontend_type(f, n->scope, field->a), value);
+        set_index_type(t, frontend_type(f, static_scope, field->a), value);
       } else {
         property(f, t, field->text, value, 0)->declaration = field;
       }
@@ -2882,7 +2919,8 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
     if (((decl->flags & F_VAR) && !decl->annotation && decl->b) ||
         (owner && (owner->kind == N_FOR_OF || owner->kind == N_FOR_IN) &&
          owner->a->items == decl)) {
-      source_error(decl->source, decl->start,
+      Node *binding = pattern_binding(decl->a, s->name);
+      source_error(decl->source, binding ? binding->start : decl->start,
                    "TS7022: %s is referenced in its own initializer and needs a type",
                    s->name);
     }
@@ -4513,7 +4551,9 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
        * object already cached by frontend_type, so later members are visible. */
       t = frontend_type(f, fn->syntax->scope, fn->syntax->annotation);
     } else {
-      t = fn->kind == ZX_FUNCTION ? fn->result : frontend_primitive(f, TYPE_UNKNOWN);
+      t = fn->kind == ZX_FUNCTION ? fn->result
+          : fn->kind == TYPE_ANY  ? fn
+                                  : frontend_primitive(f, TYPE_UNKNOWN);
     }
     break;
   }

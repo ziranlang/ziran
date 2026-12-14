@@ -304,7 +304,9 @@ fi
 
 # Prefix maps cover headers and __FILE__, but ThinLTO also hashes LLVM's
 # source_filename. Give Clang a relative input from each source tree and
-# give the linker stable object names in the original source order.
+# give the linker stable object names in the original source order. Cached
+# dependency roots such as SQLite and OpenSSL live outside the source trees,
+# so their headers are remapped before debug metadata records them.
 compile_source() {
     source=$1
     shift
@@ -325,6 +327,7 @@ compile_source() {
     (
         cd "$root"
         "$TOOLCHAIN/$cc" $CFLAGS -ffile-compilation-dir=. \
+            "${CRYPTO_PREFIX:+-ffile-prefix-map=$CRYPTO_PREFIX=/ziran-android-openssl}" \
             "-ffile-prefix-map=$ZIRAN_ROOT=." "-ffile-prefix-map=$PROJECT=/ziran-android-project" \
             "-ffile-prefix-map=$BUILD=/ziran-android-build" "-ffile-prefix-map=$SQLITE=/ziran-android-sqlite" \
             "-ffile-prefix-map=$NDK=/ziran-android-ndk" \

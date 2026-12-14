@@ -222,7 +222,11 @@ local function render(draw)
     graphics.setColor(1, 1, 1, 1)
     draw()
     graphics.setCanvas()
-    local pixels = canvas:newImageData():getString()
+    -- Canvas storage can be RGBA4 on WebGL 1. Convert through the public API
+    -- on every runtime before comparing all four bytes of every pixel.
+    local rgba8 = love.image.newImageData(256, 256, "rgba8")
+    rgba8:paste(canvas:newImageData(), 0, 0, 0, 0, 256, 256)
+    local pixels = rgba8:getString()
     if #pixels ~= #frame then
         error("expected 262144 RGBA8 bytes, read " .. #pixels)
     end

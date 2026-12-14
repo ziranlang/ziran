@@ -122,7 +122,7 @@ ziran-compiler-inputs:
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE)
 ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS) modules/host/services.c modules/host/c_service.c
-ZX_RUN_HEADERS := $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h) $(wildcard src/ui/css/*.h) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
+ZX_RUN_HEADERS := src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h) $(wildcard src/ui/css/*.h) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.

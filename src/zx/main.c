@@ -8,6 +8,28 @@
 #endif
 #ifdef ZIRAN_POSIX_RUNNER
 #include "ui/html/dom.h"
+#include "execution_profile.h"
+#include <inttypes.h>
+
+static void write_profile(const char *path, ZxExecutionProfile *profile) {
+  FILE *out = fopen(path, "w");
+  if (!out) {
+    zx_error("cannot create ZX execution profile: %s", path);
+  }
+  fputs("function_id\tinterpreted\tcompiled\n", out);
+  for (uint32_t i = 0; i < profile->count; i++) {
+    const ZxEntryCounts *counts = &profile->entries[i];
+    if (counts->interpreted || counts->compiled) {
+      fprintf(out, "%u\t%" PRIu64 "\t%" PRIu64 "\n", i, counts->interpreted,
+              counts->compiled);
+    }
+  }
+  fprintf(out, "loaded\t%" PRIu64 "\t%" PRIu64 "\n", profile->loaded.interpreted,
+          profile->loaded.compiled);
+  if (ferror(out) || fclose(out)) {
+    zx_error("cannot finish ZX execution profile: %s", path);
+  }
+}
 #endif
 #ifdef _WIN32
 #include "../platform/windows/host.h"
@@ -96,6 +118,18 @@ int main(int argc, char **argv) {
   zx_posix_load_image(&runtime, open(argv[1], O_RDONLY), argv[1], NULL);
 #endif
   ZxProgram *program = &runtime.program;
+#ifdef ZIRAN_POSIX_RUNNER
+  const char *profile_path = getenv("ZIRAN_EXECUTION_PROFILE");
+  ZxExecutionProfile profile = {.runtime = &runtime, .count = program->function_count};
+  if (profile_path && *profile_path) {
+    profile.entries =
+        calloc(profile.count ? profile.count : 1, sizeof *profile.entries);
+    if (!profile.entries) {
+      zx_error("cannot allocate ZX execution profile");
+    }
+    zx_execution_profile = &profile;
+  }
+#endif
   if (list) {
     print_json(&runtime, zx_launch_exports(&runtime));
   } else {
@@ -137,6 +171,13 @@ int main(int argc, char **argv) {
       }
     }
   }
+#ifdef ZIRAN_POSIX_RUNNER
+  if (zx_execution_profile) {
+    zx_execution_profile = NULL;
+    write_profile(profile_path, &profile);
+    free(profile.entries);
+  }
+#endif
   int status = runtime.exit_status;
   zx_dispose(&runtime);
 #ifdef ZIRAN_CONFIGURABLE_RUNNER

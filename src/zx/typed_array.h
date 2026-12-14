@@ -89,6 +89,12 @@ static int typed_array_object(ZxValue value) {
   return as_view(value) != NULL;
 }
 
+static int typed_array_valid_index(ZxValue value, double index) {
+  NumericView *view = as_view(value);
+  return view && isfinite(index) && index >= 0 && !signbit(index) &&
+         trunc(index) == index && index < view->length;
+}
+
 /* CanonicalNumericIndexString keeps invalid indices separate from ordinary
  * named properties. In particular, the string "-0" never names an element. */
 static int typed_index(ZxRuntime *r, ZxValue key, double *index) {
@@ -498,6 +504,14 @@ static size_t buffer_index(ZxRuntime *r, ZxValue value) {
 static ZxValue array_callback(ZxRuntime *, ZxValue, ZxValue *, size_t);
 
 #include "typed_encoding.h"
+
+static ZxValue typed_byte_decoder(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  int hex = zx_truth(fn.heap->items[0]);
+  size_t limit = hex ? 1 : 2;
+  return decode_view(r, NULL, hex, args, count < limit ? count : limit);
+}
+
 static ZxValue numeric_prototype(ZxRuntime *, ZxValue, int);
 
 /* The closure describes the intrinsic, never the object it was read from.
@@ -802,7 +816,9 @@ static ZxValue numeric_constructor(ZxRuntime *r, const ZxValue *args, size_t cou
     if (kind != ZX_TA_U8) {
       property_error(r, "byte codecs require Uint8Array");
     }
-    return decode_view(r, NULL, op == ZX_TA_FROM_HEX, args, count);
+    size_t limit = op == ZX_TA_FROM_HEX ? 1 : 2;
+    return decode_view(r, NULL, op == ZX_TA_FROM_HEX, args,
+                       count < limit ? count : limit);
   }
   if (op == ZX_TA_OF || op == ZX_TA_FROM) {
     return typed_create(r, kind, op, zx_void(), args, count);

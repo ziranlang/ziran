@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve the receiver of typed-array indexed writes without coercing values
+  written to other objects. Expose shared `Uint8Array.fromHex` and `fromBase64`
+  functions that ignore their receiver and return ordinary byte arrays.
 - Show a loading bar until the live Workbook, Kanban and Explorer views open.
 - Keep Workbook menus, tools, ranges and sheet tabs readable in light and dark
   themes. Choose a theme under View and add sheets after the last visible tab.

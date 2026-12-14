@@ -22,6 +22,7 @@ static int buffer_or_data_view(ZxValue);
 static int numeric_record_property(ZxValue, ZxValue);
 static int typed_array_object(ZxValue);
 static int typed_index(ZxRuntime *, ZxValue, double *);
+static int typed_array_valid_index(ZxValue, double);
 static ZxValue buffer_get_as(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static ZxValue function_fields(ZxRuntime *, ZxValue, int);
 static ZxValue intrinsic_prototype(ZxRuntime *, ZxValue);
@@ -175,6 +176,17 @@ static int record_write(ZxRuntime *r, ZxValue target, ZxValue key, ZxValue value
       ZxValue args[] = {v, key, value, receiver};
       return zx_truth(proxy_reflect(r, ZX_BUILTIN_REFLECT_SET, args, 4));
     }
+    double numeric;
+    if (typed_array_object(v) && typed_index(r, key, &numeric)) {
+      if (equal(v, receiver)) {
+        zx_set(r, v, key, value);
+        return 1;
+      }
+      if (!typed_array_valid_index(v, numeric)) {
+        return 1;
+      }
+      break;
+    }
     ZxValue fields =
         v.type == ZX_ARRAY ? array_fields(r, v, 0) : property_storage(r, v, 0);
     size_t index;
@@ -204,6 +216,14 @@ static int record_write(ZxRuntime *r, ZxValue target, ZxValue key, ZxValue value
   }
   if (!proxy_object(receiver)) {
     return 0;
+  }
+  double numeric;
+  if (typed_array_object(receiver) && typed_index(r, key, &numeric)) {
+    if (!typed_array_valid_index(receiver, numeric)) {
+      return 0;
+    }
+    zx_set(r, receiver, key, value);
+    return 1;
   }
   if (receiver.type == ZX_ARRAY) {
     size_t index;

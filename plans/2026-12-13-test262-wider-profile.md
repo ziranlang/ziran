@@ -72,6 +72,11 @@ passes on ZX, native and portable web, so the public number does not regress.
   three runners. Another 132 Node assertions pass on all three, including
   prototype getter ordering, subclasses and unregistered symbols. All 136
   selected weak-reference and weak-collection files pass on ZX and portable.
+  Typed-array receiver handling and extracted byte decoders recover six
+  genuine files on all three runners. All 19 reference-backed related cases
+  pass on all three; one further case has no Node reference. Another 243 Node
+  assertions agree on coercion order, numeric indices, inherited writes,
+  proxies, decoder identity and subclasses.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases

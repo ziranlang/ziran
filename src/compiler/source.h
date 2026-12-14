@@ -237,6 +237,7 @@ struct Scope {
   Scope *queries; /* Value declarations visible only through typeof. */
   Symbol *symbols;
   Node *owner;
+  int external_module;
 };
 
 /* Erased namespaces coexist with both type and value declarations. */

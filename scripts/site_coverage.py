@@ -457,7 +457,7 @@ def export_card(name, label, report, *, heading=2):
     popup = f'''<div popover id="{name}-names" class="export-names" aria-label="{label} exports">
       <button popovertarget="{name}-names" popovertargetaction="hide" aria-label="Close">×</button>
       <h2>{label} · {escape(report['version'])}</h2>{''.join(lists)}</div>'''
-    return scorecard(name, label, (len(report['exposed']), report['missing'], 0), scope='C99 exports', popover=popup, heading=heading)
+    return scorecard(name, label, (len(report['exposed']), report['missing'], 0), popover=popup, heading=heading)
 
 
 def card(name, suite, *, detail=False, heading=2):

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Reject `import.meta` and hashbangs in JavaScript function constructor
+  parameters and bodies, including async functions and generators.
 - Honor replaced JavaScript Object static methods and preserve getter order.
   Reject nullish `Object.getPrototypeOf` arguments and read Error causes from
   every object type, including callable proxies.

@@ -1227,6 +1227,9 @@ export class Runtime {
           if (args[0] === "IteratorConstructor") {
             return iteratorConstructor;
           }
+          if (args[0] === "AsyncFunction") {
+            return this.asyncFunctionPrototype;
+          }
           if (args[0] === "GeneratorFunction" || args[0] === "Generator") {
             const proto = Object.getPrototypeOf(function* () {});
             return args[0] === "Generator" ? proto.prototype : proto;

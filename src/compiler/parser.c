@@ -62,6 +62,18 @@ static int simple_parameters(Node *params) {
   return 1;
 }
 
+static void check_strict_parameters(Node *function, Node *body) {
+  if (frontend_javascript_source(function->source) && body->kind == N_BLOCK &&
+      body->items && body->items->kind == N_EXPR && body->items->a &&
+      body->items->a->kind == N_STRING && body->items->a->text &&
+      !strcmp(body->items->a->text, "use strict") &&
+      !simple_parameters(function->items)) {
+    source_error(
+        body->items->source, body->items->start,
+        "TS1192: A directive cannot be used with a non-simple parameter list.");
+  }
+}
+
 static Node *function_body(Parser *p, Node *function, int generator, int expression) {
   Node *outer_generator = p->generator;
   int outer_namespace = p->namespace_body;
@@ -88,14 +100,8 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   p->static_block = outer_static;
   p->loop_depth = outer_loops;
   p->switch_depth = outer_switches;
-  if (!expression && frontend_javascript_source(function->source) &&
-      body->kind == N_BLOCK && body->items && body->items->kind == N_EXPR &&
-      body->items->a && body->items->a->kind == N_STRING && body->items->a->text &&
-      !strcmp(body->items->a->text, "use strict") &&
-      !simple_parameters(function->items)) {
-    source_error(
-        body->items->source, body->items->start,
-        "TS1192: A directive cannot be used with a non-simple parameter list.");
+  if (!expression) {
+    check_strict_parameters(function, body);
   }
   return body;
 }
@@ -773,6 +779,15 @@ static Node *primary(Parser *p) {
   Node *n = make(p, N_NAME);
   if (token_is(l, "/") || token_is(l, "/=")) {
     return regexp_literal(p);
+  }
+  /* A literal script or constructed function never inherits the enclosing
+   * module goal. Recognize the meta-property only in expression position. */
+  if (p->script_literal && token_is(l, "import")) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (token_take(&look, ".") && token_is(&look, "meta")) {
+      source_error(l->source, n->start, "TS1343: import.meta requires a module.");
+    }
   }
   if (token_is(l, "import") && web_script(l->source) == 2) {
     lex_next(l);
@@ -1906,27 +1921,32 @@ static Node *using_scope(Node *block) {
   return scope;
 }
 
-/* GeneratorFunction parses its parameter list and body as separate inputs.
+/* Dynamic functions parse their parameter list and body as separate inputs.
  * No generated wrapper text can change tokenization at their boundaries. */
-Node *parse_generator_literal(Source *s, Node *parameters, int async) {
+Node *parse_function_literal(Source *s, Node *parameters, unsigned flags) {
   Node *fn = source_node(s, N_FUNCTION, 0);
-  fn->text = "anonymous";
   fn->items = parameters;
-  fn->flags = async ? F_ASYNC : 0;
+  fn->flags = flags & (F_ASYNC | F_CONSTRUCT);
   fn->a = source_node(s, N_BLOCK, 0);
-  Parser p = {
-      .lex = {.source = s}, .generator = fn, .async_body = async, .function_depth = 1};
+  Parser p = {.lex = {.source = s},
+              .script_literal = 1,
+              .generator = flags & F_GENERATOR ? fn : NULL,
+              .async_body = !!(flags & F_ASYNC),
+              .function_depth = 1};
   lex_next(&p.lex);
   Node *tail = NULL;
   while (p.lex.token.kind != TOK_END) {
     Node *item = parse_statement(&p);
     if (item->kind == N_IMPORT || item->kind == N_EXPORT || (item->flags & F_EXPORT)) {
-      source_error(s, item->start, "invalid statement in generator body");
+      source_error(s, item->start, "TS1128: Invalid statement in function body.");
     }
     parse_append(&fn->a->items, &tail, item);
   }
+  check_strict_parameters(fn, fn->a);
   fn->a = using_scope(fn->a);
-  generator_body(fn);
+  if (flags & F_GENERATOR) {
+    generator_body(fn);
+  }
   return fn;
 }
 

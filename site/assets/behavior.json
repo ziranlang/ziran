@@ -4186,11 +4186,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T22:57:37.280794+00:00",
-      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
+      "measured": "2026-12-14T00:21:04.185849+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
-        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
+        "compiler": "55471988538f296e5a5d7df2309853d533e082a7b56d8888ffd7c6956afb183d",
+        "runtime": "507000363fcb4edc7d0230eeec73ea0e8ae9b62222c7fe2205eb41c4acdbb126",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -4208,7 +4208,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:45:45.041426+00:00",
+        "previous": "2026-12-13T22:57:37.280794+00:00",
         "compared": 114,
         "regressed": [],
         "recovered": [],
@@ -4560,10 +4560,10 @@
         }
       ],
       "scope": "Compare valid and invalid imports with the pinned checker. Recheck consumers using declarations emitted with each ZX image.",
-      "measured": "2026-12-13T22:59:36.012412+00:00",
-      "base": "fdc68acdf2f4fcb54a3f28e7d5e971d51637966c",
+      "measured": "2026-12-14T00:20:18.157328+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "db698bbf4ac641f57734e9bb05357ef3ab8e56e0d4aaaa8dee2c4eaf44c9edba",
+        "compiler": "cc11b7b7787b263eb96ba75cc499e236b7e8f5265198111e3d0abec866c48282",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -4576,7 +4576,7 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-13T19:31:42.361518+00:00",
+        "previous": "2026-12-13T22:59:36.012412+00:00",
         "compared": 16,
         "regressed": [],
         "recovered": [],
@@ -5089,16 +5089,6 @@
           "observed": "TS2488 case.ts:3:1"
         },
         {
-          "id": "tests/cases/conformance/jsdoc/typeParameterExtendsUnionConstraintDistributed.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2322 case.ts:3:40",
-          "backends": {
-            "Ziran checker": "fail"
-          },
-          "expected": "accept",
-          "observed": "TS2322 case.ts:3:40"
-        },
-        {
           "id": "tests/cases/conformance/interfaces/interfaceDeclarations/interfaceExtendingOptionalChain.ts",
           "status": "fail",
           "detail": "Expected TS2499 case.ts:6:22 · observed TS2499 case.ts:6:25",
@@ -5171,12 +5161,12 @@
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractGeneric.ts",
           "status": "fail",
-          "detail": "Expected TS2564 case.ts:4:5, TS7010 case.ts:7:14, TS2654 case.ts:12:7, TS2654 case.ts:14:7, TS2515 case.ts:16:7, TS2515 case.ts:20:7 · observed TS7010 case.ts:7:14",
+          "detail": "Expected TS2564 case.ts:4:5, TS7010 case.ts:7:14, TS2654 case.ts:12:7, TS2654 case.ts:14:7, TS2515 case.ts:16:7, TS2515 case.ts:20:7 · observed TS2564 case.ts:4:5",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2564 case.ts:4:5, TS7010 case.ts:7:14, TS2654 case.ts:12:7, TS2654 case.ts:14:7, TS2515 case.ts:16:7, TS2515 case.ts:20:7",
-          "observed": "TS7010 case.ts:7:14"
+          "observed": "TS2564 case.ts:4:5"
         },
         {
           "id": "tests/cases/conformance/internalModules/DeclarationMerging/TwoInternalModulesThatMergeEachWithExportedClassesOfTheSameName.ts",
@@ -5270,13 +5260,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral3.ts",
-          "status": "fail",
-          "detail": "Expected TS1011 case.ts:2:9 · observed TS1109 case.ts:2:9",
+          "status": "pass",
+          "detail": "Matched TS1011 case.ts:2:9",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1011 case.ts:2:9",
-          "observed": "TS1109 case.ts:2:9"
+          "observed": "TS1011 case.ts:2:9"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Types/parserTypeQuery5.ts",
@@ -5621,12 +5611,12 @@
         {
           "id": "tests/cases/conformance/classes/classStaticBlock/classStaticBlock6.ts",
           "status": "fail",
-          "detail": "Expected TS1109 case.ts:14:14, TS1109 case.ts:19:14, TS1109 case.ts:43:18, TS1109 case.ts:47:22 · observed TS1100 case.ts:9:13",
+          "detail": "Expected TS1109 case.ts:14:14, TS1109 case.ts:19:14, TS1109 case.ts:43:18, TS1109 case.ts:47:22 · observed TS1109 case.ts:19:14",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1109 case.ts:14:14, TS1109 case.ts:19:14, TS1109 case.ts:43:18, TS1109 case.ts:47:22",
-          "observed": "TS1100 case.ts:9:13"
+          "observed": "TS1109 case.ts:19:14"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/ArrayLiteralExpressions/parserErrorRecoveryArrayLiteralExpression2.ts",
@@ -5681,12 +5671,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration15.ts",
           "status": "fail",
-          "detail": "Expected TS2391 case.ts:4:4, TS7010 case.ts:4:4 · observed TS7010 case.ts:4:4",
+          "detail": "Expected TS2391 case.ts:4:4, TS7010 case.ts:4:4 · observed TS2391 case.ts:4:4",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2391 case.ts:4:4, TS7010 case.ts:4:4",
-          "observed": "TS7010 case.ts:4:4"
+          "observed": "TS2391 case.ts:4:4"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/parserErrantEqualsGreaterThanAfterFunction1.ts",
@@ -6140,13 +6130,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolProperty43.ts",
-          "status": "fail",
-          "detail": "Expected TS2391 case.ts:4:5 · observed TS2391 case.ts:3:5",
+          "status": "pass",
+          "detail": "Matched TS2391 case.ts:4:5",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2391 case.ts:4:5",
-          "observed": "TS2391 case.ts:3:5"
+          "observed": "TS2391 case.ts:4:5"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck46.ts",
@@ -7731,12 +7721,12 @@
         {
           "id": "tests/cases/conformance/es6/functionDeclarations/FunctionDeclaration9_es6.ts",
           "status": "fail",
-          "detail": "Expected TS7057 case.ts:4:14 · observed unclassified-rejection",
+          "detail": "Expected TS7057 case.ts:4:14 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS7057 case.ts:4:14",
-          "observed": "unclassified-rejection"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInIndexExpression.ts",
@@ -7761,12 +7751,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration9.ts",
           "status": "fail",
-          "detail": "Expected TS2391 case.ts:4:4, TS7010 case.ts:4:4 · observed TS7010 case.ts:4:4",
+          "detail": "Expected TS2391 case.ts:4:4, TS7010 case.ts:4:4 · observed TS2391 case.ts:4:4",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2391 case.ts:4:4, TS7010 case.ts:4:4",
-          "observed": "TS7010 case.ts:4:4"
+          "observed": "TS2391 case.ts:4:4"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Statements/ContinueStatements/parser_continueNotInIterationStatement1.ts",
@@ -8040,13 +8030,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/MissingTokens/parserMissingToken2.ts",
-          "status": "fail",
-          "detail": "Expected TS1161 case.ts:2:1 · observed unclassified-rejection",
+          "status": "pass",
+          "detail": "Matched TS1161 case.ts:2:1",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1161 case.ts:2:1",
-          "observed": "unclassified-rejection"
+          "observed": "TS1161 case.ts:2:1"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/MethodSignatures/parserMethodSignature10.ts",
@@ -8191,12 +8181,12 @@
         {
           "id": "tests/cases/conformance/types/thisType/typeRelationships.ts",
           "status": "fail",
-          "detail": "Expected TS2322 case.ts:10:9, TS2403 case.ts:16:13, TS2739 case.ts:36:9, TS2322 case.ts:37:9 · observed signal-11",
+          "detail": "Expected TS2322 case.ts:10:9, TS2403 case.ts:16:13, TS2739 case.ts:36:9, TS2322 case.ts:37:9 · observed TS2403 case.ts:16:13",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2322 case.ts:10:9, TS2403 case.ts:16:13, TS2739 case.ts:36:9, TS2322 case.ts:37:9",
-          "observed": "signal-11"
+          "observed": "TS2403 case.ts:16:13"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithObjectMembers5.ts",
@@ -8237,16 +8227,6 @@
           },
           "expected": "TS2584 case.ts:5:5",
           "observed": "TS2584 case.ts:5:5"
-        },
-        {
-          "id": "tests/cases/conformance/classes/members/privateNames/privateNameFieldDestructuredBinding.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed signal-11",
-          "backends": {
-            "Ziran checker": "fail"
-          },
-          "expected": "accept",
-          "observed": "signal-11"
         },
         {
           "id": "tests/cases/conformance/es6/templates/taggedTemplateStringsWithTypedTags.ts",
@@ -8751,12 +8731,12 @@
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck43.ts",
           "status": "fail",
-          "detail": "Expected TS7057 case.ts:5:11 · observed unclassified-rejection",
+          "detail": "Expected TS7057 case.ts:5:11 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS7057 case.ts:5:11",
-          "observed": "unclassified-rejection"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/types/literal/literalTypeWidening.ts",
@@ -8821,12 +8801,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity3.ts",
           "status": "fail",
-          "detail": "Expected TS1499 case.ts:2:16, TS2339 case.ts:2:18 · observed unclassified-rejection",
+          "detail": "Expected TS1499 case.ts:2:16, TS2339 case.ts:2:18 · observed TS1499 case.ts:2:16",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1499 case.ts:2:16, TS2339 case.ts:2:18",
-          "observed": "unclassified-rejection"
+          "observed": "TS1499 case.ts:2:16"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/YieldExpression1_es6.ts",
@@ -8931,12 +8911,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity4.ts",
           "status": "fail",
-          "detail": "Expected TS1161 case.ts:2:5 · observed unclassified-rejection",
+          "detail": "Expected TS1161 case.ts:2:5 · observed TS1508 case.ts:2:15",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1161 case.ts:2:5",
-          "observed": "unclassified-rejection"
+          "observed": "TS1508 case.ts:2:15"
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractInstantiations2.ts",
@@ -9301,12 +9281,12 @@
         {
           "id": "tests/cases/conformance/interfaces/declarationMerging/mergeThreeInterfaces2.ts",
           "status": "fail",
-          "detail": "Expected TS2454 case.ts:11:14, TS2454 case.ts:12:14, TS2454 case.ts:25:14, TS2454 case.ts:26:14, TS2454 case.ts:27:14, TS2454 case.ts:38:18, TS2454 case.ts:39:18, TS2454 case.ts:51:18, TS2454 case.ts:52:18, TS2454 case.ts:53:18, TS2454 case.ts:64:18, TS2454 case.ts:65:18, TS2454 case.ts:66:18 · observed timeout",
+          "detail": "Expected TS2454 case.ts:11:14, TS2454 case.ts:12:14, TS2454 case.ts:25:14, TS2454 case.ts:26:14, TS2454 case.ts:27:14, TS2454 case.ts:38:18, TS2454 case.ts:39:18, TS2454 case.ts:51:18, TS2454 case.ts:52:18, TS2454 case.ts:53:18, TS2454 case.ts:64:18, TS2454 case.ts:65:18, TS2454 case.ts:66:18 · observed TS2454 case.ts:11:14",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2454 case.ts:11:14, TS2454 case.ts:12:14, TS2454 case.ts:25:14, TS2454 case.ts:26:14, TS2454 case.ts:27:14, TS2454 case.ts:38:18, TS2454 case.ts:39:18, TS2454 case.ts:51:18, TS2454 case.ts:52:18, TS2454 case.ts:53:18, TS2454 case.ts:64:18, TS2454 case.ts:65:18, TS2454 case.ts:66:18",
-          "observed": "timeout"
+          "observed": "TS2454 case.ts:11:14"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithConstructSignatures.ts",
@@ -9881,12 +9861,12 @@
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions17.ts",
           "status": "fail",
-          "detail": "Expected TS1125 case.ts:3:13, TS1508 case.ts:3:14, TS1125 case.ts:3:18, TS1508 case.ts:3:19, TS1125 case.ts:3:23, TS1508 case.ts:3:24 · observed accept",
+          "detail": "Expected TS1125 case.ts:3:13, TS1508 case.ts:3:14, TS1125 case.ts:3:18, TS1508 case.ts:3:19, TS1125 case.ts:3:23, TS1508 case.ts:3:24 · observed TS1125 case.ts:3:13",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1125 case.ts:3:13, TS1508 case.ts:3:14, TS1125 case.ts:3:18, TS1508 case.ts:3:19, TS1125 case.ts:3:23, TS1508 case.ts:3:24",
-          "observed": "accept"
+          "observed": "TS1125 case.ts:3:13"
         },
         {
           "id": "tests/cases/conformance/expressions/asOperator/asOperatorContextualType.ts",
@@ -10450,13 +10430,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration11.ts",
-          "status": "fail",
-          "detail": "Expected TS2390 case.ts:3:4 · observed TS7010 case.ts:3:4",
+          "status": "pass",
+          "detail": "Matched TS2390 case.ts:3:4",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2390 case.ts:3:4",
-          "observed": "TS7010 case.ts:3:4"
+          "observed": "TS2390 case.ts:3:4"
         },
         {
           "id": "tests/cases/conformance/es6/destructuring/destructuringParameterDeclaration7ES5.ts",
@@ -13460,13 +13440,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral1.ts",
-          "status": "fail",
-          "detail": "Expected TS1011 case.ts:2:9 · observed TS1109 case.ts:2:9",
+          "status": "pass",
+          "detail": "Matched TS1011 case.ts:2:9",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1011 case.ts:2:9",
-          "observed": "TS1109 case.ts:2:9"
+          "observed": "TS1011 case.ts:2:9"
         },
         {
           "id": "tests/cases/conformance/types/tuple/tupleElementTypes1.ts",
@@ -18861,12 +18841,12 @@
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck41.ts",
           "status": "fail",
-          "detail": "Expected TS7057 case.ts:5:10 · observed unclassified-rejection",
+          "detail": "Expected TS7057 case.ts:5:10 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS7057 case.ts:5:10",
-          "observed": "unclassified-rejection"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/jsdoc/jsdocParseErrorsInTypescript.ts",
@@ -19930,23 +19910,23 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions07.ts",
-          "status": "fail",
-          "detail": "Expected TS1198 case.ts:5:13 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1198 case.ts:5:13",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1198 case.ts:5:13",
-          "observed": "accept"
+          "observed": "TS1198 case.ts:5:13"
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions19.ts",
-          "status": "fail",
-          "detail": "Expected TS1125 case.ts:3:13 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1125 case.ts:3:13",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1125 case.ts:3:13",
-          "observed": "accept"
+          "observed": "TS1125 case.ts:3:13"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithStringIndexer2.ts",
@@ -23791,12 +23771,12 @@
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions14.ts",
           "status": "fail",
-          "detail": "Expected TS1125 case.ts:4:13, TS1508 case.ts:4:18 · observed accept",
+          "detail": "Expected TS1125 case.ts:4:13, TS1508 case.ts:4:18 · observed TS1125 case.ts:4:13",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1125 case.ts:4:13, TS1508 case.ts:4:18",
-          "observed": "accept"
+          "observed": "TS1125 case.ts:4:13"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringUnterminated4_ES6.ts",
@@ -24670,13 +24650,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration8.ts",
-          "status": "fail",
-          "detail": "Expected TS2390 case.ts:3:3 · observed TS7010 case.ts:3:3",
+          "status": "pass",
+          "detail": "Matched TS2390 case.ts:3:3",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2390 case.ts:3:3",
-          "observed": "TS7010 case.ts:3:3"
+          "observed": "TS2390 case.ts:3:3"
         },
         {
           "id": "tests/cases/conformance/salsa/typeFromPropertyAssignment31.ts",
@@ -25419,16 +25399,6 @@
           "observed": "TS2564 case.ts:2:19"
         },
         {
-          "id": "tests/cases/conformance/classes/members/privateNames/privateNameAndStaticInitializer.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2339 case.ts:5:10",
-          "backends": {
-            "Ziran checker": "fail"
-          },
-          "expected": "accept",
-          "observed": "TS2339 case.ts:5:10"
-        },
-        {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck28.ts",
           "status": "fail",
           "detail": "Expected accept · observed TS7006 case.ts:5:19",
@@ -25999,16 +25969,6 @@
           "observed": "TS1160 case.ts:3:4"
         },
         {
-          "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck42.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed unclassified-rejection",
-          "backends": {
-            "Ziran checker": "fail"
-          },
-          "expected": "accept",
-          "observed": "unclassified-rejection"
-        },
-        {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-of7.ts",
           "status": "fail",
           "detail": "Expected TS2403 case.ts:7:9, TS2454 case.ts:7:14 · observed TS2454 case.ts:7:14",
@@ -26180,13 +26140,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions12.ts",
-          "status": "fail",
-          "detail": "Expected TS1198 case.ts:3:13 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1198 case.ts:3:13",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1198 case.ts:3:13",
-          "observed": "accept"
+          "observed": "TS1198 case.ts:3:13"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Statements/parserES5ForOfStatement2.ts",
@@ -26731,12 +26691,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration10.ts",
           "status": "fail",
-          "detail": "Expected TS2390 case.ts:4:4, TS2391 case.ts:5:4, TS7010 case.ts:5:4 · observed TS7010 case.ts:4:4",
+          "detail": "Expected TS2390 case.ts:4:4, TS2391 case.ts:5:4, TS7010 case.ts:5:4 · observed TS2390 case.ts:4:4",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2390 case.ts:4:4, TS2391 case.ts:5:4, TS7010 case.ts:5:4",
-          "observed": "TS7010 case.ts:4:4"
+          "observed": "TS2390 case.ts:4:4"
         },
         {
           "id": "tests/cases/conformance/es6/templates/TemplateExpression1.ts",
@@ -28721,12 +28681,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegressionTests/parser579071.ts",
           "status": "fail",
-          "detail": "Expected TS1005 case.ts:2:14 · observed unclassified-rejection",
+          "detail": "Expected TS1005 case.ts:2:14 · observed TS1161 case.ts:2:9",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1005 case.ts:2:14",
-          "observed": "unclassified-rejection"
+          "observed": "TS1161 case.ts:2:9"
         },
         {
           "id": "tests/cases/conformance/es6/templates/taggedTemplateStringsWithTypeErrorInFunctionExpressionsInSubstitutionExpressionES6.ts",
@@ -28851,12 +28811,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration14.ts",
           "status": "fail",
-          "detail": "Expected TS2391 case.ts:4:4, TS7010 case.ts:4:4, TS2390 case.ts:5:4 · observed TS7010 case.ts:4:4",
+          "detail": "Expected TS2391 case.ts:4:4, TS7010 case.ts:4:4, TS2390 case.ts:5:4 · observed TS2391 case.ts:4:4",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2391 case.ts:4:4, TS7010 case.ts:4:4, TS2390 case.ts:5:4",
-          "observed": "TS7010 case.ts:4:4"
+          "observed": "TS2391 case.ts:4:4"
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings07.ts",
@@ -29940,10 +29900,10 @@
         }
       ],
       "scope": "Files rejected by either checker in the same selection. Compare the complete ordered list of diagnostic codes, files, lines and columns. Messages are excluded.",
-      "measured": "2026-12-13T22:59:36.012412+00:00",
-      "base": "fdc68acdf2f4fcb54a3f28e7d5e971d51637966c",
+      "measured": "2026-12-14T00:20:18.157328+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "db698bbf4ac641f57734e9bb05357ef3ab8e56e0d4aaaa8dee2c4eaf44c9edba",
+        "compiler": "cc11b7b7787b263eb96ba75cc499e236b7e8f5265198111e3d0abec866c48282",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -29956,46 +29916,22 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-13T19:31:42.361518+00:00",
-        "compared": 2535,
-        "regressed": [
-          "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractCrashedOnce.ts"
-        ],
+        "previous": "2026-12-13T22:59:36.012412+00:00",
+        "compared": 2531,
+        "regressed": [],
         "recovered": [
-          "tests/cases/conformance/es6/destructuring/destructuringObjectBindingPatternAndAssignment6.ts",
-          "tests/cases/conformance/es6/destructuring/destructuringObjectBindingPatternAndAssignment7.ts",
-          "tests/cases/conformance/es6/destructuring/destructuringObjectBindingPatternAndAssignment8.ts",
-          "tests/cases/conformance/es6/functionDeclarations/FunctionDeclaration11_es6.ts",
-          "tests/cases/conformance/es6/functionDeclarations/FunctionDeclaration4_es6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated1.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated1_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated2.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated2_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated3.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated3_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated4.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated4_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated5.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated5_ES6.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings07.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings12.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings14.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings19.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings20.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates07.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates12.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates14.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates19.ts",
-          "tests/cases/conformance/internalModules/moduleDeclarations/nonInstantiatedModule.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/BreakStatements/parser_breakNotInIterationOrSwitchStatement1.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/BreakStatements/parser_breakTarget6.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/ContinueStatements/parser_continueNotInIterationStatement1.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/ContinueStatements/parser_continueNotInIterationStatement3.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode13.ts",
-          "tests/cases/conformance/scanner/ecmascript5/scannerS7.8.3_A6.1_T1.ts"
+          "tests/cases/conformance/es6/Symbols/symbolProperty43.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions07.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions12.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions19.ts",
+          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration11.ts",
+          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration8.ts",
+          "tests/cases/conformance/parser/ecmascript5/MissingTokens/parserMissingToken2.ts",
+          "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral1.ts",
+          "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral3.ts"
         ],
         "added": 0,
-        "removed": 27
+        "removed": 4
       }
     },
     {
@@ -34612,11 +34548,11 @@
           "expected": "-27,-27,0,false,,31"
         }
       ],
-      "measured": "2026-12-13T22:57:37.280794+00:00",
-      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
+      "measured": "2026-12-14T00:21:04.185849+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
-        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
+        "compiler": "55471988538f296e5a5d7df2309853d533e082a7b56d8888ffd7c6956afb183d",
+        "runtime": "507000363fcb4edc7d0230eeec73ea0e8ae9b62222c7fe2205eb41c4acdbb126",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -34634,7 +34570,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:45:45.041426+00:00",
+        "previous": "2026-12-13T22:57:37.280794+00:00",
         "compared": 512,
         "regressed": [],
         "recovered": [],
@@ -35454,11 +35390,11 @@
         }
       ],
       "scope": "Two- and three-file ES module programs. Compare binding updates, aliases, re-exports and shared objects against Node.",
-      "measured": "2026-12-13T22:57:37.280794+00:00",
-      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
+      "measured": "2026-12-14T00:21:04.185849+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
-        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
+        "compiler": "55471988538f296e5a5d7df2309853d533e082a7b56d8888ffd7c6956afb183d",
+        "runtime": "507000363fcb4edc7d0230eeec73ea0e8ae9b62222c7fe2205eb41c4acdbb126",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -35476,7 +35412,7 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:45:45.041426+00:00",
+        "previous": "2026-12-13T22:57:37.280794+00:00",
         "compared": 6,
         "regressed": [],
         "recovered": [],
@@ -35491,10 +35427,10 @@
       "results": [
         {
           "id": "test/language/future-reserved-words/implements-strict.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1214",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35539,10 +35475,10 @@
         },
         {
           "id": "test/language/literals/regexp/early-err-modifiers-other-code-point-zwj.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1509",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35563,18 +35499,18 @@
         },
         {
           "id": "test/language/identifiers/val-yield-strict.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1214",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/built-ins/RegExp/prototype/unicodeSets/breaking-change-from-u-to-v-25.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1522",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35603,18 +35539,18 @@
         },
         {
           "id": "test/language/literals/regexp/named-groups/invalid-non-id-start-groupspecifier-2.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1514",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/identifiers/val-return.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35627,10 +35563,10 @@
         },
         {
           "id": "test/language/statements/class/class-name-ident-yield-escaped.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1214",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35643,10 +35579,10 @@
         },
         {
           "id": "test/language/line-terminators/invalid-regexp-ps.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran unclassified rejection",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1161",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35659,18 +35595,18 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/non-existent-property-and-value-negated.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1524",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/identifiers/val-instanceof-via-escape-hex.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35683,18 +35619,18 @@
         },
         {
           "id": "test/language/expressions/async-arrow-function/early-errors-arrow-eval-in-formal-parameters.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1215",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/binary-property-with-value-ASCII_-_No.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1524",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35707,26 +35643,26 @@
         },
         {
           "id": "test/language/identifiers/val-with-via-escape-hex4.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/unsupported-binary-property-Prepended_Concatenation_Mark.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1529",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/early-err-arithmetic-modifiers-reverse-should-not-case-fold-s.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1509",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35739,10 +35675,10 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/non-existent-property-value-Script.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1505",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35763,10 +35699,10 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/grammar-extension-separator-only.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1524",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35779,18 +35715,18 @@
         },
         {
           "id": "test/language/statements/class/definition/methods-gen-yield-as-parameter.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1214",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/built-ins/RegExp/prototype/unicodeSets/breaking-change-from-u-to-v-22.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1522",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35827,18 +35763,18 @@
         },
         {
           "id": "test/language/statements/variable/arguments-strict-list-middle.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1215",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/identifiers/val-true.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35907,10 +35843,10 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/grammar-extension-invalid.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1529",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35923,18 +35859,18 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/grammar-extension-Is-prefix-Script-negated.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1524",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/early-err-arithmetic-modifiers-reverse-other-code-point-non-display-1.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1509",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35955,10 +35891,10 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/generated/strings/RGI_Emoji_Tag_Sequence-negative-u.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1528",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -35979,26 +35915,26 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/unsupported-binary-property-Other_ID_Start-negated.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1529",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/expressions/async-function/early-errors-expression-eval-in-formal-parameters.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1215",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/grammar-extension-In-prefix-Script-implicit-negated.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1529",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36051,18 +35987,18 @@
         },
         {
           "id": "test/built-ins/RegExp/prototype/unicodeSets/breaking-change-from-u-to-v-17.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1522",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/named-groups/invalid-numeric-groupspecifier-u.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1514",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36091,26 +36027,26 @@
         },
         {
           "id": "test/language/statements/variable/arguments-fn-strict-list-middle.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1215",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/named-groups/invalid-dangling-groupname-without-group-u.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1532",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/early-err-pattern.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1507",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36147,10 +36083,10 @@
         },
         {
           "id": "test/language/literals/regexp/early-err-arithmetic-modifiers-should-not-unicode-case-fold-s.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1509",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36163,10 +36099,10 @@
         },
         {
           "id": "test/language/literals/regexp/named-groups/invalid-incomplete-groupname-without-group-3-u.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1510",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36187,10 +36123,10 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/non-existent-property-value-Script-negated.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1505",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36203,50 +36139,50 @@
         },
         {
           "id": "test/language/identifiers/val-throw.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/identifiers/val-default-via-escape-hex4.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/named-groups/invalid-non-id-start-groupspecifier-9-u.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1198",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/identifiers/val-export.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/u-invalid-non-empty-class-ranges-no-dash-ab.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1516",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/literals/regexp/early-err-arithmetic-modifiers-other-code-point-zwnj.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1509",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36259,10 +36195,10 @@
         },
         {
           "id": "test/language/literals/regexp/named-groups/invalid-incomplete-groupname-u.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1510",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36291,10 +36227,10 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/generated/strings/RGI_Emoji_ZWJ_Sequence-negative-CharacterClass.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1518",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36323,18 +36259,18 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/non-binary-property-without-value-Script.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1529",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/language/statements/variable/arguments-fn-strict-list-middle-init.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1215",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36347,10 +36283,10 @@
         },
         {
           "id": "test/language/identifiers/val-continue.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36371,10 +36307,10 @@
         },
         {
           "id": "test/language/identifiers/val-break.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36419,10 +36355,10 @@
         },
         {
           "id": "test/language/statements/function/param-arguments-strict.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1215",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36435,18 +36371,18 @@
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/non-binary-property-without-value-Script-negated.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1529",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
           "id": "test/built-ins/RegExp/property-escapes/grammar-extension-invalid-negated.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1529",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36499,10 +36435,10 @@
         },
         {
           "id": "test/language/identifiers/val-super-via-escape-hex4.js",
-          "status": "fail",
-          "detail": "Node SyntaxError · Ziran accepted",
+          "status": "pass",
+          "detail": "Node SyntaxError · Ziran TS1389",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           }
         },
         {
@@ -36514,11 +36450,11 @@
           }
         }
       ],
-      "measured": "2026-12-13T22:57:37.280794+00:00",
-      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
+      "measured": "2026-12-14T00:21:04.185849+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
-        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
+        "compiler": "55471988538f296e5a5d7df2309853d533e082a7b56d8888ffd7c6956afb183d",
+        "runtime": "507000363fcb4edc7d0230eeec73ea0e8ae9b62222c7fe2205eb41c4acdbb126",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -36536,10 +36472,63 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:45:45.041426+00:00",
+        "previous": "2026-12-13T22:57:37.280794+00:00",
         "compared": 128,
         "regressed": [],
-        "recovered": [],
+        "recovered": [
+          "test/built-ins/RegExp/property-escapes/binary-property-with-value-ASCII_-_No.js",
+          "test/built-ins/RegExp/property-escapes/generated/strings/RGI_Emoji_Tag_Sequence-negative-u.js",
+          "test/built-ins/RegExp/property-escapes/generated/strings/RGI_Emoji_ZWJ_Sequence-negative-CharacterClass.js",
+          "test/built-ins/RegExp/property-escapes/grammar-extension-In-prefix-Script-implicit-negated.js",
+          "test/built-ins/RegExp/property-escapes/grammar-extension-Is-prefix-Script-negated.js",
+          "test/built-ins/RegExp/property-escapes/grammar-extension-invalid-negated.js",
+          "test/built-ins/RegExp/property-escapes/grammar-extension-invalid.js",
+          "test/built-ins/RegExp/property-escapes/grammar-extension-separator-only.js",
+          "test/built-ins/RegExp/property-escapes/non-binary-property-without-value-Script-negated.js",
+          "test/built-ins/RegExp/property-escapes/non-binary-property-without-value-Script.js",
+          "test/built-ins/RegExp/property-escapes/non-existent-property-and-value-negated.js",
+          "test/built-ins/RegExp/property-escapes/non-existent-property-value-Script-negated.js",
+          "test/built-ins/RegExp/property-escapes/non-existent-property-value-Script.js",
+          "test/built-ins/RegExp/property-escapes/unsupported-binary-property-Other_ID_Start-negated.js",
+          "test/built-ins/RegExp/property-escapes/unsupported-binary-property-Prepended_Concatenation_Mark.js",
+          "test/built-ins/RegExp/prototype/unicodeSets/breaking-change-from-u-to-v-17.js",
+          "test/built-ins/RegExp/prototype/unicodeSets/breaking-change-from-u-to-v-22.js",
+          "test/built-ins/RegExp/prototype/unicodeSets/breaking-change-from-u-to-v-25.js",
+          "test/language/expressions/async-arrow-function/early-errors-arrow-eval-in-formal-parameters.js",
+          "test/language/expressions/async-function/early-errors-expression-eval-in-formal-parameters.js",
+          "test/language/future-reserved-words/implements-strict.js",
+          "test/language/identifiers/val-break.js",
+          "test/language/identifiers/val-continue.js",
+          "test/language/identifiers/val-default-via-escape-hex4.js",
+          "test/language/identifiers/val-export.js",
+          "test/language/identifiers/val-instanceof-via-escape-hex.js",
+          "test/language/identifiers/val-return.js",
+          "test/language/identifiers/val-super-via-escape-hex4.js",
+          "test/language/identifiers/val-throw.js",
+          "test/language/identifiers/val-true.js",
+          "test/language/identifiers/val-with-via-escape-hex4.js",
+          "test/language/identifiers/val-yield-strict.js",
+          "test/language/line-terminators/invalid-regexp-ps.js",
+          "test/language/literals/regexp/early-err-arithmetic-modifiers-other-code-point-zwnj.js",
+          "test/language/literals/regexp/early-err-arithmetic-modifiers-reverse-other-code-point-non-display-1.js",
+          "test/language/literals/regexp/early-err-arithmetic-modifiers-reverse-should-not-case-fold-s.js",
+          "test/language/literals/regexp/early-err-arithmetic-modifiers-should-not-unicode-case-fold-s.js",
+          "test/language/literals/regexp/early-err-modifiers-other-code-point-zwj.js",
+          "test/language/literals/regexp/early-err-pattern.js",
+          "test/language/literals/regexp/named-groups/invalid-dangling-groupname-without-group-u.js",
+          "test/language/literals/regexp/named-groups/invalid-incomplete-groupname-u.js",
+          "test/language/literals/regexp/named-groups/invalid-incomplete-groupname-without-group-3-u.js",
+          "test/language/literals/regexp/named-groups/invalid-non-id-start-groupspecifier-2.js",
+          "test/language/literals/regexp/named-groups/invalid-non-id-start-groupspecifier-9-u.js",
+          "test/language/literals/regexp/named-groups/invalid-numeric-groupspecifier-u.js",
+          "test/language/literals/regexp/u-invalid-non-empty-class-ranges-no-dash-ab.js",
+          "test/language/statements/class/class-name-ident-yield-escaped.js",
+          "test/language/statements/class/definition/methods-gen-yield-as-parameter.js",
+          "test/language/statements/function/param-arguments-strict.js",
+          "test/language/statements/variable/arguments-fn-strict-list-middle-init.js",
+          "test/language/statements/variable/arguments-fn-strict-list-middle.js",
+          "test/language/statements/variable/arguments-strict-list-middle.js"
+        ],
         "added": 0,
         "removed": 0
       }
@@ -42539,7 +42528,7 @@
         },
         {
           "path": "modules/three/buffers.c",
-          "sha256": "b0ef5f7e9390c45160660b0518e7ef5ea74f916c271466d2776730b1592753cb"
+          "sha256": "3d92302c6469ed883347965fedb8b1502b9bd95acab61a35695a5983d4673cf0"
         },
         {
           "path": "modules/three/buffers.c.d.ts",
@@ -42547,7 +42536,7 @@
         },
         {
           "path": "modules/three/canvas.c",
-          "sha256": "7f6603f29850ee450e5f72914ad58f0e4d69b14361dd919cfffa9d78f4e4ab86"
+          "sha256": "23bc65480691ca9e043c972b6af543f65499138ddcab3530297ab495b313bd19"
         },
         {
           "path": "modules/three/canvas.c.d.ts",
@@ -42595,7 +42584,7 @@
         },
         {
           "path": "modules/three/fiber.tsx",
-          "sha256": "f55a225733fba494c8808fe53ce7c431dcfd700486d53a8cc01198a738470b26"
+          "sha256": "f8346582dec1b18a13749c69e1a436139f06dbb5a03866edeb395a6fdd0d4cc1"
         },
         {
           "path": "modules/three/loaders.c",
@@ -42607,7 +42596,7 @@
         },
         {
           "path": "modules/three/materials.c",
-          "sha256": "1faebe429760faff968fffe1b49c03f6481a70a56752e11da6c231374212b302"
+          "sha256": "13c5f63b8b1973777354c9d69fbbd9f78ca2cbb3da49ba8132f8a74a911f8201"
         },
         {
           "path": "modules/three/materials.c.d.ts",
@@ -42643,7 +42632,7 @@
         },
         {
           "path": "modules/three/nodes.h",
-          "sha256": "edae382c9585ca12994608f0070c23983ee4aae20c2076a88519d61ffd9c609f"
+          "sha256": "d914e0a57fc63ee7fe33cd242ded8d38e915278a32e6f956294e86f555351e22"
         },
         {
           "path": "modules/three/numerics.c",
@@ -42687,7 +42676,7 @@
         },
         {
           "path": "modules/three/renderer.c",
-          "sha256": "a018e0956d207fec06775962b8929478e4843c753d5f9ee97ba9d0ba44715ab7"
+          "sha256": "e1ffaf9ea4e23c6899a8189cbd52b19631dcd9cd881991b39145da64b6cbf6cc"
         },
         {
           "path": "modules/three/renderer.h",
@@ -42739,7 +42728,7 @@
         },
         {
           "path": "modules/three/three.ts",
-          "sha256": "1a7ea7b4710584a37698ff0c2208295733ea5c0c1dd616c18e1b6e20e0066896"
+          "sha256": "74ca1c909fd81e4dbe7bf76bbe787f44126a6b0b05631fd028851d84403f3545"
         },
         {
           "path": "modules/three/uniforms.h",
@@ -42771,7 +42760,7 @@
         },
         {
           "path": "src/accessibility.c",
-          "sha256": "921816d744cc6e4f2f85ccef17e1ae8a41c9ead3f6a17cb841246dc32c90239f"
+          "sha256": "63235cf10eb5cbf557f14cb0a61f70920820691caa75b59b26b2931ed990d4a5"
         },
         {
           "path": "src/accessibility.h",
@@ -42779,15 +42768,15 @@
         },
         {
           "path": "src/app.h",
-          "sha256": "27714ca55bb56f1f1c289f361ccde86e07a017f23d8d45d81584036068f1ea5b"
+          "sha256": "362883e1022d2a0d2523cd125650a90fea2637fe2f217858f1ffa6de81eb165f"
         },
         {
           "path": "src/bundle_format.h",
-          "sha256": "7fdc9577635f417b0eacae2b107efdbf04c9d96441c38af771a88fd6b6040db1"
+          "sha256": "289db40e0f5b15dc4dea159d2440666233bbd0f6cbdefdcccb840150f63cf287"
         },
         {
           "path": "src/bundle_internal.h",
-          "sha256": "082483d490210a862c1b825b8a12ceef8506e28421e1e16361e622bc960c4e34"
+          "sha256": "73c143b72a45d55e1bbed90733541e3abb464d077ea34a09316756e68cd89d6c"
         },
         {
           "path": "src/compiler/android_crypto/main.c",
@@ -42807,15 +42796,15 @@
         },
         {
           "path": "src/compiler/bind.c",
-          "sha256": "ca9ea43dad43ad0bf48665a59ce66748039175baae6a0b8ec58336161ee282ae"
+          "sha256": "8d2c15f116fba159f2b5a68e7fe85c610e54e0e971f11254371ec894847cdb3d"
         },
         {
           "path": "src/compiler/bind_literal.h",
-          "sha256": "59eccb62fac85a6629068c9d601b1065b83bd90a2ec3dd2d9e999d8ddacd338a"
+          "sha256": "0fd52b405b134aef076689d45fb3d2ca518a4e97db85eeeb9c03de2b015123f6"
         },
         {
           "path": "src/compiler/build.c",
-          "sha256": "21512607173e12466b548dd948720fc8c69951b065decbbc5aa19863ca204209"
+          "sha256": "8f33a6c140a9d0a6217cd1610749fbe5d3f2a7e827b2833af4b98a46ca4dcae0"
         },
         {
           "path": "src/compiler/c99/c99.h",
@@ -42947,7 +42936,7 @@
         },
         {
           "path": "src/compiler/c99/include/ziran_value.h",
-          "sha256": "c36e70493aa9392a9e2eb13e2b9f60bc724c95411a6319d2e4bfe6a8536bdd06"
+          "sha256": "eae47324ae1bb8c3c5e938e8275f1fd07ef68602715de218205cac803435ff93"
         },
         {
           "path": "src/compiler/c99/include/zx.h",
@@ -42959,7 +42948,7 @@
         },
         {
           "path": "src/compiler/c99/lower.c",
-          "sha256": "4f08b9a2360487cfa3a3a8587cb7b1108ba9db99b1b392e110d6e1c6519adfa7"
+          "sha256": "2c1dd4e021cfa811fecac5ef0034bef298f6c02df2c0eeeee3bb0996b49081c4"
         },
         {
           "path": "src/compiler/c99/parser.c",
@@ -42987,7 +42976,7 @@
         },
         {
           "path": "src/compiler/check_expression.c",
-          "sha256": "aed49792271ba08d12cb8e34f9c7ab9dadbdea78cd79a42bbe229e8bc5e4efa7"
+          "sha256": "097cae9ad740501920966a932c67c2354d17e7d21807aa71f6b62e2d51157f1d"
         },
         {
           "path": "src/compiler/check_flow.c",
@@ -43043,7 +43032,7 @@
         },
         {
           "path": "src/compiler/interface.c",
-          "sha256": "fe4e79aa31695fd46bcbfd199ce68db802a45cf25b38b12b12c24ec8c3c94f30"
+          "sha256": "0a7f2f9f2357c1837c541f238888e44f8ade75ebc093a650f91a0e95e0a734e2"
         },
         {
           "path": "src/compiler/intl_types.h",
@@ -43055,7 +43044,7 @@
         },
         {
           "path": "src/compiler/lexer.c",
-          "sha256": "5911191900708c16cd9af32d6e1b1e8e7bf8864f5bcf890fe8d9004210274151"
+          "sha256": "6f048390584100e08d2f31310169ea8d1a8c2ca5f5407eaa8a78d3770c8c7e3e"
         },
         {
           "path": "src/compiler/library.c",
@@ -43071,7 +43060,7 @@
         },
         {
           "path": "src/compiler/lower.c",
-          "sha256": "b0911c234a933176d1cd35d4947bb7e5d5123aaf3963f257cd2db9a05aec8dd9"
+          "sha256": "9ac13277e58325a7e4a586f53b766d04f1bfaeb5825209e9f04d0471d752c89e"
         },
         {
           "path": "src/compiler/lua/lexer.c",
@@ -43095,11 +43084,11 @@
         },
         {
           "path": "src/compiler/memory.c",
-          "sha256": "1f286320022da8c5f726024fa54a5f362e92c7478df697b848a20ad4d169fcec"
+          "sha256": "407254e2dd3bbe2da0bb933624ff15ca75d9657bda64fb1584f411c651c4890f"
         },
         {
           "path": "src/compiler/modules.c",
-          "sha256": "bf85aa4970fc17bbd2bf3e43b9d15da0feb108fc4c841963eb206d4fec13b430"
+          "sha256": "acff980589764f9e94b307fba55b05e93d9d22f2b9d75c39318a71d6574b694d"
         },
         {
           "path": "src/compiler/native.c",
@@ -43131,23 +43120,31 @@
         },
         {
           "path": "src/compiler/parse_class.h",
-          "sha256": "0804d4d6ed551e83cc01d20b59ad3bd8ba1f18e8561cc130ef8eaa7422aed62a"
+          "sha256": "3eca09623a49672473f84ae9acbfb8a62bf7e48d46af030e9edaef0d6c4ad9c1"
         },
         {
           "path": "src/compiler/parse_declarations.h",
-          "sha256": "cce86cd1e54248b9fcca9b65128165711666972b9da79689d1def13945d1b061"
+          "sha256": "6abcae96dbf5de6716bd12b2315f57336c2c3847634cad547dc210a1b2be0459"
         },
         {
           "path": "src/compiler/parse_generator.h",
-          "sha256": "080b1019dab311154471d5293a2c75d5097097787d6468e44df70c9163ee9b4b"
+          "sha256": "2d3a08d36a83f6c0edaad41f041be893dce0e648c5e672a23391216728cf3b9d"
+        },
+        {
+          "path": "src/compiler/parse_regexp.h",
+          "sha256": "f10b1d42b7430bd647143a996421154f445e5a3ea5786b76a5994a501ab9d248"
+        },
+        {
+          "path": "src/compiler/parse_regexp_unicode.h",
+          "sha256": "7eb6e99a8c686ce23148211b7fa52dd8570535aee02f6d7e480f23cafb9a7db5"
         },
         {
           "path": "src/compiler/parser.c",
-          "sha256": "47f96b3c17e0f13cbd0c562f5c1840d4350b13f1dcc32889d89a041bad18b02e"
+          "sha256": "bb164e65b032185d008c14d0fed86db3018c7a9eb6199f8b3393c7f275688cb4"
         },
         {
           "path": "src/compiler/parser.h",
-          "sha256": "72e8be68c0174e1e4d319a18b2cf7eba2f8610d445735ca700d22e4626e438b6"
+          "sha256": "ecca6144637036c035c2b174dbaa5962877dc2f28ef7921149585028b4444ef1"
         },
         {
           "path": "src/compiler/process.c",
@@ -43167,7 +43164,7 @@
         },
         {
           "path": "src/compiler/source.h",
-          "sha256": "e52158a7beed594297716503c2babc1614e6d0df5fec44facae2310d9ed62062"
+          "sha256": "5b33cba64ad0263abaee500fa8c622b9799f352fed83247678d1aaf9b9eb05b1"
         },
         {
           "path": "src/compiler/template_types.h",
@@ -43175,7 +43172,7 @@
         },
         {
           "path": "src/compiler/temporal_types.h",
-          "sha256": "904de39ef19bc57edf688c077d4b8839327fdbdf5ebab259f53fac35fd64438b"
+          "sha256": "1ca2be54c156269142599f9d4d18715d66e5843ab406f62b9a2a7811fdd9af4c"
         },
         {
           "path": "src/compiler/type_operators.c",
@@ -43183,11 +43180,11 @@
         },
         {
           "path": "src/compiler/type_syntax.c",
-          "sha256": "307ef7d6a3ffe2f10e51a69c95b8868dee60fe4f23e7fba832b5123ea37613e0"
+          "sha256": "f4d2067522af3700a7ab4adc9b243e0bc18ed97e05eb217eca29669eb0bf215b"
         },
         {
           "path": "src/compiler/types.c",
-          "sha256": "0e94bb33011a13554949a69bf4bff66005e672569ec46868bf15435539d4fc0b"
+          "sha256": "aa4f5ece3d18d454ddae069d8a75666ac1d97721e45406cb8ea7aaf172fc47b2"
         },
         {
           "path": "src/compiler/utility_types.h",
@@ -43203,7 +43200,7 @@
         },
         {
           "path": "src/elements.h",
-          "sha256": "9ca76abf8c9dba0a51cd578ae7787caccc35d62ad7490d7209e3d446ff22763f"
+          "sha256": "3dfdbd80a72219325cd4efaad4be0dc4f6b8e0202f566cdee0f58d3d68ea90f0"
         },
         {
           "path": "src/numeric_text.h",
@@ -43251,11 +43248,11 @@
         },
         {
           "path": "src/platform/x11/gradient.c",
-          "sha256": "4a01d810d8ccec7a79c50b5f2ce92deeba94d7929d2fd7a23e28e069292acfb3"
+          "sha256": "d8e692e8714d12d7a333f3d8423fe1320c3998188412ca08e95ce7a1692aa295"
         },
         {
           "path": "src/platform/x11/gradient.h",
-          "sha256": "1e66f3f5e61231301b5db36e92a7a6ac70bd84409298a2c974172db3d513bef6"
+          "sha256": "636eb3f95ee6f788d2d7b373b1d5e62f2dc08cbe972765561097827ea9c78514"
         },
         {
           "path": "src/platform/x11/image_mask.c",
@@ -43267,15 +43264,15 @@
         },
         {
           "path": "src/platform/x11/images.c",
-          "sha256": "40b1b96e217b5cb7ca5e8d114ed171c415e2ca1ceda63e1e4ecc28d82d08c525"
+          "sha256": "4043f84200b1993e594082173cefd945c3d5a85e17c22eb4dbc89c21b69a9475"
         },
         {
           "path": "src/platform/x11/images.h",
-          "sha256": "5f7e8d9bbb31f6027ed1fea801aa69f295078fce9f448f2d7f47ab8ffc8ab9db"
+          "sha256": "8377bd32c70fa656965d729827186174acbd1661bc6d56fbd5aba11d36c59ce8"
         },
         {
           "path": "src/platform/x11/platform.c",
-          "sha256": "dba13009f6e912d5882e5ff3f6f0f41442527f584712d83130df82ae9ef49a23"
+          "sha256": "9ca28416eda7a2e1bd9651f4de475c26a7cc82ecca67e46a506c35c4cebf5161"
         },
         {
           "path": "src/platform/x11/runner.c",
@@ -43311,11 +43308,11 @@
         },
         {
           "path": "src/platform/x11/text_field.c",
-          "sha256": "ebc1e427a09f2a3a8deb76a820a6bac74c68c40a43058e97d1df1da58e70324d"
+          "sha256": "7064660495a115e07378d133e876140b48763c90b52f6650b7b2888e0d6fd3ee"
         },
         {
           "path": "src/platform/x11/text_field.h",
-          "sha256": "4676157c5ddb12721f6087d8d7fc8f6320255b2048fb3c70dc60f239dd19e647"
+          "sha256": "9cec8b05267bb34b17e4e21dcba756e27ec9ec9a4c0604bb672634d4c4def6b7"
         },
         {
           "path": "src/platform.h",
@@ -43323,7 +43320,7 @@
         },
         {
           "path": "src/ui/bounds.c",
-          "sha256": "792ad8f6832ef9bbc6177ea8d2061a464a0fbbde7fee81cb4d51065dd0fa9a73"
+          "sha256": "5bf77f1e0b00123ea903a979ecb6d7d992fe6bfc478264bfaec0ddd84791a4d9"
         },
         {
           "path": "src/ui/bounds.h",
@@ -43543,19 +43540,19 @@
         },
         {
           "path": "src/ui/css/values.c",
-          "sha256": "caa12a7b4cf2c46c7569813b6faecbdb4e38c2fa6419895d57390c5eba50a145"
+          "sha256": "b2619a589d82e42eae19b5d9784e5944f70227437eeb30c2bd09d0d6d29bcb0a"
         },
         {
           "path": "src/ui/damage.c",
-          "sha256": "6862ef22080de53b24c3de17058ec50db3da1a24629239e55b9a8d21e7895d1a"
+          "sha256": "13d7a53db66c569ac248679a1fbc8f2a9300cbfd968d686a5e04c53aeba5f67d"
         },
         {
           "path": "src/ui/damage.h",
-          "sha256": "94be4bfaa17597b929f109f405445217f59823256e2ceda928dfcc4888f1bddc"
+          "sha256": "6434469a219aaa96a29ff023db77d24cfde61d98768fe528dc3c3fb505db59e5"
         },
         {
           "path": "src/ui/dialog.c",
-          "sha256": "e9176377be1d4128f09b616cd82a7f674e66238bf888850a7d2d5c4c928aae6f"
+          "sha256": "bb95a58c1f04d4a915fdf98c8f1c392da8e747ff86cf792ac4c7790dc29755fa"
         },
         {
           "path": "src/ui/dialog.h",
@@ -43623,7 +43620,7 @@
         },
         {
           "path": "src/ui/html/dom_computed.h",
-          "sha256": "8e8e02bdd60ba0e9ab0b3231cd5a82bf12c49ee652639391d251f08958a40951"
+          "sha256": "975e9719ff7d120b8af3dc8a241c6d1937ddd1d614d827d7a856e86910d9d60b"
         },
         {
           "path": "src/ui/html/dom_controls.h",
@@ -43755,11 +43752,11 @@
         },
         {
           "path": "src/ui/html/dom_style.h",
-          "sha256": "a4721dd7efbde50a9e37566a83c9bf6bf499804e750135b8d3e66d2e7d35dd8b"
+          "sha256": "6a7c5176ffc510de1d49bc867a0afdaac667d5939c139142f3797c52e90f7886"
         },
         {
           "path": "src/ui/html/dom_tasks.h",
-          "sha256": "9042991c8d5572a2557fa65f84086165bdc82a48ed5b5096a8bec5e68daf0361"
+          "sha256": "360b5bf1199154db870ddd727a898537c6762f5f9e9ff04ee589c3889ab7ba4d"
         },
         {
           "path": "src/ui/html/dom_transfer.h",
@@ -43847,15 +43844,15 @@
         },
         {
           "path": "src/ui/layout/images.c",
-          "sha256": "de4c335d6f393fc6ac0239b20287f29ddb5920317ccae279dda32ff6de0c3aed"
+          "sha256": "d0192bb9bdd29505a1f0d43b3562f6d908abeb224ff372d5a6be346489fbd9f3"
         },
         {
           "path": "src/ui/layout/internal.h",
-          "sha256": "70ec8e22c4f369e64cff787b923bce2a9b3fe306142519ed49a1d6c55444664e"
+          "sha256": "4eda7933e8a1c7a9c1f6ad3a54386e2e14d270f3bbae498fce3d23252be0da0c"
         },
         {
           "path": "src/ui/layout/node.c",
-          "sha256": "b8fa82a14ade51a949ff4c45b4d290ee84ca510e466d1cdddd5d5f2dd316827c"
+          "sha256": "c7af2ba4d22b79057c55a7f8938c68bd3375daa077c4b69a557edaf619ed804f"
         },
         {
           "path": "src/ui/layout/overlays.c",
@@ -43863,11 +43860,11 @@
         },
         {
           "path": "src/ui/layout/scene.c",
-          "sha256": "9513ef7c1f34c3abe0c3036122fb1ada19d72633a130afb4d066f0c2acc99df6"
+          "sha256": "07b741a1c78214c002096e4e7d9d296c2fc8b0856c2d29f317a34063e4d7e9a5"
         },
         {
           "path": "src/ui/layout/scroll.c",
-          "sha256": "c11490c8e29161a0683da123a26a6cd7446ef73d735f0858925f7686bf4f5566"
+          "sha256": "3161a9967bb0f5c78ed170242306ea792441812dda6a7b868c1cb5977ea88f29"
         },
         {
           "path": "src/ui/layout/text.c",
@@ -43875,7 +43872,7 @@
         },
         {
           "path": "src/ui/layout/transform.c",
-          "sha256": "6db2db2ebec0d6ef70222707f0b83fd333415d026b700a8870a310a3955a35d3"
+          "sha256": "92ee93a09a64d9c53d4b61fdbcc0864a993fcd866fa2a9341c6a162b6835fb07"
         },
         {
           "path": "src/ui/masks.c",
@@ -43887,7 +43884,7 @@
         },
         {
           "path": "src/ui/pointer.c",
-          "sha256": "c487215503e7d602b647935c8390267c62fcd6aa3c6eb3f46c519088a0b1f677"
+          "sha256": "8625b377bbfb275f25929ae7a1fdc8bc73cfef7497bafdbae3bed0b3466ed244"
         },
         {
           "path": "src/ui/pointer.h",
@@ -43895,7 +43892,7 @@
         },
         {
           "path": "src/ui/popover.c",
-          "sha256": "eafa97fe2c168e12227937bbe15c81d48a7d098155c7107c5f27ba388513b444"
+          "sha256": "293328ae75bc8b585c588365ae1ad7e93dda4016a8ae8e8288fa49b750c00fad"
         },
         {
           "path": "src/ui/popover.h",
@@ -43919,11 +43916,11 @@
         },
         {
           "path": "src/ui/scene3d.c",
-          "sha256": "080df738d37481ebb96dd46f3fd1840336b25660eac4cafbf8ccaf6b3278111f"
+          "sha256": "c4661c7a1d9fa6ae689ef1075fb74496cdc5db115f0a9ea2712d4c43cd663e92"
         },
         {
           "path": "src/ui/scene3d.h",
-          "sha256": "b4db22779c414e478d63e9132473193a6f9393996a914efa10e4a7bafad4ebfa"
+          "sha256": "16b7aed907be486b99316d57147c6d6de366167da725c2ac0846c03e9ded3e90"
         },
         {
           "path": "src/ui/scene3d_color.c",
@@ -43931,15 +43928,15 @@
         },
         {
           "path": "src/ui/scene3d_geometry.c",
-          "sha256": "4b9e868c1023769a9deac6163fc077dcdb0dcf88d39ba64787626926231c0000"
+          "sha256": "dd396b5f5a6edaa2b15f367b7bf6eb7059ddbf347ddcf39c05bfe731563d68a8"
         },
         {
           "path": "src/ui/scene3d_internal.h",
-          "sha256": "ae7cbe8c5b26f862f9a86a5dcf03bbb323fa1170e938ba7b2b641936931d0e2d"
+          "sha256": "ddb1990827facd72fa7062ce916b8a10c242b12bddfc900fd71ddf1e088bc177"
         },
         {
           "path": "src/ui/scene3d_layout.c",
-          "sha256": "243bbe70038dd674fbaf294737726cdf33221e862375900e480c8aba75040bf1"
+          "sha256": "5c8ed85bf593cdd05ea3536783628f5f86f3a8e61eb3c848800756161cf4a4fc"
         },
         {
           "path": "src/ui/scene3d_math.c",
@@ -43959,7 +43956,7 @@
         },
         {
           "path": "src/ui/select.c",
-          "sha256": "ab66204b3d6942f12846b2544061b23f48b8280992c8a9196bac30eee71ddb2d"
+          "sha256": "fbdc3ed3539792ffecc68df4b58f5200482b917ed9044cc86ec781686d99efee"
         },
         {
           "path": "src/ui/select.h",
@@ -44003,11 +44000,11 @@
         },
         {
           "path": "src/ui/tree.c",
-          "sha256": "a5fd12bc7f0e35e313197c43018a50d99245bb849ce5aa1922144809ef2760f0"
+          "sha256": "322cd4083a555b4a01da4bb49b0daab8fa0093ba014f2731db6cfcd1475c1f31"
         },
         {
           "path": "src/ui/tree.h",
-          "sha256": "4947ea094ab80f96a3d1f3aa404f1c262e9fab4010331d507514e39471b9a5bc"
+          "sha256": "222e45387aec30897cdfa1e2208e07ca059798437e0ebeec5eb2891f10e08c7f"
         },
         {
           "path": "src/zx/apps.c",
@@ -44019,7 +44016,7 @@
         },
         {
           "path": "src/zx/async.c",
-          "sha256": "faa30d5737f0d8cd526a0b2b32a813db550ee4a24db2a1aef04f72f146f56757"
+          "sha256": "16cab41eb0e2ebbd71285df07790fb2c3fd5373a97736a7fb4aa9651f1c647d7"
         },
         {
           "path": "src/zx/atomic_ops.h",
@@ -44031,7 +44028,7 @@
         },
         {
           "path": "src/zx/bigint.h",
-          "sha256": "a721f7a120c024034bdd28f0b0f08327f3a312d4c19d4c6cc78f8bb4be27b130"
+          "sha256": "1f6443b01f10a51f0444111ebb3696f5dc6a66bd6eef0b1fcddc1f32521036c0"
         },
         {
           "path": "src/zx/byte_map.h",
@@ -44039,7 +44036,7 @@
         },
         {
           "path": "src/zx/collections.h",
-          "sha256": "17da713d0841f9c1cf88a17df2be99c8d7f0b0a6d6123d486d2c8a6106860db2"
+          "sha256": "480b9a5ca06c700cabbeb5536cf052bd06c4547371eb8cd280bc284139862002"
         },
         {
           "path": "src/zx/data_view.h",
@@ -44095,7 +44092,7 @@
         },
         {
           "path": "src/zx/function_members.h",
-          "sha256": "48c001d87e44b55e56bb933a1d84b1ceb5867251112633b5bee05557f6714d53"
+          "sha256": "2a55703304cb6b8e1224dcfda4f3f8e0298d2716cd4c3dd123f4448deb387571"
         },
         {
           "path": "src/zx/heap.h",
@@ -44299,7 +44296,7 @@
         },
         {
           "path": "src/zx/properties.h",
-          "sha256": "6fde75d581dd96859895f3ac8ceb03fb349d1cdb80b44da945af0ba015d4444b"
+          "sha256": "3f90c81eb4135e62331f9a0642d50e8fd0054719e90f8876237de5856cc15d0c"
         },
         {
           "path": "src/zx/protect.c",
@@ -44319,11 +44316,11 @@
         },
         {
           "path": "src/zx/reflection.h",
-          "sha256": "844707db9981802c0be62dd2cc117923f52bc6f228d96f286832e31a129f2e6e"
+          "sha256": "0ce0253c0115a47334cd4b894ce1f9d5d37a25ef0ed3b188fe76e61003839ac1"
         },
         {
           "path": "src/zx/regexp.h",
-          "sha256": "b56ce20e48043959760d86c2a0861734a41513c9876bdada326294c69917b396"
+          "sha256": "c49610676ee566cb3152ba7c2ea83ab7f4b378869e1a543ead4e7af495133e3b"
         },
         {
           "path": "src/zx/resources.c",
@@ -44347,7 +44344,7 @@
         },
         {
           "path": "src/zx/runtime.h",
-          "sha256": "5785a88806526ea2f5901b19a62de16884b6d2e84c77d6e676505ac5702f98d9"
+          "sha256": "58e80ffbe89e13cc921d06cce2a4e5dfec1534b11dc93ef47f4451f1952cc256"
         },
         {
           "path": "src/zx/scene3d_values.c",
@@ -44407,19 +44404,19 @@
         },
         {
           "path": "src/zx/temporal.h",
-          "sha256": "e29fa3914fd319d9a427d35a8e94e7ddd1906359826f3b79b8cbb94aef9a0239"
+          "sha256": "46637bd00605e75a9cf56170a9657c2df1503b2dd5f5df60b02b7aa9469c85b2"
         },
         {
           "path": "src/zx/temporal_duration.h",
-          "sha256": "194769f4ffdef238d8d50427ccc80f5c050b364e2a7b50803aaea7f51865bea4"
+          "sha256": "add6827a048f3fd8b91bd07980bd369175e0165de5f28771e916a50b0f4f8819"
         },
         {
           "path": "src/zx/temporal_iso.h",
-          "sha256": "6e707abf8aa3cc466fd30201f3a9c693e6738f1d0a33543f541b93c5672cc772"
+          "sha256": "2e707e1ed02183c224302e9dcfd6eca8f91de3ba21c060edd4183fc471b494a7"
         },
         {
           "path": "src/zx/typed_array.h",
-          "sha256": "aa4460377608fdd74984d8f8d43dc36bb3f98d5b6e5045448bc9920a9bfb0dd4"
+          "sha256": "5d1e38ef7a5189623d4bf78be357d0f511ba22f822bb04ab494acbc2ed45d9a0"
         },
         {
           "path": "src/zx/typed_encoding.h",
@@ -44447,7 +44444,7 @@
         },
         {
           "path": "src/zx/ui/input.c",
-          "sha256": "9f7795bc49bc718dee91e2d0ce62ce97c7398e92f37926ecf0eb2a0f957dc94b"
+          "sha256": "7be32d2f8619406c93a0fa82decba2af7d09f13fd1f800ac15dc44a3bed68d13"
         },
         {
           "path": "src/zx/ui/internal.h",
@@ -44459,7 +44456,7 @@
         },
         {
           "path": "src/zx/ui/pointer.c",
-          "sha256": "c7a14d527edb43749e0c604b4b0fb8e33cf4443776a1b013a25720b70a9218a2"
+          "sha256": "fc970bd02e524e8e6fffe844e3f302466ca1c560e7499d1e72c5944632a073e0"
         },
         {
           "path": "src/zx/ui/properties.c",
@@ -44471,7 +44468,7 @@
         },
         {
           "path": "src/zx/ui/view.c",
-          "sha256": "dd2398b5a6ee42c969ebb62c445a58dad61cb7373cfd63fff96d47f20d93bb61"
+          "sha256": "9b5091dbe49442fb38466ce63a734c69efaf0f46f125816297cf724d855f4b2c"
         },
         {
           "path": "src/zx/ui.h",
@@ -44491,7 +44488,7 @@
         },
         {
           "path": "src/zx/value.c",
-          "sha256": "cad904602f73fe9556c7ba3911f321de2ebfe7bb19c00b8160aabe6ad79f3bde"
+          "sha256": "8ca6a114a57cef352d932a88d2a75e691a8d1e30ae16ee0751cb266d9ba71e24"
         },
         {
           "path": "src/zx_embed.c",
@@ -44507,15 +44504,15 @@
         },
         {
           "path": "tests/coverage/rendering/checks.py",
-          "sha256": "07690fb458d098cf34178380eeadf635b079b6f5875dfc48c0241d61e8b88d14"
+          "sha256": "d33a154b64fee69237d22fc6a1bd21d44ffdbb81d94abe33552b0b6c93a3d40c"
         },
         {
           "path": "tests/coverage/rendering/layout.css",
-          "sha256": "429f0d28f4b5984b229b34125d174e65c2055248647ff2ebd382bdfb9c1c4576"
+          "sha256": "dc58899807bca3643b6e95541c9186f21905c49ab9c73ab8cd3e8447c45f42e0"
         },
         {
           "path": "tests/coverage/rendering/layout.tsx",
-          "sha256": "4d86d504fafdf93ecb5f0e3224beec5695c4737b7ee74ac9f19f6ff6525ca9a9"
+          "sha256": "cd0566d9ae285049de17b2abcc95379c4f853c6ed556419b1e9d398643c406b2"
         },
         {
           "path": "tests/coverage/rendering/measure.py",
@@ -44640,6 +44637,38 @@
           }
         },
         {
+          "id": "transform-rotate-30deg-interior-360px",
+          "status": "pass",
+          "detail": "1622 interior and 2606 surrounding pixels, 0 differ. Expected #e8a33d 1px inside the mapped box (140, 500, 200, 530) turned 30° about its center and white 1px outside.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
+          "id": "transform-rotate-30deg-edge-360px",
+          "status": "pass",
+          "detail": "74 of 74 pixels centered within 0.2px of an edge blend #e8a33d with white. Expected antialiased edges, at least 90%.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
+          "id": "transform-scale-fractional-interior-360px",
+          "status": "pass",
+          "detail": "2432 interior and 672 surrounding pixels, 0 differ. Expected #6fc3df 1px inside the mapped box (222.5, 495.5, 287.5, 534.5) turned 0° about its center and white 1px outside.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
+          "id": "transform-scale-fractional-edge-360px",
+          "status": "pass",
+          "detail": "208 of 208 pixels centered within 0.2px of an edge blend #6fc3df with white. Expected antialiased edges, at least 90%.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
           "id": "overflow-hidden-360px",
           "status": "pass",
           "detail": "#992266 bounds (12, 260, 72, 320), 3600 pixels. Expected (12, 260, 72, 320), 3600 pixels.",
@@ -44720,6 +44749,14 @@
           }
         },
         {
+          "id": "transform-rotate-text-360px",
+          "status": "pass",
+          "detail": "Ink (17, 11, 32, 57) in the crop from (290,596), 4 glyph rows. Expected four glyphs stacked downwards, 13–17 by 44–48 px around (314,630).",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
           "id": "animation-forwards-fill-360px",
           "status": "pass",
           "detail": "#006699 bounds (12, 620, 132, 640), 2400 pixels. Expected (12, 620, 132, 640), 2400 pixels.",
@@ -44730,7 +44767,7 @@
         {
           "id": "animation-negative-delay-paused-360px",
           "status": "pass",
-          "detail": "Observed 1 distinct shapes across 34 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
+          "detail": "Observed 1 distinct shapes across 33 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
           "backends": {
             "native": "pass"
           }
@@ -44738,7 +44775,7 @@
         {
           "id": "animation-linear-progress-360px",
           "status": "pass",
-          "detail": "34 frames from 24 to 120px, 15 middle samples, 120.5px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
+          "detail": "33 frames from 24 to 120px, 16 middle samples, 117.3px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
           "backends": {
             "native": "pass"
           }
@@ -44888,6 +44925,38 @@
           }
         },
         {
+          "id": "transform-rotate-30deg-interior-1080px",
+          "status": "pass",
+          "detail": "1622 interior and 2606 surrounding pixels, 0 differ. Expected #e8a33d 1px inside the mapped box (140, 500, 200, 530) turned 30° about its center and white 1px outside.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
+          "id": "transform-rotate-30deg-edge-1080px",
+          "status": "pass",
+          "detail": "74 of 74 pixels centered within 0.2px of an edge blend #e8a33d with white. Expected antialiased edges, at least 90%.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
+          "id": "transform-scale-fractional-interior-1080px",
+          "status": "pass",
+          "detail": "2432 interior and 672 surrounding pixels, 0 differ. Expected #6fc3df 1px inside the mapped box (222.5, 495.5, 287.5, 534.5) turned 0° about its center and white 1px outside.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
+          "id": "transform-scale-fractional-edge-1080px",
+          "status": "pass",
+          "detail": "208 of 208 pixels centered within 0.2px of an edge blend #6fc3df with white. Expected antialiased edges, at least 90%.",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
           "id": "overflow-hidden-1080px",
           "status": "pass",
           "detail": "#992266 bounds (12, 260, 72, 320), 3600 pixels. Expected (12, 260, 72, 320), 3600 pixels.",
@@ -44968,6 +45037,14 @@
           }
         },
         {
+          "id": "transform-rotate-text-1080px",
+          "status": "pass",
+          "detail": "Ink (17, 11, 32, 57) in the crop from (290,596), 4 glyph rows. Expected four glyphs stacked downwards, 13–17 by 44–48 px around (314,630).",
+          "backends": {
+            "native": "pass"
+          }
+        },
+        {
           "id": "animation-forwards-fill-1080px",
           "status": "pass",
           "detail": "#006699 bounds (12, 620, 132, 640), 2400 pixels. Expected (12, 620, 132, 640), 2400 pixels.",
@@ -44978,7 +45055,7 @@
         {
           "id": "animation-negative-delay-paused-1080px",
           "status": "pass",
-          "detail": "Observed 1 distinct shapes across 34 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
+          "detail": "Observed 1 distinct shapes across 33 frames at y=620, first bounds and area ((180, 0, 252, 20), 1440). Expected constant [180,252) width at 50% progress, 1440 pink pixels.",
           "backends": {
             "native": "pass"
           }
@@ -44986,7 +45063,7 @@
         {
           "id": "animation-linear-progress-1080px",
           "status": "pass",
-          "detail": "34 frames from 24 to 120px, 16 middle samples, 122.5px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
+          "detail": "33 frames from 24 to 120px, 15 middle samples, 120.8px/s. Expected monotonic 24 to 120px with at least four middle samples at 120 ±20px/s.",
           "backends": {
             "native": "pass"
           }
@@ -45040,25 +45117,14 @@
           }
         }
       ],
-      "measured": "2026-12-13T22:38:34+00:00",
-      "base": "52adf002044806ac767a8e304eb529d62e772fd8",
+      "measured": "2026-12-14T00:06:11+00:00",
+      "base": "415182cc1c3ee96f3fbe6b53d90193a6684fa07d",
       "comparison": {
-        "previous": "2026-12-13T19:27:03+00:00",
+        "previous": "2026-12-13T22:38:34+00:00",
         "compared": 62,
         "regressed": [],
-        "recovered": [
-          "clip-path-circle-1080px",
-          "clip-path-circle-360px",
-          "rounded-overflow-clip-1080px",
-          "rounded-overflow-clip-360px",
-          "transform-rotate-center-1080px",
-          "transform-rotate-center-360px",
-          "transform-scale-origin-1080px",
-          "transform-scale-origin-360px",
-          "transform-translate-1080px",
-          "transform-translate-360px"
-        ],
-        "added": 0,
+        "recovered": [],
+        "added": 10,
         "removed": 0
       }
     },
@@ -45782,10 +45848,10 @@
         },
         {
           "id": "test/built-ins/Temporal/PlainDate/constructor.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
@@ -46052,19 +46118,19 @@
         },
         {
           "id": "test/built-ins/Temporal/ZonedDateTime/timezone-iso-string.js",
-          "status": "fail",
-          "detail": "Node '1' · ZX 'ziran: Error: Missing exception'",
+          "status": "pass",
+          "detail": "Node '1' · ZX '1'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "1"
         },
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype/byteLength/this-is-not-object.js",
-          "status": "fail",
-          "detail": "Node '7' · ZX 'ziran: TypeError: property access requires an object'",
+          "status": "pass",
+          "detail": "Node '7' · ZX '7'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "7"
         },
@@ -46642,10 +46708,10 @@
         },
         {
           "id": "test/built-ins/SharedArrayBuffer/prototype/byteLength/this-has-no-typedarrayname-internal.js",
-          "status": "fail",
-          "detail": "Node '4' · ZX 'ziran: TypeError: property access requires an object'",
+          "status": "pass",
+          "detail": "Node '4' · ZX '4'",
           "backends": {
-            "zx": "fail"
+            "zx": "pass"
           },
           "expected": "4"
         },
@@ -46848,11 +46914,11 @@
           "expected": "1"
         }
       ],
-      "measured": "2026-12-13T22:57:37.280794+00:00",
-      "base": "1db5004992e379f4482fdd3e186bea27f44bfce8",
+      "measured": "2026-12-14T00:21:04.185849+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "56595ff3e942db30e1baf053c90df0b0a3f6214685658d391f130b3c6a1bb519",
-        "runtime": "096188affb58eb5b78bc86fab0632651b01b139aa2192b96451f1a23c88b1772",
+        "compiler": "55471988538f296e5a5d7df2309853d533e082a7b56d8888ffd7c6956afb183d",
+        "runtime": "507000363fcb4edc7d0230eeec73ea0e8ae9b62222c7fe2205eb41c4acdbb126",
         "node": "8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6",
         "runner": "e4392506035f228fa6c42f499dc061abed5980b27bbebcf235d9bb55f020f8f2",
         "helper": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
@@ -46870,13 +46936,14 @@
         "archive": "9577d5235b5f38144c056913818fb391c93b8aa00b3cdb9697e93434f4298bf6"
       },
       "comparison": {
-        "previous": "2026-12-13T22:45:45.041426+00:00",
+        "previous": "2026-12-13T22:57:37.280794+00:00",
         "compared": 124,
         "regressed": [],
         "recovered": [
-          "test/built-ins/RegExp/syntax-err-arithmetic-modifiers-add-remove-s.js",
-          "test/built-ins/RegExp/unicode_restricted_incomplete_quantifier.js",
-          "test/built-ins/Set/prototype/isSubsetOf/size-is-a-number.js"
+          "test/built-ins/SharedArrayBuffer/prototype/byteLength/this-has-no-typedarrayname-internal.js",
+          "test/built-ins/SharedArrayBuffer/prototype/byteLength/this-is-not-object.js",
+          "test/built-ins/Temporal/PlainDate/constructor.js",
+          "test/built-ins/Temporal/ZonedDateTime/timezone-iso-string.js"
         ],
         "added": 0,
         "removed": 0
@@ -47538,13 +47605,13 @@
         },
         {
           "id": "tests/cases/conformance/jsdoc/typeParameterExtendsUnionConstraintDistributed.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2322",
+          "status": "pass",
+          "detail": "Matched accept",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "accept",
-          "observed": "TS2322"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/interfaces/interfaceDeclarations/interfaceExtendingOptionalChain.ts",
@@ -47638,13 +47705,13 @@
         },
         {
           "id": "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractGeneric.ts",
-          "status": "fail",
-          "detail": "Expected TS2564 · observed TS7010",
+          "status": "pass",
+          "detail": "Matched TS2564",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2564",
-          "observed": "TS7010"
+          "observed": "TS2564"
         },
         {
           "id": "tests/cases/conformance/internalModules/DeclarationMerging/TwoInternalModulesThatMergeEachWithExportedClassesOfTheSameName.ts",
@@ -47788,13 +47855,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral3.ts",
-          "status": "fail",
-          "detail": "Expected TS1011 · observed TS1109",
+          "status": "pass",
+          "detail": "Matched TS1011",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1011",
-          "observed": "TS1109"
+          "observed": "TS1011"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInTypeAssertionES6.ts",
@@ -48258,13 +48325,13 @@
         },
         {
           "id": "tests/cases/conformance/classes/classStaticBlock/classStaticBlock6.ts",
-          "status": "fail",
-          "detail": "Expected TS1109 · observed TS1100",
+          "status": "pass",
+          "detail": "Matched TS1109",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1109",
-          "observed": "TS1100"
+          "observed": "TS1109"
         },
         {
           "id": "tests/cases/conformance/es6/Symbols/symbolProperty23.ts",
@@ -48368,13 +48435,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration15.ts",
-          "status": "fail",
-          "detail": "Expected TS2391 · observed TS7010",
+          "status": "pass",
+          "detail": "Matched TS2391",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2391",
-          "observed": "TS7010"
+          "observed": "TS2391"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ErrorRecovery/parserErrantEqualsGreaterThanAfterFunction1.ts",
@@ -50969,12 +51036,12 @@
         {
           "id": "tests/cases/conformance/es6/functionDeclarations/FunctionDeclaration9_es6.ts",
           "status": "fail",
-          "detail": "Expected TS7057 · observed unclassified-rejection",
+          "detail": "Expected TS7057 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS7057",
-          "observed": "unclassified-rejection"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInIndexExpression.ts",
@@ -50998,13 +51065,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration9.ts",
-          "status": "fail",
-          "detail": "Expected TS2391 · observed TS7010",
+          "status": "pass",
+          "detail": "Matched TS2391",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2391",
-          "observed": "TS7010"
+          "observed": "TS2391"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Statements/ContinueStatements/parser_continueNotInIterationStatement1.ts",
@@ -51348,13 +51415,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/MissingTokens/parserMissingToken2.ts",
-          "status": "fail",
-          "detail": "Expected TS1161 · observed unclassified-rejection",
+          "status": "pass",
+          "detail": "Matched TS1161",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1161",
-          "observed": "unclassified-rejection"
+          "observed": "TS1161"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/MethodSignatures/parserMethodSignature10.ts",
@@ -51559,12 +51626,12 @@
         {
           "id": "tests/cases/conformance/types/thisType/typeRelationships.ts",
           "status": "fail",
-          "detail": "Expected TS2322 · observed signal-11",
+          "detail": "Expected TS2322 · observed TS2403",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS2322",
-          "observed": "signal-11"
+          "observed": "TS2403"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithObjectMembers5.ts",
@@ -51608,13 +51675,13 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameFieldDestructuredBinding.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed signal-11",
+          "status": "pass",
+          "detail": "Matched accept",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "accept",
-          "observed": "signal-11"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/es6/templates/taggedTemplateStringsWithTypedTags.ts",
@@ -52219,12 +52286,12 @@
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck43.ts",
           "status": "fail",
-          "detail": "Expected TS7057 · observed unclassified-rejection",
+          "detail": "Expected TS7057 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS7057",
-          "observed": "unclassified-rejection"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/types/literal/literalTypeWidening.ts",
@@ -52308,13 +52375,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity3.ts",
-          "status": "fail",
-          "detail": "Expected TS1499 · observed unclassified-rejection",
+          "status": "pass",
+          "detail": "Matched TS1499",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1499",
-          "observed": "unclassified-rejection"
+          "observed": "TS1499"
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/YieldExpression1_es6.ts",
@@ -52449,12 +52516,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity4.ts",
           "status": "fail",
-          "detail": "Expected TS1161 · observed unclassified-rejection",
+          "detail": "Expected TS1161 · observed TS1508",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1161",
-          "observed": "unclassified-rejection"
+          "observed": "TS1508"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript6/Symbols/parserSymbolProperty9.ts",
@@ -52888,13 +52955,13 @@
         },
         {
           "id": "tests/cases/conformance/interfaces/declarationMerging/mergeThreeInterfaces2.ts",
-          "status": "fail",
-          "detail": "Expected TS2454 · observed timeout",
+          "status": "pass",
+          "detail": "Matched TS2454",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2454",
-          "observed": "timeout"
+          "observed": "TS2454"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithConstructSignatures.ts",
@@ -53698,13 +53765,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions17.ts",
-          "status": "fail",
-          "detail": "Expected TS1125 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1125",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1125",
-          "observed": "accept"
+          "observed": "TS1125"
         },
         {
           "id": "tests/cases/conformance/es6/spread/iteratorSpreadInArray.ts",
@@ -54428,13 +54495,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration11.ts",
-          "status": "fail",
-          "detail": "Expected TS2390 · observed TS7010",
+          "status": "pass",
+          "detail": "Matched TS2390",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2390",
-          "observed": "TS7010"
+          "observed": "TS2390"
         },
         {
           "id": "tests/cases/conformance/es6/destructuring/destructuringParameterDeclaration7ES5.ts",
@@ -58128,13 +58195,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral1.ts",
-          "status": "fail",
-          "detail": "Expected TS1011 · observed TS1109",
+          "status": "pass",
+          "detail": "Matched TS1011",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1011",
-          "observed": "TS1109"
+          "observed": "TS1011"
         },
         {
           "id": "tests/cases/conformance/types/tuple/tupleElementTypes1.ts",
@@ -64929,12 +64996,12 @@
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck41.ts",
           "status": "fail",
-          "detail": "Expected TS7057 · observed unclassified-rejection",
+          "detail": "Expected TS7057 · observed accept",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS7057",
-          "observed": "unclassified-rejection"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/EnumDeclarations/parserEnumDeclaration3.ts",
@@ -66258,23 +66325,23 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions07.ts",
-          "status": "fail",
-          "detail": "Expected TS1198 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1198",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1198",
-          "observed": "accept"
+          "observed": "TS1198"
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions19.ts",
-          "status": "fail",
-          "detail": "Expected TS1125 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1125",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1125",
-          "observed": "accept"
+          "observed": "TS1125"
         },
         {
           "id": "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithStringIndexer2.ts",
@@ -71058,13 +71125,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions14.ts",
-          "status": "fail",
-          "detail": "Expected TS1125 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1125",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1125",
-          "observed": "accept"
+          "observed": "TS1125"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringUnterminated4_ES6.ts",
@@ -72228,13 +72295,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration8.ts",
-          "status": "fail",
-          "detail": "Expected TS2390 · observed TS7010",
+          "status": "pass",
+          "detail": "Matched TS2390",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2390",
-          "observed": "TS7010"
+          "observed": "TS2390"
         },
         {
           "id": "tests/cases/conformance/salsa/typeFromPropertyAssignment31.ts",
@@ -73158,13 +73225,13 @@
         },
         {
           "id": "tests/cases/conformance/classes/members/privateNames/privateNameAndStaticInitializer.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed TS2339",
+          "status": "pass",
+          "detail": "Matched accept",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "accept",
-          "observed": "TS2339"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/internalModules/DeclarationMerging/ClassAndModuleThatMergeWithStringIndexerAndExportedFunctionWithTypeIncompatibleWithIndexer.ts",
@@ -73868,13 +73935,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck42.ts",
-          "status": "fail",
-          "detail": "Expected accept · observed unclassified-rejection",
+          "status": "pass",
+          "detail": "Matched accept",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "accept",
-          "observed": "unclassified-rejection"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/statements/for-ofStatements/ES5For-of7.ts",
@@ -74068,13 +74135,13 @@
         },
         {
           "id": "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions12.ts",
-          "status": "fail",
-          "detail": "Expected TS1198 · observed accept",
+          "status": "pass",
+          "detail": "Matched TS1198",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS1198",
-          "observed": "accept"
+          "observed": "TS1198"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/Statements/parserES5ForOfStatement2.ts",
@@ -74698,13 +74765,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration10.ts",
-          "status": "fail",
-          "detail": "Expected TS2390 · observed TS7010",
+          "status": "pass",
+          "detail": "Matched TS2390",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2390",
-          "observed": "TS7010"
+          "observed": "TS2390"
         },
         {
           "id": "tests/cases/conformance/es6/templates/TemplateExpression1.ts",
@@ -77229,12 +77296,12 @@
         {
           "id": "tests/cases/conformance/parser/ecmascript5/RegressionTests/parser579071.ts",
           "status": "fail",
-          "detail": "Expected TS1005 · observed unclassified-rejection",
+          "detail": "Expected TS1005 · observed TS1161",
           "backends": {
             "Ziran checker": "fail"
           },
           "expected": "TS1005",
-          "observed": "unclassified-rejection"
+          "observed": "TS1161"
         },
         {
           "id": "tests/cases/conformance/es6/templates/taggedTemplateStringsWithTypeErrorInFunctionExpressionsInSubstitutionExpressionES6.ts",
@@ -77408,13 +77475,13 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration14.ts",
-          "status": "fail",
-          "detail": "Expected TS2391 · observed TS7010",
+          "status": "pass",
+          "detail": "Matched TS2391",
           "backends": {
-            "Ziran checker": "fail"
+            "Ziran checker": "pass"
           },
           "expected": "TS2391",
-          "observed": "TS7010"
+          "observed": "TS2391"
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/TupleTypes/TupleType5.ts",
@@ -78838,10 +78905,10 @@
         }
       ],
       "scope": "3,195 of 3,195 eligible standalone files in strict ESNext mode. Compare acceptance or first diagnostic code against TypeScript 7.0.2. This selection includes the smaller conformance sample at seed 262.",
-      "measured": "2026-12-13T22:59:36.012412+00:00",
-      "base": "fdc68acdf2f4fcb54a3f28e7d5e971d51637966c",
+      "measured": "2026-12-14T00:20:18.157328+00:00",
+      "base": "8d041ba762fc1285e3da677763b01648387519fa",
       "inputs": {
-        "compiler": "db698bbf4ac641f57734e9bb05357ef3ab8e56e0d4aaaa8dee2c4eaf44c9edba",
+        "compiler": "cc11b7b7787b263eb96ba75cc499e236b7e8f5265198111e3d0abec866c48282",
         "reference": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
         "runner": "2f3f9438e255989ba25843c03e2f0e247a77de57ea523a324dd77f63bc7c7e89",
         "adapter": "aa2f0e81c61b7cd7e12ba06f6c89f29a6cfe8bf01fb43499755eff49d685bc61",
@@ -78854,147 +78921,32 @@
         "archive": "be1332d444bf5fcd8ed78f36ceefa2885ef0fba104af0bfe083e15336830b07b"
       },
       "comparison": {
-        "previous": "2026-12-13T19:31:42.361518+00:00",
+        "previous": "2026-12-13T22:59:36.012412+00:00",
         "compared": 3195,
-        "regressed": [
-          "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractCrashedOnce.ts",
+        "regressed": [],
+        "recovered": [
           "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractGeneric.ts",
           "tests/cases/conformance/classes/classStaticBlock/classStaticBlock6.ts",
-          "tests/cases/conformance/functions/functionNameConflicts.ts",
+          "tests/cases/conformance/classes/members/privateNames/privateNameAndStaticInitializer.ts",
+          "tests/cases/conformance/classes/members/privateNames/privateNameFieldDestructuredBinding.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions07.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions12.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions14.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions17.ts",
+          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInRegularExpressions19.ts",
+          "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck42.ts",
+          "tests/cases/conformance/interfaces/declarationMerging/mergeThreeInterfaces2.ts",
+          "tests/cases/conformance/jsdoc/typeParameterExtendsUnionConstraintDistributed.ts",
+          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration10.ts",
+          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration11.ts",
           "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration14.ts",
           "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration15.ts",
+          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration8.ts",
           "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration9.ts",
-          "tests/cases/conformance/parser/ecmascript5/FunctionDeclarations/parserFunctionDeclaration4.ts",
-          "tests/cases/conformance/parser/ecmascript5/FunctionDeclarations/parserFunctionDeclaration6.ts",
-          "tests/cases/conformance/parser/ecmascript5/SkippedTokens/parserSkippedTokens2.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode12.ts",
-          "tests/cases/conformance/scanner/ecmascript5/scanner10.1.1-8gs.ts"
-        ],
-        "recovered": [
-          "tests/cases/conformance/classes/classDeclarations/classAbstractKeyword/classAbstractOverloads.ts",
-          "tests/cases/conformance/classes/classDeclarations/classAndInterfaceWithSameName.ts",
-          "tests/cases/conformance/classes/classDeclarations/mergedInheritedClassInterface.ts",
-          "tests/cases/conformance/classes/members/inheritanceAndOverriding/derivedClassOverridesProtectedMembers2.ts",
-          "tests/cases/conformance/classes/members/inheritanceAndOverriding/derivedClassOverridesPublicMembers.ts",
-          "tests/cases/conformance/classes/members/privateNames/privateNameComputedPropertyName1.ts",
-          "tests/cases/conformance/classes/propertyMemberDeclarations/memberFunctionDeclarations/memberFunctionOverloadMixingStaticAndInstance.ts",
-          "tests/cases/conformance/es2018/invalidTaggedTemplateEscapeSequences.ts",
-          "tests/cases/conformance/es6/computedProperties/computedPropertyNames9_ES5.ts",
-          "tests/cases/conformance/es6/computedProperties/computedPropertyNames9_ES6.ts",
-          "tests/cases/conformance/es6/destructuring/destructuringControlFlow.ts",
-          "tests/cases/conformance/es6/destructuring/destructuringObjectBindingPatternAndAssignment6.ts",
-          "tests/cases/conformance/es6/destructuring/destructuringObjectBindingPatternAndAssignment7.ts",
-          "tests/cases/conformance/es6/destructuring/destructuringObjectBindingPatternAndAssignment8.ts",
-          "tests/cases/conformance/es6/for-ofStatements/for-of-excess-declarations.ts",
-          "tests/cases/conformance/es6/for-ofStatements/for-of51.ts",
-          "tests/cases/conformance/es6/functionDeclarations/FunctionDeclaration11_es6.ts",
-          "tests/cases/conformance/es6/functionDeclarations/FunctionDeclaration4_es6.ts",
-          "tests/cases/conformance/es6/functionDeclarations/FunctionDeclaration5_es6.ts",
-          "tests/cases/conformance/es6/templates/taggedTemplateStringsWithOverloadResolution2.ts",
-          "tests/cases/conformance/es6/templates/taggedTemplateStringsWithOverloadResolution2_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringMultiline1.ts",
-          "tests/cases/conformance/es6/templates/templateStringMultiline1_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringMultiline2.ts",
-          "tests/cases/conformance/es6/templates/templateStringMultiline2_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringMultiline3.ts",
-          "tests/cases/conformance/es6/templates/templateStringMultiline3_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated1.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated1_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated2.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated2_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated3.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated3_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated4.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated4_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated5.ts",
-          "tests/cases/conformance/es6/templates/templateStringUnterminated5_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringWhitespaceEscapes2.ts",
-          "tests/cases/conformance/es6/templates/templateStringWhitespaceEscapes2_ES6.ts",
-          "tests/cases/conformance/es6/templates/templateStringWithOpenCommentInStringPortion.ts",
-          "tests/cases/conformance/es6/templates/templateStringWithOpenCommentInStringPortionES6.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings04.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings07.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings12.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings14.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings17.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings19.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings20.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInStrings23.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates04.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates07.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates12.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates14.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates17.ts",
-          "tests/cases/conformance/es6/unicodeExtendedEscapes/unicodeExtendedEscapesInTemplates19.ts",
-          "tests/cases/conformance/es6/yieldExpressions/generatorOverloads4.ts",
-          "tests/cases/conformance/es6/yieldExpressions/generatorOverloads5.ts",
-          "tests/cases/conformance/es6/yieldExpressions/generatorTypeCheck2.ts",
-          "tests/cases/conformance/expressions/arrayLiterals/arrayLiteralInference.ts",
-          "tests/cases/conformance/expressions/arrayLiterals/arrayLiterals2ES6.ts",
-          "tests/cases/conformance/expressions/contextualTyping/objectLiteralContextualTyping.ts",
-          "tests/cases/conformance/expressions/contextualTyping/parenthesizedContexualTyping2.ts",
-          "tests/cases/conformance/expressions/contextualTyping/taggedTemplateContextualTyping1.ts",
-          "tests/cases/conformance/expressions/elementAccess/letIdentifierInElementAccess01.ts",
-          "tests/cases/conformance/functions/functionOverloadCompatibilityWithVoid02.ts",
-          "tests/cases/conformance/functions/functionOverloadCompatibilityWithVoid03.ts",
-          "tests/cases/conformance/functions/strictBindCallApply1.ts",
-          "tests/cases/conformance/interfaces/interfaceDeclarations/asiPreventsParsingAsInterface01.ts",
-          "tests/cases/conformance/interfaces/interfaceDeclarations/asiPreventsParsingAsInterface02.ts",
-          "tests/cases/conformance/interfaces/interfaceDeclarations/asiPreventsParsingAsInterface03.ts",
-          "tests/cases/conformance/interfaces/interfaceDeclarations/asiPreventsParsingAsInterface04.ts",
-          "tests/cases/conformance/interfaces/interfaceDeclarations/asiPreventsParsingAsInterface05.ts",
-          "tests/cases/conformance/internalModules/DeclarationMerging/EnumAndModuleWithSameNameAndCommonRoot.ts",
-          "tests/cases/conformance/internalModules/DeclarationMerging/ModuleAndEnumWithSameNameAndCommonRoot.ts",
-          "tests/cases/conformance/internalModules/exportDeclarations/ExportClassWithInaccessibleTypeInIndexerTypeAnnotations.ts",
-          "tests/cases/conformance/internalModules/moduleDeclarations/nonInstantiatedModule.ts",
-          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration13.ts",
-          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration21.ts",
-          "tests/cases/conformance/parser/ecmascript5/ClassDeclarations/parserClassDeclaration22.ts",
-          "tests/cases/conformance/parser/ecmascript5/ComputedPropertyNames/parserES5ComputedPropertyName11.ts",
-          "tests/cases/conformance/parser/ecmascript5/FunctionDeclarations/parserFunctionDeclaration3.ts",
-          "tests/cases/conformance/parser/ecmascript5/FunctionDeclarations/parserFunctionDeclaration7.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/BreakStatements/parser_breakNotInIterationOrSwitchStatement1.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/BreakStatements/parser_breakTarget1.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/BreakStatements/parser_breakTarget6.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/ContinueStatements/parser_continueNotInIterationStatement1.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/ContinueStatements/parser_continueNotInIterationStatement3.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/parserES5ForOfStatement3.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/parserES5ForOfStatement4.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/parserES5ForOfStatement5.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/parserES5ForOfStatement6.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/parserES5ForOfStatement7.ts",
-          "tests/cases/conformance/parser/ecmascript5/Statements/parserForInStatement3.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode10.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode11.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode13.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode3-negative.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode3.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode4.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode5.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode6-negative.ts",
-          "tests/cases/conformance/parser/ecmascript5/StrictMode/parserStrictMode6.ts",
-          "tests/cases/conformance/parser/ecmascript6/ComputedPropertyNames/parserComputedPropertyName11.ts",
-          "tests/cases/conformance/parser/ecmascript6/Iterators/parserForOfStatement3.ts",
-          "tests/cases/conformance/parser/ecmascript6/Iterators/parserForOfStatement4.ts",
-          "tests/cases/conformance/parser/ecmascript6/Iterators/parserForOfStatement5.ts",
-          "tests/cases/conformance/parser/ecmascript6/Iterators/parserForOfStatement6.ts",
-          "tests/cases/conformance/parser/ecmascript6/Iterators/parserForOfStatement7.ts",
-          "tests/cases/conformance/scanner/ecmascript5/scannerS7.8.3_A6.1_T1.ts",
-          "tests/cases/conformance/statements/continueStatements/whileContinueStatements.ts",
-          "tests/cases/conformance/types/namedTypes/classWithOnlyPublicMembersEquivalentToInterface.ts",
-          "tests/cases/conformance/types/namedTypes/classWithOnlyPublicMembersEquivalentToInterface2.ts",
-          "tests/cases/conformance/types/objectTypeLiteral/callSignatures/specializedSignatureWithOptional.ts",
-          "tests/cases/conformance/types/rest/objectRest.ts",
-          "tests/cases/conformance/types/thisType/thisTypeAccessibility.ts",
-          "tests/cases/conformance/types/typeAliases/typeAliases.ts",
-          "tests/cases/conformance/types/typeRelationships/recursiveTypes/recursiveTypesUsedAsFunctionParameters.ts",
-          "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithCallSignatures2.ts",
-          "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithCallSignatures3.ts",
-          "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithConstructSignatures2.ts",
-          "tests/cases/conformance/types/typeRelationships/subtypesAndSuperTypes/subtypingWithConstructSignatures3.ts",
-          "tests/cases/conformance/types/typeRelationships/typeAndMemberIdentity/objectTypesIdentityWithGenericConstructSignaturesDifferingByReturnType.ts",
-          "tests/cases/conformance/types/typeRelationships/typeAndMemberIdentity/objectTypesIdentityWithGenericConstructSignaturesOptionalParams.ts",
-          "tests/cases/conformance/types/typeRelationships/typeAndMemberIdentity/objectTypesIdentityWithPrivates2.ts"
+          "tests/cases/conformance/parser/ecmascript5/MissingTokens/parserMissingToken2.ts",
+          "tests/cases/conformance/parser/ecmascript5/RegularExpressions/parserRegularExpressionDivideAmbiguity3.ts",
+          "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral1.ts",
+          "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral3.ts"
         ],
         "added": 0,
         "removed": 0

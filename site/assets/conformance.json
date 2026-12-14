@@ -1,9 +1,9 @@
 {
-  "base": "8eda63503494d81e6995f7eb182c5a418a5fdbc4",
-  "inputs": "e133178fd05aed06c5542337b9363d044efc417585fad90ea07700240d77bfd3",
-  "modified": 34,
+  "base": "8af5b1aceaf831cd8b60ee380430a891faf58500",
+  "inputs": "9bfe57e847b22217e3e5095cc29143a506360b270a37e8070087d05ecd1958d1",
+  "modified": 32,
   "stable": true,
-  "measured": "2026-12-13T19:50:51.198Z",
+  "measured": "2026-12-14T00:14:46.878Z",
   "node": "v22.23.5",
   "seed": 262,
   "limit": 256,
@@ -10249,8 +10249,8 @@
       },
       "eligible": 3195,
       "selected": 256,
-      "passed": 254,
-      "failed": 2,
+      "passed": 256,
+      "failed": 0,
       "unresolved": 0,
       "results": [
         {
@@ -10645,10 +10645,9 @@
         },
         {
           "id": "tests/cases/conformance/jsdoc/typeParameterExtendsUnionConstraintDistributed.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "accept",
-          "observed": "TS2322",
-          "detail": "<case>/case.ts:3:40: TS2322: return value is not assignable to the declared result"
+          "observed": "accept"
         },
         {
           "id": "tests/cases/conformance/interfaces/interfaceDeclarations/interfaceExtendingOptionalChain.ts",
@@ -10796,10 +10795,9 @@
         },
         {
           "id": "tests/cases/conformance/parser/ecmascript5/parserObjectCreationArrayLiteral3.ts",
-          "status": "fail",
+          "status": "pass",
           "expected": "TS1011",
-          "observed": "TS1109",
-          "detail": "<case>/case.ts:2:9: TS1109: Expression expected."
+          "observed": "TS1011"
         },
         {
           "id": "tests/cases/conformance/es6/templates/templateStringInTypeAssertionES6.ts",

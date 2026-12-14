@@ -137,6 +137,134 @@ function statisticsTable(series, unit = "ms") {
   return wrap;
 }
 
+function svgNode(tag, attributes = {}, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    node.setAttribute(name, String(value));
+  }
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+function sampleDetails(series, unit = "ms") {
+  const entries = Object.entries(series).filter(([, values]) => values.length);
+  const figure = element("figure", "", "sample-chart");
+  const maximum = Math.max(...entries.flatMap(([, values]) => values)) || 1;
+  const axis = entries.length * 55 + 10;
+  const svg = svgNode("svg", {
+    viewBox: `0 0 420 ${axis + 28}`,
+    role: "img",
+    "aria-label": "Raw samples, range, median, mean, p95 and standard deviation"
+  });
+  const x = (value) => 88 + (320 * value) / maximum;
+  entries.forEach(([key, values], index) => {
+    const s = statistics(values);
+    const y = 28 + index * 55;
+    const group = svgNode("g", { class: key });
+    group.append(svgNode("text", { x: 0, y: y + 4 }, labels[key]));
+    group.append(
+      svgNode("text", { x: 0, y: y + 20, class: "sample-count" }, `n = ${s.n}`)
+    );
+    const band = svgNode("rect", {
+      x: x(Math.max(0, s.mean - s.sd)),
+      y: y - 9,
+      width: x(Math.min(maximum, s.mean + s.sd)) - x(Math.max(0, s.mean - s.sd)),
+      height: 18,
+      fill: "currentColor",
+      opacity: 0.12
+    });
+    band.append(
+      svgNode(
+        "title",
+        {},
+        `Mean ± population SD: ${metricValue(s.sd, unit)}; band clipped at axis bounds`
+      )
+    );
+    group.append(
+      band,
+      svgNode("line", {
+        x1: x(s.min),
+        x2: x(s.max),
+        y1: y,
+        y2: y,
+        stroke: "currentColor",
+        "stroke-width": 2
+      })
+    );
+    values.forEach((value, i) => {
+      const dot = svgNode("circle", {
+        cx: x(value),
+        cy: y + ((i % 5) - 2) * 2.5,
+        r: 2.5,
+        fill: "currentColor",
+        opacity: 0.4
+      });
+      dot.append(
+        svgNode(
+          "title",
+          {},
+          `${labels[key]} sample ${i + 1}: ${metricValue(value, unit)}`
+        )
+      );
+      group.append(dot);
+    });
+    const middle = svgNode("line", {
+      x1: x(s.median),
+      x2: x(s.median),
+      y1: y - 12,
+      y2: y + 12,
+      stroke: "currentColor",
+      "stroke-width": 3
+    });
+    middle.append(svgNode("title", {}, `Median: ${metricValue(s.median, unit)}`));
+    const mean = svgNode("circle", {
+      cx: x(s.mean),
+      cy: y,
+      r: 5,
+      fill: "var(--panel)",
+      stroke: "currentColor",
+      "stroke-width": 2
+    });
+    mean.append(svgNode("title", {}, `Mean: ${metricValue(s.mean, unit)}`));
+    const p = x(s.p95);
+    const tail = svgNode("path", {
+      d: `M ${p} ${y - 6} l 6 6 l -6 6 l -6 -6 Z`,
+      fill: "currentColor"
+    });
+    tail.append(svgNode("title", {}, `p95: ${metricValue(s.p95, unit)}`));
+    group.append(middle, mean, tail);
+    svg.append(group);
+  });
+  svg.append(
+    svgNode("line", { x1: 88, x2: 408, y1: axis, y2: axis, class: "chart-axis" })
+  );
+  for (const [i, value] of [0, maximum / 2, maximum].entries()) {
+    svg.append(
+      svgNode(
+        "text",
+        {
+          x: x(value),
+          y: axis + 20,
+          class: "chart-tick",
+          "text-anchor": i === 0 ? "start" : i === 2 ? "end" : "middle"
+        },
+        metricValue(value, unit)
+      )
+    );
+  }
+  figure.append(
+    svg,
+    element("figcaption", "│ Median · ○ Mean · ◆ p95 · shaded ± SD", "chart-legend")
+  );
+  const numbers = element("details", "", "sample-numbers");
+  numbers.append(element("summary", "Numbers"), statisticsTable(series, unit));
+  const fragment = document.createDocumentFragment();
+  fragment.append(figure, numbers);
+  return fragment;
+}
+
 function compare(row, data, other, statistic) {
   const times = {};
   const problems = [];
@@ -228,12 +356,16 @@ function workload(row, other, tail) {
       element("small", "No comparison")
     );
   } else if (row.result === "tie") {
-    verdict.append(element("strong", tail ? "Equal p95 times" : "Equal medians"));
+    verdict.append(element("strong", `ZX matches ${labels[other]}`));
   } else {
     const factor = Math.max(row.ratio, 1 / row.ratio);
-    const difference = factor < 1.005 ? "<0.5% faster" : `${factor.toFixed(2)}× faster`;
+    const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
     verdict.append(
-      element("strong", `${labels[row.result]} ${difference}`, row.result)
+      element(
+        "strong",
+        `ZX ${difference} ${row.ratio < 1 ? "faster" : "slower"} than ${labels[other]}`,
+        row.result
+      )
     );
   }
   if (row.mixed) {
@@ -249,20 +381,12 @@ function workload(row, other, tail) {
   );
   if (complete.length) {
     breakdown.append(
-      statisticsTable(
+      sampleDetails(
         Object.fromEntries(
           complete.map((key) => [key, row[key].flatMap((batch) => batch.ms)])
         )
       )
     );
-    for (const key of complete) {
-      breakdown.append(
-        element(
-          "p",
-          `${labels[key]} · run medians ${row[key].map((batch) => displayTime(median(batch.ms))).join(" / ")}`
-        )
-      );
-    }
   }
   details.append(summary, breakdown);
   return details;
@@ -288,30 +412,157 @@ function showBundles(bundles) {
 
 function showScore(rows, other, tail, data) {
   byId("metric-title").textContent =
-    `ZX / ${labels[other]} · ${tail ? "p95" : "median"} ratios`;
+    `ZX vs ${labels[other]} · ${tail ? "p95" : "median"}`;
   byId("tie-label").textContent = tail ? "Equal p95 times" : "Equal medians";
   const valid = rows.filter(
     (row) => !row.problems && Number.isFinite(row.ratio) && row.ratio > 0
   );
   const ratios = valid.map((row) => row.ratio);
-  const stat = (label, value) => {
-    const item = element("div");
-    item.append(element("dt", label), element("dd", value));
-    return item;
-  };
-  byId("aggregate-stats").replaceChildren(
-    stat("Median ratio", ratios.length ? `${median(ratios).toFixed(3)}×` : "—"),
-    stat(
+  const charts = byId("aggregate-charts");
+  charts.replaceChildren();
+  for (const [name, ratio] of [
+    ["Median", ratios.length ? median(ratios) : null],
+    [
       "Geometric mean",
       ratios.length
-        ? `${Math.exp(ratios.reduce((sum, value) => sum + Math.log(value), 0) / ratios.length).toFixed(3)}×`
-        : "—"
-    ),
-    stat("Samples / runtime", String(valid.length * data.pairs * data.samples)),
-    stat("Workloads", `${valid.length} / ${rows.length}`)
+        ? Math.exp(
+            ratios.reduce((sum, value) => sum + Math.log(value), 0) / ratios.length
+          )
+        : null
+    ]
+  ]) {
+    const figure = element("figure", "", "comparison-chart");
+    figure.dataset.statistic = name;
+    figure.dataset.ratio = ratio === null ? "" : String(ratio);
+    figure.append(element("figcaption", name));
+    if (ratio === null) {
+      figure.append(element("strong", "No paired results"));
+    } else {
+      const factor = Math.max(ratio, 1 / ratio);
+      const direction = ratio < 1 ? "faster" : "slower";
+      const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
+      const verdict =
+        ratio === 1
+          ? `ZX matches ${labels[other]}`
+          : `ZX ${difference} ${direction} than ${labels[other]}`;
+      figure.append(element("strong", verdict, ratio <= 1 ? "zx" : other));
+      for (const [key, value] of [
+        ["zx", ratio],
+        [other, 1]
+      ]) {
+        const bar = element("span", "", `bar ${key}`);
+        const track = element("i");
+        track.setAttribute("aria-hidden", "true");
+        const line = element("b");
+        line.style.width = `${(100 * value) / Math.max(1, ratio)}%`;
+        track.append(line);
+        bar.append(
+          element("span", key === "zx" ? "ZX" : labels[key]),
+          track,
+          element("span", `${value.toFixed(3)}×`)
+        );
+        figure.append(bar);
+      }
+    }
+    charts.append(figure);
+  }
+  const samples = element("figure", "", "samples-chart");
+  samples.append(element("figcaption", "Paired samples"));
+  for (const key of ["zx", other]) {
+    const bar = element("span", "", `bar ${key}`);
+    const track = element("i");
+    const line = element("b");
+    line.style.width = valid.length ? "100%" : "0%";
+    track.setAttribute("aria-hidden", "true");
+    track.append(line);
+    bar.append(
+      element("span", labels[key]),
+      track,
+      element("span", String(valid.length * data.pairs * data.samples))
+    );
+    samples.append(bar);
+  }
+  const checks = element("figure", "", "checks-chart");
+  checks.append(element("figcaption", "Validated"));
+  const svg = svgNode("svg", {
+    viewBox: "0 0 100 100",
+    role: "img",
+    "aria-label": `${valid.length} of ${rows.length} workloads passed; ${rows.length - valid.length} failed`
+  });
+  svg.append(svgNode("circle", { cx: 50, cy: 50, r: 39, class: "check-track" }));
+  svg.append(
+    svgNode("circle", {
+      cx: 50,
+      cy: 50,
+      r: 39,
+      pathLength: 100,
+      "stroke-dasharray": `${(100 * valid.length) / rows.length} 100`,
+      class: "check-pass"
+    })
   );
-  byId("summary").textContent =
-    `Below 1× favors ZX · ${rows.filter((row) => row.problems).length} failed`;
+  svg.append(
+    svgNode(
+      "text",
+      { x: 50, y: 54, "text-anchor": "middle" },
+      `${valid.length}/${rows.length}`
+    )
+  );
+  checks.append(svg, element("span", `${rows.length - valid.length} failed`, "muted"));
+  charts.append(samples, checks);
+  const distribution = byId("ratio-distribution");
+  distribution.replaceChildren(
+    element("figcaption", "Workloads · log scale · ← ZX faster")
+  );
+  if (valid.length) {
+    const low = Math.min(-1, Math.floor(Math.log2(Math.min(...ratios))));
+    const high = Math.max(1, Math.ceil(Math.log2(Math.max(...ratios))));
+    const x = (value) => 24 + (372 * (Math.log2(value) - low)) / (high - low);
+    const plot = svgNode("svg", {
+      viewBox: "0 0 420 76",
+      role: "img",
+      "aria-label": `${valid.length} workload time ratios on a logarithmic scale`
+    });
+    plot.append(
+      svgNode("line", { x1: 24, x2: 396, y1: 31, y2: 31, class: "chart-axis" })
+    );
+    plot.append(
+      svgNode("line", { x1: x(1), x2: x(1), y1: 8, y2: 48, class: "chart-baseline" })
+    );
+    valid.forEach((row, i) => {
+      const dot = svgNode("circle", {
+        cx: x(row.ratio),
+        cy: 31 + ((i % 5) - 2) * 5,
+        r: 3.5,
+        class: row.result,
+        fill: "currentColor",
+        "data-ratio": row.ratio
+      });
+      dot.append(
+        svgNode(
+          "title",
+          {},
+          `${row.name}: ZX ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
+        )
+      );
+      plot.append(dot);
+    });
+    for (const value of [2 ** low, 1, 2 ** high]) {
+      plot.append(
+        svgNode(
+          "text",
+          {
+            x: x(value),
+            y: 68,
+            "text-anchor":
+              value === 2 ** low ? "start" : value === 2 ** high ? "end" : "middle",
+            class: "chart-tick"
+          },
+          `${value < 1 ? Number(value.toPrecision(2)) : value}×`
+        )
+      );
+    }
+    distribution.append(plot);
+  }
 }
 
 function show(data, other) {
@@ -485,7 +736,10 @@ function showApplication(data) {
   if (reference?.status === "unavailable") {
     byId("application-summary").textContent = "ZX measured · .love unavailable";
   }
-  byId("application-reference").textContent = reference?.error || "";
+  byId("application-reference").textContent =
+    reference?.status === "unavailable"
+      ? "The full game currently cannot run in stock LÖVE. See the samples for the recorded error."
+      : "Both runtimes run the complete game.";
   for (const metric of data.metrics) {
     if (!["ms", "bytes", "percent"].includes(metric.unit)) {
       throw new Error("Unknown application metric unit");
@@ -531,7 +785,7 @@ function showApplication(data) {
         times.append(bar);
       }
       breakdown.append(
-        statisticsTable(
+        sampleDetails(
           Object.fromEntries(keys.map((key) => [key, metric[key]])),
           metric.unit
         )
@@ -545,14 +799,20 @@ function showApplication(data) {
               ? "zx"
               : "love";
         if (!winner) {
-          verdict.append(element("strong", "Equal medians"));
+          verdict.append(element("strong", `ZX matches ${labels.love}`));
         } else {
           const loser = winner === "zx" ? "love" : "zx";
           const base = medians[loser];
           const difference = base
             ? `${((100 * Math.abs(medians[winner] - base)) / base).toFixed(1)}% ${lower ? "lower" : "higher"}`
-            : "Higher";
-          verdict.append(element("strong", `${labels[winner]} ${difference}`, winner));
+            : `${lower ? "Lower" : "Higher"}`;
+          verdict.append(
+            element(
+              "strong",
+              `${labels[winner]} ${difference} than ${labels[loser]}`,
+              winner
+            )
+          );
         }
       }
     }
@@ -589,6 +849,10 @@ async function select(id, platform, kind, execution) {
   byId("framework-label").hidden = kind === "applications";
   byId("benchmark-kind").value = kind;
   byId("platform").value = platform;
+  byId("platform").querySelector('[value="windows"]').textContent =
+    platform === "windows" && execution === "native"
+      ? "Windows · Native"
+      : "Windows · Wine";
   byId("execution").value = execution;
   byId("execution-label").hidden = platform !== "windows";
   byId("application-label").hidden = kind !== "applications";
@@ -694,7 +958,8 @@ async function fromLocation() {
       throw new Error("Unknown benchmark platform");
     }
     const platform = requested || index.suites[id].defaultPlatform;
-    const execution = url.searchParams.get("execution") || "native";
+    const execution =
+      url.searchParams.get("execution") || (platform === "windows" ? "wine" : "native");
     if (
       !["native", "wine"].includes(execution) ||
       (execution === "wine" && platform !== "windows")
@@ -721,7 +986,11 @@ function navigate(change) {
 byId("platform").onchange = () =>
   navigate((params) => {
     params.set("platform", byId("platform").value);
-    params.delete("execution");
+    if (byId("platform").value === "windows") {
+      params.set("execution", "wine");
+    } else {
+      params.delete("execution");
+    }
   });
 byId("execution").onchange = () =>
   navigate((params) => params.set("execution", byId("execution").value));

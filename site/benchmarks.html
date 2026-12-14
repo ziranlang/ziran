@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=bdfbe82e46cb" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=b2557fd2453f" />
-    <script defer src="assets/benchmarks.js?v=24174b8d68a0"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=57c975a12256" />
+    <script defer src="assets/benchmarks.js?v=fa2cabaa039f"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=cc63b5708cce"></script>
   </head>
@@ -107,7 +107,7 @@
         <label
           >Platform<select id="platform">
             <option value="linux">Desktop Linux</option>
-            <option value="windows">Desktop Windows</option>
+            <option value="windows">Windows · Wine</option>
             <option value="android">Android</option>
             <option value="web">Web browser</option>
           </select></label
@@ -152,9 +152,9 @@
             </p>
           </div>
           <div id="score" hidden>
-            <p class="eyebrow" id="metric-title">Lower median time</p>
-            <dl id="aggregate-stats"></dl>
-            <p class="muted" id="summary"></p>
+            <p class="eyebrow" id="metric-title">Performance</p>
+            <div id="aggregate-charts"></div>
+            <figure id="ratio-distribution"></figure>
           </div>
         </div>
         <p id="platform-note" class="muted"></p>

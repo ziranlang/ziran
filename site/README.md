@@ -139,8 +139,9 @@ first paint. The site theme and exported Material UI theme are independent.
   `assets/coverage.js` and `assets/coverage-modules.js` respectively.
 - `benchmarks.html` selects workloads or full games/apps, comparison and platform.
   `assets/benchmark-platforms.json` maps each suite/platform to one saved report.
-  Keep missing measurements explicit; Windows under Wine is separate from native
-  Windows. Links preserve `compare`, `platform`, `execution`, `kind` and the selected metric.
+  Windows selects the measured Wine execution by default, labeled Wine on Linux.
+  Native Windows remains a separate explicit selection. Links preserve `compare`,
+  `platform`, `execution`, `kind` and the selected metric.
   The workload runners document [LÖVE](../tests/benchmarks/love/README.md),
   [React Native](../tests/benchmarks/react-native/README.md),
   [WASM-4](../tests/benchmarks/wasm4/README.md),
@@ -149,7 +150,10 @@ first paint. The site theme and exported Material UI theme are independent.
   experiment, retaining raw samples, source hashes and failures. The page computes
   median, mean, nearest-rank p95, range and population standard deviation from
   those samples. Summary ratios weight each verified workload equally; failures
-  are excluded. Full app reports require successful correctness validation.
+  are excluded. Comparison bars state how much faster or slower ZX is than the
+  selected reference; a dot plot shows the workload ratios. Expand a row for raw
+  sample plots, median, mean, p95 and spread; exact numbers have their own dropdown.
+  Full app reports require successful correctness validation.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
   An unavailable reference retains its real error and computes no gains.

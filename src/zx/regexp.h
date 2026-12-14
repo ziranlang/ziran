@@ -6,8 +6,12 @@
 #define ZX_PCRE16 1
 #define PCRE2_CODE_UNIT_WIDTH 16
 #include <pcre2.h>
+#include <ctype.h>
 #include <dlfcn.h>
 #include <pthread.h>
+#ifdef ZX_INTL_CATEGORY
+#include <unicode/uset.h>
+#endif
 #endif
 #endif
 
@@ -442,17 +446,11 @@ static size_t regexp_string_set(ZxRuntime *r, Replacement *out, const uint16_t *
   return i + whole;
 }
 
-#ifdef ZX_INTL_CATEGORY
-#undef RX_ICU
-#undef RX_STRING
-#undef RX_STRING_INNER
-#endif
-
 /* PCRE2 in UTF-16 mode cannot encode an isolated surrogate. The matcher
  * sees a well-formed string of the same length. A callout compares the
  * original code unit so neither a pair nor an actual U+FFFD can match it. */
 static size_t regexp_surrogate(Replacement *out, const uint16_t *s, size_t n,
-                               unsigned *mode) {
+                               unsigned *mode, int bracket) {
   unsigned point = s[0];
   size_t width = point == '\\' ? regexp_escape_point(s, n, &point) : 1;
   if (!width || (point != 0xfffd && (point < 0xd800 || point > 0xdfff))) {
@@ -461,11 +459,17 @@ static size_t regexp_surrogate(Replacement *out, const uint16_t *s, size_t n,
   if (point >= 0xd800 && point < 0xdc00 && width < n) {
     unsigned low = s[width];
     size_t second = low == '\\' ? regexp_escape_point(s + width, n - width, &low) : 1;
-    if (second && low >= 0xdc00 && low <= 0xdfff) {
+    /* Only consecutive literal code units or two fixed-width Unicode
+     * escapes form one atom. Braced escapes are separate code points. */
+    if (second == width && (width == 1 || width == 6) && low >= 0xdc00 &&
+        low <= 0xdfff) {
       uint16_t pair[] = {point, low};
       emit_units(out, pair, 2);
       return width + second;
     }
+  }
+  if (bracket) {
+    return 0;
   }
   char atom[40];
   snprintf(atom, sizeof atom, "(?:(?C'%u')\\ufffd)", point);
@@ -495,43 +499,207 @@ static size_t regexp_braces(const uint16_t *s, size_t n, size_t i) {
   return j < n && s[j] == '}' ? j + 1 - i : 0;
 }
 
+/* A consuming atom cannot repeat more often than a ZX string can hold.
+ * Compare the bounds as decimal digits before lowering this to a failed
+ * match, since neither the JS grammar nor the input is limited to uint64. */
+static int regexp_exceeds_string(ZxRuntime *r, const uint16_t *s, size_t lo,
+                                 size_t end) {
+  size_t comma = lo, minimum = 0;
+  while (comma < end && s[comma] != ',') {
+    if (minimum <= ZX_STRING_LIMIT) {
+      minimum = minimum * 10 + s[comma] - '0';
+    }
+    comma++;
+  }
+  if (minimum <= ZX_STRING_LIMIT) {
+    return 0;
+  }
+  if (comma + 1 < end) {
+    size_t hi = comma + 1;
+    while (s[lo] == '0') {
+      lo++;
+    }
+    while (s[hi] == '0') {
+      hi++;
+    }
+    if (comma - lo == end - hi) {
+      while (lo < comma && s[lo] == s[hi]) {
+        lo++;
+        hi++;
+      }
+    }
+    if (comma - lo > end - hi ||
+        (comma - lo == end - hi && lo < comma && s[lo] > s[hi])) {
+      regexp_error(r, "invalid quantifier bounds");
+    }
+  }
+  return 1;
+}
+
 /* (?add-remove:...) takes each of i, m and s at most once overall and needs
  * at least one flag. */
-static void regexp_modifiers(ZxRuntime *r, const uint16_t *s, size_t n, size_t i) {
+static size_t regexp_modifiers(ZxRuntime *r, const uint16_t *s, size_t n, size_t i,
+                               unsigned *mode) {
   unsigned seen = 0;
-  int removing = 0, flags = 0;
+  int removing = 0;
   for (; i < n && s[i] != ':'; i++) {
     if (s[i] == '-' && !removing) {
       removing = 1;
       continue;
     }
-    const char *flag = s[i] && s[i] < 128 ? strchr("ims", (int)s[i]) : NULL;
-    unsigned bit = flag ? 1u << (flag - "ims") : 0;
+    unsigned bit = s[i] == 'i'   ? RX_IGNORE
+                   : s[i] == 'm' ? RX_MULTI
+                   : s[i] == 's' ? RX_DOT
+                                 : 0;
     if (!bit || (seen & bit)) {
       regexp_error(r, "invalid regular expression modifiers");
     }
     seen |= bit;
-    flags++;
+    *mode = removing ? *mode & ~bit : *mode | bit;
   }
-  if (i == n || !flags) {
+  if (i == n || !seen) {
     regexp_error(r, "invalid regular expression modifiers");
   }
+  return i + 1;
+}
+
+/* Only long s and the Kelvin sign fold into the ASCII word set. PCRE's
+ * Unicode properties include many more letters, and its default \w only
+ * includes ASCII. Use the same set on both sides of a word boundary. */
+static void regexp_word(Replacement *out, unsigned c, int bracket, unsigned mode) {
+  const char *word = "A-Za-z0-9_\\u017f\\u212a";
+  if (c == 'b' || c == 'B') {
+    const char *left[] = {"(?<=[", "(?<!["};
+    regexp_emit(out, "(?:");
+    for (int i = 0; i < 2; i++) {
+      if (i) {
+        regexp_emit(out, "|");
+      }
+      regexp_emit(out, left[i]);
+      regexp_emit(out, word);
+      regexp_emit(out, (i == (c == 'b')) ? "])(?=[" : "])(?![");
+      regexp_emit(out, word);
+      regexp_emit(out, "])");
+    }
+    regexp_emit(out, ")");
+  } else if (bracket && !(mode & RX_SETS)) {
+    regexp_emit(out, c == 'w' ? word
+                              : "\\x00-\\x2f\\x3a-\\x40\\x5b-\\x5e\\x60\\x7b-"
+                                "\\u017e\\u0180-\\u2129\\u212b-\\u{10ffff}");
+  } else {
+    regexp_emit(out, c == 'w' ? "[" : "[^");
+    regexp_emit(out, word);
+    regexp_emit(out, "]");
+  }
+}
+
+#ifdef ZX_INTL_CATEGORY
+/* In u mode, complement the property *before* taking its simple case
+ * closure. PCRE applies negation last, which is the v-mode rule. */
+static void regexp_fold_complement(Replacement *out, const char *alias, int bracket) {
+  int32_t mask = RX_ICU(u_getPropertyValueEnum)(UCHAR_GENERAL_CATEGORY_MASK, alias);
+  UErrorCode error = U_ZERO_ERROR;
+  USet *set = RX_ICU(uset_openEmpty)();
+  if (!set) {
+    zx_error("cannot allocate Unicode set");
+  }
+  RX_ICU(uset_applyIntPropertyValue)(set, UCHAR_GENERAL_CATEGORY_MASK, mask, &error);
+  RX_ICU(uset_complement)(set);
+  RX_ICU(uset_closeOver)(set, USET_SIMPLE_CASE_INSENSITIVE);
+  if (!bracket) {
+    regexp_emit(out, "[");
+  }
+  int32_t count = RX_ICU(uset_getRangeCount)(set);
+  for (int32_t j = 0; j < count; j++) {
+    UChar32 first, last;
+    RX_ICU(uset_getItem)(set, j, &first, &last, NULL, 0, &error);
+    if (U_FAILURE(error)) {
+      break;
+    }
+    char range[40];
+    if (first == last) {
+      snprintf(range, sizeof range, "\\u{%x}", (unsigned)first);
+    } else {
+      snprintf(range, sizeof range, "\\u{%x}-\\u{%x}", (unsigned)first, (unsigned)last);
+    }
+    regexp_emit(out, range);
+  }
+  RX_ICU(uset_close)(set);
+  if (U_FAILURE(error)) {
+    zx_error("cannot fold Unicode property");
+  }
+  if (!bracket) {
+    regexp_emit(out, "]");
+  }
+}
+#endif
+
+/* Reject extensions accepted by PCRE, including its assertions and octal
+ * escapes. Decimal references may refer to captures later in the pattern. */
+static void regexp_validate_escape(ZxRuntime *r, const uint16_t *s, size_t n, size_t i,
+                                   int bracket, unsigned mode, size_t *reference) {
+  unsigned c = s[i - 1], point;
+  if (c && c < 128 && strchr("^$\\.*+?()[]{}|/bfnrtvdDsSwW", c)) {
+    return;
+  }
+  if ((c == 'B' && !bracket) || (c == '-' && bracket) ||
+      (c && c < 128 && bracket && (mode & RX_SETS) && strchr("&!#%,:;<=>@`~", c))) {
+    return;
+  }
+  if (c == '0' && (i == n || s[i] < '0' || s[i] > '9')) {
+    return;
+  }
+  if (!bracket && c >= '1' && c <= '9') {
+    size_t index = c - '0';
+    while (i < n && s[i] >= '0' && s[i] <= '9' && index <= n) {
+      index = index * 10 + s[i++] - '0';
+    }
+    if (index > *reference) {
+      *reference = index;
+    }
+    return;
+  }
+  if (c == 'u' && regexp_escape_point(s + i - 2, n - i + 2, &point)) {
+    return;
+  }
+  if (c == 'x' && i + 1 < n && s[i] < 128 && s[i + 1] < 128 && isxdigit(s[i]) &&
+      isxdigit(s[i + 1])) {
+    return;
+  }
+  if (c == 'c' && i < n && (s[i] | 32) >= 'a' && (s[i] | 32) <= 'z') {
+    return;
+  }
+  if (i < n && (((c == 'p' || c == 'P') && s[i] == '{') ||
+                (!bracket && c == 'k' && s[i] == '<'))) {
+    return;
+  }
+  regexp_error(r, "invalid Unicode regular expression escape");
 }
 
 static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
                               ZxValue names, uint32_t *options) {
-  unsigned mode = *mode_out;
   const uint16_t *s = source.heap->text;
-  size_t n = source.heap->length;
+  size_t n = source.heap->length, groups = 0;
+  for (size_t i = 0; i < n; i++) {
+    groups += s[i] == '(';
+  }
+  uint16_t *stack =
+      groups ? allocate_heap(r, ZX_STRING, groups, true).heap->text : NULL;
+  const int unicode = *mode_out & (RX_UNICODE | RX_SETS);
+
+  enum { ASSERTION = 1024 };
+
   ZxValue copy = zx_void();
   for (int pass = 0; pass < 2; pass++) {
     Replacement out = {pass ? copy.heap->text : NULL, 0};
+    unsigned mode = *mode_out;
+    size_t depth = 0, captures = 0, reference = 0, class_start = 0;
     int bracket = 0;
     for (size_t i = 0; i < n;) {
       size_t start = i;
       unsigned c = s[i++];
-      if (!bracket && (mode & (RX_UNICODE | RX_SETS)) && (c == '\\' || c >= 0xd800)) {
-        size_t width = regexp_surrogate(&out, s + start, n - start, mode_out);
+      if (unicode && (c == '\\' || c >= 0xd800)) {
+        size_t width = regexp_surrogate(&out, s + start, n - start, mode_out, bracket);
         if (width) {
           i = start + width;
           continue;
@@ -550,20 +718,56 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
       }
       if (c == '[' && (!bracket || (mode & RX_SETS))) {
         bracket++;
-      } else if (c == ']' && bracket) {
-        bracket--;
+        class_start = i + (i < n && s[i] == '^');
+      } else if (c == ']') {
+        if (!bracket && unicode) {
+          regexp_error(r, "unmatched closing bracket");
+        }
+        if (bracket) {
+          bracket--;
+        }
+      }
+      if (!bracket && c == '.' && !(mode & RX_DOT)) {
+        regexp_emit(&out, "[^\\n\\r\\u2028\\u2029]");
+        continue;
+      }
+      if (!bracket && (mode & RX_MULTI) && (c == '^' || c == '$')) {
+        regexp_emit(&out, c == '^' ? "(?:\\A|(?<=[\\n\\r\\u2028\\u2029]))"
+                                   : "(?:\\z|(?=[\\n\\r\\u2028\\u2029]))");
+        continue;
+      }
+      if (!bracket && c == ')' && depth) {
+        unsigned frame = stack[--depth];
+        mode = frame & ~ASSERTION;
+        if ((frame & ASSERTION) && i < n &&
+            (s[i] == '*' || s[i] == '+' || s[i] == '?' ||
+             (s[i] == '{' && regexp_braces(s, n, i)))) {
+          regexp_error(r, "invalid quantified assertion");
+        }
+      }
+      if (!bracket && (c == '+' || c == '*' || c == '?') && i < n && s[i] == '+') {
+        regexp_error(r, "invalid possessive quantifier");
       }
       if (!bracket && c == '(' && i < n) {
         if (s[i] == '*' || (s[i] == '?' && i + 1 < n &&
                             (s[i + 1] > 127 || !strchr(":=!<ims-", s[i + 1])))) {
           regexp_error(r, "invalid regular expression group");
         }
-        if (!pass && s[i] == '?' && i + 1 < n && s[i + 1] < 128 && s[i + 1] &&
+        int assertion =
+            s[i] == '?' && i + 1 < n &&
+            ((unicode && (s[i + 1] == '=' || s[i + 1] == '!')) ||
+             (s[i + 1] == '<' && i + 2 < n && (s[i + 2] == '=' || s[i + 2] == '!')));
+        stack[depth++] = mode | (assertion ? ASSERTION : 0);
+        captures += s[i] != '?';
+        if (s[i] == '?' && i + 1 < n && s[i + 1] < 128 && s[i + 1] &&
             strchr("ims-", s[i + 1])) {
-          regexp_modifiers(r, s, n, i + 1);
+          i = regexp_modifiers(r, s, n, i + 1, &mode);
+          emit_units(&out, s + start, i - start);
+          continue;
         }
         if (i + 2 < n && s[i] == '?' && s[i + 1] == '<') {
           if (s[i + 2] != '!' && s[i + 2] != '=') {
+            captures++;
             regexp_emit(&out, "(?<");
             i += 2;
             i += regexp_group_name(r, s + i, n - i, names, &out);
@@ -575,20 +779,54 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
           }
         }
       }
-      if (!bracket && (mode & (RX_UNICODE | RX_SETS)) && (c == '{' || c == '}')) {
+      if (!bracket && (c == '{' || c == '}')) {
         size_t quantifier = c == '{' ? regexp_braces(s, n, start) : 0;
-        if (!quantifier) {
+        if (!quantifier && unicode) {
           regexp_error(r, "lone quantifier brackets");
         }
-        emit_units(&out, s + start, quantifier);
-        i = start + quantifier;
-        continue;
+        if (quantifier) {
+          size_t end = start + quantifier;
+          if (end < n && s[end] == '+') {
+            regexp_error(r, "invalid possessive quantifier");
+          }
+          if (start && s[start - 1] != ')' && s[start - 1] != '>' &&
+              !(mode & RX_SETS) && !reference &&
+              regexp_exceeds_string(r, s, i, end - 1)) {
+            regexp_emit(&out, "{0}(?!)");
+            i = end + (end < n && s[end] == '?');
+          } else {
+            emit_units(&out, s + start, quantifier);
+            i = end;
+          }
+          continue;
+        }
       }
-      if (c != '\\' || i == n) {
+      if (c == '\\' && i == n) {
+        regexp_error(r, "trailing backslash");
+      }
+      if (c != '\\') {
         emit_units(&out, s + start, 1);
         continue;
       }
       c = s[i++];
+      if (unicode) {
+        regexp_validate_escape(r, s, n, i, bracket, mode, &reference);
+        if (bracket && (mode & RX_UNICODE) && c < 128 && strchr("dDsSwW", c) &&
+            ((i + 1 < n && s[i] == '-' && s[i + 1] != ']') ||
+             (start > class_start + 1 && s[start - 1] == '-' &&
+              s[start - 2] != '\\'))) {
+          regexp_error(r, "invalid character class range");
+        }
+        if ((mode & RX_IGNORE) &&
+            (c == 'w' || c == 'W' || (!bracket && (c == 'b' || c == 'B')))) {
+          regexp_word(&out, c, bracket, mode);
+          continue;
+        }
+      }
+      if (c == 'v') {
+        regexp_emit(&out, "\\x0b");
+        continue;
+      }
       if (!bracket && c == 'k' && i < n && s[i] == '<') {
         regexp_emit(&out, "\\k<");
         i++;
@@ -617,6 +855,11 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
           }
 #ifdef ZX_INTL_CATEGORY
           const char *alias = intl_category(name);
+          if (alias && c == 'P' && (mode & RX_IGNORE) && (mode & RX_UNICODE)) {
+            regexp_fold_complement(&out, alias, bracket);
+            i = j + 1;
+            continue;
+          }
           if (alias) {
             emit_units(&out, s + start, 3);
             regexp_emit(&out, alias);
@@ -642,6 +885,9 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
       }
       emit_units(&out, s + start, 2);
     }
+    if (reference > captures) {
+      regexp_error(r, "invalid decimal backreference");
+    }
     if (!pass) {
       copy = allocate_heap(r, ZX_STRING, out.length, true);
     }
@@ -652,15 +898,18 @@ static ZxValue regexp_pattern(ZxRuntime *r, ZxValue source, unsigned *mode_out,
 /* PCRE2's duplicate-name option is broader than JavaScript. Check that
  * every pair of same-name captures is separated by an alternative in a
  * common enclosing group. A bar in a nested group does not qualify. */
-static int disjoint_capture_names(ZxValue pattern) {
+static int disjoint_capture_names(ZxRuntime *r, ZxValue *compiled, unsigned *mode) {
+  ZxValue pattern = *compiled;
+
   typedef struct {
-    size_t start, length, depth;
+    size_t start, length, depth, number;
     int separated;
   } Capture;
 
   const uint16_t *s = pattern.heap->text;
   size_t n = pattern.heap->length, count = 0, depth = 0;
   int in_class = 0, duplicate = 0;
+  size_t number = 0;
   Capture *names = NULL;
   for (size_t i = 0; i < n; i++) {
     if (s[i] == '\\') {
@@ -717,9 +966,47 @@ static int disjoint_capture_names(ZxValue pattern) {
         }
         names = more;
       }
-      names[count++] = (Capture){start, end - start, depth, 0};
+      names[count++] = (Capture){start, end - start, depth, ++number, 0};
+    } else if (i + 1 == n || s[i + 1] != '?') {
+      number++;
     }
     depth++;
+  }
+  /* PCRE takes the first set capture with a given name, even if it
+   * belongs to an earlier repetition. Dispatch to the current capture. */
+  for (int pass = 0; duplicate && pass < 2; pass++) {
+    Replacement out = {pass ? compiled->heap->text : NULL, 0};
+    for (size_t i = 0; i < n;) {
+      size_t start = i++;
+      if (s[start] == '\\' && i < n) {
+        if (s[i] == 'k' && i + 1 < n && s[i + 1] == '<') {
+          size_t key = i + 2, end = key, matches = 0;
+          while (end < n && s[end] != '>') {
+            end++;
+          }
+          for (size_t j = 0; j < count; j++) {
+            if (names[j].length == end - key &&
+                !memcmp(s + names[j].start, s + key, (end - key) * sizeof *s)) {
+              char arm[64];
+              snprintf(arm, sizeof arm, "%s(?C'R%zu')\\g{%zu}",
+                       matches++ ? "|" : "(?:", names[j].number, names[j].number);
+              regexp_emit(&out, arm);
+            }
+          }
+          if (matches) {
+            *mode |= RX_CALLOUT;
+            regexp_emit(&out, ")");
+            i = end + 1;
+            continue;
+          }
+        }
+        i++;
+      }
+      emit_units(&out, s + start, i - start);
+    }
+    if (!pass) {
+      *compiled = allocate_heap(r, ZX_STRING, out.length, true);
+    }
   }
   free(names);
   return duplicate;
@@ -912,7 +1199,7 @@ static ZxValue regexp_new(ZxRuntime *r, ZxValue pattern, ZxValue flags) {
   pcre2_code *code = RX(compile)(compiled.heap->text, compiled.heap->length, options,
                                  &error, &at, context);
   if (!code && error == PCRE2_ERROR_DUPLICATE_SUBPATTERN_NAME &&
-      disjoint_capture_names(compiled)) {
+      disjoint_capture_names(r, &compiled, &mode)) {
     code = RX(compile)(compiled.heap->text, compiled.heap->length,
                        options | PCRE2_DUPNAMES, &error, &at, context);
   }
@@ -974,6 +1261,7 @@ typedef struct {
   ZxValue input;
   size_t start;
   int sticky;
+  Regexp *re;
 } RegexpSubject;
 
 static int regexp_check(pcre2_callout_block *block, void *data) {
@@ -986,9 +1274,25 @@ static int regexp_check(pcre2_callout_block *block, void *data) {
   if (block->callout_number == 2) {
     return at < subject->start || (subject->sticky && at != subject->start);
   }
+  int reference = block->callout_string_length && block->callout_string[0] == 'R';
   unsigned unit = 0;
-  for (size_t i = 0; i < block->callout_string_length; i++) {
+  for (size_t i = reference; i < block->callout_string_length; i++) {
     unit = unit * 10 + block->callout_string[i] - '0';
+  }
+  if (reference) {
+    if (unit > subject->re->captures || subject->re->group_names.type != ZX_ARRAY) {
+      return 1;
+    }
+    ZxValue *names = subject->re->group_names.heap->items;
+    PCRE2_SIZE *pairs = block->offset_vector;
+    for (uint32_t i = 1; i < block->capture_top; i++) {
+      if (i != unit && equal(names[i], names[unit]) && pairs[2 * i] != PCRE2_UNSET &&
+          (unit >= block->capture_top || pairs[2 * unit] == PCRE2_UNSET ||
+           pairs[2 * i + 1] > pairs[2 * unit + 1])) {
+        return 1;
+      }
+    }
+    return 0;
   }
   return at >= subject->input.heap->length || subject->input.heap->text[at] != unit;
 }
@@ -1001,7 +1305,7 @@ static PCRE2_SIZE *regexp_find(ZxRuntime *r, Regexp *re, ZxValue input, size_t s
       pair_at(input.heap->text, input.heap->length, start - 1)) {
     start--;
   }
-  RegexpSubject subject = {input, start, re->mode & RX_STICKY};
+  RegexpSubject subject = {input, start, re->mode & RX_STICKY, re};
   pcre2_match_context *context = NULL;
   if (re->mode & RX_CALLOUT) {
     context = RX(match_context_create)(NULL);
@@ -1115,6 +1419,9 @@ static ZxValue regexp_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   return value;
 }
 
+#undef RX_ICU
+#undef RX_STRING
+#undef RX_STRING_INNER
 #undef RX
 #else
 static ZxValue regexp_fields(ZxValue target) {

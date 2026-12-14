@@ -937,6 +937,9 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
   }
   case ZX_BUILTIN_REFLECT_SET: {
     ZxValue key = property_key(r, arg);
+    if (regexp_fields(target).type == ZX_OBJECT) {
+      return zx_boolean(record_write(r, target, key, third, n > 3 ? args[3] : target));
+    }
     double numeric;
     if (as_view(target) && !typed_index(r, key, &numeric)) {
       int metadata = named(key, "length") || named(key, "byteLength") ||

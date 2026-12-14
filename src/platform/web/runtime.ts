@@ -31,7 +31,12 @@ import {
   viewMember
 } from "./views.ts";
 import { linkNumeric } from "./numeric.ts";
-import { escapeRegExp, portableRegExp, stringMatchAll } from "./regexp.ts";
+import {
+  escapeRegExp,
+  portableRegExp,
+  regexpDescriptors,
+  stringMatchAll
+} from "./regexp.ts";
 import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
@@ -574,7 +579,7 @@ export class Runtime {
     );
     // These accessors distinguish the intrinsic prototype from other objects
     // without RegExp internal slots. Keep that distinction for the guest.
-    const descriptors = Object.getOwnPropertyDescriptors(RegExp.prototype);
+    const descriptors = regexpDescriptors();
     for (const descriptor of Object.values(descriptors)) {
       const getter = descriptor.get;
       if (getter) {
@@ -589,22 +594,16 @@ export class Runtime {
     this.regexpConstructor = this.realmConstructor(
       RegExp,
       this.regexpPrototype,
-      function (pattern?: any, flags?: string) {
-        if (
-          !new.target &&
-          flags === undefined &&
-          pattern?.[Symbol.match] &&
-          pattern.constructor === runtime.regexpConstructor
-        ) {
-          return pattern;
+      new Proxy(
+        function (pattern?: unknown, flags?: unknown) {
+          return portableRegExp(pattern, flags, runtime.regexpConstructor);
+        },
+        {
+          construct(_target, [pattern, flags], newTarget) {
+            return portableRegExp(pattern, flags, runtime.regexpConstructor, newTarget);
+          }
         }
-        const value = portableRegExp(pattern, flags);
-        const prototype = new.target?.prototype;
-        return Object.setPrototypeOf(
-          value,
-          Object(prototype) === prototype ? prototype : runtime.regexpPrototype
-        );
-      }
+      )
     );
     this.stringConstructor = this.realmConstructor(
       String,
@@ -1071,9 +1070,6 @@ export class Runtime {
         case 170: {
           const [target, items] = args;
           const newTarget = args.length > 2 ? args[2] : target;
-          if (target === this.regexpConstructor && newTarget !== target) {
-            return Reflect.construct(RegExp, items, newTarget);
-          }
           return Reflect.construct(target, items, newTarget);
         }
         case 169:
@@ -1632,6 +1628,10 @@ export class Runtime {
         ? getProperty(obj, key)
         : member;
     }
+    // Boxed numbers inherit guest Object methods after Number.prototype.
+    if (typeof obj === "number" && !Object.hasOwn(Number.prototype, key)) {
+      return Reflect.get(this.objectPrototype, key, obj);
+    }
     const member = getProperty(obj, key);
     return member === promiseCatchIntrinsic ? this.promiseCatch : member;
   };
@@ -1645,7 +1645,10 @@ export class Runtime {
     setProperty(obj, key, value);
   };
   private invokeMethod = (obj, name, args) => {
-    if (typeof obj === "string") {
+    if (
+      typeof obj === "string" ||
+      (typeof obj === "number" && !Object.hasOwn(Number.prototype, name))
+    ) {
       return Reflect.apply(this.readProperty(obj, name), obj, args);
     }
     return method(obj, name, args);

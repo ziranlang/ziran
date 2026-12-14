@@ -51,11 +51,13 @@ passes on ZX, native and portable web, so the public number does not regress.
   cases pass on ZX, emitted native and portable web. Six nested object
   patterns still fail to parse and 14 cases miss a ReferenceError when a
   closure accesses an uninitialized binding.
+  All 552 RegExp cases and one related Proxy case pass on ZX, emitted native
+  and portable web, recovering 29 ZX failures and 70 portable failures.
+  The published profile retains all 602 files mentioning RegExp on ZX and
+  portable web, with 27 constructor cases also verified on emitted native.
   Remaining work includes:
   - Portable non-extensibility of tracking views on growable shared buffers.
   - Measure the full wider profile on portable and native before publishing.
-  - RegExp modifiers: early errors for `(?i-i:)`, `(?-:)` and repeated flags,
-    and portable must not hand modifier syntax to the host RegExp.
   - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a
     symbol, array `length` writes on non-writable or frozen arrays.
   - String errors that have no runtime at hand: BigInt allocation and

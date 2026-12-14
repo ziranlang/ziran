@@ -2237,9 +2237,9 @@ static uint32_t expression(Function *f, Node *n) {
                  target = TEMP(f, BUILTIN, id);
         return TEMP(f, CALL, check, value, target);
       }
-      /* JavaScript keeps the dynamic @@hasInstance path for disposable
-       * stacks so subclass instances walk the full prototype chain. */
-      if ((!disposable || !frontend_javascript(f->module)) &&
+      /* JavaScript subclasses need the full prototype chain via @@hasInstance. */
+      int dynamic = disposable || id == ZX_BUILTIN_REGEXP;
+      if ((!dynamic || !frontend_javascript(f->module)) &&
           ((id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
            id == ZX_BUILTIN_ARRAY || id == ZX_BUILTIN_DATE || id == ZX_BUILTIN_REGEXP ||
            disposable || id == ZX_BUILTIN_PROMISE)) {

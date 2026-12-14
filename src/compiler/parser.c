@@ -88,12 +88,25 @@ static int simple_parameters(Node *params) {
 
 /* Preserve the directive before generator lowering replaces the body. */
 static void check_strict_parameters(Node *function, Node *body) {
-  if (!frontend_javascript_source(function->source) || body->kind != N_BLOCK) {
+  if (body->kind != N_BLOCK) {
     return;
   }
   for (Node *n = body->items; n && n->kind == N_EXPR && n->a && n->a->kind == N_STRING;
        n = n->next) {
     if (n->a->text && !strcmp(n->a->text, "use strict")) {
+      if (!frontend_javascript_source(function->source)) {
+        for (Node *param = function->items; param; param = param->next) {
+          if (param->b || (param->flags & F_REST) || param->a->kind != N_NAME) {
+            source_diagnostic(
+                param->source, param->start,
+                "TS1346: This parameter is not allowed with a 'use strict' directive.");
+            source_diagnostic(n->source, n->start,
+                              "TS1347: 'use strict' directive cannot be used with "
+                              "non-simple parameter list.");
+          }
+        }
+        return;
+      }
       function->flags |= F_STRICT_BODY;
       if (!simple_parameters(function->items)) {
         source_error(
@@ -451,6 +464,7 @@ static void check_yield_result(Parser *, Node *);
 static Node *template(Parser *p, Node *tag) {
   Lexer *l = &p->lex;
   Source *s = l->source;
+  size_t opening = l->token.start;
   size_t start = l->at, at = start;
   Node *out = NULL, *args = NULL, *cooked = NULL, *raw = NULL;
   if (tag) {
@@ -493,6 +507,11 @@ static Node *template(Parser *p, Node *tag) {
     }
     if (s->text[at] == '`') {
       l->at = at + 1;
+      if (!tag) {
+        /* The lowered concatenation represents the entire literal. */
+        out->start = opening;
+      }
+      out->end = l->at;
       lex_next(l);
       return out;
     }
@@ -2371,6 +2390,7 @@ static Node *variables(Parser *p, int terminator) {
   if (token_is(l, "using")) {
     n->text = "using";
   }
+  size_t keyword_end = l->token.end;
   lex_next(l);
   /* Lexical declarations are BlockItems, not single-statement bodies. */
   if (terminator && p->single_statement && !(n->flags & F_VAR)) {
@@ -2382,6 +2402,32 @@ static Node *variables(Parser *p, int terminator) {
                  n->text && !strcmp(n->text, "using") ? "using"
                  : (n->flags & F_CONST)               ? "const"
                                                       : "let");
+  }
+  if (!frontend_javascript_source(l->source) && !n->text) {
+    int empty = token_is(l, ";") || l->token.kind == TOK_END;
+    if (!terminator && token_is(l, "in")) {
+      empty = 1;
+    } else if (!terminator && token_is(l, "of")) {
+      /* `of` is also a binding name in `for (var of of values)`. */
+      Lexer after = *l;
+      lex_next(&after);
+      if (token_is(&after, "of")) {
+        lex_next(&after);
+        empty = token_is(&after, ")");
+      } else {
+        empty = !token_is(&after, "in") && !token_is(&after, "=") &&
+                !token_is(&after, ":") && !token_is(&after, ",") &&
+                !token_is(&after, ";");
+      }
+    }
+    if (empty) {
+      source_diagnostic(l->source, keyword_end,
+                        "TS1123: Variable declaration list cannot be empty.");
+      if (terminator) {
+        parse_semicolon(p);
+      }
+      return n;
+    }
   }
   Node *tail = NULL;
   do {
@@ -2445,7 +2491,12 @@ static Node *variables(Parser *p, int terminator) {
         p->missing_expression = l->token.start + 1;
         b->b = make(p, N_EMPTY);
       } else {
+        unsigned enclosing = p->for_head_depth;
+        if (!terminator) {
+          p->for_head_depth = p->depth + 1;
+        }
         b->b = parse_expression(p, 2);
+        p->for_head_depth = enclosing;
       }
       parse_infer_class_name(b->a, b->b);
       if (b->flags & F_DEFINITE) {
@@ -2462,6 +2513,11 @@ static Node *variables(Parser *p, int terminator) {
         (b->a->kind != N_NAME || (!b->b && (terminator || !token_is(l, "of"))))) {
       source_error(b->source, b->start,
                    "TS1155: using requires an initialized identifier.");
+    }
+    if (p->ambient && !b->annotation && !b->b && b->a->kind == N_NAME) {
+      source_diagnostic(b->source, b->a->start,
+                        "TS7005: Variable '%s' implicitly has an 'any' type.",
+                        b->a->text);
     }
     if ((n->flags & F_VAR) && !b->b && b->a->kind != N_NAME &&
         (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
@@ -2718,7 +2774,22 @@ static Node *parse_statement_body(Parser *p) {
     Node *tail = NULL;
     while (!token_take(l, "}")) {
       if (l->token.kind == TOK_END) {
-        source_error(l->source, n->start, "unterminated block");
+        source_syntax_error(l->source, l->token.start, "TS1005: '}' expected.");
+      }
+      /* A member modifier inside a class method commonly follows a missing
+       * closing brace. Resume the class member list at that same token. */
+      if (p->class_depth && p->function_depth &&
+          !frontend_javascript_source(l->source) &&
+          (token_is(l, "public") || token_is(l, "protected") ||
+           token_is(l, "private"))) {
+        Lexer look = *l;
+        lex_next(&look);
+        if (!look.token.line_break_before && look.token.kind == TOK_NAME) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1128: Declaration or statement expected.");
+          p->syntax_error = 1;
+          break;
+        }
       }
       parse_append(&n->items, &tail, statement_list_item(p));
     }
@@ -2736,14 +2807,15 @@ static Node *parse_statement_body(Parser *p) {
          token_is(&look, "namespace") || token_is(&look, "module") ||
          token_is(&look, "interface") || token_is(&look, "type"))) {
       if (p->ambient) {
-        source_error(l->source, n->start,
-                     "TS1038: A 'declare' modifier cannot be used in an already "
-                     "ambient context.");
+        source_diagnostic(l->source, n->start,
+                          "TS1038: A 'declare' modifier cannot be used in an already "
+                          "ambient context.");
       }
       *l = look;
+      int ambient = p->ambient;
       p->ambient = 1;
       n = parse_statement(p);
-      p->ambient = 0;
+      p->ambient = ambient;
       n->flags |= F_AMBIENT;
       return n;
     }
@@ -2780,6 +2852,17 @@ static Node *parse_statement_body(Parser *p) {
                    "TS1315: global module exports require a declaration file");
     }
     if (token_take(l, "default")) {
+      if (p->namespace_body) {
+        source_diagnostic(
+            l->source, n->start,
+            "TS1319: A default export can only be used in an ECMAScript-style module.");
+        if (token_is(l, "function")) {
+          return function(p, 1, 0);
+        }
+        parse_expression(p, 2);
+        parse_semicolon(p);
+        return n;
+      }
       if (token_is(l, "function")) {
         n = function(p, 1, 0);
         n->flags |= F_EXPORT | F_DEFAULT;
@@ -2830,6 +2913,15 @@ static Node *parse_statement_body(Parser *p) {
       }
       parse_semicolon(p);
       return n;
+    }
+    if (p->namespace_body && token_is(l, "declare") &&
+        token_is(&export_look, "module")) {
+      lex_next(&export_look);
+      if (export_look.token.kind == TOK_STRING) {
+        source_diagnostic(
+            l->source, n->start,
+            "TS2668: Export modifier cannot be applied to ambient modules.");
+      }
     }
     n = parse_statement(p);
     n->flags |= F_EXPORT;
@@ -3024,6 +3116,15 @@ static Node *parse_statement_body(Parser *p) {
         l->token.text);
     *l = type_look;
     return parse_statement_body(p);
+  }
+  if (!frontend_javascript_source(l->source) && !type_look.token.line_break_before &&
+      type_look.token.kind == TOK_NAME &&
+      (token_is(l, "public") || token_is(l, "private") || token_is(l, "protected"))) {
+    source_syntax_diagnostic(l->source, l->token.start,
+                             "TS1128: Declaration or statement expected.");
+    p->syntax_error = 1;
+    *l = type_look;
+    return n;
   }
   if (!type_look.token.line_break_before && token_take(l, "interface")) {
     if (predefined_type_name(l)) {
@@ -3292,29 +3393,28 @@ static Node *parse_statement_body(Parser *p) {
         source_error(l->source, n->start,
                      "TS2403: iteration requires a single uninitialized binding");
       }
-      if (n->a->items->next) {
-        source_error(n->a->items->next->source, n->a->items->next->start,
-                     n->kind == N_FOR_OF
-                         ? "TS1188: Only a single variable declaration is allowed "
-                           "in a 'for...of' statement."
-                         : "TS1091: Only a single variable declaration is allowed "
-                           "in a 'for...in' statement.");
-      }
-      if (n->a->items->b) {
-        source_error(n->a->items->source, n->a->items->start,
-                     n->kind == N_FOR_OF
-                         ? "TS1190: The variable declaration of a 'for...of' "
-                           "statement cannot have an initializer."
-                         : "TS1191: The variable declaration of a 'for...in' "
-                           "statement cannot have an initializer.");
-      }
-      if (n->a->items->annotation) {
-        source_error(n->a->items->source, n->a->items->start,
-                     n->kind == N_FOR_OF
-                         ? "TS2483: The left-hand side of a 'for...of' statement "
-                           "cannot use a type annotation."
-                         : "TS2483: The left-hand side of a 'for...in' statement "
-                           "cannot use a type annotation.");
+      Node *binding = n->a->items;
+      if (binding && binding->next) {
+        source_diagnostic(binding->next->source, binding->next->start,
+                          n->kind == N_FOR_OF
+                              ? "TS1188: Only a single variable declaration is allowed "
+                                "in a 'for...of' statement."
+                              : "TS1091: Only a single variable declaration is allowed "
+                                "in a 'for...in' statement.");
+      } else if (binding && binding->b) {
+        source_diagnostic(binding->source, binding->start,
+                          n->kind == N_FOR_OF
+                              ? "TS1190: The variable declaration of a 'for...of' "
+                                "statement cannot have an initializer."
+                              : "TS1189: The variable declaration of a 'for...in' "
+                                "statement cannot have an initializer.");
+      } else if (binding && binding->annotation) {
+        source_diagnostic(binding->source, binding->start,
+                          n->kind == N_FOR_OF
+                              ? "TS2483: The left-hand side of a 'for...of' statement "
+                                "cannot use a type annotation."
+                              : "TS2404: The left-hand side of a 'for...in' statement "
+                                "cannot use a type annotation.");
       }
       lex_next(l);
       /* The iterable is an AssignmentExpression: commas end the head. */
@@ -3415,7 +3515,29 @@ static Node *parse_statement_body(Parser *p) {
   if (token_take(l, "enum")) {
     return parse_enum(p, 0, 0);
   }
-  if (p->ambient && type_look.token.kind == TOK_STRING && token_take(l, "module")) {
+  if (p->ambient && token_is(&type_look, "`") && token_take(l, "module")) {
+    source_syntax_diagnostic(l->source, l->token.start,
+                             "TS1443: Module declaration names may only use single or "
+                             "double quoted strings.");
+    p->syntax_error = 1;
+    template(p, NULL);
+    if (token_take(l, ";")) {
+      return n;
+    }
+    return parse_statement(p);
+  }
+  if (!type_look.token.line_break_before && type_look.token.kind == TOK_STRING &&
+      token_take(l, "module")) {
+    if (!p->ambient) {
+      source_diagnostic(l->source, l->token.start,
+                        "TS1035: Only ambient modules can use quoted names.");
+    }
+    int nested = p->namespace_body;
+    if (nested) {
+      source_diagnostic(
+          l->source, l->token.start,
+          "TS2435: Ambient modules cannot be nested in other modules or namespaces.");
+    }
     const char *star = strchr(l->token.text, '*');
     if (star && strchr(star + 1, '*')) {
       source_diagnostic(l->source, l->token.start,
@@ -3440,6 +3562,10 @@ static Node *parse_statement_body(Parser *p) {
       } else {
         parse_append(&n->items, &tail, parse_statement(p));
       }
+    }
+    if (nested) {
+      n->kind = N_EMPTY;
+      n->items = NULL;
     }
     return n;
   }
@@ -3526,7 +3652,8 @@ Node *source_parse(Source *s, int website) {
     return root;
   }
   while (p.lex.token.kind != TOK_END) {
-    if (token_is(&p.lex, "}") && !frontend_javascript_source(s)) {
+    if ((token_is(&p.lex, "}") || token_is(&p.lex, ")") || token_is(&p.lex, "]")) &&
+        !frontend_javascript_source(s)) {
       source_syntax_diagnostic(s, p.lex.token.start,
                                "TS1128: Declaration or statement expected.");
       p.syntax_error = 1;

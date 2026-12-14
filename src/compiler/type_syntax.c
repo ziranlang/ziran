@@ -712,24 +712,23 @@ static Node *type_atom(Parser *p) {
   } else if (token_is(l, "(")) {
     Lexer look = *l;
     lex_next(&look);
-    if (token_is(&look, "public") || token_is(&look, "private") ||
-        token_is(&look, "protected")) {
-      Lexer name = look;
-      lex_next(&name);
-      if (name.token.kind == TOK_NAME) {
-        source_error(l->source, look.token.start,
-                     "TS2369: A parameter property is only allowed in a constructor "
-                     "implementation.");
-      }
-    }
     int function = token_is(&look, ")") || token_is(&look, "...");
     if (look.token.kind == TOK_NAME) {
+      int modifier = token_is(&look, "public") || token_is(&look, "private") ||
+                     token_is(&look, "protected") || token_is(&look, "readonly");
       lex_next(&look);
-      function = token_is(&look, ":") || token_is(&look, "?");
+      if (token_is(&look, ")")) {
+        lex_next(&look);
+        function = token_is(&look, "=>");
+      } else {
+        function = token_is(&look, ":") || token_is(&look, "?") ||
+                   token_is(&look, ",") || (modifier && look.token.kind == TOK_NAME);
+      }
     }
     if (function) {
       n->kind = N_TYPE_FUNCTION;
       n->items = parse_parameters(p, 1);
+      signature_parameters(n->items);
       token_expect(l, "=>");
       n->a = parse_type(p);
     } else {
@@ -1094,7 +1093,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       n->name_start = l->token.start;
       lex_next(l);
       if (rest) {
-        source_diagnostic(l->source, n->start,
+        source_diagnostic(l->source, n->name_start,
                           "TS1047: A rest parameter cannot be optional.");
       }
       n->flags |= F_OPTIONAL;
@@ -1109,7 +1108,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
             "TS1015: Parameter cannot have question mark and initializer.");
       }
       if (rest) {
-        source_diagnostic(l->source, n->start,
+        source_diagnostic(l->source, n->a->start,
                           "TS1048: A rest parameter cannot have an initializer.");
       }
       n->b = parse_expression(p, 2);
@@ -1123,10 +1122,11 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     optional |= !!(n->flags & F_OPTIONAL) && !n->b;
     parse_append(&head, &tail, n);
     if (!token_is(l, ")")) {
+      size_t comma = l->token.start;
       token_expect(l, ",");
-      if (rest) {
+      if (rest && (!token_is(l, ")") || !p->ambient)) {
         source_diagnostic(
-            l->source, n->start,
+            l->source, token_is(l, ")") ? comma : n->start,
             token_is(l, ")")
                 ? "TS1013: A rest parameter or binding pattern may not have a trailing "
                   "comma."

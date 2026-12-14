@@ -1284,6 +1284,19 @@ static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) 
 #include "utility_types.h"
 #include "member_types.h"
 
+static void set_index_type(Type *object, Type *key, Type *value) {
+  if (key->kind == TYPE_UNION) {
+    set_index_type(object, key->element, value);
+    set_index_type(object, key->result, value);
+  } else if (key->kind == TYPE_SYMBOL) {
+    object->symbol_index = value;
+  } else if (key->kind == ZX_NUMBER) {
+    object->number_index = value;
+  } else {
+    object->element = value;
+  }
+}
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
@@ -1948,13 +1961,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       if (!strcmp(prop->text, "[]")) {
         Type *index = frontend_type(f, scope, prop->a);
-        if (index->kind == TYPE_SYMBOL) {
-          t->symbol_index = pt;
-        } else if (index->kind == ZX_NUMBER) {
-          t->number_index = pt;
-        } else {
-          t->element = pt;
-        }
+        set_index_type(t, index, pt);
       } else if (!append_overload(t, n->items, prop, pt)) {
         const char *name = prop->text;
         Type *key = prop->d ? prop->d->type : NULL;
@@ -1999,8 +2006,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Type *pt = frontend_type(f, scope, p->annotation);
       if (p->flags & F_REST) {
         if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
-          source_error(p->source, p->start,
-                       "TS2370: rest parameter must be of an array type");
+          source_diagnostic(p->source, p->start,
+                            "TS2370: rest parameter must be of an array type");
         }
         t->rest = 1;
         if (pt->kind == ZX_ARRAY) {
@@ -2350,9 +2357,10 @@ static Type *function_type(Frontend *f, Node *n) {
       }
     }
     if (p->flags & F_REST) {
-      if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
-        source_error(p->source, p->start,
-                     "TS2370: A rest parameter must be of an array type.");
+      if ((p->name_start && (p->flags & F_OPTIONAL) && !p->b) ||
+          (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY)) {
+        source_diagnostic(p->source, p->start,
+                          "TS2370: A rest parameter must be of an array type.");
       }
       /* The parameter is an array inside the body and a repeated element
        * in the signature seen by callers. */
@@ -2570,7 +2578,13 @@ static void inherit_interface(Frontend *f, Scope *scope, Node *decl, Type *type,
   if (checking) {
     check_member_indexes(f, decl->annotation, type, base);
   }
-  int incompatible = 0;
+  int incompatible =
+      checking && base->kind == ZX_OBJECT &&
+      ((base->number_index &&
+        !check_assignable(type->number_index, base->number_index, 0)) ||
+       (base->element && !check_assignable(type->element, base->element, 0)) ||
+       (base->symbol_index &&
+        !check_assignable(type->symbol_index, base->symbol_index, 0)));
   for (Symbol *p = base->properties; p; p = p->next) {
     Symbol *own = type->properties;
     while (own && strcmp(own->name, p->name)) {

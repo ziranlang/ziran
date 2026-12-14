@@ -50,6 +50,33 @@ static void check_member_index(Frontend *f, Symbol *member, Type *index,
   }
 }
 
+/* A union key declares an index for each constituent. Remember the first
+ * declaration in each key domain so both ends of a collision are reported. */
+static void record_index(Node **slot, Node *index) {
+  if (*slot && *slot != index) {
+    source_diagnostic((*slot)->source, (*slot)->start,
+                      "TS2374: Duplicate index signature.");
+    source_diagnostic(index->source, index->start,
+                      "TS2374: Duplicate index signature.");
+  } else {
+    *slot = index;
+  }
+}
+
+static void record_index_keys(Type *key, Node *index, Node **strings, Node **numbers,
+                              Node **symbols) {
+  if (key->kind == TYPE_UNION) {
+    record_index_keys(key->element, index, strings, numbers, symbols);
+    record_index_keys(key->result, index, strings, numbers, symbols);
+  } else if (key->kind == TYPE_SYMBOL) {
+    record_index(symbols, index);
+  } else if (key->kind == ZX_NUMBER) {
+    record_index(numbers, index);
+  } else if (key->kind == ZX_STRING) {
+    record_index(strings, index);
+  }
+}
+
 /* A string index covers numeric names too, but never symbol properties. For
  * inherited members the offending declaration is the newly added index. */
 static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *base) {
@@ -76,16 +103,18 @@ static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *bas
       source_diagnostic(index->source, index->start,
                         "TS1021: An index signature must have a type annotation.");
     }
-    switch (index->a->type->kind) {
-    case TYPE_SYMBOL:
-      symbols = index;
-      break;
-    case ZX_NUMBER:
-      numbers = index;
-      break;
-    default:
-      strings = index;
-    }
+    record_index_keys(key, index, &strings, &numbers, &symbols);
+  }
+  if (base && (shape->flags & F_CLASS) &&
+      ((numbers && base->number_index &&
+        !check_assignable(type->number_index, base->number_index, 0)) ||
+       (strings && base->element &&
+        !check_assignable(type->element, base->element, 0)) ||
+       (symbols && base->symbol_index &&
+        !check_assignable(type->symbol_index, base->symbol_index, 0)))) {
+    source_diagnostic(shape->source, shape->name_start,
+                      "TS2415: Class incorrectly extends its base class. Index "
+                      "signatures are incompatible.");
   }
   /* Arrays and promises also store their payload in element. Only an
    * inherited object index applies to named properties. */

@@ -106,31 +106,12 @@ static Type *primitive(Check *c, int kind) {
   return frontend_primitive(c->frontend, kind);
 }
 
-/* Distinguish missing required fields from a conflicting field type. */
-void require_type(Node *node, Type *value, Type *expected) {
-  if (!expected || !value || check_assignable(value, expected, 0)) {
-    return;
-  }
-  if (expected->kind == ZX_ARRAY && expected->syntax &&
-      expected->syntax->kind == N_TYPE_TUPLE && value->kind == ZX_ARRAY &&
-      value->syntax && value->syntax->kind == N_INTERFACE) {
-    size_t missing = 0;
-    for (size_t i = 0; i < expected->required; i++) {
-      char name[32];
-      snprintf(name, sizeof name, "%zu", i);
-      Symbol *p = value->properties;
-      while (p && strcmp(p->name, name)) {
-        p = p->next;
-      }
-      missing += !p;
-    }
-    if (missing == 1) {
-      source_diagnostic(node->source, node->start,
-                        "TS2741: A required tuple position is missing.");
-      return;
-    }
-  }
-  if (expected->kind == ZX_OBJECT && !expected->library_name &&
+/* Structural comparisons in assignments, calls and type arguments share
+ * the same missing-property diagnostics. The caller handles other errors. */
+int check_missing_properties(Node *node, Type *value, Type *expected) {
+  if ((expected->kind == ZX_OBJECT ||
+       (expected->kind == ZX_ARRAY && value->kind == ZX_ARRAY && !expected->syntax)) &&
+      !expected->library_name &&
       (value->kind == ZX_OBJECT || value->kind == ZX_ARRAY) &&
       (!(node->flags & F_GENERATOR) || node->kind == N_ARRAY) && !value->library_name &&
       !(expected->syntax && expected->syntax->kind == N_TYPE_INTERSECTION) &&
@@ -156,7 +137,7 @@ void require_type(Node *node, Type *value, Type *expected) {
       source_diagnostic(
           node->source, node->start,
           "TS2741: Property '%s' is missing but required in the target type.", name);
-      return;
+      return 1;
     }
     if (count > 1) {
       source_diagnostic(node->source, node->start,
@@ -164,8 +145,38 @@ void require_type(Node *node, Type *value, Type *expected) {
                             ? "TS2739: The value is missing %zu required properties."
                             : "TS2740: The value is missing %zu required properties.",
                         count);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Distinguish missing required fields from a conflicting field type. */
+void require_type(Node *node, Type *value, Type *expected) {
+  if (!expected || !value || check_assignable(value, expected, 0)) {
+    return;
+  }
+  if (expected->kind == ZX_ARRAY && expected->syntax &&
+      expected->syntax->kind == N_TYPE_TUPLE && value->kind == ZX_ARRAY &&
+      value->syntax && value->syntax->kind == N_INTERFACE) {
+    size_t missing = 0;
+    for (size_t i = 0; i < expected->required; i++) {
+      char name[32];
+      snprintf(name, sizeof name, "%zu", i);
+      Symbol *p = value->properties;
+      while (p && strcmp(p->name, name)) {
+        p = p->next;
+      }
+      missing += !p;
+    }
+    if (missing == 1) {
+      source_diagnostic(node->source, node->start,
+                        "TS2741: A required tuple position is missing.");
       return;
     }
+  }
+  if (check_missing_properties(node, value, expected)) {
+    return;
   }
   size_t end = node->kind == N_GET     ? node->name_start
                : node->kind == N_INDEX ? node->b->start
@@ -1085,6 +1096,79 @@ static void check_class_key(Check *c, Node *key) {
   }
 }
 
+/* Override checks use the public method signature. The implicit receiver
+ * refers to a different class on each side and method parameters are
+ * bivariant, unlike parameters of a function-valued field. */
+static int override_assignable(Symbol *actual, Symbol *expected) {
+  Node *decl = actual->declaration;
+  if (!(decl->flags & F_METHOD_NAME) || actual->type->kind != ZX_FUNCTION ||
+      expected->type->kind != ZX_FUNCTION || actual->type->next ||
+      expected->type->next) {
+    return check_assignable(actual->type, expected->type, 0);
+  }
+  Type from = *actual->type, to = *expected->type;
+  from.receiver = to.receiver = NULL;
+  if (decl->b && !decl->b->annotation) {
+    from.result = widen(from.result);
+  }
+  if (expected->declaration && expected->declaration->b &&
+      !expected->declaration->b->annotation) {
+    to.result = widen(to.result);
+  }
+  if (check_assignable(&from, &to, 0)) {
+    return 1;
+  }
+  if (from.required > to.arity ||
+      (to.result->kind != ZX_VOID && !check_assignable(from.result, to.result, 0))) {
+    return 0;
+  }
+  from.result = to.result;
+  to.required = 0;
+  return check_assignable(&to, &from, 0);
+}
+
+/* Report incompatible overrides on their declarations. A missing member
+ * or a private member from another class remains a class-level error. */
+static int check_overrides(Type *instance, Type *base) {
+  int incompatible = 0;
+  for (Symbol *expected = base->properties; expected; expected = expected->next) {
+    Symbol *actual = instance->properties;
+    while (actual && strcmp(actual->name, expected->name)) {
+      actual = actual->next;
+    }
+    if (!actual || !actual->declaration ||
+        actual->declaration == expected->declaration || !actual->type ||
+        !expected->type ||
+        (expected->declaration && (expected->declaration->flags & F_PRIVATE)) ||
+        (actual->declaration->flags & F_PRIVATE)) {
+      continue;
+    }
+    /* Two computed keys with the same spelling need not be the same
+     * property. Only statically known names can establish an override. */
+    Node *key = actual->declaration->kind == N_PROPERTY ? actual->declaration->d : NULL;
+    if (key && (!key->type || key->type->kind != TYPE_LITERAL) &&
+        frontend_builtin(key) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+      continue;
+    }
+    if (expected->declaration && expected->declaration->c && !actual->declaration->c &&
+        (actual->declaration->flags & F_METHOD_NAME)) {
+      source_diagnostic(actual->declaration->source, actual->declaration->start,
+                        "TS2426: Base class defines an accessor that the derived class "
+                        "defines as a method.");
+    }
+    if (!override_assignable(actual, expected)) {
+      Node *member = actual->declaration;
+      source_diagnostic(member->source,
+                        member->name_start ? member->name_start : member->start,
+                        "TS2416: Property '%s' is not assignable to the same property "
+                        "in the base type.",
+                        actual->name);
+      incompatible = 1;
+    }
+  }
+  return incompatible;
+}
+
 static void check_class_fields(Check *c, Node *n) {
   Node *shape = n->annotation;
   if (!(n->flags & F_CLASS) || !shape || shape->kind != N_TYPE_OBJECT ||
@@ -1094,6 +1178,28 @@ static void check_class_fields(Check *c, Node *n) {
   for (int i = 0; i < 2; i++) {
     Node *members = i ? n->b : shape;
     for (Node *field = members ? members->items : NULL; field; field = field->next) {
+      Node *method = i ? field->a : field->b;
+      if ((field->flags & F_METHOD_NAME) && method && method->kind == N_FUNCTION &&
+          method->c) {
+        /* Duplicate implementations invalidate the entire overload group. */
+        for (Node *other = members->items; other; other = other->next) {
+          Node *body = i ? other->a : other->b;
+          if (other != field && (other->flags & F_METHOD_NAME) && body &&
+              body->kind == N_FUNCTION && !strcmp(field->text, other->text)) {
+            for (Node *sig = method->c; sig; sig = sig->next) {
+              source_diagnostic(sig->source, sig->start,
+                                "TS2393: Duplicate function implementation.");
+            }
+            break;
+          }
+        }
+      }
+      if (i && field->text && !strcmp(field->text, "prototype")) {
+        source_diagnostic(field->source,
+                          field->name_start ? field->name_start : field->start,
+                          "TS2699: Static property 'prototype' conflicts with the "
+                          "built-in constructor property.");
+      }
       check_class_key(c, field->d);
       if (field->d && (field->flags & F_MISSING_IMPLEMENTATION)) {
         Type *key = check_member_name(c, field->d, NULL);
@@ -1141,6 +1247,23 @@ static void check_class_fields(Check *c, Node *n) {
                         "TS2564: property %s has no initializer and is not definitely "
                         "assigned in the constructor",
                         field->text);
+    }
+  }
+}
+
+/* A destructuring parameter gets its implicit type from the bindings,
+ * including nested patterns. Defaults and object rest supply their own types. */
+static void implicit_bindings(Node *pattern) {
+  for (Node *part = pattern->items; part; part = part->next) {
+    if (part->kind == N_EMPTY || part->b ||
+        (pattern->kind == N_OBJECT && (part->flags & F_REST))) {
+      continue;
+    }
+    if (part->a->kind == N_NAME) {
+      source_diagnostic(part->source, part->a->start,
+                        "TS7031: binding element implicitly has an 'any' type");
+    } else {
+      implicit_bindings(part->a);
     }
   }
 }
@@ -1195,10 +1318,14 @@ static Type *function(Check *c, Node *n, Type *expected) {
   n->flags |= F_CHECKED;
   if ((n->flags & F_CLASS) && n->annotation && n->annotation->kind == N_TYPE_OBJECT) {
     Node *shape = n->annotation;
+    if (shape->c && shape->c->type) {
+      check_overrides(t->result, shape->c->type);
+    }
     for (Node *implementation = shape->d; implementation;
          implementation = implementation->next) {
       Type *target = frontend_type(c->frontend, n->scope, implementation);
-      if (!check_assignable(n->type->result, target, 0)) {
+      if (!check_assignable(n->type->result, target, 0) &&
+          !check_overrides(t->result, target)) {
         int is_class = target->syntax && (target->syntax->flags & F_CLASS);
         source_diagnostic(n->source, shape->name_start,
                           is_class
@@ -1216,36 +1343,23 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   for (Node *p = first; p; p = p->next, i++) {
     Type *value = t->parameters[i];
-    if (!p->annotation && !p->b && expected && expected->kind == ZX_FUNCTION &&
-        (i < expected->arity || expected->rest)) {
+    if (!p->annotation && !p->b && expected && expected != t &&
+        expected->kind == ZX_FUNCTION && (i < expected->arity || expected->rest)) {
       value = t->parameters[i] =
           expected->parameters[i < expected->arity ? i : expected->arity - 1];
     } else if (value->kind == TYPE_UNKNOWN && !p->annotation && expected &&
                expected->kind == TYPE_ANY && expected->name &&
                !strcmp(expected->name, "WebIDL")) {
       value = t->parameters[i] = expected;
-    } else if (value->kind == TYPE_UNKNOWN && !p->annotation) {
-      if (p->flags & F_REST) {
+    } else if (!p->annotation && !p->b &&
+               (value->kind == TYPE_UNKNOWN ||
+                ((p->flags & F_OPTIONAL) && value->kind == TYPE_UNION &&
+                 value->element->kind == TYPE_UNKNOWN))) {
+      if (p->a->kind != N_NAME) {
+        implicit_bindings(p->a);
+      } else if (p->flags & F_REST) {
         source_diagnostic(p->source, p->start,
                           "TS7019: Rest parameter implicitly has an 'any[]' type.");
-      } else if (p->a->kind != N_NAME) {
-        /* A rest object collects the remaining fields. Only the named
-         * bindings without a default lack an inferred input type. */
-        Node *last = p->a->items;
-        while (last && last->next) {
-          last = last->next;
-        }
-        if (p->a->kind == N_OBJECT && last && (last->flags & F_REST)) {
-          for (Node *field = p->a->items; field != last; field = field->next) {
-            if (!field->b) {
-              source_diagnostic(field->source, field->a->start,
-                                "TS7031: binding element implicitly has an 'any' type");
-            }
-          }
-        } else {
-          source_diagnostic(p->source, p->start,
-                            "TS7031: binding element implicitly has an 'any' type");
-        }
       } else {
         source_diagnostic(
             p->source, p->start,
@@ -1317,6 +1431,16 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   if (n->a->kind == N_BLOCK) {
     int terminal = check_statement(&child, n->a);
+    if (n->annotation && !terminal && !child.result && child.expected_result &&
+        !(n->flags & (F_GENERATOR | F_CLASS)) &&
+        child.expected_result->kind != ZX_VOID &&
+        child.expected_result->kind != TYPE_ANY &&
+        child.expected_result->kind != TYPE_UNKNOWN &&
+        !check_assignable(frontend_undefined(c->frontend), child.expected_result, 0)) {
+      source_diagnostic(n->annotation->source, n->annotation->start,
+                        "TS2355: A function whose declared type is neither "
+                        "'undefined', 'void', nor 'any' must return a value.");
+    }
     if (!n->annotation) {
       t->result = child.result ? child.result : primitive(c, ZX_VOID);
       if (!terminal && child.result) {
@@ -2529,6 +2653,9 @@ static Type *call(Check *c, Node *n, Type *context) {
     return primitive(c, TYPE_ANY);
   }
   if (fn->constructor && !fn->callable_constructor && !(n->flags & F_CONSTRUCT)) {
+    if (n->items && n->items->kind == N_ARRAY && n->items->b) {
+      source_error(n->source, n->start, "TS2349: Template tag is not callable.");
+    }
     source_error(n->source, n->start, "TS2348: class constructor requires new");
   }
   if (n->flags & F_OPTIONAL) {
@@ -2655,6 +2782,10 @@ static Type *call(Check *c, Node *n, Type *context) {
     if (!invalid_arguments && expected && !check_assignable(value, expected, 0)) {
       if (before == f->arena.diagnostic_count ||
           (a->kind != N_OBJECT && a->kind != N_ARRAY && a->kind != N_FUNCTION)) {
+        if (overload_candidates <= 1 && check_missing_properties(a, value, expected)) {
+          invalid_arguments = 1;
+          continue;
+        }
         source_diagnostic(a->source,
                           a->name_start &&
                                   (a->kind == N_FUNCTION ||
@@ -4125,11 +4256,21 @@ static void remember_iteration(Check *c, Node *target) {
 }
 
 void check_iteration(Check *c, Node *n) {
+  if (!n->a->items) {
+    /* Only for-in checks the RHS independently of the missing binding. */
+    if (n->kind == N_FOR_IN) {
+      check_expression(c, n->b, NULL);
+    }
+    return;
+  }
   /* A block-scoped loop variable is in its temporal dead zone while
    * computing the iterable, even when it shadows an outer binding. */
   Node *binding = n->a->items->a;
-  Symbol *pending =
-      !(n->a->flags & F_VAR) && binding->kind == N_NAME ? binding->symbol : NULL;
+  Symbol *pending = binding && binding->kind == N_NAME && binding->symbol &&
+                            binding->symbol->declaration == n->a->items &&
+                            (!(n->a->flags & F_VAR) || !n->a->items->annotation)
+                        ? binding->symbol
+                        : NULL;
   if (pending) {
     pending->checking = 1;
   }

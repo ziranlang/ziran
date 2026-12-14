@@ -9,6 +9,10 @@
   with typed errors. Preserve exact duration totals and relative-date arithmetic,
   and require construction with `new` in JavaScript and typed sources.
 
+- Add streaming UTF-8 `TextDecoder` and `TextEncoder` to `ziran/bytes`.
+  Buffer slices share their original bytes and retain typed array methods.
+  C99 modules can inspect prototypes and throw `TypeError` and `RangeError`.
+
 - Carry request-local values through async functions, promise handlers and
   timers on native and web runners. The process module now exposes
   `AsyncLocalStorage.run` and `getStore`. Resolving a promise with a typed

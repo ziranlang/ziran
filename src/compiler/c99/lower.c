@@ -2327,12 +2327,15 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"regexp", 2},
                     {"new_set", 1},
                     {"error", 1},
+                    {"type_error", 1},
+                    {"range_error", 1},
                     {"task_promise", 0},
                     {"async_get", 1},
                     {"async_run", 4},
                     {"promise_with_resolvers", 0},
                     {"define_property", 3},
                     {"new_bytes", 1},
+                    {"get_prototype", 1},
                     {"set_prototype", 2},
                     {"throw", 1},
                     {"print", 1},
@@ -2451,9 +2454,12 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     uint32_t construct = TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_CONSTRUCT);
     result = TEMP(e, CALL, construct, constructor, parameters);
   } else if (!strcmp(op, "promise_resolve") || !strcmp(op, "promise_all") ||
-             !strcmp(op, "error")) {
+             !strcmp(op, "error") || !strcmp(op, "type_error") ||
+             !strcmp(op, "range_error")) {
     unsigned id = !strcmp(op, "promise_resolve") ? ZX_BUILTIN_PROMISE_RESOLVE
                   : !strcmp(op, "promise_all")   ? ZX_BUILTIN_PROMISE_ALL
+                  : !strcmp(op, "type_error")    ? ZX_BUILTIN_TYPE_ERROR
+                  : !strcmp(op, "range_error")   ? ZX_BUILTIN_RANGE_ERROR
                                                  : ZX_BUILTIN_ERROR;
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "protect") || !strcmp(op, "promise_info") ||
@@ -2469,6 +2475,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = call_closure(e, TEMP(e, BUILTIN, id), &args);
   } else if (!strcmp(op, "define_property")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_DEFINE), &args);
+  } else if (!strcmp(op, "get_prototype")) {
+    result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_PROTOTYPE), &args);
   } else if (!strcmp(op, "set_prototype")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_SET_PROTOTYPE), &args);
   } else if (!strcmp(op, "new_bytes")) {

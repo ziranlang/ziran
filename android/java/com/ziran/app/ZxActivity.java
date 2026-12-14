@@ -44,6 +44,7 @@ import android.util.LruCache;
 import android.util.Rational;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
+import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -1569,7 +1570,8 @@ public class ZxActivity extends ResultActivity {
     private final class SceneView extends View {
         private final SceneFrame frame = new SceneFrame();
         private final SceneFrame.Renderer renderer = ZxActivity.this::nativeDraw;
-        private final Runnable frameCallback = this::dispatchFrame;
+        private final Choreographer displayClock = Choreographer.getInstance();
+        private final Choreographer.FrameCallback frameCallback = this::dispatchFrame;
         private boolean attached, callbackPending, delayed, presentingInput;
         private int unchanged;
 
@@ -1603,14 +1605,14 @@ public class ZxActivity extends ResultActivity {
             callbackPending = true;
             delayed = delay > 0 && !playbackEnabled && !pictureVisible;
             if (delayed) {
-                postOnAnimationDelayed(frameCallback, delay);
+                displayClock.postFrameCallbackDelayed(frameCallback, delay);
             } else {
-                postOnAnimation(frameCallback);
+                displayClock.postFrameCallback(frameCallback);
             }
         }
 
         private void cancelFrameCallback() {
-            removeCallbacks(frameCallback);
+            displayClock.removeFrameCallback(frameCallback);
             callbackPending = delayed = false;
         }
 
@@ -1622,9 +1624,11 @@ public class ZxActivity extends ResultActivity {
                 invalidate();
         }
 
-        private void dispatchFrame() {
+        private void dispatchFrame(long frameTimeNanos) {
             callbackPending = delayed = false;
-            long now = SystemClock.uptimeMillis();
+            // Sample the display timestamp. Callback arrival varies with input
+            // and other main-thread work, especially in picture-in-picture.
+            double now = frameTimeNanos / 1_000_000.0;
             if (!canDispatchFrame()) {
                 return;
             }

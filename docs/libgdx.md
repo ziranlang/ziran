@@ -1,10 +1,23 @@
 # libGDX compatibility
 
-The [gdx module](https://git.waozi.xyz/kryon/gdx) provides a subset of the
+The [gdx module](https://git.waozi.xyz/ziran/gdx) provides a subset of the
 libGDX API. It compiles to ZX as part of your program. It uses the same
 [portable vector operations](https://git.waozi.xyz/ziran/math/src/branch/master/ziran_vector.h)
 as Ziran physics. The binding handles names, overloads, mutating methods,
 return values and float conversion. Vectors and rectangles work headlessly.
+
+## Prepare the SDK
+
+Run these examples from the Ziran checkout. If the module directories are
+empty, initialize the pinned submodules used by the game and math examples.
+
+```sh
+git submodule update --init modules/gdx modules/math modules/ui
+```
+
+The optional audio entry uses `modules/audio` and its provider dependencies.
+The upstream reference suite also needs a JDK. Playing the example uses the
+ordinary Ziran toolchain.
 
 ## Play Petal Catch
 
@@ -42,9 +55,9 @@ connects them to the framework API.
 
 | Entry | Supported behavior | Current limits |
 | --- | --- | --- |
-| [`gdx.c`](https://git.waozi.xyz/kryon/gdx/src/branch/master/gdx.d.ts) | Mutable `Vector2` and `Rectangle` objects and selected overloads | See the declarations for the exact operations. |
-| [`game.c`](https://git.waozi.xyz/kryon/gdx/src/branch/master/game.d.ts) | `ApplicationListener` callbacks, `Game` and `Screen`, `Gdx.graphics`, `Gdx.input`, `FitViewport`, `Texture` and `SpriteBatch` | One active listener, one pointer, a centered viewport and axis-aligned images. |
-| [`audio.c`](https://git.waozi.xyz/kryon/gdx/src/branch/master/audio.d.ts) | `audio.newSound(resource)` and `audio.newMusic(resource)` use the shared audio provider. Sound supports multiple voice IDs. | Imported resources only. Set music looping before playback. Browsers require user activation. |
+| [`gdx.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts) | Mutable `Vector2` and `Rectangle` objects and selected overloads | See the declarations for the exact operations. |
+| [`game.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/game.d.ts) | `ApplicationListener` callbacks, `Game` and `Screen`, `Gdx.graphics`, `Gdx.input`, `FitViewport`, `Texture` and `SpriteBatch` | One active listener, one pointer, a centered viewport and axis-aligned images. |
+| [`audio.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/audio.d.ts) | `audio.newSound(resource)` and `audio.newMusic(resource)` use the shared audio provider. Sound supports multiple voice IDs. | Imported resources only. Set music looping before playback. Browsers require user activation. |
 
 `createApplication(listener)` returns the launcher controls. Pass a clock in
 milliseconds and the current width and height to `frame`. The first valid
@@ -90,7 +103,7 @@ include boundary points and require strict overlap for `overlaps`.
 and calls `gdx.Vector2(3, 4)` and `v.len()` with dot syntax. C uses
 `zxv_import("../../modules/gdx/gdx.c", "Vector2")` and `zxv_call2`.
 Each language calls the same typed C exports. See the
-[generated declarations](https://git.waozi.xyz/kryon/gdx/src/branch/master/gdx.d.ts)
+[generated declarations](https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts)
 for the method list.
 
 ## Measure compatibility
@@ -101,7 +114,8 @@ npm run coverage:libgdx -- --output /tmp/libgdx.json
 ```
 
 The [coverage report](https://ziran-lang.org/coverage/libgdx) lists every measured
-signature and its Java and TypeScript results. The [reference runner](../tests/coverage/README.md#libgdx) verifies the pinned
+signature and its Java and TypeScript results. The
+[reference runner](../tests/coverage/README.md#libgdx) verifies the pinned
 [libGDX 1.14.2](https://github.com/libgdx/libgdx/releases/tag/1.14.2) core JAR and
 inventories declared public types, nested types, fields, constructors and
 method overloads by package. Each measured case compares the upstream Java

@@ -20,12 +20,15 @@ first paint. The site theme and exported Material UI theme are independent.
   `assets/syntax.js` and loads them on pages with code samples.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
-  `javascript`, `typescript`, `lua`, `love`, `three`, `html`, `css`, `react`, `mui`,
+  `javascript`, `typescript`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
   `cui`, `xterm` and `marked`. Each page embeds its own report and measurement
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
-- Framework cards open a live example. The separate **Inspect evidence** link
+- The libGDX card opens the [API report](coverage/libgdx.html). It links to the
+  [Petal Catch instructions](../docs/libgdx.md#play-petal-catch). Use the
+  [libGDX measurement workflow](../tests/coverage/README.md#libgdx) to update it.
+- Other framework cards open a live example. The separate **Inspect evidence** link
   opens the report. Language and web standards cards open their reports directly.
   `scripts/site_frameworks.py` registers these routes and builds `/examples/three`,
   `/examples/react`, `/examples/love`, `/examples/xterm` and `/examples/marked`

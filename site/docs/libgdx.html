@@ -109,7 +109,7 @@
       <div class="article-grid">
         <article class="article-body">
           <p>
-            The <a href="https://git.waozi.xyz/kryon/gdx">gdx module</a> provides a
+            The <a href="https://git.waozi.xyz/ziran/gdx">gdx module</a> provides a
             subset of the libGDX API. It compiles to ZX as part of your program. It uses
             the same
             <a href="https://git.waozi.xyz/ziran/math/src/branch/master/ziran_vector.h"
@@ -117,6 +117,18 @@
             >
             as Ziran physics. The binding handles names, overloads, mutating methods,
             return values and float conversion. Vectors and rectangles work headlessly.
+          </p>
+          <h2 id="prepare-the-sdk">Prepare the SDK</h2>
+          <p>
+            Run these examples from the Ziran checkout. If the module directories are
+            empty, initialize the pinned submodules used by the game and math examples.
+          </p>
+          <pre><code class="language-sh">git submodule update --init modules/gdx modules/math modules/ui
+</code></pre>
+          <p>
+            The optional audio entry uses <code>modules/audio</code> and its provider
+            dependencies. The upstream reference suite also needs a JDK. Playing the
+            example uses the ordinary Ziran toolchain.
           </p>
           <h2 id="play-petal-catch">Play Petal Catch</h2>
           <p>
@@ -174,7 +186,7 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
             <tbody>
               <tr>
                 <td>
-                  <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/gdx.d.ts"
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts"
                     ><code>gdx.c</code></a
                   >
                 </td>
@@ -186,7 +198,7 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
               </tr>
               <tr>
                 <td>
-                  <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/game.d.ts"
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/game.d.ts"
                     ><code>game.c</code></a
                   >
                 </td>
@@ -203,7 +215,7 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
               </tr>
               <tr>
                 <td>
-                  <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/audio.d.ts"
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/audio.d.ts"
                     ><code>audio.c</code></a
                   >
                 </td>
@@ -280,7 +292,7 @@ export function main() {
             uses <code>zxv_import("../../modules/gdx/gdx.c", "Vector2")</code> and
             <code>zxv_call2</code>. Each language calls the same typed C exports. See
             the
-            <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/gdx.d.ts"
+            <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts"
               >generated declarations</a
             >
             for the method list.

@@ -444,20 +444,23 @@ static int transform_read(const char **cursor, CssLexeme *token) {
   return 1;
 }
 
-/* One numeric component. Kind zero resolves to pixels, one is a bare
- * percentage and two an angle in degrees. */
+/* Preserve units after conversion. A scale factor can be a number or a
+ * percentage, while translations accept lengths and percentages. */
+enum { TRANSFORM_NUMBER, TRANSFORM_PERCENT, TRANSFORM_ANGLE, TRANSFORM_LENGTH };
+
 static int transform_number(const char **cursor, double *value, int *kind) {
   CssLexeme token;
   if (!transform_read(cursor, &token)) {
     return 0;
   }
-  *kind = 0;
+  *kind = TRANSFORM_NUMBER;
   if (token.kind == CSS_TOKEN_NUMBER) {
     *value = token.number;
   } else if (token.kind == CSS_TOKEN_PERCENTAGE) {
     *value = token.number;
-    *kind = 1;
+    *kind = TRANSFORM_PERCENT;
   } else if (token.kind == CSS_TOKEN_DIMENSION) {
+    *kind = TRANSFORM_LENGTH;
     *value = token.number;
     if (!strcasecmp(token.text, "px")) {
     } else if (!strcasecmp(token.text, "em")) {
@@ -465,16 +468,16 @@ static int transform_number(const char **cursor, double *value, int *kind) {
     } else if (!strcasecmp(token.text, "rem")) {
       *value *= root_font;
     } else if (!strcasecmp(token.text, "deg")) {
-      *kind = 2;
+      *kind = TRANSFORM_ANGLE;
     } else if (!strcasecmp(token.text, "grad")) {
       *value *= 0.9;
-      *kind = 2;
+      *kind = TRANSFORM_ANGLE;
     } else if (!strcasecmp(token.text, "rad")) {
       *value *= 180 / TRANSFORM_PI;
-      *kind = 2;
+      *kind = TRANSFORM_ANGLE;
     } else if (!strcasecmp(token.text, "turn")) {
       *value *= 360;
-      *kind = 2;
+      *kind = TRANSFORM_ANGLE;
     } else if (!strcasecmp(token.text, "pt")) {
       *value *= 96.0 / 72.0;
     } else if (!strcasecmp(token.text, "pc")) {
@@ -549,20 +552,30 @@ static int transform_parse(Style *style, const char *v) {
         return 0;
       }
     }
-    int rotate = !strcasecmp(name, "rotate") && count == 1 && unit[0] == 2;
-    int skew = !strcasecmp(name, "skew") && count >= 1 && count <= 2 && unit[0] == 2 &&
-               (count < 2 || unit[1] == 2);
+    int rotate =
+        !strcasecmp(name, "rotate") && count == 1 && unit[0] == TRANSFORM_ANGLE;
+    int skew = !strcasecmp(name, "skew") && count >= 1 && count <= 2 &&
+               unit[0] == TRANSFORM_ANGLE && (count < 2 || unit[1] == TRANSFORM_ANGLE);
     int skew_axis = (!strcasecmp(name, "skewx") || !strcasecmp(name, "skewy")) &&
-                    count == 1 && unit[0] == 2;
-    int scale =
-        !strcasecmp(name, "scale") && count >= 1 && count <= 2 && !unit[0] && !unit[1];
-    int scale_axis = (!strcasecmp(name, "scalex") || !strcasecmp(name, "scaley")) &&
-                     count == 1 && !unit[0];
+                    count == 1 && unit[0] == TRANSFORM_ANGLE;
+    int scale = !strcasecmp(name, "scale") && count >= 1 && count <= 2;
+    int scale_axis =
+        (!strcasecmp(name, "scalex") || !strcasecmp(name, "scaley")) && count == 1;
+    if (scale || scale_axis) {
+      for (int k = 0; k < count; k++) {
+        if (unit[k] == TRANSFORM_PERCENT) {
+          arg[k] /= 100;
+        } else if (unit[k] != TRANSFORM_NUMBER) {
+          return 0;
+        }
+      }
+    }
     int translate = !strcasecmp(name, "translate") && count >= 1 && count <= 2 &&
-                    unit[0] != 2 && (count < 2 || unit[1] != 2);
+                    unit[0] != TRANSFORM_ANGLE &&
+                    (count < 2 || unit[1] != TRANSFORM_ANGLE);
     int translate_axis =
         (!strcasecmp(name, "translatex") || !strcasecmp(name, "translatey")) &&
-        count == 1 && unit[0] != 2;
+        count == 1 && unit[0] != TRANSFORM_ANGLE;
     int full = !strcasecmp(name, "matrix") && count == 6 && !unit[0] && !unit[1] &&
                !unit[2] && !unit[3] && !unit[4] && !unit[5];
     if (rotate) {
@@ -592,7 +605,7 @@ static int transform_parse(Style *style, const char *v) {
       int vertical = translate_axis && (name[9] == 'y' || name[9] == 'Y');
       for (int k = 0; k < count; k++) {
         int column = 2 * (vertical ? 1 : k);
-        float *offset = unit[k] == 1 ? percent + column : matrix + 4;
+        float *offset = unit[k] == TRANSFORM_PERCENT ? percent + column : matrix + 4;
         offset[0] += matrix[column] * (float)arg[k];
         offset[1] += matrix[column + 1] * (float)arg[k];
       }
@@ -631,12 +644,12 @@ static int position_component(CssLexeme *token, float *value, unsigned char *mod
   const char *cursor_at = token->start;
   double number;
   int unit;
-  if (!transform_number(&cursor_at, &number, &unit) || unit == 2 || number < -1e6 ||
-      number > 1e6) {
+  if (!transform_number(&cursor_at, &number, &unit) || unit == TRANSFORM_ANGLE ||
+      number < -1e6 || number > 1e6) {
     return 0;
   }
   *value = (float)number;
-  *mode = unit == 1 ? 2 : 1;
+  *mode = unit == TRANSFORM_PERCENT ? 2 : 1;
   return 1;
 }
 
@@ -728,11 +741,12 @@ static int clip_path_parse(Style *style, const char *v) {
   }
   double number;
   int unit;
-  if (!transform_number(&cursor, &number, &unit) || unit == 2 || number < 0) {
+  if (!transform_number(&cursor, &number, &unit) || unit == TRANSFORM_ANGLE ||
+      number < 0) {
     return 0;
   }
   style->clip_radius = (float)number;
-  style->clip_radius_mode = unit == 1 ? 2 : 1;
+  style->clip_radius_mode = unit == TRANSFORM_PERCENT ? 2 : 1;
   if (!transform_read(&cursor, &token)) {
     return 0;
   }

@@ -21,13 +21,12 @@ void parse_append(Node **head, Node **tail, Node *node) {
  * names. Property names and member accesses use parse_name directly. */
 void parse_binding_name(Parser *p) {
   static const char *const words[] = {
-      "break",    "case",    "catch",      "class",   "const",   "continue",
-      "debugger", "default", "delete",     "do",      "else",    "enum",
-      "export",   "extends", "false",      "finally", "for",     "function",
-      "if",       "import",  "in",         "instanceof", "new",  "null",
-      "return",   "super",   "switch",     "this",    "throw",   "true",
-      "try",      "typeof",  "var",        "void",    "while",   "with",
-      NULL};
+      "break",      "case",    "catch", "class",    "const", "continue", "debugger",
+      "default",    "delete",  "do",    "else",     "enum",  "export",   "extends",
+      "false",      "finally", "for",   "function", "if",    "import",   "in",
+      "instanceof", "new",     "null",  "return",   "super", "switch",   "this",
+      "throw",      "true",    "try",   "typeof",   "var",   "void",     "while",
+      "with",       NULL};
   static const char *const reserved[] = {"implements", "interface", "let",    "package",
                                          "private",    "protected", "public", "static",
                                          "yield",      NULL};
@@ -36,9 +35,9 @@ void parse_binding_name(Parser *p) {
   }
   if (frontend_javascript_source(p->lex.source)) {
     /* Reserved keywords never bind names, in sloppy code too. */
-    const char *raw = source_text(
-        p->lex.source->arena, p->lex.source->text + p->lex.token.start,
-        p->lex.token.end - p->lex.token.start);
+    const char *raw =
+        source_text(p->lex.source->arena, p->lex.source->text + p->lex.token.start,
+                    p->lex.token.end - p->lex.token.start);
     for (size_t i = 0; words[i]; i++) {
       if (token_is(&p->lex, words[i])) {
         source_error(p->lex.source, p->lex.token.start,
@@ -54,11 +53,10 @@ void parse_binding_name(Parser *p) {
     for (size_t i = 0; reserved[i]; i++) {
       if (token_is(&p->lex, reserved[i])) {
         if (p->module) {
-          source_error(
-              p->lex.source, p->lex.token.start,
-              "TS1214: Identifier expected. '%s' is a reserved word in strict "
-              "mode. Modules are automatically in strict mode.",
-              raw);
+          source_error(p->lex.source, p->lex.token.start,
+                       "TS1214: Identifier expected. '%s' is a reserved word in strict "
+                       "mode. Modules are automatically in strict mode.",
+                       raw);
         }
         source_error(p->lex.source, p->lex.token.start,
                      "TS1212: Identifier expected. '%s' is a reserved word in "
@@ -105,11 +103,24 @@ const char *parse_name(Parser *p) {
   return name;
 }
 
+/* A numeric key has the same spelling as a runtime property lookup, regardless
+ * of the source radix, decimal point or exponent notation. */
+static const char *numeric_property_name(Lexer *l, double value) {
+  char *name = source_alloc(l->source->arena, 48);
+  zx_format_number(value, name, 48);
+  return name;
+}
+
 /* BigInt property names use decimal spelling, including values beyond the
  * safe integer range. Convert radix-prefixed keys without passing through a
  * floating-point representation. The lexer already stripped separators. */
 const char *parse_property_name(Parser *p) {
   Lexer *l = &p->lex;
+  if (l->token.kind == TOK_NUMBER) {
+    const char *name = numeric_property_name(l, l->token.number);
+    lex_next(l);
+    return name;
+  }
   if (l->token.kind != TOK_BIGINT) {
     return parse_name(p);
   }
@@ -172,9 +183,7 @@ void parse_member_name(Parser *p, Node *member) {
       member->text = key->text;
     } else if (key->kind == N_NUMBER) {
       member->d = NULL;
-      char *number = source_alloc(l->source->arena, 48);
-      snprintf(number, 48, "%.17g", key->number);
-      member->text = number;
+      member->text = numeric_property_name(l, key->number);
     } else if (key->kind == N_NAME || (key->kind == N_GET && key->a->kind == N_NAME)) {
       const char *base = key->kind == N_NAME ? "" : key->a->text;
       size_t length = strlen(base) + strlen(key->text) + 4;
@@ -191,7 +200,7 @@ void parse_member_name(Parser *p, Node *member) {
 }
 
 static Node *signature(Parser *p, int constructor, const char *separator,
-                       const char *name) {
+                       Node *member) {
   Lexer *l = &p->lex;
   Node *fn = source_node(l->source, N_TYPE_FUNCTION, l->token.start);
   fn->flags = constructor ? F_CONSTRUCT : 0;
@@ -200,16 +209,22 @@ static Node *signature(Parser *p, int constructor, const char *separator,
   signature_parameters(fn->items);
   if (!strcmp(separator, ":") && !token_is(l, ":") &&
       (token_is(l, ";") || token_is(l, ",") || token_is(l, "}"))) {
-    if (name) {
-      source_error(l->source, fn->start,
-                   "TS7010: '%s' lacks a return-type annotation and implicitly has an "
-                   "'any' return type.",
-                   name);
+    if (member) {
+      source_diagnostic(
+          l->source, member->start,
+          "TS7010: '%s' lacks a return-type annotation and implicitly has an "
+          "'any' return type.",
+          member->text);
+    } else {
+      source_diagnostic(
+          l->source, fn->start,
+          constructor
+              ? "TS7013: Construct signature implicitly has an 'any' return type."
+              : "TS7020: Call signature implicitly has an 'any' return type.");
     }
-    source_error(
-        l->source, fn->start,
-        constructor ? "TS7013: Construct signature implicitly has an 'any' return type."
-                    : "TS7020: Call signature implicitly has an 'any' return type.");
+    fn->a = source_node(l->source, N_TYPE_NAME, fn->start);
+    fn->a->text = "any";
+    return fn;
   }
   token_expect(l, separator);
   fn->a = parse_type(p);
@@ -372,12 +387,15 @@ static Node *type_atom(Parser *p) {
         prop->flags |= F_OPTIONAL;
       }
       if (token_is(l, "(") || token_is(l, "<")) {
-        prop->annotation = signature(p, 0, ":", prop->text);
+        prop->annotation = signature(p, 0, ":", prop);
       } else if (!token_is(l, ":") &&
                  (token_is(l, ";") || token_is(l, ",") || token_is(l, "}") ||
                   l->token.line_break_before)) {
-        source_error(l->source, prop->start,
-                     "TS7008: Member '%s' implicitly has an 'any' type.", prop->text);
+        source_diagnostic(l->source, prop->start,
+                          "TS7008: Member '%s' implicitly has an 'any' type.",
+                          prop->text);
+        prop->annotation = source_node(l->source, N_TYPE_NAME, prop->start);
+        prop->annotation->text = "any";
       } else {
         token_expect(l, ":");
         prop->annotation = parse_type(p);

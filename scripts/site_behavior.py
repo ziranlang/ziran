@@ -146,7 +146,7 @@ def overview(suites):
     return f'''<section id="behavior" aria-labelledby="behavior-title">
       <div class="section-head"><h2 id="behavior-title">Behavior checks</h2>
       <a href="/coverage/behavior">Explore results and targets →</a></div>
-      <p>These checks exercise specific behaviors beyond the inventory rings. Counts can overlap across profiles. Select a result to inspect individual cases.</p>
+      <p>These are the behavior results linked from the cards above. A program can pass one check and fail another. For example, the TypeScript upstream check compares acceptance or the first error code. Diagnostic accuracy compares every error code and source position in order.</p>
       {summary(suites)}</section>'''
 
 

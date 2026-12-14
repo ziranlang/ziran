@@ -9,8 +9,18 @@ static void check_strict_write(Check *c, Node *target) {
   if (target->kind == N_NAME && target->text &&
       (!strcmp(target->text, "eval") || !strcmp(target->text, "arguments")) &&
       !frontend_javascript_source(target->source)) {
-    source_error(target->source, target->start,
-                 "TS1100: Invalid use of '%s' in strict mode.", target->text);
+    source_diagnostic(target->source, target->start,
+                      "TS1100: Invalid use of '%s' in strict mode.", target->text);
+  }
+}
+
+/* Strict arithmetic and ordered comparisons reject nullish literals at the
+ * operand. String concatenation and equality have separate coercion rules. */
+static void check_nullish_literal(Node *value) {
+  if (value->kind == N_NULL || value->kind == N_UNDEFINED) {
+    source_diagnostic(value->source, value->start,
+                      "TS18050: The value '%s' cannot be used here.",
+                      value->kind == N_NULL ? "null" : "undefined");
   }
 }
 
@@ -20,8 +30,8 @@ static Type *primitive(Check *c, int kind) {
 
 static void require_type(Node *node, Type *value, Type *expected) {
   if (expected && !check_assignable(value, expected, 0)) {
-    source_error(node->source, node->start,
-                 "TS2322: value is not assignable to the declared type");
+    source_diagnostic(node->source, node->start,
+                      "TS2322: value is not assignable to the declared type");
   }
 }
 
@@ -398,10 +408,11 @@ static void check_class_fields(Check *c, Node *n) {
   for (Node *field = shape->items; field; field = field->next) {
     if (field->annotation && field->annotation->kind == N_TYPE_FUNCTION &&
         field->annotation->a && (field->annotation->a->flags & F_OMITTED)) {
-      source_error(field->source, field->start,
-                   "TS7010: '%s' lacks a return-type annotation and implicitly has an "
-                   "'any' return type.",
-                   field->text);
+      source_diagnostic(
+          field->source, field->start,
+          "TS7010: '%s' lacks a return-type annotation and implicitly has an "
+          "'any' return type.",
+          field->text);
     }
     if (field->b || field->c || !field->annotation || !field->text ||
         !strcmp(field->text, "[]") ||
@@ -411,10 +422,10 @@ static void check_class_fields(Check *c, Node *n) {
     Type *type = frontend_type(c->frontend, n->scope, field->annotation);
     if (!check_assignable(frontend_undefined(c->frontend), type, 0) &&
         field_paths(n->a, field->text)) {
-      source_error(field->source, field->start,
-                   "TS2564: property %s has no initializer and is not definitely "
-                   "assigned in the constructor",
-                   field->text);
+      source_diagnostic(field->source, field->start,
+                        "TS2564: property %s has no initializer and is not definitely "
+                        "assigned in the constructor",
+                        field->text);
     }
   }
 }
@@ -473,8 +484,9 @@ static Type *function(Check *c, Node *n, Type *expected) {
          implementation = implementation->next) {
       Type *target = frontend_type(c->frontend, n->scope, implementation);
       if (!check_assignable(n->type->result, target, 0)) {
-        source_error(n->source, n->start, "TS2420: class incorrectly implements %s",
-                     implementation->text ? implementation->text : "interface");
+        source_diagnostic(n->source, n->start,
+                          "TS2420: class incorrectly implements %s",
+                          implementation->text ? implementation->text : "interface");
       }
     }
   }
@@ -496,15 +508,18 @@ static Type *function(Check *c, Node *n, Type *expected) {
       value = t->parameters[i] = expected;
     } else if (value->kind == TYPE_UNKNOWN && !p->annotation) {
       if (p->flags & F_REST) {
-        source_error(p->source, p->start,
-                     "TS7019: Rest parameter implicitly has an 'any[]' type.");
+        source_diagnostic(p->source, p->start,
+                          "TS7019: Rest parameter implicitly has an 'any[]' type.");
+      } else if (p->a->kind != N_NAME) {
+        source_diagnostic(p->source, p->start,
+                          "TS7031: binding element implicitly has an 'any' type");
+      } else {
+        source_diagnostic(
+            p->source, p->start,
+            "TS7006: parameter requires a type or a contextual function type");
       }
-      if (p->a->kind != N_NAME) {
-        source_error(p->source, p->start,
-                     "TS7031: binding element implicitly has an 'any' type");
-      }
-      source_error(p->source, p->start,
-                   "TS7006: parameter requires a type or a contextual function type");
+      /* Continue checking the body with the implicit type just diagnosed. */
+      value = t->parameters[i] = primitive(c, TYPE_ANY);
     }
     if (p->b) {
       Type *initial = check_expression(c, p->b, value);
@@ -1915,15 +1930,15 @@ static void check_field_write(Node *access, Type *object) {
 /* A function can run after its outer scope has initialized a captured var.
  * Diagnose direct reads in the declaring function only. Known assignments
  * and narrowing have already been handled by check_known. */
-static void check_var_read(Check *c, Node *n, Type *type) {
+static Type *check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
   if (!check_tracks_assignment(decl)) {
-    return;
+    return type;
   }
   for (Scope *scope = c->scope; scope != symbol->scope; scope = scope->parent) {
     if (!scope || (scope->owner && scope->owner->kind == N_FUNCTION)) {
-      return;
+      return type;
     }
   }
   Node *owner = decl->scope ? decl->scope->owner : NULL;
@@ -1932,9 +1947,13 @@ static void check_var_read(Check *c, Node *n, Type *type) {
   int early = (decl->b && n->start < decl->start) || (!decl->b && decl->annotation);
   if ((iteration && type->kind != TYPE_ANY && type->kind != ZX_VOID) ||
       (early && !check_assignable(frontend_undefined(c->frontend), type, 0))) {
-    source_error(n->source, n->start,
-                 "TS2454: variable %s is used before being assigned", n->text);
+    source_diagnostic(n->source, n->start,
+                      "TS2454: variable %s is used before being assigned", n->text);
+    /* Downstream operations on this invalid read cannot tell us whether
+     * the intended value has a property or fits an assignment target. */
+    return primitive(c, TYPE_ANY);
   }
+  return type;
 }
 
 /* TypeScript diagnoses syntactically constant operands independently of flow
@@ -2049,7 +2068,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   case N_NAME:
     n->type = NULL;
     t = frontend_infer(c->frontend, c->scope, n);
-    check_var_read(c, n, t);
+    t = check_var_read(c, n, t);
     break;
   case N_FUNCTION:
     t = function(c, n, expected);
@@ -2497,14 +2516,27 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *b = check_expression(c, n->b, NULL);
-    if ((!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "==") ||
-         !strcmp(op, "!=")) &&
+    int equality = !strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "==") ||
+                   !strcmp(op, "!=");
+    int concatenation = !strcmp(op, "+") && (frontend_kind(a) == ZX_STRING ||
+                                             frontend_kind(b) == ZX_STRING);
+    const char *extension = strrchr(n->source->path, '.');
+    int typed = extension && (!strcmp(extension, ".ts") || !strcmp(extension, ".tsx") ||
+                              !strcmp(extension, ".mts") || !strcmp(extension, ".cts"));
+    if (typed && !equality && !concatenation && strcmp(op, "in") &&
+        strcmp(op, "instanceof") && strcmp(op, ",")) {
+      check_nullish_literal(n->a);
+      check_nullish_literal(n->b);
+    }
+    if (equality &&
         ((a->kind == TYPE_UNION && b->kind == TYPE_LITERAL) ||
-         (b->kind == TYPE_UNION && a->kind == TYPE_LITERAL)) &&
+         (b->kind == TYPE_UNION && a->kind == TYPE_LITERAL) ||
+         (typed && a->kind == TYPE_LITERAL && b->kind == TYPE_LITERAL)) &&
         !check_assignable(a, b, 0) && !check_assignable(b, a, 0)) {
-      source_error(n->source, n->start,
-                   "TS2367: this comparison appears unintentional because the types "
-                   "have no overlap");
+      source_diagnostic(
+          n->source, n->a->start,
+          "TS2367: this comparison appears unintentional because the types "
+          "have no overlap");
     }
     if ((a->kind == TYPE_SYMBOL || b->kind == TYPE_SYMBOL) &&
         (!strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
@@ -2517,8 +2549,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         !strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
         !strcmp(op, ">=")) {
       t = primitive(c, ZX_BOOLEAN);
-    } else if (!strcmp(op, "+") &&
-               (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {
+    } else if (concatenation) {
       t = primitive(c, ZX_STRING);
       if ((n->flags & F_TEMPLATE) && a->kind == TYPE_LITERAL &&
           b->kind == TYPE_LITERAL) {

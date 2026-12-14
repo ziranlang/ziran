@@ -63,20 +63,34 @@ source file in the directory stays out of the build. Only the entry file's
 - Base classes and interfaces can live in their own files. Use `this.x` for an
   inherited field and `super.step()` to call a base method. A derived constructor
   can start with `super(args)` and otherwise calls `super()` implicitly.
-- The initial subset includes `int`, `float`, `double`, `boolean`, `String`,
-  object references, one-dimensional array allocation and indexing, conditions,
-  `while`, basic `for` loops and `System.out.println(value)`.
-- Local and field initializers, simple assignments to bare names and returns
-  narrow `int` to signed 32 bits and round `float` to binary32. Intermediate
-  expressions use ZX numbers. Integer division, compound assignments, casts,
-  overflow between operations and division by zero can differ from Java.
-- Objects keep reference identity. Strings and arrays use ZX semantics.
-  Array bounds, null handling and static initialization can differ from Java.
-  `throw`, a single `catch (Exception e)` or `catch (RuntimeException e)` and
-  `finally` use ZX exceptions. Catch clauses do not filter by Java subtype.
+- Declarations support `int`, `float`, `double`, `boolean`, `String` and object
+  references. Local variables can use `var`. Integer literals support octal,
+  binary and hexadecimal notation. Character literals produce a UTF-16 code
+  unit. Text blocks remove incidental indentation and preserve line breaks.
+- Use `if`, `while`, `do` and basic `for` loops, including labeled jumps.
+  One-dimensional arrays support initializers, indexing and enhanced `for`.
+  A `switch` statement accepts literal labels. A `switch` expression can use
+  arrow arms with expression results and a required `default`.
+- When the operand types are known, integer arithmetic narrows intermediate
+  results to signed 32 bits. Integer division truncates toward zero. Numeric
+  casts include `byte`, `short`, `char` and `int`. Float arguments to ordinary
+  methods round to binary32 on entry. Division by zero, compound assignments,
+  mixed numeric expressions and calls across module boundaries can differ
+  from Java. `System.out.println(value)` prints through the shared ZX output.
+- A class can declare unbounded type parameters and use explicit, non-nested
+  type arguments. Overloads in the current class can select an exact single
+  parameter type. A single-parameter expression lambda can target an earlier
+  single-method interface in the same file. The compiler can box integer
+  values into `Integer` references. Wrapper caching, the general Java class
+  library and full overload resolution are outside the subset.
+- Java source classes carry their qualified names on ZX records for class
+  `instanceof` checks. Interface and framework type tests are unsupported.
+  Local array accesses check bounds. Other array accesses, null handling,
+  string identity and static initialization can differ from Java. `throw`,
+  a single `catch (Exception e)` or `catch (RuntimeException e)` and `finally`
+  use ZX exceptions. Catch clauses do not filter by Java subtype.
 - Access modifiers and `final` do not enforce Java visibility or immutability.
-  Source overloads, generics, checked exceptions, threads, reflection, the
-  general Java class library and Android Java APIs are outside this subset.
+  Checked exceptions, threads, reflection and Android Java APIs are unsupported.
   Shared diagnostics map generated tokens to the original Java source and
   can include TypeScript diagnostic codes. Successful compilation alone does not establish Java parity.
 

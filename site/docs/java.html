@@ -18,7 +18,7 @@
     <meta property="og:title" content="Java source on ZX — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+  <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=cc63b5708cce"></script>
   </head>
   <body>
@@ -196,31 +196,52 @@ build/catch
               <code>super()</code> implicitly.
             </li>
             <li>
-              The initial subset includes <code>int</code>, <code>float</code>,
-              <code>double</code>, <code>boolean</code>, <code>String</code>, object
-              references, one-dimensional array allocation and indexing, conditions,
-              <code>while</code>, basic <code>for</code> loops and
-              <code>System.out.println(value)</code>.
+              Declarations support <code>int</code>, <code>float</code>,
+              <code>double</code>, <code>boolean</code>, <code>String</code> and object
+              references. Local variables can use <code>var</code>. Integer literals
+              support octal, binary and hexadecimal notation. Character literals produce
+              a UTF-16 code unit. Text blocks remove incidental indentation and preserve
+              line breaks.
             </li>
             <li>
-              Local and field initializers, simple assignments to bare names and returns
-              narrow <code>int</code> to signed 32 bits and round <code>float</code> to
-              binary32. Intermediate expressions use ZX numbers. Integer division,
-              compound assignments, casts, overflow between operations and division by
-              zero can differ from Java.
+              Use <code>if</code>, <code>while</code>, <code>do</code> and basic
+              <code>for</code> loops, including labeled jumps. One-dimensional arrays
+              support initializers, indexing and enhanced <code>for</code>. A
+              <code>switch</code> statement accepts literal labels. A
+              <code>switch</code> expression can use arrow arms with expression results
+              and a required <code>default</code>.
             </li>
             <li>
-              Objects keep reference identity. Strings and arrays use ZX semantics.
-              Array bounds, null handling and static initialization can differ from
-              Java. <code>throw</code>, a single <code>catch (Exception e)</code> or
+              When the operand types are known, integer arithmetic narrows intermediate
+              results to signed 32 bits. Integer division truncates toward zero. Numeric
+              casts include <code>byte</code>, <code>short</code>, <code>char</code> and
+              <code>int</code>. Float arguments to ordinary methods round to binary32 on
+              entry. Division by zero, compound assignments, mixed numeric expressions
+              and calls across module boundaries can differ from Java.
+              <code>System.out.println(value)</code> prints through the shared ZX
+              output.
+            </li>
+            <li>
+              A class can declare unbounded type parameters and use explicit, non-nested
+              type arguments. Overloads in the current class can select an exact single
+              parameter type. A single-parameter expression lambda can target an earlier
+              single-method interface in the same file. The compiler can box integer
+              values into <code>Integer</code> references. Wrapper caching, the general
+              Java class library and full overload resolution are outside the subset.
+            </li>
+            <li>
+              Java source classes carry their qualified names on ZX records for class
+              <code>instanceof</code> checks. Interface and framework type tests are
+              unsupported. Local array accesses check bounds. Other array accesses, null
+              handling, string identity and static initialization can differ from Java.
+              <code>throw</code>, a single <code>catch (Exception e)</code> or
               <code>catch (RuntimeException e)</code> and <code>finally</code> use ZX
               exceptions. Catch clauses do not filter by Java subtype.
             </li>
             <li>
               Access modifiers and <code>final</code> do not enforce Java visibility or
-              immutability. Source overloads, generics, checked exceptions, threads,
-              reflection, the general Java class library and Android Java APIs are
-              outside this subset. Shared diagnostics map generated tokens to the
+              immutability. Checked exceptions, threads, reflection and Android Java
+              APIs are unsupported. Shared diagnostics map generated tokens to the
               original Java source and can include TypeScript diagnostic codes.
               Successful compilation alone does not establish Java parity.
             </li>

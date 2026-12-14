@@ -25,6 +25,11 @@ first paint. The site theme and exported Material UI theme are independent.
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
+- Related checks link directly to filtered behavior and conformance results.
+  `RELATED` and `SAMPLES` in `scripts/coverage_evidence.py` assign each profile
+  to its cards. Rendering the index checks those assignments. A shared case can
+  appear on several cards. Keep its counts separate from the inventory totals.
+  The TypeScript card compares case IDs to show overlapping diagnostic failures.
 - The Java language card opens the [Java SE 21 report](coverage/java.html). Use
   the [Java coverage workflow](../tests/coverage/README.md#java) to update it.
 - The libGDX card opens the [API report](coverage/libgdx.html). It links to the

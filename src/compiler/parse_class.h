@@ -31,15 +31,31 @@ typedef struct {
 } ClassInputs;
 
 static Node *class_key_binding(Node *member, ClassInputs *inputs) {
+  Node *value = member->d;
+  if (frontend_javascript_source(member->source)) {
+    /* Convert once, even for a field on a class that is never instantiated. */
+    value = class_node(member, N_UNARY, "[[ToPropertyKey]]");
+    value->a = member->d;
+  }
   if (!inputs) {
-    return class_binding(class_key(member), member->d);
+    return class_binding(class_key(member), value);
   }
   Node *param = class_node(member, N_PARAM, NULL);
   param->a = class_key(member);
   param->annotation = class_node(member, N_TYPE_NAME, "any");
   parse_append(&inputs->params, &inputs->last_param, param);
-  parse_append(&inputs->args, &inputs->last_arg, member->d);
+  parse_append(&inputs->args, &inputs->last_arg, value);
   return NULL;
+}
+
+/* A suspended key must not postpone evaluation of the superclass. Pass the
+ * constructor and its validated prototype together as the first argument. */
+static Node *heritage_part(Node *base, int index) {
+  Node *part = class_node(base, N_INDEX, NULL);
+  part->a = class_node(base, N_NAME, "[[Heritage]]");
+  part->b = class_node(base, N_NUMBER, NULL);
+  part->b->number = index;
+  return part;
 }
 
 static Node *class_initializer(Node *member, Node *value) {
@@ -437,8 +453,9 @@ static Node *class_prototype_body(Node *name, Node *base, Node *shape, Node *met
     Node *link = class_node(name, N_EXPR, NULL);
     link->a =
         class_call(name, "Object", "setPrototypeOf", class_node(name, N_NAME, "this"));
-    link->a->items->next =
-        base->kind == N_NULL ? class_node(base, N_NULL, NULL) : class_prototype(base);
+    link->a->items->next = base->kind == N_NULL
+                               ? class_node(base, N_NULL, NULL)
+                               : class_node(base, N_NAME, "[[BasePrototype]]");
     parse_append(&body->items, &tail, link);
   }
   for (Node *member = shape->items; member; member = member->next) {
@@ -520,6 +537,9 @@ static void derived_constructor(Node *factory, Node *receiver, Node *constructor
   parse_append(items, tail, variable);
   Node *super = class_node(factory, N_FUNCTION, NULL);
   super->flags = F_ARROW;
+  /* Literal Function and GeneratorFunction sources come from the arguments
+   * to super(), even when the derived constructor takes different ones. */
+  super->d = receiver->a->items;
   super->items = base_parameters(factory);
   super->a = class_node(factory, N_BLOCK, NULL);
   Node *end = NULL;
@@ -613,6 +633,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (js_class && token_is(l, "null")) {
       base = make(p, N_NULL);
       lex_next(l);
+    } else if (js_class &&
+               (l->token.kind == TOK_NUMBER || l->token.kind == TOK_STRING ||
+                l->token.kind == TOK_BIGINT || token_is(l, "true") ||
+                token_is(l, "false"))) {
+      base = parse_expression(p, 15);
     } else if (js_class && token_is(l, "function")) {
       base = function(p, 0, 0);
     } else if (js_class && token_is(l, "class")) {
@@ -795,7 +820,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     int paired = 0;
     for (Node *item = *members; item; item = item->next) {
       if (!strcmp(item->text, member->text)) {
-        if (accessor && item->c) {
+        /* Define public JS accessors in source order. A later getter can
+         * replace a getter, preserve a setter or supersede a data property. */
+        if (accessor && item->c && (!js_class || private_name_token)) {
           member = item;
           paired = 1;
           break;
@@ -828,8 +855,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       Node *method = class_node(member, N_FUNCTION, NULL);
       method->flags |= member->flags & F_ASYNC;
       method->type_parameters = parse_type_parameters(p);
-      int is_constructor =
-          !accessor && !computed && !strcmp(member->text, "constructor");
+      int is_constructor = !accessor && !computed && !(js_class && is_static) &&
+                           !strcmp(member->text, "constructor");
       if (is_constructor && is_static) {
         source_error(
             l->source, member->start,
@@ -949,6 +976,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           parse_append(members, last, member);
         }
         class_accessor(member, accessor, method);
+        if (js_class && is_static) {
+          class_method_receiver(method);
+        }
         continue;
       }
       if (is_constructor) {
@@ -1144,11 +1174,42 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   if (js_class) {
     factory->text = name->text;
     if (base && base->kind != N_NULL) {
+      /* Check [[Construct]] and get the prototype once, before any computed
+       * names run. A computed base may evaluate to null, like extends null. */
+      Node *prototype;
+      if (inputs.args && inline_base) {
+        Node *argument = class_node(base, N_UNARY, "[[ClassHeritage]]");
+        argument->a = inline_base;
+        argument->next = inputs.args;
+        inputs.args = argument;
+        Node *param = class_node(base, N_PARAM, NULL);
+        param->a = class_node(base, N_NAME, "[[Heritage]]");
+        param->annotation = class_node(base, N_TYPE_NAME, "any");
+        param->next = inputs.params;
+        inputs.params = param;
+        inline_base = heritage_part(base, 0);
+        prototype = heritage_part(base, 1);
+      } else {
+        prototype = class_node(base, N_UNARY, "[[ClassPrototype]]");
+        prototype->a = class_node(base, N_NAME, base->text);
+      }
+      Node *heritage =
+          class_binding(class_node(base, N_NAME, "[[BasePrototype]]"), prototype);
+      heritage->next = keys;
+      keys = heritage;
+      if (!last_key) {
+        last_key = heritage;
+      }
       Node *link = class_node(name, N_EXPR, NULL);
       link->a = class_call(name, "Object", "setPrototypeOf",
                            class_node(name, N_NAME, name->text));
       link->a->items->next = class_node(base, N_NAME, base->text);
-      parse_append(&keys, &last_key, link);
+      Node *derived = class_node(base, N_IF, NULL);
+      derived->a = class_node(base, N_BINARY, "!==");
+      derived->a->a = class_node(base, N_NAME, base->text);
+      derived->a->b = class_node(base, N_NULL, NULL);
+      derived->b = link;
+      parse_append(&keys, &last_key, derived);
     }
     if (instance_home->text) {
       parse_append(&keys, &last_key,
@@ -1217,7 +1278,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   if (js_class) {
     /* Reflect.construct passes the original new.target through every
-     * super() call. A direct factory invocation constructs its own class. */
+     * super() call. A missing target identifies an ordinary call. */
     factory->flags |= F_NEW_TARGET;
     Node *target = class_node(factory, N_PARAM, NULL);
     target->a = class_node(factory, N_NAME, "[[NewTarget]]");

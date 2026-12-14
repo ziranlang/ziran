@@ -210,7 +210,7 @@ static void bind_indirect_eval(Frontend *f, SourceModule *m, Node *call) {
   }
 }
 
-/* Follow declaration initializers and default derived constructors. Limit
+/* Follow declaration initializers and forwarding calls, including super(). Limit
  * the walk because var initializers can form cycles. An arbitrary binding
  * called GeneratorFunction never by itself identifies an intrinsic. */
 static Node *literal_target(Node *n, Node **callee) {
@@ -225,7 +225,7 @@ static Node *literal_target(Node *n, Node **callee) {
         n = decl;
       }
     }
-    Node *factory = parse_class_factory(n);
+    Node *factory = n->kind == N_FUNCTION ? n : parse_class_factory(n);
     if (factory && factory->kind == N_FUNCTION && factory->d) {
       n = factory->d;
       if (callee) {

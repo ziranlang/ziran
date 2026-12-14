@@ -105,11 +105,24 @@ const char *parse_name(Parser *p) {
   return name;
 }
 
+/* A numeric key has the same spelling as a runtime property lookup, regardless
+ * of the source radix, decimal point or exponent notation. */
+static const char *numeric_property_name(Lexer *l, double value) {
+  char *name = source_alloc(l->source->arena, 48);
+  zx_format_number(value, name, 48);
+  return name;
+}
+
 /* BigInt property names use decimal spelling, including values beyond the
  * safe integer range. Convert radix-prefixed keys without passing through a
  * floating-point representation. The lexer already stripped separators. */
 const char *parse_property_name(Parser *p) {
   Lexer *l = &p->lex;
+  if (l->token.kind == TOK_NUMBER) {
+    const char *name = numeric_property_name(l, l->token.number);
+    lex_next(l);
+    return name;
+  }
   if (l->token.kind != TOK_BIGINT) {
     return parse_name(p);
   }
@@ -172,9 +185,7 @@ void parse_member_name(Parser *p, Node *member) {
       member->text = key->text;
     } else if (key->kind == N_NUMBER) {
       member->d = NULL;
-      char *number = source_alloc(l->source->arena, 48);
-      snprintf(number, 48, "%.17g", key->number);
-      member->text = number;
+      member->text = numeric_property_name(l, key->number);
     } else if (key->kind == N_NAME || (key->kind == N_GET && key->a->kind == N_NAME)) {
       const char *base = key->kind == N_NAME ? "" : key->a->text;
       size_t length = strlen(base) + strlen(key->text) + 4;

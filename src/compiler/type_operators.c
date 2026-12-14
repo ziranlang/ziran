@@ -90,6 +90,24 @@ Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
 }
 
 Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
+  if (key->kind == TYPE_NEVER) {
+    return key;
+  }
+  Type *bound =
+      key->syntax && key->syntax->kind == N_TYPE_PARAMETER ? key->element : key;
+  if (bound && bound->kind == TYPE_UNION && bound->syntax &&
+      bound->syntax->kind == N_TYPE_KEYOF && bound->syntax->a->type == object &&
+      object->syntax && object->syntax->kind == N_TYPE_PARAMETER) {
+    /* Keep the key's identity until instantiation. Two different keys of T
+     * need not refer to properties with the same type. */
+    Type *read = frontend_primitive(f, TYPE_INDEXED);
+    read->element = object;
+    read->result = key;
+    return read;
+  }
+  if (bound && bound != key) {
+    return frontend_indexed(f, object, bound);
+  }
   if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
     return frontend_indexed(f, object->element, key);
   }
@@ -109,6 +127,9 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
   }
   if (object->kind == TYPE_ANY) {
     return object;
+  }
+  if (key->kind == TYPE_SYMBOL) {
+    return object->symbol_index;
   }
   int kind = key->kind == TYPE_LITERAL ? key->element->kind : key->kind;
   if (kind != ZX_STRING && kind != ZX_NUMBER) {
@@ -144,6 +165,9 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
   }
   if (object->kind == ZX_STRING && kind == ZX_NUMBER) {
     return frontend_primitive(f, ZX_STRING);
+  }
+  if (kind == ZX_NUMBER && object->number_index) {
+    return object->number_index;
   }
   if (object->kind == ZX_OBJECT && object->element) {
     return object->element;

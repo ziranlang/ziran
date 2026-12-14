@@ -75,7 +75,7 @@ static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
   if (t->kind == TYPE_ANY) {
     return t;
   }
-  if (t->kind == TYPE_UNKNOWN) {
+  if (t->kind == TYPE_UNKNOWN || t->kind == TYPE_INDEXED) {
     return match ? frontend_primitive(f, kind) : t;
   }
   int fits = actual == kind || t->kind == kind;

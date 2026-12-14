@@ -111,6 +111,10 @@ Type *check_context_property(Frontend *f, Type *t, const char *name) {
 }
 
 Type *check_index(Frontend *f, Type *object, Type *key) {
+  if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && key->syntax &&
+      (key->syntax->kind == N_TYPE_PARAMETER || key->syntax->kind == N_TYPE_KEYOF)) {
+    return frontend_indexed(f, object, key);
+  }
   if (key->syntax && key->syntax->kind == N_TYPE_PARAMETER && key->element) {
     return check_index(f, object, key->element);
   }
@@ -286,9 +290,22 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     return depth < 64 && from->syntax && from->syntax->kind == N_TYPE_PARAMETER &&
            from->element && assignable(from->element, to, depth + 1, path);
   }
+  if (to->kind == TYPE_UNION && to->syntax && to->syntax->kind == N_TYPE_KEYOF) {
+    if (from == to || from->kind == TYPE_ANY ||
+        (from->syntax && from->syntax->kind == N_TYPE_KEYOF &&
+         from->syntax->a->type == to->syntax->a->type)) {
+      return 1;
+    }
+    return depth < 64 && from->syntax && from->syntax->kind == N_TYPE_PARAMETER &&
+           assignable(from->element, to, depth + 1, path);
+  }
   if (from == to || to->kind == TYPE_UNKNOWN || to->kind == TYPE_ANY ||
       from->kind == TYPE_ANY) {
     return 1;
+  }
+  if (to->kind == TYPE_INDEXED) {
+    return from->kind == TYPE_INDEXED && from->element == to->element && depth < 64 &&
+           assignable(from->result, to->result, depth + 1, path);
   }
   if (frontend_same_application(from, to)) {
     return 1;

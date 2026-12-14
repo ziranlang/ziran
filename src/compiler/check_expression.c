@@ -661,6 +661,10 @@ static Type *writable_member(Check *c, Node *member, Type *current) {
   }
   if (member->kind == N_GET) {
     return check_property(c->frontend, object, member->text);
+  } else if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER) {
+    /* A generic constraint is not a writable index signature. */
+    Type *key = check_expression(c, member->b, NULL);
+    return check_index(c->frontend, object, key);
   } else if (object->syntax && object->syntax->kind == N_TYPE_TUPLE) {
     return current;
   } else if (object->element) {
@@ -859,6 +863,8 @@ static void pattern(Check *c, Node *n, Type *t, int annotated) {
   for (Node *b = n->items; b; b = b->next, index++) {
     if (b->kind != N_EMPTY) {
       if ((b->flags & F_REST) && n->kind == N_OBJECT && t->kind != TYPE_ANY &&
+          !(t->syntax && t->syntax->kind == N_TYPE_PARAMETER && t->element &&
+            t->element->kind == TYPE_UNKNOWN) &&
           !check_assignable(t, primitive(c, TYPE_NON_PRIMITIVE), 0)) {
         source_error(b->source, b->start,
                      "TS2700: Rest types may only be created from object types.");

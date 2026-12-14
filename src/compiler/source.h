@@ -247,7 +247,7 @@ struct Symbol {
   Scope *scope;
   Symbol *next, *alias;
   SourceModule *module, *namespace_module;
-  int slot, builtin, is_type, checking, optional;
+  int slot, builtin, is_type, checking, optional, numeric_key;
   uint32_t lexical_ready; /* Standalone JS cycles read this before a lexical slot. */
   uint32_t script_initializer; /* Separate from assignment for script let/const. */
 };
@@ -263,7 +263,8 @@ enum {
   TYPE_BIGINT,
   TYPE_SYMBOL,
   TYPE_NON_PRIMITIVE,
-  TYPE_NEVER
+  TYPE_NEVER,
+  TYPE_INDEXED /* A dependent T[K] read. element is T and result is K. */
 };
 
 struct Type {

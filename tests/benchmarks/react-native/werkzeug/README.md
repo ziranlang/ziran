@@ -12,7 +12,7 @@ env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
   --avd werk-test --output /tmp/werkzeug-emulators
 ```
 
-The comparison starts two temporary Android profiles using the named AVD's `config.ini` on ports 5576 and 5578. It captures Basic and Scientific modes at 720 × 1560 and 320 dpi, then stops both emulators. React Native is on the left and ZX is on the right. Compare the screenshots visually.
+The comparison starts two temporary Android profiles in the APK build directory using the named AVD's `config.ini` on ports 5576 and 5578. It captures Basic and Scientific modes at 720 × 1560 and 320 dpi, then stops both emulators. React Native is on the left and ZX is on the right. Compare the screenshots visually.
 
 For the separate phone benchmark, connect an unlocked Moto e6 play in portrait at 720 × 1560 and 280 dpi. This installs or replaces `org.ziranlang.werkzeug.react` and `org.ziranlang.werkzeug.zx` and leaves them installed. The script verifies both APK hashes, alternates app order, forces fresh processes and checks focus before each tap.
 
@@ -41,4 +41,4 @@ These commands install `org.ziranlang.werkzeug.taskmgr.react` and `org.ziranlang
 
 ## Live comparison
 
-Run `python3 -B "$dir/live.py" --tool taskmgr` or `python3 -B "$dir/live.py" --tool calculator` from a graphical session with Python Tk installed. The window opens once both private emulators boot and install the verified packages. Click or drag either image to send the same screen coordinates to both emulators. Uncheck **Mirror gestures** for independent control. Close the window to stop both emulators. The viewer samples Android screenshots over ADB, so use the phone benchmark for timing.
+Run `python3 -B "$dir/live.py" --tool taskmgr` or `python3 -B "$dir/live.py" --tool calculator` from a graphical session with Python Tk installed. The window opens once both private emulators boot and install the verified packages. Click or drag either image to send the same screen coordinates to both emulators. Uncheck **Mirror gestures** for independent control. Use **Reopen both** or F5 to return from Android Home or another activity without reinstalling the apps. Close the window to stop both emulators. The viewer samples Android screenshots over ADB, so use the phone benchmark for timing.

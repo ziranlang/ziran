@@ -26,6 +26,19 @@ static const char class_support[] =
     "    const values = this.getAnnotationsByType(t); return values.length === 1 ? "
     "values[0] : null; "
     "  } "
+    "  intFields: Map<string,boolean> = new Map<string,boolean>(); "
+    "  getDeclaredField(name: string): any { "
+    "    if (!this.intFields.has(name)) throw new Error('NoSuchFieldException'); "
+    "    let accessible = false; const owner = this; "
+    "    return { setAccessible: (flag: boolean) => { accessible = flag; }, "
+    "      setInt: (receiver: any, value: number) => { "
+    "        if (!owner.accepts(receiver)) throw new "
+    "Error('IllegalArgumentException'); "
+    "        if (!accessible && owner.intFields.get(name)) throw new "
+    "Error('IllegalAccessException'); "
+    "        receiver[name] = value | 0; "
+    "      }, getInt: (receiver: any) => receiver[name] }; "
+    "  } "
     "  getName(): string { return this.name; } "
     "  isArray(): boolean { return this.component !== null; } "
     "  getComponentType(): $JavaClass | null { return this.component; } "
@@ -108,6 +121,14 @@ static const char *class_object(Java *j, const char *name) {
  * group is hidden as a whole when the subclass declares the same annotation. */
 static void visible_annotations(Java *j, Name *item) {
   Name *d = lookup(j->declared_types, item->name);
+  if (d && !d->is_record) {
+    for (Name *m = d->members; m; m = m->next) {
+      if (!m->is_method && !m->is_static && !strcmp(m->type, "int")) {
+        write_word(j, format(j, "%s.intFields.set('%s',%s);", item->type, m->name,
+                             m->is_final ? "true" : "false"));
+      }
+    }
+  }
   Name *seen = NULL;
   for (unsigned depth = 0; d && depth < 160; depth++) {
     for (Name *a = d->annotations; a; a = a->next) {
@@ -184,15 +205,18 @@ static int literal_ahead(Java *j) {
 }
 
 /* Ordinary programs that never inspect classes need no per-instance tag. */
-static int needs_classes(Lexer scan) {
+static void inspect_selectors(Java *j) {
+  Lexer scan = j->l;
   int selector = 0;
   while (scan.token.kind != TOK_END) {
     if (selector && (token_is(&scan, "getClass") || token_is(&scan, "forName") ||
                      token_is(&scan, "class"))) {
-      return 1;
+      j->class_objects = 1;
+    }
+    if (selector && token_is(&scan, "setOut")) {
+      j->redirect = 1;
     }
     selector = token_is(&scan, ".");
     lex_next(&scan);
   }
-  return 0;
 }

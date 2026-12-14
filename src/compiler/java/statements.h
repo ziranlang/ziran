@@ -1,4 +1,43 @@
-/* A ZX program executes Java on one thread. Each successful monitor entry
+/* A redirected PrintStream writes UTF-8 bytes into its destination. The
+ * original stream retains ZX's console primitive when restored with setOut. */
+static const char output_support[] =
+    "class ByteArrayOutputStream { "
+    "  bytes: number[] = []; "
+    "  size(): number { return this.bytes.length; } "
+    "  write(n: number) { this.bytes.push(n & 255); } "
+    "  toByteArray(): number[] { return this.bytes.slice(); } "
+    "} "
+    "class PrintStream { "
+    "  sink: ByteArrayOutputStream | null; "
+    "  constructor(sink: ByteArrayOutputStream | null) { this.sink = sink; } "
+    "  println(v: any) { "
+    "    const dst=this.sink; if (!dst) { $println(v); return; } "
+    "    const text=String(v); "
+    "    for(let i=0;i<text.length;i++) { "
+    "      let n=text.charCodeAt(i); "
+    "      if(n>=55296 && n<57344) { "
+    "        const low=text.charCodeAt(i+1); "
+    "        if(n<56320 && low>=56320 && low<57344) { "
+    "n=65536+(n-55296)*1024+low-56320; i++; } else n=63; "
+    "      } "
+    "      if(n<128) dst.write(n); "
+    "      else { "
+    "        if(n<2048) dst.write(192 | (n>>6)); "
+    "        else { "
+    "          if(n<65536) dst.write(224 | (n>>12)); "
+    "          else { dst.write(240 | (n>>18)); dst.write(128 | ((n>>12)&63)); } "
+    "          dst.write(128 | ((n>>6)&63)); "
+    "        } "
+    "        dst.write(128 | (n&63)); "
+    "      } "
+    "    } "
+    "    dst.write(10); "
+    "  } "
+    "} "
+    "let $out = new PrintStream(null); "
+    "function $setOut(stream: PrintStream) { $out = stream; } ";
+
+/* Without thread creation or suspension, each successful monitor entry
  * pushes the actual reference, including reentrant entries. finally unwinds
  * the stack on return, break and exceptions. */
 static const char monitors[] =
@@ -13,7 +52,8 @@ static const char monitors[] =
     "  if (value == null) throw new Error('NullPointerException'); "
     "  $javaLocks.push(value); "
     "} "
-    "function $notify(value: unknown) { "
+    "function $exit() { $javaLocks.pop(); } "
+    "function $notify(value: unknown, all: boolean) { "
     "  if (!$holdsLock(value)) throw new Error('IllegalMonitorStateException'); "
     "} ";
 
@@ -29,7 +69,7 @@ static void synchronized_body(Java *j, const char *receiver) {
   }
   write_word(j, "); try");
   block_with_parameters(j, receiver ? j->locals : NULL);
-  write_word(j, "finally { $javaLocks.pop(); } }");
+  write_word(j, "finally { $exit(); } }");
 }
 
 /* Each resource gets its own try, so a failure during construction still

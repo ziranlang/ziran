@@ -111,23 +111,33 @@ ambiguous. Keep the generated `.zx.d.ts` alongside the image.
   array type or framework type. Local array accesses check bounds. Simple
   assignments through a local reference array check the allocation type.
   More complex stores, null handling, string identity and class initialization
-  can differ from Java.
+  can differ from Java. Classes with static initializer blocks defer their
+  blocks and ordinary non-final static initializers until active use. Initialization
+  across source files, inheritance and initialization failures remain partial.
 - Class literals, `getClass()` and `Class.forName()` use descriptors within
   one source unit. Lookup by name only finds registered types. It cannot load
   new code. Class annotations support runtime retention, inheritance, marker
   annotations and repeated integer values. Other reflection APIs and general
-  annotation element types are unsupported.
-  `throw`, a single `catch` and `finally` use ZX exceptions. Selected runtime
+  annotation element types are unsupported. `getDeclaredField` supports
+  reading and setting ordinary instance `int` fields, including blank finals
+  after `setAccessible(true)`.
+- `System.setOut` can redirect `println` to a `PrintStream` backed by a
+  `ByteArrayOutputStream` and restore the console. Other stream APIs are limited.
+- `throw`, a single `catch` and `finally` use ZX exceptions. Selected runtime
   exceptions are distinguished by name. Catch clauses do not implement the
   full Java subtype hierarchy. Try-with-resources closes initialized resources
   in reverse order. Suppressed exceptions are unsupported.
-- On the single Java execution thread, `synchronized` records reentrant monitor
-  ownership within a compilation unit. `Thread.holdsLock` and `notify` check
-  that ownership. No other thread can wait on a monitor. An unbound native
-  method throws `UnsatisfiedLinkError` on invocation.
+- A `Thread` created with a no-argument lambda runs as a cooperative ZX
+  generator. The scheduler runs within a compilation unit at `join`, `yield`,
+  `sleep(0)`, monitor waits and entry completion. It tracks interrupts, daemon
+  status and reentrant locks. A wait releases the target monitor and restores
+  ownership before resuming. Positive-duration sleeps, timed waits, preemption
+  and parallel execution are unsupported. A deadlock can raise a runtime error.
+  This subset does not model every execution permitted by the Java memory model.
+  An unbound native method throws `UnsatisfiedLinkError` on invocation.
 - The frontend accepts declarations with annotations, `throws`, `sealed`,
   `transient` and `volatile`. It does not enforce all Java modifier, annotation,
-  visibility or checked exception rules. Threads, general reflection, Java
+  visibility or checked exception rules. General reflection, Java
   binary loading, the general Java class library and Android APIs are unsupported.
   Shared checker diagnostics can include TypeScript codes.
 
@@ -137,7 +147,10 @@ The [Java language report](https://ziran-lang.org/coverage/java) lists the Java
 SE 21 specification sections with passing, failing and untested examples. Run
 `npm run coverage:java` to compare the same source on a reference JDK, the ZX
 interpreter, the portable JavaScript interpreter and a native executable. Each
-passing case establishes agreement for that example only.
+passing case establishes agreement for that example only. Where a case pairs
+an executable source with an invalid edit, the JDK and Ziran must also produce
+the expected diagnostics for the edit. Thread examples compare observable
+results or invariants across schedules without comparing elapsed times.
 
 For binary evolution cases the runner first builds a client against one
 version of a provider. It then compiles a new entry with a changed provider

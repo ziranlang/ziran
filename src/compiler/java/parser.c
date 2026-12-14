@@ -19,11 +19,12 @@ typedef struct Name {
   struct Name *next;
   const char *name, *type;
   int is_static;
-  const char *parameter, *overload;
+  const char *parameter, *overload, *thrown;
   struct Name *functional, *members, *parameters;
   const char *base;
-  int constructors, is_interface, is_final, is_record;
+  int constructors, is_interface, is_final, is_record, is_method;
   struct Name *arities;
+  int lazy, steps;
   struct Name *components, *permitted, *nested, *outer, *captures;
   const char *simple;
   Deferred *deferred;
@@ -49,9 +50,10 @@ typedef struct {
   Reference *references;
   Name *imports, *static_imports, *patterns, *qualified;
   int abstract, is_final, is_native, in_switch, in_constructor;
-  int synchronized, monitors, auto_closeable;
+  int synchronized, monitors, auto_closeable, threads, worker;
   Name *descriptor, *literals, *annotations;
-  int class_objects;
+  int class_objects, redirect, exception_types;
+  const char *lambda_throws;
   Source *original;
   size_t *offsets;
   unsigned serial;
@@ -493,6 +495,14 @@ static void path(Java *j, int imported) {
 static int integral(const char *name);
 
 static const char *mapped_type(Java *j, const char *base) {
+  if ((!strcmp(base, "Exception") || !strcmp(base, "RuntimeException")) &&
+      !lookup(j->declared_types, base)) {
+    j->exception_types = 1;
+  }
+  if (!strcmp(base, "Thread") && !lookup(j->declared_types, base)) {
+    j->threads = 1;
+    return "$JavaThread";
+  }
   if (!strcmp(base, "double") || !strcmp(base, "float") || integral(base)) {
     return "number";
   }
@@ -770,6 +780,13 @@ static int integral(const char *name) {
 }
 
 static void convert(Java *j, size_t start, const char *target, const char *from) {
+  if (target &&
+      ((!strcmp(from, "boolean") &&
+        (integral(target) || !strcmp(target, "double") || !strcmp(target, "float"))) ||
+       (!strcmp(target, "boolean") &&
+        (integral(from) || !strcmp(from, "double") || !strcmp(from, "float"))))) {
+    error(j, "forbidden boolean conversion");
+  }
   if (target && !strcmp(from, "Integer") && !lookup(j->declared_types, from) &&
       (integral(target) || !strcmp(target, "double") || !strcmp(target, "float"))) {
     wrap(j, start, "Number(", ")");
@@ -1025,7 +1042,34 @@ static const char *operand(Java *j) {
     qualify(j);
     reference(j);
     const char *name = parameterized(j, identifier(j), 0);
-    if (take(j, "[")) {
+    if ((!strcmp(name, "PrintStream") || !strcmp(name, "ByteArrayOutputStream")) &&
+        !lookup(j->declared_types, name)) {
+      j->redirect = 1;
+      write_word(j, "new");
+      write_word(j, name);
+      arguments(j);
+      kind = name;
+    } else if (!strcmp(name, "Thread") && !lookup(j->declared_types, name) &&
+               take(j, "(")) {
+      j->threads = 1;
+      expect(j, "(");
+      expect(j, ")");
+      expect(j, "->");
+      int worker = j->worker;
+      j->worker = 1;
+      write_word(j, "new $JavaThread((function* ()");
+      if (token_is(&j->l, "{")) {
+        block(j);
+      } else {
+        write_word(j, "{");
+        expression(j, NULL);
+        write_word(j, "; }");
+      }
+      write_word(j, ")())");
+      j->worker = worker;
+      expect(j, ")");
+      kind = "Thread";
+    } else if (take(j, "[")) {
       kind = format(j, "%s[]", name);
       if (take(j, "]")) {
         array_initializer(j, name);
@@ -1064,6 +1108,10 @@ static const char *operand(Java *j) {
             !strcmp(name, "RuntimeException") || !strcmp(name, "Exception") ? "Error"
                                                                             : name;
         wrap(j, args, format(j, "new %s", ctor), "");
+        if (created && created->lazy) {
+          wrap(j, args, format(j, "(() => { %s.$initialize(); return ", ctor),
+               "; })()");
+        }
       }
       kind = name;
     }
@@ -1071,18 +1119,59 @@ static const char *operand(Java *j) {
              !lookup(j->locals, "Thread")) {
     next(j);
     expect(j, ".");
-    expect(j, "holdsLock");
-    j->monitors = 1;
-    write_word(j, "$holdsLock");
-    arguments(j);
-    kind = "boolean";
+    if (take(j, "holdsLock")) {
+      j->monitors = 1;
+      write_word(j, "$holdsLock");
+      arguments(j);
+      kind = "boolean";
+    } else {
+      j->threads = 1;
+      if (take(j, "currentThread")) {
+        expect(j, "(");
+        expect(j, ")");
+        write_word(j, "$current");
+        kind = "Thread";
+      } else if (take(j, "interrupted")) {
+        write_word(j, "$interrupted");
+        arguments(j);
+        kind = "boolean";
+      } else if (take(j, "yield")) {
+        expect(j, "(");
+        expect(j, ")");
+        write_word(j, j->worker ? "yield" : "$schedule(false)");
+        kind = "void";
+      } else if (take(j, "sleep")) {
+        expect(j, "(");
+        if (j->l.token.kind != TOK_NUMBER || strcmp(j->l.token.text, "0")) {
+          error(j, "only zero-duration sleeps are supported");
+        }
+        next(j);
+        expect(j, ")");
+        write_word(j, j->worker ? "{ $checkInterrupt(); yield; }"
+                                : "{ $checkInterrupt(); $schedule(false); }");
+        kind = "void";
+      } else {
+        error(j, "unsupported Thread method");
+      }
+    }
   } else if (take(j, "System")) {
     expect(j, ".");
-    expect(j, "out");
-    expect(j, ".");
-    expect(j, "println");
-    write_word(j, "$println");
-    arguments(j);
+    if (take(j, "setOut")) {
+      j->redirect = 1;
+      write_word(j, "$setOut");
+      arguments(j);
+    } else {
+      expect(j, "out");
+      if (!j->redirect && take(j, ".")) {
+        expect(j, "println");
+        write_word(j, "$println");
+        arguments(j);
+      } else {
+        j->redirect = 1;
+        write_word(j, "$out");
+        kind = "PrintStream";
+      }
+    }
   } else if (t.kind == TOK_NUMBER) {
     kind = number_literal(j, t);
   } else if (t.kind == TOK_STRING) {
@@ -1128,7 +1217,15 @@ static const char *operand(Java *j) {
       kind = overloaded_call(j, n);
     } else {
       Name *owner = !n ? lookup(j->declared_types, name) : NULL;
-      if (owner && owner->is_interface && token_is(&j->l, ".")) {
+      if (owner && owner->lazy && owner != j->descriptor && token_is(&j->l, ".")) {
+        Lexer look = j->l;
+        lex_next(&look);
+        Name *m = lookup(owner->members, look.token.text);
+        write_word(j, m && m->is_final && !m->is_method
+                          ? name
+                          : format(j, "(() => { %s.$initialize(); return %s; })()",
+                                   name, name));
+      } else if (owner && owner->is_interface && token_is(&j->l, ".")) {
         write_word(j, format(j, "$static$%s", name));
       } else {
         write_word(j, n && n->base && !token_is(&j->l, "(") ? n->base : name);
@@ -1196,10 +1293,19 @@ static const char *operand(Java *j) {
         write_word(j, ")");
         continue;
       }
+      if (!strcmp(name, "wait") && take(j, "(")) {
+        expect(j, ")");
+        j->threads = 1;
+        wrap(j, primary_start, "{ $suspend(",
+             j->worker ? "); yield; $resume(); }" : "); $resume(); }");
+        kind = "void";
+        continue;
+      }
       if ((!strcmp(name, "notify") || !strcmp(name, "notifyAll")) && take(j, "(")) {
         expect(j, ")");
         j->monitors = 1;
-        wrap(j, primary_start, "$notify(", ")");
+        wrap(j, primary_start, "$notify(",
+             !strcmp(name, "notifyAll") ? ",true)" : ",false)");
         kind = "void";
         continue;
       }
@@ -1275,6 +1381,7 @@ static Name *functional_method(Java *j, const char *target) {
   *method = *descriptor->functional;
   method->parameter = substitute(j, descriptor, target, method->parameter);
   method->type = substitute(j, descriptor, target, method->type);
+  method->thrown = substitute(j, descriptor, target, method->thrown);
   return method;
 }
 
@@ -1494,11 +1601,17 @@ static void expression(Java *j, const char *target) {
       write_word(j, parameter);
       annotation(j, method->parameter);
     }
-    write_word(j, ") =>");
+    write_word(j, ")");
     if (token_is(&j->l, "{")) {
-      const char *result = j->result;
+      annotation(j, method->type);
+    }
+    write_word(j, "=>");
+    if (token_is(&j->l, "{")) {
+      const char *result = j->result, *thrown = j->lambda_throws;
       j->result = method->type;
+      j->lambda_throws = method->thrown ? method->thrown : "";
       block(j);
+      j->lambda_throws = thrown;
       j->result = result;
     } else {
       expression(j, method->type);
@@ -1533,6 +1646,7 @@ static int enhanced_for(Java *j) {
 }
 
 static void block_with_parameters(Java *j, Name *parameters);
+#include "threads.h"
 #include "statements.h"
 
 static void switch_body(Java *j, int as_expression) {
@@ -1721,6 +1835,11 @@ static void statement_body(Java *j) {
       expression(j, j->result);
     }
   } else if (take(j, "throw")) {
+    if (j->lambda_throws && token_is(&j->l, "new") && after(j, "Exception") &&
+        strcmp(j->lambda_throws, "Exception") &&
+        strcmp(j->lambda_throws, "Throwable")) {
+      error(j, "unhandled checked exception in lambda");
+    }
     write_word(j, "throw");
     expression(j, NULL);
   } else if (take(j, "try")) {
@@ -1747,6 +1866,9 @@ static void statement_body(Java *j) {
     write_word(j, format(j, "catch (%s) {", variable));
     if (strcmp(caught, "Exception") && strcmp(caught, "RuntimeException")) {
       if (strcmp(caught, "UnsatisfiedLinkError") &&
+          strcmp(caught, "ReflectiveOperationException") &&
+          strcmp(caught, "InterruptedException") &&
+          strcmp(caught, "IllegalThreadStateException") &&
           strcmp(caught, "IllegalMonitorStateException") &&
           strcmp(caught, "ArithmeticException") &&
           strcmp(caught, "ArrayStoreException") &&
@@ -1756,8 +1878,16 @@ static void statement_body(Java *j) {
           strcmp(caught, "NegativeArraySizeException")) {
         error(j, "unsupported exception type");
       }
-      write_word(j, format(j, "if ((%s as Error).message !== '%s') throw %s;", variable,
-                           caught, variable));
+      if (!strcmp(caught, "ReflectiveOperationException")) {
+        write_word(j,
+                   format(j,
+                          "if ((%s as Error).message !== 'IllegalAccessException' && "
+                          "(%s as Error).message !== 'NoSuchFieldException') throw %s;",
+                          variable, variable, variable));
+      } else {
+        write_word(j, format(j, "if ((%s as Error).message !== '%s') throw %s;",
+                             variable, caught, variable));
+      }
     }
     expect(j, ")");
     block(j);
@@ -1898,7 +2028,12 @@ static void block_with_parameters(Java *j, Name *parameters) {
     }
   }
   while (!take(j, "}")) {
+    int abrupt = token_is(&j->l, "return") || token_is(&j->l, "throw") ||
+                 token_is(&j->l, "continue") || token_is(&j->l, "break");
     block_statement(j);
+    if (abrupt && !token_is(&j->l, "}")) {
+      error(j, "unreachable statement");
+    }
   }
   write_word(j, "}");
   j->locals = scope;
@@ -2039,6 +2174,9 @@ static void class_names(Java *j) {
       continue;
     }
     if (token_is(&scan.l, "{")) {
+      if (is_static) {
+        j->descriptor->lazy = 1;
+      }
       skip_body(&scan);
       continue;
     }
@@ -2067,6 +2205,7 @@ static void class_names(Java *j) {
       Name *previous = lookup(j->members, name);
       declare(j, &j->members, name, kind, is_static);
       Name *method = j->members;
+      method->is_method = token_is(&scan.l, "(");
       method->parameter = single_parameter(scan);
       method->is_final = scan.is_final;
       if (previous) {
@@ -2083,6 +2222,11 @@ static void class_names(Java *j) {
     }
     int braces = 0;
     while (scan.l.token.kind != TOK_END) {
+      if (!braces && !constructor && token_is(&scan.l, "throws")) {
+        Lexer look = scan.l;
+        lex_next(&look);
+        j->members->thrown = look.token.text;
+      }
       if (take(&scan, "{")) {
         braces++;
       } else if (take(&scan, "}")) {
@@ -2117,6 +2261,8 @@ static void member(Java *j, int interface) {
   if (token_is(&j->l, "{")) {
     if (!is_static) {
       write_word(j, format(j, "'[[initializer:%u]]' = (() =>", ++j->serial));
+    } else {
+      write_word(j, format(j, "$step%d()", j->descriptor->steps++));
     }
     block(j);
     if (!is_static) {
@@ -2157,7 +2303,15 @@ static void member(Java *j, int interface) {
 
     write_word(j, "=");
     if (take(j, "=")) {
+      int delay = is_static && j->descriptor->lazy && !method->is_final;
+      if (delay) {
+        write_word(j, format(j, "%s as any; static $step%d() { %s.%s =", initial(kind),
+                             j->descriptor->steps++, j->owner, name));
+      }
       expression(j, kind);
+      if (delay) {
+        write_word(j, "; }");
+      }
     } else {
       write_word(j, initial(kind));
       if (!strcmp(initial(kind), "null")) {
@@ -2229,7 +2383,13 @@ static void member(Java *j, int interface) {
     if (constructor && j->descriptor->outer) {
       write_word(j, "{ this.$outer = $enclosing;");
     }
+    if (j->descriptor->lazy && (is_static || constructor)) {
+      write_word(j, format(j, "{ %s.$initialize();", j->owner));
+    }
     block_with_parameters(j, constructor ? NULL : j->locals);
+    if (j->descriptor->lazy && (is_static || constructor)) {
+      write_word(j, "}");
+    }
     if (constructor && j->descriptor->outer) {
       write_word(j, "}");
     }
@@ -2434,6 +2594,12 @@ static void class_declaration(Java *j, Name *nested, int local, const char *anon
     record_members(j);
   }
   j->descriptor->members = j->members;
+  if (j->descriptor->lazy) {
+    write_word(
+        j,
+        format(j, "'[[initialize:%s]]' = (() => { %s.$initialize(); return true; })();",
+               j->owner, j->owner));
+  }
   if (!interface) {
     for (Name *n = interfaces; n; n = n->next) {
       write_word(j, class_marker(j, n->name, 0));
@@ -2473,6 +2639,18 @@ static void class_declaration(Java *j, Name *nested, int local, const char *anon
     } else {
       member(j, interface);
     }
+  }
+  if (j->descriptor->lazy) {
+    write_word(j, format(j,
+                         "static $state = 0; static $initialize(): void { if "
+                         "(%s.$state === 3) throw new Error('NoClassDefFoundError'); "
+                         "if (%s.$state === 0) { %s.$state = 1; try {",
+                         j->owner, j->owner, j->owner));
+    for (int i = 0; i < j->descriptor->steps; i++) {
+      write_word(j, format(j, "%s.$step%d();", j->owner, i));
+    }
+    write_word(j, format(j, "%s.$state = 2; } catch(e) { %s.$state = 3; throw e; } } }",
+                         j->owner, j->owner));
   }
   write_word(j, "}");
   Lexer end = j->l;
@@ -2524,7 +2702,7 @@ Node *java_parse(Frontend *frontend, Source *source) {
             .normalized = normalized};
   unicode_input(&j);
   next(&j);
-  j.class_objects = needs_classes(j.l);
+  inspect_selectors(&j);
   write_word(&j, "import { print as $println } from \"ziran\";");
   if (take(&j, "package")) {
     path(&j, 0);
@@ -2552,11 +2730,19 @@ Node *java_parse(Frontend *frontend, Source *source) {
   if (j.entry) {
     write_word(&j, "export function main() {");
     write_word(&j, j.entry);
-    write_word(&j, ".main([]); }");
+    write_word(&j, j.threads ? ".main([]); $finishThreads(); }" : ".main([]); }");
   }
   package_imports(&j);
   emit_class_objects(&j);
-  if (j.monitors) {
+  if (j.exception_types) {
+    wrap(&j, 0, "type Exception = Error; type RuntimeException = Error; ", "");
+  }
+  if (j.redirect) {
+    wrap(&j, 0, output_support, "");
+  }
+  if (j.threads) {
+    wrap(&j, 0, thread_support, "");
+  } else if (j.monitors) {
     wrap(&j, 0, monitors, "");
   }
   if (j.auto_closeable) {

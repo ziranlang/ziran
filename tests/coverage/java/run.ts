@@ -34,6 +34,22 @@ export function java(root: string, scratch: string, env: NodeJS.ProcessEnv): Res
     }
     return result.stdout;
   }
+  function reject(command: string, args: string[], expected: string) {
+    const result = spawnSync(command, args, {
+      cwd: root,
+      env: { ...env, ZIRAN_ROOT: root },
+      encoding: "utf8",
+      timeout: 60000
+    });
+    if (result.error) {
+      throw result.error;
+    }
+    if (result.signal || !result.status || !result.stderr.includes(expected)) {
+      throw Error(
+        `Expected ${expected} from ${path.basename(command)}, got ${result.signal ?? result.status}: ${result.stderr.slice(0, 240)}`
+      );
+    }
+  }
   // Compile the reference programs together, then launch each in a fresh JVM.
   // Distinct packages keep helper classes local to the fixture being measured.
   const sources: string[] = [];
@@ -158,6 +174,22 @@ public class Main {
         fs.writeFileSync(
           path.join(target, "java.bindings"),
           `${pkg}.Client Client.zx\n`
+        );
+      }
+      if (test.invalid) {
+        const original = fs.readFileSync(source, "utf8");
+        const change = test.invalid;
+        if (original.split(change.replace).length !== 2) {
+          throw Error("Expected one source edit for diagnostic pair");
+        }
+        const file = path.join(directory, "invalid", pkg, "Main.java");
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, original.replace(change.replace, change.with));
+        reject("javac", [...options, "-XDrawDiagnostics", file], change.javac);
+        reject(
+          compiler,
+          ["source", file, "-o", path.join(directory, "invalid.zx")],
+          change.ziran
         );
       }
       run(compiler, ["source", source, "-o", image]);

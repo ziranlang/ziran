@@ -7,6 +7,7 @@ type Case = {
   setup?: string;
   members?: string;
   declarations?: string;
+  invalid?: { replace: string; with: string; javac: string; ziran: string };
   evolution?: { before: string; after: string; body: string; parameter: string };
   companion?:
     | "sibling"
@@ -2331,3 +2332,184 @@ types(
   'p instanceof Parcel(var item,var n) && item == "yes" ? n : 0',
   'Parcel<String> p=new Parcel<>("yes",7);'
 );
+
+// The reference uses ordinary JDK threads. Only deterministic observations
+// after synchronization are compared. No result depends on scheduler timing.
+const join = (name: string) =>
+  `try { ${name}.join(); } catch(InterruptedException e) { throw new RuntimeException(); }`;
+member(
+  "17.4.5",
+  "start-and-join-publication",
+  "static int value;",
+  "value",
+  "value=9; Thread t=new Thread(() -> { value=value*2; }); t.start(); " + join("t")
+);
+check(
+  "17.2.3",
+  "interruption-clears-only-on-query",
+  "seen && cleared && !Thread.currentThread().isInterrupted()",
+  "Thread.currentThread().interrupt(); boolean seen=Thread.currentThread().isInterrupted(); boolean cleared=Thread.interrupted();"
+);
+member(
+  "17.2.1",
+  "wait-releases-and-restores-monitor",
+  "static boolean ready; static int value;",
+  "value",
+  "Main lock=new Main(); Thread reader=new Thread(() -> { synchronized(lock) { synchronized(lock) { try { while(!ready) lock.wait(); } catch(InterruptedException ex) {throw new RuntimeException();} if(Thread.holdsLock(lock)) value += 3; } if(Thread.holdsLock(lock)) value+=2; } }); Thread writer=new Thread(() -> { synchronized(lock) { value=5; ready=true; lock.notifyAll(); } }); reader.start(); writer.start(); " +
+    join("reader") +
+    join("writer")
+);
+member(
+  "17.2.4",
+  "notify-racing-with-interrupt",
+  "static volatile boolean waiting; static boolean signaled; static boolean observed;",
+  "observed",
+  "Main lock=new Main(); Thread t=new Thread(() -> { synchronized(lock) { waiting=true; try { while(!signaled) lock.wait(); observed=Thread.interrupted(); } catch(InterruptedException ex) { observed=Thread.holdsLock(lock) && !Thread.interrupted(); } } }); t.start(); while(!waiting) Thread.yield(); synchronized(lock) { signaled=true; t.interrupt(); lock.notifyAll(); } " +
+    join("t")
+);
+check(
+  "17.3",
+  "interrupted-zero-sleep-clears-status",
+  "cleared && !Thread.interrupted()",
+  "Thread.yield(); Thread.currentThread().interrupt(); boolean cleared=false; try { Thread.sleep(0); } catch(InterruptedException ex) { cleared=!Thread.currentThread().isInterrupted(); }"
+);
+const concurrent = (
+  section: string,
+  id: string,
+  members: string,
+  first: string,
+  second: string,
+  expression: string,
+  setup = ""
+) =>
+  member(
+    section,
+    id,
+    members,
+    expression,
+    setup +
+      ` Thread a=new Thread(() -> { ${first} }); Thread b=new Thread(() -> { ${second} }); a.start(); b.start(); ` +
+      join("a") +
+      join("b")
+  );
+concurrent(
+  "17.4.4",
+  "monitor-order-serializes-updates",
+  "static int n;",
+  "synchronized(lock){ n=n*10+1; }",
+  "synchronized(lock){ n=n*10+2; }",
+  "n==12 || n==21",
+  "Main lock=new Main();"
+);
+concurrent(
+  "17.4.6",
+  "actions-observe-executed-writes",
+  "static int n; static int read;",
+  "n=4; Thread.yield(); n=9;",
+  "read=n;",
+  "(read==0 || read==4 || read==9) && n==9"
+);
+concurrent(
+  "17.4.7",
+  "volatile-order-forbids-two-stale-reads",
+  "static volatile int x; static volatile int y; static int r; static int s;",
+  "x=1; Thread.yield(); r=y;",
+  "y=1; Thread.yield(); s=x;",
+  "r==1 || s==1"
+);
+concurrent(
+  "17.4.8",
+  "no-self-justifying-writes",
+  "static int x; static int y;",
+  "int r=x; Thread.yield(); if(r==42) y=42;",
+  "int s=y; Thread.yield(); if(s==42) x=42;",
+  "x==0 && y==0"
+);
+member(
+  "17.4.9",
+  "visible-write-before-nonterminating-daemon",
+  "static volatile int ready;",
+  "ready",
+  "Thread t=new Thread(() -> {ready=5; while(true) Thread.yield();}); t.setDaemon(true); t.start(); while(ready==0) Thread.yield();"
+);
+concurrent(
+  "17.6",
+  "adjacent-byte-updates",
+  "",
+  "for(int i=0;i<16;i++){ cells[0]++; Thread.yield(); }",
+  "for(int i=0;i<23;i++){ cells[1]++; Thread.yield(); }",
+  "cells[0]*100+cells[1]",
+  "byte[] cells={0,0};"
+);
+concurrent(
+  "17.7",
+  "volatile-double-atomic-access",
+  "static volatile double sample=1.25; static boolean torn;",
+  "for(int i=0;i<12;i++){sample=-3.14159; Thread.yield(); sample=1.25;}",
+  "for(int j=0;j<24;j++){double d=sample; if(d!=1.25 && d!=-3.14159) torn=true; Thread.yield();}",
+  "!torn && sample==1.25"
+);
+types(
+  "17.5.3",
+  "reflective-write-before-publication",
+  "class Box { final int n; Box(int x) { n=x; } }",
+  "box.n",
+  'Box box=new Box(3); try { var f=Box.class.getDeclaredField("n"); f.setAccessible(true); f.setInt(box,9); } catch(ReflectiveOperationException e) {throw new RuntimeException();}'
+);
+types(
+  "17.5.4",
+  "replace-and-restore-system-out",
+  "import java.io.*;",
+  "target.size()*100+target.toByteArray()[0]",
+  "var console=System.out; var target=new ByteArrayOutputStream(); System.setOut(new PrintStream(target)); System.out.println(42); System.setOut(console);"
+);
+types(
+  "12.4.1",
+  "class-literal-does-not-initialize",
+  "class Log { static int n; } class Lazy { static final int k=2; static { Log.n++; } static int read(){ return 6; } }",
+  "before*100+first*10+Lazy.read()+Log.n",
+  "Class<?> c=Lazy.class; int before=Log.n+Lazy.k; int first=Lazy.read();"
+);
+
+// Each pair must exercise a legal program on every runtime and fail with the
+// expected diagnostic for the small, illegal source change on both compilers.
+cases.push({
+  section: "5.1.12",
+  id: "boolean-is-not-an-integer",
+  setup: "int n=3; boolean flag=n!=0;",
+  expression: "flag ? n : 0",
+  invalid: {
+    replace: "flag=n!=0",
+    with: "flag=n",
+    javac: "compiler.err.prob.found.req",
+    ziran: "Java: forbidden boolean conversion"
+  }
+});
+cases.push({
+  section: "14.22",
+  id: "reachable-after-conditional-return",
+  setup: "int n=4; if(args.length>0) return; n++;",
+  expression: "n",
+  invalid: {
+    replace: "if(args.length>0) return;",
+    with: "return;",
+    javac: "compiler.err.unreachable.stmt",
+    ziran: "Java: unreachable statement"
+  }
+});
+cases.push({
+  section: "18.2.5",
+  id: "lambda-checked-exception-bound",
+  declarations: "interface Action<E extends Exception> { int get() throws E; }",
+  members:
+    "static <E extends Exception> int invoke(Action<E> a) throws E { return a.get(); }",
+  setup:
+    "Action<Exception> action=() -> { throw new Exception(); }; int n=0; try { n=invoke(action); } catch(Exception e) { n=9; }",
+  expression: "n",
+  invalid: {
+    replace: "Action<Exception> action",
+    with: "Action<RuntimeException> action",
+    javac: "compiler.err.unreported.exception.need.to.catch.or.throw",
+    ziran: "Java: unhandled checked exception in lambda"
+  }
+});

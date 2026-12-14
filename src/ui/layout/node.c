@@ -2,6 +2,7 @@
 #include "../css/outline.h"
 #include "../css/border.h"
 #include "../../accessibility.h"
+#include "../../platform/compat.h"
 #include "../svg.h"
 #include "../scroll.h"
 #include "../tree.h"

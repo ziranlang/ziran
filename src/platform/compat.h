@@ -1,7 +1,7 @@
 #ifndef ZIRAN_PLATFORM_COMPAT_H
 #define ZIRAN_PLATFORM_COMPAT_H
 
-/* C library pieces the compiler uses that a Windows (MinGW-w64) host lacks.
+/* C library pieces that a Windows (MinGW-w64) host lacks.
    POSIX hosts only get O_BINARY as 0; everything else is Windows-only. */
 
 #include <fcntl.h>
@@ -31,6 +31,16 @@ static inline int zx_compat_setenv(const char *name, const char *value, int over
 /* An empty value removes the variable. */
 static inline int zx_compat_unsetenv(const char *name) {
   return _putenv_s(name, "") ? -1 : 0;
+}
+
+static inline char *zx_compat_strndup(const char *text, size_t limit) {
+  size_t length = strnlen(text, limit);
+  char *copy = malloc(length + 1);
+  if (copy) {
+    memcpy(copy, text, length);
+    copy[length] = 0;
+  }
+  return copy;
 }
 
 static inline char *zx_compat_strsep(char **text, const char *separators) {
@@ -80,6 +90,7 @@ static inline ssize_t zx_compat_getline(char **line, size_t *capacity, FILE *in)
 
 #define setenv zx_compat_setenv
 #define unsetenv zx_compat_unsetenv
+#define strndup zx_compat_strndup
 #define strsep zx_compat_strsep
 #define getline zx_compat_getline
 #endif

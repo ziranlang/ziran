@@ -903,7 +903,7 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     if (target.type == ZX_FUNCTION) {
       return function_get_as(r, target, key, receiver);
     }
-    if (buffer_or_data_view(target)) {
+    if (numeric_record_property(target, key)) {
       return buffer_get_as(r, target, key, receiver);
     }
     if (as_view(target)) {
@@ -942,12 +942,6 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
     }
     double numeric;
     if (as_view(target) && !typed_index(r, key, &numeric)) {
-      int metadata = named(key, "length") || named(key, "byteLength") ||
-                     named(key, "byteOffset") || named(key, "buffer") ||
-                     named(key, "BYTES_PER_ELEMENT");
-      if (metadata && !own_field(r, property_storage(r, target, 0), key)) {
-        return zx_boolean(0);
-      }
       return zx_boolean(record_write(r, target, key, third, n > 3 ? args[3] : target));
     }
     if (target.type == ZX_OBJECT || target.type == ZX_FUNCTION ||
@@ -1447,6 +1441,7 @@ static void initialize_prototype(ZxRuntime *r, ZxValue name, ZxValue proto) {
     builtin_field(r, fields, "prototype", proto, 0);
     builtin_field(r, proto, "constructor", ctor, method);
     define_species(r, fields);
+    initialize_typed_array_getters(r, proto);
     const char *const names[] = {"from", "of"};
     for (int j = 0; j < 2; j++) {
       ZxValue op = zx_number(j ? ZX_TA_OF : ZX_TA_FROM);

@@ -1226,17 +1226,17 @@ int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {
                ? zx_has(r, parent, key)
                : named(key, "constructor") || object_method_name(key);
   }
-  if (buffer_or_data_view(v)) {
-    key = property_key(r, key);
-    ZxValue parent = object_prototype(r, v);
-    return own_field(r, v.heap->items[0], key) ||
-           (proxy_object(parent) && zx_has(r, parent, key));
-  }
-  if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
-    if (v.type == ZX_USERDATA &&
-        own_field(r, property_storage(r, v, 0), property_key(r, key))) {
+  if (v.type == ZX_USERDATA) {
+    ZxValue name = property_key(r, key);
+    if (own_field(r, property_storage(r, v, 0), name)) {
       return 1;
     }
+    if (numeric_record_property(v, name)) {
+      ZxValue parent = object_prototype(r, v);
+      return proxy_object(parent) && zx_has(r, parent, name);
+    }
+  }
+  if (v.type == ZX_USERDATA || v.type == ZX_TABLE) {
     return zx_get(r, v, key).type != ZX_VOID;
   }
   property_error(r, "right operand of in must be an object");

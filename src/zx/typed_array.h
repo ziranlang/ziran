@@ -234,11 +234,23 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
 
 static ZxValue buffer_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
+/* Typed array indices and bound methods use view_access. Metadata follows
+ * ordinary descriptors, including after a getter is removed or replaced. */
+static int typed_metadata(ZxValue key) {
+  return named(key, "length") || named(key, "byteLength") || named(key, "byteOffset") ||
+         named(key, "buffer") || named(key, "BYTES_PER_ELEMENT");
+}
+
+static int numeric_record_property(ZxValue target, ZxValue key) {
+  return buffer_or_data_view(target) ||
+         (typed_metadata(key) && typed_array_object(target));
+}
+
 /* Internal slots belong to the receiver, even when a proxy or an inherited
- * property led us to a different buffer or DataView during lookup. */
+ * property led us to a different buffer or view during lookup. */
 static ZxValue buffer_get_as(ZxRuntime *r, ZxValue target, ZxValue key,
                              ZxValue receiver) {
-  ZxValue fields = target.heap->items[0];
+  ZxValue fields = property_storage(r, target, 0);
   if (own_field(r, fields, key)) {
     return read_record_as(r, fields, key, receiver);
   }
@@ -257,6 +269,9 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
   ZxValue key = args[1];
+  if (count == 2 && typed_metadata(key)) {
+    return buffer_get_as(r, args[0], key, args[0]);
+  }
   double numeric;
   if (typed_index(r, key, &numeric)) {
     key = zx_number(numeric);
@@ -300,29 +315,10 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return index < view->length ? view_read(view, index) : zx_void();
   }
   if (count == 3) {
-    int metadata = named(key, "length") || named(key, "byteLength") ||
-                   named(key, "byteOffset") || named(key, "buffer") ||
-                   named(key, "BYTES_PER_ELEMENT");
-    if ((metadata && !own_field(r, property_storage(r, args[0], 0), key)) ||
-        !record_write(r, args[0], property_key(r, key), args[2], args[0])) {
+    if (!record_write(r, args[0], property_key(r, key), args[2], args[0])) {
       property_error(r, "cannot assign typed array property");
     }
     return zx_void();
-  }
-  if (named(key, "length")) {
-    return zx_number((double)view->length);
-  }
-  if (named(key, "byteLength")) {
-    return zx_number((double)(view->length * view->width));
-  }
-  if (named(key, "byteOffset")) {
-    return zx_number((double)view->offset);
-  }
-  if (named(key, "BYTES_PER_ELEMENT")) {
-    return zx_number(view->width);
-  }
-  if (named(key, "buffer")) {
-    return view->buffer;
   }
   if (view->kind != ZX_TA_DATA_VIEW && zx_is_symbol(key) &&
       equal(key, well_known_key(r, "iterator"))) {
@@ -526,6 +522,17 @@ static void define_numeric_member(ZxRuntime *r, ZxValue proto, int kind,
 
 #include "data_view.h"
 
+/* Concrete numeric kinds start at one. The shared getters accept every
+ * typed array kind and take the element width from the actual receiver. */
+enum { TYPED_ARRAY_GETTER = 0 };
+
+static void initialize_typed_array_getters(ZxRuntime *r, ZxValue proto) {
+  define_numeric_member(r, proto, TYPED_ARRAY_GETTER, "buffer", -1, 0);
+  define_numeric_member(r, proto, TYPED_ARRAY_GETTER, "byteLength", -1, 0);
+  define_numeric_member(r, proto, TYPED_ARRAY_GETTER, "byteOffset", -1, 0);
+  define_numeric_member(r, proto, TYPED_ARRAY_GETTER, "length", -1, 0);
+}
+
 static int buffer_or_data_view(ZxValue value) {
   return as_buffer(value) || zx_userdata_data(value, &data_view_class);
 }
@@ -562,6 +569,20 @@ static ZxValue numeric_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                 const ZxValue *args, size_t n) {
   int kind = (int)fn.heap->items[0].number;
   ZxValue key = fn.heap->items[1];
+  if (kind == TYPED_ARRAY_GETTER) {
+    NumericView *view = as_view(receiver);
+    if (!view) {
+      property_error(r, "incompatible TypedArray receiver");
+    }
+    if (named(key, "buffer")) {
+      return view->buffer;
+    }
+    if (named(key, "byteOffset")) {
+      return zx_number(view->offset);
+    }
+    return zx_number(named(key, "byteLength") ? view->length * view->width
+                                              : view->length);
+  }
   if (kind == ZX_TA_DATA_VIEW) {
     NumericView *view = zx_userdata_data(receiver, &data_view_class);
     if (!view) {

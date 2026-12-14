@@ -66,9 +66,9 @@ calling an installed application are distinct responsibilities.
 
 Post-quantum security is part of the operating-system goal. Mesh's authorization
 and encrypted collection-key exchange use the released ML-DSA-44 and ML-KEM-768
-interfaces, with explicit cryptographic providers. The liboqs module supplies
-those building blocks to Ziran's native hosts; compatible browser providers must
-interoperate on the same protocol bytes.
+interfaces, with explicit cryptographic providers. The OQS module builds both
+liboqs algorithms from portable C into ZX for native and browser execution.
+The host supplies secure randomness.
 
 An algorithm being present does not establish security for the whole system.
 Authentication, transport, key generation and storage, implementation behavior

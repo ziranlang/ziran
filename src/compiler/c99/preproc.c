@@ -1,4 +1,5 @@
 #include "c99.h"
+#include "../packages.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -888,48 +889,37 @@ static char *directory_of(C99 *c, const char *path) {
 /* Reads and lexes an included file, appending its tokens to the scan source. */
 static char *include_source(C99 *c, const char *spelling, size_t line, const char *from,
                             int angle, const char **resolved) {
-  char *path = NULL;
-  const char *root = getenv("ZIRAN_ROOT");
+  Arena *arena = &c->frontend->arena;
+  const char *root = c->frontend->compiler_root;
   if (!angle) {
-    char *dir = directory_of(c, from);
-    size_t a = strlen(dir), b = strlen(spelling);
-    path = source_alloc(&c->frontend->arena, a + b + 2);
-    memcpy(path, dir, a);
-    path[a] = '/';
-    memcpy(path + a + 1, spelling, b);
-    path[a + b + 1] = 0;
-    char *text = read_file(c, path);
+    const char *relative = package_path(arena, directory_of(c, from), spelling);
+    char *text = read_file(c, relative);
     if (text) {
-      *resolved = path;
+      *resolved = relative;
       return text;
     }
-    path = NULL;
   }
-  if (!path && root) {
-    const char *subdir = "src/compiler/c99/include/";
-    size_t a = strlen(root);
-    size_t separator = a && root[a - 1] == '/' ? 0 : 1;
-    size_t b = strlen(subdir), d = strlen(spelling);
-    path = source_alloc(&c->frontend->arena, a + separator + b + d + 1);
-    memcpy(path, root, a);
-    if (separator) {
-      path[a++] = '/';
+  const char *prefix = "ziran/dependencies/";
+  size_t prefix_size = strlen(prefix);
+  int dependency = angle && !strncmp(spelling, prefix, prefix_size);
+  const char *path;
+  if (dependency) {
+    const char *name = spelling + prefix_size;
+    if (!package_subpath(name)) {
+      c99_error(c, line, from, "invalid SDK dependency include %s", spelling);
     }
-    memcpy(path + a, subdir, b);
-    memcpy(path + a + b, spelling, d);
-    path[a + b + d] = 0;
-  }
-  if (!path) {
-    const char *subdir = "src/compiler/c99/include/";
-    size_t d = strlen(spelling);
-    path = source_alloc(&c->frontend->arena, strlen(subdir) + d + 1);
-    strcpy(path, subdir);
-    memcpy(path + strlen(subdir), spelling, d);
-    path[strlen(subdir) + d] = 0;
+    const char *cache = package_project_cache(arena, root);
+    path = package_path(arena, package_path(arena, cache, "dependencies"), name);
+  } else {
+    const char *headers = package_path(arena, root, "src/compiler/c99/include");
+    path = package_path(arena, headers, spelling);
   }
   char *text = read_file(c, path);
   if (!text) {
-    c99_error(c, line, from, "cannot find included file %s", spelling);
+    c99_error(c, line, from,
+              dependency ? "cannot find %s in the SDK cache; prepare the dependency"
+                         : "cannot find included file %s",
+              spelling);
   }
   *resolved = path;
   return text;

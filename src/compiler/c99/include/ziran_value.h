@@ -61,6 +61,7 @@ zx_value __zxv_value_service(const char *name);
 zx_value __zxv_json_parse_safe(zx_value text);
 zx_value __zxv_json_stringify(zx_value value);
 double __zxv_now(void);
+zx_value __zxv_random_id(void);
 zx_value __zxv_local_time(double seconds);
 zx_value __zxv_host_locale(void);
 zx_value __zxv_ui_capabilities(void);
@@ -144,6 +145,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_json_parse_safe __zxv_json_parse_safe
 #define zxv_json_stringify __zxv_json_stringify
 #define zxv_now __zxv_now
+#define zxv_random_id __zxv_random_id
 #define zxv_local_time __zxv_local_time
 #define zxv_host_locale __zxv_host_locale
 #define zxv_ui_capabilities __zxv_ui_capabilities

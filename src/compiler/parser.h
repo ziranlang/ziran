@@ -25,6 +25,9 @@ typedef struct {
   unsigned function_depth;
   int website, script_literal, syntax_error;
   Node *labels, *generator;
+
+  enum { YIELD_BODY, YIELD_PARAMETER, YIELD_FIELD } yield_scope;
+
   Node *local_classes, *constructor, *home;
   Node *synthetic_imports;
   struct PrivateSlot *private_slots;

@@ -1505,6 +1505,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     return n->type = frontend_symbol_type(f, s);
   }
+  case N_TYPE_INITIALIZER:
+    /* A hoisted generator binding retains the type of the initializer
+     * assigned later by its resume function. */
+    t = frontend_infer(f, scope, n->a);
+    break;
   case N_TYPE_INHERITED_PARAMETER: {
     Node call = {.kind = N_CALL, .a = n->a, .source = n->source, .start = n->start};
     Type *base = frontend_instantiate_call(f, scope, &call,
@@ -3886,6 +3891,11 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
   scope = n->scope ? n->scope : scope;
   Type *t = NULL;
   switch (n->kind) {
+  case N_YIELD:
+    /* A computed class name retains its original expression for inference
+     * even after the generator has lowered the value to a resume slot. */
+    t = frontend_primitive(f, TYPE_ANY);
+    break;
   case N_EMPTY:
     if (n->flags & F_SPREAD) {
       t = frontend_iteration_element(f, frontend_infer(f, scope, n->a));
@@ -4020,6 +4030,10 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     }
     break;
   case N_CAST:
+    /* A delegated iterator shares its frame slot with the input iterable. */
+    if (n->flags & F_GENERATOR) {
+      return n->type = frontend_primitive(f, TYPE_ANY);
+    }
     t = frontend_type(f, scope, n->annotation);
     if (t->kind == TYPE_UNKNOWN) {
       t = frontend_infer(f, scope, n->a);

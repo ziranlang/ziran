@@ -132,7 +132,7 @@ void require_type(Node *node, Type *value, Type *expected) {
   }
   if (expected->kind == ZX_OBJECT && !expected->library_name &&
       (value->kind == ZX_OBJECT || value->kind == ZX_ARRAY) &&
-      !(node->flags & F_GENERATOR) && !value->library_name &&
+      (!(node->flags & F_GENERATOR) || node->kind == N_ARRAY) && !value->library_name &&
       !(expected->syntax && expected->syntax->kind == N_TYPE_INTERSECTION) &&
       !(value->syntax && value->syntax->kind == N_TYPE_PARAMETER) &&
       !(expected->syntax && expected->syntax->kind == N_TYPE_PARAMETER)) {
@@ -1626,7 +1626,13 @@ static Type *promise_call(Check *c, Node *n, int id, Type *expected) {
     Type *executor = frontend_promise_executor(f, element);
     require_type(arg, check_expression(c, arg, executor), executor);
   } else {
-    Type *value = check_expression(c, arg, NULL);
+    Type *context = NULL;
+    if (id == ZX_BUILTIN_PROMISE_RESOLVE) {
+      context = element                                      ? element
+                : expected && expected->kind == TYPE_PROMISE ? expected->element
+                                                             : NULL;
+    }
+    Type *value = check_expression(c, arg, context);
     if (id == ZX_BUILTIN_PROMISE_RESOLVE) {
       if (value->kind == TYPE_PROMISE) {
         value = value->element;
@@ -2372,7 +2378,14 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
   }
   if (!target) {
-    target = check_part(c, n->a, NULL);
+    Type *callee = NULL;
+    if (context && n->a->kind == N_FUNCTION && (n->a->flags & F_GENERATOR)) {
+      /* The result of an immediately invoked generator provides the type
+       * of its yielded values, without inventing parameter types. */
+      callee = primitive(c, ZX_FUNCTION);
+      callee->result = context;
+    }
+    target = check_part(c, n->a, callee);
   }
   if (!(n->flags & (F_OPTIONAL | F_CONSTRUCT)) && nullish_parts(target)) {
     source_diagnostic(n->source, n->start,
@@ -3166,7 +3179,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                      : tuple && contextual_tuple ? expected->result
                                                  : element;
       Type *value = check_expression(c, item, target);
-      require_type(item, value, target);
+      require_type(n->flags & F_GENERATOR ? n : item, value, target);
       if (tuple) {
         *tail = source_node(n->source, N_TYPE_NAME, item->start);
         /* An invalid member already has its own diagnostic. Preserve the
@@ -3500,15 +3513,42 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     int assertion = target->kind == TYPE_UNKNOWN && const_assertion(n);
     int previous_const = c->const_context;
     c->const_context = assertion;
-    Type *value = check_expression(c, n->a,
-                                   !strcmp(n->text, "satisfies") ? target
-                                   : (n->flags & F_GENERATOR)    ? c->yield_context
-                                   : (n->flags & F_ASSERTS) && n->a->kind == N_FUNCTION
-                                       ? parameter_context(c, target)
-                                       : NULL);
+    int async_value = (n->flags & F_ASYNC) && !strcmp(n->text, "satisfies");
+    Type *context = target;
+    if (async_value && n->a->kind == N_CALL &&
+        frontend_builtin(n->a->a) == ZX_BUILTIN_PROMISE_RESOLVE) {
+      context = frontend_promise(c->frontend, target);
+    }
+    if (n->flags & F_GENERATOR) {
+      context = target->kind == TYPE_ANY ? c->yield_context : target;
+    } else if (strcmp(n->text, "satisfies")) {
+      context = (n->flags & F_ASSERTS) && n->a->kind == N_FUNCTION
+                    ? parameter_context(c, target)
+                    : NULL;
+    }
+    Type *value = check_expression(c, n->a, context);
     c->const_context = previous_const;
-    if (!strcmp(n->text, "satisfies")) {
-      require_type(n, value, target);
+    if ((n->flags & F_GENERATOR) && !frontend_javascript_source(n->source)) {
+      /* Validate the source of yield* before erasing its type for the
+       * iterator protocol operations in the generated resume function. */
+      Type *item = n->flags & F_ASYNC
+                       ? frontend_async_iteration_element(c->frontend, value)
+                       : frontend_iteration_element_at(c->frontend, value, n->a);
+      if (!item) {
+        source_diagnostic(n->source, n->a->start,
+                          n->flags & F_ASYNC
+                              ? "TS2504: yield* requires an async iterable."
+                              : "TS2488: yield* requires an iterable.");
+      } else if (context && context->kind != ZX_ARRAY && context->result) {
+        require_type(n->a, item, context->result);
+      }
+    }
+    if (n->flags & F_GENERATOR) {
+      /* The resume slot holds the operand and then its iterator. */
+      t = primitive(c, TYPE_ANY);
+    } else if (!strcmp(n->text, "satisfies")) {
+      require_type(n, async_value ? frontend_awaited(c->frontend, value) : value,
+                   target);
       t = value;
     } else {
       if (!assertion && (n->flags & F_ASSERTS) && target->kind != TYPE_NEVER &&

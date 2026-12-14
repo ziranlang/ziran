@@ -300,13 +300,7 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
   }
   gen_case(g, resume, method, flow.handler);
 
-  /* The same slot holds the iterable and then its iterator. Keep flow
-   * information about the operand out of the internal protocol operations. */
-  Node *source = gen_node(g, N_CAST, "as");
-  source->flags |= F_GENERATOR;
-  source->annotation = gen_node(g, N_TYPE_NAME, "any");
-  source->a = value;
-  Node *open = gen_assign(g, "#delegate", source);
+  Node *open = gen_assign(g, "#delegate", value);
   Node *lookup = open->next =
       gen_iterator_method(g, g->async ? "asyncIterator" : "iterator");
   if (g->async) {
@@ -342,24 +336,51 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
 
 /* Carry the declared yield and return contexts through the generated
  * state machine so that callback parameters and array elements are typed. */
-static Node *gen_context(Generator *g, Node *value, int returning, int delegate) {
+static Node *gen_context(Generator *g, Node *site, Node *value, int returning,
+                         int delegate) {
   Node *annotation = g->at->annotation;
-  if (!value || !annotation || annotation->kind != N_TYPE_NAME || !annotation->items ||
-      (strcmp(annotation->text, "Generator") &&
-       strcmp(annotation->text, "IterableIterator") &&
-       strcmp(annotation->text, "Iterator"))) {
-    return value;
-  }
-  Node *type = returning ? annotation->items->next : annotation->items;
-  if (!type || (delegate && value->kind != N_ARRAY)) {
-    return value;
+  Node *type = NULL;
+  if (annotation && annotation->kind == N_TYPE_NAME && annotation->items) {
+    const char *protocol = annotation->text;
+    if (!strncmp(protocol, "Async", 5)) {
+      protocol += 5;
+    }
+    if (!strcmp(protocol, "Generator") || !strcmp(protocol, "Iterator") ||
+        !strcmp(protocol, "Iterable") || !strcmp(protocol, "IterableIterator")) {
+      type = returning ? annotation->items->next : annotation->items;
+    }
   }
   if (delegate) {
-    Node *array = gen_node(g, N_TYPE_ARRAY, NULL);
-    array->a = type;
-    type = array;
+    /* A delegated array gets contextual element types. An iterator method
+     * or immediately invoked generator receives the entire protocol. */
+    Node *source = gen_node(g, N_CAST, "as");
+    source->flags |= F_GENERATOR | (g->async ? F_ASYNC : 0);
+    source->start = value->start;
+    source->a = value;
+    if (type && value->kind == N_ARRAY) {
+      value->flags |= F_GENERATOR;
+      source->annotation = gen_node(g, N_TYPE_ARRAY, NULL);
+      source->annotation->a = type;
+    } else if (type) {
+      source->annotation =
+          gen_node(g, N_TYPE_NAME, g->async ? "AsyncIterable" : "Iterable");
+      source->annotation->items = type;
+    } else {
+      source->annotation = gen_node(g, N_TYPE_NAME, "any");
+    }
+    return source;
+  }
+  if (!type) {
+    return value;
+  }
+  if (!value) {
+    value = source_node(site->source, N_UNDEFINED, site->start);
   }
   Node *checked = gen_node(g, N_CAST, "satisfies");
+  checked->start = returning ? site->start : value->start;
+  if (g->async) {
+    checked->flags |= F_ASYNC;
+  }
   checked->a = value;
   checked->annotation = type;
   return checked;
@@ -808,7 +829,15 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
       if (b->a->kind != N_NAME) {
         source_error(n->source, n->start, "generator local requires a name");
       }
-      gen_local(g, b->a->text, NULL, b->annotation);
+      Node *type = b->annotation;
+      if (!type && b->b && b->b->kind == N_OBJECT && !gen_suspends(b->b) &&
+          !frontend_javascript_source(n->source)) {
+        /* The initializer stays in its state. Keep its structural type on
+         * the frame slot without evaluating the expression twice. */
+        type = gen_node(g, N_TYPE_INITIALIZER, NULL);
+        type->a = b->b;
+      }
+      gen_local(g, b->a->text, NULL, type);
       g->locals->flags |= n->flags & F_VAR;
       if (b->b) {
         parse_append(&head, &tail, gen_assign(g, b->a->text, b->b));
@@ -929,7 +958,7 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
     }
     if (*slot && (*slot)->kind == N_YIELD) {
       int delegate = (*slot)->text != NULL;
-      Node *value = gen_context(g, (*slot)->a, 0, delegate);
+      Node *value = gen_context(g, *slot, (*slot)->a, 0, delegate);
       if (n->kind == N_RETURN || slot != &n->a) {
         *slot = gen_name(g, "#sent");
         next = gen_statement(g, n, next, flow);
@@ -941,7 +970,8 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
       return gen_state(g, gen_record(g, value, resume), flow.handler);
     }
     if (n->kind == N_RETURN) {
-      return gen_state(g, gen_leave(g, flow, gen_context(g, n->a, 1, 0)), flow.handler);
+      return gen_state(g, gen_leave(g, flow, gen_context(g, n, n->a, 1, 0)),
+                       flow.handler);
     }
     break;
   }

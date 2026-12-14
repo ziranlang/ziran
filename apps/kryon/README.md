@@ -3,10 +3,10 @@
 | Application | Scope | Entry | Status |
 | --- | --- | --- | --- |
 | [Explorer](explorer/README.md) | File manager with places, views, selection, navigation history, prompts and file operations | `explorer/explorer.tsx` | Linux desktop and browser |
-| [Kanban](https://git.waozi.xyz/kryon/kanban) | File-backed project boards, filters and cards | `kanban/kanban.tsx` | Linux desktop |
+| [Kanban](https://git.waozi.xyz/kryon/kanban) | File-backed project boards, filters and cards | `kanban/kanban.tsx` | Linux desktop and browser |
 | [Modules](modules/README.md) | Catalog of Ziran modules with package versions, documentation and runnable examples | `modules/app.tsx` | Browser build verified against the live registry |
 | [Terminal](terminal/README.md) | Terminal emulator with tabs, panes, scrollback, selection and settings | `terminal/terminal.tsx` | Linux desktop with portable VT replay |
-| [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx` | Linux desktop |
+| [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx`, `workbook/src/browser.tsx` | Linux desktop and browser |
 
 Kryon applications are complete applications built with Ziran that are not
 modules. Each application is its own repository in the

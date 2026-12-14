@@ -151,6 +151,11 @@ int check_statement(Check *c, Node *n) {
   }
   switch (n->kind) {
   case N_BLOCK: {
+    int implicit_this = c->implicit_this;
+    if (n->declaring_class) {
+      /* A lowered static initializer has its own class receiver. */
+      c->implicit_this = 0;
+    }
     // Signatures are hoisted; captured const initializers need their checked
     // types before deferred bodies are checked. Do not inherit later flow.
     Check declarations = *c;
@@ -170,6 +175,7 @@ int check_statement(Check *c, Node *n) {
         check_statement(&declarations, item);
       }
     }
+    c->implicit_this = implicit_this;
     break;
   }
   case N_VARIABLES:

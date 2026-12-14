@@ -1446,6 +1446,13 @@ static Type *function(Check *c, Node *n, Type *expected) {
   child.scope = n->scope;
   child.labels = NULL;
   child.result = NULL;
+  /* Only arrows share the enclosing receiver. An ordinary function in a
+   * class initializer cannot implicitly capture the class's this binding. */
+  if (!(n->flags & F_ARROW)) {
+    child.implicit_this =
+        (n->flags & F_ORDINARY_FUNCTION) && !t->receiver &&
+        !(expected && expected->kind == ZX_FUNCTION && expected->receiver);
+  }
   if ((n->flags & F_GENERATOR) && expected && expected->kind == ZX_FUNCTION &&
       expected->result && expected->result->name &&
       (!strcmp(expected->result->name, "Iterable") ||
@@ -3376,6 +3383,11 @@ static void script_receiver(Check *c, Node *n) {
   n->symbol = frontend_find(c->frontend->builtins, "globalThis", 0);
 }
 
+static int global_this_operand(Node *n) {
+  return n->kind == N_NAME && !strcmp(n->text, "this") && n->symbol &&
+         n->symbol->builtin == FRONTEND_WINDOW_MEMBER;
+}
+
 static int unknown_global(Check *c, Node *receiver, const char *key) {
   if (receiver->kind != N_NAME || !receiver->symbol ||
       receiver->symbol->builtin != FRONTEND_WINDOW_MEMBER ||
@@ -3494,6 +3506,16 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     break;
   case N_NAME:
     n->type = NULL;
+    /* A private field used only through this can already be a local slot.
+     * Its source location still starts at the original receiver. */
+    if ((c->implicit_this && private_access(n)) ||
+        ((c->implicit_this || (n->flags & F_NAMESPACE)) && !strcmp(n->text, "this"))) {
+      source_diagnostic(
+          n->source, n->start,
+          "TS2683: 'this' implicitly has type 'any' without an annotation.");
+      t = primitive(c, TYPE_ANY);
+      break;
+    }
     if (!n->symbol && !c->external_module && !strcmp(n->text, "this") &&
         !frontend_javascript_source(n->source)) {
       script_receiver(c, n);
@@ -3613,6 +3635,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       if (p->b) {
         Type *key = p->flags & F_METHOD_NAME ? check_member_name(c, p->b, NULL)
                                              : check_expression(c, p->b, NULL);
+        if (p->b->kind == N_BINARY && !strcmp(p->b->text, ",") &&
+            !(p->b->flags & F_ARROW)) {
+          source_range_diagnostic(
+              p->source, p->b->start, p->end,
+              "TS1171: A comma expression is not allowed in a computed property name.");
+        }
         if (!frontend_property_key(key)) {
           source_diagnostic(p->source, p->start,
                             "TS2464: invalid computed property key");
@@ -3730,7 +3758,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *object = check_part(c, n->a, NULL);
-    if (unknown_global(c, n->a, n->text)) {
+    /* Synthetic lookups added while lowering a class have no source member. */
+    if (n->name_start && unknown_global(c, n->a, n->text)) {
       source_diagnostic(n->source, n->name_start,
                         "TS7017: Element implicitly has an 'any' type because type "
                         "'typeof globalThis' has no index signature.");
@@ -4213,7 +4242,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         check_strict_write(c, operand);
         immutable = immutable_binding(operand, frontend_resolve(operand->symbol));
       }
-      if (!immutable && present && !numeric_operand(c, present)) {
+      if (global_this_operand(operand) ||
+          (!immutable && present && !numeric_operand(c, present))) {
         source_diagnostic(
             n->source, at,
             "TS2356: An arithmetic operand must be a number, bigint, any or an enum.");
@@ -4383,6 +4413,19 @@ void check_iteration(Check *c, Node *n) {
   if (!n->a->items) {
     /* Only for-in checks the RHS independently of the missing binding. */
     if (n->kind == N_FOR_IN) {
+      if (n->c) {
+        Type *target = check_expression(c, n->c, NULL);
+        int valid_type = target->kind == TYPE_ANY || frontend_kind(target) == ZX_STRING;
+        if (global_this_operand(n->c)) {
+          valid_type = 0;
+        }
+        source_diagnostic(n->source, n->c->start,
+                          valid_type
+                              ? "TS2406: The left-hand side of a 'for...in' statement "
+                                "must be a variable or a property access."
+                              : "TS2405: The left-hand side of a 'for...in' statement "
+                                "must be of type 'string' or 'any'.");
+      }
       check_expression(c, n->b, NULL);
     }
     return;

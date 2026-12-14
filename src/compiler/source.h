@@ -195,6 +195,8 @@ enum {
   F_INVALID_SUPER = 1 << 20,
   /* N_EMPTY carrying a non-ambient function overload declaration. */
   F_FUNCTION_SIGNATURE = 1 << 22,
+  /* N_FUNCTION introduced by the function keyword, distinct from a method. */
+  F_ORDINARY_FUNCTION = 1 << 23,
   /* On a private N_GET until the enclosing class resolves its slots. */
   F_PRIVATE_WRITE = 1 << 17,
   F_PRIVATE_UPDATE = 1 << 18,

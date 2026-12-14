@@ -204,7 +204,7 @@ static uint32_t super_base(Function *f, Node *member) {
 
 static uint32_t constructor_value(Function *f, Symbol *ctor, uint32_t value) {
   if (ctor && ctor->declaration && ctor->declaration->kind == N_GET &&
-      (ctor->declaration->flags & (F_GENERATOR | F_CONSTRUCT))) {
+      (ctor->declaration->flags & (F_GENERATOR | F_ASYNC | F_CONSTRUCT))) {
     /* Keep overrides observable. Only the intrinsic constructor itself is
      * provided by the module's compiled factory. */
     uint32_t pair = TEMP(f, GLOBAL_GET, ctor->module->index, ctor->slot);
@@ -1768,6 +1768,13 @@ static uint32_t compiled_constructor(Function *f, Node *ctor) {
   uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
   uint32_t proto = TEMP(f, CALL, get, string(f, ctor->text));
   uint32_t original = TEMP(f, GET, proto, string(f, "constructor"));
+  if (!(ctor->flags & F_CONSTRUCT)) {
+    /* These constructors inherit from Function, not Function.prototype. */
+    uint32_t base = TEMP(f, CALL, get, string(f, "Function"));
+    uint32_t parent = TEMP(f, GET, base, string(f, "constructor"));
+    uint32_t set = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_SET_PROTOTYPE);
+    TEMP(f, CALL, set, constructor, parent);
+  }
   uint32_t desc = TEMP(f, OBJECT, frontend_name(f->frontend, "value"), proto,
                        frontend_name(f->frontend, "writable"), TEMP(f, BOOLEAN, 0));
   uint32_t define = TEMP(f, BUILTIN, ZX_BUILTIN_OBJECT_DEFINE);
@@ -3285,7 +3292,8 @@ void frontend_lower(Frontend *frontend, SourceModule *module) {
       Node *decl = s->declaration;
       if (decl->kind == N_BIND && decl->b && decl->b->scope == frontend->builtins) {
         write_symbol(&f, s, expression(&f, decl->b), decl);
-      } else if (decl->kind == N_GET && (decl->flags & (F_GENERATOR | F_CONSTRUCT))) {
+      } else if (decl->kind == N_GET &&
+                 (decl->flags & (F_GENERATOR | F_ASYNC | F_CONSTRUCT))) {
         write_symbol(&f, s, compiled_constructor(&f, decl), decl);
       }
     }

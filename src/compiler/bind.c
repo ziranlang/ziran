@@ -244,14 +244,15 @@ static int literal_member(Node *n, const char *name) {
                 n->b->text_length == strlen(name) && !strcmp(n->b->text, name)));
 }
 
-static Symbol *generator_binding(SourceModule *m, Node *target) {
+static Symbol *dynamic_binding(SourceModule *m, Node *target) {
   Node *value = literal_target(target, NULL);
   if (!literal_member(value, "constructor")) {
     return NULL;
   }
   Symbol *s = value->symbol;
   return s && s->scope == m->scope->parent && s->declaration &&
-                 s->declaration->kind == N_GET && (s->declaration->flags & F_GENERATOR)
+                 s->declaration->kind == N_GET &&
+                 (s->declaration->flags & (F_GENERATOR | F_ASYNC))
              ? s
              : NULL;
 }
@@ -259,16 +260,18 @@ static Symbol *generator_binding(SourceModule *m, Node *target) {
 static Symbol *constructor_binding(Frontend *f, SourceModule *m, Node *at,
                                    unsigned flags) {
   int async = flags & F_ASYNC;
-  const char *name = flags & F_CONSTRUCT ? "[[Function]]"
-                     : async             ? "[[AsyncGeneratorFunction]]"
-                                         : "[[GeneratorFunction]]";
+  const char *name = flags & F_CONSTRUCT      ? "[[Function]]"
+                     : !(flags & F_GENERATOR) ? "[[AsyncFunction]]"
+                     : async                  ? "[[AsyncGeneratorFunction]]"
+                                              : "[[GeneratorFunction]]";
   Scope *globals = script_globals(f, m);
   Symbol *s = frontend_find(globals, name, 0);
   if (!s) {
     Node *ctor = source_node(at->source, N_GET, at->start);
-    ctor->text = flags & F_CONSTRUCT ? "Function"
-                 : async             ? "AsyncGeneratorFunction"
-                                     : "GeneratorFunction";
+    ctor->text = flags & F_CONSTRUCT      ? "Function"
+                 : !(flags & F_GENERATOR) ? "AsyncFunction"
+                 : async                  ? "AsyncGeneratorFunction"
+                                          : "GeneratorFunction";
     ctor->flags = flags;
     s = frontend_declare(f, globals, name, ctor, 0);
     declare_global(f, m, s);
@@ -277,32 +280,37 @@ static Symbol *constructor_binding(Frontend *f, SourceModule *m, Node *at,
   return s;
 }
 
-static void bind_generator_constructor(Frontend *f, SourceModule *m, Node *member) {
+static void bind_dynamic_constructor(Frontend *f, SourceModule *m, Node *member) {
   Node *target = literal_target(member->a, NULL);
   if (literal_member(target, "prototype")) {
     /* A constructor reached again through its prototype has the same identity. */
-    member->symbol = generator_binding(m, target->a);
+    member->symbol = dynamic_binding(m, target->a);
     return;
   }
   if (target && target->kind == N_CALL &&
       frontend_builtin(target->a) == ZX_BUILTIN_GET_PROTOTYPE_OF && target->items) {
     target = literal_target(target->items, NULL);
   }
-  if (!target || target->kind != N_FUNCTION || !(target->flags & F_GENERATOR)) {
+  if (!target || target->kind != N_FUNCTION ||
+      !(target->flags & (F_GENERATOR | F_ASYNC))) {
     return;
   }
-  int async = !!(target->a->flags & F_ASYNC);
-  member->symbol =
-      constructor_binding(f, m, member, F_GENERATOR | (async ? F_ASYNC : 0));
+  unsigned flags = target->flags & (F_GENERATOR | F_ASYNC);
+  /* Generator creation is synchronous. The resume body carries its async bit. */
+  if (flags & F_GENERATOR) {
+    flags |= target->a->flags & F_ASYNC;
+  }
+  member->symbol = constructor_binding(f, m, member, flags);
 }
 
-static void bind_constructor_source(Frontend *f, SourceModule *m, Node *call) {
+static void bind_constructor_candidate(Frontend *f, SourceModule *m, Node *call,
+                                       Node *candidate) {
   Node *callee = call->a;
-  Node *target = literal_target(callee, &callee);
+  Node *target = literal_target(candidate, &callee);
   int ordinary = target && target->kind == N_NAME && target->symbol &&
                  target->symbol->builtin == FRONTEND_WINDOW_CONSTRUCTOR &&
                  !strcmp(target->text, "Function") && callee->kind == N_NAME;
-  Symbol *binding = ordinary ? NULL : generator_binding(m, target);
+  Symbol *binding = ordinary ? NULL : dynamic_binding(m, target);
   if (!ordinary && !binding) {
     return;
   }
@@ -330,8 +338,7 @@ static void bind_constructor_source(Frontend *f, SourceModule *m, Node *call) {
     callee->d->text = binding->name;
     callee->d->symbol = binding;
   } else {
-    entry->a =
-        literal_script(entry, body, 0, 1, !!(binding->declaration->flags & F_ASYNC));
+    entry->a = literal_script(entry, body, binding->declaration->flags);
     if (entry->a) {
       bind_node(f, m, m->scope->parent, entry->a);
     } else {
@@ -342,6 +349,25 @@ static void bind_constructor_source(Frontend *f, SourceModule *m, Node *call) {
   Node *ctor = binding->declaration;
   entry->next = ctor->items;
   ctor->items = entry;
+}
+
+static void bind_constructor_source(Frontend *f, SourceModule *m, Node *call) {
+  Node *callee = call->a;
+  Symbol *s = callee->kind == N_NAME ? callee->symbol : NULL;
+  Node *loop = s && s->scope ? s->scope->owner : NULL;
+  if (loop && loop->kind == N_FOR_OF && loop->a->kind == N_VARIABLES &&
+      loop->a->items == s->declaration && s->declaration->a->kind == N_NAME) {
+    /* Compile each known intrinsic in a literal list. Iteration, lookup and
+     * invocation still use the actual values, including any overrides. */
+    Node *values = literal_target(loop->b, NULL);
+    if (values && values->kind == N_ARRAY) {
+      for (Node *item = values->items; item; item = item->next) {
+        bind_constructor_candidate(f, m, call, item);
+      }
+    }
+    return;
+  }
+  bind_constructor_candidate(f, m, call, callee);
 }
 
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
@@ -974,7 +1000,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   }
   if (frontend_javascript(m) && !m->script) {
     if (literal_member(n, "constructor")) {
-      bind_generator_constructor(f, m, n);
+      bind_dynamic_constructor(f, m, n);
     } else if (n->kind == N_CALL) {
       bind_indirect_eval(f, m, n);
       bind_constructor_source(f, m, n);
@@ -1015,7 +1041,8 @@ void frontend_bind(Frontend *f, SourceModule *m) {
        * indirect eval. They hang off intrinsic symbols, outside the tree. */
       for (Symbol *s = globals->symbols; s; s = s->next) {
         Node *decl = s->declaration;
-        if (decl->kind == N_GET && (decl->flags & (F_GENERATOR | F_CONSTRUCT))) {
+        if (decl->kind == N_GET &&
+            (decl->flags & (F_GENERATOR | F_ASYNC | F_CONSTRUCT))) {
           resolve_globals(decl, globals);
         }
       }

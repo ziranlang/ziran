@@ -8,7 +8,7 @@ typedef struct {
   unsigned depth, for_head_depth;
   int ambient, class_depth, derived, computed_name, namespace_body, async_body;
   unsigned function_depth;
-  int website;
+  int website, script_literal;
   Node *labels, *generator;
   Node *local_classes, *constructor, *home;
   Node *synthetic_imports;
@@ -27,7 +27,7 @@ int parse_assignment_operator(const char *);
 int parse_precedence(const char *);
 Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);
-Node *parse_generator_literal(Source *, Node *parameters, int async);
+Node *parse_function_literal(Source *, Node *parameters, unsigned flags);
 Node *parse_type(Parser *);
 Node *parse_type_parameters(Parser *);
 Node *parse_parameters(Parser *, int allow_rest);

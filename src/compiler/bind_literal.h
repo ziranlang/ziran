@@ -8,8 +8,27 @@ static Source *literal_source(Node *at, const char *text, size_t length) {
   return s;
 }
 
-static Node *literal_parameters(Node *call, Node *body) {
-  size_t length = 2;
+/* Await and yield are reserved in their respective formal parameters, but
+ * functions inside an initializer supply their own grammar context. */
+static void check_literal_parameter(Node *n, unsigned flags) {
+  if (!n || n->kind == N_FUNCTION) {
+    return;
+  }
+  if (n->kind == N_NAME && n->text &&
+      ((flags & F_ASYNC && !strcmp(n->text, "await")) ||
+       (flags & F_GENERATOR && !strcmp(n->text, "yield")))) {
+    source_error(n->source, n->start, "TS1212: Invalid parameter identifier.");
+  }
+  check_literal_parameter(n->a, flags);
+  check_literal_parameter(n->b, flags);
+  check_literal_parameter(n->c, flags);
+  for (Node *item = n->items; item; item = item->next) {
+    check_literal_parameter(item, flags);
+  }
+}
+
+static Node *literal_parameters(Node *call, Node *body, unsigned flags) {
+  size_t length = 3;
   for (Node *arg = call->items; arg != body; arg = arg->next) {
     length += arg->text_length + (arg != call->items);
   }
@@ -23,14 +42,19 @@ static Node *literal_parameters(Node *call, Node *body) {
     memcpy(text + at, arg->text, arg->text_length);
     at += arg->text_length;
   }
+  /* A trailing line comment must end before the closing delimiter. */
+  text[at++] = '\n';
   text[at++] = ')';
-  Parser p = {.lex = {.source = literal_source(call, text, at)}};
+  Parser p = {.lex = {.source = literal_source(call, text, at)},
+              .script_literal = 1,
+              .function_depth = 1};
   lex_next(&p.lex);
-  Node *parameters = parse_parameters(&p, 0);
+  Node *parameters = parse_parameters(&p, 1);
   if (p.lex.token.kind != TOK_END) {
     source_error(call->source, call->start, "TS1005: Invalid Function parameter list.");
   }
   for (Node *arg = parameters; arg; arg = arg->next) {
+    check_literal_parameter(arg, flags);
     if (!arg->annotation) {
       arg->annotation = source_node(arg->source, N_TYPE_NAME, arg->start);
       arg->annotation->text = "any";
@@ -42,8 +66,7 @@ static Node *literal_parameters(Node *call, Node *body) {
 /* Parse the entire script before binding it. A syntax error prevents even
  * statements earlier in the string from running. All partial nodes are owned
  * by the source arena and can be discarded together. */
-static Node *literal_script(Node *call, Node *body, int evaluate, int generator,
-                            int async) {
+static Node *literal_script(Node *call, Node *body, unsigned flags) {
   Source *s =
       literal_source(call, body ? body->text : "", body ? body->text_length : 0);
   Arena *arena = s->arena;
@@ -54,17 +77,13 @@ static Node *literal_script(Node *call, Node *body, int evaluate, int generator,
     return NULL;
   }
   arena->script_syntax = &syntax;
-  Node *parameters = evaluate ? NULL : literal_parameters(call, body);
-  if (generator) {
-    Node *fn = parse_generator_literal(s, parameters, async);
+  if (flags) {
+    Node *parameters = literal_parameters(call, body, flags);
+    Node *fn = parse_function_literal(s, parameters, flags);
     arena->script_syntax = outer;
     return fn;
   }
-  Parser p = {.lex = {.source = s}};
-  if (!evaluate) {
-    /* A Function body is a function body: return completes it. */
-    p.function_depth = 1;
-  }
+  Parser p = {.lex = {.source = s}, .script_literal = 1};
   lex_next(&p.lex);
   Node *fn = source_node(s, N_FUNCTION, 0);
   fn->a = source_node(s, N_BLOCK, 0);
@@ -72,19 +91,16 @@ static Node *literal_script(Node *call, Node *body, int evaluate, int generator,
   while (p.lex.token.kind != TOK_END) {
     Node *item = parse_statement(&p);
     if (item->kind == N_IMPORT || item->kind == N_EXPORT || (item->flags & F_EXPORT) ||
-        (evaluate && item->kind == N_RETURN)) {
+        item->kind == N_RETURN) {
       source_error(s, item->start, "TS1128: Invalid statement in script.");
     }
     parse_append(&fn->a->items, &tail, item);
   }
   arena->script_syntax = outer;
-  fn->items = parameters;
-  if (evaluate) {
-    /* Direct eval sees local bindings. Its completion value is the result of
-     * the final expression; other statements still execute in order. */
-    if (tail && tail->kind == N_EXPR) {
-      tail->kind = N_RETURN;
-    }
+  /* Direct eval sees local bindings. Its completion value is the result of
+   * the final expression; other statements still execute in order. */
+  if (tail && tail->kind == N_EXPR) {
+    tail->kind = N_RETURN;
   }
   return fn;
 }
@@ -134,7 +150,7 @@ static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *c
     }
     body = arg;
   }
-  Node *fn = literal_script(call, body, evaluate, 0, 0);
+  Node *fn = literal_script(call, body, evaluate ? 0 : F_CONSTRUCT);
   if (!fn) {
     literal_syntax_error(f, m, call);
     return 1;
@@ -156,7 +172,6 @@ static int bind_literal_call(Frontend *f, SourceModule *m, Scope *scope, Node *c
     bind_node(f, m, scope, fn);
   } else {
     /* Function creates a global function, never a closure over the caller. */
-    fn->flags = F_CONSTRUCT;
     fn->next = call->next;
     *call = *fn;
     bind_node(f, m, f->builtins, call);

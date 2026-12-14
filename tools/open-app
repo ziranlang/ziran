@@ -32,7 +32,7 @@ def open_app(app_id: str) -> None:
     fd = os.open(revision / 'ui', os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     try:
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or not 4 <= info.st_size <= 64 * 1024 * 1024:
+        if not stat.S_ISREG(info.st_mode) or not 4 <= info.st_size <= 128 * 1024 * 1024:
             raise ValueError('invalid desktop UI image')
         with os.fdopen(os.dup(fd), 'rb') as program:
             if program.read(4) != b'\x7fELF':

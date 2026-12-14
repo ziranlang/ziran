@@ -238,10 +238,13 @@ static int scene_has_image(const App *app, const Image *image) {
 static void prune(Display *d, const App *app) {
   pending_count = 0;
   if (!app->pan) {
-    // Keep recently drawn packaged pages on the server. A three-layer
-    // 1536 x 768 page fits in 16 MiB. Limit X resources for tiny pages too.
-    size_t remaining = 16 * 1024 * 1024;
-    int slots = 16;
+    // Keep recently drawn packaged pages on the server. Leaving a paged view
+    // for another screen puts all of its layers outside the scene at once:
+    // eight three-layer pages at a 768-pixel edge need 28 MiB, and decoding
+    // them again took more than half the time of a return to that view.
+    // Limit X resources for tiny pages too.
+    size_t remaining = 64 * 1024 * 1024;
+    int slots = 48;
     Image **cached = &images;
     while (*cached) {
       Image *image = *cached;

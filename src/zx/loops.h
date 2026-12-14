@@ -341,6 +341,7 @@ static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop) {
 }
 
 #include "series_loop.h"
+#include "byte_loop.h"
 #include "record_loop.h"
 #include "row_loop.h"
 
@@ -355,7 +356,8 @@ static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
   }
   if (!loop_bounds(&loop, frame, code, top, tail) ||
       (!loop_progression(r, frame, &loop) && !loop_series(r, frame, &loop) &&
-       !loop_records(r, frame, code, &loop) && !loop_rows(r, frame, code, &loop))) {
+       !loop_byte_fold(r, frame, &loop) && !loop_records(r, frame, code, &loop) &&
+       !loop_rows(r, frame, code, &loop))) {
     return 0;
   }
   frame->registers[loop.counter].number += loop.count * loop.stride;

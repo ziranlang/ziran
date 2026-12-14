@@ -136,6 +136,24 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
   if (fn.heap->builtin == ZX_HEAP_NATIVE && fn.heap->function < r->native_count &&
       count) {
     ZxNative native = r->natives[fn.heap->function].function;
+    if (args[0].type == ZX_STRING && args[0].heap->builtin == ZX_HEAP_BYTES &&
+        count >= 2 && args[1].type == ZX_NUMBER && args[1].number >= 1 &&
+        args[1].number <= args[0].heap->length) {
+      size_t index = (size_t)args[1].number - 1;
+      if (native == r->lua_byte && count == 2) {
+        return (ZxValue){ZX_NUMBER, args[0].heap->text[index], NULL};
+      }
+      if (native == r->lua_sub && count == 3 && args[2].type == ZX_NUMBER &&
+          args[1].number == args[2].number && args[0].heap->length != 1) {
+        uint16_t byte = args[0].heap->text[index];
+        size_t slots = sizeof r->short_ascii / sizeof *r->short_ascii;
+        ZxHeap *known = r->short_ascii[byte % slots];
+        if (known && known->builtin == ZX_HEAP_BYTES && known->length == 1 &&
+            known->text[0] == byte) {
+          return (ZxValue){ZX_STRING, 0, known};
+        }
+      }
+    }
     if (args[0].type == ZX_NUMBER) {
       if (native == r->lua_floor) {
         return (ZxValue){ZX_NUMBER, floor(args[0].number), NULL};

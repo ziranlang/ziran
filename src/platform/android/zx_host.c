@@ -83,7 +83,7 @@ static jmethodID paint_clip;
 static jmethodID paint_layer;
 static jmethodID paint_transform;
 static jmethodID picture_available, picture_configure, picture_enter;
-static jmethodID playback_configure, accessibility_enabled;
+static jmethodID playback_configure, accessibility_enabled, sample_tilt;
 static ZxValue picture_callback, picture_action;
 static ZxValue playback_callback;
 static ZxRoots picture_callback_root, picture_action_root;
@@ -354,6 +354,17 @@ const char *platform_clipboard_text(void) {
   return "";
 }
 
+static ZxValue window_tilt(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  (void)args;
+  (void)n;
+  jint pair = activity ? (*jni)->CallIntMethod(jni, activity, sample_tilt) : 0;
+  ZxValue keys[] = {zx_utf8(r, "x"), zx_utf8(r, "y")};
+  ZxValue values[] = {zx_number((int16_t)((uint32_t)pair >> 16) / 1000.0),
+                      zx_number((int16_t)pair / 1000.0)};
+  return zx_object(r, keys, values, 2);
+}
+
 static ZxValue window_accessibility_enabled(ZxRuntime *r, ZxValue self,
                                             const ZxValue *args, size_t n) {
   (void)r;
@@ -486,6 +497,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   picture_callback_root = (ZxRoots){&picture_action_root, &picture_callback, 1};
   playback_callback_root = (ZxRoots){&picture_callback_root, &playback_callback, 1};
   machine.roots = &playback_callback_root;
+  zx_register_native(&machine, "window.tilt", window_tilt);
   zx_register_native(&machine, "window.accessibilityEnabled",
                      window_accessibility_enabled);
   zx_register_native(&machine, "window.pictureInPictureAvailable",
@@ -687,6 +699,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   measure =
       (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;III)I");
   height = (*env)->GetMethodID(env, activity_class, "textHeight", "(III)I");
+  sample_tilt = (*env)->GetMethodID(env, activity_class, "sampleTilt", "()I");
   invalidate = (*env)->GetMethodID(env, activity_class, "requestFrame", "()V");
   schedule_wake =
       (*env)->GetMethodID(env, activity_class, "scheduleServiceFrame", "()V");
@@ -924,7 +937,7 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
   return JNI_FALSE;
 }
 
-/* Image callbacks can change only the resource IDs in an applied scene. Keep
+/* Frame callbacks can update image handles and paint offsets. Keep
  * every live provider in the repainted interval, extending it to whole groups
  * so neither static display list depends on another canvas's save stack. */
 static void find_live_paints(const App *app) {
@@ -945,7 +958,7 @@ static void find_live_paints(const App *app) {
     }
     if (paint->kind == PaintImage) {
       const AppImage *image = &app->image[paint->index];
-      if (image->load || image->scene3d) {
+      if (image->load || image->scene3d || image->live_frame) {
         if (group < live_from) {
           live_from = group;
         }

@@ -30,26 +30,48 @@ int zx_frames_pending(const ZxUiFrames *frames, const Bundle *b) {
   return 0;
 }
 
-/* A live image can publish new pixels without changing the box, clipping,
- * source rectangle or tint. Track the owning node, since two elements may
- * show the same handle and animate independently. */
+/* Paint-only translations leave the layout, clipping and input boxes in place.
+ * Keep absolute offsets so repeated frames never accumulate rounding error. */
 static int image_frame(Bundle *b, int index, ZxValue result) {
   Node *node = &b->node[index];
-  AppImage next;
-  if (node->tag != UI_TAG_img || !node->image.load ||
-      !zx_ui_image_resource(result, &next) || next.load != node->image.load ||
-      next.source != node->image.source || next.result != node->image.result) {
+  if (node->tag != UI_TAG_img) {
     return ZX_FRAME_REBUILD;
   }
-  if (node->image.resource == next.resource) {
+  AppImage *current = &node->image;
+  ZxValue x = zx_ui_get(result, "offsetX"), y = zx_ui_get(result, "offsetY");
+  int dx = 0, dy = 0;
+  if (x.type != ZX_VOID || y.type != ZX_VOID) {
+    if (x.type != ZX_NUMBER || y.type != ZX_NUMBER || !isfinite(x.number) ||
+        !isfinite(y.number) || fabs(x.number) > 32767 || fabs(y.number) > 32767) {
+      zx_error("image frame offsets require finite logical pixels within 32767");
+    }
+    dx = (int)round(x.number) - current->frame_x;
+    dy = (int)round(y.number) - current->frame_y;
+    result = zx_ui_get(result, "source");
+  }
+  int resource = current->resource;
+  if (result.type != ZX_VOID) {
+    AppImage next;
+    if (!current->load || !zx_ui_image_resource(result, &next) ||
+        next.load != current->load || next.source != current->source ||
+        next.result != current->result) {
+      return ZX_FRAME_REBUILD;
+    }
+    resource = next.resource;
+  }
+  if (!dx && !dy && current->resource == resource) {
     return ZX_FRAME_IDLE;
   }
-  node->image.resource = next.resource;
+  current->frame_x += dx;
+  current->frame_y += dy;
+  current->resource = resource;
   int dirty = ZX_FRAME_IDLE;
   for (int i = 0; i < b->scene.nimage; i++) {
     AppImage *image = &b->scene.image[i];
     if (image->owner_node == index + 1) {
-      image->resource = next.resource;
+      image->x += dx;
+      image->y += dy;
+      image->resource = resource;
       dirty = ZX_FRAME_PAINT;
     }
   }

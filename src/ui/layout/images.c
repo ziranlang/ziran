@@ -174,8 +174,8 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
     image->object_fit = st->object_fit;
     image->object_x = st->object_x + 50;
     image->object_y = st->object_y + 50;
-    image->x = bx + inset;
-    image->y = by + inset;
+    image->x = bx + inset + image->frame_x;
+    image->y = by + inset + image->frame_y;
     image->w = iw - inset * 2;
     image->h = ih - inset * 2;
     image->radius = radius > inset ? radius - inset : 0;

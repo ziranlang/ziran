@@ -163,7 +163,9 @@ declare namespace JSX {
     onWheel?: (event: import("ziran").WheelEvent) => boolean | void;
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */
-    onFrame?: (time: number) => boolean | void | import("ziran").ImageHandle;
+    /** Image offsets affect painting only. An optional live source updates in the same frame. */
+    onFrame?: (time: number) => boolean | void | import("ziran").ImageHandle |
+      { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
     onCancel?: () => void;
     /** Handle form submission without browser navigation. */
     onSubmit?: () => void;

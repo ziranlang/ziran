@@ -26,6 +26,10 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -51,6 +55,7 @@ import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -303,8 +308,71 @@ public class ZxActivity extends ResultActivity {
         requestFrame();
     }
 
+    // The last frame requesting tilt owns a short lease. A removed view cannot
+    // keep a sensor registered, even if it never gets a final frame callback.
+    private final class Tilt implements SensorEventListener, Runnable {
+        private final SensorManager manager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        private final Sensor gravity = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_GRAVITY);
+        private long lastRequest;
+        private boolean listening, calibrated;
+        private float centerX, centerY;
+        private int sample, rotation;
+
+        int read() {
+            if (!resumed || gravity == null) return 0;
+            lastRequest = SystemClock.uptimeMillis();
+            if (!listening) {
+                listening = manager.registerListener(this, gravity, 33333);
+                if (listening) playbackHandler.postDelayed(this, 350);
+            }
+            return sample;
+        }
+
+        public void run() {
+            long remaining = lastRequest + 350 - SystemClock.uptimeMillis();
+            if (remaining > 0) playbackHandler.postDelayed(this, remaining);
+            else stop();
+        }
+
+        void stop() {
+            if (listening) manager.unregisterListener(this);
+            playbackHandler.removeCallbacks(this);
+            listening = calibrated = false;
+            sample = 0;
+        }
+
+        @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+
+        @Override public void onSensorChanged(SensorEvent event) {
+            if (!listening) return;
+            float x = event.values[0], y = event.values[1], z = event.values[2];
+            int angle = getWindowManager().getDefaultDisplay().getRotation();
+            float right = angle == Surface.ROTATION_90 ? -y : angle == Surface.ROTATION_270 ? y
+                : angle == Surface.ROTATION_180 ? -x : x;
+            float up = angle == Surface.ROTATION_90 ? x : angle == Surface.ROTATION_270 ? -x
+                : angle == Surface.ROTATION_180 ? -y : y;
+            float pitch = (float) Math.atan2(up, z);
+            if (!calibrated || rotation != angle) {
+                rotation = angle;
+                centerX = right;
+                centerY = pitch;
+                calibrated = true;
+            }
+            int dx = Math.round(Math.max(-1f, Math.min(1f, (right - centerX) / 3f)) * 1000);
+            int dy = Math.round(Math.max(-1f, Math.min(1f, (pitch - centerY) * 3f)) * 1000);
+            sample = (dx << 16) | (dy & 65535);
+        }
+    }
+
+    private Tilt tilt;
+    private int sampleTilt() {
+        if (tilt == null) tilt = new Tilt();
+        return tilt.read();
+    }
+
     @Override
     protected void onPause() {
+        if (tilt != null) tilt.stop();
         resumed = false;
         watchRecents(false);
         if (started) {

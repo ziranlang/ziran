@@ -169,8 +169,8 @@
             repository, mounted as a pinned Git submodule without copying its history or
             build artifacts into the core. All Ziran modules, including UI modules and
             library forks, are public repositories in the Ziran organization. Only
-            generic standalone applications built with Ziran belong to Kryon. Waozi
-            owns its released products. Private Harmony applications compose the generic
+            generic standalone applications built with Ziran belong to Kryon. Waozi owns
+            its released products. Private Harmony applications compose the generic
             packages with agent orchestration, runtime discovery, task dispatch and
             chat; those policies stay outside the generic packages.
           </p>
@@ -185,8 +185,8 @@
             Post-quantum security is part of the operating-system goal. Mesh's
             authorization and encrypted collection-key exchange use the released
             ML-DSA-44 and ML-KEM-768 interfaces, with explicit cryptographic providers.
-            The liboqs module supplies those building blocks to Ziran's native hosts;
-            compatible browser providers must interoperate on the same protocol bytes.
+            The OQS module builds both liboqs algorithms from portable C into ZX for
+            native and browser execution. The host supplies secure randomness.
           </p>
           <p>
             An algorithm being present does not establish security for the whole system.

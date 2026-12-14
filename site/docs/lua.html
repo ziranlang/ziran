@@ -111,9 +111,9 @@
         <article class="article-body">
           <p>
             Ziran compiles Lua 5.1 with the LuaJIT extensions into ZX, next to
-            TypeScript and TSX. The C compiler parses each <code>.lua</code> file,
-            resolves its locals, upvalues and globals, and lowers it to ZX instructions;
-            no Lua interpreter or LuaJIT runs at any point.
+            TypeScript and TSX. The Lua frontend resolves locals, upvalues and globals
+            and emits ZX instructions. The program runs on the same ZX engine as other
+            Ziran languages, without a separate Lua interpreter.
           </p>
           <pre><code class="language-sh">./ziran run game/main.lua
 ./ziran build game/main.lua --target native -o build/game
@@ -121,8 +121,10 @@
 </code></pre>
           <p>
             <code>ziran build game/main.lua</code> writes <code>build/main.zx</code>.
-            The ZX runner executes the compiled instructions. The native target
-            translates the same program to C. See
+            The ZX runner executes the compiled instructions. For native builds, the
+            shared <code>zx2c</code> translator consumes the linked ZX program and the
+            target C compiler produces the executable. The standalone
+            <code>zx2c</code> command can also translate a saved image. See
             <a href="architecture.html#native-compilation">native compilation</a>.
           </p>
           <h2 id="modules">Modules</h2>
@@ -132,7 +134,7 @@
           </p>
           <ul>
             <li>
-              <code>require("x.y")</code> with a literal name looks for
+              At build time, <code>require("x.y")</code> with a literal name looks for
               <code>x/y.lua</code>, <code>x/y/init.lua</code>, <code>x/y.ts</code>,
               <code>x/y.tsx</code>, <code>x/y/index.ts</code> or
               <code>x/y.zx</code> beside the entry file, then under
@@ -271,7 +273,13 @@
             </li>
             <li>
               <code>load</code>, <code>loadstring</code>, <code>loadfile</code>, and
-              <code>dofile</code> compile Lua source at run time.
+              <code>dofile</code> compile Lua source at run time with the same Lua
+              parser and ZX emitter used for source files. In these chunks even a
+              literal <code>require("x.y")</code> uses the running program’s package
+              loaders. Only the build compiler searches the SDK for modules, reads
+              native provider declarations and discovers <code>conf.lua</code>.
+            </li>
+            <li>
               <code>string.dump</code> serializes functions without captured local
               variables as ZX Lua chunks. The run-time loaders accept those chunks.
             </li>

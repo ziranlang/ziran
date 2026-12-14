@@ -179,6 +179,14 @@ const elapsed = Temporal.Duration.from(&quot;PT1H30M&quot;);
               type.
             </li>
             <li>
+              An interface can extend <code>Uint8Array</code> or another array type with
+              further methods, as Node's <code>Buffer</code> does. Values keep their
+              element access and built-in methods, and the declared methods are
+              properties that the module creating the value supplies. Overloaded call
+              signatures and repeated method declarations are selected by argument count
+              and type.
+            </li>
+            <li>
               <code>var</code> binds in the enclosing function or module. The binding
               starts as <code>undefined</code>. Initializers run in source order and
               repeating <code>var x</code> leaves the current value intact. Closures

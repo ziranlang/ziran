@@ -277,7 +277,7 @@ static ClassModifiers class_modifiers(Parser *p) {
 typedef struct PrivateSlot {
   const char *name;
   Node *member, *binding, *uses;
-  int shared, is_static, is_method;
+  int shared, is_static, is_method, order;
   struct PrivateSlot *next;
 } PrivateSlot;
 
@@ -292,6 +292,16 @@ static PrivateSlot *private_slot(Parser *p, const char *name) {
   slot->next = p->private_slots;
   p->private_slots = slot;
   return slot;
+}
+
+/* Find an existing declaration without adding an enclosing placeholder. */
+static PrivateSlot *private_find_slot(PrivateSlot *slots, const char *name) {
+  for (PrivateSlot *slot = slots; slot; slot = slot->next) {
+    if (!strcmp(slot->name, name)) {
+      return slot;
+    }
+  }
+  return NULL;
 }
 
 /* A repeated private name reports both declarations. Static and instance
@@ -373,8 +383,97 @@ static Node *private_reader(Node *member, const char *map, const char *reader) {
   return fn;
 }
 
+/* A private field is initialized in declaration order. Any access from an
+ * earlier field initializer or static block reports the use; bodies of
+ * functions and arrows run later and never report. */
+static void private_scan_reads(Parser *p, PrivateSlot *slots, Node *expr, int is_static,
+                               int position) {
+  for (; expr; expr = expr->next) {
+    if (!expr || expr->kind == N_FUNCTION) {
+      continue;
+    }
+    if (expr->kind == N_GET && expr->text && expr->text[0] == '#') {
+      PrivateSlot *slot = private_find_slot(slots, expr->text);
+      if (slot && slot->member && !slot->is_method && !slot->member->c &&
+          !slot->is_static == !is_static && slot->order > position) {
+        int presence = 0;
+        for (Node *use = slot->uses; use; use = use->next) {
+          if (use->a == expr && use->number) {
+            presence = 1;
+            break;
+          }
+        }
+        if (!presence) {
+          source_diagnostic(expr->source, expr->name_start,
+                            "TS2729: Property '%s' is used before its initialization.",
+                            expr->text);
+        }
+      }
+    }
+    private_scan_reads(p, slots, expr->a, is_static, position);
+    private_scan_reads(p, slots, expr->b, is_static, position);
+    private_scan_reads(p, slots, expr->c, is_static, position);
+    private_scan_reads(p, slots, expr->d, is_static, position);
+    private_scan_reads(p, slots, expr->items, is_static, position);
+  }
+}
+
+static void private_before_init(Parser *p, PrivateSlot *slots, Node *list,
+                                int is_static) {
+  int position = 0;
+  for (Node *entry = list; entry; entry = entry->next, position++) {
+    if (entry->kind == N_VARIABLES && entry->items && entry->items->a &&
+        entry->items->a->text && entry->items->a->text[0] == '#') {
+      PrivateSlot *slot = private_find_slot(slots, entry->items->a->text);
+      if (slot && !slot->is_static == !is_static) {
+        slot->order = position;
+      }
+    }
+  }
+  position = 0;
+  for (Node *entry = list; entry; entry = entry->next, position++) {
+    if (entry->kind == N_VARIABLES && entry->items) {
+      private_scan_reads(p, slots, entry->items->b, is_static, position);
+    } else if (entry->kind == N_BLOCK) {
+      private_scan_reads(p, slots, entry->items, is_static, position);
+    } else {
+      private_scan_reads(p, slots, entry->a, is_static, position);
+    }
+  }
+}
+
+/* Accesses parsed inside static members and static initializers. A 'this'
+ * receiver in those trees is the class itself, not an instance. */
+static Node *private_static_accesses(Node *node, Node *tail) {
+  if (!node) {
+    return tail;
+  }
+  if (node->kind == N_GET && node->text && node->text[0] == '#') {
+    Node *item = class_node(node, N_EMPTY, NULL);
+    item->a = node;
+    item->next = tail;
+    tail = item;
+  }
+  tail = private_static_accesses(node->a, tail);
+  tail = private_static_accesses(node->b, tail);
+  tail = private_static_accesses(node->c, tail);
+  tail = private_static_accesses(node->d, tail);
+  tail = private_static_accesses(node->items, tail);
+  tail = private_static_accesses(node->next, tail);
+  return tail;
+}
+
+static int private_use_static(Node *access, Node *static_uses) {
+  for (Node *item = static_uses; item; item = item->next) {
+    if (item->a == access) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **last,
-                           int js_class) {
+                           int js_class, Node *name, Node *static_uses) {
   for (PrivateSlot *slot = slots; slot; slot = slot->next) {
     Node *member = slot->member;
     if (!member) {
@@ -409,26 +508,57 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
       }
       for (Node *use = slot->uses; use; use = use->next) {
         Node *access = use->a;
+        if (!js_class && !use->number) {
+          Node *receiver = access->a;
+          int use_static = private_use_static(access, static_uses);
+          if (receiver && receiver->kind == N_NAME && receiver->text &&
+              !strcmp(receiver->text, "this") && slot->is_static != use_static) {
+            source_diagnostic(access->source, access->name_start,
+                              slot->is_static
+                                  ? "TS2339: Property '%s' does not exist on type '%s'."
+                                  : "TS2339: Property '%s' does not exist on type "
+                                    "'typeof %s'.",
+                              slot->name, name ? name->text : "");
+          } else if (!slot->is_static && receiver && name && receiver->kind == N_NAME &&
+                     receiver->text && !strcmp(receiver->text, name->text)) {
+            source_diagnostic(
+                access->source, access->name_start,
+                "TS2339: Property '%s' does not exist on type 'typeof %s'.", slot->name,
+                name->text);
+          }
+        }
         if (slot->is_method && (access->flags & (F_PRIVATE_WRITE | F_PRIVATE_UPDATE))) {
           source_diagnostic(access->source, access->name_start,
-                            "TS2803: Cannot assign to private method '%s'.",
+                            "TS2803: Cannot assign to private method '%s'. Private "
+                            "methods are not writable.",
                             slot->name);
         }
         if (write_only && !use->number && !(access->flags & F_PRIVATE_WRITE)) {
-          source_diagnostic(
-              access->source, access->start,
-              "TS2806: Private accessor '%s' was defined without a getter.",
-              slot->name);
+          source_diagnostic(access->source, access->start,
+                            "TS2806: Private accessor was defined without a getter.");
         }
         access->flags &= ~(F_PRIVATE_WRITE | F_PRIVATE_UPDATE);
       }
     }
     if (!js_class && !slot->shared) {
+      int plain = 1;
       for (Node *use = slot->uses; use; use = use->next) {
-        use->a->kind = N_NAME;
-        use->a->a = NULL;
+        Node *receiver = use->a->a;
+        if (receiver && receiver->kind == N_NAME && receiver->text &&
+            !strcmp(receiver->text, "this") &&
+            slot->is_static != private_use_static(use->a, static_uses)) {
+          /* The receiver survives so the checker resolves the type. */
+          plain = 0;
+          break;
+        }
       }
-      continue;
+      if (plain) {
+        for (Node *use = slot->uses; use; use = use->next) {
+          use->a->kind = N_NAME;
+          use->a->a = NULL;
+        }
+        continue;
+      }
     }
     char *map = source_alloc(member->source->arena, 48);
     char *reader = source_alloc(member->source->arena, 48);
@@ -1006,6 +1136,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                                 ? &inputs
                                 : NULL;
   Node *constructor = NULL, *keys = NULL, *last_key = NULL;
+  size_t constructor_start = 0;
   /* Decorate static methods, instance methods, static fields, then instance fields. */
   Node *decorations[4] = {0}, *last_decoration[4] = {0};
   Node *definitions = NULL, *last_definition = NULL;
@@ -1170,12 +1301,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     Node **members = is_static ? &statics->items : &shape->items;
     Node **last = is_static ? &last_static : &properties;
     int paired = 0;
-    int abstract_overload = !!(member->flags & F_ABSTRACT);
-    for (Node *item = *members; item; item = item->next) {
-      if (!strcmp(item->text, member->text) && (item->flags & F_ABSTRACT)) {
-        abstract_overload = 1;
-      }
-    }
     for (Node *item = *members; item; item = item->next) {
       if (!strcmp(item->text, member->text)) {
         /* Define public JS accessors in source order. A later getter can
@@ -1210,21 +1335,33 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           /* Public fields and methods are defined in source order. */
           continue;
         }
-        if (item->a && member->a && !strcmp(item->text, "[]") && item->a->text &&
-            member->a->text && strcmp(item->a->text, member->a->text)) {
-          /* A numeric index signature lives beside the string one. */
+        if (!strcmp(item->text, "[]") && !item->d && !member->d) {
+          /* Index signatures coexist; their duplicates are a type check. */
           continue;
         }
-        if (item->annotation && item->annotation->kind == N_TYPE_FUNCTION &&
-            abstract_overload && (token_is(l, "(") || token_is(l, "<"))) {
+        if (item->annotation && item->annotation->kind == N_TYPE_FUNCTION && !item->b &&
+            !item->c) {
+          /* A preserved or abstract signature is not an implementation. */
           continue;
         }
-        if (item->b && item->b->kind == N_FUNCTION && token_is(l, "(")) {
-          source_error(l->source, member->start,
-                       "TS2393: Duplicate function implementation.");
+        Node *item_method =
+            item->b && item->b->kind == N_FUNCTION && !(item->b->flags & F_ARROW)
+                ? item->b
+            : item->a && item->a->kind == N_FUNCTION && !(item->a->flags & F_ARROW)
+                ? item->a
+                : NULL;
+        if (item_method && !item->c && !accessor && strcmp(item->text, "constructor") &&
+            (token_is(l, "(") || token_is(l, "<"))) {
+          source_diagnostic(l->source, item->name_start,
+                            "TS2393: Duplicate function implementation.");
+          source_diagnostic(l->source, member_start,
+                            "TS2393: Duplicate function implementation.");
+          continue;
         }
-        source_error(l->source, member->start, "TS2300: duplicate class member %s",
-                     member->text);
+        source_diagnostic(l->source, item->name_start,
+                          "TS2300: Duplicate identifier '%s'.", item->text);
+        source_diagnostic(l->source, member_start, "TS2300: Duplicate identifier '%s'.",
+                          member->text);
       }
     }
     if (js_class || (is_static && static_home->annotation)) {
@@ -1387,6 +1524,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           overloads = last_overload = NULL;
         }
         if (modifiers.declare && !p->ambient) {
+          if (!private_name_token && !accessor && !method->a) {
+            source_diagnostic(
+                l->source, member->start,
+                "TS7010: '%s' lacks a return-type annotation and implicitly has "
+                "an 'any' return type.",
+                member->text);
+          }
           /* This method declaration was already rejected at 'declare'. */
           continue;
         }
@@ -1411,7 +1555,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         /* An earlier instance field can have a definite-assignment error.
          * Leave that ordering to check_class_fields. An initial abstract
          * signature must still be checked before parsing later overloads. */
-        if (!method->a && (p->ambient || is_static ||
+        if (!method->a && (p->ambient || is_static || (member->flags & F_AMBIENT) ||
                            ((member->flags & F_ABSTRACT) && !shape->items))) {
           source_diagnostic(
               l->source, member->start,
@@ -1543,6 +1687,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             source_syntax_error(l->source, member_start,
                                 "A class may only have one constructor.");
           }
+          source_diagnostic(l->source, constructor_start,
+                            "TS2392: Multiple constructor implementations are not "
+                            "allowed.");
           source_error(l->source, member->start,
                        "TS2392: Multiple constructor implementations are not allowed.");
         }
@@ -1566,6 +1713,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                          "super() call");
           }
           /* A Java constructor without an explicit invocation calls super(). */
+        }
+        if (!constructor) {
+          constructor_start = member_start;
         }
         constructor = method->a;
         factory->items = method->items;
@@ -1754,7 +1904,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         }
       }
     }
-    private_finish(p, slots, &keys, &last_key, js_class);
+    if (!js_class && slots) {
+      private_before_init(p, slots, fields, 0);
+      private_before_init(p, slots, static_body->items, 1);
+    }
+    Node *static_uses = NULL;
+    if (!js_class && slots) {
+      static_uses = private_static_accesses(statics->items, NULL);
+      static_uses = private_static_accesses(static_body->items, static_uses);
+    }
+    private_finish(p, slots, &keys, &last_key, js_class, name, static_uses);
     /* A superclass can return an already branded object. Private methods
      * and accessor pairs are installed before the first field initializer. */
     if (js_class && base && private_methods) {

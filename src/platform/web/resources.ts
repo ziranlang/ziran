@@ -1,4 +1,4 @@
-import { ZxPromise, promiseState, type Settlement } from "./promise.ts";
+import { type PromiseClass, promiseState, type Settlement } from "./promise.ts";
 
 // Well-known keys are shared across realms, outside the global symbol registry.
 // Older Node hosts expose registered Node-specific disposal keys instead.
@@ -38,7 +38,8 @@ export function resourceIntrinsics(
   objectPrototype: object,
   functionPrototype: Function,
   ErrorCtor: ErrorConstructor,
-  errorPrototype: object
+  errorPrototype: object,
+  ZxPromise: PromiseClass
 ) {
   const home = {} as Constructors;
   realms.set(functionPrototype, home);
@@ -233,12 +234,13 @@ export function resourceIntrinsics(
   return home;
 }
 
-export function installRealmResources(realm: any) {
+export function installRealmResources(realm: any, ZxPromise: PromiseClass) {
   const intrinsics = resourceIntrinsics(
     realm.Object.prototype,
     realm.Function.prototype,
     realm.Error,
-    realm.Error.prototype
+    realm.Error.prototype,
+    ZxPromise
   );
   for (const name of Object.keys(intrinsics)) {
     Object.defineProperty(realm, name, field(intrinsics[name]));

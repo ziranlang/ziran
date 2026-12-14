@@ -68,7 +68,8 @@ static void usage(void) {
        "       ziran bindings MODULE.c\n"
        "       ziran run [DIRECTORY|SOURCE|IMAGE.zx] [--] [ARGUMENT...]\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
-       "       ziran build SOURCE|IMAGE.zx [--target zx|native|web|windows] [-o PATH]\n"
+       "       ziran build SOURCE|IMAGE.zx [--target zx|zx03|native|web|windows] [-o "
+       "PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
        "       ziran emit-native SOURCE|IMAGE.zx|- [-o FILE.c]\n"
        "         [--functions-only [--metadata-out NATIVE.zx]]\n"
@@ -114,7 +115,7 @@ static void build_entries(Driver *d, const char *folder, const char *target,
   ZxRuntime manifest_runtime = {0};
   ZxValue entries = package_build_entries(&manifest_runtime, &d->arena, root);
   const char *build = driver_path(d, root, "build");
-  const char *extension = !strcmp(target, "zx") ? ".zx"
+  const char *extension = (!strcmp(target, "zx") || !strcmp(target, "zx03")) ? ".zx"
                           : (!strcmp(target, "windows")
 #ifdef _WIN32
                              || !strcmp(target, "native")
@@ -305,8 +306,11 @@ int main(int argc, char **argv) {
     zx_error("package requires a source file or ZX image and -o DIRECTORY");
   }
   if (!strcmp(command, "build") && strcmp(target, "zx") && strcmp(target, "native") &&
-      strcmp(target, "web") && strcmp(target, "windows")) {
+      strcmp(target, "web") && strcmp(target, "windows") && strcmp(target, "zx03")) {
     zx_error("unsupported target %s", target);
+  }
+  if (!strcmp(target, "zx03") && (!strcmp(input, "-") || ends(input, ".zx"))) {
+    zx_error("ZX03 builds require a source entry");
   }
   ZxRuntime runtime = {0};
   Driver d = {.runtime = &runtime};
@@ -382,14 +386,16 @@ int main(int argc, char **argv) {
   int lua_source = ends(input, ".lua");
   if (!strcmp(command, "source") || (strcmp(input, "-") && !ends(input, ".zx"))) {
     FILE *declarations = NULL;
-    if (!lua_source && !strcmp(command, "build") && !strcmp(target, "zx")) {
+    if (!lua_source && !strcmp(command, "build") &&
+        (!strcmp(target, "zx") || !strcmp(target, "zx03"))) {
       declarations = host_tmpfile();
       if (!declarations) {
         zx_error("cannot allocate public type declarations");
       }
     }
     compiler_source(&runtime, input, d.root, declarations, bindings ? stdout : NULL,
-                    overlay ? read_overlays(&d.arena) : NULL, external_packages);
+                    overlay ? read_overlays(&d.arena) : NULL,
+                    !strcmp(target, "zx03") ? LINK_KEEP_INTERFACES : external_packages);
     if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
       zx_error("cannot finish public type declarations");
     }
@@ -432,7 +438,7 @@ int main(int argc, char **argv) {
       *dot = 0;
     }
     if (!output) {
-      const char *extension = !strcmp(target, "zx") ? ".zx"
+      const char *extension = (!strcmp(target, "zx") || !strcmp(target, "zx03")) ? ".zx"
                               : (!strcmp(target, "windows")
 #ifdef _WIN32
                                  || !strcmp(target, "native")
@@ -462,7 +468,11 @@ int main(int argc, char **argv) {
         puts(output);
       }
     } else {
-      driver_write_image(&runtime.program, output);
+      if (!strcmp(target, "zx03")) {
+        driver_write_zx03(&runtime.program, output);
+      } else {
+        driver_write_image(&runtime.program, output);
+      }
       if (!lua_source) {
         driver_declarations(&d, output, public_types, types_size);
       }

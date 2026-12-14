@@ -691,7 +691,7 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
   p->string_count = ns;
 }
 
-static void compact(Link *link, int library) {
+static void compact(Link *link, int library, int keep_interfaces) {
   ZxProgram *p = link->program;
   Arena *arena = &link->frontend->arena;
   IndexMap modules = index_map(arena, p->module_count);
@@ -712,7 +712,8 @@ static void compact(Link *link, int library) {
       if (!library && i != p->root) {
         uint32_t kept = 0;
         for (uint32_t j = 0; j < module->export_count; j++) {
-          if (m->callbacks[j]) {
+          if (m->callbacks[j] ||
+              (keep_interfaces && m->slots[module->exports[j].slot])) {
             module->exports[kept++] = module->exports[j];
           }
         }
@@ -798,7 +799,8 @@ ZxProgram frontend_script_image(Arena *arena, const ZxProgram *source,
   return p;
 }
 
-void frontend_link(Frontend *f, int external) {
+void frontend_link(Frontend *f, int flags) {
+  int external = flags & LINK_EXTERNAL_PACKAGES;
   ZxProgram *p = &f->runtime->program;
   int library = p->entry < 0 && p->view < 0 && p->modules[p->root].export_count;
   if (external && !library) {
@@ -842,6 +844,6 @@ void frontend_link(Frontend *f, int external) {
   }
   index_statics(&link);
   trace(&link, library && !external);
-  compact(&link, library && !external);
+  compact(&link, library && !external, flags & LINK_KEEP_INTERFACES);
   frontend_pack_website(f);
 }

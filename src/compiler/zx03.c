@@ -1,0 +1,874 @@
+/* Convert the linked frontend IR into the portable, explicitly typed graph.
+ * Branches split blocks. Only values live across a block boundary need
+ * shared storage. Within a block moves are SSA aliases, never copies. */
+#include "driver.h"
+#include "../zx/ops03.h"
+#include <stdlib.h>
+#include <string.h>
+
+#define NONE UINT32_MAX
+
+typedef struct {
+  uint32_t *words;
+  size_t size, capacity;
+} Graph;
+
+static void push(Graph *g, uint32_t x) {
+  if (g->size == UINT32_MAX / 4) {
+    zx_error("ZX03 image too large");
+  }
+  if (g->size == g->capacity) {
+    g->capacity = g->capacity ? g->capacity * 2 : 512;
+    if (g->capacity > UINT32_MAX / 4) {
+      g->capacity = UINT32_MAX / 4;
+    }
+    g->words = realloc(g->words, g->capacity * sizeof *g->words);
+    if (!g->words) {
+      zx_error("out of memory");
+    }
+  }
+  g->words[g->size++] = x;
+}
+
+static uint32_t *slots(uint32_t n) {
+  uint32_t *p = calloc(n ? n : 1, sizeof *p);
+  if (!p) {
+    zx_error("out of memory");
+  }
+  return p;
+}
+
+/* A linked C translation unit may need another unit's static storage or
+ * function address. Access it through a direct call into its owner. */
+typedef struct {
+  const ZxProgram *program;
+  uint32_t **accessors[2], count[2], next;
+} Linkage;
+
+static uint32_t accessor(Linkage *link, uint32_t caller, uint32_t owner, uint32_t slot,
+                         int set) {
+  if (caller == owner) {
+    return NONE;
+  }
+  const ZxModule *m = &link->program->modules[owner];
+  if (!set) {
+    for (uint32_t j = 0; j < m->export_count; j++) {
+      if (m->exports[j].slot == slot) {
+        return NONE;
+      }
+    }
+  }
+  if (!link->accessors[set][owner]) {
+    link->accessors[set][owner] = slots(m->slots);
+  }
+  uint32_t *entry = &link->accessors[set][owner][slot];
+  if (!*entry) {
+    link->count[set]++;
+    *entry = ++link->next;
+  }
+  return *entry - 1;
+}
+
+typedef struct {
+  Graph *out;
+  Linkage *link;
+  uint32_t **imports;
+  const ZxFunction *fn;
+  uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
+  uint32_t *numbers, *immutable;
+  size_t instructions;
+  int init, lua;
+} Lower;
+
+static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
+                            const uint32_t *words) {
+  Graph *g = l->out;
+  g->words[l->instructions]++;
+  push(g, op);
+  push(g, type);
+  push(g, n);
+  for (size_t i = 0; i < n; i++) {
+    push(g, words[i]);
+  }
+  return type ? l->next++ : NONE;
+}
+
+#define EMIT(op, type, ...)                                                            \
+  instruction(l, V3_##op, V3_##type, sizeof((uint32_t[]){__VA_ARGS__}) / 4,            \
+              (uint32_t[]){__VA_ARGS__})
+
+static uint32_t read_value(Lower *l, uint32_t reg) {
+  if (reg >= l->fn->registers) {
+    zx_error("ZX03 bad input register");
+  }
+  if (l->value[reg] == NONE) {
+    if (l->spill[reg] == NONE) {
+      zx_error("ZX03 missing incoming value");
+    }
+    l->value[reg] = EMIT(GET, DYN, l->spill[reg]);
+  }
+  return l->value[reg];
+}
+
+static void write_value(Lower *l, uint32_t reg, uint32_t id) {
+  l->value[reg] = id;
+  if (l->spill[reg] != NONE) {
+    EMIT(SET, VOID, l->spill[reg], id);
+  }
+}
+
+static int ends_block(uint32_t op) {
+  return op == ZX_OP_BRANCH || op == ZX_OP_JUMP || op == ZX_OP_THROW ||
+         op == ZX_OP_RETURN || op == ZX_OP_LUA_TAILCALL;
+}
+
+/* Mark reads preceding a definition in a basic block. */
+static void analyze(Lower *l) {
+  const ZxFunction *f = l->fn;
+  uint32_t *seen = slots(f->registers), *queue = slots(f->length);
+  uint32_t tail = 1;
+  l->blocks[0] = 1;
+  for (uint32_t i = 0; i < tail; i++) {
+    uint32_t pc = queue[i];
+    const ZxInstruction *op = &f->code[pc];
+    uint32_t targets[2] = {pc + 1, 0};
+    int n = ends_block(op->op) ? 0 : 1;
+    if (op->op == ZX_OP_BRANCH) {
+      targets[1] = op->args[1];
+      n = 2;
+    }
+    if (op->op == ZX_OP_JUMP) {
+      targets[0] = op->args[0];
+      n = 1;
+    }
+    for (int t = 0; t < n; t++) {
+      uint32_t next = targets[t];
+      if (next >= f->length) {
+        zx_error("ZX03 invalid branch");
+      }
+      if (!l->blocks[next]) {
+        queue[tail++] = next;
+      }
+      if (!l->blocks[next] || ends_block(op->op)) {
+        l->blocks[next] = ends_block(op->op) ? 1 : NONE;
+      }
+    }
+  }
+  free(queue);
+  uint32_t block = 0;
+  for (uint32_t i = 0; i < f->length; i++) {
+    if (!l->blocks[i]) {
+      continue;
+    }
+    if (l->blocks[i] == 1) {
+      l->blocks[i] = ++block;
+    }
+    const ZxInstruction *op = &f->code[i];
+    uint32_t *a = op->args, code = op->op;
+    const char *roles = zx03_roles(code);
+    int dest = 1;
+#define READ(r)                                                                        \
+  do {                                                                                 \
+    uint32_t reg = (r);                                                                \
+    if (reg >= f->registers)                                                           \
+      zx_error("ZX03 invalid register");                                               \
+    if (seen[reg] != block)                                                            \
+      l->spill[reg] = 0;                                                               \
+  } while (0)
+    if (roles) {
+      dest = !zx03_setter(code);
+      for (uint32_t k = dest; k < op->count; k++) {
+        if (zx03_role(code, roles, k - dest) == 'v') {
+          READ(a[k]);
+        }
+      }
+    } else {
+      switch (code) {
+      case ZX_OP_RETURN:
+      case ZX_OP_THROW:
+      case ZX_OP_BRANCH:
+        READ(a[0]);
+        dest = 0;
+        break;
+      case ZX_OP_LOCAL_NEW:
+      case ZX_OP_LOCAL_SET:
+      case ZX_OP_CAPTURE_SET:
+        READ(a[1]);
+        dest = 0;
+        break;
+      case ZX_OP_GLOBAL_SET:
+        READ(a[2]);
+        dest = 0;
+        break;
+      case ZX_OP_LUA_TAILCALL:
+        dest = 0;
+        /* fall through */
+      case ZX_OP_CLOSURE:
+        for (uint32_t k = 2; k < op->count; k++) {
+          READ(a[k]);
+        }
+        break;
+      case ZX_OP_MOVE:
+        READ(a[1]);
+        break;
+      case ZX_OP_CLEAR:
+      case ZX_OP_LINE:
+      case ZX_OP_LUA_DEBUG_INFO:
+      case ZX_OP_LUA_DEBUG_SCOPE:
+      case ZX_OP_JUMP:
+        dest = 0;
+        break;
+      }
+    }
+#undef READ
+    if (dest && op->count && a[0] < f->registers) {
+      seen[a[0]] = block;
+    }
+  }
+  free(seen);
+  push(l->out, block + 1);
+}
+
+static uint32_t parameter(const ZxFunction *fn, uint32_t k) {
+  if (fn->result == ZX_RESULT_LUA || !fn->arity) {
+    return V3_DYN;
+  }
+  switch (fn->parameters[k]) {
+  case ZX_NUMBER:
+    return V3_F64;
+  case ZX_BOOLEAN:
+    return V3_BOOL;
+  case ZX_STRING:
+    return V3_TEXT;
+  case ZX_FUNCTION:
+    return V3_FN;
+  case ZX_ARRAY:
+    return V3_ARRAY;
+  case ZX_OBJECT:
+    return V3_OBJECT;
+  case ZX_NULL:
+    return V3_NULL_VALUE;
+  case 255:
+    return V3_DYN;
+  default:
+    zx_error("ZX03 unsupported argument type %u", fn->parameters[k]);
+    return 0;
+  }
+}
+
+static void start_block(Lower *l, uint32_t params) {
+  push(l->out, params);
+  for (uint32_t i = 0; i < params; i++) {
+    push(l->out, parameter(l->fn, i));
+  }
+  l->instructions = l->out->size;
+  push(l->out, 0);
+}
+
+static void lower_function(Lower *l, const uint32_t *literals) {
+  const ZxFunction *f = l->fn;
+  if (f->locals < f->arity) {
+    zx_error("ZX03 invalid local count");
+  }
+  if (!f->length) {
+    zx_error("ZX03 requires function bodies");
+  }
+  l->blocks = slots(f->length);
+  l->value = slots(f->registers);
+  l->spill = slots(f->registers);
+  l->locals = slots(f->locals);
+  l->captures = slots(f->captures);
+  l->numbers = slots(f->registers);
+  l->immutable = slots(f->locals);
+  for (uint32_t i = 0; i < f->arity; i++) {
+    l->immutable[i] = 1;
+  }
+  for (uint32_t i = 0; i < f->length; i++) {
+    const ZxInstruction *op = &f->code[i];
+    if (op->op == ZX_OP_LOCAL_NEW || op->op == ZX_OP_LOCAL_SET) {
+      l->immutable[op->args[0]] = 0;
+    }
+    if (op->op == ZX_OP_CELL_LOCAL) {
+      l->immutable[op->args[1]] = 0;
+    }
+  }
+  for (uint32_t i = 0; i < f->registers; i++) {
+    l->spill[i] = NONE;
+  }
+  analyze(l);
+  l->next = l->lua && !l->init ? 1 : f->arity;
+  start_block(l, l->next);
+  l->nil = instruction(l, V3_UNDEFINED, V3_DYN, 0, NULL);
+  for (uint32_t i = 0; i < f->locals; i++) {
+    uint32_t arg = i < f->arity ? i : l->nil;
+    if (i < f->arity && parameter(f, i) != V3_DYN) {
+      arg = EMIT(BOX, DYN, i);
+    }
+    l->locals[i] = l->immutable[i] ? arg : EMIT(NEW, CELL, arg);
+  }
+  for (uint32_t i = 0; i < f->captures; i++) {
+    l->captures[i] = l->init ? EMIT(NEW, CELL, l->nil) : EMIT(CAPTURE, CELL, i);
+  }
+  for (uint32_t i = 0; i < f->registers; i++) {
+    if (l->spill[i] != NONE) {
+      l->spill[i] = EMIT(NEW, CELL, l->nil);
+    }
+  }
+  EMIT(JUMP, VOID, 1, 0);
+  for (uint32_t i = 0; i < f->length; i++) {
+    if (!l->blocks[i]) {
+      continue;
+    }
+    if (l->blocks[i] != NONE) {
+      if (i && l->blocks[i - 1] && !ends_block(f->code[i - 1].op)) {
+        EMIT(JUMP, VOID, l->blocks[i], 0);
+      }
+      start_block(l, 0);
+      for (uint32_t j = 0; j < f->registers; j++) {
+        l->value[j] = NONE;
+        l->numbers[j] = 0;
+      }
+    }
+    const ZxInstruction *op = &f->code[i];
+    const uint32_t *a = op->args;
+    uint32_t v = 0, raw = 0, code = op->op, number = 0;
+    /* A raw id is valid only inside this block or for an entry parameter
+     * checked by the call boundary. Never infer types from source names. */
+    if ((code == ZX_OP_BINARY || code == ZX_OP_LUA_ARITH) && a[1] < 4 &&
+        l->numbers[a[2]] && l->numbers[a[3]]) {
+      const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV};
+      uint32_t inputs[] = {l->numbers[a[2]] - 1, l->numbers[a[3]] - 1};
+      raw = instruction(l, ops[a[1]], V3_F64, 2, inputs);
+      v = EMIT(BOX, DYN, raw);
+      l->numbers[a[0]] = raw + 1;
+      write_value(l, a[0], v);
+      continue;
+    }
+    switch (code) {
+    case ZX_OP_CLEAR:
+      for (uint32_t j = 0; j < a[1]; j++) {
+        l->numbers[a[0] + j] = 0;
+        write_value(l, a[0] + j, l->nil);
+      }
+      continue;
+    case ZX_OP_LINE:
+    case ZX_OP_LUA_DEBUG_INFO:
+    case ZX_OP_LUA_DEBUG_SCOPE:
+      continue;
+    case ZX_OP_UNDEFINED:
+      v = l->nil;
+      break;
+    case ZX_OP_NULL:
+      v = instruction(l, V3_NULL, V3_DYN, 0, NULL);
+      break;
+    case ZX_OP_NUMBER:
+      raw = EMIT(CONST, F64, a[1], a[2]);
+      number = raw + 1;
+      v = EMIT(BOX, DYN, raw);
+      break;
+    case ZX_OP_BOOLEAN:
+      raw = EMIT(CONST, BOOL, a[1]);
+      v = EMIT(BOX, DYN, raw);
+      break;
+    case ZX_OP_STRING:
+      raw = EMIT(STRING, TEXT, a[1]);
+      v = EMIT(BOX, DYN, raw);
+      break;
+    case ZX_OP_LUA_STRING:
+      raw = EMIT(LITERAL, BYTES, literals[a[1]]);
+      v = EMIT(BOX, DYN, raw);
+      break;
+    case ZX_OP_NATIVE:
+    case ZX_OP_SERVICE:
+    case ZX_OP_VALUE_SERVICE:
+      raw = EMIT(HOST_BIND, FN, l->imports[zx03_interface(code)][a[1]] - 1);
+      v = EMIT(BOX, DYN, raw);
+      break;
+    case ZX_OP_RESOURCE:
+      raw = EMIT(RESOURCE, BYTES, a[1]);
+      v = EMIT(BOX, DYN, raw);
+      break;
+    case ZX_OP_LUA_TAILCALL: {
+      uint32_t *args = slots(op->count - 1);
+      args[0] = a[1];
+      for (uint32_t k = 2; k < op->count; k++) {
+        args[k - 1] = read_value(l, a[k]);
+      }
+      instruction(l, V3_LUA_TAIL, V3_VOID, op->count - 1, args);
+      free(args);
+      continue;
+    }
+    case ZX_OP_MOVE:
+      v = read_value(l, a[1]);
+      number = l->numbers[a[1]];
+      break;
+    case ZX_OP_GLOBAL_GET: {
+      uint32_t id = accessor(l->link, f->module, a[1], a[2], 0);
+      v = id == NONE ? EMIT(GLOBAL_GET, DYN, a[1], a[2]) : EMIT(CALL, DYN, id);
+      break;
+    }
+    case ZX_OP_GLOBAL_SET: {
+      uint32_t id = accessor(l->link, f->module, a[0], a[1], 1);
+      v = read_value(l, a[2]);
+      if (id == NONE) {
+        EMIT(GLOBAL_SET, VOID, a[0], a[1], v);
+      } else {
+        EMIT(CALL, VOID, id, v);
+      }
+      continue;
+    }
+    case ZX_OP_LOCAL_GET:
+      if (l->immutable[a[1]]) {
+        v = l->locals[a[1]];
+        if (parameter(f, a[1]) == V3_F64) {
+          number = a[1] + 1;
+        }
+      } else {
+        v = EMIT(GET, DYN, l->locals[a[1]]);
+      }
+      break;
+    case ZX_OP_CAPTURE_GET:
+      v = EMIT(GET, DYN, l->captures[a[1]]);
+      break;
+    case ZX_OP_CELL_LOCAL:
+      v = l->locals[a[1]];
+      break;
+    case ZX_OP_CELL_CAPTURE:
+      v = l->captures[a[1]];
+      break;
+    case ZX_OP_LOCAL_NEW:
+      v = read_value(l, a[1]);
+      EMIT(RENEW, VOID, l->locals[a[0]], v);
+      continue;
+    case ZX_OP_LOCAL_SET:
+    case ZX_OP_CAPTURE_SET:
+      v = read_value(l, a[1]);
+      EMIT(SET, VOID, code == ZX_OP_CAPTURE_SET ? l->captures[a[0]] : l->locals[a[0]],
+           v);
+      continue;
+    case ZX_OP_CLOSURE: {
+      uint32_t *args = slots(op->count - 1);
+      args[0] = a[1];
+      for (uint32_t k = 2; k < op->count; k++) {
+        args[k - 1] = read_value(l, a[k]);
+      }
+      raw = instruction(l, V3_CLOSURE, V3_FN, op->count - 1, args);
+      free(args);
+      v = EMIT(BOX, DYN, raw);
+      break;
+    }
+    case ZX_OP_ARGUMENT:
+    case ZX_OP_VARARGS:
+      if (l->lua && l->init) {
+        /* A module initializer always receives zero arguments. */
+        v = code == ZX_OP_ARGUMENT ? l->nil : EMIT(INTRINSIC, DYN, ZX_OP_LUA_VALUES, 0);
+        break;
+      }
+      if (!l->lua) {
+        zx_error(
+            "ZX03 unexpected argument pack in module %u (result %u, arity %u, op %u)",
+            f->module, f->result, f->arity, code);
+      }
+      v = code == ZX_OP_ARGUMENT ? EMIT(ARGUMENT, DYN, 0, a[1])
+                                 : EMIT(REST, DYN, 0, a[1]);
+      break;
+    case ZX_OP_JUMP:
+      EMIT(JUMP, VOID, l->blocks[a[0]], 0);
+      continue;
+    case ZX_OP_BRANCH:
+      v = read_value(l, a[0]);
+      raw = EMIT(INTRINSIC, DYN, ZX_OP_UNARY, 0, v);
+      v = EMIT(UNBOX, BOOL, raw);
+      EMIT(BRANCH, VOID, v, l->blocks[a[1]], 0, l->blocks[i + 1], 0);
+      continue;
+    case ZX_OP_THROW:
+      v = read_value(l, a[0]);
+      EMIT(THROW, VOID, v);
+      continue;
+    case ZX_OP_RETURN:
+      if (l->init) {
+        instruction(l, V3_RETURN, V3_VOID, 0, NULL);
+      } else {
+        v = read_value(l, a[0]);
+        EMIT(RETURN, VOID, v);
+      }
+      continue;
+    default: {
+      const char *roles = zx03_roles(code);
+      if (!roles) {
+        zx_error("ZX03 unsupported operation %u in module %u at instruction %u", code,
+                 f->module, i);
+      }
+      int setter = zx03_setter(code);
+      uint32_t n = op->count + setter, *args = slots(n);
+      args[0] = code;
+      for (uint32_t k = 1; k < n; k++) {
+        uint32_t x = a[k - setter];
+        args[k] = zx03_role(code, roles, k - 1) == 'v' ? read_value(l, x) : x;
+      }
+      v = instruction(l, V3_INTRINSIC, setter ? V3_VOID : V3_DYN, n, args);
+      free(args);
+      if (setter) {
+        continue;
+      }
+    }
+    }
+    l->numbers[a[0]] = number;
+    write_value(l, a[0], v);
+  }
+  free(l->numbers);
+  free(l->immutable);
+  free(l->blocks);
+  free(l->value);
+  free(l->spill);
+  free(l->locals);
+  free(l->captures);
+}
+
+#undef EMIT
+
+static int initializer(const ZxProgram *p, uint32_t i) {
+  return p->modules[p->functions[i].module].init == i;
+}
+
+static uint32_t intern_ascii(Graph *g, const ZxProgram *p, const char *name,
+                             size_t table) {
+  size_t n = strlen(name);
+  for (uint32_t i = 0; i < p->string_count; i++) {
+    ZxHeap *s = p->strings[i].heap;
+    if (s->length != n) {
+      continue;
+    }
+    size_t j = 0;
+    while (j < n && s->text[j] == (unsigned char)name[j]) {
+      j++;
+    }
+    if (j == n) {
+      return i;
+    }
+  }
+  uint32_t id = g->words[table]++;
+  push(g, n);
+  for (size_t i = 0; i < n; i += 2) {
+    push(g, (unsigned char)name[i] | (uint32_t)(unsigned char)name[i + 1] << 16);
+  }
+  return id;
+}
+
+void driver_write_zx03(const ZxProgram *p, const char *path) {
+  uint32_t *mime = slots(p->resource_count), *imports[3], interface[3] = {0}, abi = 0,
+           import_count = 0;
+  for (int i = 0; i < 3; i++) {
+    imports[i] = slots(p->string_count);
+  }
+  Graph graph = {0}, *g = &graph;
+  push(g, 0x3330585a);
+  push(g, 3);
+  push(g, 0);
+  push(g, 0);
+  uint32_t *literals = slots(p->string_count), *signatures = slots(p->function_count);
+  Linkage link = {.program = p, .next = p->function_count};
+  for (int i = 0; i < 2; i++) {
+    link.accessors[i] = calloc(p->module_count, sizeof(uint32_t *));
+    if (!link.accessors[i]) {
+      zx_error("out of memory");
+    }
+  }
+  uint32_t bytes = 0;
+  uint32_t *packs = slots(p->function_count);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *fn = &p->functions[i];
+    if (fn->result == ZX_RESULT_LUA) {
+      packs[i] = 1;
+    }
+    for (uint32_t j = 0; j < fn->length; j++) {
+      if (!packs[i] && fn->code[j].op == ZX_OP_VARARGS) {
+        if (fn->arity) {
+          zx_error("ZX03 invalid variadic function");
+        }
+        packs[i] = 2;
+      }
+      const ZxInstruction *op = &fn->code[j];
+      if (op->op == ZX_OP_GLOBAL_SET) {
+        accessor(&link, fn->module, op->args[0], op->args[1], 1);
+      }
+      if (op->op == ZX_OP_GLOBAL_GET) {
+        accessor(&link, fn->module, op->args[1], op->args[2], 0);
+      }
+      int id = zx03_interface(fn->code[j].op);
+      if (id >= 0) {
+        uint32_t *slot = &imports[id][fn->code[j].args[1]];
+        if (!*slot) {
+          *slot = 1;
+          interface[id] = 1;
+          import_count++;
+        }
+      }
+      if (fn->code[j].op == ZX_OP_LUA_STRING) {
+        literals[fn->code[j].args[1]] = 1;
+      }
+    }
+  }
+  size_t table = g->size;
+  push(g, p->string_count);
+  for (uint32_t i = 0; i < p->string_count; i++) {
+    ZxHeap *s = p->strings[i].heap;
+    push(g, s->length);
+    for (size_t j = 0; j < s->length; j += 2) {
+      push(g, s->text[j] | (j + 1 < s->length ? (uint32_t)s->text[j + 1] << 16 : 0));
+    }
+    if (literals[i]) {
+      bytes++;
+    }
+  }
+  if (import_count) {
+    abi = intern_ascii(g, p, "1", table);
+    for (int i = 0; i < 3; i++) {
+      if (interface[i]) {
+        interface[i] = intern_ascii(g, p, zx03_interfaces[i], table);
+      }
+    }
+  }
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    uint32_t j = 0;
+    while (j < i && strcmp(p->resources[i].mime, p->resources[j].mime)) {
+      j++;
+    }
+    mime[i] = j < i ? mime[j] : intern_ascii(g, p, p->resources[i].mime, table);
+  }
+  push(g, bytes + p->resource_count);
+  bytes = 0;
+  for (uint32_t i = 0; i < p->string_count; i++) {
+    if (literals[i]) {
+      literals[i] = bytes++;
+      ZxHeap *s = p->strings[i].heap;
+      push(g, s->length);
+      for (size_t j = 0; j < s->length; j += 4) {
+        uint32_t bits = 0;
+        for (size_t k = 0; k < 4 && j + k < s->length; k++) {
+          if (s->text[j + k] > 255) {
+            zx_error("ZX03 invalid byte literal");
+          }
+          bits |= (uint32_t)s->text[j + k] << (8 * k);
+        }
+        push(g, bits);
+      }
+    }
+  }
+  uint32_t payload_base = bytes;
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    const ZxResource *r = &p->resources[i];
+    if (r->length > UINT32_MAX) {
+      zx_error("ZX03 resource too large");
+    }
+    push(g, r->length);
+    for (size_t j = 0; j < r->length; j += 4) {
+      uint32_t bits = 0;
+      for (size_t k = 0; k < 4 && j + k < r->length; k++) {
+        bits |= (uint32_t)r->bytes[j + k] << (8 * k);
+      }
+      push(g, bits);
+    }
+  }
+  uint32_t packed = NONE;
+  size_t sig_count = g->size;
+  push(g, 0);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *fn = &p->functions[i];
+    int init = initializer(p, i), lua = init ? 0 : packs[i];
+    if (init && (fn->result == ZX_RESULT_ASYNC || fn->arity || fn->captures > 1)) {
+      zx_error("ZX03 unsupported calling convention");
+    }
+    uint32_t j = 0;
+    for (; j < i; j++) {
+      const ZxFunction *other = &p->functions[j];
+      if (init == initializer(p, j) &&
+          (init ||
+           ((fn->result == ZX_RESULT_ASYNC) == (other->result == ZX_RESULT_ASYNC) &&
+            packs[j] == (uint32_t)lua && other->arity == fn->arity &&
+            (!fn->arity || !memcmp(other->parameters, fn->parameters, fn->arity))))) {
+        break;
+      }
+    }
+    if (j < i) {
+      signatures[i] = signatures[j];
+      continue;
+    }
+    signatures[i] = g->words[sig_count]++;
+    if (lua == 1) {
+      packed = signatures[i];
+    }
+    uint32_t n = lua ? 1 : fn->arity;
+    push(g, n);
+    for (uint32_t k = 0; k < n; k++) {
+      push(g, parameter(fn, k));
+    }
+    push(g, init ? V3_VOID : V3_DYN);
+    push(g, fn->result == ZX_RESULT_ASYNC ? 3 : lua);
+  }
+  if (import_count && packed == NONE) {
+    packed = g->words[sig_count]++;
+    push(g, 1);
+    push(g, V3_DYN);
+    push(g, V3_DYN);
+    push(g, 1);
+  }
+  uint32_t access_sig[2] = {NONE, NONE};
+  for (int set = 0; set < 2; set++) {
+    if (link.count[set]) {
+      for (uint32_t i = 0; i < p->function_count; i++) {
+        if (!set && !packs[i] && p->functions[i].result != ZX_RESULT_ASYNC &&
+            !initializer(p, i) && !p->functions[i].arity) {
+          access_sig[set] = signatures[i];
+          break;
+        }
+      }
+      if (access_sig[set] == NONE) {
+        access_sig[set] = g->words[sig_count]++;
+        push(g, set);
+        if (set) {
+          push(g, V3_DYN);
+        }
+        push(g, set ? V3_VOID : V3_DYN);
+        push(g, 0);
+      }
+    }
+  }
+  push(g, import_count);
+  uint32_t id = 0;
+  for (int i = 0; i < 3; i++) {
+    for (uint32_t j = 0; j < p->string_count; j++) {
+      if (imports[i][j]) {
+        imports[i][j] = ++id;
+        push(g, interface[i]);
+        push(g, j);
+        push(g, abi);
+        push(g, packed);
+      }
+    }
+  }
+  push(g, p->module_count);
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    const ZxModule *m = &p->modules[i];
+    push(g, m->id);
+    push(g, m->init);
+    /* Retain the linker's total initializer order as dependency edges. */
+    push(g, i ? 1 : 0);
+    if (i) {
+      push(g, i - 1);
+    }
+    push(g, m->slots);
+    for (uint32_t j = 0; j < m->slots; j++) {
+      push(g, V3_DYN);
+    }
+    push(g, m->export_count);
+    for (uint32_t j = 0; j < m->export_count; j++) {
+      ZxExport *e = &m->exports[j];
+      push(g, e->name);
+      push(g, e->slot);
+      push(g, e->signature);
+      push(g, NONE);
+    }
+  }
+  /* Number adapters in the same stable order used for body emission. */
+  link.next = p->function_count;
+  for (int set = 0; set < 2; set++) {
+    for (uint32_t i = 0; i < p->module_count; i++) {
+      uint32_t *map = link.accessors[set][i];
+      if (map) {
+        for (uint32_t k = 0; k < p->modules[i].slots; k++) {
+          if (map[k]) {
+            map[k] = ++link.next;
+          }
+        }
+      }
+    }
+  }
+  push(g, link.next);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *fn = &p->functions[i];
+    int init = initializer(p, i);
+    push(g, fn->module);
+    push(g, fn->name);
+    push(g, signatures[i]);
+    push(g, init ? 0 : fn->captures);
+    Lower lower = {.fn = fn,
+                   .out = g,
+                   .link = &link,
+                   .imports = imports,
+                   .init = init,
+                   .lua = packs[i]};
+    lower_function(&lower, literals);
+  }
+  for (int set = 0; set < 2; set++) {
+    for (uint32_t i = 0; i < p->module_count; i++) {
+      uint32_t *map = link.accessors[set][i];
+      if (!map) {
+        continue;
+      }
+      for (uint32_t k = 0; k < p->modules[i].slots; k++) {
+        if (map[k]) {
+          push(g, i);
+          push(g, p->modules[i].id);
+          push(g, access_sig[set]);
+          push(g, 0);
+          push(g, 1);
+          push(g, set);
+          if (set) {
+            push(g, V3_DYN);
+          }
+          push(g, 2);
+          push(g, set ? V3_GLOBAL_SET : V3_GLOBAL_GET);
+          push(g, set ? V3_VOID : V3_DYN);
+          push(g, 2 + set);
+          push(g, i);
+          push(g, k);
+          if (set) {
+            push(g, 0);
+          }
+          push(g, V3_RETURN);
+          push(g, V3_VOID);
+          push(g, !set);
+          if (!set) {
+            push(g, 0);
+          }
+        }
+      }
+      free(map);
+    }
+    free(link.accessors[set]);
+  }
+  free(packs);
+  free(signatures);
+  free(literals);
+  for (int i = 0; i < 3; i++) {
+    free(imports[i]);
+  }
+  push(g, p->resource_count);
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    push(g, mime[i]);
+    push(g, payload_base + i);
+  }
+  free(mime);
+  push(g, p->root);
+  push(g, p->entry);
+  push(g, p->view);
+  push(g, 0);
+  g->words[2] = g->size * 4;
+  unsigned char *data = (unsigned char *)g->words;
+  for (size_t i = 0; i < g->size; i++) {
+    uint32_t x = g->words[i];
+    for (int j = 0; j < 4; j++) {
+      data[4 * i + j] = x >> (8 * j);
+    }
+  }
+  ZxRuntime verifier = {0};
+  zx_load(&verifier, data, g->size * 4);
+  zx_dispose(&verifier);
+  driver_directory(path);
+  FILE *out = host_fopen(path, "wb");
+  if (!out || fwrite(data, 4, g->size, out) != g->size || fclose(out)) {
+    zx_error("cannot write %s", path);
+  }
+  free(data);
+}

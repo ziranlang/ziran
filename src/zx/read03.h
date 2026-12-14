@@ -1,0 +1,881 @@
+/* Included by load.c. Decode to the common execution IR only after checking
+ * each typed operation. No wire bytes are reinterpreted as host structs. */
+#include "ops03.h"
+#include "sha256.h"
+
+typedef struct {
+  uint32_t arity, result, pack;
+  int async;
+  const unsigned char *types;
+} Signature03;
+
+typedef struct {
+  uint32_t type, slot, block, known;
+  int capture;
+} Value03;
+
+typedef struct {
+  uint32_t start, edges[2], count;
+  int seen;
+} Block03;
+
+typedef struct {
+  uint32_t op, name;
+} Binding03;
+
+typedef struct {
+  uint32_t len;
+  size_t offset;
+} Blob03;
+
+static int equal03(ZxValue text, const char *ascii) {
+  if (text.heap->length != strlen(ascii)) {
+    return 0;
+  }
+  for (size_t i = 0; ascii[i]; i++) {
+    if (text.heap->text[i] != (unsigned char)ascii[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static unsigned char parameter03(uint32_t type) {
+  switch (type) {
+  case V3_DYN:
+    return 255;
+  case V3_BOOL:
+    return ZX_BOOLEAN;
+  case V3_TEXT:
+    return ZX_STRING;
+  case V3_FN:
+    return ZX_FUNCTION;
+  case V3_F64:
+    return ZX_NUMBER;
+  case V3_ARRAY:
+    return ZX_ARRAY;
+  case V3_OBJECT:
+    return ZX_OBJECT;
+  case V3_NULL_VALUE:
+    return ZX_NULL;
+  default:
+    zx_error("ZX03 unsupported parameter type %u", type);
+  }
+  return 255;
+}
+
+typedef struct {
+  Reader *in;
+  ZxRuntime *runtime;
+  Binding03 *imports;
+  uint32_t import_count;
+  Blob03 *blobs;
+  ZxProgram *program;
+  ZxFunction *fn;
+  Signature03 signature;
+  Value03 *values;
+  uint32_t count, capacity, block, blocks, text, reg, code_capacity;
+  Block03 *cfg;
+} Decode03;
+
+static uint32_t vector03(Reader *in, uint32_t width) {
+  uint32_t n = word(in);
+  if (n > (in->length - in->at) / width) {
+    zx_error("ZX03 truncated vector at byte %zu", in->at - 4);
+  }
+  return n;
+}
+
+static void require03(Reader *in, int ok, const char *message) {
+  if (!ok) {
+    zx_error("ZX03 %s at byte %zu", message, in->at);
+  }
+}
+
+static uint32_t index03(Reader *in, uint32_t limit) {
+  uint32_t i = word(in);
+  require03(in, i < limit, "invalid table index");
+  return i;
+}
+
+static void *grow03(void *old, uint32_t *capacity, size_t width) {
+  if (*capacity >= UINT32_MAX / 2 || *capacity > SIZE_MAX / width / 2) {
+    zx_error("ZX03 graph limit exceeded");
+  }
+  *capacity = *capacity ? *capacity * 2 : 16;
+  void *p = realloc(old, *capacity * width);
+  if (!p) {
+    zx_error("out of memory");
+  }
+  return p;
+}
+
+static uint32_t *emit03(Decode03 *d, uint32_t op, uint32_t n) {
+  ZxFunction *f = d->fn;
+  if (f->length == d->code_capacity) {
+    f->code = grow03(f->code, &d->code_capacity, sizeof *f->code);
+  }
+  ZxInstruction *at = &f->code[f->length++];
+  *at = (ZxInstruction){op, n, alloc(n, sizeof(uint32_t))};
+  return at->args;
+}
+
+static void define03(Decode03 *d, Value03 v) {
+  if (d->count == d->capacity) {
+    d->values = grow03(d->values, &d->capacity, sizeof *d->values);
+  }
+  v.block = d->block;
+  d->values[d->count++] = v;
+}
+
+static Value03 input03(Decode03 *d, uint32_t i, uint32_t type) {
+  require03(d->in, i < d->count, "undefined SSA input");
+  Value03 v = d->values[i];
+  require03(d->in, v.slot != UINT32_MAX, "argument pack requires projection");
+  /* Initial graph profile uses entry definitions and block-local SSA.
+   * Cross-block mutable values travel through explicit shared cells. */
+  require03(d->in, !v.block || v.block == d->block, "non-dominating SSA input");
+  require03(d->in, v.type == type, "wrong operand type");
+  return v;
+}
+
+static uint32_t reg03(Decode03 *d) {
+  uint32_t n = d->reg++;
+  if (d->reg > d->fn->registers) {
+    d->fn->registers = d->reg;
+  }
+  return n;
+}
+
+static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
+  Reader *in = d->in;
+  require03(in, n > 0, "missing intrinsic");
+  uint32_t op = a[0];
+  const char *roles = zx03_roles(op);
+  require03(in, roles != NULL, "unknown intrinsic");
+  int setter = zx03_setter(op);
+  uint32_t argc = n - setter;
+  int arity = zx_operand_counts[op];
+  require03(in,
+            (arity > 0 ? argc == (uint32_t)arity : argc >= (uint32_t)-arity) &&
+                v->type == (setter ? V3_VOID : V3_DYN),
+            "intrinsic signature mismatch");
+  switch (op) {
+  case ZX_OP_BINARY:
+    require03(in, a[1] <= 20, "invalid binary selector");
+    break;
+  case ZX_OP_UNARY:
+    require03(in, a[1] <= 3, "invalid unary selector");
+    if (!a[1]) {
+      v->known = V3_BOOL;
+    }
+    break;
+  case ZX_OP_BUILTIN:
+    require03(in, a[1] < ZX_BUILTIN_COUNT && a[1] != 23 && a[1] != 24,
+              "invalid builtin");
+    break;
+  case ZX_OP_LUA_ARITH:
+  case ZX_OP_LUA_COMPARE:
+    require03(in, a[1] < 6, "invalid Lua selector");
+    break;
+  case ZX_OP_LUA_UNARY:
+    require03(in, a[1] < 3, "invalid Lua unary selector");
+    break;
+  case ZX_OP_LUA_FOR_NUMBER:
+    require03(in, a[2] < 3, "invalid Lua for operand");
+    break;
+  case ZX_OP_OBJECT:
+  case ZX_OP_SPREAD_ARRAY:
+    require03(in, (n - 1) % 2 == 0, "invalid pair list");
+    break;
+  case ZX_OP_SPREAD_OBJECT:
+    require03(in, (n - 1) % 3 == 0, "invalid spread entries");
+    break;
+  case ZX_OP_CALL_SPREAD:
+    require03(in, (n - 2) % 2 == 0, "invalid spread arguments");
+    break;
+  case ZX_OP_METHOD_SPREAD:
+    require03(in, (n - 3) % 2 == 0, "invalid spread arguments");
+    break;
+  case ZX_OP_LUA_TABLE:
+    require03(in,
+              (!(a[1] & 2) || a[2]) && a[2] <= n - 3 && (n - 3 - a[2]) % 2 == 0 &&
+                  !(a[1] & ~2u),
+              "invalid table constructor");
+    break;
+  case ZX_OP_LUA_VALUES:
+    require03(in, (!(a[1] & 2) || n > 2) && !(a[1] & ~2u), "invalid list flags");
+    break;
+  case ZX_OP_LUA_CALL:
+  case ZX_OP_LUA_METHOD:
+    require03(in, !(a[1] & 2) || n > (op == ZX_OP_LUA_CALL ? 3u : 4u),
+              "empty call expansion");
+    require03(in, ((a[1] & 0x7fffffff) >> 2) <= d->text, "invalid call name");
+    break;
+  }
+  uint32_t *args = emit03(d, op, argc);
+  if (!setter) {
+    args[0] = v->slot = reg03(d);
+  }
+  for (uint32_t k = 1; k < n; k++) {
+    uint32_t x = a[k];
+    char role = zx03_role(op, roles, k - 1);
+    if (role == 'v') {
+      x = input03(d, x, V3_DYN).slot;
+    }
+    if (role == 's' || (role == 'n' && x != UINT32_MAX)) {
+      require03(in, x < d->text, "invalid text operand");
+    }
+    args[k - setter] = x;
+  }
+}
+
+static void edge03(Decode03 *d, uint32_t target) {
+  require03(d->in, target && target < d->blocks, "invalid branch target");
+  Block03 *block = &d->cfg[d->block];
+  block->edges[block->count++] = target;
+}
+
+static void decode_op03(Decode03 *d, int last) {
+  Reader *in = d->in;
+  uint32_t op = word(in), type = word(in), n = vector03(in, 4);
+  uint32_t small[8], *a = n <= 8 ? small : alloc(n, sizeof *a);
+  for (uint32_t i = 0; i < n; i++) {
+    a[i] = word(in);
+  }
+  require03(in, (op >= V3_JUMP) == last, "misplaced terminator");
+  Value03 v = {.type = type};
+  uint32_t *out;
+#define SHAPE(t, len)                                                                  \
+  require03(in, type == V3_##t && n == (len), "instruction signature mismatch")
+#define VALUE(i, t) input03(d, a[i], V3_##t)
+  switch (op) {
+  case V3_UNDEFINED:
+  case V3_NULL:
+    SHAPE(DYN, 0);
+    emit03(d, op == V3_NULL ? ZX_OP_NULL : ZX_OP_UNDEFINED, 1)[0] = v.slot = reg03(d);
+    break;
+  case V3_CONST:
+    if (type == V3_BOOL) {
+      SHAPE(BOOL, 1);
+      require03(in, a[0] < 2, "invalid Boolean");
+    } else {
+      SHAPE(F64, 2);
+    }
+    out = emit03(d, type == V3_BOOL ? ZX_OP_BOOLEAN : ZX_OP_NUMBER, n + 1);
+    out[0] = v.slot = reg03(d);
+    memcpy(out + 1, a, n * 4);
+    break;
+  case V3_STRING:
+  case V3_LITERAL:
+    require03(in, n == 1 && type == (op == V3_STRING ? V3_TEXT : V3_BYTES),
+              "invalid literal type");
+    require03(in,
+              a[0] < (op == V3_STRING ? d->text : d->program->string_count - d->text),
+              "invalid literal");
+    if (op == V3_LITERAL && !d->program->strings[d->text + a[0]].heap) {
+      Blob03 b = d->blobs[a[0]];
+      ZxValue value = zx_heap_value(d->runtime, ZX_STRING, b.len);
+      for (uint32_t i = 0; i < b.len; i++) {
+        value.heap->text[i] = in->data[b.offset + i];
+      }
+      d->program->strings[d->text + a[0]] = value;
+    }
+    out = emit03(d, op == V3_STRING ? ZX_OP_STRING : ZX_OP_LUA_STRING, 2);
+    out[0] = v.slot = reg03(d);
+    out[1] = a[0] + (op == V3_STRING ? 0 : d->text);
+    break;
+  case V3_CALL: {
+    int set = type == V3_VOID;
+    require03(in,
+              (set || type == V3_DYN) && n == 1u + set &&
+                  a[0] < d->program->function_count,
+              "invalid direct call");
+    /* Resolve forward calls once all signatures and bodies are available. */
+    out = emit03(d, UINT32_MAX, 3);
+    out[0] = a[0];
+    out[1] = set;
+    out[2] = set ? VALUE(1, DYN).slot : (v.slot = reg03(d));
+    break;
+  }
+  case V3_RESOURCE:
+    SHAPE(BYTES, 1);
+    out = emit03(d, ZX_OP_RESOURCE, 2);
+    out[0] = v.slot = reg03(d);
+    out[1] = a[0];
+    break;
+  case V3_HOST_BIND:
+    SHAPE(FN, 1);
+    require03(in, a[0] < d->import_count, "invalid host binding");
+    out = emit03(d, d->imports[a[0]].op, 2);
+    out[0] = v.slot = reg03(d);
+    out[1] = d->imports[a[0]].name;
+    break;
+  case V3_RENEW: {
+    SHAPE(VOID, 2);
+    Value03 cell = VALUE(0, CELL);
+    require03(in, !cell.capture, "cannot renew a capture");
+    out = emit03(d, ZX_OP_LOCAL_NEW, 2);
+    out[0] = cell.slot;
+    out[1] = VALUE(1, DYN).slot;
+    break;
+  }
+  case V3_LUA_TAIL: {
+    require03(in,
+              !type && n >= 2 && d->signature.pack == 1 && !(a[0] & 1) &&
+                  (!(a[0] & 2) || n > 2) && ((a[0] & 0x7fffffff) >> 2) <= d->text,
+              "invalid Lua tail call");
+    out = emit03(d, ZX_OP_LUA_TAILCALL, n + 1);
+    uint32_t result = out[0] = reg03(d);
+    out[1] = a[0];
+    for (uint32_t i = 1; i < n; i++) {
+      out[i + 1] = VALUE(i, DYN).slot;
+    }
+    emit03(d, ZX_OP_RETURN, 1)[0] = result;
+    break;
+  }
+  case V3_BOX:
+    SHAPE(DYN, 1);
+    require03(in, a[0] < d->count, "undefined box input");
+    v.known = d->values[a[0]].type;
+    require03(in, v.known != V3_CELL && v.known != V3_DYN, "invalid box");
+    v.slot = input03(d, a[0], v.known).slot;
+    break;
+  case V3_UNBOX:
+    require03(in, n == 1 && type && VALUE(0, DYN).known == type, "unproven unbox");
+    v.slot = VALUE(0, DYN).slot;
+    break;
+  case V3_ADD:
+  case V3_SUB:
+  case V3_MUL:
+  case V3_DIV:
+    SHAPE(F64, 2);
+    out = emit03(d, ZX_OP_BINARY, 4);
+    out[0] = v.slot = reg03(d);
+    out[1] = op == V3_DIV ? 3 : op - V3_ADD;
+    out[2] = VALUE(0, F64).slot;
+    out[3] = VALUE(1, F64).slot;
+    break;
+  case V3_GLOBAL_GET:
+  case V3_GLOBAL_SET: {
+    int set = op == V3_GLOBAL_SET;
+    require03(in,
+              n == (set ? 3 : 2) && type == (set ? V3_VOID : V3_DYN) &&
+                  a[0] < d->program->module_count,
+              "invalid global");
+    ZxModule *m = &d->program->modules[a[0]];
+    require03(in, a[1] < m->slots, "invalid global slot");
+    if (a[0] != d->fn->module) {
+      uint32_t i = 0;
+      while (i < m->export_count && m->exports[i].slot != a[1]) {
+        i++;
+      }
+      if (set || i == m->export_count) {
+        zx_error("ZX03 private global %u.%u from module %u (write=%d)", a[0], a[1],
+                 d->fn->module, set);
+      }
+    }
+    out = emit03(d, set ? ZX_OP_GLOBAL_SET : ZX_OP_GLOBAL_GET, 3);
+    if (!set) {
+      *out++ = v.slot = reg03(d);
+    }
+    out[0] = a[0];
+    out[1] = a[1];
+    if (set) {
+      out[2] = VALUE(2, DYN).slot;
+    }
+    break;
+  }
+  case V3_NEW:
+    SHAPE(CELL, 1);
+    v.slot = d->fn->locals++;
+    out = emit03(d, ZX_OP_LOCAL_NEW, 2);
+    out[0] = v.slot;
+    out[1] = VALUE(0, DYN).slot;
+    break;
+  case V3_CAPTURE:
+    SHAPE(CELL, 1);
+    require03(in, a[0] < d->fn->captures, "invalid capture");
+    v.slot = a[0];
+    v.capture = 1;
+    break;
+  case V3_GET:
+  case V3_SET: {
+    int set = op == V3_SET;
+    require03(in, n == (set ? 2 : 1) && type == (set ? V3_VOID : V3_DYN),
+              "invalid cell operation");
+    Value03 cell = VALUE(0, CELL);
+    out = emit03(d,
+                 cell.capture ? (set ? ZX_OP_CAPTURE_SET : ZX_OP_CAPTURE_GET)
+                              : (set ? ZX_OP_LOCAL_SET : ZX_OP_LOCAL_GET),
+                 2);
+    if (set) {
+      out[0] = cell.slot;
+      out[1] = VALUE(1, DYN).slot;
+    } else {
+      out[0] = v.slot = reg03(d);
+      out[1] = cell.slot;
+    }
+    break;
+  }
+  case V3_CLOSURE: {
+    require03(in, n && type == V3_FN && a[0] < d->program->function_count,
+              "invalid closure");
+    for (uint32_t i = 1; i < n; i++) {
+      Value03 cell = VALUE(i, CELL);
+      out = emit03(d, cell.capture ? ZX_OP_CELL_CAPTURE : ZX_OP_CELL_LOCAL, 2);
+      out[0] = a[i] = reg03(d);
+      out[1] = cell.slot;
+    }
+    out = emit03(d, ZX_OP_CLOSURE, n + 1);
+    out[0] = v.slot = reg03(d);
+    memcpy(out + 1, a, n * 4);
+    break;
+  }
+  case V3_ARGUMENT:
+  case V3_REST:
+    SHAPE(DYN, 2);
+    require03(in, d->signature.pack && a[0] == 0, "invalid argument pack");
+    out = emit03(d, op == V3_ARGUMENT ? ZX_OP_ARGUMENT : ZX_OP_VARARGS, 2);
+    out[0] = v.slot = reg03(d);
+    out[1] = a[1];
+    break;
+  case V3_INTRINSIC:
+    primitive03(d, a, n, &v);
+    break;
+  case V3_BRANCH:
+    SHAPE(VOID, 5);
+    require03(in, !a[2] && !a[4], "unsupported edge arguments");
+    edge03(d, a[1]);
+    edge03(d, a[3]);
+    {
+      uint32_t condition = VALUE(0, BOOL).slot, yes = a[1], no = a[3];
+      if (d->fn->length > d->cfg[d->block].start && d->block) {
+        ZxInstruction *prev = &d->fn->code[d->fn->length - 1];
+        if (prev->op == ZX_OP_UNARY && !prev->args[1] && prev->args[0] == condition) {
+          /* The temporary has no uses beyond this terminator. */
+          condition = prev->args[2];
+          free(prev->args);
+          d->fn->length--;
+          yes = a[3];
+          no = a[1];
+        }
+      }
+      out = emit03(d, ZX_OP_BRANCH, 2);
+      out[0] = condition;
+      out[1] = no;
+      if (yes != d->block + 1) {
+        emit03(d, ZX_OP_JUMP, 1)[0] = yes;
+      }
+    }
+    break;
+  case V3_JUMP:
+    SHAPE(VOID, 2);
+    require03(in, !a[1], "unsupported edge arguments");
+    edge03(d, a[0]);
+    if (a[0] != d->block + 1) {
+      emit03(d, ZX_OP_JUMP, 1)[0] = a[0];
+    }
+    break;
+  case V3_RETURN:
+    require03(in, !type && n == (d->signature.result ? 1u : 0u), "wrong return type");
+    if (!n) {
+      v.slot = reg03(d);
+      emit03(d, ZX_OP_UNDEFINED, 1)[0] = v.slot;
+    }
+    emit03(d, ZX_OP_RETURN, 1)[0] = n ? VALUE(0, DYN).slot : v.slot;
+    break;
+  case V3_THROW:
+    SHAPE(VOID, 1);
+    emit03(d, ZX_OP_THROW, 1)[0] = VALUE(0, DYN).slot;
+    break;
+  default:
+    zx_error("ZX03 unsupported opcode %u at byte %zu", op, in->at);
+  }
+#undef SHAPE
+#undef VALUE
+  if (type) {
+    define03(d, v);
+  }
+  if (a != small) {
+    free(a);
+  }
+}
+
+static void body03(Decode03 *d) {
+  Reader *in = d->in;
+  ZxFunction *fn = d->fn;
+  d->blocks = vector03(in, 20);
+  require03(in, d->blocks > 0, "empty function");
+  d->cfg = alloc(d->blocks, sizeof *d->cfg);
+  uint32_t base = 0;
+  for (d->block = 0; d->block < d->blocks; d->block++) {
+    d->reg = base;
+    d->cfg[d->block].start = fn->length;
+    uint32_t params = vector03(in, 4);
+    require03(in, params == (d->block ? 0 : d->signature.arity),
+              "block parameter mismatch");
+    for (uint32_t i = 0; i < params; i++) {
+      uint32_t type = word(in);
+      require03(in, type == zx_image_word(d->signature.types + 4 * i),
+                "incorrect argument type");
+      /* Argument projections read the incoming vector directly. Creating a
+       * second pack here allocates an unused array on every Lua call. */
+      if (d->signature.pack) {
+        define03(d, (Value03){.type = V3_DYN, .slot = UINT32_MAX});
+        continue;
+      }
+      uint32_t *arg = emit03(d, ZX_OP_ARGUMENT, 2);
+      arg[0] = reg03(d);
+      arg[1] = i;
+      define03(d, (Value03){.type = type, .slot = arg[0]});
+    }
+    uint32_t ops = vector03(in, 12);
+    require03(in, ops > 0, "empty block");
+    for (uint32_t i = 0; i < ops; i++) {
+      decode_op03(d, i + 1 == ops);
+    }
+    if (!d->block) {
+      base = d->reg;
+    }
+  }
+  uint32_t *work = alloc(d->blocks, sizeof *work), end = 1;
+  d->cfg[0].seen = 1;
+  for (uint32_t i = 0; i < end; i++) {
+    Block03 *b = &d->cfg[work[i]];
+    for (uint32_t k = 0; k < b->count; k++) {
+      uint32_t j = b->edges[k];
+      if (!d->cfg[j].seen) {
+        work[end++] = j;
+        d->cfg[j].seen = 1;
+      }
+    }
+  }
+  require03(in, end == d->blocks, "unreachable block");
+  for (uint32_t i = 0; i < fn->length; i++) {
+    ZxInstruction *op = &fn->code[i];
+    if (op->op == ZX_OP_JUMP || op->op == ZX_OP_BRANCH) {
+      uint32_t *dest = &op->args[op->op == ZX_OP_BRANCH];
+      *dest = d->cfg[*dest].start;
+    }
+  }
+  free(work);
+  free(d->cfg);
+  free(d->values);
+}
+
+/* Compare names by their code units even when two different string ids
+ * designate the same name. Set capacity is twice the declaration count. */
+static void name03(Reader *in, const ZxProgram *p, uint32_t id, uint32_t *set,
+                   size_t count) {
+  ZxHeap *key = p->strings[id].heap;
+  require03(in, key->length != 0, "empty name");
+  for (size_t i = 0; i < key->length; i++) {
+    require03(in, key->text[i] != 0, "NUL in name");
+  }
+  size_t slot = zx_string_hash(key) % (count * 2);
+  while (set[slot]) {
+    ZxHeap *other = p->strings[set[slot] - 1].heap;
+    require03(in,
+              key->length != other->length ||
+                  memcmp(key->text, other->text, key->length * sizeof *key->text),
+              "duplicate name");
+    slot = (slot + 1) % (count * 2);
+  }
+  set[slot] = id + 1;
+}
+
+static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
+                   const ZxImageBindings *bindings) {
+  in->at = 4;
+  require03(in, word(in) == 3, "unsupported revision");
+  require03(in, word(in) == in->length, "size mismatch");
+  require03(in, word(in) == 0, "unsupported features");
+  ZxProgram *p = &r->program;
+  uint32_t text = vector03(in, 4);
+  Blob03 *blobs = NULL;
+  uint32_t blob_count = 0;
+  for (int pool = 0; pool < 2; pool++) {
+    uint32_t n = pool ? vector03(in, 4) : text;
+    require03(in, n <= SIZE_MAX / sizeof(ZxValue) - p->string_count, "literal limit");
+    if (pool) {
+      blob_count = n;
+      blobs = alloc(n, sizeof *blobs);
+    }
+    ZxValue *items = alloc(p->string_count + n, sizeof *items);
+    if (p->string_count) {
+      memcpy(items, p->strings, p->string_count * sizeof *items);
+    }
+    free(p->strings);
+    p->strings = items;
+    for (uint32_t i = 0; i < n; i++) {
+      uint32_t len = vector03(in, pool ? 1 : 2);
+      ZxValue v = {0};
+      if (pool) {
+        blobs[i] = (Blob03){len, in->at};
+        in->at += len;
+      } else {
+        v = zx_heap_value(r, ZX_STRING, len);
+        for (uint32_t j = 0; j < len; j++) {
+          uint16_t unit = in->data[in->at++];
+          unit |= (uint16_t)in->data[in->at++] << 8;
+          v.heap->text[j] = unit;
+        }
+      }
+      while (in->at % 4) {
+        require03(in, in->at < in->length && !in->data[in->at++], "invalid padding");
+      }
+      p->strings[p->string_count++] = v;
+    }
+  }
+  uint32_t ns = vector03(in, 12);
+  Signature03 *sig = alloc(ns, sizeof *sig);
+  for (uint32_t i = 0; i < ns; i++) {
+    Signature03 *s = &sig[i];
+    s->arity = vector03(in, 4);
+    s->types = in->data + in->at;
+    for (uint32_t k = 0; k < s->arity; k++) {
+      parameter03(word(in));
+    }
+    s->result = word(in);
+    s->pack = word(in);
+    if (s->pack == 3) {
+      require03(in, s->result == V3_DYN, "invalid async result");
+      s->async = 1;
+      s->pack = 0;
+    }
+    require03(in,
+              (!s->result || s->result == V3_DYN) &&
+                  (!s->pack || (s->pack <= 2 && s->arity == 1 &&
+                                zx_image_word(s->types) == V3_DYN && s->result)),
+              "invalid function signature");
+  }
+  uint32_t import_count = vector03(in, 16);
+  Binding03 *imports = alloc(import_count, sizeof *imports);
+  uint32_t *operations = alloc(import_count, 6 * sizeof(uint32_t));
+  for (uint32_t i = 0; i < import_count; i++) {
+    ZxValue interface = p->strings[index03(in, text)];
+    uint32_t name = index03(in, text);
+    ZxValue abi = p->strings[index03(in, text)];
+    Signature03 signature = sig[index03(in, ns)];
+    int provider = 0;
+    while (provider < 3 && !equal03(interface, zx03_interfaces[provider])) {
+      provider++;
+    }
+    require03(in, provider < 3 && equal03(abi, "1") && signature.pack == 1,
+              "unsupported host ABI");
+    name03(in, p, name, operations + 2 * (size_t)provider * import_count, import_count);
+    imports[i] = (Binding03){zx03_bindings[provider], name};
+  }
+  free(operations);
+  if (layout) {
+    layout->revision = 3;
+    layout->modules = in->at;
+    zx_sha256_hex((const char *)in->data, in->length, layout->digest);
+  }
+  p->module_count = vector03(in, 20);
+  p->modules = alloc(p->module_count, sizeof *p->modules);
+  uint32_t *identities = alloc(p->module_count, 2 * sizeof(uint32_t));
+  if (layout) {
+    layout->module_offsets = alloc(p->module_count, sizeof(size_t));
+  }
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    if (layout) {
+      layout->module_offsets[i] = in->at;
+    }
+    ZxModule *m = &p->modules[i];
+    m->id = index03(in, text);
+    name03(in, p, m->id, identities, p->module_count);
+    m->init = word(in);
+    uint32_t deps = vector03(in, 4);
+    for (uint32_t k = 0; k < deps; k++) {
+      index03(in, p->module_count);
+    }
+    m->slots = vector03(in, 4);
+    m->globals = alloc(m->slots, sizeof *m->globals);
+    for (uint32_t k = 0; k < m->slots; k++) {
+      require03(in, word(in) == V3_DYN, "unsupported global type");
+    }
+    m->export_count = vector03(in, 16);
+    m->exports = alloc(m->export_count, sizeof *m->exports);
+    uint32_t *names = alloc(m->export_count, 2 * sizeof(uint32_t));
+    for (uint32_t j = 0; j < m->export_count; j++) {
+      ZxExport *e = &m->exports[j];
+      e->name = index03(in, text);
+      name03(in, p, e->name, names, m->export_count);
+      e->slot = index03(in, m->slots);
+      e->signature = index03(in, text);
+      e->type = 255;
+      require03(in, word(in) == UINT32_MAX, "unsupported typed export");
+    }
+    free(names);
+  }
+  free(identities);
+  if (layout) {
+    layout->functions = in->at;
+  }
+  p->function_count = vector03(in, 40);
+  p->functions = alloc(p->function_count, sizeof *p->functions);
+  if (layout) {
+    layout->function_offsets = alloc(p->function_count, sizeof(size_t));
+  }
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    if (layout) {
+      layout->function_offsets[i] = in->at;
+    }
+    ZxFunction *f = &p->functions[i];
+    f->module = index03(in, p->module_count);
+    f->name = index03(in, text);
+    Signature03 s = sig[index03(in, ns)];
+    f->captures = word(in);
+    f->arity = s.pack ? 0 : s.arity;
+    f->locals = f->arity;
+    f->parameters = alloc(f->arity, 1);
+    for (uint32_t k = 0; k < f->arity; k++) {
+      f->parameters[k] = parameter03(zx_image_word(s.types + 4 * k));
+    }
+    f->result = s.async       ? ZX_RESULT_ASYNC
+                : s.pack == 1 ? ZX_RESULT_LUA
+                : s.result    ? 255
+                              : ZX_VOID;
+    Decode03 d = {.in = in,
+                  .runtime = r,
+                  .imports = imports,
+                  .import_count = import_count,
+                  .blobs = blobs,
+                  .program = p,
+                  .fn = f,
+                  .signature = s,
+                  .text = text};
+    body03(&d);
+    if (layout) {
+      layout->blocks += d.blocks;
+      layout->values += d.count;
+    }
+  }
+  free(sig);
+  free(imports);
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    uint32_t id = p->modules[i].init;
+    require03(in, id < p->function_count, "invalid initializer");
+    ZxFunction *f = &p->functions[id];
+    require03(in, f->module == i && !f->captures && !f->arity && !f->result,
+              "initializer must be () -> void");
+  }
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *f = &p->functions[i];
+    for (uint32_t j = 0; j < f->length; j++) {
+      ZxInstruction *op = &f->code[j];
+      if (op->op == UINT32_MAX) {
+        uint32_t *a = op->args;
+        ZxFunction *target = &p->functions[a[0]];
+        int set = a[1];
+        require03(in,
+                  !target->captures && target->arity == a[1] &&
+                      target->result == (set ? ZX_VOID : 255) &&
+                      target->length == (set ? 4u : 2u),
+                  "unsupported direct call target");
+        const ZxInstruction *body = target->code;
+        if (set) {
+          require03(in,
+                    target->parameters[0] == 255 && body[0].op == ZX_OP_ARGUMENT &&
+                        body[1].op == ZX_OP_GLOBAL_SET &&
+                        body[1].args[2] == body[0].args[0] &&
+                        body[2].op == ZX_OP_UNDEFINED && body[3].op == ZX_OP_RETURN &&
+                        body[2].args[0] == body[3].args[0],
+                    "invalid setter");
+          op->op = ZX_OP_GLOBAL_SET;
+          a[0] = body[1].args[0];
+          a[1] = body[1].args[1];
+        } else {
+          require03(in,
+                    body[0].op == ZX_OP_GLOBAL_GET && body[1].op == ZX_OP_RETURN &&
+                        body[0].args[0] == body[1].args[0],
+                    "invalid getter");
+          op->op = ZX_OP_GLOBAL_GET;
+          a[0] = a[2];
+          a[1] = body[0].args[1];
+          a[2] = body[0].args[2];
+        }
+      }
+      if (op->op == ZX_OP_CLOSURE) {
+        require03(in, p->functions[op->args[1]].captures == op->count - 2,
+                  "capture count mismatch");
+      }
+    }
+  }
+  if (layout) {
+    layout->resources = in->at;
+  }
+  p->resource_count = vector03(in, 8);
+  p->resources = alloc(p->resource_count, sizeof *p->resources);
+  if (layout) {
+    layout->resource_payloads = alloc(p->resource_count, sizeof(size_t));
+  }
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    ZxResource *resource = &p->resources[i];
+    ZxHeap *mime = p->strings[index03(in, text)].heap;
+    Blob03 b = blobs[index03(in, blob_count)];
+    resource->mime = alloc(mime->length + 1, 1);
+    int slash = 0;
+    for (size_t j = 0; j < mime->length; j++) {
+      uint16_t c = mime->text[j];
+      if (c == '/' && j && j + 1 < mime->length && !slash) {
+        slash = 1;
+      } else {
+        require03(in,
+                  (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' ||
+                      c == '+' || c == '-',
+                  "invalid MIME");
+      }
+      resource->mime[j] = (char)c;
+    }
+    require03(in, slash, "invalid MIME");
+    resource->length = b.len;
+    resource->bytes = alloc(b.len, 1);
+    memcpy(resource->bytes, in->data + b.offset, b.len);
+    if (layout) {
+      layout->resource_payloads[i] = b.offset;
+    }
+  }
+  free(blobs);
+  for (uint32_t i = text; i < p->string_count; i++) {
+    if (!p->strings[i].heap) {
+      p->strings[i] = zx_heap_value(r, ZX_STRING, 0);
+    }
+  }
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *f = &p->functions[i];
+    for (uint32_t j = 0; j < f->length; j++) {
+      if (f->code[j].op == ZX_OP_RESOURCE) {
+        require03(in, f->code[j].args[1] < p->resource_count, "invalid resource index");
+      }
+    }
+  }
+  if (layout) {
+    layout->entries = in->at;
+  }
+  p->root = index03(in, p->module_count);
+  p->entry = word(in);
+  p->view = word(in);
+  uint32_t slots = p->modules[p->root].slots;
+  require03(in,
+            (p->entry == -1 || (uint32_t)p->entry < slots) &&
+                (p->view == -1 || (uint32_t)p->view < slots),
+            "invalid entry");
+  require03(in, !word(in) && in->at == in->length,
+            "unsupported locations or trailing bytes");
+  if (layout) {
+    layout->end = in->at;
+  }
+  if (bindings) {
+    for (uint32_t i = 0; i < p->function_count; i++) {
+      ZxFunction *f = &p->functions[i];
+      for (uint32_t j = 0; j < f->length; j++) {
+        if (f->code[j].op == ZX_OP_BUILTIN || zx03_interface(f->code[j].op) >= 0) {
+          bindings->visit(bindings->host, r, f->code[j].op, f->code[j].args[1]);
+        }
+      }
+    }
+  }
+}

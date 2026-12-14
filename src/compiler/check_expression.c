@@ -550,50 +550,121 @@ int check_optional_descent(Node *n) {
   return 0;
 }
 
-/* A protected member may be read through an instance of the enclosing
- * class or one of its subclasses. A sibling receiver is not sufficient. */
+/* Type instantiation can copy a class shape. Its declaration still has a
+ * single identity, even through inherited and merged interface properties. */
+static int same_class(Node *shape, Node *other) {
+  return shape && other && shape->source == other->source &&
+         shape->start == other->start;
+}
+
+static int derives_from(Node *shape, Node *base) {
+  for (unsigned depth = 0; shape && (shape->flags & F_CLASS) && depth < 64; depth++) {
+    if (same_class(shape, base)) {
+      return 1;
+    }
+    Type *parent = shape->c ? shape->c->type : NULL;
+    shape = parent ? parent->syntax : NULL;
+  }
+  return 0;
+}
+
+static Node *enclosing_class(Scope *scope) {
+  Node *owner = scope->owner;
+  if (owner && owner->kind == N_FUNCTION && (owner->flags & F_CLASS)) {
+    return owner->annotation;
+  }
+  return owner && owner->kind == N_BLOCK ? owner->declaring_class : NULL;
+}
+
+static void check_constructor_access(Check *c, Node *n, Node *shape) {
+  if (!shape || !(shape->flags & F_CLASS) ||
+      !(shape->flags & (F_PRIVATE | F_PROTECTED))) {
+    return;
+  }
+  for (Scope *scope = c->scope; scope; scope = scope->parent) {
+    Node *owner = enclosing_class(scope);
+    if (same_class(owner, shape) ||
+        ((shape->flags & F_PROTECTED) && derives_from(owner, shape))) {
+      return;
+    }
+  }
+  source_diagnostic(n->source, n->start,
+                    shape->flags & F_PRIVATE
+                        ? "TS2673: Constructor is private and only accessible within "
+                          "its class declaration."
+                        : "TS2674: Constructor is protected and only accessible within "
+                          "its class declaration and subclasses.");
+}
+
 static void check_access(Check *c, Node *n, Type *object, const char *name) {
-  if (!object || !object->syntax || !(object->syntax->flags & F_CLASS)) {
+  /* A string-literal bracket access is allowed for soft-private TS fields.
+   * ECMAScript #private accesses are checked separately by the class parser. */
+  if (!object || n->kind == N_INDEX || !name) {
     return;
   }
   Symbol *member = object->properties;
   while (member && strcmp(member->name, name)) {
     member = member->next;
   }
-  if (!member || !member->declaration || !(member->declaration->flags & F_PROTECTED)) {
+  Node *decl = member ? member->declaration : NULL;
+  Node *origin = decl ? decl->declaring_class : NULL;
+  if (!origin) {
     return;
   }
+  int wrong_receiver = 0;
   for (Scope *scope = c->scope; scope; scope = scope->parent) {
-    Node *owner = scope->owner;
-    if (!owner || owner->kind != N_FUNCTION || !(owner->flags & F_CLASS) ||
-        !owner->annotation) {
-      continue;
+    Node *owner = enclosing_class(scope);
+    if (same_class(owner, origin)) {
+      return;
     }
-    Type *receiver = object;
-    for (unsigned depth = 0; receiver && receiver->syntax && depth < 64; depth++) {
-      Node *shape = receiver->syntax;
-      if (shape == owner->annotation || (shape->source == owner->annotation->source &&
-                                         shape->start == owner->annotation->start)) {
+    if ((decl->flags & F_PROTECTED) && derives_from(owner, origin)) {
+      /* Subclasses can access inherited protected instance members through
+       * their own instances or descendants, but not through a sibling. */
+      if (object->constructor || derives_from(object->syntax, owner) ||
+          (n->a && n->a->kind == N_NAME && !strcmp(n->a->text, "super"))) {
         return;
       }
-      receiver = shape->c ? shape->c->type : NULL;
+      wrong_receiver = 1;
     }
   }
-  source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
-                    "TS2445: property %s is protected", name);
+  size_t at = n->name_start ? n->name_start : n->start;
+  source_diagnostic(
+      n->source, at,
+      decl->flags & F_PRIVATE ? "TS2341: Property '%s' is private and only accessible "
+                                "within its declaring class."
+      : wrong_receiver ? "TS2446: Protected property '%s' must be accessed through an "
+                         "instance of the enclosing class or a subclass."
+                       : "TS2445: Property '%s' is protected and only accessible "
+                         "within its declaring class and subclasses.",
+      name);
 }
 
 static Type *property(Check *c, Node *n, Type *object, const char *name) {
-  check_access(c, n, object, name);
+  int allowed = 1;
   if (n->a && n->a->kind == N_NAME && !strcmp(n->a->text, "super")) {
     for (Symbol *member = object->properties; member; member = member->next) {
-      if (!strcmp(member->name, name) && member->declaration &&
-          (member->declaration->flags & F_ABSTRACT)) {
-        source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
-                          "TS2513: Abstract member cannot be accessed via super.");
-        break;
+      Node *decl = member->declaration;
+      if (strcmp(member->name, name) || !decl) {
+        continue;
       }
+      size_t at = n->name_start ? n->name_start : n->start;
+      if (decl->flags & F_ABSTRACT) {
+        source_diagnostic(n->source, at,
+                          "TS2513: Abstract member cannot be accessed via super.");
+        allowed = 0;
+      } else if (!object->constructor && object->syntax &&
+                 (object->syntax->flags & F_CLASS) && !(decl->flags & F_METHOD_NAME) &&
+                 !decl->c) {
+        source_diagnostic(n->source, at,
+                          "TS2855: Class field '%s' is not accessible via super.",
+                          name);
+        allowed = 0;
+      }
+      break;
     }
+  }
+  if (allowed) {
+    check_access(c, n, object, name);
   }
   Type *value = check_property(c->frontend, object, name);
   if (value) {
@@ -868,6 +939,9 @@ static void pattern(Check *c, Node *n, Type *t, int annotated) {
           !check_assignable(t, primitive(c, TYPE_NON_PRIMITIVE), 0)) {
         source_error(b->source, b->start,
                      "TS2700: Rest types may only be created from object types.");
+      }
+      if (n->kind == N_OBJECT && !(b->flags & F_REST) && !b->c) {
+        check_access(c, b, t, b->text);
       }
       Type *item = b->flags & F_REST    ? frontend_rest_type(c->frontend, t, n, index)
                    : n->kind == N_ARRAY ? pattern_index(c, b, t, index)
@@ -2393,9 +2467,14 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     target = check_part(c, n->a, callee);
   }
-  if (!(n->flags & (F_OPTIONAL | F_CONSTRUCT)) && nullish_parts(target)) {
-    source_diagnostic(n->source, n->start,
-                      "TS2722: Cannot invoke an object which is possibly 'undefined'.");
+  unsigned parts = n->flags & (F_OPTIONAL | F_CONSTRUCT) ? 0 : nullish_parts(target);
+  if (parts) {
+    source_diagnostic(
+        n->source, n->start,
+        parts == 1   ? "TS2721: Cannot invoke an object which is possibly 'null'."
+        : parts == 2 ? "TS2722: Cannot invoke an object which is possibly 'undefined'."
+                     : "TS2723: Cannot invoke an object which is possibly 'null' or "
+                       "'undefined'.");
     target = strip_nullish(f, target);
     if (!target) {
       for (Node *arg = n->a->annotation; arg; arg = arg->next) {
@@ -2437,6 +2516,9 @@ static Type *call(Check *c, Node *n, Type *context) {
     if (bound && bound->constructor) {
       fn = bound;
     }
+  }
+  if ((n->flags & F_CONSTRUCT) && n->name_start && fn->constructor && fn->result) {
+    check_constructor_access(c, n, fn->result->syntax);
   }
   if ((n->flags & F_CONSTRUCT) && n->name_start && fn->abstract_constructor) {
     source_diagnostic(n->source, n->start,

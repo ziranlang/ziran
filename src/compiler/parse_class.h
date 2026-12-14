@@ -533,6 +533,20 @@ static void class_method_receiver(Node *method) {
   method->items = receiver;
 }
 
+/* Give methods and accessors a dynamic receiver. Static arrow fields keep
+ * the lexical receiver of the initializer. Preserve an explicit this type. */
+static void static_method_receiver(Node *method, Node *name) {
+  if (!method || method->kind != N_FUNCTION) {
+    return;
+  }
+  Node *first = method->items ? method->items->a : NULL;
+  if (first && first->kind == N_NAME && !strcmp(first->text, "this")) {
+    return;
+  }
+  class_method_receiver(method);
+  method->items->annotation = class_node(method, N_TYPE_QUERY, name->text);
+}
+
 /* Static and instance methods share the same non-enumerable descriptor. */
 static Node *class_method_definition(Node *member, Node *method) {
   if (method->kind == N_FUNCTION) {
@@ -981,6 +995,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   Node *outer_home = p->home, *instance_home = class_node(factory, N_NAME, NULL);
   Node *static_home = class_node(shape, N_NAME, NULL);
+  if (!js_class && parent && base && base->kind == N_NAME) {
+    static_home->annotation = class_node(base, N_TYPE_QUERY, "super");
+  }
   Node *static_body = make(p, N_BLOCK), *static_tail = NULL;
   Node *methods = NULL, *last_method = NULL, *fields = NULL, *last_field = NULL;
   ClassInputs inputs = {0};
@@ -1025,7 +1042,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         source_error(l->source, l->token.start,
                      "expected a named source class for a static block");
       }
-      if (js_class) {
+      if (js_class || static_home->annotation) {
         p->home = static_home;
       }
       int outer_static_block = p->static_block;
@@ -1210,10 +1227,15 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                      member->text);
       }
     }
-    if (js_class) {
+    if (js_class || (is_static && static_home->annotation)) {
       p->home = is_static ? static_home : instance_home;
+    } else {
+      p->home = NULL;
     }
     int is_method = token_is(l, "(") || token_is(l, "<");
+    if (is_method) {
+      member->flags |= F_METHOD_NAME;
+    }
     if ((member->flags & F_ABSTRACT) && !abstract) {
       source_diagnostic(
           l->source, modifiers.abstract_start,
@@ -1264,6 +1286,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       method->type_parameters = parse_type_parameters(p);
       int is_constructor = !accessor && !computed && !(js_class && is_static) &&
                            !strcmp(member->text, "constructor");
+      if (is_constructor) {
+        shape->flags |= member->flags & (F_PRIVATE | F_PROTECTED);
+      }
       if (is_constructor && method->type_parameters) {
         source_diagnostic(
             l->source, method->type_parameters->start,
@@ -1553,7 +1578,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             source_error(l->source, param->start, "expected parameter property name");
           }
           Node *field = class_node(param, N_PROPERTY, param->a->text);
-          field->flags = param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE);
+          field->flags =
+              param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE | F_PROTECTED);
           field->annotation = param->annotation;
           field->b = class_node(param, N_NAME, field->text);
           parse_append(&shape->items, &properties, field);
@@ -1688,6 +1714,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   for (int is_static = 0; is_static < 2; is_static++) {
     for (Node *member = is_static ? statics->items : shape->items; member;
          member = member->next) {
+      if (member->flags & (F_PRIVATE | F_PROTECTED)) {
+        member->declaring_class = shape;
+      }
       if (!member->c || member->annotation) {
         continue;
       }
@@ -2046,9 +2075,39 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   binding->next = keys;
   if (statics->items) {
     factory->b = statics;
+    if (!frontend_javascript_source(l->source)) {
+      for (Node *member = statics->items; member; member = member->next) {
+        if (member->c) {
+          for (Node *part = member->c->items; part; part = part->next) {
+            static_method_receiver(part->a, name);
+          }
+        } else if (member->flags & F_METHOD_NAME) {
+          static_method_receiver(member->a, name);
+        }
+      }
+    }
+  }
+  if (parent && !js_class && base && base->kind == N_NAME) {
+    /* Static lookup follows the live base constructor. Install the link
+     * before running initializers, which can read inherited values. */
+    Node *link = class_node(name, N_EXPR, NULL);
+    link->a = class_call(name, "Object", "setPrototypeOf",
+                         class_node(name, N_NAME, name->text));
+    link->a->items->next = class_node(base, N_NAME, base->text);
+    link->next = static_body->items;
+    static_body->items = link;
+    if (static_home->text) {
+      Node *super = class_binding(class_node(base, N_NAME, "super"),
+                                  class_node(base, N_NAME, base->text));
+      Node *home = class_binding(static_home, class_node(name, N_NAME, name->text));
+      home->next = link->next;
+      super->next = home;
+      link->next = super;
+    }
   }
   if (static_body->items) {
     static_body->type_parameters = factory->type_parameters;
+    static_body->declaring_class = shape;
     Node *receiver = class_binding(
         class_node(name, N_NAME, "this"),
         class_node(name, N_NAME, decorated ? decorated->text : name->text));

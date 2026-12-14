@@ -185,6 +185,14 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   return s;
 }
 
+/* An override can make a protected member public. A private member has
+ * one declaring class and can never be redeclared in a subclass. */
+static int incompatible_access(Node *base, Node *derived) {
+  return base && derived &&
+         (((base->flags | derived->flags) & F_PRIVATE) ||
+          ((derived->flags & F_PROTECTED) && !(base->flags & F_PROTECTED)));
+}
+
 /* Method signatures repeated under one name in the same declaration are
  * overloads. Calls try them in source order. */
 static int append_overload(Type *object, Node *members, Node *member, Type *signature) {
@@ -1820,20 +1828,31 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                 ? frontend_type(f, scope, declaration->a)
                 : NULL;
         size_t missing = 0;
+        int restricted = 0;
         for (Symbol *p = base->properties; p; p = p->next) {
           Node *override = n->items;
           while (override && strcmp(override->text, p->name)) {
             override = override->next;
           }
           if (override) {
+            if (!restricted && incompatible_access(p->declaration, override)) {
+              source_diagnostic(n->source, n->name_start,
+                                "TS2415: Class incorrectly extends its base class. "
+                                "Property '%s' has incompatible visibility.",
+                                p->name);
+              restricted = 1;
+            }
             if (!override->b && !override->c && override->annotation &&
-                !(override->flags & (F_AMBIENT | F_ABSTRACT | F_DEFINITE)) &&
-                p->declaration && !(p->declaration->flags & F_ABSTRACT) &&
+                !(override->flags &
+                  (F_AMBIENT | F_ABSTRACT | F_PRIVATE | F_METHOD_NAME)) &&
+                p->declaration &&
+                !(p->declaration->flags & (F_ABSTRACT | F_PRIVATE | F_METHOD_NAME)) &&
                 !(n->flags & F_AMBIENT)) {
-              source_error(override->source, override->start,
-                           "TS2612: Property '%s' will overwrite the base property. "
-                           "Add an initializer or a 'declare' modifier.",
-                           override->text);
+              source_diagnostic(
+                  override->source, override->start,
+                  "TS2612: Property '%s' will overwrite the base property. "
+                  "Add an initializer or a 'declare' modifier.",
+                  override->text);
             }
             continue;
           }
@@ -2268,7 +2287,31 @@ static Type *function_type(Frontend *f, Node *n) {
     for (Node *field = n->b->items; field; field = field->next) {
       Type *value = field->annotation ? frontend_type(f, n->scope, field->annotation)
                                       : frontend_infer(f, n->scope, field->a);
-      property(f, t, field->text, value, 0);
+      property(f, t, field->text, value, 0)->declaration = field;
+    }
+  }
+  Node *shape = t->constructor ? n->annotation : NULL;
+  if (shape && shape->c && shape->c->kind == N_TYPE_NAME && shape->c->text) {
+    Symbol *parent = frontend_find(n->scope->parent, shape->c->text, 0);
+    Type *base = parent && !parent->checking ? frontend_symbol_type(f, parent) : NULL;
+    int restricted = 0;
+    for (Symbol *field = base && base != t ? base->properties : NULL; field;
+         field = field->next) {
+      Symbol *override = t->properties;
+      while (override && strcmp(override->name, field->name)) {
+        override = override->next;
+      }
+      if (!override) {
+        property(f, t, field->name, field->type, field->optional)->declaration =
+            field->declaration;
+      } else if (!restricted &&
+                 incompatible_access(field->declaration, override->declaration)) {
+        source_diagnostic(shape->source, shape->name_start,
+                          "TS2417: Class static side incorrectly extends its base "
+                          "class. Property '%s' has incompatible visibility.",
+                          field->name);
+        restricted = 1;
+      }
     }
   }
   Symbol *arguments = frontend_find(n->scope, "arguments", 0);

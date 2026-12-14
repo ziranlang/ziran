@@ -1445,7 +1445,8 @@ static Node *primary(Parser *p) {
     source_error(l->source, n->start,
                  "TS2466: 'super' cannot be referenced in a computed property name.");
   }
-  if (token_is(l, "super") && p->home && frontend_javascript_source(l->source)) {
+  if (token_is(l, "super") && p->home &&
+      (frontend_javascript_source(l->source) || p->home->annotation)) {
     Lexer look = *l;
     lex_next(&look);
     if (token_is(&look, ".") || token_is(&look, "[")) {
@@ -1464,9 +1465,18 @@ static Node *primary(Parser *p) {
         receiver->a = n->a;
         n->a = receiver;
       }
+      if (p->home->annotation) {
+        /* Type lookup starts at the base constructor, while Reflect.get
+         * and method calls still receive the actual derived constructor. */
+        Node *receiver = class_node(n, N_CAST, "as");
+        receiver->a = n->a;
+        receiver->annotation = p->home->annotation;
+        n->a = receiver;
+      }
       n->c = class_node(n, N_NAME, p->home->text);
       if (token_take(l, ".")) {
         n->kind = N_GET;
+        n->name_start = l->token.start;
         n->text = parse_name(p);
       } else {
         n->kind = N_INDEX;

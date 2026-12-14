@@ -78,21 +78,14 @@ static Node *gen_jump(Generator *g, int destination) {
   return set;
 }
 
-static Node *gen_record(Generator *g, Node *value, int next) {
-  if (!value) {
-    value = gen_node(g, N_UNDEFINED, NULL);
-  }
-  if (g->async) {
-    Node *awaited = gen_node(g, N_AWAIT, NULL);
-    awaited->a = value;
-    value = awaited;
-  }
-  /* Evaluate first, so a throwing expression never leaves a resumable pc. */
-  Node *save = gen_assign(g, "#result", value);
-  if (next) {
-    save->a->flags |= F_GENERATOR;
-  }
-  Node *set = save->next = gen_assign(g, "#pc", gen_number(g, next));
+static Node *gen_await(Generator *g, Node *value) {
+  Node *wait = gen_node(g, N_AWAIT, NULL);
+  wait->a = value;
+  return wait;
+}
+
+static Node *gen_publish(Generator *g, int next) {
+  Node *set = gen_assign(g, "#pc", gen_number(g, next));
   Node *ret = set->next = gen_node(g, N_RETURN, NULL);
   ret->a = gen_node(g, N_OBJECT, NULL);
   Node *item = ret->a->items = gen_node(g, N_PROPERTY, "value");
@@ -100,16 +93,38 @@ static Node *gen_record(Generator *g, Node *value, int next) {
   item->next = gen_node(g, N_PROPERTY, "done");
   item->next->a = gen_node(g, N_BOOL, NULL);
   item->next->a->number = next == 0;
+  return set;
+}
+
+static Node *gen_record(Generator *g, Node *value, int next) {
+  if (!value) {
+    value = gen_node(g, N_UNDEFINED, NULL);
+  }
+  if (g->async && next) {
+    value = gen_await(g, value);
+  }
+  /* Evaluate first, so a throwing expression never leaves a resumable pc. */
+  Node *save = gen_assign(g, "#result", value);
+  if (next) {
+    save->a->flags |= F_GENERATOR;
+  }
+  save->next = gen_publish(g, next);
   return save;
 }
 
-static Node *gen_leave(Generator *g, GeneratorFlow flow, Node *value) {
+static Node *gen_complete(Generator *g, GeneratorFlow flow, Node *value) {
   if (!flow.finish) {
     return gen_record(g, value, 0);
   }
   Node *save = gen_assign(g, "#return", value ? value : gen_node(g, N_UNDEFINED, NULL));
   save->next = gen_jump(g, flow.finish);
   return save;
+}
+
+/* Resolve a return in the active exception region, before entering finally.
+ * An already saved completion passes through subsequent finalizers as-is. */
+static Node *gen_leave(Generator *g, GeneratorFlow flow, Node *value) {
+  return gen_complete(g, flow, g->async && value ? gen_await(g, value) : value);
 }
 
 static Node *gen_throw(Generator *g, const char *name) {
@@ -163,12 +178,78 @@ static Node *gen_missing(Generator *g, Node *method, Node *steps) {
   return n;
 }
 
+static Node *gen_iterator_method(Generator *g, const char *symbol) {
+  Node *iterator = gen_node(g, N_INDEX, NULL);
+  iterator->a = gen_name(g, "#delegate");
+  iterator->b = gen_get(g, "Symbol", symbol);
+  return gen_assign(g, "#method", iterator);
+}
+
+/* Await the record only for an async iterator. A synchronous iterator may
+ * return an object with an unrelated, observable `then` property. */
+static Node *gen_delegate_result(Generator *g, Node *call, int async) {
+  Node *save = gen_assign(g, "#result", call);
+  Node *check = save;
+  if (async) {
+    Node *wait = save->next = gen_node(g, N_IF, NULL);
+    wait->a = gen_node(g, N_UNARY, "!");
+    wait->a->a = gen_name(g, "#sync");
+    wait->b = gen_assign(g, "#result", gen_await(g, gen_name(g, "#result")));
+    check = wait->next = gen_expr(g, gen_name(g, "#result"));
+  }
+  check->flags |= F_GENERATOR;
+  return gen_block(g, save);
+}
+
+/* A missing throw method closes the delegate. A failed synchronous value
+ * unwrap also closes it, but must preserve the original rejection. */
+static Node *gen_delegate_close(Generator *g, int rejecting) {
+  Node *read = gen_assign(g, "#method", gen_get(g, "#delegate", "return"));
+  Node *present = read->next = gen_node(g, N_IF, NULL);
+  present->a = gen_node(g, N_BINARY, "!=");
+  present->a->a = gen_name(g, "#method");
+  present->a->b = gen_node(g, N_NULL, NULL);
+  Node *call = gen_call(g, gen_get(g, "#method", "call"), gen_name(g, "#delegate"));
+  present->b = gen_delegate_result(g, call, g->async && !rejecting);
+  if (!rejecting) {
+    return gen_block(g, read);
+  }
+  Node *ignore = gen_node(g, N_TRY, NULL);
+  ignore->a = gen_block(g, read);
+  ignore->c = gen_block(g, NULL);
+  return ignore;
+}
+
+/* Read done and value once, inside the generator's exception region. Only
+ * Async-from-Sync unwraps the value, including the final one. */
+static Node *gen_async_delegate_step(Generator *g, Node *advance) {
+  Node *done = advance->next = gen_assign(g, "#done", gen_get(g, "#result", "done"));
+  Node *read = done->next = gen_assign(g, "#result", gen_get(g, "#result", "value"));
+  Node *unwrap = read->next = gen_node(g, N_IF, NULL);
+  unwrap->a = gen_name(g, "#sync");
+  Node *attempt = unwrap->b = gen_node(g, N_TRY, NULL);
+  attempt->a =
+      gen_block(g, gen_assign(g, "#result", gen_await(g, gen_name(g, "#result"))));
+  attempt->b = gen_name(g, "#rejection");
+  Node *completed = gen_node(g, N_IF, NULL);
+  completed->a = gen_name(g, "#done");
+  completed->b = gen_throw(g, "#rejection");
+  completed->next = gen_test(g, 1, gen_throw(g, "#rejection"));
+  Node *close = completed->next->next = gen_delegate_close(g, 1);
+  close->next = gen_throw(g, "#rejection");
+  attempt->c = gen_block(g, completed);
+  return unwrap;
+}
+
 /* The iterator's next method is captured once. A return or throw request
  * resolves the corresponding method at the time of the request. */
 static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow) {
   if (!g->delegates) {
     gen_local(g, "#delegate", NULL, NULL);
     gen_local(g, "#advance", NULL, NULL);
+    if (g->async) {
+      gen_local(g, "#sync", NULL, NULL);
+    }
     g->delegates = 1;
   }
   int resume = ++g->states;
@@ -176,12 +257,21 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
   Node *close = gen_assign(g, "#method", gen_get(g, "#delegate", "return"));
   close->next =
       gen_missing(g, gen_name(g, "#method"), gen_leave(g, flow, gen_name(g, "#sent")));
+  if (g->async) {
+    /* A rejected return request resumes yield* as a throw instead. */
+    Node *resolve = gen_node(g, N_TRY, NULL);
+    resolve->a =
+        gen_block(g, gen_assign(g, "#sent", gen_await(g, gen_name(g, "#sent"))));
+    resolve->b = gen_name(g, "#reason");
+    Node *fail = gen_assign(g, "#sent", gen_name(g, "#reason"));
+    fail->next = gen_assign(g, "#operation", gen_number(g, 2));
+    resolve->c = gen_block(g, fail);
+    resolve->next = gen_test(g, 1, close);
+    close = resolve;
+  }
   method->next = gen_test(g, 1, close);
   Node *fail = gen_assign(g, "#method", gen_get(g, "#delegate", "throw"));
-  Node *cleanup = gen_node(g, N_IF, NULL);
-  cleanup->a = gen_get(g, "#delegate", "return");
-  cleanup->b =
-      gen_block(g, gen_expr(g, gen_call(g, gen_get(g, "#delegate", "return"), NULL)));
+  Node *cleanup = gen_delegate_close(g, 0);
   cleanup->next = gen_node(g, N_THROW, NULL);
   cleanup->next->a = gen_call(g, gen_name(g, "TypeError"), NULL);
   fail->next = gen_missing(g, gen_name(g, "#method"), cleanup);
@@ -189,24 +279,25 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
   Node *args = gen_name(g, "#delegate");
   args->next = gen_name(g, "#sent");
   Node *step = gen_call(g, gen_get(g, "#method", "call"), args);
+  Node *advance = method->next->next->next = gen_delegate_result(g, step, g->async);
   if (g->async) {
-    Node *wait = gen_node(g, N_AWAIT, NULL);
-    wait->a = step;
-    step = wait;
+    advance = gen_async_delegate_step(g, advance);
   }
-  Node *advance = method->next->next->next = gen_assign(g, "#result", step);
-  advance->flags |= F_GENERATOR;
-  /* Forward an unfinished record verbatim. In particular its value getter
-   * must not run until the caller reads it. Only consume a completed value. */
   Node *done = advance->next = gen_node(g, N_IF, NULL);
-  done->a = gen_get(g, "#result", "done");
-  Node *finish = gen_assign(g, "#sent", gen_get(g, "#result", "value"));
-  finish->next = gen_test(g, 1, gen_leave(g, flow, gen_name(g, "#sent")));
+  done->a = g->async ? gen_name(g, "#done") : gen_get(g, "#result", "done");
+  Node *finish = gen_assign(
+      g, "#sent", g->async ? gen_name(g, "#result") : gen_get(g, "#result", "value"));
+  finish->next = gen_test(g, 1, gen_complete(g, flow, gen_name(g, "#sent")));
   finish->next->next = gen_jump(g, next);
   done->b = gen_block(g, finish);
-  done->next = gen_assign(g, "#pc", gen_number(g, resume));
-  done->next->next = gen_node(g, N_RETURN, NULL);
-  done->next->next->a = gen_name(g, "#result");
+  if (g->async) {
+    done->next = gen_publish(g, resume);
+  } else {
+    /* Only synchronous delegation forwards an unfinished record verbatim. */
+    done->next = gen_assign(g, "#pc", gen_number(g, resume));
+    done->next->next = gen_node(g, N_RETURN, NULL);
+    done->next->next->a = gen_name(g, "#result");
+  }
   gen_case(g, resume, method, flow.handler);
 
   /* The same slot holds the iterable and then its iterator. Keep flow
@@ -216,22 +307,32 @@ static int gen_delegate(Generator *g, Node *value, int next, GeneratorFlow flow)
   source->annotation = gen_node(g, N_TYPE_NAME, "any");
   source->a = value;
   Node *open = gen_assign(g, "#delegate", source);
-  Node *iterator = gen_node(g, N_INDEX, NULL);
-  iterator->a = gen_name(g, "#delegate");
-  iterator->b = gen_get(g, "Symbol", "iterator");
-  open->next = gen_assign(g, "#method", iterator);
-  Node *select = open->next->next = gen_node(g, N_IF, NULL);
-  select->a = gen_name(g, "#method");
-  select->b = gen_block(g, gen_assign(g, "#delegate",
-                                      gen_call(g, gen_get(g, "#method", "call"),
-                                               gen_name(g, "#delegate"))));
-  /* ZX generators expose next/throw/return directly. Strings and native
-   * collections use the runtime's iterator constructor. */
-  select->c = gen_missing(g, gen_get(g, "#delegate", "next"),
-                          gen_assign(g, "#delegate",
-                                     gen_call(g, gen_get(g, "Iterator", "from"),
-                                              gen_name(g, "#delegate"))));
-  select->b->items->flags |= F_GENERATOR;
+  Node *lookup = open->next =
+      gen_iterator_method(g, g->async ? "asyncIterator" : "iterator");
+  if (g->async) {
+    Node *sync = gen_node(g, N_BINARY, "==");
+    sync->a = gen_name(g, "#method");
+    sync->b = gen_node(g, N_NULL, NULL);
+    lookup = lookup->next = gen_assign(g, "#sync", sync);
+    lookup = lookup->next = gen_node(g, N_IF, NULL);
+    lookup->a = gen_name(g, "#sync");
+    lookup->b = gen_iterator_method(g, "iterator");
+  }
+  Node *call = gen_call(g, gen_get(g, "#method", "call"), gen_name(g, "#delegate"));
+  Node *select = gen_assign(g, "#delegate", call);
+  select->flags |= F_GENERATOR;
+  if (!g->async || !frontend_javascript_source(g->at->source)) {
+    /* Typed generators can expose next/throw/return directly. */
+    Node *branch = gen_node(g, N_IF, NULL);
+    branch->a = gen_name(g, "#method");
+    branch->b = gen_block(g, select);
+    branch->c = gen_missing(g, gen_get(g, "#delegate", "next"),
+                            gen_assign(g, "#delegate",
+                                       gen_call(g, gen_get(g, "Iterator", "from"),
+                                                gen_name(g, "#delegate"))));
+    select = branch;
+  }
+  lookup->next = select;
   select->next = gen_assign(g, "#advance", gen_get(g, "#delegate", "next"));
   select->next->next = gen_assign(g, "#sent", gen_node(g, N_UNDEFINED, NULL));
   select->next->next->next = gen_assign(g, "#operation", gen_number(g, 0));
@@ -674,7 +775,7 @@ static int gen_for_of(Generator *g, Node *n, int next, GeneratorFlow flow) {
   inner.repeat = loop;
   inner.exit = gen_close_iterator(g, iterator, gen_jump(g, next), flow.handler);
   inner.finish = gen_close_iterator(
-      g, iterator, gen_leave(g, flow, gen_name(g, "#return")), flow.handler);
+      g, iterator, gen_complete(g, flow, gen_name(g, "#return")), flow.handler);
   inner.handler =
       gen_close_iterator(g, iterator, gen_throw(g, "#exception"), flow.handler);
   int body = gen_statement(g, n->d, loop, inner);
@@ -770,7 +871,7 @@ static int gen_statement(Generator *g, Node *n, int next, GeneratorFlow flow) {
       /* Remember why we entered finally. A yield inside the finalizer may
        * suspend again before the pending completion is delivered. */
       int leave =
-          gen_state(g, gen_leave(g, flow, gen_name(g, "#return")), flow.handler);
+          gen_state(g, gen_complete(g, flow, gen_name(g, "#return")), flow.handler);
       int rethrow = gen_state(g, gen_throw(g, "#exception"), flow.handler);
       char *route = source_alloc(n->source->arena, 48);
       snprintf(route, 48, "#finally%d", leave);
@@ -919,7 +1020,8 @@ static void generator_body(Node *fn) {
   /* A closed iterator ignores next's argument, echoes a returned value and
    * propagates an injected exception. It never restarts the body. */
   Node *closed = gen_test(&g, 2, gen_throw(&g, "#sent"));
-  Node *done = closed->next = gen_test(&g, 1, gen_record(&g, gen_name(&g, "#sent"), 0));
+  Node *done = closed->next =
+      gen_test(&g, 1, gen_leave(&g, root, gen_name(&g, "#sent")));
   done->next = gen_record(&g, NULL, 0);
   gen_case(&g, 0, closed, 0);
   gen_local(&g, "#pc", gen_number(&g, begin), gen_node(&g, N_TYPE_NAME, "number"));
@@ -960,6 +1062,9 @@ static void generator_body(Node *fn) {
   gen_local(&frame, "#result", NULL, NULL);
   if (g.delegates) {
     gen_local(&frame, "#method", NULL, NULL);
+    if (g.async) {
+      gen_local(&frame, "#done", NULL, NULL);
+    }
   }
   parse_append(&frame.body->items, &frame.locals, loop);
   parse_append(&g.body->items, &g.locals, step);

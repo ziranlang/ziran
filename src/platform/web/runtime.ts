@@ -2380,9 +2380,129 @@ function temporal() {
   return (temporalAPI ??= createTemporal());
 }
 
+// The polyfill treats the two colons as independently optional. Both
+// separators in a UTC offset must use the same basic or extended form.
+function checkTemporalOffset(text: string) {
+  if (/[+-](?:\d{2}:\d{4}|\d{4}:\d{2})(?=[.,\[]|$)/.test(text)) {
+    throw new RangeError("inconsistent UTC offset separators");
+  }
+  return text;
+}
+
+// ToOffsetString requires a string primitive after ToPrimitive(string).
+// String(value) would also accept a numeric result from a conversion hook.
+function temporalOffset(value: any) {
+  if (Object(value) === value) {
+    const convert = value[Symbol.toPrimitive];
+    if (convert != null) {
+      value = Reflect.apply(convert, value, ["string"]);
+    } else {
+      for (const key of ["toString", "valueOf"]) {
+        const method = value[key];
+        if (typeof method === "function") {
+          const result = Reflect.apply(method, value, []);
+          if (Object(result) !== result) {
+            value = result;
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (typeof value !== "string") {
+    throw new TypeError("UTC offset must be a string");
+  }
+  return checkTemporalOffset(value);
+}
+
 function createTemporal() {
-  const { Temporal, toTemporalInstant }: typeof import("@js-temporal/polyfill") =
-    loadTemporal();
+  const api = loadTemporal();
+  const { Temporal, toTemporalInstant }: typeof import("@js-temporal/polyfill") = api;
+  const { hasSlots } = api;
+  const zoned = Temporal.ZonedDateTime.prototype;
+  const timeZoneId = Object.getOwnPropertyDescriptor(zoned, "timeZoneId").get;
+  const withTimeZone = zoned.withTimeZone;
+  const utc = new Temporal.ZonedDateTime(0n, "UTC");
+
+  function dateTimeInput(item: any, kind: "zoned" | "relativeTo" | "with" = "zoned") {
+    const relative = kind === "relativeTo";
+    // For relative arithmetic only, represent UTC as its fixed zero offset.
+    // The polyfill's UTC shortcut skips the instant range check on the far
+    // boundary used to total even an exact number of calendar units.
+    if (typeof item === "string" && kind !== "with") {
+      checkTemporalOffset(item);
+      return relative ? item.replace(/\[(!?)utc\]/i, "[$1+00:00]") : item;
+    }
+    if (hasSlots(item)) {
+      if (
+        relative &&
+        item instanceof Temporal.ZonedDateTime &&
+        timeZoneId.call(item) === "UTC"
+      ) {
+        return withTimeZone.call(item, "+00:00");
+      }
+      return item;
+    }
+    if (Object(item) !== item) {
+      return item;
+    }
+    // Let PrepareCalendarFields choose the access order. Use the original
+    // receiver for getters, and a separate target so frozen fields work too.
+    return new Proxy(Object.create(null), {
+      get(_, key) {
+        const value = item[key];
+        if (key === "offset" && value !== undefined) {
+          return temporalOffset(value);
+        }
+        if (key === "timeZone" && kind !== "with" && value !== undefined) {
+          if (typeof value === "string") {
+            checkTemporalOffset(value);
+          }
+          if (relative) {
+            // A zone can itself be a ZonedDateTime or an ISO date-time.
+            const zone = timeZoneId.call(withTimeZone.call(utc, value));
+            return zone === "UTC" ? "+00:00" : zone;
+          }
+        }
+        return value;
+      }
+    });
+  }
+
+  for (const name of ["equals", "since", "until", "with"] as const) {
+    const method = zoned[name];
+    Object.defineProperty(zoned, name, {
+      value: {
+        [name](item, ...args) {
+          timeZoneId.call(this); // Check the receiver before the argument.
+          const input = dateTimeInput(item, name === "with" ? "with" : "zoned");
+          return Reflect.apply(method, this, [input, ...args]);
+        }
+      }[name]
+    });
+  }
+
+  // compare converts both durations first, and round reads largestUnit
+  // first. Defer relativeTo until the method actually requests it.
+  function durationOptions(options: any) {
+    if (Object(options) !== options) {
+      return options;
+    }
+    return new Proxy(Object.create(null), {
+      get(_, key) {
+        const value = options[key];
+        return key === "relativeTo" ? dateTimeInput(value, "relativeTo") : value;
+      }
+    });
+  }
+
+  const durationRound = Temporal.Duration.prototype.round;
+  Temporal.Duration.prototype.round = {
+    round(options) {
+      return durationRound.call(this, durationOptions(options));
+    }
+  }.round;
+
   const temporalNamespace = Object.create(Object.prototype, {
     [Symbol.toStringTag]: {
       value: "Temporal",
@@ -2425,21 +2545,28 @@ function createTemporal() {
     for (const key of Object.getOwnPropertyNames(ctor)) {
       if (typeof ctor[key] === "function") {
         const call = temporalCall(ctor, ctor[key]);
-        // Calendar identifiers are ASCII case-insensitive, including in
-        // abbreviated ISO year-month and month-day strings.
-        const abbreviated =
-          key === "from" && (name === "PlainMonthDay" || name === "PlainYearMonth");
-        Object.defineProperty(create, key, {
-          value: abbreviated
-            ? (item: unknown, ...args: unknown[]) =>
-                call(
-                  typeof item === "string"
-                    ? item.replace(/\[(!?u-ca=)[Ii][Ss][Oo]8601\]/g, "[$1iso8601]")
-                    : item,
-                  ...args
-                )
-            : call
-        });
+        let value = call;
+        if (key === "from" && name !== "Duration") {
+          value = (item, ...args) => {
+            if (name === "ZonedDateTime") {
+              item = dateTimeInput(item);
+            } else if (typeof item === "string") {
+              checkTemporalOffset(item);
+              // Calendar identifiers are ASCII case-insensitive, including
+              // in abbreviated ISO year-month and month-day strings.
+              if (name === "PlainMonthDay" || name === "PlainYearMonth") {
+                item = item.replace(/\[(!?u-ca=)[Ii][Ss][Oo]8601\]/g, "[$1iso8601]");
+              }
+            }
+            return call(item, ...args);
+          };
+        } else if (key === "compare" && name === "Duration") {
+          value = (one, two, options = undefined) =>
+            call(one, two, durationOptions(options));
+        } else if (key === "compare" && name === "ZonedDateTime") {
+          value = (one, two) => call(ctor.from(dateTimeInput(one)), dateTimeInput(two));
+        }
+        Object.defineProperty(create, key, { value });
       }
     }
     temporalNamespace[name] = create;
@@ -2449,6 +2576,15 @@ function createTemporal() {
   // Advancing from a constrained February date would move a January 31
   // anchor to March 28/29 instead of March 31.
   const durationTotal = Temporal.Duration.prototype.total;
+  const durationSign = Object.getOwnPropertyDescriptor(
+    Temporal.Duration.prototype,
+    "sign"
+  ).get;
+  const dateCalendar = Object.getOwnPropertyDescriptor(
+    Temporal.PlainDate.prototype,
+    "calendarId"
+  ).get;
+  const toPlainDateTime = Temporal.PlainDate.prototype.toPlainDateTime;
   Object.defineProperty(Temporal.Duration.prototype, "total", {
     configurable: true,
     writable: true,
@@ -2457,16 +2593,32 @@ function createTemporal() {
         if (Object(options) !== options) {
           return durationTotal.call(this, options);
         }
-        const relativeTo = options.relativeTo;
-        const unit = options.unit;
+        durationSign.call(this);
+        const relativeTo = dateTimeInput(options.relativeTo, "relativeTo");
         if (
+          !hasSlots(relativeTo) ||
           !(relativeTo instanceof Temporal.PlainDate) ||
-          relativeTo.calendarId !== "iso8601" ||
-          (unit !== "months" && unit !== "month" && unit !== "years" && unit !== "year")
+          dateCalendar.call(relativeTo) !== "iso8601"
+        ) {
+          // Conversion of relativeTo (including its field getters) precedes unit.
+          return durationTotal.call(this, {
+            relativeTo,
+            get unit() {
+              return options.unit;
+            }
+          });
+        }
+        const rawUnit = options.unit;
+        const unit = rawUnit === undefined ? undefined : `${rawUnit}`;
+        if (
+          unit !== "months" &&
+          unit !== "month" &&
+          unit !== "years" &&
+          unit !== "year"
         ) {
           return durationTotal.call(this, { relativeTo, unit });
         }
-        const start = relativeTo.toPlainDateTime();
+        const start = toPlainDateTime.call(relativeTo);
         const end = start.add(this as any);
         const direction = Temporal.PlainDateTime.compare(end, start);
         if (!direction) {
@@ -2492,38 +2644,50 @@ function createTemporal() {
     }.total
   });
 
-  // The polyfill applies overflow to the reference day, but ISO year-month
-  // arithmetic never overflows. Keep the option's validation and force its
-  // constrained behavior.
+  const yearMonth = Temporal.PlainYearMonth.prototype;
+  const yearMonthCalendar = Object.getOwnPropertyDescriptor(
+    yearMonth,
+    "calendarId"
+  ).get;
+  const durationFrom = Temporal.Duration.from;
+  const lowerUnits = [
+    "weeks",
+    "days",
+    "hours",
+    "minutes",
+    "seconds",
+    "milliseconds",
+    "microseconds",
+    "nanoseconds"
+  ].map(
+    (name) => Object.getOwnPropertyDescriptor(Temporal.Duration.prototype, name).get
+  );
   for (const name of ["add", "subtract"] as const) {
-    const method = (Temporal.PlainYearMonth.prototype as any)[name];
-    if (typeof method === "function") {
-      Object.defineProperty(Temporal.PlainYearMonth.prototype, name, {
-        value: {
-          [name](duration: unknown, options: any = undefined) {
-            if (options === undefined) {
-              return Reflect.apply(method, this, [duration]);
-            }
-            if (
-              options === null ||
-              (typeof options !== "object" && typeof options !== "function")
-            ) {
-              throw new TypeError("options must be an object");
-            }
-            const overflow = options.overflow;
-            if (
-              overflow !== undefined &&
-              !["constrain", "reject"].includes(String(overflow))
-            ) {
-              throw new RangeError("invalid overflow");
-            }
-            return Reflect.apply(method, this, [duration, { overflow: "constrain" }]);
-          }
-        }[name],
-        writable: true,
-        configurable: true
-      });
-    }
+    const method = yearMonth[name];
+    yearMonth[name] = {
+      [name](input, options = undefined) {
+        const calendar = yearMonthCalendar.call(this);
+        // Convert the duration once, then validate options before rejecting
+        // nonzero lower units. The original bag may have observable getters.
+        const duration = durationFrom(input);
+        if (options !== undefined && Object(options) !== options) {
+          throw new TypeError("options must be an object");
+        }
+        const rawOverflow = options?.overflow;
+        const overflow = rawOverflow === undefined ? "constrain" : `${rawOverflow}`;
+        if (overflow !== "constrain" && overflow !== "reject") {
+          throw new RangeError("invalid overflow");
+        }
+        if (lowerUnits.some((get) => get.call(duration) !== 0)) {
+          throw new RangeError("year-month arithmetic only accepts years and months");
+        }
+        // The polyfill applies overflow to a reference day. ISO year-month
+        // arithmetic itself never overflows that day.
+        return method.call(this, duration, {
+          overflow: calendar === "iso8601" ? "constrain" : overflow
+        });
+      }
+    }[name];
   }
 
   return { namespace: temporalNamespace, toTemporalInstant };

@@ -1,6 +1,7 @@
 #ifndef ZIRAN_SOURCE_H
 #define ZIRAN_SOURCE_H
 #include "compiler.h"
+#include <setjmp.h>
 #include <stdarg.h>
 
 typedef struct Source Source;
@@ -14,6 +15,7 @@ typedef struct Allocation Allocation;
 
 typedef struct {
   Allocation *allocations;
+  jmp_buf *script_syntax;
 } Arena;
 
 void *source_alloc(Arena *, size_t);

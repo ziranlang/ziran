@@ -474,11 +474,7 @@ static Node *regexp_literal(Parser *p) {
   n->a = source_node(s, N_STRING, start);
   n->a->text = source_text(s->arena, text + start, i - start);
   n->a->text_length = i - start;
-  /* Patterns in constant eval and Function strings are constructed when the
-   * call executes. Their SyntaxError belongs to the calling code's catch. */
-  if (!p->dynamic_script) {
-    regexp_validate(n);
-  }
+  regexp_validate(n);
   n->end = l->at = i;
   lex_next(l);
   return n;
@@ -737,7 +733,8 @@ static Node *primary(Parser *p) {
     n->kind = N_CALL;
     n->flags |= F_CONSTRUCT;
     if (token_is(l, "new") || token_is(l, "(") || token_is(l, "function") ||
-        token_is(l, "class") || token_is(l, "{") || token_is(l, "[")) {
+        token_is(l, "class") || token_is(l, "{") || token_is(l, "[") ||
+        token_is(l, "/") || token_is(l, "/=")) {
       if (++p->depth > 512) {
         source_error(l->source, l->token.start, "expression nesting too deep");
       }
@@ -1623,11 +1620,8 @@ Node *parse_generator_literal(Source *s, Node *parameters, int async) {
   fn->items = parameters;
   fn->flags = async ? F_ASYNC : 0;
   fn->a = source_node(s, N_BLOCK, 0);
-  Parser p = {.lex = {.source = s},
-              .generator = fn,
-              .async_body = async,
-              .function_depth = 1,
-              .dynamic_script = 1};
+  Parser p = {
+      .lex = {.source = s}, .generator = fn, .async_body = async, .function_depth = 1};
   lex_next(&p.lex);
   Node *tail = NULL;
   while (p.lex.token.kind != TOK_END) {

@@ -46,6 +46,12 @@ void source_free(Arena *arena) {
 }
 
 _Noreturn void source_error(Source *s, size_t at, const char *format, ...) {
+  /* Only a parser diagnostic inside a constant script belongs to the runtime
+   * call. Unsupported compiler operations and binding failures remain fatal. */
+  if (s->arena && s->arena->script_syntax && !strncmp(format, "TS1", 3) &&
+      strspn(format + 3, "0123456789") == 3 && format[6] == ':') {
+    longjmp(*s->arena->script_syntax, 1);
+  }
   size_t line = 1, column = 1;
   for (size_t i = 0; i < at && i < s->length; i++) {
     if (s->text[i] == '\n') {

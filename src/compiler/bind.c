@@ -330,12 +330,14 @@ static void bind_constructor_source(Frontend *f, SourceModule *m, Node *call) {
     callee->d->text = binding->name;
     callee->d->symbol = binding;
   } else {
-    Source *source =
-        literal_source(call, body ? body->text : "", body ? body->text_length : 0);
-    Node *parameters = literal_parameters(entry, body);
-    entry->a = parse_generator_literal(source, parameters,
-                                       !!(binding->declaration->flags & F_ASYNC));
-    bind_node(f, m, m->scope->parent, entry->a);
+    entry->a =
+        literal_script(entry, body, 0, 1, !!(binding->declaration->flags & F_ASYNC));
+    if (entry->a) {
+      bind_node(f, m, m->scope->parent, entry->a);
+    } else {
+      entry->a = source_node(call->source, N_CALL, call->start);
+      literal_syntax_error(f, m, entry->a);
+    }
   }
   Node *ctor = binding->declaration;
   entry->next = ctor->items;

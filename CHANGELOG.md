@@ -8,7 +8,8 @@
 
 - Diagnose invalid JavaScript and TypeScript regular expression literals
   during compilation, including malformed Unicode properties, named captures,
-  backreferences, class set expressions and quantifiers.
+  backreferences, class set expressions and quantifiers. Syntax errors in
+  constant `eval` and `Function` strings can be caught at the call site.
 
 - Fix a native crash during garbage collection after a function or method
   call with spread arguments, including startup of Three scenes.

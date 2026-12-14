@@ -50,6 +50,8 @@ void zx_ui_selection(int anchor, int caret);
 void zx_ui_input_caret_request(int *token, int *caret);
 void zx_ui_input_selection_request(int *token, int *anchor, int *caret);
 const char *zx_ui_focused_input(void);
+/* A queued native editor sync can run before the next scene rebuild. */
+const char *zx_ui_pending_text(void);
 const char *zx_ui_input_tag(void);
 void zx_ui_close(void);
 int zx_ui_run(ZxRuntime *);

@@ -318,6 +318,12 @@ int zx_ui_frame_delay(int unchanged) {
   int delay = zx_frames_pending(&zx_ui.frames, zx_ui.bundle)
                   ? (unchanged > QUIET_FRAMES ? QUIET_INTERVAL : 0)
                   : -1;
+  if (zx_ui.editor_refresh_at) {
+    int remaining = (int)fmax(0, ceil(zx_ui.editor_refresh_at - zx_frame_clock()));
+    if (delay < 0 || remaining < delay) {
+      delay = remaining;
+    }
+  }
 #ifndef ZX_NO_ASYNC
   return (int)zx_async_delay_ms(zx_ui.runtime, delay);
 #else
@@ -342,7 +348,8 @@ int zx_ui_frame(double time) {
     changed = ZX_FRAME_REBUILD;
   }
 #endif
-  if (changed == ZX_FRAME_REBUILD) {
+  if (changed == ZX_FRAME_REBUILD ||
+      (zx_ui.editor_refresh_at && zx_frame_clock() >= zx_ui.editor_refresh_at)) {
     zx_ui_update_frame(time, 1);
     return ZX_UI_CHANGED;
   }

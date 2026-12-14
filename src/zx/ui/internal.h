@@ -38,6 +38,7 @@ typedef struct {
   char *focused_input, *pending_focus, *paste_target, *editor_display;
   int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
   int selection_valid, selection_anchor, selection_caret;
+  double editor_refresh_at;
   unsigned selection_request_token;
   int pending_caret, pending_caret_valid, pending_caret_token;
 

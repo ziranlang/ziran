@@ -899,20 +899,20 @@ static Node *primary(Parser *p) {
     }
     return n;
   }
-  if (token_is(l, "async")) {
+  if (token_is(l, "async") && !l->token.escaped) {
     Lexer look = *l;
     lex_next(&look);
-    if (token_is(&look, "function")) {
+    if (!look.token.line_break_before && token_is(&look, "function")) {
       lex_next(l);
       return function(p, 0, 1);
     }
     int is_arrow = 0, single = 0;
-    if (look.token.kind == TOK_NAME) {
+    if (!look.token.line_break_before && look.token.kind == TOK_NAME) {
       Lexer after = look;
       lex_next(&after);
-      is_arrow = token_is(&after, "=>");
+      is_arrow = !after.token.line_break_before && token_is(&after, "=>");
       single = 1;
-    } else if (token_is(&look, "(")) {
+    } else if (!look.token.line_break_before && token_is(&look, "(")) {
       is_arrow = arrow_ahead(look);
     } else if (token_is(&look, "<") && !look.token.line_break_before) {
       is_arrow = generic_ahead(look, 1);
@@ -2292,10 +2292,10 @@ static Node *parse_statement_body(Parser *p) {
       return import(p);
     }
   }
-  if (token_is(l, "async")) {
+  if (token_is(l, "async") && !l->token.escaped) {
     Lexer look = *l;
     lex_next(&look);
-    if (token_is(&look, "function")) {
+    if (!look.token.line_break_before && token_is(&look, "function")) {
       lex_next(l);
       return function(p, 1, 1);
     }

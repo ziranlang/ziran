@@ -56,7 +56,7 @@
 #define APPS_DISCOVERY_LIMIT 128
 #define APPS_SEQUENCE_MAX 2147483647LL
 #define APPS_MESSAGE_LIMIT (1024u * 1024u)
-#define APPS_UI_LIMIT (64u * 1024u * 1024u)
+#define APPS_UI_LIMIT (128u * 1024u * 1024u)
 
 typedef struct AppInstance {
   struct AppInstance *next;

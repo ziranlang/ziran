@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Draw animated radial gauges directly on Android Canvas without uploading a bitmap per frame.
+- Let apps expose a contextual action in Android picture-in-picture controls.
+
 - Graph benchmark distributions and statistical comparisons, show explicit ZX
   speedups and slowdowns, and select measured Wine results for Windows.
 

@@ -253,6 +253,11 @@ static int ends(const char *s, const char *suffix) {
   return a >= b && !strcmp(s + a - b, suffix);
 }
 
+int frontend_relative_script(const char *name) {
+  return (!strncmp(name, "./", 2) || !strncmp(name, "../", 3)) &&
+         (ends(name, ".js") || ends(name, ".mjs") || ends(name, ".jsx"));
+}
+
 #define PACKAGE_ID "package://"
 
 /* Keep filesystem paths for resolution and diagnostics. Only the serialized
@@ -328,6 +333,11 @@ static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const cha
   if (resolved && (stat(resolved, &status) || !S_ISREG(status.st_mode))) {
     free(resolved);
     resolved = NULL;
+  }
+  /* A missing dynamic target rejects when requested. Do not search for
+   * other extensions or turn the request into a static link error. */
+  if (!resolved && (node->flags & F_ASYNC) && !node->items) {
+    return NULL;
   }
   if (!resolved && source) {
     size_t length = strlen(candidate);
@@ -1097,6 +1107,9 @@ imports:
       int resource = text || stylesheet || binary;
       const char *target = m->script ? frontend_script_path(f, m, n)
                                      : resolve_path(f, m, n, name, !resource);
+      if (!target) {
+        continue;
+      }
       n->a = source_node(&m->source, N_STRING, n->start);
       n->a->text = target;
       if (resource) {
@@ -1134,7 +1147,11 @@ imports:
         SourceModule *dependency =
             load_module(f, target, builtins, runtime && values, NULL);
         if (runtime && (n->flags & F_ASYNC)) {
-          dependency->dynamic_target = 1;
+          if (n->items) {
+            dependency->dynamic_target = 1;
+          } else {
+            dependency->linked_target = 1;
+          }
         } else if (runtime && values && dependency->tree &&
                    (frontend_javascript(m) == frontend_javascript(dependency))) {
           *tail = source_alloc(&f->arena, sizeof **tail);
@@ -1254,6 +1271,23 @@ imports:
       append_module(f, m);
     }
     frontend_bind(f, m);
+    for (ReceiverImport *entry = m->receiver_imports; entry; entry = entry->next) {
+      Node *param = entry->function->items;
+      if (!param || !(param->flags & F_IMPORT_RECEIVER)) {
+        continue;
+      }
+      Node *request = source_node(&m->source, N_IMPORT, entry->specifier->start);
+      request->flags = F_ASYNC;
+      request->text = entry->specifier->text;
+      const char *file = resolve_path(f, m, request, request->text, 1);
+      if (file) {
+        request->a = source_node(&m->source, N_STRING, request->start);
+        request->a->text = file;
+        request->next = m->tree->items;
+        m->tree->items = request;
+        load_module(f, file, builtins, 1, NULL)->linked_target = 1;
+      }
+    }
   } else {
     frontend_bind_queries(f, m);
   }
@@ -1319,9 +1353,9 @@ static void link_javascript(Frontend *f) {
   for (SourceModule *m = f->modules; m; m = m->next) {
     if (m->dynamic_target) {
       m->namespace_slot = f->runtime->program.modules[m->index].slots++;
-      if (m->tree) {
-        mark_evaluation(m, 0);
-      }
+    }
+    if ((m->dynamic_target || m->linked_target) && m->tree) {
+      mark_evaluation(m, 0);
     }
   }
   for (SourceModule *m = f->modules; m; m = m->next) {
@@ -1341,10 +1375,11 @@ static void link_javascript(Frontend *f) {
     ZxModule *out = &f->runtime->program.modules[m->index];
     if (m->script) {
       m->evaluator = out->slots++;
-      if (m->cycle == m) {
-        m->failure_slot = out->slots++;
-      }
-    } else if (m->cycle) {
+    }
+    if ((m->script || m->deferred) && m->cycle == m) {
+      m->failure_slot = out->slots++;
+    }
+    if (!m->script && m->cycle) {
       for (Symbol *s = m->scope->symbols; s; s = s->next) {
         Node *n = s->declaration;
         if (s->module == m && !s->is_type && !(n->flags & F_VAR) &&

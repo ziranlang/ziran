@@ -728,6 +728,35 @@ void frontend_declare_javascript(Frontend *f, SourceModule *m) {
   }
 }
 
+/* Resolve candidate receivers by binding, not by spelling. A call can
+ * precede its function declaration, so check the parameter after binding. */
+static void bind_import_receiver(Frontend *f, SourceModule *m, Node *call) {
+  Node *callee = call->a, *arg = call->items;
+  if (!arg) {
+    return;
+  }
+  if (callee->kind == N_NAME && !strcmp(callee->text, "import") &&
+      arg->kind == N_NAME && !strcmp(arg->text, "this") && arg->symbol &&
+      arg->symbol->declaration && arg->symbol->declaration->kind == N_PARAM) {
+    arg->symbol->declaration->flags |= F_IMPORT_RECEIVER;
+  }
+  if (callee->kind != N_GET ||
+      (strcmp(callee->text, "call") && strcmp(callee->text, "apply") &&
+       strcmp(callee->text, "bind")) ||
+      arg->kind != N_STRING || !frontend_relative_script(arg->text)) {
+    return;
+  }
+  Node *fn = callee->a;
+  if (fn->kind == N_NAME && fn->symbol) {
+    fn = fn->symbol->declaration;
+  }
+  if (fn && fn->kind == N_FUNCTION && fn->source == m->tree->source) {
+    ReceiverImport *entry = source_alloc(&f->arena, sizeof *entry);
+    *entry = (ReceiverImport){fn, arg, m->receiver_imports};
+    m->receiver_imports = entry;
+  }
+}
+
 static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   if (!n) {
     return;
@@ -1005,6 +1034,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     if (literal_member(n, "constructor")) {
       bind_dynamic_constructor(f, m, n);
     } else if (n->kind == N_CALL) {
+      bind_import_receiver(f, m, n);
       bind_indirect_eval(f, m, n);
       bind_constructor_source(f, m, n);
     }

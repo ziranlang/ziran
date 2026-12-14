@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Link relative JavaScript dynamic imports with options and trailing commas.
+  Evaluate options in order and share live exports and pending top-level
+  evaluation across repeated imports.
 - Preserve the private names of JavaScript functions and generators in strict
   and non-strict code. Respect shadowed globals, resolve stacked loop labels
   and await resource disposal in blocks and on each loop iteration.

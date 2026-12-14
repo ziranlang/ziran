@@ -173,6 +173,8 @@ enum {
   F_PRIVATE_RECEIVER = 65536,
   /* On N_FUNCTION this bit records strict code before body rewriting. */
   F_STRICT_BODY = 65536,
+  /* A hidden this parameter used as an import specifier. */
+  F_IMPORT_RECEIVER = 1 << 18,
   /* N_IMPORT uses these bits only for resource bindings. */
   F_IMPORT_TEXT = 1 << 24,
   F_IMPORT_URL = 1 << 25
@@ -282,6 +284,11 @@ typedef struct ModuleImport {
   struct ModuleImport *next;
 } ModuleImport;
 
+typedef struct ReceiverImport {
+  Node *function, *specifier;
+  struct ReceiverImport *next;
+} ReceiverImport;
+
 struct SourceModule {
   Scope *type_exports;
   Scope *signature_types;
@@ -294,12 +301,13 @@ struct SourceModule {
   // Browser scripts publish a callable body. Normal VM initialization only
   // installs that closure, so pages can share imports without starting each other.
   int script, classic, inline_script;
-  int dynamic_target, deferred, eager;
+  int dynamic_target, linked_target, deferred, eager;
   uint32_t namespace_slot;
   enum ScriptEntry script_entry;
   uint32_t evaluator;
   // Ordered static imports only. Dynamic imports start a separate evaluation.
   ModuleImport *imports;
+  ReceiverImport *receiver_imports;
   SourceModule *cycle, *stack_next;
   unsigned visit, ancestor;
   uint32_t failure_slot;

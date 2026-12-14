@@ -71,21 +71,28 @@ export class ModuleNamespaces {
   }
   // In a standalone image, requests resolve against the importing ZX module.
   // Website images have their own URL resolver and evaluation records.
-  async load(referrer: number, specifier: unknown, options: unknown) {
+  async load(referrer: number | string, specifier: unknown, options: unknown) {
     const path = `${specifier}`;
     importAttributes(options);
     const { strings, modules } = this.runtime.program;
-    const base = strings[modules[referrer].id];
+    const base =
+      typeof referrer === "string" ? referrer : strings[modules[referrer].id];
     let name = path;
     if (/^\.{1,2}\//.test(path)) {
       const parts = base.split("/");
       parts.pop();
       for (const part of path.split("/")) {
         if (part === "..") {
-          if (!parts.length) {
+          if (
+            typeof referrer === "string" &&
+            (!parts.length || parts[parts.length - 1] === "..")
+          ) {
+            parts.push(part);
+          } else if (parts.length) {
+            parts.pop();
+          } else {
             throw new TypeError(`Invalid module specifier ${path}`);
           }
-          parts.pop();
         } else if (part && part !== ".") {
           parts.push(part);
         }
@@ -93,6 +100,15 @@ export class ModuleNamespaces {
       name = parts.join("/");
     }
     await undefined;
+    const index = this.modules.get(name);
+    if (index !== undefined) {
+      const evaluator = modules[index].exports.find(
+        (item) => strings[item.name] === "[[evaluate]]"
+      );
+      if (evaluator) {
+        await this.runtime.globals[index][evaluator.slot]();
+      }
+    }
     return this.get(name);
   }
 }

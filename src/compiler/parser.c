@@ -730,7 +730,8 @@ static Node *literal_accessors(Node *object, Node *prototype) {
 
 /* Leave computed specifiers and import options to JavaScript expression
  * parsing, where evaluating either argument may have side effects. */
-static int literal_import(Lexer look) {
+static int literal_import(Parser *p) {
+  Lexer look = p->lex;
   if (!token_take(&look, "import") || !token_take(&look, "(") ||
       look.token.kind != TOK_STRING) {
     return 0;
@@ -746,7 +747,21 @@ static int literal_import(Lexer look) {
   if (!look.token.text_length && frontend_javascript_source(look.source)) {
     return 0;
   }
+  const char *name = look.token.text;
+  size_t start = look.token.start;
   lex_next(&look);
+  if (!p->website && frontend_javascript_source(look.source) &&
+      frontend_relative_script(name) &&
+      (token_is(&look, ")") || token_is(&look, ","))) {
+    /* Record the dependency before a generator can spill the specifier.
+     * Leave both operands in the call for normal JavaScript evaluation. */
+    Node *request = source_node(look.source, N_IMPORT, start);
+    request->text = name;
+    request->flags = F_ASYNC;
+    request->next = p->synthetic_imports;
+    p->synthetic_imports = request;
+    return 0;
+  }
   return token_is(&look, ")");
 }
 
@@ -833,7 +848,7 @@ static Node *primary(Parser *p) {
       frontend_javascript_source(l->source) && source_import(*l)) {
     return source_phase_import(p, n);
   }
-  if (token_is(l, "import") && !web_script(l->source) && literal_import(*l)) {
+  if (token_is(l, "import") && !web_script(l->source) && literal_import(p)) {
     lex_next(l);
     token_expect(l, "(");
     Node *request = class_node(n, N_IMPORT, parse_name(p));

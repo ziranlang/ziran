@@ -67,6 +67,13 @@ void package_check(ZxRuntime *runtime, Arena *arena, const char *root, int annou
 
 typedef enum { PACKAGE_RESOURCE, PACKAGE_SOURCE, PACKAGE_TYPES } PackageImport;
 
+typedef struct PackageSource {
+  const char *name, *directory;
+  int linked;
+  struct PackageSource *next;
+} PackageSource;
+
+void package_source_roots(Frontend *frontend);
 int package_has_mapping(Frontend *frontend, const char *import);
 /* The locked [globals] table: free names mapped to package entries. */
 ZxValue package_globals(Frontend *frontend);

@@ -253,16 +253,36 @@ static int ends(const char *s, const char *suffix) {
   return a >= b && !strcmp(s + a - b, suffix);
 }
 
-static char *relative_path(Frontend *f, const char *path) {
+#define PACKAGE_ID "package://"
+
+/* Keep filesystem paths for resolution and diagnostics. Only the serialized
+   identity uses the most specific package root instead of the build layout. */
+static const char *module_id(Frontend *f, const char *path) {
+  const char *package = NULL;
+  size_t prefix = 0;
+  for (PackageSource *s = f->package_sources; s; s = s->next) {
+    size_t n = strlen(s->directory);
+    if (n > prefix && !strncmp(path, s->directory, n) && path[n] == '/') {
+      package = s->name;
+      prefix = n;
+    }
+  }
+  if (package) {
+    size_t size = sizeof(PACKAGE_ID) + strlen(package) + strlen(path + prefix);
+    char *id = source_alloc(&f->arena, size);
+    snprintf(id, size, PACKAGE_ID "%s%s", package, path + prefix);
+    return id;
+  }
   const char *base = f->entry_dir;
+  size_t length = strlen(base);
+  if (!strncmp(path, base, length) && path[length] == '/') {
+    return path + length + 1;
+  }
   size_t common = 0;
   for (size_t i = 0; base[i] && path[i] && base[i] == path[i]; i++) {
     if (base[i] == '/') {
       common = i + 1;
     }
-  }
-  if (!strncmp(path, base, strlen(base)) && path[strlen(base)] == '/') {
-    common = strlen(base) + 1;
   }
   size_t parents = 0;
   for (const char *p = base + common; *p; p++) {
@@ -340,13 +360,18 @@ static void append_module(Frontend *f, SourceModule *m) {
   m->index = p->module_count++;
   p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
   memset(&p->modules[m->index], 0, sizeof *p->modules);
-  p->modules[m->index].id = frontend_name(f, relative_path(f, m->path));
+  p->modules[m->index].id = frontend_name(f, module_id(f, m->path));
 }
 
-/* Image module IDs are relative to their entry. Rebase them before linking
- * separate published entries, including paths whose source is no longer present. */
+/* Package IDs already identify the same module across independently built
+ * images. Rebase only filesystem IDs, even if their source is no longer present. */
 static uint32_t binary_module_id(Frontend *f, SourceModule *m, ZxValue id) {
   char *name = zx_to_utf8(f->runtime, id);
+  if (!strncmp(name, PACKAGE_ID, sizeof(PACKAGE_ID) - 1)) {
+    uint32_t index = frontend_name(f, name);
+    free(name);
+    return index;
+  }
   const char *origin = m->image_origin;
   size_t base = (size_t)(strrchr(origin, '/') - origin);
   char *joined = source_alloc(&f->arena, base + strlen(name) + 2);
@@ -383,7 +408,7 @@ static uint32_t binary_module_id(Frontend *f, SourceModule *m, ZxValue id) {
     length += count;
   }
   path[length] = 0;
-  return frontend_name(f, relative_path(f, path));
+  return frontend_name(f, module_id(f, path));
 }
 
 static int binary_resource_equal(const ZxResource *a, const ZxResource *b) {
@@ -1468,6 +1493,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       .runtime = runtime, .compiler_root = compiler_root, .overlays = overlays};
   char *slash = strrchr(resolved, '/');
   f.entry_dir = source_text(&f.arena, resolved, slash - resolved);
+  package_source_roots(&f);
   Scope *builtins = core(&f);
   f.builtins = builtins;
   f.entry = load_module(&f, resolved, builtins, 1, NULL);

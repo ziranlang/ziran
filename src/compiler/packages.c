@@ -1013,6 +1013,42 @@ int package_project_source(Frontend *f, const char *path) {
   return root && !strncmp(path, root, length) && path[length] == '/';
 }
 
+/* A relative import can reach a sibling package before its first named
+   import. Index all source roots before loading the entry, using the same
+   canonical paths as relative import resolution. */
+void package_source_roots(Frontend *f) {
+  Arena *arena = &f->arena;
+  ZxRuntime *r = f->runtime;
+  const char *root = package_find_root(arena, f->entry_dir);
+  const char *lock = root ? package_path(arena, root, PACKAGE_LOCK) : NULL;
+  if (!lock || !package_exists(lock)) {
+    return;
+  }
+  f->package_snapshot = read_lock(r, arena, lock);
+  ZxValue records = package_field(r, f->package_snapshot, "packages");
+  ZxValue links = package_links(r, arena, root);
+  for (size_t i = 0; i < records.heap->length; i++) {
+    const char *name = package_string(r, arena, records.heap->keys[i], "package name");
+    const char *link = package_link_path(r, arena, links, name);
+    if (!link && package_field(r, records.heap->items[i], "source").type != ZX_STRING) {
+      continue;
+    }
+    package_slug(name);
+    const char *directory = link ? link : package_directory(arena, lock, name);
+    char *resolved = realpath(directory, NULL);
+    if (!resolved) {
+      zx_error("cannot resolve source package %s at %s", name, directory);
+    }
+    PackageSource *s = source_alloc(arena, sizeof *s);
+    s->name = name;
+    s->directory = source_text(arena, resolved, strlen(resolved));
+    free(resolved);
+    s->linked = link != NULL;
+    s->next = f->package_sources;
+    f->package_sources = s;
+  }
+}
+
 char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   Arena *arena = &f->arena;
   ZxRuntime *r = f->runtime;
@@ -1038,9 +1074,13 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
              import, name, PACKAGE_LOCK);
   }
   package_slug(name);
-  const char *link = package_link_path(r, arena, package_links(r, arena, root), name);
-  const char *directory = link ? link : package_directory(arena, lock, name);
-  int source = link || package_field(r, record, "source").type == ZX_STRING;
+  PackageSource *source = f->package_sources;
+  while (source && strcmp(source->name, name)) {
+    source = source->next;
+  }
+  const char *link = source && source->linked ? source->directory : NULL;
+  const char *directory =
+      source ? source->directory : package_directory(arena, lock, name);
   const char *suffix = entry ? strrchr(entry, '.') : NULL;
   int type_asset = kind == PACKAGE_TYPES && suffix && !strcmp(suffix, ".ts");
   if (kind == PACKAGE_RESOURCE || type_asset) {

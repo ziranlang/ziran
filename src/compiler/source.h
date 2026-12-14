@@ -327,6 +327,7 @@ struct SourceOverlay {
 
 struct Frontend {
   struct PackageBinding *bindings;
+  struct PackageSource *package_sources;
   ZxValue package_snapshot;
   struct Website *website;
   SourceOverlay *overlays;

@@ -1071,6 +1071,8 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
           n->flags |= F_PARAMETER_PROPERTY;
           if (token_is(l, "private")) {
             n->flags |= F_PRIVATE;
+          } else if (token_is(l, "protected")) {
+            n->flags |= F_PROTECTED;
           }
         }
         *l = after;

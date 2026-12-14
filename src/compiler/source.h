@@ -182,7 +182,7 @@ enum {
   /* Generated N_CALL for a literal member. The call can itself be an array
    * element or argument, so it must never share the array hole flag. */
   F_LITERAL_DESCRIPTOR = 1 << 23,
-  /* A concise method or accessor in an object literal. */
+  /* A method or accessor in a class or object literal. */
   F_METHOD_NAME = 1 << 18,
   F_TEMPLATE = 1 << 18,
   F_VAR = 1 << 17,
@@ -220,6 +220,8 @@ struct Node {
   const char *text;
   double number;
   Node *a, *b, *c, *d, *items, *next, *annotation, *type_parameters;
+  /* Non-owning class identity for restricted members and lowered static blocks. */
+  Node *declaring_class;
   Type *type;
   Symbol *symbol;
   Scope *scope;

@@ -1,36 +1,111 @@
-// Give each live app a first paint before its engine and document arrive.
-// The web renderer replaces the body contents on its first mounted view.
+// Generate the public app pages and their discovery links from the same URLs.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const workbook = {
-  name: "Kryon Workbook",
-  title: "Kryon Workbook – Online Spreadsheet Editor",
+const site = new URL("../", import.meta.url);
+const origin = "https://kryonlabs.com";
+const apps = [
+  {
+    name: "Explorer",
+    path: "/live/explorer/",
+    title: "Kryon Explorer – Tabbed File Manager Demo",
+    description:
+      "Try Kryon Explorer in your browser. Browse sample files in tabs, compare folders side by side, preview files and switch between three views.",
+    imageAlt: "Kryon Explorer and the Kryon dragon with a file folder",
+    category: "UtilitiesApplication"
+  },
+  {
+    name: "Kanban",
+    path: "/live/kanban/",
+    title: "Kryon Kanban – Interactive Project Board",
+    description:
+      "Try a Kanban board in your browser. Move tasks between columns, track checklists and due dates, and filter cards by project, assignee or tag.",
+    imageAlt: "Kryon Kanban and the Kryon dragon with a three-column task board",
+    category: "BusinessApplication"
+  },
+  {
+    name: "Workbook",
+    path: "/live/workbook/",
+    title: "Kryon Workbook – Online Spreadsheet Editor",
+    description:
+      "Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.",
+    imageAlt: "Kryon Workbook and the Kryon dragon with a spreadsheet and bar chart",
+    category: "BusinessApplication"
+  },
+  {
+    name: "Terminal",
+    path: "/live/terminal/",
+    title: "Kryon Terminal – Interactive Terminal Demo",
+    description:
+      "Try typing, ANSI colors and scrollback in Kryon Terminal’s browser demo. Explore the terminal display without connecting to a shell or running commands.",
+    imageAlt: "Kryon Terminal and the Kryon dragon with a terminal prompt",
+    category: "DeveloperApplication",
+    wasm: false
+  },
+  {
+    name: "Modules",
+    path: "/modules/",
+    title: "Kryon Modules – Ziran Package Catalog",
+    description:
+      "Learn how Kryon Modules brings Ziran package versions, build status, documentation and ZX downloads together. Find the source and build the catalog.",
+    imageAlt: "Kryon Modules and the Kryon dragon with a package",
+    category: "DeveloperApplication"
+  }
+];
+const home = {
+  path: "/",
+  title: "Kryon – Desktop and Browser Apps Built with Ziran",
   description:
-    "Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.",
-  url: "https://kryonlabs.com/live/workbook/",
-  imageAlt: "Kryon Workbook and the Kryon dragon with a spreadsheet and bar chart"
+    "Try Kryon Explorer, Kanban, Workbook and Terminal in your browser. Discover the Modules package catalog and learn how to build each app with Ziran.",
+  imageAlt: "The Kryon dragon and the names of the five Kryon apps",
+  schema: {
+    "@type": "WebSite",
+    name: "Kryon",
+    hasPart: apps.map(({ name, path }) => ({
+      "@type": "WebPage",
+      name: `Kryon ${name}`,
+      url: origin + path
+    }))
+  }
+};
+const guide = {
+  path: "/getting-started",
+  title: "Build Kryon Apps from Source with the Ziran SDK",
+  description:
+    "Build Kryon apps from source. Find Ziran SDK commands and entry files for Explorer, Kanban, Workbook, Terminal and the Modules catalog.",
+  image: "/assets/build-preview.jpg",
+  imageAlt: "Build Kryon apps with the Ziran SDK and the Kryon dragon",
+  schema: { "@type": "TechArticle" }
 };
 
-function workbookHead() {
-  const { name, title, description, url, imageAlt } = workbook;
-  const image = new URL("preview.jpg", url).href;
+function head(page) {
+  const { title, description, path, imageAlt } = page;
+  const url = origin + path;
+  const image = origin + (page.image ?? `${path}preview.jpg`);
   const schema = {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name,
+    ...(page.schema ?? {
+      "@type": "WebApplication",
+      name: `Kryon ${page.name}`,
+      applicationCategory: page.category,
+      operatingSystem: "Any",
+      browserRequirements:
+        page.wasm === false
+          ? "Requires JavaScript"
+          : "Requires JavaScript and WebAssembly",
+      isAccessibleForFree: true
+    }),
+    headline: title,
     url,
     description,
     image,
-    applicationCategory: "BusinessApplication",
-    operatingSystem: "Any",
-    browserRequirements: "Requires JavaScript and WebAssembly",
-    isAccessibleForFree: true,
     inLanguage: "en"
   };
   return `<title>${title}</title>
   <meta name="description" content="${description}">
+  <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="${url}">
+  <link rel="icon" href="/favicon.ico?v=jade" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" href="/favicon-32.png?v=jade" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jade">
   <meta property="og:type" content="website">
@@ -51,19 +126,34 @@ function workbookHead() {
   <script type="application/ld+json">${JSON.stringify(schema)}</script>`;
 }
 
-const workbookIntro = `  <noscript>
-    <style>#kryon-start { display: none; } main { padding: 2rem; max-width: 38rem; }</style>
-    <main>
-      <h1>${workbook.name}</h1>
-      <p>${workbook.description}</p>
-      <p>Enable JavaScript in a browser with WebAssembly support to open the spreadsheet editor.</p>
-    </main>
-  </noscript>
-`;
+function updateHead(page) {
+  const file = new URL(
+    `.${page.path}${page.path.endsWith("/") ? "index.html" : ".html"}`,
+    site
+  );
+  const html = readFileSync(file, "utf8");
+  const metadata = /<!-- metadata -->[\s\S]*?<!-- end metadata -->/;
+  if (!metadata.test(html)) {
+    throw new Error(`Missing metadata markers in ${file}`);
+  }
+  writeFileSync(
+    file,
+    html.replace(
+      metadata,
+      `<!-- metadata -->\n  ${head(page)}\n  <!-- end metadata -->`
+    )
+  );
+}
 
 const template = readFileSync(new URL("./live.html.in", import.meta.url), "utf8");
-for (const name of ["Explorer", "Kanban", "Workbook"]) {
-  const dir = new URL(`../live/${name.toLowerCase()}/`, import.meta.url);
+const nativePreloads = `  <link rel="modulepreload" href="./index-native-module.mjs">
+  <link rel="preload" as="fetch" crossorigin href="./index.wasm">\n`;
+for (const app of apps) {
+  if (!app.path.startsWith("/live/")) {
+    updateHead(app);
+    continue;
+  }
+  const dir = new URL(`.${app.path}`, site);
   const digest = (file, encoding) =>
     createHash("sha256")
       .update(readFileSync(new URL(file, dir)))
@@ -71,13 +161,28 @@ for (const name of ["Explorer", "Kanban", "Workbook"]) {
   // The CDN caches JavaScript longer than the ZX file whose integrity it checks.
   const version = digest("index.js", "hex").slice(0, 16);
   const html = template
+    .replace("{{head}}", head(app))
+    .replace("{{nativePreloads}}", app.wasm === false ? "" : nativePreloads)
+    .replace("{{description}}", app.description)
     .replace(
-      "{{head}}",
-      name === "Workbook" ? workbookHead() : `<title>Kryon ${name}</title>`
+      "{{requirements}}",
+      app.wasm === false
+        ? "JavaScript"
+        : "JavaScript in a browser with WebAssembly support"
     )
-    .replace("{{intro}}", name === "Workbook" ? workbookIntro : "")
-    .replaceAll("{{app}}", name)
+    .replaceAll("{{app}}", app.name)
     .replaceAll("{{version}}", version)
     .replaceAll("{{integrity}}", "sha256-" + digest("index-web.zx", "base64"));
   writeFileSync(new URL("index.html", dir), html);
 }
+updateHead(home);
+updateHead(guide);
+const pages = [home, guide, ...apps];
+writeFileSync(
+  new URL("sitemap.xml", site),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map(({ path }) => `  <url><loc>${origin}${path}</loc></url>`).join("\n")}
+</urlset>
+`
+);

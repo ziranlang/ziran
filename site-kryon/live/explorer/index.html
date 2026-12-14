@@ -3,7 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Kryon Explorer</title>
+  <title>Kryon Explorer – Tabbed File Manager Demo</title>
+  <meta name="description" content="Try Kryon Explorer in your browser. Browse sample files in tabs, compare folders side by side, preview files and switch between three views.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://kryonlabs.com/live/explorer/">
+  <link rel="icon" href="/favicon.ico?v=jade" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="/favicon-32.png?v=jade" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jade">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kryon">
+  <meta property="og:url" content="https://kryonlabs.com/live/explorer/">
+  <meta property="og:title" content="Kryon Explorer – Tabbed File Manager Demo">
+  <meta property="og:description" content="Try Kryon Explorer in your browser. Browse sample files in tabs, compare folders side by side, preview files and switch between three views.">
+  <meta property="og:image" content="https://kryonlabs.com/live/explorer/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kryon Explorer and the Kryon dragon with a file folder">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kryon Explorer – Tabbed File Manager Demo">
+  <meta name="twitter:description" content="Try Kryon Explorer in your browser. Browse sample files in tabs, compare folders side by side, preview files and switch between three views.">
+  <meta name="twitter:image" content="https://kryonlabs.com/live/explorer/preview.jpg">
+  <meta name="twitter:image:alt" content="Kryon Explorer and the Kryon dragon with a file folder">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Explorer","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Explorer – Tabbed File Manager Demo","url":"https://kryonlabs.com/live/explorer/","description":"Try Kryon Explorer in your browser. Browse sample files in tabs, compare folders side by side, preview files and switch between three views.","image":"https://kryonlabs.com/live/explorer/preview.jpg","inLanguage":"en"}</script>
   <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-+gh7DUfwScxhoWlHwvfxUSmiWYh/PvkXU9qdGR8i9DQ=">
   <link rel="modulepreload" href="./index-native-module.mjs">
   <link rel="preload" as="fetch" crossorigin href="./index.wasm">
@@ -53,6 +75,15 @@
   </style>
 </head>
 <body>
+  <noscript>
+    <style>#kryon-start { display: none; } main { padding: 2rem; max-width: 38rem; } a { color: #65dfb7; }</style>
+    <main>
+      <h1>Kryon Explorer</h1>
+      <p>Try Kryon Explorer in your browser. Browse sample files in tabs, compare folders side by side, preview files and switch between three views.</p>
+      <p>Enable JavaScript in a browser with WebAssembly support to open Kryon Explorer.</p>
+      <a href="/#apps">Explore all Kryon apps</a>
+    </main>
+  </noscript>
   <aside id="kryon-start" role="status">
     <span id="kryon-label">Loading Explorer…</span>
     <div role="progressbar" aria-labelledby="kryon-label"></div>
@@ -71,6 +102,13 @@
     if (scheme === "light" || scheme === "dark") {
       loading.style.colorScheme = scheme;
     }
+    // The renderer reapplies the desktop window title on view updates.
+    // Preserve document-specific titles if an app supplies one later.
+    const pageTitle = document.title;
+    const windowTitle = app === "Terminal" ? "Terminal lab" : app;
+    new MutationObserver(() => {
+      if (document.title === windowTitle) document.title = pageTitle;
+    }).observe(document.querySelector("title"), { childList: true });
     import("./index.js?v=5903e420e3975b2c").catch((error) => {
       loading.textContent = app + " couldn’t start. Reload to try again.";
       console.error(error);

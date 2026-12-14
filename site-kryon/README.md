@@ -7,13 +7,14 @@ Static site for kryonlabs.com, deployed to the Cloudflare Pages project
 - `index.html`: the live apps, the app list and the build steps.
 - `live/`: browser builds of Explorer, Kanban, Workbook and the terminal view. `live.js`
   loads each one in a frame when its tab opens.
+- `modules/`: overview and web build instructions for the package catalog.
 - `assets/`: brand images and editorial fonts with their licenses.
 - `design/`: sources that are not site content, such as the mascot recolor
   prompt and the sample files the live Explorer and Kanban start with.
   Wrangler `pages deploy` has no ignore list, so deploy from a staging copy
   that excludes `design/` and this README.
 
-`_redirects` sends the earlier `/apps/` pages to the app list.
+`_redirects` maps earlier `/apps/` links to each app’s canonical page.
 
 ## Live apps
 
@@ -30,12 +31,14 @@ sh apps/kryon/workbook/build-web.sh
 ```
 
 After any live app rebuild, run `node site-kryon/design/live.mjs` from the
-Ziran root. It restores the inline loading bar for Explorer, Kanban and
-Workbook and updates each page's integrity and cache version from its build.
-It also writes Workbook's page title, search description, canonical link,
-social cards and WebApplication data. Keep the browser window title in
-`apps/kryon/workbook/src/browser.tsx` aligned with `design/live.mjs`.
-The shared image is `live/workbook/preview.jpg` (1200 × 630).
+Ziran root. It restores the loading bar, integrity and cache version for each
+live build. It also regenerates the sitemap, titles, canonical URLs, social
+metadata and structured data for all five apps, the homepage and build guide.
+Keep the metadata markers in the three hand-written pages.
+
+`node site-kryon/design/previews.mjs` renders the 1200 × 630 cards from
+`design/preview.html` with headless Chromium. Set `CHROMIUM` for a nonstandard
+binary path. Workbook uses its own illustration in `live/workbook/preview.jpg`.
 
 Use the current `modules/mui` and `modules/theme` links for Explorer and Kanban
 until their package locks include the browser palette and iframe appearance
@@ -50,5 +53,5 @@ exports a Gnumeric file or a CSV of the first sheet.
 ## Checks
 
 - `SITE_ORIGIN=https://kryonlabs.com python3 scripts/site_links.py site-kryon`
-- Headless Chromium pass over both pages at 320, 390 and 1440 pixels, opening
+- Headless Chromium pass over the homepage, guide and Modules at 320, 390 and 1440 pixels, opening
   each live app.

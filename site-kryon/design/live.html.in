@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   {{head}}
   <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="{{integrity}}">
-  <link rel="modulepreload" href="./index-native-module.mjs">
-  <link rel="preload" as="fetch" crossorigin href="./index.wasm">
-  <link rel="modulepreload" href="./index.js?v={{version}}">
+{{nativePreloads}}  <link rel="modulepreload" href="./index.js?v={{version}}">
   <style>
     body { margin: 0; font: 16px sans-serif; color: white; background: #202020; }
     p { margin: 8px 0; }
@@ -53,7 +51,16 @@
   </style>
 </head>
 <body>
-{{intro}}  <aside id="kryon-start" role="status">
+  <noscript>
+    <style>#kryon-start { display: none; } main { padding: 2rem; max-width: 38rem; } a { color: #65dfb7; }</style>
+    <main>
+      <h1>Kryon {{app}}</h1>
+      <p>{{description}}</p>
+      <p>Enable {{requirements}} to open Kryon {{app}}.</p>
+      <a href="/#apps">Explore all Kryon apps</a>
+    </main>
+  </noscript>
+  <aside id="kryon-start" role="status">
     <span id="kryon-label">Loading {{app}}…</span>
     <div role="progressbar" aria-labelledby="kryon-label"></div>
   </aside>
@@ -71,6 +78,13 @@
     if (scheme === "light" || scheme === "dark") {
       loading.style.colorScheme = scheme;
     }
+    // The renderer reapplies the desktop window title on view updates.
+    // Preserve document-specific titles if an app supplies one later.
+    const pageTitle = document.title;
+    const windowTitle = app === "Terminal" ? "Terminal lab" : app;
+    new MutationObserver(() => {
+      if (document.title === windowTitle) document.title = pageTitle;
+    }).observe(document.querySelector("title"), { childList: true });
     import("./index.js?v={{version}}").catch((error) => {
       loading.textContent = app + " couldn’t start. Reload to try again.";
       console.error(error);

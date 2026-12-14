@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Kryon social cards</title>
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  body {
+    width: 1200px;
+    height: 630px;
+    background-color: #003922;
+    background-image: linear-gradient(#0c553970 2px, transparent 2px),
+      linear-gradient(90deg, #0c553970 2px, transparent 2px);
+    background-size: 52px 52px;
+    background-position: 18px 18px;
+    color: #fff6df;
+  }
+  img { position: absolute; top: 22px; left: 506px; width: 540px; }
+  article { display: none; }
+  article:target { display: block; height: 100%; }
+  h1 { position: absolute; left: 62px; top: 166px; margin: 0; font: 100px/1.05 var(--display-font); letter-spacing: 1px; }
+  strong { display: block; font-size: 108px; -webkit-text-stroke: 1px; }
+  p { position: absolute; left: 66px; top: 395px; margin: 0; font: 650 33px/1.5 var(--ui-font); color: #c3f3db; }
+  svg { position: absolute; right: 48px; bottom: 61px; width: 327px; fill: #fff6df; stroke: #512307; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+  #home img, #build img { left: 580px; width: 565px; }
+</style>
+<body>
+  <article id="home">
+    <h1><strong>Kryon</strong>Apps</h1>
+    <p>Explorer · Kanban · Workbook<br>Terminal · Modules</p>
+    <img src="../assets/brand/mascot-dragon.png" alt="">
+  </article>
+  <article id="build">
+    <h1>Build<strong>Kryon apps</strong></h1>
+    <p>Get started with the Ziran SDK</p>
+    <img src="../assets/brand/mascot-dragon.png" alt="">
+  </article>
+  <article id="explorer">
+    <h1>Kryon<strong>Explorer</strong></h1>
+    <img src="../assets/brand/mascot-dragon.png" alt="">
+    <svg viewBox="0 0 330 250">
+      <path fill="#f7a549" d="M27 226 9 43Q7 27 24 27H104L143 58H286Q299 58 299 73V224Z"/>
+      <path d="M51 166 65 14H214L253 53V166Z"/>
+      <path d="M214 14V53H253M92 49H164M91 74H205" stroke="#4a967e" stroke-width="5"/>
+      <path fill="#ffc962" d="M27 226 56 109Q59 96 73 96H309Q325 96 321 111L295 221Q292 237 275 237H44Q30 237 27 226Z"/>
+      <path d="M167 158H219" stroke="#fff6df" stroke-width="16"/>
+    </svg>
+  </article>
+  <article id="kanban">
+    <h1>Kryon<strong>Kanban</strong></h1>
+    <img src="../assets/brand/mascot-dragon.png" alt="">
+    <svg viewBox="0 0 330 240">
+      <rect x="6" y="6" width="318" height="228" rx="22"/>
+      <path d="M111 8V231M218 8V231M7 54H323" stroke="#8bbbb0" stroke-width="4"/>
+      <path d="M37 31H78M144 31H185M251 31H292" stroke="#205847" stroke-width="10"/>
+      <g stroke-width="4">
+        <rect x="24" y="74" width="70" height="51" rx="8" fill="#ffd483"/>
+        <rect x="24" y="141" width="70" height="65" rx="8" fill="#ffc0a3"/>
+        <rect x="130" y="74" width="70" height="84" rx="8" fill="#96c8ff"/>
+        <rect x="236" y="74" width="70" height="58" rx="8" fill="#7dd7b2"/>
+        <path d="M40 94H73M40 160H73M40 174H62M146 94H184M146 108H171M257 103L268 113 286 92" fill="none"/>
+      </g>
+    </svg>
+  </article>
+  <article id="terminal">
+    <h1>Kryon<strong>Terminal</strong></h1>
+    <img src="../assets/brand/mascot-dragon.png" alt="">
+    <svg viewBox="0 0 330 240">
+      <rect x="6" y="6" width="318" height="228" rx="22"/>
+      <rect x="18" y="18" width="294" height="204" rx="13" fill="#102934" stroke="none"/>
+      <path d="M44 44H45M69 44H70M94 44H95" stroke="#fabc65" stroke-width="12"/>
+      <path d="M62 91 108 129 62 167M136 171H191" fill="none" stroke="#78e8bb" stroke-width="15"/>
+    </svg>
+  </article>
+  <article id="modules">
+    <h1>Kryon<strong>Modules</strong></h1>
+    <img src="../assets/brand/mascot-dragon.png" alt="">
+    <svg viewBox="0 0 330 296">
+      <path fill="#f5a45a" d="M27 72 164 9 302 72V222L164 287 27 222Z"/>
+      <path fill="#ffc777" d="M27 72 164 137V287L27 222Z"/>
+      <path fill="#ffe1a8" d="M27 72 164 9 302 72 164 137Z"/>
+      <path fill="#7dd7b2" d="M80 48 119 30 256 94V151L217 169V112Z"/>
+      <path d="M55 194 106 218" stroke-width="12"/>
+    </svg>
+  </article>
+</body>
+</html>

@@ -1,1 +1,16 @@
+/apps/explorer /live/explorer/ 301
+/apps/explorer.html /live/explorer/ 301
+/apps/explorer/ /live/explorer/ 301
+/apps/kanban /live/kanban/ 301
+/apps/kanban.html /live/kanban/ 301
+/apps/kanban/ /live/kanban/ 301
+/apps/workbook /live/workbook/ 301
+/apps/workbook.html /live/workbook/ 301
+/apps/workbook/ /live/workbook/ 301
+/apps/terminal /live/terminal/ 301
+/apps/terminal.html /live/terminal/ 301
+/apps/terminal/ /live/terminal/ 301
+/apps/modules /modules/ 301
+/apps/modules.html /modules/ 301
+/apps/modules/ /modules/ 301
 /apps/* /#apps 301

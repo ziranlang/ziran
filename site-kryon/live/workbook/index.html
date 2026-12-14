@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Kryon Workbook – Online Spreadsheet Editor</title>
   <meta name="description" content="Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.">
+  <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="https://kryonlabs.com/live/workbook/">
+  <link rel="icon" href="/favicon.ico?v=jade" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" href="/favicon-32.png?v=jade" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jade">
   <meta property="og:type" content="website">
@@ -23,7 +25,7 @@
   <meta name="twitter:description" content="Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.">
   <meta name="twitter:image" content="https://kryonlabs.com/live/workbook/preview.jpg">
   <meta name="twitter:image:alt" content="Kryon Workbook and the Kryon dragon with a spreadsheet and bar chart">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Workbook","url":"https://kryonlabs.com/live/workbook/","description":"Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.","image":"https://kryonlabs.com/live/workbook/preview.jpg","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"inLanguage":"en"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Workbook","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Workbook – Online Spreadsheet Editor","url":"https://kryonlabs.com/live/workbook/","description":"Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.","image":"https://kryonlabs.com/live/workbook/preview.jpg","inLanguage":"en"}</script>
   <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-0KguGM5koTsA9rVI1RndY9Ln180Ikvz4PLEbqI3HWvY=">
   <link rel="modulepreload" href="./index-native-module.mjs">
   <link rel="preload" as="fetch" crossorigin href="./index.wasm">
@@ -74,11 +76,12 @@
 </head>
 <body>
   <noscript>
-    <style>#kryon-start { display: none; } main { padding: 2rem; max-width: 38rem; }</style>
+    <style>#kryon-start { display: none; } main { padding: 2rem; max-width: 38rem; } a { color: #65dfb7; }</style>
     <main>
       <h1>Kryon Workbook</h1>
       <p>Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.</p>
-      <p>Enable JavaScript in a browser with WebAssembly support to open the spreadsheet editor.</p>
+      <p>Enable JavaScript in a browser with WebAssembly support to open Kryon Workbook.</p>
+      <a href="/#apps">Explore all Kryon apps</a>
     </main>
   </noscript>
   <aside id="kryon-start" role="status">
@@ -99,6 +102,13 @@
     if (scheme === "light" || scheme === "dark") {
       loading.style.colorScheme = scheme;
     }
+    // The renderer reapplies the desktop window title on view updates.
+    // Preserve document-specific titles if an app supplies one later.
+    const pageTitle = document.title;
+    const windowTitle = app === "Terminal" ? "Terminal lab" : app;
+    new MutationObserver(() => {
+      if (document.title === windowTitle) document.title = pageTitle;
+    }).observe(document.querySelector("title"), { childList: true });
     import("./index.js?v=5f30f9b90923519a").catch((error) => {
       loading.textContent = app + " couldn’t start. Reload to try again.";
       console.error(error);

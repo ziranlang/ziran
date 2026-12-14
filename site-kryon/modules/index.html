@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00864b">
+  <!-- metadata -->
+  <title>Kryon Modules – Ziran Package Catalog</title>
+  <meta name="description" content="Learn how Kryon Modules brings Ziran package versions, build status, documentation and ZX downloads together. Find the source and build the catalog.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://kryonlabs.com/modules/">
+  <link rel="icon" href="/favicon.ico?v=jade" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="/favicon-32.png?v=jade" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jade">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kryon">
+  <meta property="og:url" content="https://kryonlabs.com/modules/">
+  <meta property="og:title" content="Kryon Modules – Ziran Package Catalog">
+  <meta property="og:description" content="Learn how Kryon Modules brings Ziran package versions, build status, documentation and ZX downloads together. Find the source and build the catalog.">
+  <meta property="og:image" content="https://kryonlabs.com/modules/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kryon Modules and the Kryon dragon with a package">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kryon Modules – Ziran Package Catalog">
+  <meta name="twitter:description" content="Learn how Kryon Modules brings Ziran package versions, build status, documentation and ZX downloads together. Find the source and build the catalog.">
+  <meta name="twitter:image" content="https://kryonlabs.com/modules/preview.jpg">
+  <meta name="twitter:image:alt" content="Kryon Modules and the Kryon dragon with a package">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Modules","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Modules – Ziran Package Catalog","url":"https://kryonlabs.com/modules/","description":"Learn how Kryon Modules brings Ziran package versions, build status, documentation and ZX downloads together. Find the source and build the catalog.","image":"https://kryonlabs.com/modules/preview.jpg","inLanguage":"en"}</script>
+  <!-- end metadata -->
+  <link rel="stylesheet" href="../assets/site.css">
+  <script defer src="../theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="site-header-inner">
+    <a class="brand" href="../" aria-label="Kryon home"><img src="../assets/brand/mark.png" alt="" width="30" height="30"><span>Kryon</span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../#try">Try it</a>
+      <a href="../#apps">Apps</a>
+      <a href="../getting-started">Build</a>
+      <a href="https://ziran-lang.org">Ziran ↗</a>
+      <button class="theme-toggle" type="button" aria-label="Switch color theme">◐</button>
+    </nav>
+  </div></header>
+  <main id="main">
+    <article class="article wrap">
+      <h1>Kryon Modules</h1>
+      <p class="lead">Use the Ziran package catalog to find a module, read its documentation and download a specific version as a ZX package.</p>
+      <div class="page-actions">
+        <a class="btn btn-primary" href="https://git.waozi.xyz/kryon/module-catalog">Catalog source <span aria-hidden="true">↗</span></a>
+        <a class="btn" href="https://ziran-lang.org/modules">SDK module inventory <span aria-hidden="true">↗</span></a>
+      </div>
+      <h2>Choosing a package</h2>
+      <p>The catalog reads the Ziran registry and public repositories when you open it. Select a module to see its README, supported platforms and published versions. Each version links to its ZX download.</p>
+      <p>Check the build status for the latest commit separately. Follow the run link to see what was tested, or use Refresh to retrieve new results and package versions.</p>
+      <h2 id="build">Build the web app</h2>
+      <p>Start in a <a href="../getting-started">Ziran checkout</a> with the SDK built and the Emscripten compiler on your path.</p>
+      <pre class="codeblock"><code>git submodule update --init apps/kryon/modules
+(cd apps/kryon/modules &amp;&amp; ../../../ziran install)
+EMCC="$(command -v emcc)" ./ziran build apps/kryon/modules/app.tsx \
+  --target web -o apps/kryon/modules/build/index
+python3 -m http.server 8000 --bind 127.0.0.1 --directory apps/kryon/modules/build</code></pre>
+      <p>Open <code class="inline">http://localhost:8000/</code> in your browser. The catalog needs a connection to the public Ziran registry to load package data.</p>
+    </article>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+    <p class="footer-brand"><img src="../assets/brand/mark.png" alt="" width="30" height="30">Kryon</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://ziran-lang.org">ziran-lang.org</a>
+      <a href="https://git.waozi.xyz/kryon">Source</a>
+    </nav>
+  </div></footer>
+</body>
+</html>

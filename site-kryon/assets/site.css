@@ -382,7 +382,7 @@ a:hover {
 
 /* Article pages */
 .article {
-  padding: 3rem 0 3.6rem;
+  padding-block: 3rem 3.6rem;
   max-width: 860px;
 }
 .article h1 {

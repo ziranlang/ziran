@@ -669,8 +669,60 @@ static ZxValue array_range_method(ZxRuntime *r, ZxValue obj, ZxValue name,
   return result;
 }
 
+/* Copying methods use ArrayCreate rather than species and read through holes.
+ * Validate the result length before reading any indexed properties. */
+static ZxValue copy_array_like(ZxRuntime *r, ZxValue obj, ZxValue name,
+                               const ZxValue *args, size_t n) {
+  size_t length = array_like_length(r, obj), first = 0, remove = 0, count = 0;
+  int replace = named(name, "with");
+  if (replace) {
+    double index = trunc(property_number(r, n ? args[0] : zx_void()));
+    if (isnan(index)) {
+      index = 0;
+    }
+    if (index < 0) {
+      index += length;
+    }
+    if (!(index >= 0 && index < length)) {
+      numeric_range_error(r, "array replacement index out of range");
+    }
+    first = (size_t)index;
+    remove = count = 1;
+  } else {
+    first = n ? array_bound(integer(r, args[0]), length) : 0;
+    long requested = n > 1 ? integer(r, args[1]) : n ? (long)(length - first) : 0;
+    remove = requested > 0 ? array_bound(requested, length - first) : 0;
+    count = n > 2 ? n - 2 : 0;
+  }
+  if (count > 9007199254740991ULL - (length - remove)) {
+    property_error(r, "invalid array length");
+  }
+  size_t size = length - remove + count;
+  if (size > UINT32_MAX) {
+    numeric_range_error(r, "invalid array length");
+  }
+  ZxValue result = heap(r, ZX_ARRAY, size);
+  ZxRoots roots = {r->roots, &result, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < first; i++) {
+    result.heap->items[i] = array_like_item(r, obj, i);
+  }
+  for (size_t i = 0; i < count; i++) {
+    result.heap->items[first + i] =
+        replace ? (n > 1 ? args[1] : zx_void()) : args[i + 2];
+  }
+  for (size_t i = first + remove; i < length; i++) {
+    result.heap->items[i - remove + count] = array_like_item(r, obj, i);
+  }
+  r->roots = roots.parent;
+  return result;
+}
+
 static ZxValue reverse_array_like(ZxRuntime *r, ZxValue obj, int copy) {
   size_t length = array_like_length(r, obj);
+  if (copy && length > UINT32_MAX) {
+    numeric_range_error(r, "invalid array length");
+  }
   ZxValue live[] = {copy ? heap(r, ZX_ARRAY, length) : obj, zx_void(), zx_void()};
   ZxRoots roots = {r->roots, live, 3};
   r->roots = &roots;
@@ -733,6 +785,9 @@ static ZxValue concat_array_like(ZxRuntime *r, ZxValue source, const ZxValue *ar
 
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                             size_t n) {
+  if (named(name, "with") || named(name, "toSpliced")) {
+    return copy_array_like(r, v, name, args, n);
+  }
   size_t length = v.heap->length;
   if (template_array(v) &&
       (named(name, "push") || named(name, "unshift") || named(name, "shift") ||
@@ -775,33 +830,22 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
     v.heap->length--;
     return result;
   }
-  if (n && (named(name, "splice") || named(name, "toSpliced"))) {
+  if (n && named(name, "splice")) {
     size_t first = array_bound(integer(r, args[0]), length);
     long requested = n > 1 ? array_offset(r, args, n, 1, 0) : (long)(length - first);
     size_t remove = requested > 0 ? array_bound(requested, length - first) : 0;
     return array_splice(r, v, first, remove, n > 2 ? args + 2 : NULL, n > 2 ? n - 2 : 0,
-                        named(name, "toSpliced"));
+                        false);
   }
-  if ((n == 1 && named(name, "at")) || (n == 2 && named(name, "with"))) {
+  if (n == 1 && named(name, "at")) {
     long i = integer(r, args[0]);
     if (i < 0) {
       i += (long)length;
     }
     if (i < 0 || (size_t)i >= length) {
-      if (n == 1) {
-        return zx_void();
-      }
-      numeric_range_error(r, "array replacement index out of range");
+      return zx_void();
     }
-    if (n == 1) {
-      return array_item(v.heap, i);
-    }
-    ZxValue out = heap(r, ZX_ARRAY, length);
-    for (size_t j = 0; j < length; j++) {
-      out.heap->items[j] = array_item(v.heap, j);
-    }
-    out.heap->items[i] = args[1];
-    return out;
+    return array_item(v.heap, i);
   }
   if (named(name, "includes") || named(name, "indexOf") || named(name, "lastIndexOf")) {
     return array_search(r, v, name, args, n);
@@ -1032,6 +1076,9 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
 
 static ZxValue generic_array_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
                                     const ZxValue *args, size_t n) {
+  if (named(name, "with") || named(name, "toSpliced")) {
+    return copy_array_like(r, receiver, name, args, n);
+  }
   if (named(name, "slice") || named(name, "copyWithin") || named(name, "fill")) {
     return array_range_method(r, receiver, name, args, n);
   }

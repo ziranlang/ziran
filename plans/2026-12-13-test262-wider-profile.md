@@ -45,6 +45,13 @@ passes on ZX, native and portable web, so the public number does not regress.
   cases, including four portable function lengths, `AsyncFunction` subclassing
   and four URI calls with `new`. All three match Node 26 on 44 lines of
   function metadata and behavior.
+  Array length and copying operations pass 63 selected genuine files on ZX,
+  emitted native and portable web; one additional file has no Node reference.
+  All three agree with Node 26 on 87 length-coercion assertions and 131 copying
+  assertions, including inherited indices, getter order and result length
+  validation. `Object.fromEntries` passes all 13 selected genuine files on
+  all three runners, recovering six failures. Another 208 assertions agree
+  with Node 26 on entry access, key conversion, descriptors and iterator cleanup.
   Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   Collection and typed-array integrity operations pass all 98 selected cases
@@ -100,8 +107,7 @@ passes on ZX, native and portable web, so the public number does not regress.
   Remaining work includes:
   - Portable non-extensibility of tracking views on growable shared buffers.
   - Measure the full wider profile on portable and native before publishing.
-  - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a
-    symbol, array `length` writes on non-writable or frozen arrays.
+  - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a symbol.
   - String errors that have no runtime at hand: BigInt allocation and
     exponent limits in `src/zx/bigint.h`, `zx_collection_insert`, the call
     depth limit.

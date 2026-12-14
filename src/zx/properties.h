@@ -530,12 +530,15 @@ static int delete_array_index(ZxRuntime *r, ZxValue array, size_t index) {
 }
 
 static size_t checked_array_length(ZxRuntime *r, ZxValue value) {
+  /* ArraySetLength applies ToUint32 and then ToNumber separately. Either
+   * conversion can run user code, including changing the length descriptor. */
+  uint32_t length = uint32(property_number(r, value));
   double number = property_number(r, value);
-  if (!(number >= 0 && number <= UINT32_MAX && trunc(number) == number)) {
+  if ((double)length != number) {
     ZxValue message = zx_utf8(r, "invalid array length");
     zx_throw(r, error_new(r, ZX_BUILTIN_RANGE_ERROR, &message, 1));
   }
-  return (size_t)number;
+  return length;
 }
 
 static int resize_array(ZxRuntime *r, ZxValue array, size_t requested) {
@@ -591,8 +594,14 @@ static int array_write(ZxRuntime *r, ZxValue array, ZxValue key, ZxValue value) 
   if (!array_key(key, &index)) {
     key = property_key(r, key);
     if (named(key, "length")) {
-      return (property_state(r, array, key).flags & PROP_WRITE) &&
-             resize_array(r, array, checked_array_length(r, value));
+      if (!(property_state(r, array, key).flags & PROP_WRITE)) {
+        return 0;
+      }
+      size_t length = checked_array_length(r, value);
+      if (!(property_state(r, array, key).flags & PROP_WRITE)) {
+        return length == array_length(r, array);
+      }
+      return resize_array(r, array, length);
     }
     return record_write(r, array, key, value, array);
   }

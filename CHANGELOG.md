@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Recheck array length writability after both numeric conversions. Copying
+  array methods validate their result length before reading elements and
+  read inherited indices and holes in order on array-like receivers.
+- Close `Object.fromEntries` iterators when entries fail, preserve the original
+  error and create own properties after reading both entry fields.
 - Fix JavaScript optional chains through private fields, repeated private
   method initialization and access to `super` before a derived constructor
   initializes `this`. Enforce `super()` in Promise subclasses.

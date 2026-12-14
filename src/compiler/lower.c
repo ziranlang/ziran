@@ -399,6 +399,7 @@ static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param
   child.tries = f->tries + 1;
   child.loop = f->loop;
   child.finishing = finishing;
+  child.locals = param ? 1 : 0;
   ZxFunction *fn = output(&child);
   fn->arity = param ? 1 : 0;
   fn->parameters = resize(NULL, 1, 1);

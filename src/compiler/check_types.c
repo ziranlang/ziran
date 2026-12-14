@@ -10,6 +10,11 @@ Type *check_union(Frontend *f, Type *a, Type *b) {
   if (!b || b->kind == TYPE_NEVER) {
     return a;
   }
+  /* A join of dynamic values is still dynamic. Without this reduction
+   * even two reads of the same untyped method can become non-callable. */
+  if (a->kind == TYPE_ANY && b->kind == TYPE_ANY && !a->syntax && !b->syntax) {
+    return a;
+  }
   if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT) {
     if (a->element && !b->element && !b->properties) {
       return a;

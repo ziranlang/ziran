@@ -110,6 +110,8 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
     function->flags |= F_STRICT_BODY;
   }
   Node *outer_generator = p->generator;
+  int outer_yield_scope = p->yield_scope;
+  p->yield_scope = YIELD_BODY;
   int outer_namespace = p->namespace_body;
   int outer_computed = p->computed_name;
   int outer_async = p->async_body;
@@ -130,6 +132,7 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   p->jump_depth--;
   p->function_depth--;
   p->generator = outer_generator;
+  p->yield_scope = outer_yield_scope;
   p->async_body = outer_async;
   p->namespace_body = outer_namespace;
   p->computed_name = outer_computed;
@@ -175,6 +178,19 @@ void signature_parameters(Node *params) {
   }
 }
 
+/* Generator defaults are parsed with yield as a keyword, but cannot
+ * suspend. A nested function body gets its own yield scope. */
+static Node *function_parameters(Parser *p, Node *fn, int generator) {
+  Node *outer = p->generator;
+  int scope = p->yield_scope;
+  p->generator = generator ? fn : NULL;
+  p->yield_scope = YIELD_PARAMETER;
+  Node *params = parse_parameters(p, 1);
+  p->yield_scope = scope;
+  p->generator = outer;
+  return params;
+}
+
 static Node *function(Parser *p, int declaration, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
@@ -218,7 +234,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   }
   n->name_start = name_start;
   n->type_parameters = parse_type_parameters(p);
-  n->items = parse_parameters(p, 1);
+  n->items = function_parameters(p, n, generator);
   if (token_take(l, ":")) {
     n->annotation = parse_type(p);
   }
@@ -434,6 +450,8 @@ static Node *raw_chunk(Source *s, size_t from, size_t to) {
   return raw;
 }
 
+static void check_yield_result(Parser *, Node *);
+
 static Node *template(Parser *p, Node *tag) {
   Lexer *l = &p->lex;
   Source *s = l->source;
@@ -485,6 +503,7 @@ static Node *template(Parser *p, Node *tag) {
     l->at = at + 2;
     lex_next(l);
     Node *value = parse_expression(p, 1);
+    check_yield_result(p, value);
     if (!token_is(l, "}")) {
       source_syntax_error(s, l->token.start, "TS1005: '}' expected.");
     }
@@ -505,11 +524,11 @@ static Node *template(Parser *p, Node *tag) {
 /* Without a declared generator result or a contextual type, a consumed
  * yield has no type for the value supplied by the next call. */
 static void check_yield_result(Parser *p, Node *value) {
-  if (value && value->kind == N_YIELD && p->generator && !p->generator->annotation &&
-      !frontend_javascript_source(value->source)) {
-    source_error(value->source, value->start,
-                 "TS7057: 'yield' implicitly results in an 'any' type because its "
-                 "containing generator lacks a return-type annotation.");
+  if (value && value->kind == N_YIELD && !value->text && p->generator &&
+      !p->generator->annotation && !frontend_javascript_source(value->source)) {
+    source_diagnostic(value->source, value->start,
+                      "TS7057: 'yield' implicitly results in an 'any' type because its "
+                      "containing generator lacks a return-type annotation.");
   }
 }
 
@@ -1133,6 +1152,9 @@ static Node *primary(Parser *p) {
       if (token_take(l, "[")) {
         prop->b = parse_expression(p, 2);
         token_expect(l, "]");
+        if (generator || token_is(l, ":")) {
+          check_yield_result(p, prop->b);
+        }
         prop->text = prop->b->kind == N_STRING ? prop->b->text : "";
       } else {
         Token key = l->token;
@@ -1166,7 +1188,7 @@ static Node *primary(Parser *p) {
         p->home = home;
         p->constructor = NULL;
         method->type_parameters = parse_type_parameters(p);
-        method->items = parse_parameters(p, 1);
+        method->items = function_parameters(p, method, generator);
         if (token_take(l, ":")) {
           method->annotation = parse_type(p);
         }
@@ -1433,7 +1455,11 @@ static Node *primary(Parser *p) {
       source_error(l->source, n->start,
                    "TS1163: A 'yield' expression is only allowed in a generator body.");
     }
-    source_error(l->source, n->start, "TS1212: 'yield' is reserved in strict mode.");
+    if (frontend_javascript_source(l->source)) {
+      source_error(l->source, n->start, "TS1212: 'yield' is reserved in strict mode.");
+    }
+    /* Bare yield is an identifier outside a generator. Check strict-mode
+     * spelling and binding as for any other identifier below. */
   }
   if (l->token.kind == TOK_NAME && !token_is(l, "finally") && !token_is(l, "else") &&
       !token_is(l, "catch") && !token_is(l, "case") && !token_is(l, "return") &&
@@ -1704,6 +1730,18 @@ Node *parse_expression(Parser *p, int minimum) {
       }
       left->a = parse_expression(p, 2);
       check_yield_result(p, left->a);
+    }
+    if (p->yield_scope != YIELD_BODY) {
+      const char *message =
+          p->yield_scope == YIELD_PARAMETER
+              ? "TS2523: 'yield' expressions cannot be used in a parameter initializer."
+              : "TS1163: A 'yield' expression is only allowed in a generator body.";
+      if (frontend_javascript_source(l->source)) {
+        source_error(l->source, left->start, "%s", message);
+      }
+      source_diagnostic(l->source, left->start, "%s", message);
+      check_yield_result(p, left);
+      p->syntax_error = 1;
     }
     if (minimum == 1 && token_is(l, ",")) {
       Node *comma = make(p, N_BINARY);
@@ -2890,15 +2928,18 @@ static Node *parse_statement_body(Parser *p) {
     n->kind = N_RETURN;
     /* Web scripts are wrapped in a host entry function and their runtime
      * document modules replay statements inside function contexts. */
-    if (frontend_javascript_source(l->source) && !p->function_depth &&
-        !web_script(l->source)) {
-      source_error(
-          l->source, n->start,
-          "TS1108: A 'return' statement can only be used within a function body.");
+    if (!p->function_depth && !web_script(l->source)) {
+      const char *message =
+          "TS1108: A 'return' statement can only be used within a function body.";
+      if (frontend_javascript_source(l->source)) {
+        source_error(l->source, n->start, "%s", message);
+      }
+      source_diagnostic(l->source, n->start, "%s", message);
     }
     if (!l->token.line_break_before && !token_is(l, ";") && !token_is(l, "}") &&
         l->token.kind != TOK_END) {
       n->a = parse_expression(p, 1);
+      check_yield_result(p, n->a);
     }
     parse_semicolon(p);
     return n;

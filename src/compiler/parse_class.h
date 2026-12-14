@@ -1129,8 +1129,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             l->source, member->start,
             "TS1089: 'static' modifier cannot appear on a constructor declaration.");
       }
-      method->items =
-          is_constructor ? parse_constructor_parameters(p) : parse_parameters(p, 1);
+      if (is_constructor && generator) {
+        source_diagnostic(l->source, member->name_start,
+                          "TS1368: Class constructor may not be a generator.");
+        p->syntax_error = 1;
+      }
+      method->items = is_constructor ? parse_constructor_parameters(p)
+                                     : function_parameters(p, method, generator);
       if (element) {
         element_parameters(member, method->items);
       }
@@ -1383,7 +1388,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                     "assertion."
                   : "TS1039: Initializers are not allowed in ambient contexts.");
         }
+        int yield_scope = p->yield_scope;
+        p->yield_scope = YIELD_FIELD;
         member->b = parse_expression(p, 2);
+        p->yield_scope = yield_scope;
       } else if (js_class) {
         member->b = class_node(member, N_UNDEFINED, NULL);
       } else if (!member->annotation && !frontend_javascript_source(l->source)) {

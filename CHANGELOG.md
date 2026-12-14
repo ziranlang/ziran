@@ -100,6 +100,8 @@
 
 ### TypeScript
 
+- Check generator defaults, class fields, delegated iterables and async
+  return values. Preserve contextual types and report errors at their source.
 - Preserve public function and method overloads, validate their implementations
   and modifiers, and recover independent parameter and generator diagnostics.
 - Capture generic arguments in returned functions and class methods, including

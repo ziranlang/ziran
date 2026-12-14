@@ -484,6 +484,30 @@ static Node *base_parameters(Node *factory) {
   return param;
 }
 
+/* Error constructors that take an optional message and options. */
+static int error_constructor(const char *name) {
+  return !strcmp(name, "Error") || !strcmp(name, "EvalError") ||
+         !strcmp(name, "RangeError") || !strcmp(name, "ReferenceError") ||
+         !strcmp(name, "SyntaxError") || !strcmp(name, "TypeError") ||
+         !strcmp(name, "URIError");
+}
+
+/* A default Error subclass constructor forwards both optional arguments. */
+static void error_base_parameters(Node *factory, Node *base, Node **arguments) {
+  static const char *const types[] = {"string", "ErrorOptions"};
+  Node *param_tail = NULL, *arg_tail = NULL;
+  for (size_t index = 0; index < 2; index++) {
+    char *argument = source_alloc(base->source->arena, 48);
+    snprintf(argument, 48, "[[BaseArgument%zu]]", index);
+    Node *param = class_node(base, N_PARAM, NULL);
+    param->a = class_node(base, N_NAME, argument);
+    param->annotation = class_node(base, N_TYPE_NAME, types[index]);
+    param->flags = F_OPTIONAL;
+    parse_append(&factory->items, &param_tail, param);
+    parse_append(arguments, &arg_tail, class_node(base, N_NAME, argument));
+  }
+}
+
 /* A derived constructor may initialize this inside an expression or finally
  * block. Run the base allocation and field initializers at that exact call.
  * The constructor's return completion is handled after its finally blocks. */
@@ -637,6 +661,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   int element =
       base && base->text &&
       (!strcmp(base->text, "HTMLElement") || !strcmp(base->text, "HTMLButtonElement"));
+  /* A TypeScript Error subclass constructs the native error and installs its
+   * own members on it, as a source base does, instead of a host adapter. */
+  int error_base = base && !source_base && !js_class && base->kind == N_NAME &&
+                   error_constructor(base->text);
   Node *shape = make(p, N_TYPE_OBJECT), *properties = NULL;
   shape->flags |= F_CLASS | (abstract ? F_ABSTRACT : 0) | (p->ambient ? F_AMBIENT : 0);
   if (token_take(l, "implements")) {
@@ -647,7 +675,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   if (inline_base) {
     shape->c = parent->annotation;
-  } else if (source_base || (p->ambient && base)) {
+  } else if (source_base || error_base || (p->ambient && base)) {
     shape->c = class_node(base, N_TYPE_NAME, base->text);
     shape->c->items = base->annotation;
   }
@@ -687,7 +715,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     ClassModifiers modifiers = class_modifiers(p);
     int is_static = modifiers.is_static;
     if (is_static && token_is(l, "{")) {
-      if ((!js_class && (!name || (base && !source_base))) || p->ambient) {
+      if ((!js_class && (!name || (base && !source_base && !error_base))) ||
+          p->ambient) {
         source_error(l->source, l->token.start,
                      "expected a named source class for a static block");
       }
@@ -936,8 +965,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           int explicit_super = call && call->kind == N_CALL &&
                                call->a->kind == N_NAME &&
                                !strcmp(call->a->text, "super");
-          if (explicit_super &&
-              (source_base || promise_base || (!method->items && !call->items))) {
+          if (explicit_super && (source_base || promise_base || error_base ||
+                                 (!method->items && !call->items))) {
             base_arguments = call->items;
             method->a->items = first->next;
           } else if (!java_base) {
@@ -1024,7 +1053,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (is_static) {
       member->a = member->b;
       member->b = NULL;
-      if (member->a && (js_class || !base || source_base)) {
+      if (member->a && (js_class || !base || source_base || error_base)) {
         Node *init = class_initializer(member, member->a);
         if (js_class && is_method) {
           init->a = class_method_definition(member, member->a);
@@ -1097,7 +1126,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *value = factory;
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
-  int adapter = base && !source_base && !js_class;
+  int adapter = base && !source_base && !js_class && !error_base;
   if (promise_base && !constructor) {
     Node *param = factory->items = class_node(base, N_PARAM, NULL);
     param->a = class_node(base, N_NAME, "[[Executor]]");
@@ -1168,6 +1197,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_append(&factory->items, &param_tail, copy);
       parse_append(&base_arguments, &arg_tail, forward);
     }
+  }
+  if (error_base && !constructor) {
+    error_base_parameters(factory, base, &base_arguments);
   }
   if (!js_class && parent && (parent->flags & F_NEW_TARGET)) {
     factory->flags |= F_NEW_TARGET;

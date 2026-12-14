@@ -156,6 +156,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   75 Iterator files complete their original Test262 assertions on all three
   with matching counts, but Node 26 produces no reference result for them.
   All 220 published files mentioning iterators pass on ZX and portable web.
+  All 52 remaining compiler and runtime failures passed focused local reruns
+  on ZX, emitted native and portable web. One additional case passed on all
+  three when run with its original Script goal. Its `await` shorthand inside
+  an arrow in a class static block is invalid in a Module.
   Remaining work includes:
   - Portable non-extensibility of tracking views on growable shared buffers.
   - Measure the full wider profile on portable and native before publishing.
@@ -171,7 +175,7 @@ passes on ZX, native and portable web, so the public number does not regress.
 
 `python3 tests/coverage/javascript/refresh.py --sample FILE --limit 6633` writes
 the published corpus outside the checkout. The published regression sweep
-still passes 6,633 / 6,633 locally on ZX and portable after the Temporal batch.
+passed 6,633 / 6,633 locally on ZX and portable web.
 The wider sample was measured with
 scratch scripts under `/mnt/storage/Projects/tmp/ziran-js-wide/`, which are not
 part of the repository and go away when this work ends.

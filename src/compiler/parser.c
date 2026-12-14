@@ -28,15 +28,35 @@ static void check_initializers(Parser *p, CoverInitializer *outer) {
   }
 }
 
+static int web_script(Source *s);
+
 /* A named expression introduces a private scope. Bind its declaration there
  * so recursive references capture the inner name, even if the enclosing
- * variable is later reassigned. */
+ * variable is later reassigned. A JavaScript function expression owns an
+ * immutable binding of its name, so write lowering can reject strict writes
+ * and ignore sloppy ones while a same-name local still shadows normally. */
 static Node *scoped_expression(Node *declaration, const char *name) {
   Source *source = declaration->source;
   size_t at = declaration->start;
   Node *call = source_node(source, N_CALL, at);
   call->a = source_node(source, N_FUNCTION, at);
   call->a->a = source_node(source, N_BLOCK, at);
+  if (declaration->kind == N_FUNCTION && declaration->text &&
+      frontend_javascript_source(source) && !web_script(source)) {
+    Node *vars = source_node(source, N_VARIABLES, at);
+    vars->flags = F_CONST;
+    Node *binding = vars->items = source_node(source, N_BIND, at);
+    binding->flags = F_CONST;
+    binding->text = "[[FunctionName]]";
+    binding->a = source_node(source, N_NAME, at);
+    binding->a->text = name;
+    binding->b = declaration;
+    call->a->a->items = vars;
+    vars->next = source_node(source, N_RETURN, at);
+    vars->next->a = source_node(source, N_NAME, at);
+    vars->next->a->text = name;
+    return call;
+  }
   call->a->a->items = declaration;
   while (declaration->next) {
     declaration = declaration->next;
@@ -62,19 +82,29 @@ static int simple_parameters(Node *params) {
   return 1;
 }
 
+/* Preserve the directive before generator lowering replaces the body. */
 static void check_strict_parameters(Node *function, Node *body) {
-  if (frontend_javascript_source(function->source) && body->kind == N_BLOCK &&
-      body->items && body->items->kind == N_EXPR && body->items->a &&
-      body->items->a->kind == N_STRING && body->items->a->text &&
-      !strcmp(body->items->a->text, "use strict") &&
-      !simple_parameters(function->items)) {
-    source_error(
-        body->items->source, body->items->start,
-        "TS1192: A directive cannot be used with a non-simple parameter list.");
+  if (!frontend_javascript_source(function->source) || body->kind != N_BLOCK) {
+    return;
+  }
+  for (Node *n = body->items; n && n->kind == N_EXPR && n->a && n->a->kind == N_STRING;
+       n = n->next) {
+    if (n->a->text && !strcmp(n->a->text, "use strict")) {
+      function->flags |= F_STRICT_BODY;
+      if (!simple_parameters(function->items)) {
+        source_error(
+            n->source, n->start,
+            "TS1192: A directive cannot be used with a non-simple parameter list.");
+      }
+      break;
+    }
   }
 }
 
 static Node *function_body(Parser *p, Node *function, int generator, int expression) {
+  if (p->class_depth) {
+    function->flags |= F_STRICT_BODY;
+  }
   Node *outer_generator = p->generator;
   int outer_namespace = p->namespace_body;
   int outer_computed = p->computed_name;
@@ -475,7 +505,6 @@ static void check_yield_result(Parser *p, Node *value) {
   }
 }
 
-static int web_script(Source *s);
 #include "parse_class.h"
 
 /* Web scripts have a host-supplied global environment and no TS declaration
@@ -1199,7 +1228,8 @@ static Node *primary(Parser *p) {
     n->kind = N_NULL;
     return n;
   }
-  if (token_take(l, "undefined")) {
+  /* JavaScript resolves undefined as a possibly shadowed identifier. */
+  if (!frontend_javascript_source(l->source) && token_take(l, "undefined")) {
     n->kind = N_UNDEFINED;
     return n;
   }
@@ -1864,9 +1894,17 @@ void parse_semicolon(Parser *p) {
 
 /* `using` remains an ordinary identifier when followed by a line break,
  * or when it is the assignment target in `for (using of iterable)`. */
-static int using_declaration(Lexer look, int loop) {
-  if (!token_is(&look, "using") || !frontend_javascript_source(look.source) ||
-      web_script(look.source)) {
+static int using_declaration(Parser *p, int loop) {
+  Lexer look = p->lex;
+  if (!frontend_javascript_source(look.source) || web_script(look.source)) {
+    return 0;
+  }
+  int async = token_take(&look, "await");
+  if (async && (look.token.line_break_before || p->static_block ||
+                !(p->async_body || (p->module && !p->function_depth)))) {
+    return 0;
+  }
+  if (!token_is(&look, "using")) {
     return 0;
   }
   lex_next(&look);
@@ -1875,13 +1913,29 @@ static int using_declaration(Lexer look, int loop) {
   }
   int of = token_is(&look, "of");
   lex_next(&look);
-  return token_is(&look, "=") || (loop && !of && token_is(&look, "of"));
+  return token_is(&look, "=") || (loop && (async || !of) && token_is(&look, "of"));
+}
+
+static Node *disposal_stack(Node *at, int async) {
+  Node *create = class_node(at, N_CALL, NULL);
+  create->flags = F_CONSTRUCT;
+  create->a = class_node(at, N_NAME,
+                         async ? "[[AsyncDisposableStack]]" : "[[DisposableStack]]");
+  return create;
 }
 
 /* Share one LIFO disposal stack for all registrations in a lexical block.
  * On failure, drain the pending exception first so cleanup failures combine
  * with it in the same SuppressedError chain as earlier disposers. */
 static Node *using_scope(Node *block) {
+  int async = 0;
+  for (Node *step = block->items; step; step = step->next) {
+    if (step->kind == N_VARIABLES && (step->flags & F_ASYNC) && step->text &&
+        !strcmp(step->text, "using")) {
+      async = 1;
+      break;
+    }
+  }
   char *stack = NULL;
   for (Node *step = block->items; step; step = step->next) {
     if (step->kind != N_VARIABLES || !step->text || strcmp(step->text, "using")) {
@@ -1894,14 +1948,17 @@ static Node *using_scope(Node *block) {
     step->text = NULL;
     for (Node *b = step->items; b; b = b->next) {
       b->b = class_call(b, stack, "use", b->b);
+      if (async && !(step->flags & F_ASYNC)) {
+        /* In a mixed block a plain using must still select Symbol.dispose.
+         * Give each sync registration its own position in the LIFO order. */
+        b->b->a->a = class_call(b, stack, "use", disposal_stack(b, 0));
+      }
     }
   }
   if (!stack) {
     return block;
   }
-  Node *create = class_node(block, N_CALL, NULL);
-  create->flags = F_CONSTRUCT;
-  create->a = class_node(block, N_NAME, "[[DisposableStack]]");
+  Node *create = disposal_stack(block, async);
   Node *scope = class_node(block, N_BLOCK, NULL);
   scope->items = class_binding(class_node(block, N_NAME, stack), create);
   Node *guard = scope->items->next = class_node(block, N_TRY, NULL);
@@ -1917,7 +1974,13 @@ static Node *using_scope(Node *block) {
   defer->a = class_call(block, stack, "defer", rethrow);
   guard->d = class_node(block, N_BLOCK, NULL);
   guard->d->items = class_node(block, N_EXPR, NULL);
-  guard->d->items->a = class_call(block, stack, "dispose", NULL);
+  Node *dispose = class_call(block, stack, async ? "disposeAsync" : "dispose", NULL);
+  if (async) {
+    Node *await = class_node(block, N_AWAIT, NULL);
+    await->a = dispose;
+    dispose = await;
+  }
+  guard->d->items->a = dispose;
   return scope;
 }
 
@@ -1953,6 +2016,9 @@ Node *parse_function_literal(Source *s, Node *parameters, unsigned flags) {
 static Node *variables(Parser *p, int terminator) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_VARIABLES);
+  if (token_take(l, "await")) {
+    n->flags |= F_ASYNC;
+  }
   if (p->ambient) {
     n->flags |= F_AMBIENT;
   }
@@ -1981,6 +2047,10 @@ static Node *variables(Parser *p, int terminator) {
   do {
     Node *b = make(p, N_BIND);
     b->flags = n->flags;
+    if ((n->flags & F_ASYNC) && token_is(l, "await")) {
+      source_error(l->source, b->start,
+                   "TS1359: 'await' cannot bind an async resource.");
+    }
     b->a = parse_pattern(p);
     if (b->a->kind == N_NAME && token_take(l, "!")) {
       b->flags |= F_DEFINITE;
@@ -2008,7 +2078,8 @@ static Node *variables(Parser *p, int terminator) {
     }
     if (n->text &&
         (b->a->kind != N_NAME || (!b->b && (terminator || !token_is(l, "of"))))) {
-      source_error(b->source, b->start, "using requires an initialized identifier");
+      source_error(b->source, b->start,
+                   "TS1155: using requires an initialized identifier.");
     }
     if ((n->flags & F_VAR) && !b->b && b->a->kind != N_NAME &&
         (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
@@ -2312,7 +2383,7 @@ static Node *parse_statement_body(Parser *p) {
     }
   }
   if (token_is(l, "const") || token_is(l, "let") || token_is(l, "var") ||
-      using_declaration(*l, 0)) {
+      using_declaration(p, 0)) {
     return variables(p, 1);
   }
   /* Only a leading identifier can introduce a label or a type alias. Looking
@@ -2327,16 +2398,24 @@ static Node *parse_statement_body(Parser *p) {
     token_expect(l, ":");
     n->text = label;
     n->number = p->function_depth;
+    for (Node *outer = p->labels; outer && outer->number == n->number;
+         outer = outer->next) {
+      if (!strcmp(outer->text, label)) {
+        source_error(n->source, n->start, "TS1114: Duplicate label '%s'.", label);
+      }
+    }
     n->next = p->labels;
     p->labels = n;
     /* A continue may only jump to a label of an iteration statement. Look
      * past stacked labels to the statement itself. */
+    const char *iteration_label = label;
     Lexer label_look = *l;
     for (;;) {
       if (label_look.token.kind == TOK_NAME) {
         Lexer after = label_look;
         lex_next(&after);
         if (token_is(&after, ":")) {
+          iteration_label = label_look.token.text;
           lex_next(&label_look);
           lex_next(&label_look);
           continue;
@@ -2346,7 +2425,8 @@ static Node *parse_statement_body(Parser *p) {
     }
     if (token_is(&label_look, "for") || token_is(&label_look, "while") ||
         token_is(&label_look, "do")) {
-      n->a = n;
+      /* The innermost label names the shared iteration target. */
+      n->a = class_node(n, N_NAME, iteration_label);
     }
     /* A label inside a single-statement body keeps that restriction for its
      * target; a label in statement-list position marks its own chain. */
@@ -2360,10 +2440,7 @@ static Node *parse_statement_body(Parser *p) {
         target->text = label;
         return target;
       }
-      /* Stacked labels each name the statement. Keep the first on the
-       * statement and wrap the outer one in a labelled block so every label
-       * stays a break target. */
-      if (!strcmp(target->text, label)) {
+      if (n->a || !strcmp(target->text, label)) {
         return target;
       }
     }
@@ -2554,7 +2631,7 @@ static Node *parse_statement_body(Parser *p) {
     token_expect(l, "(");
     if (!token_is(l, ";")) {
       if (token_is(l, "let") || token_is(l, "const") || token_is(l, "var") ||
-          using_declaration(*l, 1)) {
+          using_declaration(p, 1)) {
         n->a = variables(p, 0);
       } else {
         unsigned enclosing = p->for_head_depth;
@@ -2645,6 +2722,7 @@ static Node *parse_statement_body(Parser *p) {
         assignment = class_binding(class_node(n, N_NAME, "[[UsingValue]]"),
                                    class_node(name, N_NAME, name->text));
         assignment->text = n->a->text;
+        assignment->flags |= n->a->flags & F_ASYNC;
         n->a->text = NULL;
       }
       if (assignment) {
@@ -2696,6 +2774,9 @@ static Node *parse_statement_body(Parser *p) {
                 l->source, n->start,
                 "TS1115: A 'continue' statement can only jump to a label of an "
                 "enclosing iteration statement.");
+          }
+          if (label->a) {
+            n->text = label->a->text;
           }
           break;
         }

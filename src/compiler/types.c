@@ -3454,8 +3454,9 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         }
         t = fn;
       }
-    } else if (s->builtin == -3) {
-      t = frontend_primitive(f, ZX_NUMBER);
+    } else if (s->builtin == FRONTEND_GLOBAL_CONSTANT) {
+      t = !strcmp(s->name, "undefined") ? frontend_undefined(f)
+                                        : frontend_primitive(f, ZX_NUMBER);
     } else {
       t = frontend_symbol_type(f, s);
     }

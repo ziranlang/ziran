@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve the private names of JavaScript functions and generators in strict
+  and non-strict code. Respect shadowed globals, resolve stacked loop labels
+  and await resource disposal in blocks and on each loop iteration.
 - Check JavaScript `for…in` properties as the loop advances so deleted
   properties are skipped. Inherit restricted function accessors so membership
   checks avoid getters and both reads and writes throw as required.

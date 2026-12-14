@@ -877,10 +877,13 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     }
     return;
   case N_NAME:
-    if (!strcmp(n->text, "[[DisposableStack]]")) {
-      /* Explicit resource management uses the intrinsic even when the
-       * surrounding program defines a binding called DisposableStack. */
-      n->symbol = frontend_find(f->builtins, "DisposableStack", 0);
+    if (!strcmp(n->text, "[[DisposableStack]]") ||
+        !strcmp(n->text, "[[AsyncDisposableStack]]")) {
+      /* A local binding cannot shadow the intrinsic used by a declaration. */
+      const char *name = !strcmp(n->text, "[[DisposableStack]]")
+                             ? "DisposableStack"
+                             : "AsyncDisposableStack";
+      n->symbol = frontend_find(f->builtins, name, 0);
       return;
     }
     n->symbol = frontend_find(scope, n->text, 0);

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compile the OQS ML-DSA-44 and ML-KEM-768 algorithms from pinned portable C
+  to ZX for native and browser use. Preserve the existing Mesh wire interface.
+
 - Report source diagnostics for JavaScript early errors: function and class
   declarations in single-statement bodies, strict reserved words, labelled
   and unlabelled break or continue targets, top-level return, import.meta as

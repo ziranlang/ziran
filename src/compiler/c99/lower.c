@@ -2360,6 +2360,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"json_stringify", 1},
                     {"call", 2},
                     {"now", 0},
+                    {"random_id", 0},
                     {"c_stream", 2},
                     {"c_clock", 0},
                     {"c_terminate", 2},
@@ -2520,6 +2521,8 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_C_CLOCK), &args);
   } else if (!strcmp(op, "c_stream")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_C_STREAM), &args);
+  } else if (!strcmp(op, "random_id")) {
+    result = call_closure(e, TEMP(e, BUILTIN, 26), &args);
   } else if (!strcmp(op, "now") || !strcmp(op, "local_time") ||
              !strcmp(op, "host_locale") || !strcmp(op, "ui_capabilities") ||
              !strcmp(op, "viewport") || !strcmp(op, "bounds") || !strcmp(op, "focus") ||

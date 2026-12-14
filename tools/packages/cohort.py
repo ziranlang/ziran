@@ -123,7 +123,7 @@ def module_commit(directory):
 
 
 def render_module_workflow(directory):
-    '''The reusable template with MODULE_DIR set to the checkout directory.'''
+    '''Render the candidate workflow for a module checkout.'''
     with open(TEMPLATE, 'r', encoding='utf-8') as handle:
         template = handle.read()
     pattern = re.compile(r'^(?P<indent>[ \t]*)MODULE_DIR:[ \t]*\S+[ \t]*$', re.MULTILINE)
@@ -133,6 +133,16 @@ def render_module_workflow(directory):
     )
     if count != 1:
         raise CohortError('%s must set MODULE_DIR exactly once, found %d' % (TEMPLATE, count))
+    if directory in ('mesh', 'oqs'):
+        build_step = '      - name: Build every public entry image (staged candidate)\n'
+        if rendered.count(build_step) != 1:
+            raise CohortError('%s must have exactly one candidate build step' % TEMPLATE)
+        prepare = (
+            '      - name: Prepare pinned portable liboqs source\n'
+            '        run: sh modules/oqs/prepare.sh\n'
+            '        working-directory: tao\n\n'
+        )
+        rendered = rendered.replace(build_step, prepare + build_step)
     return rendered
 
 

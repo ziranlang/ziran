@@ -129,6 +129,10 @@ jobs:
           python3 tools/packages/zxpm.py publish-group --dry-run "$@"
           python3 tools/packages/zxpm.py publish-group "$@"
 
+      - name: Prepare pinned portable liboqs source
+        if: env.PACKAGE_GROUP == 'cohort'
+        run: sh modules/oqs/prepare.sh
+
       - name: Build the whole module cohort (staging only, no publish)
         if: env.PACKAGE_GROUP == 'cohort'
         run: python3 tools/packages/cohort.py build

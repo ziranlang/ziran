@@ -1,5 +1,9 @@
 #include "atomic_ops.h"
 
+#if defined(__aarch64__)
+#include <arm_acle.h>
+#endif
+
 /* Arithmetic uses unsigned words so wraparound is defined. The original
  * contents are decoded through the typed array's signed or BigInt view. */
 #define ZX_ATOMIC_WORD(bits)                                                           \
@@ -184,7 +188,7 @@ static ZxValue atomic_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
 #if defined(__x86_64__) || defined(__i386__)
     __builtin_ia32_pause();
 #elif defined(__aarch64__)
-    __asm__ volatile("yield");
+    __yield();
 #else
     __atomic_signal_fence(__ATOMIC_SEQ_CST);
 #endif

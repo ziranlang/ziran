@@ -55,7 +55,10 @@ Use a JDK with Java source-file launch support. Only this reference tool needs
 Java. Each probe runs the same expression in an upstream Java process and in
 both Java and TypeScript clients compiled to ZX. Numeric comparisons allow `1e-6` relative
 or absolute error. Use `-- --output /tmp/gdx.json` for package counts, erased
-signatures, individual results and all untested declarations.
+signatures, individual results and all untested declarations. The separate
+`replay` section compares [Petal Catch](../../examples/gdx/Catch.java) with
+upstream at ten-tick intervals. A difference in any state field fails the
+run without changing the per-signature counts.
 
 Count declared public members once, with distinct overloads. Exclude synthetic
 and bridge members. Types and fields get their own rows and calling a method

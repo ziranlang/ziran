@@ -1,0 +1,68 @@
+.garden {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  color: #fcf9df;
+  background: #102c29;
+}
+.field {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #102c29, #205843);
+  touch-action: none;
+}
+.hud {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+  color: #fff7dd;
+}
+.counts {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: #bce6ca;
+}
+.hud button {
+  background: #ffdd93;
+  color: #243529;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 10px 18px;
+}
+.basket {
+  position: absolute;
+  background: #cf782d;
+  border-radius: 3px 3px 18px 18px;
+  pointer-events: none;
+}
+.rim {
+  height: 35%;
+  width: 100%;
+  border-radius: 6px;
+  background: #ffcf74;
+}
+.hint {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: #cbe3d0;
+  margin: 0;
+  pointer-events: none;
+}

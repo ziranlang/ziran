@@ -154,7 +154,8 @@ and the portable interpreter. See
 - [Java](docs/java.md) — experimental source frontend targeting ZX. Try
   `./ziran run examples/gdx/Catch.java` without installing a JVM.
 - [libGDX](docs/libgdx.md) — portable API bindings shared by all frontends.
-  Run `npm run coverage:libgdx` for the upstream comparison.
+  Play `./ziran run examples/gdx/main.tsx` or run `npm run coverage:libgdx`
+  to compare the math API and game simulation with upstream.
 - [Lua](docs/lua.md) — Lua 5.1 sources compile to the same ZX images and
   import TypeScript modules.
 

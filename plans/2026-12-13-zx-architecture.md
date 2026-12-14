@@ -35,14 +35,10 @@ targets. A missing capability must produce a clear error naming the requirement.
 
 ## libGDX compatibility
 
-- [ ] Extend `modules/gdx` beyond `Vector2` and `Rectangle`.
-  Cover `ApplicationListener`, `Gdx` services, `Vector2`, `Rectangle`, a viewport,
-  `Texture`, `SpriteBatch`, basic sound and music. Use the upstream
-  [simple game](https://libgdx.com/wiki/start/a-simple-game) as the scope guide.
-- [ ] Run one small game on desktop, browser and Android. Check movement and
-  collisions against a fixed input sequence, rendered frames, touch after resize,
-  pause and resume, audio and resource disposal. Track unsupported calls explicitly.
-- [ ] Expand by real client needs through `Game` and `Screen`, fonts, atlases,
+- [ ] Measure frame output and input behavior against a libGDX renderer.
+  Extend the [Petal Catch](../docs/libgdx.md#play-petal-catch) host coverage with
+  automatic focus events, multitouch, keys and audio across platforms.
+- [ ] Expand by real client needs through fonts, atlases,
   asset management, tile maps, Scene2D, shaders and 3D. Scope Box2D and Bullet
   independently. Existing physics primitives alone cannot establish their parity.
 
@@ -56,14 +52,8 @@ targets. A missing capability must produce a clear error naming the requirement.
   package names and overload bindings in module declarations. Extend ZX only for
   semantics that cannot be expressed correctly with existing operations, and
   update each affected execution path together.
-- [ ] Compile the same game's Java core against `com.badlogic.gdx` bindings.
-  Use Ziran's host launchers. Compare the game with the earlier client on the
-  same inputs and assets. Publish the supported source subset and remaining
-  differences separately from framework coverage.
 
 ## Remaining cross-target verification
 
 - [ ] Check the profile, resource, error and export behavior of reopened images
   on each host. Compare native build time and binary size under the same settings.
-- [ ] Keep the public guides and diagram synchronized with the supported source
-  and framework subsets.

@@ -119,8 +119,9 @@
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/Catch.java"
               >Catch.java</a
-            >. The drop starts at height 24 and falls four units per tick. The rectangle
-            includes its top edge at height 8, so each run prints <code>4</code>.
+            >. Its console entry sets the drop to height 24 and falls four units per
+            tick. The rectangle includes its top edge at height 8, so each run prints
+            <code>4</code>.
           </p>
           <pre><code class="language-sh">./ziran run examples/gdx/Catch.java
 ./ziran build examples/gdx/Catch.java -o build/catch.zx
@@ -128,6 +129,13 @@
 ./ziran build build/catch.zx --target native -o build/catch
 build/catch
 </code></pre>
+          <p>
+            The <a href="libgdx.html#play-petal-catch">playable game</a> uses the same
+            class from TSX. <code>import { Catch } from "./Catch.java"</code> links the
+            Java class into the application. The console entry runs only when you launch
+            the Java file itself. The companion <code>Catch.java.d.ts</code> supplies
+            editor types.
+          </p>
           <p>
             For the C translation alone, run <code>make zx2c</code> and
             <code>build/zx2c build/catch.zx -o /tmp/catch.c</code>. See

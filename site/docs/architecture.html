@@ -164,9 +164,10 @@
             <a href="java.html">Java frontend</a> can compile a game that imports
             <a href="libgdx.html">libGDX</a>. TypeScript, JavaScript, C and Lua can
             import the same <code>gdx</code> module. Its C code and shared math
-            operations join the application in ZX. Neither a JVM nor a
-            framework-specific execution engine is required. Only the upstream
-            comparison tool uses a JDK.
+            operations join the application in ZX. The game logic runs on ZX without a
+            JVM or a framework-specific execution engine. The upstream comparison runs
+            on a JDK. Android packaging also uses Java tools to build the platform
+            activity.
           </p>
           <h2 id="source-ownership">Source ownership</h2>
           <table>
@@ -182,8 +183,8 @@
                 <td>
                   driver, TS/TSX, JavaScript, C99, Lua and Java frontends, structural
                   type checker, module linker, instruction lowering, ZX encoder, native
-                  emitter; arena allocation in <code>memory.c</code>, UTF-16 interning
-                  in <code>modules.c</code>
+                  build driver, arena allocation in <code>memory.c</code>, UTF-16
+                  interning in <code>modules.c</code>
                 </td>
               </tr>
               <tr>

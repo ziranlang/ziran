@@ -111,19 +111,26 @@
           </p>
           <h2 id="direction">Direction</h2>
           <p>
-            The compiler, execution engine, native UI and platform bindings are
-            implemented cleanly in C. Current TypeScript and TSX sources compile through
-            this checkout's <code>./ziran</code> command. Optional browser packaging
-            provides another host for the same compiled module model. The repository
-            currently implements a compiler, runtime and application SDK; the complete
+            <a href="architecture.html">ZX is the common program format</a>. TypeScript,
+            TSX, JavaScript, Lua, C99 and the experimental
+            <a href="java.html">Java subset</a> feed one linker. The resulting ZX
+            program can stay in memory or travel as a <code>.zx</code> file. The SDK
+            includes a compiler, execution engine and platform hosts. The complete
             portable operating system remains the goal.
           </p>
           <p>
-            C and TypeScript are first-class module source languages. Every module's C
-            implementation must compile into portable ZX, with a thin typed interface
-            for callers. A ZX image contains the implementation and runs on each host's
-            ZX engine; a browser may run that engine in JavaScript or WebAssembly.
-            Direct C-to-ZX compilation ships as the C99 compiler (docs/c99.md).
+            A host can interpret ZX directly. Native builds use the same translator as
+            standalone <code>zx2c</code> to turn linked ZX instructions into C for a
+            target compiler. C input goes through the
+            <a href="c99.html">C99 frontend</a> first, just like every other source
+            language. Both execution paths use ZX values, calls and modules.
+          </p>
+          <p>
+            Reusable modules implement their logic in portable C and expose typed ZX
+            exports. A framework such as <a href="libgdx.html">libGDX</a> adapts its API
+            to shared capabilities such as math, drawing and audio. This keeps language
+            support, framework support and host selection independent. Adding libGDX
+            requires no Java virtual machine or separate game runtime.
           </p>
           <p>
             Platform operations use explicit host interfaces for capabilities such as

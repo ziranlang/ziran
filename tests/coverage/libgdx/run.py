@@ -89,6 +89,50 @@ def equal(actual, expected):
         return False
 
 
+def replay(directory, java):
+    """Run the playable example's real simulation with the same pointer trace."""
+    game = ROOT / 'examples/gdx/Catch.java'
+    fields = ['score', 'missed', 'player.x', 'drop.x', 'drop.y', 'velocity.y']
+    # Move under the first few drops, then deliberately miss until game over.
+    trace = [160, 160, 160, 160, 160, 160, 160, 160, 160, 196, 196, 196,
+             196, 196, 196, 196, 196, 196, -20, 360, 32, 320, 140, 285]
+    steps = 540
+    source = game.read_text()
+    entry = 'public static void main(String[] args) {'
+    if source.count(entry) != 1:
+        raise ValueError('Expected one Catch entry point')
+    runner = directory / 'Catch.java'
+    client = directory / 'replay.ts'
+    def loop(index, output):
+        moves = ''.join(f'if (i == {i * 10}) game.move({x});\n' for i, x in enumerate(trace))
+        lines = ''.join(f'{output}(game.{field});\n' for field in fields)
+        return (f'for ({index} i = 0; i < {steps}; i++) {{\n{moves}game.tick();\n'
+                f'if (i % 10 == 9) {{\n{lines}}}\n}}\n')
+    # Keep the package and the entire game class, replacing only the demo entry.
+    runner.write_text(source.replace(entry, entry + '\nCatch game = new Catch();\n'
+                                     + loop('int', 'System.out.println')
+                                     + '}\npublic static void demo(String[] args) {'))
+    client.write_text('import { print } from "ziran";\n'
+                      + f'import {{ Catch }} from "{game}";\n'
+                      + 'export function main() { const game = new Catch();\n'
+                      + loop('let', 'print') + '}\n')
+    expected = lines(*java, runner)
+    zx = ROOT / 'ziran'
+    results = {'java': lines(zx, 'run', runner), 'typescript': lines(zx, 'run', client)}
+    if len(expected) != steps // 10 * len(fields):
+        raise ValueError('Incomplete libGDX reference replay')
+    mismatches = []
+    for language, values in results.items():
+        for index, (want, got) in enumerate(zip(expected, values, strict=True)):
+            if not equal(got, want):
+                mismatches.append(dict(client=language, tick=(index // len(fields) + 1) * 10,
+                                       field=fields[index % len(fields)], expected=want, actual=got))
+    final = dict(zip(fields, expected[-len(fields):], strict=True))
+    if int(final['score']) < 1 or int(final['missed']) != 3:
+        raise ValueError(f'Replay must cover a catch and game over: {final}')
+    return dict(ticks=steps, checkpoints=steps // 10, final=final, mismatches=mismatches)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
@@ -115,6 +159,7 @@ def main():
         expected = lines(*java, upstream)
         actual = lines(ROOT / 'ziran', 'run', client)
         java_client = lines(ROOT / 'ziran', 'run', upstream)
+        game = replay(Path(tmp), java)
     for (name, method, expr), ref, got, java_result in zip(probes, expected, actual, java_client, strict=True):
         for param in ['Rectangle', 'Vector2']:
             method = method.replace(param, PACKAGE + param)
@@ -125,7 +170,7 @@ def main():
             item['status'] = 'passing' if passed else 'failing'
     counts = Counter(entry['status'] for entry in api.values())
     report = dict(version=VERSION, sha256=SHA, scope='gdx core', packages=packages,
-                  totals=counts, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
+                  totals=counts, replay=game, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
     if args.output:
         if args.output.resolve().is_relative_to(ROOT):
             parser.error('--output must be outside the checkout')
@@ -141,8 +186,12 @@ def main():
         for entry in api.values():
             if entry['status'] == 'failing':
                 print(entry['signature'], entry['cases'])
+        print(f"Petal Catch, {game['ticks']} ticks, {game['checkpoints']} checkpoints per client, "
+              f"{len(game['mismatches'])} differences")
+        if game['mismatches']:
+            print(game['mismatches'][0])
         print('Rendering, platform backends and extensions are outside this score.')
-    return int(bool(counts['failing'] or (args.require_complete and counts['untested'])))
+    return int(bool(game['mismatches'] or counts['failing'] or (args.require_complete and counts['untested'])))
 
 
 if __name__ == '__main__':

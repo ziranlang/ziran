@@ -118,7 +118,138 @@
             as Ziran physics. The binding handles names, overloads, mutating methods,
             return values and float conversion. Vectors and rectangles work headlessly.
           </p>
-          <h2 id="use-the-bindings">Use the bindings</h2>
+          <h2 id="play-petal-catch">Play Petal Catch</h2>
+          <p>
+            The
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/main.tsx"
+              >TSX launcher</a
+            >
+            imports
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/Catch.java"
+              >Catch.java</a
+            >
+            for the simulation, a PNG for the flower and <code>gdx</code> for input and
+            drawing. Tap or drag to catch flowers. Missing three ends the round. The
+            game advances at 45 simulation ticks per second and uses a 320 × 480 world.
+          </p>
+          <pre><code class="language-sh">./ziran run examples/gdx/main.tsx
+./ziran build examples/gdx/main.tsx -o build/petal-catch.zx
+./ziran build build/petal-catch.zx --target native -o build/petal-catch
+./ziran build build/petal-catch.zx --target web -o build/petal-catch-web
+</code></pre>
+          <p>
+            Serve the browser output over HTTP and open
+            <code>petal-catch-web.html</code>. Keep the JavaScript and ZX files beside
+            it. For Android, with the SDK and NDK set up, run the following from the
+            same checkout.
+          </p>
+          <pre><code class="language-sh">ZIRAN_ANDROID_PACKAGE=org.ziranlang.example.petalcatch \
+ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
+./android/build.sh build examples/gdx/main.tsx
+</code></pre>
+          <p>
+            All three targets use
+            <a href="architecture.html">the same ZX program model</a>. The Java frontend
+            compiles the game logic directly into ZX. Android's platform activity hosts
+            the app. No target loads a libGDX JAR or needs a JVM for the game logic.
+          </p>
+          <h2 id="what-the-compatibility-layer-provides">
+            What the compatibility layer provides
+          </h2>
+          <p>
+            The module has three independently importable C entries. The SDK supplies
+            the host window, input events, image resources and audio provider. Your
+            launcher connects them to the framework API.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Entry</th>
+                <th>Supported behavior</th>
+                <th>Current limits</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/gdx.d.ts"
+                    ><code>gdx.c</code></a
+                  >
+                </td>
+                <td>
+                  Mutable <code>Vector2</code> and <code>Rectangle</code> objects and
+                  selected overloads
+                </td>
+                <td>See the declarations for the exact operations.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/game.d.ts"
+                    ><code>game.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>ApplicationListener</code> callbacks, <code>Game</code> and
+                  <code>Screen</code>, <code>Gdx.graphics</code>,
+                  <code>Gdx.input</code>, <code>FitViewport</code>,
+                  <code>Texture</code> and <code>SpriteBatch</code>
+                </td>
+                <td>
+                  One active listener, one pointer, a centered viewport and axis-aligned
+                  images.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/kryon/gdx/src/branch/master/audio.d.ts"
+                    ><code>audio.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>audio.newSound(resource)</code> and
+                  <code>audio.newMusic(resource)</code> use the shared audio provider.
+                  Sound supports multiple voice IDs.
+                </td>
+                <td>
+                  Imported resources only. Set music looping before playback. Browsers
+                  require user activation.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>createApplication(listener)</code> returns the launcher controls. Pass
+            a clock in milliseconds and the current width and height to
+            <code>frame</code>. The first valid frame calls <code>create</code>,
+            <code>resize</code> and <code>render</code> in order. Later frames call
+            <code>resize</code> when dimensions change.
+            <code>getDeltaTime()</code> returns seconds. The first frame after
+            <code>resume()</code> starts at zero. Forward pointer events to
+            <code>pointer(x, y, down)</code> and send <code>pause()</code>,
+            <code>resume()</code> and <code>dispose()</code> as appropriate for the
+            host. A <code>Game</code> hides the old screen on replacement. Its owner
+            decides when to dispose the screen and any shared resources.
+          </p>
+          <p>
+            <code>FitViewport.update</code> fits the world inside the window.
+            <code>project</code> returns bottom-left coordinates.
+            <code>unproject</code> takes top-left pointer coordinates. To draw, pass an
+            imported image and its dimensions to
+            <code>new Texture(image, w, h)</code> and give
+            <code>new SpriteBatch(viewport)</code> the fitted viewport. Enclose
+            <code>draw</code> calls in <code>begin()</code> and <code>end()</code>.
+            Place <code>batch.view()</code> in the TSX tree. The batch uses
+            <a href="https://git.waozi.xyz/ziran/math/src/branch/master/ziran_batch.h"
+              >shared affine transforms</a
+            >
+            and emits ordered ZX image elements. These constructors and launcher methods
+            are Ziran adaptations. Desktop libGDX launchers, arbitrary Java
+            dependencies, OpenGL calls, Scene2D and 3D applications require additional
+            work.
+          </p>
+          <h2 id="use-the-math-bindings">Use the math bindings</h2>
           <p>
             From a TypeScript file under <code>examples/gdx/</code>, import the SDK
             source directly.
@@ -174,6 +305,12 @@ npm run coverage:libgdx -- --output /tmp/libgdx.json
             to ZX. A method with passing probes can still have untested inputs. A row
             without a comparison stays untested. The reference JDK and JAR stay outside
             distributed applications.
+          </p>
+          <p>
+            The suite also replays 540 ticks of Petal Catch against upstream. It
+            compares positions, velocity, catches and misses at 54 checkpoints from both
+            ZX clients. The replay has its own result and adds no signatures to the API
+            score.
           </p>
           <p>
             The inventory excludes platform backends and extensions. Rendering, input,

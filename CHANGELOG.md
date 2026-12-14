@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Dismiss modal backdrops on release so a cancelled back gesture cannot also activate the screen underneath.
+
 - Group compatibility coverage into languages, frameworks, libraries, web standards
   and platform APIs. Keep C99 module inventories separate and clarify Android API scopes.
 

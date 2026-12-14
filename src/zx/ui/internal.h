@@ -52,6 +52,9 @@ typedef struct {
   UiScroll scrolling;
   const char *pointer_type;
   int pointer_button;
+
+  enum { BACKDROP_IDLE, BACKDROP_HELD, BACKDROP_CANCELLED } backdrop;
+
   PageGesture page;
   ZxPagePreloads *page_preloads;
 

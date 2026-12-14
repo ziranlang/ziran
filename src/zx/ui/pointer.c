@@ -242,7 +242,6 @@ static int modal_outside(int x, int y) {
       y >= zx_ui.bundle->scene.h) {
     return 0;
   }
-  Node *dialog = &zx_ui.bundle->node[zx_ui.bundle->modal_root - 1];
   if (ui_node_box_hit(zx_ui.bundle, zx_ui.bundle->modal_root - 1, x, y) ||
       ui_pointer_hit(zx_ui.bundle, x, y) >= 0) {
     return 0;
@@ -252,16 +251,6 @@ static int modal_outside(int x, int y) {
       (double)x < (double)menu->x + menu->w && (double)y < (double)menu->y + menu->h) {
     return 0;
   }
-  /* Dismiss on press, then consume the entire gesture even after focus returns. */
-  zx_ui.pointer.consumed = 1;
-  zx_ui.pointer.click_count = 0;
-  free(zx_ui.pointer.pressed);
-  zx_ui.pointer.pressed = NULL;
-  int event = dialog->cancel_event;
-  if (event != 0xffff) {
-    zx_call(zx_ui.runtime, zx_ui.events.heap->items[event], NULL, 0);
-  }
-  zx_ui_update();
   return 1;
 }
 
@@ -324,7 +313,14 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
+  zx_ui.backdrop = BACKDROP_IDLE;
   if (modal_outside(x, y)) {
+    // Keep the dialog up while Android decides whether this is a system
+    // gesture. No part of the press may start a swipe on the page below.
+    zx_ui.backdrop = BACKDROP_HELD;
+    zx_ui.pointer.click_count = 0;
+    free(zx_ui.pointer.pressed);
+    zx_ui.pointer.pressed = NULL;
     return 1;
   }
   zx_ui_popover_outside(x, y);
@@ -442,6 +438,9 @@ void zx_ui_press(int x, int y, const char *type) {
 }
 
 void zx_ui_pointer_move(int x, int y) {
+  if (zx_ui.backdrop != BACKDROP_IDLE) {
+    return;
+  }
   if (zx_ui.pointer.valid && zx_ui.pointer.x == x && zx_ui.pointer.y == y) {
     return;
   }
@@ -567,6 +566,19 @@ static void release_pointer(int x, int y, int cancelled, int published) {
   }
   if (cancelled || (zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch"))) {
     zx_ui.pointer.valid = 0;
+  }
+  if (zx_ui.backdrop != BACKDROP_IDLE) {
+    int dismiss = !cancelled && zx_ui.backdrop == BACKDROP_HELD && modal_outside(x, y);
+    zx_ui.backdrop = BACKDROP_IDLE;
+    zx_ui.pointer.consumed = 1;
+    if (dismiss) {
+      int event = zx_ui.bundle->node[zx_ui.bundle->modal_root - 1].cancel_event;
+      if (event != 0xffff) {
+        zx_call(zx_ui.runtime, zx_ui.events.heap->items[event], NULL, 0);
+        zx_ui_update();
+      }
+    }
+    return;
   }
   if (captured && range_kind(captured)) {
     int lx, ly;

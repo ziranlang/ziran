@@ -171,6 +171,10 @@ static void update_frame(double time, enum Refresh refresh) {
     }
     int focus_requested = zx_ui.pending_focus != NULL;
     int focus_changed = ui_dialog_sync(&zx_ui.dialogs, zx_ui.bundle);
+    if (focus_changed && zx_ui.backdrop == BACKDROP_HELD) {
+      // A close or a replacement during this gesture invalidates its release.
+      zx_ui.backdrop = BACKDROP_CANCELLED;
+    }
     focus_changed |= ui_popover_sync(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle);
     int input_focus_changed = 0;
     if (focus_changed) {

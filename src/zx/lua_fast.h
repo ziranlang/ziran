@@ -1,0 +1,129 @@
+#ifndef ZIRAN_ZX_LUA_FAST_H
+#define ZIRAN_ZX_LUA_FAST_H
+
+#include "heap.h"
+#include "lua_ops.h"
+#include <math.h>
+
+/* Shared by the interpreter and the generated C instruction bodies. Only
+   complete an operation here when no conversion or metamethod can run. */
+typedef struct {
+  ZxValue key, value;
+} ZxTableNode;
+
+typedef struct {
+  ZxTableNode *nodes;
+  size_t capacity, used;
+  ZxValue metatable;
+} ZxTable;
+
+static inline ZxValue zx_lua_fetch(ZxRuntime *r, ZxValue object, ZxValue key,
+                                   uint32_t name) {
+  if (object.type == ZX_TABLE) {
+    ZxHeap *heap = object.heap;
+    if (key.type == ZX_NUMBER && key.number >= 1 && key.number <= heap->length) {
+      size_t index = (size_t)key.number;
+      if ((double)index == key.number && heap->items[index - 1].type != ZX_VOID) {
+        return heap->items[index - 1];
+      }
+    } else if (key.type == ZX_STRING && key.heap->builtin == ZX_HEAP_BYTES) {
+      /* The hash is stable, the slot is not. Check the actual key again on
+         every hit. Collisions, missing entries and __index go through Lua. */
+      ZxTable *table = heap->data;
+      if (table->capacity) {
+        size_t slot = key.heap->property_hash & (table->capacity - 1);
+        ZxTableNode *node = &table->nodes[slot];
+        if (node->key.heap == key.heap && node->value.type != ZX_VOID) {
+          return node->value;
+        }
+      }
+    }
+  }
+  return zx_lua_index_named(r, object, key, name);
+}
+
+static inline ZxValue zx_lua_test(ZxValue value) {
+  int truth = value.type != ZX_VOID && value.type != ZX_NULL &&
+              (value.type != ZX_BOOLEAN || value.number != 0);
+  return (ZxValue){ZX_BOOLEAN, truth, NULL};
+}
+
+static inline ZxValue zx_lua_prefix(ZxRuntime *r, unsigned op, ZxValue value) {
+  if (op == ZX_LUA_NOT) {
+    return (ZxValue){ZX_BOOLEAN, !zx_lua_test(value).number, NULL};
+  }
+  if (op == ZX_LUA_LEN && value.type == ZX_STRING &&
+      value.heap->builtin == ZX_HEAP_BYTES) {
+    return (ZxValue){ZX_NUMBER, (double)value.heap->length, NULL};
+  }
+  if (op == ZX_LUA_UNM && value.type == ZX_NUMBER) {
+    return (ZxValue){ZX_NUMBER, -value.number, NULL};
+  }
+  return zx_lua_unary(r, op, value);
+}
+
+static inline ZxValue zx_lua_numeric(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b,
+                                     uint32_t left, uint32_t right) {
+  if (a.type == ZX_NUMBER && b.type == ZX_NUMBER) {
+    switch (op) {
+    case ZX_LUA_ADD:
+      return (ZxValue){ZX_NUMBER, a.number + b.number, NULL};
+    case ZX_LUA_SUB:
+      return (ZxValue){ZX_NUMBER, a.number - b.number, NULL};
+    case ZX_LUA_MUL:
+      return (ZxValue){ZX_NUMBER, a.number * b.number, NULL};
+    case ZX_LUA_DIV:
+      return (ZxValue){ZX_NUMBER, a.number / b.number, NULL};
+    case ZX_LUA_MOD:
+      return (ZxValue){ZX_NUMBER, a.number - floor(a.number / b.number) * b.number,
+                       NULL};
+    }
+  }
+  return zx_lua_arith_named(r, op, a, b, left, right);
+}
+
+static inline ZxValue zx_lua_relation(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
+  if (a.type == ZX_NUMBER && b.type == ZX_NUMBER) {
+    switch (op) {
+    case ZX_LUA_EQ:
+      return (ZxValue){ZX_BOOLEAN, a.number == b.number, NULL};
+    case ZX_LUA_NE:
+      return (ZxValue){ZX_BOOLEAN, a.number != b.number, NULL};
+    case ZX_LUA_LT:
+      return (ZxValue){ZX_BOOLEAN, a.number < b.number, NULL};
+    case ZX_LUA_LE:
+      return (ZxValue){ZX_BOOLEAN, a.number <= b.number, NULL};
+    case ZX_LUA_GT:
+      return (ZxValue){ZX_BOOLEAN, a.number > b.number, NULL};
+    case ZX_LUA_GE:
+      return (ZxValue){ZX_BOOLEAN, a.number >= b.number, NULL};
+    }
+  }
+  return zx_lua_compare(r, op, a, b);
+}
+
+/* ZX_VALUES has already taken a private snapshot. Root it through callbacks
+   and coroutine yields instead of copying it onto the VM stack a second time.
+   Expansion, callable objects and typed parameters still need call_list. */
+static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
+                                    ZxValue *args, size_t count) {
+  if (fn.type != ZX_FUNCTION ||
+      ((flags & ZX_LUA_EXPAND) && count && zx_lua_is_pack(args[count - 1])) ||
+      (fn.heap->builtin != ZX_HEAP_NATIVE &&
+       (fn.heap->builtin != ZX_HEAP_CLOSURE ||
+        r->program.functions[fn.heap->function].result != ZX_RESULT_LUA))) {
+    return zx_lua_call(r, flags, fn, args, count);
+  }
+  ZxRoots roots = {r->roots, args, count};
+  r->roots = &roots;
+  ZxValue value;
+  if (fn.heap->builtin == ZX_HEAP_NATIVE) {
+    value = flags & ZX_LUA_RECEIVER ? zx_native_method_call(r, fn, args, count)
+                                    : zx_native_call(r, fn, args, count);
+  } else {
+    value = zx_call_values(r, fn, args, count);
+  }
+  r->roots = roots.parent;
+  return flags & ZX_LUA_KEEP ? value : zx_lua_first(value);
+}
+#endif

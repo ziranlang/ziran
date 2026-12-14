@@ -328,8 +328,6 @@ ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,
 
 /* Describes the expression an error is about, such as "local 't'", from a
    name string stored in the instruction; -1 means no name. */
-static _Thread_local uint32_t error_name = UINT32_MAX;
-
 static void describe(ZxRuntime *r, char *out, size_t size, uint32_t name,
                      ZxValue value) {
   if (name == UINT32_MAX || name >= r->program.string_count) {
@@ -405,11 +403,6 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count,
   return zx_call_values(r, fn, args, count);
 }
 
-ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t name) {
-  error_name = name;
-  return zx_lua_index(r, object, key);
-}
-
 static ZxValue call_list(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *self,
                          LuaList list) {
   size_t count = list.total + (self != NULL);
@@ -482,8 +475,10 @@ static ZxValue sequence_item(ZxValue array, ZxValue key) {
 }
 
 ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
-  uint32_t name = error_name;
-  error_name = UINT32_MAX;
+  return zx_lua_index_named(r, object, key, UINT32_MAX);
+}
+
+ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t name) {
   for (int loop = 0; loop < 100; loop++) {
     ZxValue handler;
     if (object.type == ZX_TABLE) {
@@ -495,7 +490,7 @@ ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
       if (metatable.type != ZX_TABLE) {
         return value;
       }
-      handler = zx_table_get(metatable, text_value(r, "__index"));
+      handler = zx_table_get_text(r, metatable, "__index");
       if (handler.type == ZX_VOID) {
         return value;
       }
@@ -538,7 +533,7 @@ void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) 
         zx_table_set(r, object, key, value);
         return;
       }
-      handler = zx_table_get(metatable, text_value(r, "__newindex"));
+      handler = zx_table_get_text(r, metatable, "__newindex");
       if (handler.type == ZX_VOID) {
         zx_table_set(r, object, key, value);
         return;

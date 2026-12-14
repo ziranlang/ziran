@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "lua_fast.h"
 #include "loops.h"
 
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {

@@ -115,6 +115,12 @@ export const cases = [
     "3"
   ],
   [
+    "generator-spread",
+    "syntax/SpreadElement",
+    'function* g(){yield 4;yield 5;}export function main(){print([1,...g()].join(","),Math.max(...g()));}',
+    "1,4,5 5"
+  ],
+  [
     "object-spread",
     "syntax/SpreadAssignment",
     "export function main(){const a={x:2};print({...a,y:3}.x);}",

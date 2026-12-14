@@ -6,17 +6,22 @@ Limbo. Ziran compiles applications, services and reusable modules into portable
 
 ## Direction
 
-The compiler, execution engine, native UI and platform bindings are implemented
-cleanly in C. Current TypeScript and TSX sources compile through this checkout's
-`./ziran` command. Optional browser packaging provides another host for the same
-compiled module model. The repository currently implements a compiler, runtime
-and application SDK; the complete portable operating system remains the goal.
+[ZX is the common program format](architecture.md). TypeScript, TSX,
+JavaScript, Lua, C99 and the experimental [Java subset](java.md) feed one
+linker. The resulting ZX program can stay in memory or travel as a `.zx` file.
+The SDK includes a compiler, execution engine and platform hosts. The complete
+portable operating system remains the goal.
 
-C and TypeScript are first-class module source languages. Every module's C
-implementation must compile into portable ZX, with a thin typed interface
-for callers. A ZX image contains the implementation and runs on each host's
-ZX engine; a browser may run that engine in JavaScript or WebAssembly. Direct
-C-to-ZX compilation ships as the C99 compiler (docs/c99.md).
+A host can interpret ZX directly. Native builds use the same translator as
+standalone `zx2c` to turn linked ZX instructions into C for a target compiler.
+C input goes through the [C99 frontend](c99.md) first, just like every other
+source language. Both execution paths use ZX values, calls and modules.
+
+Reusable modules implement their logic in portable C and expose typed ZX
+exports. A framework such as [libGDX](libgdx.md) adapts its API to shared
+capabilities such as math, drawing and audio. This keeps language support,
+framework support and host selection independent. Adding libGDX requires no
+Java virtual machine or separate game runtime.
 
 Platform operations use explicit host interfaces for capabilities such as
 rendering, input and storage. Existing native providers compile C into the

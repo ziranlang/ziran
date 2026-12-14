@@ -8,8 +8,8 @@ Java bytecode or JAR loader.
 
 ## Run the example
 
-From the SDK checkout, try [Catch.java](../examples/gdx/Catch.java). The drop
-starts at height 24 and falls four units per tick. The rectangle includes its
+From the SDK checkout, try [Catch.java](../examples/gdx/Catch.java). Its console entry
+sets the drop to height 24 and falls four units per tick. The rectangle includes its
 top edge at height 8, so each run prints `4`.
 
 ```sh
@@ -19,6 +19,11 @@ top edge at height 8, so each run prints `4`.
 ./ziran build build/catch.zx --target native -o build/catch
 build/catch
 ```
+
+The [playable game](libgdx.md#play-petal-catch) uses the same class from TSX.
+`import { Catch } from "./Catch.java"` links the Java class into the application.
+The console entry runs only when you launch the Java file itself. The companion
+`Catch.java.d.ts` supplies editor types.
 
 For the C translation alone, run `make zx2c` and
 `build/zx2c build/catch.zx -o /tmp/catch.c`. See

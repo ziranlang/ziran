@@ -6,7 +6,66 @@ libGDX API. It compiles to ZX as part of your program. It uses the same
 as Ziran physics. The binding handles names, overloads, mutating methods,
 return values and float conversion. Vectors and rectangles work headlessly.
 
-## Use the bindings
+## Play Petal Catch
+
+The [TSX launcher](../examples/gdx/main.tsx) imports [Catch.java](../examples/gdx/Catch.java)
+for the simulation, a PNG for the flower and `gdx` for input and drawing. Tap or
+drag to catch flowers. Missing three ends the round. The game advances at 45
+simulation ticks per second and uses a 320 × 480 world.
+
+```sh
+./ziran run examples/gdx/main.tsx
+./ziran build examples/gdx/main.tsx -o build/petal-catch.zx
+./ziran build build/petal-catch.zx --target native -o build/petal-catch
+./ziran build build/petal-catch.zx --target web -o build/petal-catch-web
+```
+
+Serve the browser output over HTTP and open `petal-catch-web.html`. Keep the
+JavaScript and ZX files beside it. For Android, with the SDK and NDK set up,
+run the following from the same checkout.
+
+```sh
+ZIRAN_ANDROID_PACKAGE=org.ziranlang.example.petalcatch \
+ZIRAN_ANDROID_APK="$PWD/build/petal-catch.apk" \
+./android/build.sh build examples/gdx/main.tsx
+```
+
+All three targets use [the same ZX program model](architecture.md). The Java
+frontend compiles the game logic directly into ZX. Android's platform activity
+hosts the app. No target loads a libGDX JAR or needs a JVM for the game logic.
+
+## What the compatibility layer provides
+
+The module has three independently importable C entries. The SDK supplies the
+host window, input events, image resources and audio provider. Your launcher
+connects them to the framework API.
+
+| Entry | Supported behavior | Current limits |
+| --- | --- | --- |
+| [`gdx.c`](https://git.waozi.xyz/kryon/gdx/src/branch/master/gdx.d.ts) | Mutable `Vector2` and `Rectangle` objects and selected overloads | See the declarations for the exact operations. |
+| [`game.c`](https://git.waozi.xyz/kryon/gdx/src/branch/master/game.d.ts) | `ApplicationListener` callbacks, `Game` and `Screen`, `Gdx.graphics`, `Gdx.input`, `FitViewport`, `Texture` and `SpriteBatch` | One active listener, one pointer, a centered viewport and axis-aligned images. |
+| [`audio.c`](https://git.waozi.xyz/kryon/gdx/src/branch/master/audio.d.ts) | `audio.newSound(resource)` and `audio.newMusic(resource)` use the shared audio provider. Sound supports multiple voice IDs. | Imported resources only. Set music looping before playback. Browsers require user activation. |
+
+`createApplication(listener)` returns the launcher controls. Pass a clock in
+milliseconds and the current width and height to `frame`. The first valid
+frame calls `create`, `resize` and `render` in order. Later frames call
+`resize` when dimensions change. `getDeltaTime()` returns seconds. The first
+frame after `resume()` starts at zero. Forward pointer events to `pointer(x,
+y, down)` and send `pause()`, `resume()` and `dispose()` as appropriate for
+the host. A `Game` hides the old screen on replacement. Its owner decides
+when to dispose the screen and any shared resources.
+
+`FitViewport.update` fits the world inside the window. `project` returns
+bottom-left coordinates. `unproject` takes top-left pointer coordinates. To
+draw, pass an imported image and its dimensions to `new Texture(image, w, h)`
+and give `new SpriteBatch(viewport)` the fitted viewport. Enclose `draw` calls
+in `begin()` and `end()`. Place `batch.view()` in the TSX tree. The batch uses
+[shared affine transforms](https://git.waozi.xyz/ziran/math/src/branch/master/ziran_batch.h)
+and emits ordered ZX image elements. These constructors and launcher methods
+are Ziran adaptations. Desktop libGDX launchers, arbitrary Java dependencies,
+OpenGL calls, Scene2D and 3D applications require additional work.
+
+## Use the math bindings
 
 From a TypeScript file under `examples/gdx/`, import the SDK source directly.
 
@@ -48,6 +107,10 @@ method overloads by package. Each measured case compares the upstream Java
 result with both a Java and a TypeScript client compiled to ZX. A method with
 passing probes can still have untested inputs. A row without a comparison
 stays untested. The reference JDK and JAR stay outside distributed applications.
+
+The suite also replays 540 ticks of Petal Catch against upstream. It compares
+positions, velocity, catches and misses at 54 checkpoints from both ZX clients.
+The replay has its own result and adds no signatures to the API score.
 
 The inventory excludes platform backends and extensions. Rendering, input,
 audio, Java language conformance, Box2D and Bullet need separate checks.

@@ -39,6 +39,7 @@ Habits, and UI components use the optional UI host.
 | `formula/` | Bounded integer expressions without eval, plus spreadsheet cell references in C: finding, relocating for copy and fill, sheet prefixes, column names and fifteen-digit number text |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
+| `gdx/` | [libGDX compatibility](../docs/libgdx.md) via portable math, game and audio bindings |
 | `love/` | LÖVE 11 game API in C for Lua and TypeScript: OpenGL ES 3 graphics, FreeType text, window, input, timer and files |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `kanban/` | Folder-of-cards kanban boards in C: human-readable card files, atomic no-replace moves, race-safe pick-up, inotify watching and the `kanban` command-line tool |

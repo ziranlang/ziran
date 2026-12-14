@@ -328,11 +328,6 @@ static int builtin_provider(Driver *d, const HostProvider *provider) {
   return 0;
 }
 
-static int needs_clipboard(const HostProvider *provider) {
-  return !strcmp(provider->entry, "zx_timed_clipboard_prepare") ||
-         !strcmp(provider->entry, "zx_love_register");
-}
-
 /* MinGW links the runner's exported runtime through its import library.
  * Stage with the final basename so dependent DLLs import that exact name. */
 static void build_dll(Driver *d, const char *path, Driver *compile, Driver *sources,
@@ -435,9 +430,9 @@ static void plan_library(Driver *d, const HostProviders *providers,
     driver_argument(&sources, string(d, provider->sources.heap->items[i]));
   }
 #ifdef _WIN32
-  if (needs_clipboard(provider)) {
-    driver_argument(&sources,
-                    driver_path(d, d->root, "src/platform/windows/clipboard.c"));
+  const char *clipboard = driver_windows_clipboard_source(provider->entry);
+  if (clipboard) {
+    driver_argument(&sources, driver_path(d, d->root, clipboard));
   }
   driver_argument(&link, "-Wl,--export-all-symbols");
   driver_argument(&link, "-static");
@@ -552,8 +547,8 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
     }
   }
 #ifdef _WIN32
-  if (needs_clipboard(provider)) {
-    const char *clipboard = "src/platform/windows/clipboard.c";
+  const char *clipboard = driver_windows_clipboard_source(provider->entry);
+  if (clipboard) {
     key_file(d, key, driver_path(d, d->root, clipboard), clipboard);
   }
 #else

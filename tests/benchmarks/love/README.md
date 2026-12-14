@@ -1,15 +1,35 @@
 # LÖVE versus ZX
 
-Run this from the root of a Linux checkout with stock LÖVE 11.5, Python 3.10+, Xvfb, xauth, Mesa software rendering and the normal native Ziran LÖVE and audio dependencies installed.
+Run from the repository root with Git, Python 3.10+, the current Ziran checkout and its LÖVE and audio modules. The Linux launcher uses a private Xvfb display and requires `xvfb-run` and `xauth`. Build one target at a time on an otherwise idle machine. Use a fresh output path so an interrupted run cannot be confused with a previous report.
 
 ```sh
-tests/benchmarks/love/run --output /tmp/love-benchmarks.json
+export MAKEFLAGS=-j1 EMCC_CORES=1
+tests/benchmarks/love/run --platform linux --output /tmp/love-benchmarks-linux.json
+tests/benchmarks/love/run --platform web --output /tmp/love-benchmarks-web.json
+tests/benchmarks/love/run --platform android --serial "$ANDROID_SERIAL" --output /tmp/love-benchmarks-android.json
+tests/benchmarks/love/run --platform windows --wine --output /tmp/love-benchmarks-windows-wine.json
 ```
 
-Set `LOVE` to the stock executable if it is outside `PATH`. The launcher creates a private display. The driver packages `main.lua` at the root of a `.love` archive and compiles that same file with `./ziran build --target zx`. It runs the archive in stock LÖVE and the image through `./ziran run`. All module calls use the production APIs. The benchmark needs no project-specific game code or configuration.
+For native Windows, run the driver directly in a dedicated Windows test session.
 
-Each of four pairs starts two fresh processes in sequence. The first process alternates between the two runtimes. Every process warms up each workload twice, then times five batches with `love.timer.getTime`. Each invocation checks its result, including warmups. The driver refuses incomplete runs and retains failed assertions as errors in the JSON, returning nonzero. A failure in any batch disqualifies that workload from speed comparisons.
+```powershell
+python tests/benchmarks/love/run.py --platform windows --output love-benchmarks-windows.json
+```
 
-Times cover the work inside each Lua function, including object creation and internal checks. The final comparison against the expected result runs after the timer stops. Graphics include RGBA readback on Mesa llvmpipe with two worker threads. Audio tests cover PCM data in memory. File operations measure a temporary save directory on the host filesystem without forcing a disk sync. These timings omit build time, launch, display refresh and audio playback. A run on a shared host can have scheduling and cache noise. Inspect the raw samples and repeat on your target hardware before making performance claims.
+## Runtimes and prerequisites
 
-To refresh the website, review the JSON and replace `site/assets/love-benchmarks.json` with the complete run. The page computes medians and comparisons from the samples. Preserve errors, refresh the site assets and check the page as described in `site/README.md`.
+The driver puts the unchanged `main.lua` at the root of a deterministic `comparison.love` archive. It builds ZX from the same source using the production target for each platform. Downloads go into the temporary run directory and must match the pinned SHA-256 digests, including when supplied locally.
+
+- **Linux** requires stock LÖVE 11.5 on `PATH` or in `LOVE`, Mesa and the normal native build dependencies. The driver runs the archive with LÖVE and the `.zx` image with `./ziran run`. Both processes use llvmpipe with two worker threads, null audio output and fresh save directories.
+- **Web** requires the Ziran Emscripten toolchain, Node, the repository's `playwright-core` dependency and Chromium on `PATH` or in `CHROMIUM`. Set `LOVE_JS` to a directory with the pinned [LÖVE.js 11.5 release files](https://github.com/Davidobot/love.js/tree/c4f04e185033a7c9fbefa9be3bec88c41a90421b/src/release) for offline use. The driver serves the archive and the `--target web` export over an isolated loopback origin. Each launch gets a clean Chromium profile with SwiftShader. The player uses WebGL 1 and ZX uses WebGL 2. A player returning RGBA4 instead of RGBA8 fails the four readback checks. Keep these errors visible and exclude those rows from speed comparisons.
+- **Android** requires a Linux build host with the SDK, NDK, Java, ADB and prerequisites for `sh android/build.sh build`. Use an awake, unlocked ARMv7 or ARM64 development phone and specify its ADB serial. `LOVE_ANDROID_APK` can point to the [LÖVE 11.5 embed APK without recording](https://github.com/love2d/love-android/releases/tag/11.5). The harness keeps its DEX, resources and native libraries, replaces the launcher manifest for a private debug package, and mounts `comparison.love` from the APK's assets. ZX uses its production Android LÖVE activity. The driver refuses pre-existing `org.ziranlang.benchmarks.lovestock` and `org.ziranlang.benchmarks.lovezx` packages or retained data. It installs both debug APKs, reads the results from app-private storage with `run-as`, then uninstalls only the packages it installed. The report records the model and ABI and omits the serial.
+- **Windows** requires the [Windows SDK tools](../../../docs/windows.md), a native GCC selected by `CC`, `ZIRAN_WINDOWS_PKG_CONFIG` pointing to the Windows package resolver, and the provider's UCRT64 dependencies and DLLs on `PATH`. Use a fresh user profile with no `LOVE/ziran-love-benchmark` save. `LOVE_WINDOWS_ZIP` can point to the [LÖVE 11.5 Win64 ZIP](https://github.com/love2d/love/releases/tag/11.5). The driver runs `lovec.exe` and a Windows executable built from the `.zx` image.
+- **Wine** is a separate compatibility measurement on Linux. It requires Python 3.11+, Wine with Win64 support, Mesa, `curl`, `tar`, `dpkg-deb`, `pkg-config` and the Shovey checkout in `apps/waozi/shovey` for its pinned cross-compiler and UCRT64 dependency resolver. Both Windows binaries run in one disposable Wine prefix. Keep the `-windows-wine.json` suffix and `execution: "wine"` metadata. It cannot establish native Windows performance.
+
+## Reading a run
+
+Each of four pairs starts two fresh processes in sequence, alternating which runtime starts first. Each process warms up every workload twice and times five batches with `love.timer.getTime`. Every invocation checks its result. A complete error-free run has 24 workloads and 960 timed samples. The driver rejects incomplete or inconsistent runs. A completed run with failed assertions preserves the errors in JSON and exits nonzero. Any failed batch disqualifies that workload from a speed comparison.
+
+Times cover work inside the Lua function, including object creation and internal checks. The final comparison against the expected result occurs after timing. Graphics include full 256 × 256 RGBA8 readback at unit DPI scale. Audio tests operate on PCM in memory. File operations use each runtime's save filesystem without a forced sync. Timings omit build, launch, display refresh and audio playback. Browser storage, phone storage and desktop filesystems have different costs. Inspect raw samples and compare within a platform.
+
+Review the platform, runtime details, hashes, raw samples and errors before copying a measured report into `site/assets/love-benchmarks-<platform>.json`. The website selects reports through `site/assets/benchmark-platforms.json`. Keep unmeasured platforms explicit and preserve the legacy report. Follow the site verification steps in [site/README.md](../../../site/README.md).

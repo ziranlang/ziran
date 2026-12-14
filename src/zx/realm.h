@@ -23,8 +23,10 @@ static ZxValue initialize_realm(ZxRuntime *r, ZxValue *snapshot) {
   for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
     const char *label = constructors[i].name;
     ZxValue name = zx_utf8(r, label);
-    ZxValue ctor = zx_builtin(r, constructors[i].id);
     ZxValue proto = intrinsic_prototype(r, name);
+    ZxValue ctor = constructors[i].id == ZX_BUILTIN_PROMISE
+                       ? known_prototype(r, "PromiseConstructor")
+                       : zx_builtin(r, constructors[i].id);
     ZxValue fields = function_fields(r, ctor, 1);
     builtin_field(r, fields, "prototype", proto, 0);
     if (proto.type == ZX_OBJECT && !equal(proto, object)) {

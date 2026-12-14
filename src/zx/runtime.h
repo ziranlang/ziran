@@ -719,6 +719,7 @@ int zx_context_call(ZxRuntime *, ZxValue context, ZxValue callback, const ZxValu
 extern const ZxClass zx_promise_class;
 ZxValue zx_promise_combine(ZxRuntime *, int, ZxValue);
 ZxValue zx_promise_react(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+int zx_intrinsic_promise_constructor(ZxRuntime *, ZxValue);
 int zx_promise_resolver(ZxRuntime *, ZxValue);
 int zx_promise_thenable(ZxRuntime *, ZxValue value, ZxValue *then);
 ZxValue zx_call_receiver(ZxRuntime *, ZxValue fn, ZxValue receiver, const ZxValue *,

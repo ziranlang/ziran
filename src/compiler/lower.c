@@ -1730,11 +1730,27 @@ static uint32_t indirect_eval(Function *f, Node *n, int isolated) {
   return close_child(f, &child, n);
 }
 
+static int promise_static_method(int id) {
+  return (id >= ZX_BUILTIN_PROMISE_RESOLVE &&
+          id <= ZX_BUILTIN_PROMISE_WITH_RESOLVERS) ||
+         (id >= ZX_BUILTIN_PROMISE_ALL && id <= ZX_BUILTIN_PROMISE_TRY);
+}
+
 static uint32_t expression(Function *f, Node *n) {
   if (!n) {
     return undefined(f);
   }
   int built = frontend_builtin(n);
+  /* Constructor values must match Promise.prototype.constructor in both
+   * languages. Only direct typed construction uses the implicit-new builtin. */
+  if (built == ZX_BUILTIN_PROMISE) {
+    uint32_t get = TEMP(f, BUILTIN, ZX_BUILTIN_PROTOTYPE);
+    return TEMP(f, CALL, get, string(f, "PromiseConstructor"));
+  }
+  if (promise_static_method(built) && frontend_javascript(f->module) &&
+      n->kind == N_GET) {
+    return member_read(f, n, expression(f, n->a));
+  }
   if (built == ZX_BUILTIN_DATE && frontend_javascript(f->module) &&
       !f->module->script) {
     /* A first-class Date must supply the real constructor and prototype
@@ -2084,6 +2100,10 @@ static uint32_t expression(Function *f, Node *n) {
                                     : TEMP(f, VALUE_SERVICE, key);
     }
     Words args = {0};
+    if (promise_static_method(id) && frontend_javascript(f->module) &&
+        n->a->kind == N_GET && !(n->flags & F_CONSTRUCT)) {
+      return call_member(f, n, expression(f, n->a->a), NULL);
+    }
     int method = id < 0 && n->a->kind == N_GET && builtin_method(f, n);
     if (id < 0 && !method && !(n->flags & F_CONSTRUCT) &&
         (n->a->kind == N_GET || n->a->kind == N_INDEX) && needs_receiver(f, n)) {
@@ -2100,6 +2120,8 @@ static uint32_t expression(Function *f, Node *n) {
         ((ctor && ctor->constructor && ctor->library_name &&
           !strncmp(ctor->library_name, "Temporal.", 9)) ||
          id == ZX_BUILTIN_REGEXP ||
+         (frontend_javascript(f->module) &&
+          (id == ZX_BUILTIN_PROMISE || promise_static_method(id))) ||
          (id >= ZX_BUILTIN_MAP && id <= ZX_BUILTIN_FINALIZATION_REGISTRY) ||
          id == ZX_BUILTIN_DISPOSABLE_STACK || id == ZX_BUILTIN_ASYNC_DISPOSABLE_STACK ||
          (id < 0 &&
@@ -2171,11 +2193,16 @@ static uint32_t expression(Function *f, Node *n) {
       free(pairs.data);
       return result;
     }
-    uint32_t callee =
-        id == ZX_BUILTIN_DATE
-            ? TEMP(f, BUILTIN,
-                   (n->flags & F_CONSTRUCT) ? ZX_BUILTIN_DATE : ZX_BUILTIN_DATE_STRING)
-            : expression(f, method ? n->a->a : n->a);
+    uint32_t callee;
+    if (id == ZX_BUILTIN_DATE) {
+      callee =
+          TEMP(f, BUILTIN,
+               (n->flags & F_CONSTRUCT) ? ZX_BUILTIN_DATE : ZX_BUILTIN_DATE_STRING);
+    } else if (id == ZX_BUILTIN_PROMISE && !frontend_javascript(f->module)) {
+      callee = TEMP(f, BUILTIN, ZX_BUILTIN_PROMISE);
+    } else {
+      callee = expression(f, method ? n->a->a : n->a);
+    }
     push(&args, callee);
     if (method) {
       push(&args, frontend_name(f->frontend, n->a->text));

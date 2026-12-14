@@ -12,6 +12,7 @@ import {
   inContext,
   swapAsyncContext,
   promiseConstructor,
+  registerPromiseRealm,
   promiseState,
   fromHost,
   type Listener,
@@ -853,24 +854,30 @@ export class Runtime {
     if (this.builtins[id]) {
       return this.builtins[id];
     }
+    // Legacy images and typed calls encode construction and the static
+    // receiver in the builtin number. JavaScript uses explicit [[Construct]].
     if (id === 58) {
-      return promiseConstructor;
+      return (this.builtins[id] = new Proxy(promiseConstructor, {
+        apply: (target, _receiver, args) => Reflect.construct(target, args)
+      }));
     }
     if (id >= 59 && id <= 61) {
-      return [
+      const method = [
         promiseConstructor.resolve,
         promiseConstructor.reject,
         promiseConstructor.withResolvers
       ][id - 59];
+      return (this.builtins[id] = method.bind(promiseConstructor));
     }
     if (id >= 98 && id <= 102) {
-      return [
+      const method = [
         promiseConstructor.all,
         promiseConstructor.allSettled,
         promiseConstructor.any,
         promiseConstructor.race,
         promiseConstructor.try
       ][id - 98];
+      return (this.builtins[id] = method.bind(promiseConstructor));
     }
     const fn: any = (...args) => {
       if (id === 127) {
@@ -1171,6 +1178,9 @@ export class Runtime {
               Object.getOwnPropertyDescriptors(JSON)
             );
             return this.jsonNamespace;
+          }
+          if (args[0] === "PromiseConstructor") {
+            return promiseConstructor;
           }
           if (args[0] === "IteratorConstructor") {
             return iteratorConstructor;
@@ -1537,7 +1547,7 @@ export class Runtime {
           if (!this.createRealm) {
             throw Error("this host does not provide JavaScript realms");
           }
-          return installRealmResources(this.createRealm());
+          return registerPromiseRealm(installRealmResources(this.createRealm()));
         default: {
           const math = mathBuiltins[id];
           if (

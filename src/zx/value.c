@@ -1434,6 +1434,10 @@ static ZxValue intrinsic_prototype(ZxRuntime *r, ZxValue key) {
   }
   ZxValue prototype = raw_field(r, r->prototypes, key);
   if (prototype.type == ZX_VOID) {
+    if (named(key, "PromiseConstructor")) {
+      intrinsic_prototype(r, zx_utf8(r, "Promise"));
+      return raw_field(r, r->prototypes, key);
+    }
     if (named(key, "ShadowRealmConstructor")) {
       return shadow_intrinsic(r);
     }

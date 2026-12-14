@@ -4,8 +4,14 @@ static ZxValue promise_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, siz
   return promise_invoke(r, fn.heap->items[0], zx_void(), args, n);
 }
 
+int zx_intrinsic_promise_constructor(ZxRuntime *r, ZxValue ctor) {
+  return ctor.type == ZX_FUNCTION &&
+         (equal(ctor, zx_builtin(r, ZX_BUILTIN_PROMISE)) ||
+          equal(ctor, known_prototype(r, "PromiseConstructor")));
+}
+
 static ZxValue promise_resolve_as(ZxRuntime *r, ZxValue ctor, ZxValue value) {
-  if (equal(ctor, zx_builtin(r, ZX_BUILTIN_PROMISE))) {
+  if (zx_intrinsic_promise_constructor(r, ctor)) {
     return zx_promise_builtin(r, ZX_BUILTIN_PROMISE_RESOLVE, &value, 1);
   }
   return promise_static(r, ZX_BUILTIN_PROMISE_RESOLVE, ctor, &value, 1);
@@ -62,7 +68,7 @@ static ZxValue promise_invoke(ZxRuntime *r, ZxValue method, ZxValue receiver,
     }
     ZxValue ctor = promise_species(r, receiver);
     ZxValue second = n > 1 ? args[1] : zx_void();
-    if (equal(ctor, zx_builtin(r, ZX_BUILTIN_PROMISE))) {
+    if (zx_intrinsic_promise_constructor(r, ctor)) {
       return zx_promise_react(r, receiver, first, second);
     }
     ZxValue cap = promise_capability(r, ctor);

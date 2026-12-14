@@ -43,6 +43,12 @@
   object with matching fields fails it. The checker narrows unions in both
   branches and preserves the type arguments of matching generic instances.
 
+### CSS
+
+- Resolve `font-size-adjust: from-font` from the selected font’s x-height,
+  cap height or zero width. Children inherit the computed ratio even when
+  they use a different font.
+
 ## [0.11.0] - 2026-12-13
 
 ### Highlights

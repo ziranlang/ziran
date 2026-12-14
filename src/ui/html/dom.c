@@ -643,6 +643,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_url.h"
 #include "dom_events.h"
 #include "dom_overlays.h"
+#include "dom_raster.h"
 #include "dom_style.h"
 #include "dom_inner_text.h"
 #include "dom_canvas.h"

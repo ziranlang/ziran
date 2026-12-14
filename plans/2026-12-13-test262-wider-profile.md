@@ -42,9 +42,12 @@ passes on ZX, native and portable web, so the public number does not regress.
   All nine generator object-literal regressions pass on ZX, emitted native
   and portable web. All 58 selected spread cases pass on ZX and portable.
   The 691-case ZX sample retains all 642 earlier passes and reaches 652.
+  The ZX destructuring sample passes 4,052 of 4,072 cases. All 54 recovered
+  cases pass on ZX, emitted native and portable web. Six nested object
+  patterns still fail to parse and 14 cases miss a ReferenceError when a
+  closure accesses an uninitialized binding.
   Remaining work includes:
   - Measure the full wider profile on portable and native before publishing.
-  - IteratorClose on abrupt completion in destructuring.
   - RegExp modifiers: early errors for `(?i-i:)`, `(?-:)` and repeated flags,
     and portable must not hand modifier syntax to the host RegExp.
   - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a

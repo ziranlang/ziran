@@ -14,6 +14,10 @@
 - Keep all reusable modules in the public Ziran organization. Update the libGDX,
   React and WASM-4 repository links and publish libGDX packages as `ziran/gdx`.
 
+- Close active iterators when JavaScript destructuring fails and preserve the
+  original error if cleanup also fails. Resume generators at yielded targets
+  and defaults, and reject destructuring assignments to constants.
+
 - Preserve computed keys, accessors and method receivers when generators
   yield inside object literals. Copy spread properties in key order before
   later yields, without calling inherited setters.

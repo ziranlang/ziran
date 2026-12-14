@@ -2,6 +2,7 @@
 
 | Application | Scope | Entry |
 | --- | --- | --- |
+| [Apps](apps/README.md) | Shared catalog, launcher and action tiles for Breeze and Werkzeug, with a standalone Android host | `apps/app.tsx` |
 | [Auth](auth/README.md) | Two-factor codes (TOTP) with QR import, used inside Werkzeug | `auth/src/app.tsx` |
 | [Breeze](breeze/README.md) | Customizable Apps launcher, Practice, Habits, Diary, Lumi, Lists, Library and Android Radio | `breeze/app.tsx` |
 | [Diary](diary/README.md) | Daily journal with Markdown, attachments and private account sync | `diary/app.tsx` |
@@ -12,8 +13,6 @@
 | [Shovey](shovey/README.md) | Tile puzzle game with Classic, Island and a level editor | `shovey/main.lua` |
 | [Task Manager](taskmgr/README.md) | Live processes, CPU and memory graphs, run and end tasks, used inside Werkzeug | `taskmgr/src/app.tsx` |
 | [Voyki](voyki/README.md) | The classic first window: a Lua game starter greeting the player | `voyki/main.lua` |
-
-The embedded [Apps launcher](apps/README.md) is shared source in this SDK. Breeze and Werkzeug compose its catalog and tiles with their own navigation and controls.
 
 Each listed product has a separate Gitea repository and a
 pinned submodule in this directory. It owns its business rules, screens,

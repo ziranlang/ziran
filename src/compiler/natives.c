@@ -42,7 +42,9 @@ static int c_identifier(const char *name) {
 }
 
 static int android_window_binding(const ZxHeap *name) {
-  return (name->length == sizeof u"window.accessibilityEnabled" / 2 - 1 &&
+  return (name->length == sizeof u"window.tilt" / 2 - 1 &&
+          !memcmp(name->text, u"window.tilt", name->length * 2)) ||
+         (name->length == sizeof u"window.accessibilityEnabled" / 2 - 1 &&
           !memcmp(name->text, u"window.accessibilityEnabled", name->length * 2)) ||
          (name->length == sizeof u"window.pictureInPictureAvailable" / 2 - 1 &&
           !memcmp(name->text, u"window.pictureInPictureAvailable", name->length * 2)) ||

@@ -46,11 +46,21 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
         ? bindings
         : bindings.filter(rendered);
     let types: Set<string> | undefined;
-    for (const { handler, transitionTypes, paint } of visible) {
+    for (const { handler, transitionTypes, paint, element } of visible) {
       if (signal.aborted) {
         return;
       }
       const result = invokeHandler(handler, time);
+      if (Number.isFinite(result?.offsetX) && Number.isFinite(result?.offsetY) &&
+          element instanceof HTMLElement && Math.abs(result.offsetX) <= 32767 &&
+          Math.abs(result.offsetY) <= 32767) {
+        if (!changed) {
+          const translate = `${result.offsetX}px ${result.offsetY}px`;
+          if (element.style.translate !== translate) element.style.translate = translate;
+          if (paint && result.source) paint(result.source);
+        }
+        continue;
+      }
       // A live image handle changes only this surface. Leave the view tree and
       // all unrelated controls untouched until a handler requests a refresh.
       if (paint && Number.isInteger(result?.__ziranImage) && result.__ziranImage > 0) {

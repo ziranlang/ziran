@@ -61,6 +61,10 @@ static Node *literal_script(Node *call, Node *body, int evaluate, int generator,
     return fn;
   }
   Parser p = {.lex = {.source = s}};
+  if (!evaluate) {
+    /* A Function body is a function body: return completes it. */
+    p.function_depth = 1;
+  }
   lex_next(&p.lex);
   Node *fn = source_node(s, N_FUNCTION, 0);
   fn->a = source_node(s, N_BLOCK, 0);

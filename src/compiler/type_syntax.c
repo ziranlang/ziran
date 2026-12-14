@@ -20,10 +20,62 @@ void parse_append(Node **head, Node **tail, Node *node) {
 /* TypeScript sources are always strict, so future reserved words cannot bind
  * names. Property names and member accesses use parse_name directly. */
 void parse_binding_name(Parser *p) {
+  static const char *const words[] = {
+      "break",    "case",    "catch",      "class",   "const",   "continue",
+      "debugger", "default", "delete",     "do",      "else",    "enum",
+      "export",   "extends", "false",      "finally", "for",     "function",
+      "if",       "import",  "in",         "instanceof", "new",  "null",
+      "return",   "super",   "switch",     "this",    "throw",   "true",
+      "try",      "typeof",  "var",        "void",    "while",   "with",
+      NULL};
   static const char *const reserved[] = {"implements", "interface", "let",    "package",
                                          "private",    "protected", "public", "static",
                                          "yield",      NULL};
-  if (frontend_javascript_source(p->lex.source) || p->lex.token.kind != TOK_NAME) {
+  if (p->lex.token.kind != TOK_NAME) {
+    return;
+  }
+  if (frontend_javascript_source(p->lex.source)) {
+    /* Reserved keywords never bind names, in sloppy code too. */
+    const char *raw = source_text(
+        p->lex.source->arena, p->lex.source->text + p->lex.token.start,
+        p->lex.token.end - p->lex.token.start);
+    for (size_t i = 0; words[i]; i++) {
+      if (token_is(&p->lex, words[i])) {
+        source_error(p->lex.source, p->lex.token.start,
+                     "TS1389: '%s' is not allowed as a variable declaration name.",
+                     raw);
+      }
+    }
+    /* Module code and directive-strict script code reject the remaining
+     * reserved names. Sloppy script code keeps the Annex B exceptions. */
+    if (!p->strict) {
+      return;
+    }
+    for (size_t i = 0; reserved[i]; i++) {
+      if (token_is(&p->lex, reserved[i])) {
+        if (p->module) {
+          source_error(
+              p->lex.source, p->lex.token.start,
+              "TS1214: Identifier expected. '%s' is a reserved word in strict "
+              "mode. Modules are automatically in strict mode.",
+              raw);
+        }
+        source_error(p->lex.source, p->lex.token.start,
+                     "TS1212: Identifier expected. '%s' is a reserved word in "
+                     "strict mode.",
+                     raw);
+      }
+    }
+    if (token_is(&p->lex, "eval") || token_is(&p->lex, "arguments")) {
+      if (p->module) {
+        source_error(p->lex.source, p->lex.token.start,
+                     "TS1215: Invalid use of '%s'. Modules are automatically in "
+                     "strict mode.",
+                     raw);
+      }
+      source_error(p->lex.source, p->lex.token.start,
+                   "TS1100: Invalid use of '%s' in strict mode.", raw);
+    }
     return;
   }
   for (size_t i = 0; reserved[i]; i++) {
@@ -34,7 +86,10 @@ void parse_binding_name(Parser *p) {
                    reserved[i]);
     }
   }
-  if (token_is(&p->lex, "eval") || token_is(&p->lex, "arguments")) {
+  /* Class static blocks own their 'arguments' binding, unlike function
+   * bodies; the reference compiler accepts the identifier there. */
+  if ((token_is(&p->lex, "eval") || token_is(&p->lex, "arguments")) &&
+      !p->static_block) {
     source_error(p->lex.source, p->lex.token.start,
                  "TS1100: Invalid use of '%s' in strict mode.", p->lex.token.text);
   }

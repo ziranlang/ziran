@@ -47,6 +47,7 @@ typedef struct {
   const char *text;
   double number;
   size_t start, end, text_length;
+  int escaped;
 } Token;
 
 typedef struct {

@@ -198,7 +198,7 @@ static size_t decimal_digits(Source *s, size_t start) {
   while (i < s->length && (isdigit((unsigned char)p[i]) || p[i] == '_')) {
     if (p[i] == '_' &&
         (i == start || i + 1 == s->length || !isdigit((unsigned char)p[i + 1]))) {
-      source_error(s, i, "invalid numeric separator");
+      source_error(s, i, "TS6188: Numeric separators are not allowed here.");
     }
     i++;
   }
@@ -246,7 +246,8 @@ void lex_next(Lexer *l) {
              .end = i,
              .kind = TOK_END,
              .text = "",
-             .line_break_before = line_break};
+             .line_break_before = line_break,
+             .escaped = 0};
   if (i == n) {
     l->at = i;
     l->token = t;
@@ -289,6 +290,7 @@ void lex_next(Lexer *l) {
         break;
       }
     }
+    t.escaped = escaped;
     t.text = escaped ? source_unescape(s, start, i, NULL)
                      : source_text(s->arena, p + start, i - start);
   } else if (isdigit((unsigned char)p[i]) ||
@@ -307,7 +309,7 @@ void lex_next(Lexer *l) {
       while (i < n && (hex(p[i]) >= 0 || p[i] == '_')) {
         if (p[i] == '_') {
           if (!digits || i + 1 == n || hex(p[i + 1]) < 0) {
-            source_error(s, i, "invalid numeric separator");
+            source_error(s, i, "TS6188: Numeric separators are not allowed here.");
           }
         } else {
           int d = hex(p[i]);
@@ -326,7 +328,7 @@ void lex_next(Lexer *l) {
     } else {
       i = decimal_digits(s, i);
       if (p[start] == '0' && i > start + 1 && p[start + 1] == '_') {
-        source_error(s, start + 1, "invalid numeric separator");
+        source_error(s, start, "TS1489: Decimals with leading zeros are not allowed.");
       }
       if (p[start] == '0' && i > start + 1 && isdigit((unsigned char)p[start + 1])) {
         size_t octal = start + 1;
@@ -369,12 +371,12 @@ void lex_next(Lexer *l) {
       size_t first = prefixed ? 2 : 0, used = first;
       if ((!prefixed && raw[0] == '0' && i - start > 1) ||
           (i + 1 < n && (name_start(p[i + 1]) || isdigit((unsigned char)p[i + 1])))) {
-        source_error(s, start, "invalid BigInt literal");
+        source_error(s, start, "TS1353: A bigint literal must be an integer.");
       }
       for (size_t j = first; raw[j]; j++) {
         if (raw[j] != '_') {
           if (!prefixed && !isdigit((unsigned char)raw[j])) {
-            source_error(s, start, "invalid BigInt literal");
+            source_error(s, start, "TS1353: A bigint literal must be an integer.");
           }
           raw[used++] = raw[j];
         }

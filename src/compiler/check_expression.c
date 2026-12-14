@@ -2718,7 +2718,8 @@ void check_binding(Check *c, Node *n) {
   if (n->b) {
     require_type(n, value, declared);
   } else if ((n->flags & F_CONST) && !(n->flags & F_AMBIENT)) {
-    source_error(n->source, n->start, "const bindings require an initializer");
+    source_error(n->source, n->start,
+                 "TS1155: 'const' declarations must be initialized.");
   }
   if ((n->flags & F_VAR) && n->a->kind == N_NAME) {
     Symbol *s = n->a->symbol;

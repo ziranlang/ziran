@@ -667,6 +667,39 @@ void frontend_declare_javascript(Frontend *f, SourceModule *m) {
       }
     }
   }
+  /* Export clauses name each binding once. Type-only re-exports carry their
+   * module specifier in text and bind against the source module instead. */
+  for (Node *n = m->tree->items; n; n = n->next) {
+    if (n->kind != N_EXPORT || (n->flags & (F_TYPE_ONLY | F_DEFAULT)) || n->text) {
+      continue;
+    }
+    for (Node *e = n->items; e; e = e->next) {
+      const char *name = e->a && e->a->text ? e->a->text : e->text;
+      if (!name) {
+        continue;
+      }
+      int duplicate = 0;
+      for (Node *p = e->next; p && !duplicate; p = p->next) {
+        const char *other = p->a && p->a->text ? p->a->text : p->text;
+        duplicate = other && !strcmp(other, name);
+      }
+      for (Node *c = m->tree->items; c != n && !duplicate; c = c->next) {
+        if (c->kind != N_EXPORT || (c->flags & (F_TYPE_ONLY | F_DEFAULT)) || c->text) {
+          continue;
+        }
+        for (Node *p = c->items; p; p = p->next) {
+          const char *other = p->a && p->a->text ? p->a->text : p->text;
+          if (other && !strcmp(other, name)) {
+            duplicate = 1;
+            break;
+          }
+        }
+      }
+      if (duplicate) {
+        source_error(e->source, e->start, "TS2300: Duplicate identifier '%s'.", name);
+      }
+    }
+  }
 }
 
 static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
@@ -757,6 +790,12 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
         }
         if (!s) {
           source_error(e->source, e->start, "unknown export %s", e->text);
+        } else if (s->scope != scope && frontend_javascript_source(&m->source)) {
+          source_error(
+              e->source, e->start,
+              "TS1199: '%s' refers to a global; only local declarations can be "
+              "exported from a module.",
+              e->text);
         }
         declare_export(f, scope, n, e, s);
       }

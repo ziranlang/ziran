@@ -123,6 +123,9 @@ static void narrow_call(Check *c, Node *n, int assertion) {
     return;
   }
   Type *type = frontend_infer(c->frontend, c->scope, n->a);
+  if (type->kind == ZX_FUNCTION && type->syntax && type->syntax->type_parameters) {
+    type = frontend_instantiate_call(c->frontend, c->scope, n, type, NULL);
+  }
   if (type->kind != ZX_FUNCTION || type->assertion != assertion ||
       (!type->predicate && !assertion)) {
     return;
@@ -296,8 +299,33 @@ void check_narrow(Check *c, Node *n, int truth) {
               f, before, builtin == ZX_BUILTIN_ARRAY ? ZX_ARRAY : TYPE_NON_PRIMITIVE,
               truth);
           check_remember(c, n->a, after);
+        } else if (truth && builtin == ZX_BUILTIN_ARRAY &&
+                   (before->kind == TYPE_ANY || before->kind == TYPE_UNKNOWN)) {
+          Type *after = frontend_primitive(f, ZX_ARRAY);
+          after->element = frontend_primitive(f, TYPE_ANY);
+          check_remember(c, n->a, after);
         }
         return;
+      }
+      if (truth && builtin >= 0) {
+        Type *before = check_known(c, n->a);
+        if (!before) {
+          before = frontend_infer(f, c->scope, n->a);
+        }
+        if (before->kind == TYPE_ANY || before->kind == TYPE_UNKNOWN) {
+          /* Built-in constructors carry their instance shape in call
+           * inference, including Date methods and Error properties. */
+          Node call = {.kind = N_CALL,
+                       .a = n->b,
+                       .flags = F_CONSTRUCT,
+                       .source = n->source,
+                       .start = n->start};
+          Type *instance = frontend_infer(f, c->scope, &call);
+          if (instance->kind == ZX_OBJECT) {
+            check_remember(c, n->a, instance);
+          }
+          return;
+        }
       }
       Type *ctor = frontend_infer(f, c->scope, n->b);
       Type *instance =

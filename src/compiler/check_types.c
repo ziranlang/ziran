@@ -26,10 +26,7 @@ Type *check_union(Frontend *f, Type *a, Type *b) {
   if (a == b || (a->kind == b->kind && a->kind <= ZX_STRING)) {
     return a;
   }
-  Type *t = frontend_primitive(f, TYPE_UNION);
-  t->element = a;
-  t->result = b;
-  return t;
+  return frontend_union(f, a, b);
 }
 
 Type *check_without(Frontend *f, Type *t, int kind) {
@@ -41,120 +38,6 @@ Type *check_without(Frontend *f, Type *t, int kind) {
                        check_without(f, t->result, kind));
   }
   return t->kind == kind ? NULL : t;
-}
-
-Type *check_property(Frontend *f, Type *t, const char *name) {
-  if (!t) {
-    return NULL;
-  }
-  t = frontend_expand_application(f, t);
-  if (t->kind == TYPE_UNION) {
-    Type *a = check_property(f, t->element, name),
-         *b = check_property(f, t->result, name);
-    return a && b ? check_union(f, a, b) : NULL;
-  }
-  /* A property read uses the constraint, while the expression retains T. */
-  if (t->kind == TYPE_LITERAL || (t->syntax && t->syntax->kind == N_TYPE_PARAMETER)) {
-    return check_property(f, t->element, name);
-  }
-  if (t->kind == TYPE_ANY) {
-    return t;
-  }
-  for (Symbol *p = t->properties; p; p = p->next) {
-    if (!strcmp(p->name, name)) {
-      Type *value = frontend_expand_application(f, p->type);
-      return p->optional ? check_union(f, value, frontend_primitive(f, ZX_VOID))
-                         : value;
-    }
-  }
-  if (t->kind == ZX_ARRAY && t->syntax && t->syntax->kind == N_TYPE_TUPLE && !t->rest &&
-      !strcmp(name, "length")) {
-    Type *length = NULL;
-    for (size_t i = t->required; i <= t->arity; i++) {
-      length = frontend_union(f, length,
-                              frontend_literal(f, &(Node){.number = i}, ZX_NUMBER));
-    }
-    return length;
-  }
-  if ((t->kind == ZX_ARRAY || t->kind == ZX_STRING) && !strcmp(name, "length")) {
-    return frontend_primitive(f, ZX_NUMBER);
-  }
-  if (*name && (name[0] != '0' || !name[1]) && name[strspn(name, "0123456789")] == 0) {
-    if (t->kind == ZX_STRING) {
-      return frontend_primitive(f, ZX_STRING);
-    }
-    if (t->kind == ZX_OBJECT && t->number_index) {
-      return t->number_index;
-    }
-    if (t->kind == ZX_ARRAY &&
-        (!t->syntax || t->syntax->kind != N_TYPE_TUPLE || t->rest)) {
-      return t->rest ? t->result : t->element;
-    }
-  }
-  if (t->kind == ZX_OBJECT && t->element) {
-    return t->element;
-  }
-  if (t->kind == ZX_FUNCTION) {
-    return frontend_function_member(f, t, name);
-  }
-  return t->kind == ZX_OBJECT ? frontend_object_member(f, t, name) : NULL;
-}
-
-// Contextual object fields can belong to just one union member. Ordinary
-// property access still requires the field on every possible member.
-Type *check_context_property(Frontend *f, Type *t, const char *name) {
-  if (t && t->kind == TYPE_UNION) {
-    return check_union(f, check_context_property(f, t->element, name),
-                       check_context_property(f, t->result, name));
-  }
-  return check_property(f, t, name);
-}
-
-Type *check_index(Frontend *f, Type *object, Type *key) {
-  if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && key->syntax &&
-      (key->syntax->kind == N_TYPE_PARAMETER || key->syntax->kind == N_TYPE_KEYOF)) {
-    return frontend_indexed(f, object, key);
-  }
-  if (key->syntax && key->syntax->kind == N_TYPE_PARAMETER && key->element) {
-    return check_index(f, object, key->element);
-  }
-  if (key->kind == TYPE_UNION) {
-    Type *a = check_index(f, object, key->element),
-         *b = check_index(f, object, key->result);
-    return a && b ? check_union(f, a, b) : NULL;
-  }
-  if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
-    return check_index(f, object->element, key);
-  }
-  if (key->kind == TYPE_LITERAL &&
-      (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER)) {
-    /* Literal types retain round-trip precision. Property names use the
-     * shortest decimal spelling of the same numeric value. */
-    char number[48];
-    const char *name = key->name;
-    if (key->element->kind == ZX_NUMBER) {
-      zx_format_number(strtod(name, NULL), number, sizeof number);
-      name = number;
-    }
-    Type *field = check_property(f, object, name);
-    if (field || key->element->kind == ZX_STRING) {
-      return field;
-    }
-  }
-  if (object->kind == TYPE_ANY) {
-    return object;
-  }
-  if (object->number_index &&
-      (frontend_kind(key) == ZX_NUMBER || key->kind == TYPE_ANY)) {
-    return object->number_index;
-  }
-  if (object->kind == ZX_OBJECT && key->kind == TYPE_SYMBOL) {
-    return object->symbol_index;
-  }
-  if (object->kind == ZX_OBJECT && object->element) {
-    return object->element;
-  }
-  return NULL;
 }
 
 /* A structural check of a fluent method can revisit the same receiver pair

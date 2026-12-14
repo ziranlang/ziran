@@ -437,6 +437,17 @@ typedef struct InferencePath {
   const struct InferencePath *previous;
 } InferencePath;
 
+/* A fixed alternative consumes the source members that already match it.
+ * Infer T from the remainder of T | null or T | "failure", rather than
+ * putting that fixed alternative back into T. */
+static Type *inference_remainder(Frontend *f, Type *value, Type *fixed) {
+  if (value->kind == TYPE_UNION) {
+    return frontend_union(f, inference_remainder(f, value->element, fixed),
+                          inference_remainder(f, value->result, fixed));
+  }
+  return check_assignable(value, fixed, 0) ? NULL : value;
+}
+
 static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
                                  const char *param, Type *value,
                                  const InferencePath *path) {
@@ -452,6 +463,15 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
       second = pattern->a;
     }
     Type *candidate = infer_argument_path(f, scope, first, param, value, path);
+    if (!candidate && value->kind == TYPE_UNION && second->kind == N_TYPE_NAME &&
+        !strcmp(second->text, param) && !second->items &&
+        (first->kind == N_TYPE_LITERAL ||
+         (first->kind == N_TYPE_NAME && !first->items && strcmp(first->text, param)))) {
+      Type *remaining = inference_remainder(f, value, frontend_type(f, scope, first));
+      if (remaining) {
+        value = remaining;
+      }
+    }
     return candidate ? candidate
                      : infer_argument_path(f, scope, second, param, value, path);
   }
@@ -1107,6 +1127,13 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
   }
   Node *decl = fn->syntax;
   Scope *local = frontend_scope(f, decl->scope, decl);
+  if (call->a->kind == N_GET || call->a->kind == N_INDEX) {
+    Type *receiver = frontend_infer(f, scope, call->a->a);
+    if (call->a->flags & F_OPTIONAL) {
+      receiver = check_without(f, check_without(f, receiver, ZX_VOID), ZX_NULL);
+    }
+    frontend_declare(f, local, "this", decl, 1)->type = receiver;
+  }
   Node *argument = call->a->annotation;
   if (argument && !check_type_arity(decl, call, argument)) {
     return frontend_primitive(f, TYPE_ANY);
@@ -1210,7 +1237,8 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
   }
   Node *result = decl->kind == N_TYPE_FUNCTION ? decl->a : decl->annotation;
   if (result) {
-    t->result = frontend_type(f, local, copy_type_syntax(f, result));
+    Node *parameters = fn->receiver ? decl->items->next : decl->items;
+    t->result = function_result(f, local, t, parameters, copy_type_syntax(f, result));
   } else {
     t->result = instantiate_inferred_result(f, local, fn->result);
   }

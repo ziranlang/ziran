@@ -697,8 +697,16 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
     source_diagnostic(n->source, n->start,
                       "TS7053: value cannot be indexed by this expression");
   } else {
-    source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
-                      "TS2339: property %s does not exist on this type", name);
+    const char *suggestion = frontend_suggest_member(c->frontend, object, name);
+    if (suggestion) {
+      source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
+                        "TS2551: Property '%s' does not exist on this type. "
+                        "Did you mean '%s'?",
+                        name, suggestion);
+    } else {
+      source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
+                        "TS2339: property %s does not exist on this type", name);
+    }
   }
   return primitive(c, TYPE_ANY);
 }
@@ -1365,6 +1373,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
   if (n->flags & F_CHECKED) {
     return t;
   }
+  Type *inferred_result = t->result;
   n->flags |= F_CHECKED;
   if ((n->flags & F_CLASS) && n->annotation && n->annotation->kind == N_TYPE_OBJECT) {
     Node *shape = n->annotation;
@@ -1513,6 +1522,16 @@ static Type *function(Check *c, Node *n, Type *expected) {
     if (!n->annotation) {
       t->result = value;
     }
+  }
+  /* Checking literal expressions retains their values for flow analysis.
+   * An unconstrained function return still uses its inferred primitive;
+   * explicit literal annotations and const assertions stay narrow. */
+  if (!n->annotation && !child.expected_result && inferred_result &&
+      (inferred_result->kind == ZX_NUMBER || inferred_result->kind == ZX_STRING ||
+       inferred_result->kind == ZX_BOOLEAN) &&
+      (t->result->kind == TYPE_LITERAL || t->result->kind == TYPE_UNION) &&
+      frontend_kind(t->result) == inferred_result->kind) {
+    t->result = inferred_result;
   }
   if (n->flags & F_ASYNC) {
     if (n->annotation && t->result->kind != TYPE_PROMISE) {
@@ -3028,6 +3047,10 @@ static int readonly_field(Node *access, Type *object) {
   if (key && !strcmp(key, "disposed") && frontend_stack_type(object) >= 0) {
     return 1;
   }
+  if (key && !strcmp(key, "globalThis") && object->library_name &&
+      !strcmp(object->library_name, "globalThis")) {
+    return 1;
+  }
   if (object->kind == TYPE_UNION) {
     return readonly_field(access, object->element) ||
            readonly_field(access, object->result);
@@ -3254,6 +3277,49 @@ static Symbol *spread_member(Type *type, const char *name) {
   return NULL;
 }
 
+/* A conditionally present object contributes optional fields. Collapse
+ * its empty alternative before multiplying later spread shapes. */
+static Type *optional_spread(Check *c, Type *type) {
+  if (type->kind == TYPE_UNION) {
+    return check_union(c->frontend, optional_spread(c, type->element),
+                       optional_spread(c, type->result));
+  }
+  if (type->kind != ZX_OBJECT) {
+    return type;
+  }
+  Type *out = primitive(c, ZX_OBJECT);
+  *out = *type;
+  out->properties = NULL;
+  Symbol **tail = &out->properties;
+  for (Symbol *p = type->properties; p; p = p->next) {
+    Symbol *copy = source_alloc(&c->frontend->arena, sizeof *copy);
+    *copy = *p;
+    copy->optional = 1;
+    copy->next = NULL;
+    *tail = copy;
+    tail = &copy->next;
+  }
+  return out;
+}
+
+static Type *spread_shape(Check *c, Type *type) {
+  if (type->kind == TYPE_UNION) {
+    Type *a = spread_shape(c, type->element), *b = spread_shape(c, type->result);
+    return a && b ? check_union(c->frontend, a, b)
+           : a    ? optional_spread(c, a)
+           : b    ? optional_spread(c, b)
+                  : NULL;
+  }
+  if (type->kind == ZX_NULL || type->kind == ZX_VOID ||
+      (type->kind == TYPE_LITERAL &&
+       ((frontend_kind(type) == ZX_BOOLEAN && !strcmp(type->name, "false")) ||
+        (frontend_kind(type) == ZX_STRING && !*type->name) ||
+        (frontend_kind(type) == ZX_NUMBER && !strcmp(type->name, "0"))))) {
+    return NULL;
+  }
+  return type;
+}
+
 /* Spread alternatives can share a list tail. Copy only the prefix before
  * an overwritten field so no other branch loses its original property. */
 static void put_object_property(Check *c, Type *t, Symbol *prop) {
@@ -3389,20 +3455,19 @@ static int global_this_operand(Node *n) {
 }
 
 static int unknown_global(Check *c, Node *receiver, const char *key) {
-  if (receiver->kind != N_NAME || !receiver->symbol ||
-      receiver->symbol->builtin != FRONTEND_WINDOW_MEMBER ||
-      strcmp(receiver->symbol->name, "globalThis") ||
-      frontend_javascript_source(receiver->source)) {
+  Type *object = receiver->type;
+  if (!object || !object->library_name || strcmp(object->library_name, "globalThis") ||
+      !object->scope || frontend_javascript_source(receiver->source)) {
     return 0;
   }
-  Scope *global = c->scope;
-  while (global->parent && global->parent != c->frontend->builtins) {
-    global = global->parent;
+  Symbol *s = frontend_find(object->scope, key, 0);
+  if (!s) {
+    return 1;
   }
-  Symbol *s =
-      frontend_find(c->external_module ? c->frontend->builtins : global, key, 0);
-  return !s || (s->scope != c->frontend->builtins && s->declaration &&
-                s->declaration->kind != N_FUNCTION && !(s->declaration->flags & F_VAR));
+  return s->scope != c->frontend->builtins && s->declaration &&
+                 s->declaration->kind != N_FUNCTION && !(s->declaration->flags & F_VAR)
+             ? 2
+             : 0;
 }
 
 /* Only an instance inherits its base's private slots. Static private
@@ -3615,14 +3680,20 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           spread = frontend_symbol_type(c->frontend, p->a->symbol);
         }
         c->flow = source.flow;
+        if (frontend_kind(spread) != ZX_OBJECT) {
+          p->flags |= F_OPTIONAL;
+        }
+        if (spread->kind == TYPE_UNION) {
+          Type *shape = spread_shape(c, spread);
+          if (shape) {
+            spread = shape;
+          }
+        }
         Type *present = strip_nullish(c->frontend, spread);
         if (!present ||
             (present->kind != TYPE_ANY && frontend_kind(present) != ZX_OBJECT)) {
           source_error(p->source, p->start,
                        "TS2698: object spread requires an object type");
-        }
-        if (frontend_kind(spread) != ZX_OBJECT) {
-          p->flags |= F_OPTIONAL;
         }
         if (spread->kind == TYPE_UNION || t->kind == TYPE_UNION) {
           size_t count = 0;
@@ -3759,10 +3830,17 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     Type *object = check_part(c, n->a, NULL);
     /* Synthetic lookups added while lowering a class have no source member. */
-    if (n->name_start && unknown_global(c, n->a, n->text)) {
-      source_diagnostic(n->source, n->name_start,
-                        "TS7017: Element implicitly has an 'any' type because type "
-                        "'typeof globalThis' has no index signature.");
+    int missing_global = n->name_start ? unknown_global(c, n->a, n->text) : 0;
+    if (missing_global) {
+      if (missing_global == 2) {
+        source_diagnostic(n->source, n->name_start,
+                          "TS2339: Property '%s' does not exist on typeof globalThis.",
+                          n->text);
+      } else {
+        source_diagnostic(n->source, n->name_start,
+                          "TS7017: Element implicitly has an 'any' type because type "
+                          "'typeof globalThis' has no index signature.");
+      }
       t = primitive(c, TYPE_ANY);
       break;
     }
@@ -4120,7 +4198,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           a = present;
         }
       }
-      Type *known = t;
+      /* An invalid write does not change the binding's declared type. In
+       * particular, assigning U to T must not make the next read of T a U. */
+      Type *known = a && ((a->syntax && a->syntax->kind == N_TYPE_PARAMETER) ||
+                          !check_assignable(t, a, 0))
+                        ? a
+                        : t;
       if (a &&
           (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION)) {
         known = a;

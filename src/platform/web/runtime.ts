@@ -2204,14 +2204,15 @@ export class Runtime {
           throw read(a[1]);
         case OP.AWAIT: {
           const value = fromHost(read(a[2]));
+          const isPromise = value instanceof ZxPromise;
           let awaited: ZxPromise;
-          if (value instanceof ZxPromise) {
+          if (!suspend && !isPromise) {
+            write(a[1], value);
+            break;
+          }
+          if (isPromise && value.constructor === promiseConstructor) {
             awaited = value;
           } else {
-            if (!suspend) {
-              write(a[1], value);
-              break;
-            }
             awaited = new ZxPromise();
             promiseState(awaited).settle({ ok: true, value });
           }

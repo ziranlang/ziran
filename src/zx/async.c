@@ -736,6 +736,12 @@ static ZxValue await_value(ZxRuntime *r, ZxValue value, int propagate) {
 }
 
 ZxValue zx_await(ZxRuntime *r, ZxValue value) {
+  /* Await uses the intrinsic PromiseResolve. This observes a promise's
+   * constructor and assimilates thenables before scheduling the continuation. */
+  if (value.type == ZX_OBJECT || value.type == ZX_FUNCTION || value.type == ZX_ARRAY ||
+      value.type == ZX_USERDATA) {
+    value = zx_promise_builtin(r, ZX_BUILTIN_PROMISE_RESOLVE, &value, 1);
+  }
   Task *task = task_current;
   Promise *record = promise_record(value);
   if (task && task->runtime == r && task->async_body &&

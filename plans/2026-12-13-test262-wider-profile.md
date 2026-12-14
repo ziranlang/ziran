@@ -71,6 +71,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   on all three runners.
   All nine generator object-literal regressions pass on ZX, emitted native
   and portable web. All 58 selected spread cases pass on ZX and portable.
+  All 17 async generator cases in the behavior sample and 27 published
+  synchronous `yield*` cases pass on ZX, emitted native and portable web.
+  All 167 selected synchronous generator and yield cases pass on ZX and web.
   The 691-case ZX sample retains all 652 earlier passes and reaches 673.
   The earlier ZX destructuring sample passed 4,066 of 4,072 cases. All 54
   earlier recoveries and 14 more cases involving uninitialized bindings pass

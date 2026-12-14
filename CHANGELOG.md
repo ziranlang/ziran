@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Await async generator return values before running `finally`. Forward
+  errors during `yield*` and close delegated iterators in the required order.
 - Recheck array length writability after both numeric conversions. Copying
   array methods validate their result length before reading elements and
   read inherited indices and holes in order on array-like receivers.

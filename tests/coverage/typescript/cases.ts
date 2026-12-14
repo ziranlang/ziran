@@ -157,6 +157,12 @@ export const cases = [
     "boom 7 Error: boom"
   ],
   [
+    "class-instanceof",
+    "syntax/BinaryExpression",
+    "class K{n=1;}class D extends K{m=2;}class S{static one=new S();}class E extends Error{}const A=class{};export function main(){const k=new K(),d=new D(),x:any={n:1};print(k instanceof K,d instanceof K,d instanceof D,k instanceof D,x instanceof K,S.one instanceof S,new E() instanceof E,new A() instanceof A,Object.keys(K).length);}",
+    "true true true false false true true true 0"
+  ],
+  [
     "exception",
     "syntax/TryStatement",
     'export function main(){try{throw 4;}catch(e){if(typeof e==="number")print(e);}}',

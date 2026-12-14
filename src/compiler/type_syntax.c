@@ -34,6 +34,10 @@ void parse_binding_name(Parser *p) {
     return;
   }
   if (frontend_javascript_source(p->lex.source)) {
+    if (p->module && token_is(&p->lex, "await")) {
+      source_error(p->lex.source, p->lex.token.start,
+                   "TS1262: 'await' cannot be used as a binding name in a module.");
+    }
     /* Reserved keywords never bind names, in sloppy code too. */
     const char *raw =
         source_text(p->lex.source->arena, p->lex.source->text + p->lex.token.start,

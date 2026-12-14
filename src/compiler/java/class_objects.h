@@ -39,6 +39,9 @@ static const char class_support[] =
     "        receiver[name] = value | 0; "
     "      }, getInt: (receiver: any) => receiver[name] }; "
     "  } "
+    "  bootstrap = false; "
+    "  initialize: (() => void) | null = null; "
+    "  getClassLoader(): any { return this.bootstrap ? null : $applicationLoader; } "
     "  getModule() { return $javaModule; } "
     "  getName(): string { return this.name; } "
     "  isArray(): boolean { return this.component !== null; } "
@@ -46,9 +49,14 @@ static const char class_support[] =
     "  isInstance(value: unknown): boolean { return this.accepts(value); } "
     "} "
     "const $javaTypes = new Map<string, $JavaClass>(); "
+    "const $applicationLoader = { loadClass: (name: string) => $findClass(name) }; "
     "function $findClass(name: string): $JavaClass { "
     "  const cls = $javaTypes.get(name); "
     "  if (!cls) throw new Error('ClassNotFoundException'); return cls; "
+    "} "
+    "function $forName(name: string): $JavaClass { "
+    "  const cls = $findClass(name); const init = cls.initialize; if (init) init(); "
+    "return cls; "
     "} "
     "const $javaArrays = new WeakMap<object, $JavaClass>(); "
     "function $javaArray<T>(type: $JavaClass, a: T[]): T[] { "
@@ -122,6 +130,15 @@ static const char *class_object(Java *j, const char *name) {
  * group is hidden as a whole when the subclass declares the same annotation. */
 static void visible_annotations(Java *j, Name *item) {
   Name *d = lookup(j->declared_types, item->name);
+  if (d && d->lazy) {
+    write_word(
+        j, format(j, "%s.initialize = () => %s.$initialize();", item->type, d->name));
+  }
+  const char *base =
+      source_text(j->original->arena, item->name, strcspn(item->name, "["));
+  if (primitive_descriptor(base) || !strncmp(binary_name(j, base), "java.", 5)) {
+    write_word(j, format(j, "%s.bootstrap = true;", item->type));
+  }
   if (d && !d->is_record) {
     for (Name *m = d->members; m; m = m->next) {
       if (!m->is_method && !m->is_static && !strcmp(m->type, "int")) {
@@ -214,6 +231,9 @@ static void inspect_selectors(Java *j) {
     if (selector && (token_is(&scan, "getClass") || token_is(&scan, "forName") ||
                      token_is(&scan, "class"))) {
       j->class_objects = 1;
+    }
+    if (selector && (token_is(&scan, "gc") || token_is(&scan, "runFinalization"))) {
+      j->finalization = 1;
     }
     if (selector && token_is(&scan, "setOut")) {
       j->redirect = 1;

@@ -54,7 +54,8 @@ typedef struct {
   int abstract, is_final, is_native, in_switch, in_constructor;
   int synchronized, monitors, auto_closeable, threads, worker;
   Name *descriptor, *literals, *annotations;
-  int class_objects, redirect, exception_types, services;
+  int class_objects, redirect, exception_types, services, finalization, in_main,
+      weak_refs;
   JavaModule *module, *modules;
   const char *lambda_throws;
   Source *original;
@@ -495,6 +496,7 @@ static void path(Java *j, int imported) {
       source_error(j->l.source, at, "Java: expected a qualified import");
     }
     if (!is_static && (!strcmp(name, "java.util.ServiceLoader") ||
+                       !strcmp(name, "java.lang.ref.WeakReference") ||
                        !strcmp(name, "java.io.PrintStream") ||
                        !strcmp(name, "java.io.ByteArrayOutputStream"))) {
       expect(j, ";");
@@ -974,6 +976,7 @@ static const char *type_test(Java *j, const char *name) {
 }
 
 #include "class_objects.h"
+#include "finalization.h"
 
 static void class_declaration(Java *j, Name *nested, int local, const char *anonymous,
                               int arity);
@@ -1001,7 +1004,7 @@ static const char *operand(Java *j) {
     next(j);
     expect(j, ".");
     expect(j, "forName");
-    write_word(j, "$findClass");
+    write_word(j, "$forName");
     arguments(j);
     kind = "Class";
   } else if (token_is(&j->l, "(")) {
@@ -1132,6 +1135,12 @@ static const char *operand(Java *j) {
                "; })()");
         }
       }
+      if (j->finalization && created) {
+        wrap(j, args, "$register(", ")");
+      }
+      if (!strcmp(name, "WeakReference") && !created) {
+        j->weak_refs = 1;
+      }
       kind = name;
     }
   } else if (token_is(&j->l, "Thread") && !lookup(j->declared_types, "Thread") &&
@@ -1175,7 +1184,12 @@ static const char *operand(Java *j) {
     }
   } else if (take(j, "System")) {
     expect(j, ".");
-    if (take(j, "setOut")) {
+    if (take(j, "gc")) {
+      collect_garbage(j);
+    } else if (take(j, "runFinalization")) {
+      write_word(j, "$runFinalization");
+      arguments(j);
+    } else if (take(j, "setOut")) {
       j->redirect = 1;
       write_word(j, "$setOut");
       arguments(j);
@@ -2344,6 +2358,8 @@ static void member(Java *j, int interface) {
     write_word(j, ";");
     return;
   }
+  int enclosing_main = j->in_main;
+  j->in_main = is_static && !strcmp(name, "main");
   j->result = kind;
   j->locals = j->descriptor->captures;
   write_word(j, "(");
@@ -2421,6 +2437,7 @@ static void member(Java *j, int interface) {
     }
     j->entry = j->owner;
   }
+  j->in_main = enclosing_main;
   j->locals = NULL;
   j->type_parameters = scope;
 }
@@ -2754,6 +2771,12 @@ Node *java_parse(Frontend *frontend, Source *source) {
   }
   package_imports(&j);
   emit_class_objects(&j);
+  if (j.finalization) {
+    finalization_roots(&j);
+  }
+  if (j.weak_refs) {
+    wrap(&j, 0, weak_references, "");
+  }
   if (j.services) {
     wrap(&j, 0, service_support, "");
   }

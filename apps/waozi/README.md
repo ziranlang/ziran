@@ -3,6 +3,7 @@
 | Application | Scope | Entry |
 | --- | --- | --- |
 | [Apps](apps/README.md) | Shared catalog, launcher and action tiles for Breeze and Werkzeug, with a standalone Android host | `apps/app.tsx` |
+| [Arcade](arcade/README.md) | Game launcher with Shovey, its level editor and signed game downloads | `arcade/main.lua` |
 | [Auth](auth/README.md) | Two-factor codes (TOTP) with QR import, used inside Werkzeug | `auth/src/app.tsx` |
 | [Breeze](breeze/README.md) | Customizable Apps launcher, Practice, Habits, Diary, Lumi, Lists, Library and Android Radio | `breeze/app.tsx` |
 | [Diary](diary/README.md) | Daily journal with Markdown, attachments and private account sync | `diary/app.tsx` |

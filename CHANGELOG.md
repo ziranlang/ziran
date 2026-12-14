@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Speed up Material renders by keeping attribute checks in ZX, shortening
+  missing prop reads and emitting direct web calls for `typeof`, `Array.isArray`
+  and `Object.keys` when their targets are known.
+
+- Check logical assignments against their targets and keep the value from
+  either branch. Track initialization of local variables across conditional
+  writes and cleanup in `finally`.
+
+- Expose POSIX `join` in `ziran/process/path` and update Autotrade to use it.
+
 - Observe inherited indexed accessors during array mutations, including changes
   to length writability and freezing. Define `Array.of` results and `arguments`
   indices without calling inherited setters.

@@ -2,14 +2,6 @@
 
 ## [Unreleased]
 
-- Report the standard names and lengths of Math functions, including the
-  two-argument signatures of `Math.min` and `Math.max`.
-- Await async generator return values before running `finally`. Forward
-  errors during `yield*` and close delegated iterators in the required order.
-- Support `instanceof` for TypeScript classes and their subclasses. Instances
-  now pass the check inside constructors and static initializers, and a plain
-  object with matching fields fails it. The checker narrows unions in both
-  branches and preserves the type arguments of matching generic instances.
 - Recheck array length writability after both numeric conversions. Copying
   array methods validate their result length before reading elements and
   read inherited indices and holes in order on array-like receivers.
@@ -23,6 +15,17 @@
 - Check JavaScript private fields on the actual receiver, including proxies.
   Reject writes to private methods and uninitialized fields. Resolve `super`
   calls in default parameters from the method's home object.
+- Report the standard names and lengths of Math functions, including the
+  two-argument signatures of `Math.min` and `Math.max`.
+- Await async generator return values before running `finally`. Forward
+  errors during `yield*` and close delegated iterators in the required order.
+
+### TypeScript
+
+- Support `instanceof` for TypeScript classes and their subclasses. Instances
+  now pass the check inside constructors and static initializers, and a plain
+  object with matching fields fails it. The checker narrows unions in both
+  branches and preserves the type arguments of matching generic instances.
 
 ## [0.11.0] - 2026-12-13
 

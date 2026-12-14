@@ -342,6 +342,8 @@ static const LuaFunctionEntry string_functions[] = {
     {NULL, NULL}};
 
 void lua_open_string(ZxRuntime *r, ZxValue globals) {
+  r->lua_byte = lua_byte;
+  r->lua_sub = lua_sub;
   ZxValue table = lua_library(r, globals, "string", string_functions);
   lua_string_patterns(r, table);
   ZxValue metatable = zx_table(r, 0, 2);

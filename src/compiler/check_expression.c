@@ -1201,6 +1201,19 @@ static void check_class_fields(Check *c, Node *n) {
                           "built-in constructor property.");
       }
       check_class_key(c, field->d);
+      /* Instance keys are checked when the shape is resolved. Static keys
+       * are evaluated outside that shape, on the constructor itself. */
+      if (i && field->d) {
+        Type *key = frontend_infer(c->frontend, c->scope, field->d);
+        if (key->kind == TYPE_UNKNOWN && field->d->kind == N_CALL) {
+          key = check_member_name(c, field->d, NULL);
+        }
+        if (!frontend_property_key(key)) {
+          source_diagnostic(field->source,
+                            field->name_start ? field->name_start : field->start,
+                            "TS2464: invalid computed property key");
+        }
+      }
       if (field->d && (field->flags & F_MISSING_IMPLEMENTATION)) {
         Type *key = check_member_name(c, field->d, NULL);
         if (key->kind == TYPE_SYMBOL || key->kind == TYPE_LITERAL) {
@@ -1963,6 +1976,28 @@ static Type *promise_reaction(Check *c, Node *n, Type *receiver) {
   return frontend_promise(f, result);
 }
 
+static int check_nongeneric_arguments(Node *node, Type *callee) {
+  Node *target = node->a;
+  if (callee->kind == ZX_FUNCTION && !callee->next &&
+      (!callee->syntax || !callee->syntax->type_parameters) && target->annotation &&
+      (target->kind == N_NAME || target->kind == N_GET || target->kind == N_INDEX)) {
+    source_diagnostic(node->source, target->annotation->start,
+                      "TS2558: Expected 0 type arguments, but got %zu.",
+                      argument_count(target->annotation));
+    return 1;
+  }
+  return 0;
+}
+
+/* An invalid target still evaluates its arguments. A spread marker is a
+ * list entry and only its operand is an expression. */
+static Type *check_invalid_call(Check *c, Node *call) {
+  for (Node *arg = call->items; arg; arg = arg->next) {
+    check_expression(c, arg->flags & F_SPREAD ? arg->a : arg, NULL);
+  }
+  return primitive(c, TYPE_ANY);
+}
+
 static Type *call(Check *c, Node *n, Type *context) {
   int op;
   int view = frontend_view_call(n->a, &op);
@@ -2147,8 +2182,8 @@ static Type *call(Check *c, Node *n, Type *context) {
       callee = bound;
     }
     if (!callee->constructor && callee->kind != TYPE_ANY) {
-      if (callee->kind == ZX_FUNCTION && callee->result &&
-          callee->result->kind == ZX_VOID) {
+      if (callee->kind == ZX_FUNCTION) {
+        check_nongeneric_arguments(n, callee);
         source_diagnostic(n->source, n->start,
                           "TS7009: A new expression whose target lacks a construct "
                           "signature implicitly has an 'any' type.");
@@ -2156,10 +2191,7 @@ static Type *call(Check *c, Node *n, Type *context) {
         source_diagnostic(n->source, n->name_start ? n->name_start : n->a->start,
                           "TS2351: This expression is not constructable.");
       }
-      for (Node *arg = n->items; arg; arg = arg->next) {
-        check_expression(c, arg, NULL);
-      }
-      return primitive(c, TYPE_ANY);
+      return check_invalid_call(c, n);
     }
   }
   Frontend *f = c->frontend;
@@ -2431,10 +2463,7 @@ static Type *call(Check *c, Node *n, Type *context) {
       receiver = present_operand(c, member->a, member->start, receiver);
     }
     if (!receiver) {
-      for (Node *arg = n->items; arg; arg = arg->next) {
-        check_expression(c, arg, NULL);
-      }
-      return primitive(c, TYPE_ANY);
+      return check_invalid_call(c, n);
     }
     int kind = frontend_kind(receiver);
     const char *method = member->text;
@@ -2604,10 +2633,7 @@ static Type *call(Check *c, Node *n, Type *context) {
       for (Node *arg = n->a->annotation; arg; arg = arg->next) {
         frontend_type(f, c->scope, arg);
       }
-      for (Node *arg = n->items; arg; arg = arg->next) {
-        check_expression(c, arg, NULL);
-      }
-      return primitive(c, TYPE_ANY);
+      return check_invalid_call(c, n);
     }
   }
   /* Instantiation errors recover with any. Only a genuinely untyped target
@@ -2626,6 +2652,8 @@ static Type *call(Check *c, Node *n, Type *context) {
       for (Node *arg = n->a->annotation; arg; arg = arg->next) {
         frontend_type(f, c->scope, arg);
       }
+    } else if (check_nongeneric_arguments(n, target)) {
+      return check_invalid_call(c, n);
     }
   }
   Type *fn = frontend_instantiate_call(f, c->scope, n, target, context);
@@ -2647,23 +2675,22 @@ static Type *call(Check *c, Node *n, Type *context) {
   if ((n->flags & F_CONSTRUCT) && n->name_start && fn->abstract_constructor) {
     source_diagnostic(n->source, n->start,
                       "TS2511: Cannot create an instance of an abstract class.");
-    for (Node *arg = n->items; arg; arg = arg->next) {
-      check_expression(c, arg, NULL);
-    }
-    return primitive(c, TYPE_ANY);
+    return check_invalid_call(c, n);
   }
   if (fn->constructor && !fn->callable_constructor && !(n->flags & F_CONSTRUCT)) {
-    if (n->items && n->items->kind == N_ARRAY && n->items->b) {
-      source_error(n->source, n->start, "TS2349: Template tag is not callable.");
-    }
-    source_error(n->source, n->start, "TS2348: class constructor requires new");
+    source_diagnostic(n->source, n->start,
+                      n->items && n->items->kind == N_ARRAY && n->items->b
+                          ? "TS2349: Template tag is not callable."
+                          : "TS2348: class constructor requires new");
+    return check_invalid_call(c, n);
   }
   if (n->flags & F_OPTIONAL) {
     fn = strip_nullish(f, fn);
   }
   if (fn->kind == TYPE_ANY) {
     for (Node *a = n->items; a; a = a->next) {
-      check_expression(c, a, a->kind == N_FUNCTION || a->kind == N_OBJECT ? fn : NULL);
+      check_expression(c, a->flags & F_SPREAD ? a->a : a,
+                       a->kind == N_FUNCTION || a->kind == N_OBJECT ? fn : NULL);
     }
     if (n->flags & F_CLASS) {
       Type *constructor = primitive(c, ZX_FUNCTION);
@@ -2677,7 +2704,8 @@ static Type *call(Check *c, Node *n, Type *context) {
     return fn;
   }
   if (fn->kind != ZX_FUNCTION) {
-    source_error(n->source, n->start, "TS2349: expression is not callable");
+    source_diagnostic(n->source, n->start, "TS2349: expression is not callable");
+    return check_invalid_call(c, n);
   }
   if (n->flags & F_DECORATOR) {
     Type *original = check_expression(c, n->items, NULL);
@@ -4367,6 +4395,13 @@ void check_binding(Check *c, Node *n) {
     source_diagnostic(n->source, n->a->start,
                       "TS7005: Variable '%s' implicitly has an 'any' type.",
                       n->a->text);
+  }
+  /* A fresh Symbol() acquires the identity of the const declaration.
+   * Assigning a previously created symbol must retain its original identity. */
+  if (declared && declared->kind == TYPE_SYMBOL && declared->syntax == n->annotation &&
+      (n->flags & F_CONST) && n->b && n->b->kind == N_CALL &&
+      frontend_builtin(n->b->a) == ZX_BUILTIN_SYMBOL) {
+    value = n->b->type = declared;
   }
   if (n->b) {
     /* Contextual object members report mismatches at their own keys. */

@@ -1344,6 +1344,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!strcmp(name, "Symbol")) {
       return n->type = boxed_symbol(f);
     }
+    if (!strcmp(name, "unique symbol")) {
+      n->type = symbol_type(f);
+      n->type->syntax = n;
+      return n->type;
+    }
     if (!strcmp(name, "symbol")) {
       return n->type = symbol_type(f);
     }
@@ -1643,6 +1648,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     source_error(n->source, n->start,
                  "TS1338: infer requires an extends clause in a conditional type");
   case N_TYPE_QUERY: {
+    int array_constructor = 0;
     if (n->a) {
       t = check_property(f, frontend_type(f, scope, n->a), n->text);
     } else {
@@ -1653,9 +1659,40 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
       }
       if (s) {
+        array_constructor = s->builtin == -2 && !strcmp(s->name, "Array");
         t = frontend_symbol_type(f, s);
       } else if (!strcmp(n->text, "undefined")) {
         t = frontend_undefined(f);
+      }
+    }
+    if (t && n->items) {
+      /* Specialize a type query using the same explicit arguments as a call. */
+      Node target = {.kind = N_NAME,
+                     .source = n->source,
+                     .start = n->start,
+                     .text = n->text,
+                     .annotation = n->items};
+      Node call = {
+          .kind = N_CALL, .source = n->source, .start = n->start, .a = &target};
+      if (array_constructor && !n->items->next) {
+        Type *item = frontend_type(f, scope, n->items);
+        Type *result = array(f, item);
+        t = library_function(f, result, 0, frontend_primitive(f, ZX_NUMBER), NULL,
+                             NULL);
+        t->next = library_function(f, result, 0, item, NULL, NULL);
+        t->next->rest = 1;
+        t->constructor = t->next->constructor = 1;
+        t->callable_constructor = t->next->callable_constructor = 1;
+        t->implicit_receiver = t->next->implicit_receiver = 0;
+      } else if (t->kind == ZX_FUNCTION && t->syntax && t->syntax->type_parameters) {
+        t = frontend_instantiate_call(f, scope, &call, t, NULL);
+      } else {
+        source_diagnostic(
+            n->source, n->items->start,
+            "TS2635: Type has no signatures accepting these type arguments.");
+        for (Node *arg = n->items; arg; arg = arg->next) {
+          frontend_type(f, scope, arg);
+        }
       }
     }
     if (!t) {

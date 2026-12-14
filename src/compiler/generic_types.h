@@ -1024,8 +1024,50 @@ static Type *contextual_argument(Frontend *f, Type *fn, Node *param, Type *conte
   return NULL;
 }
 
+/* A call must work for every member of a callable union. Intersect the
+ * accepted inputs and retain all possible return types. Only combine plain
+ * signatures here. Overloads and generic signatures require resolution with
+ * their own type parameters and cannot be flattened this way. */
+static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
+  if (!type || depth > 64) {
+    return NULL;
+  }
+  if (type->kind != TYPE_UNION) {
+    if (type->kind != ZX_FUNCTION || !type->result || type->next || type->receiver ||
+        type->constructor || (type->rest && !type->arity) ||
+        (type->syntax && type->syntax->type_parameters)) {
+      return NULL;
+    }
+    return type;
+  }
+  Type *left = union_signature(f, type->element, depth + 1);
+  Type *right = union_signature(f, type->result, depth + 1);
+  if (!left || !right) {
+    return NULL;
+  }
+  Type *fn = frontend_primitive(f, ZX_FUNCTION);
+  fn->result = frontend_union(f, left->result, right->result);
+  fn->required = left->required > right->required ? left->required : right->required;
+  size_t l = left->arity - left->rest, r = right->arity - right->rest;
+  fn->rest = left->rest || right->rest;
+  fn->arity = (l > r ? l : r) + fn->rest;
+  fn->parameters = source_alloc(&f->arena, fn->arity * sizeof *fn->parameters);
+  for (size_t i = 0; i < fn->arity; i++) {
+    Type *a = i < l ? left->parameters[i] : left->rest ? left->parameters[l] : NULL;
+    Type *b = i < r ? right->parameters[i] : right->rest ? right->parameters[r] : NULL;
+    fn->parameters[i] = a && b ? intersect_types(f, a, b, 0) : a ? a : b;
+  }
+  return fn;
+}
+
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                 Type *context) {
+  if (fn && fn->kind == TYPE_UNION && !(call->flags & F_CONSTRUCT)) {
+    Type *combined = union_signature(f, fn, 0);
+    if (combined) {
+      fn = combined;
+    }
+  }
   /* Try viable signatures in declaration order. For an invalid call, use
    * the nearest arity to locate the first excess argument, keeping the
    * earlier declaration when two intervals are equally close. */

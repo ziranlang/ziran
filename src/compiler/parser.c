@@ -308,8 +308,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
                  "TS1183: An implementation cannot be declared in ambient contexts.");
   }
   Node *outer_constructor = p->constructor;
-  p->constructor =
-      !generator && !is_async && frontend_javascript_source(n->source) ? n : NULL;
+  p->constructor = !generator && !is_async ? n : NULL;
   n->a = function_body(p, n, generator, 0);
   p->constructor = outer_constructor;
   p->home = outer_home;
@@ -1007,7 +1006,19 @@ static Node *primary(Parser *p) {
         return n;
       }
       if (!p->constructor) {
-        source_error(l->source, n->start, "TS17013: new.target requires a constructor");
+        if (frontend_javascript_source(l->source)) {
+          source_error(l->source, n->start,
+                       "TS17013: new.target requires a constructor");
+        }
+        source_diagnostic(
+            l->source, n->start,
+            "TS17013: new.target requires a function or constructor body.");
+        /* Keep the original error from cascading into computed names. */
+        n->kind = N_CAST;
+        n->text = "as";
+        n->a = class_node(n, N_UNDEFINED, NULL);
+        n->annotation = class_node(n, N_TYPE_NAME, "any");
+        return n;
       }
       p->constructor->flags |= F_NEW_TARGET;
       n->text = "[[NewTarget]]";
@@ -1783,7 +1794,8 @@ static int generic_ahead(Lexer l, int arrow) {
       depth -= (int)strlen(l.token.text);
       if (depth <= 0) {
         lex_next(&l);
-        return arrow ? depth == 0 && arrow_ahead(l) : token_is(&l, "(");
+        return arrow ? depth == 0 && arrow_ahead(l)
+                     : token_is(&l, "(") || token_is(&l, "`");
       }
     }
     lex_next(&l);
@@ -1991,6 +2003,9 @@ Node *parse_expression(Parser *p, int minimum) {
       } while (token_take(l, ","));
       token_expect(l, ">");
       left->annotation = types;
+      if (token_is(l, "`")) {
+        continue;
+      }
     }
     if (token_take(l, "(")) {
       Node *call = source_node(l->source, N_CALL, left->start);
@@ -2481,6 +2496,12 @@ static Node *variables(Parser *p, int terminator) {
     }
     if (token_take(l, ":")) {
       b->annotation = parse_type(p);
+      if (!(b->flags & F_CONST) && b->annotation->kind == N_TYPE_NAME &&
+          !strcmp(b->annotation->text, "unique symbol")) {
+        source_diagnostic(
+            b->source, b->start,
+            "TS1332: A variable whose type is a 'unique symbol' type must be 'const'.");
+      }
     }
     if (token_take(l, "=")) {
       if (!frontend_javascript_source(l->source) &&
@@ -3100,6 +3121,11 @@ static Node *parse_statement_body(Parser *p) {
     n->type_parameters = parse_type_parameters(p);
     token_expect(l, "=");
     n->annotation = parse_type(p);
+    if (n->annotation->kind == N_TYPE_NAME &&
+        !strcmp(n->annotation->text, "unique symbol")) {
+      source_diagnostic(n->source, n->annotation->start,
+                        "TS1335: 'unique symbol' types are not allowed here.");
+    }
     parse_semicolon(p);
     return n;
   }
@@ -3337,16 +3363,14 @@ static Node *parse_statement_body(Parser *p) {
         n->a = variables(p, 0);
       } else {
         unsigned enclosing = p->for_head_depth;
-        if (frontend_javascript_source(l->source)) {
-          p->for_head_depth = p->depth + 1;
-        }
+        p->for_head_depth = p->depth + 1;
         n->a = parse_expression(p, 1);
         p->for_head_depth = enclosing;
       }
     }
-    if (n->a && n->a->kind == N_BINARY && !strcmp(n->a->text, "in") &&
-        (n->a->a->kind == N_ARRAY || n->a->a->kind == N_OBJECT) && token_is(l, ")")) {
-      source_error(l->source, n->a->a->start,
+    if (n->a && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT) &&
+        token_is(l, "in") && !frontend_javascript_source(l->source)) {
+      source_error(l->source, n->a->start,
                    "TS2491: for-in does not allow a destructuring pattern.");
     }
     if ((n->flags & F_ASYNC) && !token_is(l, "of")) {

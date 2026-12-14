@@ -526,6 +526,15 @@ static Node *type_atom(Parser *p) {
     n->text = parse_name(p);
     return n;
   }
+  if (token_is(l, "unique")) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (token_take(&look, "symbol")) {
+      *l = look;
+      n->text = "unique symbol";
+      return type_suffix(p, n);
+    }
+  }
   if (token_take(l, "typeof")) {
     n->kind = N_TYPE_QUERY;
     n->start = l->token.start;
@@ -535,6 +544,13 @@ static Node *type_atom(Parser *p) {
       member->text = parse_name(p);
       member->a = n;
       n = member;
+    }
+    if (!l->token.line_break_before && token_take(l, "<")) {
+      Node *tail = NULL;
+      do {
+        parse_append(&n->items, &tail, parse_type(p));
+      } while (token_take(l, ","));
+      token_expect(l, ">");
     }
     return type_suffix(p, n);
   }

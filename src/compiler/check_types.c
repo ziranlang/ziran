@@ -349,6 +349,10 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       !to->properties && !to->element && !to->number_index && !to->symbol_index) {
     return from->kind != ZX_NULL && from->kind != ZX_VOID && from->kind != TYPE_UNKNOWN;
   }
+  if (to->kind == TYPE_SYMBOL && to->syntax && to->syntax->kind == N_TYPE_NAME &&
+      !strcmp(to->syntax->text, "unique symbol")) {
+    return from->kind == TYPE_SYMBOL && from->syntax == to->syntax;
+  }
   if (from->kind == TYPE_SYMBOL && to->kind == ZX_OBJECT && to->library_name &&
       !strcmp(to->library_name, "Symbol")) {
     return 1;

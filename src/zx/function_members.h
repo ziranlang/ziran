@@ -521,6 +521,9 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     return receiver;
   }
   if (native_function_is(r, fn, bound_sequence_call)) {
+    if (new_target.type != ZX_VOID) {
+      property_error(r, "sequence methods are not constructors");
+    }
     return call_sequence_method(r, fn, receiver, args, n);
   }
   if (native_function_is(r, fn, temporal_unbound)) {

@@ -80,7 +80,7 @@ static jmethodID paint_clip;
 static jmethodID paint_layer;
 static jmethodID paint_transform;
 static jmethodID picture_available, picture_configure, picture_enter;
-static jmethodID playback_configure;
+static jmethodID playback_configure, accessibility_enabled;
 static ZxValue picture_callback, picture_action;
 static ZxValue playback_callback;
 static ZxRoots picture_callback_root, picture_action_root;
@@ -348,6 +348,16 @@ const char *platform_clipboard_text(void) {
   return "";
 }
 
+static ZxValue window_accessibility_enabled(ZxRuntime *r, ZxValue self,
+                                            const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)n;
+  return zx_boolean(activity &&
+                    (*jni)->CallBooleanMethod(jni, activity, accessibility_enabled));
+}
+
 static ZxValue picture_in_picture_available(ZxRuntime *r, ZxValue self,
                                             const ZxValue *args, size_t n) {
   (void)r;
@@ -470,6 +480,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
   picture_callback_root = (ZxRoots){&picture_action_root, &picture_callback, 1};
   playback_callback_root = (ZxRoots){&picture_callback_root, &playback_callback, 1};
   machine.roots = &playback_callback_root;
+  zx_register_native(&machine, "window.accessibilityEnabled",
+                     window_accessibility_enabled);
   zx_register_native(&machine, "window.pictureInPictureAvailable",
                      picture_in_picture_available);
   zx_register_native(&machine, "window.pictureInPicture", picture_in_picture_configure);
@@ -673,6 +685,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   schedule_wake =
       (*env)->GetMethodID(env, activity_class, "scheduleServiceFrame", "()V");
   invalidate_pan = (*env)->GetMethodID(env, activity_class, "requestPanFrame", "(Z)V");
+  accessibility_enabled =
+      (*env)->GetMethodID(env, activity_class, "accessibilityEnabled", "()Z");
   picture_available =
       (*env)->GetMethodID(env, activity_class, "pictureInPictureAvailable", "()Z");
   picture_configure = (*env)->GetMethodID(
@@ -703,7 +717,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIIIZ)V");
   draw_gauge = (*env)->GetMethodID(env, activity_class, "drawGauge",
-                                   "(Landroid/graphics/Canvas;IIIIFFIII)V");
+                                   "(Landroid/graphics/Canvas;IIIIFFIIIIFI)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
                                  "(Landroid/graphics/Canvas;[F[IIIII)V");
   backdrop = (*env)->GetMethodID(env, activity_class, "drawBackdrop",
@@ -2048,12 +2062,14 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(
         }
         memcpy(&gauge, image->bytes, sizeof gauge);
         if (!(gauge.radius >= 15 && gauge.radius <= 150 && gauge.progress >= 0 &&
-              gauge.progress <= 1 && gauge.ticks >= 0 && gauge.ticks <= 1000)) {
+              gauge.progress <= 1 && gauge.ticks >= 0 && gauge.ticks <= 1000 &&
+              gauge.value >= -1 && gauge.text_size >= 0 && gauge.text_size <= 300)) {
           zx_error("invalid radial gauge geometry");
         }
         (*env)->CallVoidMethod(env, activity, draw_gauge, canvas, image->x, image->y,
                                image->w, image->h, gauge.radius, gauge.progress,
-                               gauge.ticks, (jint)gauge.face, (jint)gauge.ink);
+                               gauge.ticks, (jint)gauge.face, (jint)gauge.ink,
+                               gauge.value, gauge.text_size, (jint)gauge.text_color);
         if ((*env)->ExceptionCheck(env)) {
           return;
         }

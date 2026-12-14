@@ -947,6 +947,18 @@ static Type *core_type(Frontend *f, const char *name, Type *argument) {
 static Type *function_result(Frontend *f, Scope *scope, Type *t, Node *parameters,
                              Node *result) {
   if (result->kind != N_TYPE_PREDICATE) {
+    /* A function type has no value body to bind its parameter names. They
+     * are nevertheless in scope for typeof in the return annotation. */
+    if (result->kind == N_TYPE_QUERY) {
+      Scope *signature = frontend_scope(f, scope, NULL);
+      size_t index = 0;
+      for (Node *p = parameters; p && index < t->arity; p = p->next, index++) {
+        if (p->a && p->a->kind == N_NAME) {
+          frontend_declare(f, signature, p->a->text, p, 0)->type = t->parameters[index];
+        }
+      }
+      scope = signature;
+    }
     return frontend_type(f, scope, result);
   }
   size_t i = 0;
@@ -1342,7 +1354,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         source_error(n->source, n->start,
                      "TS2709: Cannot use namespace '%s' as a type.", name);
       }
-      source_error(n->source, n->start, "TS2304: unknown type %s", name);
+      if (!f->checking) {
+        source_error(n->source, n->start, "TS2304: unknown type %s", name);
+      }
+      source_diagnostic(n->source, n->start, "TS2304: unknown type %s", name);
+      return n->type = frontend_primitive(f, TYPE_ANY);
     }
     if (s->declaration && s->declaration->type_parameters) {
       return n->type = instantiate_alias(f, scope, s, n);
@@ -1404,7 +1420,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
     }
     if (!t) {
-      source_error(n->source, n->start, "TS2304: unknown name %s", n->text);
+      if (!f->checking) {
+        source_error(n->source, n->start, "TS2304: unknown name %s", n->text);
+      }
+      source_diagnostic(n->source, n->start, "TS2304: unknown name %s", n->text);
+      t = frontend_primitive(f, TYPE_ANY);
     }
     break;
   }
@@ -2002,6 +2022,13 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
   Type *t = NULL;
   if (s->is_type) {
     Scope *scope = s->scope;
+    /* A reopened namespace merges exported interfaces under qualified
+     * names. Each member can still name its own interface without a prefix. */
+    const char *member = n->kind == N_INTERFACE ? strrchr(s->name, '.') : NULL;
+    if (member) {
+      scope = frontend_scope(f, scope, n);
+      frontend_declare(f, scope, member + 1, n, 1)->alias = s;
+    }
     if (n->type_parameters) {
       scope = frontend_scope(f, scope, n);
       frontend_declare_type_parameters(f, scope, n);
@@ -3353,25 +3380,30 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         frontend_resolve(n->symbol ? n->symbol : frontend_find(scope, n->text, 0));
     n->symbol = s;
     if (!s) {
+      /* Inference also runs during lowering, after the diagnostic barrier.
+       * An unresolved binding at that point must remain fatal. */
+      void (*report)(Source *, size_t, const char *, ...) =
+          f->checking ? source_diagnostic : source_error;
       if (!strcmp(n->text, "console")) {
-        source_error(n->source, n->start,
-                     "TS2584: cannot find name 'console' in the selected libraries");
+        report(n->source, n->start,
+               "TS2584: cannot find name 'console' in the selected libraries");
+      } else if (!strcmp(n->text, "this")) {
+        report(n->source, n->start,
+               "TS2683: this implicitly has type any without an annotation");
+      } else if (frontend_find(scope, n->text, SYMBOL_NAMESPACE)) {
+        report(n->source, n->start, "TS2708: Cannot use namespace '%s' as a value.",
+               n->text);
+      } else {
+        const char *suggestion = suggest_binding(scope, n->text);
+        if (suggestion) {
+          report(n->source, n->start,
+                 "TS2552: Cannot find name '%s'. Did you mean '%s'?", n->text,
+                 suggestion);
+        } else {
+          report(n->source, n->start, "TS2304: unknown binding %s", n->text);
+        }
       }
-      if (!strcmp(n->text, "this")) {
-        source_error(n->source, n->start,
-                     "TS2683: this implicitly has type any without an annotation");
-      }
-      if (frontend_find(scope, n->text, SYMBOL_NAMESPACE)) {
-        source_error(n->source, n->start,
-                     "TS2708: Cannot use namespace '%s' as a value.", n->text);
-      }
-      const char *suggestion = suggest_binding(scope, n->text);
-      if (suggestion) {
-        source_error(n->source, n->start,
-                     "TS2552: Cannot find name '%s'. Did you mean '%s'?", n->text,
-                     suggestion);
-      }
-      source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
+      return n->type = frontend_primitive(f, TYPE_ANY);
     }
     if (s->builtin >= 0) {
       t = frontend_primitive(f, ZX_FUNCTION);

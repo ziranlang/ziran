@@ -204,6 +204,9 @@ static Node *signature(Parser *p, int constructor, const char *separator,
   Lexer *l = &p->lex;
   Node *fn = source_node(l->source, N_TYPE_FUNCTION, l->token.start);
   fn->flags = constructor ? F_CONSTRUCT : 0;
+  if (constructor) {
+    token_expect(l, "new");
+  }
   fn->type_parameters = parse_type_parameters(p);
   fn->items = parse_parameters(p, 1);
   signature_parameters(fn->items);
@@ -322,6 +325,7 @@ static Node *type_atom(Parser *p) {
   }
   if (token_take(l, "typeof")) {
     n->kind = N_TYPE_QUERY;
+    n->start = l->token.start;
     n->text = parse_name(p);
     while (token_take(l, ".")) {
       Node *member = source_node(l->source, N_TYPE_QUERY, l->token.start);
@@ -331,7 +335,7 @@ static Node *type_atom(Parser *p) {
     }
     return type_suffix(p, n);
   }
-  if (token_take(l, "new")) {
+  if (token_is(l, "new")) {
     return signature(p, 1, "=>", NULL);
   }
   if (token_is(l, "<")) {
@@ -373,9 +377,6 @@ static Node *type_atom(Parser *p) {
       int construct =
           token_is(l, "new") && (token_is(&look, "(") || token_is(&look, "<"));
       if (construct || token_is(l, "(") || token_is(l, "<")) {
-        if (construct) {
-          lex_next(l);
-        }
         parse_append(&n->a, &last_call, signature(p, construct, ":", NULL));
         if (!token_take(l, ",")) {
           parse_semicolon(p);
@@ -681,6 +682,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
   Node *head = NULL, *tail = NULL;
   int rest = 0;
   while (!token_take(l, ")")) {
+    Node *n = source_node(l->source, N_PARAM, l->token.start);
     if (token_is(l, "...")) {
       if (!allow_rest) {
         source_error(l->source, l->token.start, "rest parameters are unsupported");
@@ -688,7 +690,6 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       lex_next(l);
       rest = 1;
     }
-    Node *n = source_node(l->source, N_PARAM, l->token.start);
     if (token_take(l, "@")) {
       parse_expression(p, 2);
       if (token_is(l, "this")) {

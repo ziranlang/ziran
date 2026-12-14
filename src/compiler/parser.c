@@ -123,8 +123,12 @@ void signature_parameters(Node *params) {
           "TS2371: A parameter initializer is only allowed in an implementation.");
     }
     if (!param->annotation) {
-      source_error(param->source, param->start,
-                   "TS7006: Parameter implicitly has an 'any' type.");
+      source_diagnostic(param->source, param->start,
+                        param->flags & F_REST
+                            ? "TS7019: Rest parameter implicitly has an 'any[]' type."
+                            : "TS7006: Parameter implicitly has an 'any' type.");
+      param->annotation = source_node(param->source, N_TYPE_NAME, param->start);
+      param->annotation->text = "any";
     }
   }
 }
@@ -190,15 +194,20 @@ static Node *function(Parser *p, int declaration, int is_async) {
                      "following the declaration.");
       }
     } else if (!n->annotation) {
-      source_error(l->source, n->start,
-                   "TS7010: '%s' lacks a return-type annotation and implicitly has an "
-                   "'any' return type.",
-                   n->text);
+      source_diagnostic(
+          l->source, name_start,
+          "TS7010: '%s' lacks a return-type annotation and implicitly has an "
+          "'any' return type.",
+          n->text);
+      /* Keep the ambient function available to later declarations. */
+      n->annotation = source_node(n->source, N_TYPE_NAME, name_start);
+      n->annotation->text = "any";
     }
     if (!n->annotation) {
       /* Missing return types are semantic diagnostics. Retain the source
        * location until preceding declarations have been type checked. */
       n->kind = N_EMPTY;
+      n->start = name_start;
       n->flags |= F_OMITTED;
       return n;
     }
@@ -983,6 +992,7 @@ static Node *primary(Parser *p) {
                              : member_prefix(l, "get") ? "get"
                              : member_prefix(l, "set") ? "set"
                                                        : NULL;
+      size_t property_start = l->token.start;
       if (token_take(l, "[")) {
         prop->b = parse_expression(p, 2);
         token_expect(l, "]");
@@ -1055,8 +1065,8 @@ static Node *primary(Parser *p) {
                              : "TS1054: A get accessor cannot have parameters.");
           }
           if (!frontend_javascript_source(l->source) && !setter && !method->a->items) {
-            source_error(l->source, prop->start,
-                         "TS2378: A 'get' accessor must return a value.");
+            source_diagnostic(l->source, property_start,
+                              "TS2378: A 'get' accessor must return a value.");
           }
           prop->c = class_node(prop, N_OBJECT, accessor);
           accessors = 1;
@@ -1245,6 +1255,14 @@ static Node *primary(Parser *p) {
                  "TS2335: 'super' can only be referenced in a derived class.");
   }
   if (token_is(l, "yield") && !p->generator && !web_script(l->source)) {
+    Lexer next = *l;
+    lex_next(&next);
+    if (!frontend_javascript_source(l->source) && !next.token.line_break_before &&
+        (next.token.kind == TOK_NAME || next.token.kind == TOK_NUMBER ||
+         next.token.kind == TOK_STRING || next.token.kind == TOK_BIGINT)) {
+      source_error(l->source, n->start,
+                   "TS1163: A 'yield' expression is only allowed in a generator body.");
+    }
     source_error(l->source, n->start, "TS1212: 'yield' is reserved in strict mode.");
   }
   if (l->token.kind == TOK_NAME && !token_is(l, "finally") && !token_is(l, "else") &&
@@ -1617,6 +1635,7 @@ Node *parse_expression(Parser *p, int minimum) {
       Node *get = source_node(l->source, N_GET, left->start);
       get->flags |= F_OPTIONAL;
       get->a = left;
+      get->name_start = l->token.start;
       get->text = parse_name(p);
       left = get;
       continue;
@@ -1628,6 +1647,7 @@ Node *parse_expression(Parser *p, int minimum) {
       }
       Node *get = source_node(l->source, N_GET, left->start);
       get->a = left;
+      get->name_start = l->token.start;
       get->text = parse_name(p);
       left = get;
       continue;
@@ -2211,6 +2231,11 @@ static Node *parse_statement_body(Parser *p) {
   if (token_take(l, "@")) {
     Node *decorator = parse_expression(p, 2);
     if (!token_is(l, "class")) {
+      if (token_is(l, "function") || token_is(l, "interface") || token_is(l, "type") ||
+          token_is(l, "namespace") || token_is(l, "module") || token_is(l, "enum") ||
+          token_is(l, "const") || token_is(l, "let") || token_is(l, "var")) {
+        source_error(l->source, n->start, "TS1206: Decorators are not valid here.");
+      }
       source_error(l->source, n->start,
                    "TS1146: expected a declaration after decorator");
     }

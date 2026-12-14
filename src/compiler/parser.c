@@ -484,7 +484,7 @@ static Node *template(Parser *p, Node *tag) {
     lex_next(l);
     Node *value = parse_expression(p, 1);
     if (!token_is(l, "}")) {
-      source_error(s, l->token.start, "expected end of template expression");
+      source_syntax_error(s, l->token.start, "TS1005: '}' expected.");
     }
     if (tag) {
       parse_append(&out->items, &args, value);
@@ -847,6 +847,36 @@ static Node *element_index(Parser *p) {
   return index;
 }
 
+/* Calls, optional calls and constructors share the same list grammar. A
+ * missing argument can be followed by another argument or by a statement
+ * belonging to the enclosing block. Leave statement boundaries unconsumed. */
+static void call_arguments(Parser *p, Node *call) {
+  Lexer *l = &p->lex;
+  Node *tail = NULL;
+  while (!token_take(l, ")")) {
+    if (l->token.kind == TOK_END || token_is(l, ";") || token_is(l, "}")) {
+      source_syntax_diagnostic(l->source, l->token.start, "TS1005: ')' expected.");
+      p->syntax_error = 1;
+      return;
+    }
+    if (token_is(l, ",") || token_is(l, "return") || token_is(l, "throw") ||
+        token_is(l, "break") || token_is(l, "continue")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1135: Argument expression expected.");
+      p->syntax_error = 1;
+      if (token_take(l, ",")) {
+        continue;
+      }
+      return;
+    }
+    parse_append(&call->items, &tail, parse_expression(p, 2));
+    if (!token_is(l, ")") && l->token.kind != TOK_END && !token_is(l, ";") &&
+        !token_is(l, "}")) {
+      token_expect(l, ",");
+    }
+  }
+}
+
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
@@ -978,13 +1008,7 @@ static Node *primary(Parser *p) {
       token_expect(l, ">");
     }
     if (token_take(l, "(")) {
-      Node *tail = NULL;
-      while (!token_take(l, ")")) {
-        parse_append(&n->items, &tail, parse_expression(p, 2));
-        if (!token_is(l, ")")) {
-          token_expect(l, ",");
-        }
-      }
+      call_arguments(p, n);
     }
     return n;
   }
@@ -1746,15 +1770,21 @@ Node *parse_expression(Parser *p, int minimum) {
   for (;;) {
     if (token_is(l, "`")) {
       if (left->flags & F_OPTIONAL) {
-        source_error(l->source, left->start,
-                     "TS1358: Tagged template expressions are not permitted in an "
-                     "optional chain.");
+        source_syntax_diagnostic(
+            l->source, l->token.start,
+            "TS1358: Tagged template expressions are not permitted in an "
+            "optional chain.");
+        p->syntax_error = 1;
       }
       left = template(p, left);
       continue;
     }
     if (token_is(l, "?.")) {
       lex_next(l);
+      if (token_is(l, "`")) {
+        left->flags |= F_OPTIONAL;
+        continue;
+      }
       if (token_take(l, "#")) {
         const char *name = private_name(p);
         left = private_use(p, name, left, 0);
@@ -1777,13 +1807,7 @@ Node *parse_expression(Parser *p, int minimum) {
         Node *call = source_node(l->source, N_CALL, left->start);
         call->flags |= F_OPTIONAL;
         call->a = left;
-        Node *tail = NULL;
-        while (!token_take(l, ")")) {
-          parse_append(&call->items, &tail, parse_expression(p, 2));
-          if (!token_is(l, ")")) {
-            token_expect(l, ",");
-          }
-        }
+        call_arguments(p, call);
         left = call;
         continue;
       }
@@ -1826,13 +1850,7 @@ Node *parse_expression(Parser *p, int minimum) {
     if (token_take(l, "(")) {
       Node *call = source_node(l->source, N_CALL, left->start);
       call->a = left;
-      Node *tail = NULL;
-      while (!token_take(l, ")")) {
-        parse_append(&call->items, &tail, parse_expression(p, 2));
-        if (!token_is(l, ")")) {
-          token_expect(l, ",");
-        }
-      }
+      call_arguments(p, call);
       left = call;
       continue;
     }
@@ -2042,7 +2060,8 @@ void parse_semicolon(Parser *p) {
     return;
   }
   if (frontend_javascript_source(l->source) ||
-      !(l->token.kind == TOK_NAME || token_is(l, "~") || token_is(l, "!") ||
+      !(l->token.kind == TOK_NAME || l->token.kind == TOK_NUMBER ||
+        l->token.kind == TOK_STRING || token_is(l, "~") || token_is(l, "!") ||
         token_is(l, "+") || token_is(l, "-") || token_is(l, "++") ||
         token_is(l, "--"))) {
     source_syntax_error(l->source, l->token.start, "TS1005: ';' expected.");
@@ -2182,6 +2201,10 @@ static Node *variables(Parser *p, int terminator) {
   }
   if (p->ambient) {
     n->flags |= F_AMBIENT;
+  }
+  if (l->token.escaped) {
+    source_syntax_diagnostic(l->source, l->token.start,
+                             "TS1260: Keywords cannot contain escape characters.");
   }
   if (token_is(l, "var")) {
     n->flags |= F_VAR;

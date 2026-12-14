@@ -779,6 +779,10 @@ static Node *type_atom(Parser *p) {
     if (l->token.text[0] == '>' && l->token.text[1]) {
       l->token.text++;
       l->token.start++;
+    } else if (l->token.invalid_before && !token_is(l, ">")) {
+      /* The scanner already diagnosed the bad token at the closing angle.
+       * Leave the next valid token for the surrounding declaration. */
+      p->syntax_error = 1;
     } else {
       token_expect(l, ">");
     }
@@ -931,6 +935,13 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
   Node *head = NULL, *tail = NULL;
   int rest = 0;
   while (!token_take(l, ")")) {
+    if (token_is(l, ",")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1138: Parameter declaration expected.");
+      p->syntax_error = 1;
+      lex_next(l);
+      continue;
+    }
     Node *n = source_node(l->source, N_PARAM, l->token.start);
     if (token_is(l, "...")) {
       if (!allow_rest) {

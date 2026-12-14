@@ -52,7 +52,8 @@ char *source_template(Source *s, size_t from, size_t to, size_t *length, int tag
       if (tagged) {
         return NULL;
       }
-      source_error(s, i, "unterminated escape");
+      source_syntax_diagnostic(s, i, "TS1002: Unterminated string literal.");
+      break;
     }
     c = s->text[i];
     if (tagged &&
@@ -86,65 +87,51 @@ char *source_template(Source *s, size_t from, size_t to, size_t *length, int tag
       uint32_t value = 0;
       int digits = c == 'x' ? 2 : 4;
       if (c == 'u' && i + 1 < to && s->text[i + 1] == '{') {
-        /* An extended escape reads one to eight hex digits. Longer digit
-         * runs exceed the code point range and report the same value error. */
+        /* Consume only the hex run. An invalid escape must leave the next
+         * character available to start another escape or close the token. */
+        size_t first = i + 2;
         i++;
-        size_t first_digit = i + 1;
-        int overflow = 0;
-        digits = 0;
-        while (i + 1 < to && s->text[i + 1] != '}') {
+        while (i + 1 < to && hex(s->text[i + 1]) >= 0) {
           int h = hex(s->text[++i]);
-          if (h < 0) {
-            if (tagged) {
-              return NULL;
-            }
-            source_error(s, i, "TS1125: Hexadecimal digit expected.");
-          }
-          digits++;
-          /* Leading zeroes stay valid however long the digit run is. */
-          if (value <= 0x10ffff && value > (0x10ffffu - (unsigned)h) / 16u) {
-            overflow = 1;
-          }
-          if (!overflow) {
+          if (value <= 0x10ffff) {
             value = value * 16 + (uint32_t)h;
           }
         }
-        if (!digits) {
+        int empty = i + 1 == first;
+        int closed = i + 1 < to && s->text[i + 1] == '}';
+        if (empty || value > 0x10ffff || !closed) {
           if (tagged) {
             return NULL;
           }
-          source_error(s, first_digit, "TS1125: Hexadecimal digit expected.");
-        }
-        if (i + 1 == to) {
-          if (tagged) {
-            return NULL;
+          if (empty) {
+            source_syntax_diagnostic(s, first, "TS1125: Hexadecimal digit expected.");
+          } else if (value > 0x10ffff) {
+            source_syntax_diagnostic(
+                s, first,
+                "TS1198: An extended Unicode escape value must be between "
+                "0x0 and 0x10FFFF inclusive.");
+          } else {
+            source_syntax_diagnostic(
+                s, i + 1,
+                i + 1 == s->length ? "TS1126: Unexpected end of text."
+                                   : "TS1199: Unterminated Unicode escape sequence.");
           }
-          source_error(s, i, "TS1125: Hexadecimal digit expected.");
+          i += closed;
+          continue;
         }
         i++;
-        if (overflow) {
-          if (tagged) {
-            return NULL;
-          }
-          source_error(s, first_digit,
-                       "TS1198: An extended Unicode escape value must be between "
-                       "0x0 and 0x10FFFF inclusive.");
-        }
       } else {
-        for (int j = 0; j < digits; j++) {
-          if (++i == to || hex(s->text[i]) < 0) {
-            if (tagged) {
-              return NULL;
-            }
-            source_error(s, i, "TS1125: Hexadecimal digit expected.");
-          }
-          value = value * 16 + hex(s->text[i]);
+        int read = 0;
+        while (read < digits && i + 1 < to && hex(s->text[i + 1]) >= 0) {
+          value = value * 16 + hex(s->text[++i]);
+          read++;
         }
-        if (value > 0x10ffff) {
+        if (read < digits) {
           if (tagged) {
             return NULL;
           }
-          source_error(s, i, "Unicode escape out of range");
+          source_syntax_diagnostic(s, i + 1, "TS1125: Hexadecimal digit expected.");
+          continue;
         }
       }
       utf8(out, &n, value);
@@ -183,11 +170,22 @@ static size_t unicode_space(const unsigned char *p, size_t length) {
   return 0;
 }
 
+/* Latin-1 control and punctuation characters are not identifiers. The
+ * ordinal indicators and micro sign are letters in this range. */
+static int invalid_latin1(const unsigned char *p, size_t n) {
+  return n >= 2 && ((p[0] == 0xc2 && p[1] != 0xaa && p[1] != 0xb5 && p[1] != 0xba) ||
+                    (p[0] == 0xc3 && (p[1] == 0x97 || p[1] == 0xb7)));
+}
+
 /* Identifiers and regular expression flags stop at the same whitespace. */
 int lex_identifier_part(const Source *s, size_t i) {
   const unsigned char *text = (const unsigned char *)s->text;
+  if (i + 1 < s->length && text[i] == 0xc2 && text[i + 1] == 0xb7) {
+    return 1; /* Middle dot is valid after an identifier start. */
+  }
   return i < s->length && (name_start(text[i]) || isdigit(text[i])) &&
-         !unicode_space(text + i, s->length - i);
+         !unicode_space(text + i, s->length - i) &&
+         !invalid_latin1(text + i, s->length - i);
 }
 
 static int line_terminator(const char *p, size_t remaining) {
@@ -197,15 +195,26 @@ static int line_terminator(const char *p, size_t remaining) {
           ((unsigned char)p[2] == 0xa8 || (unsigned char)p[2] == 0xa9));
 }
 
-// Integer, fraction and exponent are separate digit sequences. A separator
-// must have a digit on both sides within the same sequence.
-static size_t decimal_digits(Source *s, size_t start) {
+/* Integer, fraction and exponent have separate digit runs. Separators
+ * only connect valid digits in the same run, including in radix literals. */
+static int digit_in_base(unsigned char c, int base) {
+  int d = hex(c);
+  return d >= 0 && d < base;
+}
+
+static size_t scan_digits(Source *s, size_t start, int base) {
   const char *p = s->text;
   size_t i = start;
-  while (i < s->length && (isdigit((unsigned char)p[i]) || p[i] == '_')) {
-    if (p[i] == '_' &&
-        (i == start || i + 1 == s->length || !isdigit((unsigned char)p[i + 1]))) {
-      source_error(s, i, "TS6188: Numeric separators are not allowed here.");
+  while (i < s->length && (digit_in_base(p[i], base) || p[i] == '_')) {
+    if (p[i] == '_') {
+      if (i > start && p[i - 1] == '_') {
+        source_syntax_diagnostic(
+            s, i, "TS6189: Multiple consecutive numeric separators are not permitted.");
+      } else if (i == start || i + 1 == s->length ||
+                 (p[i + 1] != '_' && !digit_in_base(p[i + 1], base))) {
+        source_syntax_diagnostic(s, i,
+                                 "TS6188: Numeric separators are not allowed here.");
+      }
     }
     i++;
   }
@@ -216,7 +225,7 @@ void lex_next(Lexer *l) {
   Source *s = l->source;
   const char *p = s->text;
   size_t n = s->length, i = l->at;
-  int line_break = 0;
+  int line_break = 0, invalid_before = 0;
   for (;;) {
     while (i < n && isspace((unsigned char)p[i])) {
       line_break |= line_terminator(p + i, n - i);
@@ -226,6 +235,13 @@ void lex_next(Lexer *l) {
     if (width) {
       line_break |= line_terminator(p + i, n - i);
       i += width;
+      continue;
+    }
+    if (i < n && (!p[i] || (p[i] == '\\' && (i + 1 == n || p[i + 1] != 'u')) ||
+                  invalid_latin1((const unsigned char *)p + i, n - i))) {
+      invalid_before = 1;
+      source_syntax_diagnostic(s, i, "TS1127: Invalid character.");
+      i += (unsigned char)p[i] >= 0x80 ? 2 : 1;
       continue;
     }
     if (i + 1 < n && p[i] == '/' && p[i + 1] == '/') {
@@ -254,14 +270,11 @@ void lex_next(Lexer *l) {
              .kind = TOK_END,
              .text = "",
              .line_break_before = line_break,
-             .escaped = 0};
+             .invalid_before = invalid_before};
   if (i == n) {
     l->at = i;
     l->token = t;
     return;
-  }
-  if (!p[i] || (p[i] == '\\' && (i + 1 == n || isspace((unsigned char)p[i + 1])))) {
-    source_error(s, i, "TS1127: Invalid character.");
   }
   if (name_start(p[i]) || (p[i] == '\\' && i + 1 < n && p[i + 1] == 'u')) {
     t.kind = TOK_NAME;
@@ -310,32 +323,32 @@ void lex_next(Lexer *l) {
                  : p[i + 1] == 'b' || p[i + 1] == 'B' ? 2
                                                       : 8;
       i += 2;
+      size_t first = i;
+      i = scan_digits(s, i, base);
       size_t digits = 0;
       double value = 0;
-      while (i < n && (hex(p[i]) >= 0 || p[i] == '_')) {
-        if (p[i] == '_') {
-          if (!digits || i + 1 == n || hex(p[i + 1]) < 0) {
-            source_error(s, i, "TS6188: Numeric separators are not allowed here.");
-          }
-        } else {
-          int d = hex(p[i]);
-          if (d >= base) {
-            source_error(s, i, "invalid numeric literal");
-          }
-          value = value * base + d;
+      for (size_t j = first; j < i; j++) {
+        if (p[j] != '_') {
+          value = value * base + hex(p[j]);
           digits++;
         }
-        i++;
       }
       if (!digits) {
-        source_error(s, i, "TS1125: Hexadecimal digit expected.");
+        source_syntax_diagnostic(s, i,
+                                 base == 2   ? "TS1177: Binary digit expected."
+                                 : base == 8 ? "TS1178: Octal digit expected."
+                                             : "TS1125: Hexadecimal digit expected.");
+        /* Recover the malformed prefix as one number. */
+        i = scan_digits(s, i, 10);
       }
       t.number = value;
     } else {
-      i = decimal_digits(s, i);
+      i = scan_digits(s, i, 10);
+      int legacy_octal = 0;
       if (!l->java_literals && p[start] == '0' && i > start + 1 &&
           p[start + 1] == '_') {
-        source_error(s, start, "TS1489: Decimals with leading zeros are not allowed.");
+        source_syntax_diagnostic(s, start + 1,
+                                 "TS6188: Numeric separators are not allowed here.");
       }
       if (!l->java_literals && p[start] == '0' && i > start + 1 &&
           isdigit((unsigned char)p[start + 1])) {
@@ -343,23 +356,32 @@ void lex_next(Lexer *l) {
         while (octal < i && p[octal] >= '0' && p[octal] <= '7') {
           octal++;
         }
-        source_error(s, start,
-                     octal == i
-                         ? "TS1121: Octal literals are not allowed. Use the 0o prefix."
+        legacy_octal = octal == i;
+        size_t at = legacy_octal && start && p[start - 1] == '-' ? start - 1 : start;
+        source_syntax_diagnostic(
+            s, at,
+            legacy_octal ? "TS1121: Octal literals are not allowed. Use the 0o prefix."
                          : "TS1489: Decimals with leading zeros are not allowed.");
       }
-      if (i < n && p[i] == '.') {
+      if (!legacy_octal && i < n && p[i] == '.') {
         i++;
-        i = decimal_digits(s, i);
+        i = scan_digits(s, i, 10);
       }
-      if (i < n && (p[i] == 'e' || p[i] == 'E')) {
+      size_t number_end = i;
+      if (!legacy_octal && i < n && (p[i] == 'e' || p[i] == 'E')) {
         i++;
         if (i < n && (p[i] == '+' || p[i] == '-')) {
           i++;
         }
-        i = decimal_digits(s, i);
+        size_t exponent = i;
+        i = scan_digits(s, i, 10);
+        if (i == exponent) {
+          source_syntax_diagnostic(s, i, "TS1124: Digit expected.");
+        } else {
+          number_end = i;
+        }
       }
-      char *text = source_text(s->arena, p + start, i - start);
+      char *text = source_text(s->arena, p + start, number_end - start);
       size_t k = 0;
       for (size_t j = 0; text[j]; j++) {
         if (text[j] != '_') {
@@ -413,7 +435,7 @@ void lex_next(Lexer *l) {
     t.kind = TOK_STRING;
     while (i < n && p[i] != quote) {
       if (p[i] == '\n' || p[i] == '\r') {
-        source_error(s, i, "newline in string literal");
+        break;
       }
       if (p[i] == '\\' && i + 1 < n) {
         i++;
@@ -423,11 +445,12 @@ void lex_next(Lexer *l) {
       }
       i++;
     }
-    if (i == n) {
-      source_error(s, start, "unterminated string literal");
-    }
     t.text = source_unescape(s, start, i, &t.text_length);
-    i++;
+    if (i < n && p[i] == quote) {
+      i++;
+    } else {
+      source_syntax_diagnostic(s, i, "TS1002: Unterminated string literal.");
+    }
   } else {
     static const char *const ops[] = {">>>=",
                                       "&&=",

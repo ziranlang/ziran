@@ -100,6 +100,9 @@
 
 ### TypeScript
 
+- Report malformed numbers, Unicode escapes and unterminated strings at their
+  source positions. Recover at argument and parameter boundaries to report
+  multiple syntax errors in one compile.
 - Preserve recursive generic arguments, merged interfaces and constructor
   overloads. Check abstract constructors, methods and accessor declarations.
 - Track tuple positions through indexing and mapped types, fold enum

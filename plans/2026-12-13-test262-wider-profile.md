@@ -67,6 +67,9 @@ passes on ZX, native and portable web, so the public number does not regress.
   auto-accessor syntax cases have no Node 26 reference. They run without
   throwing on all three runners, which also agree on a separate probe of
   decorator order, replacements, accessor storage and private access.
+  All nine class cases in the exception and async behavior sample match
+  Node 26 on ZX, emitted native and portable web. A separate comparison
+  covers private receivers, assignment order and `super` in default parameters.
   Direct class invocation and async disposal returning a Promise also pass
   on all three runners.
   All nine generator object-literal regressions pass on ZX, emitted native

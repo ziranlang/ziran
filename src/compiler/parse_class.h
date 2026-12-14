@@ -1,5 +1,4 @@
-/* Lower a class to an allocation function. Methods close over the same receiver
- * as field initializers and the constructor. Install them before evaluating any
+/* Lower a class to an allocation function. Install methods before evaluating
  * fields, even when a field refers to a method declared later in the source. */
 static Node *class_node(Node *at, int kind, const char *text) {
   Node *n = source_node(at->source, kind, at->start);
@@ -96,8 +95,7 @@ static void element_parameters(Node *member, Node *parameter) {
   }
 }
 
-/* Methods close over their receiver, so this.#field can use the same
- * instance-local lexical storage. The # prefix cannot collide with a JS name. */
+/* A private name cannot collide with an ordinary lexical binding. */
 static const char *private_name(Parser *p) {
   const char *text = parse_name(p);
   size_t size = strlen(text) + 1;
@@ -248,13 +246,13 @@ static ClassModifiers class_modifiers(Parser *p) {
   return m;
 }
 
-/* Keep private names outside the ordinary property table. A name used only
- * through this stays in its lexical binding. Other receivers need the same
- * class-local brand and a mutable slot, including for ++ and compound writes. */
+/* Keep private names outside the ordinary property table. JavaScript uses
+ * a class-local table keyed by receiver. Typed methods with a fixed receiver
+ * can also use a constructor-local binding. */
 typedef struct PrivateSlot {
   const char *name;
   Node *member, *binding, *uses;
-  int shared, is_static;
+  int shared, is_static, is_method;
   struct PrivateSlot *next;
 } PrivateSlot;
 
@@ -323,7 +321,8 @@ static Node *private_reader(Node *member, const char *map, const char *reader) {
   return fn;
 }
 
-static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **last) {
+static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **last,
+                           int js_class) {
   for (PrivateSlot *slot = slots; slot; slot = slot->next) {
     Node *member = slot->member;
     if (!member) {
@@ -341,7 +340,7 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
       source_error(slot->uses->source, slot->uses->start,
                    "TS2339: undeclared private member %s", slot->name);
     }
-    if (!slot->shared) {
+    if (!js_class && !slot->shared) {
       for (Node *use = slot->uses; use; use = use->next) {
         use->a->kind = N_NAME;
         use->a->a = NULL;
@@ -388,6 +387,23 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
         access->a = class_node(member, N_GET, "has");
         access->a->a = class_node(member, N_NAME, map);
         access->items = receiver;
+        continue;
+      }
+      if (js_class) {
+        /* Keep the source receiver in a for optional chains and method calls.
+         * Data slots use b for their reader. Like super, accessors use c to
+         * look up a descriptor separately from its this binding. */
+        access->flags |= F_PRIVATE_RECEIVER;
+        if (slot->is_method) {
+          access->flags |= F_READONLY;
+        }
+        access->text = "value";
+        Node *lookup = class_node(access, N_NAME, reader);
+        if (member->c) {
+          access->c = lookup;
+        } else {
+          access->b = lookup;
+        }
         continue;
       }
       Node *read = class_node(access, N_CALL, NULL);
@@ -739,7 +755,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   p->class_depth++;
   p->derived = base != NULL;
   p->namespace_body = 0;
-  int private_fields = 0, private_methods = 0;
+  int private_fields = 0;
+  Node *private_methods = NULL, *last_private_method = NULL;
   Node *statics = make(p, N_OBJECT), *last_static = NULL;
   token_expect(l, "{");
   while (!token_take(l, "}")) {
@@ -974,11 +991,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           slot->is_static = is_static;
           slot->shared = 1;
           private_fields |= !is_static;
-          private_methods |= !is_static;
           member->c = class_node(member, N_OBJECT, NULL);
           slot->binding = class_node(member, N_EMPTY, NULL);
           if (is_static) {
             parse_append(&static_body->items, &static_tail, slot->binding);
+          } else if (js_class) {
+            parse_append(&private_methods, &last_private_method, slot->binding);
           } else {
             parse_append(&methods, &last_method, slot->binding);
           }
@@ -1107,7 +1125,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
     if (private_name_token && !p->ambient) {
       private_fields |= !is_static;
-      private_methods |= !is_static && is_method;
       Node *binding =
           class_binding(class_node(member, N_NAME, member->text), member->b);
       PrivateSlot *slot = private_slot(p, member->text);
@@ -1118,10 +1135,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       slot->member = member;
       slot->binding = binding;
       slot->is_static = is_static;
+      slot->is_method = is_method;
       binding->flags = readonly && member->b ? F_CONST : 0;
       binding->items->annotation = member->annotation;
       if (is_static) {
         parse_append(&static_body->items, &static_tail, binding);
+      } else if (js_class && is_method) {
+        parse_append(&private_methods, &last_private_method, binding);
       } else if (is_method) {
         parse_append(&methods, &last_method, binding);
       } else {
@@ -1184,14 +1204,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   PrivateSlot *slots = p->private_slots;
   p->private_slots = outer_slots;
   if (!p->ambient) {
-    /* Decorated methods are created outside the constructor and static field
-     * scopes. Resolve their private access through the receiver's storage. */
-    if (decorators || decorations[0] || decorations[1]) {
-      for (PrivateSlot *slot = slots; slot; slot = slot->next) {
-        slot->shared = 1;
-      }
-    }
-    private_finish(p, slots, &keys, &last_key);
+    private_finish(p, slots, &keys, &last_key, js_class);
     /* A superclass can return an already branded object. Private methods
      * and accessor pairs are installed before the first field initializer. */
     if (js_class && base && private_methods) {
@@ -1206,8 +1219,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       Node *guard = class_guard(factory, has, "TypeError");
       Node *add = guard->next = class_node(factory, N_EXPR, NULL);
       add->a = class_call(factory, brand, "add", class_node(factory, N_NAME, "this"));
-      add->next = methods;
-      methods = guard;
+      add->next = private_methods;
+      private_methods = guard;
     }
   }
   p->class_depth--;
@@ -1295,14 +1308,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     for (int phase = 0; phase < 4; phase++) {
       parse_append(&keys, &last_key, decorations[phase]);
     }
-    if (base || (!private_fields && methods)) {
-      Node *prototype =
-          class_prototype_body(name, base, shape, private_fields ? NULL : methods);
-      parse_append(&keys, &last_key, prototype);
-      if (!private_fields) {
-        methods = NULL;
-      }
+    if (base || methods) {
+      parse_append(&keys, &last_key, class_prototype_body(name, base, shape, methods));
     }
+    /* Public methods are shared. Only private elements are installed on
+     * each receiver before its field initializers run. */
+    methods = private_methods;
+    last_method = last_private_method;
     if (definitions) {
       /* Class decorators see descriptors before static fields run. */
       Node *block = class_node(name, N_BLOCK, NULL);

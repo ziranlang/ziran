@@ -181,10 +181,14 @@ void signature_parameters(Node *params) {
           "TS2371: A parameter initializer is only allowed in an implementation.");
     }
     if (!param->annotation && !param->b) {
-      source_diagnostic(param->source, param->start,
-                        param->flags & F_REST
-                            ? "TS7019: Rest parameter implicitly has an 'any[]' type."
-                            : "TS7006: Parameter implicitly has an 'any' type.");
+      if (param->a->kind != N_NAME) {
+        frontend_implicit_bindings(param->a);
+      } else {
+        source_diagnostic(param->source, param->start,
+                          param->flags & F_REST
+                              ? "TS7019: Rest parameter implicitly has an 'any[]' type."
+                              : "TS7006: Parameter implicitly has an 'any' type.");
+      }
       param->annotation = source_node(param->source, N_TYPE_NAME, param->start);
       param->annotation->text = "any";
     }
@@ -2617,8 +2621,8 @@ static Node *variables(Parser *p, int terminator) {
                      "assignment assertion.");
       }
       if (p->ambient && (!(n->flags & F_CONST) || b->annotation)) {
-        source_error(b->source, b->start,
-                     "TS1039: Initializers are not allowed in ambient contexts.");
+        source_diagnostic(b->source, b->b->start,
+                          "TS1039: Initializers are not allowed in ambient contexts.");
       }
     }
     if (n->text &&
@@ -2631,10 +2635,10 @@ static Node *variables(Parser *p, int terminator) {
                         "TS7005: Variable '%s' implicitly has an 'any' type.",
                         b->a->text);
     }
-    if ((n->flags & F_VAR) && !b->b && b->a->kind != N_NAME &&
+    if (!p->ambient && !b->b && b->a->kind != N_NAME &&
         (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
-      source_error(b->source, b->start,
-                   "TS1182: a destructuring declaration must have an initializer");
+      source_diagnostic(b->source, b->start,
+                        "TS1182: a destructuring declaration must have an initializer");
     }
     if (frontend_javascript_source(l->source) && (n->flags & F_CONST) && !b->b &&
         (terminator || (!token_is(l, "of") && !token_is(l, "in")))) {
@@ -2918,6 +2922,9 @@ static Node *parse_statement_body(Parser *p) {
          token_is(&look, "abstract") || token_is(&look, "enum") ||
          token_is(&look, "namespace") || token_is(&look, "module") ||
          token_is(&look, "interface") || token_is(&look, "type"))) {
+      if (p->nested_statement && !p->namespace_body) {
+        source_diagnostic(l->source, n->start, "TS1184: Modifiers cannot appear here.");
+      }
       if (p->ambient) {
         source_diagnostic(l->source, n->start,
                           "TS1038: A 'declare' modifier cannot be used in an already "
@@ -2941,6 +2948,11 @@ static Node *parse_statement_body(Parser *p) {
                  "TS1101: with statements are not allowed in strict mode");
   }
   if (token_take(l, "export")) {
+    while (token_is(l, "export")) {
+      source_diagnostic(l->source, l->token.start,
+                        "TS1030: 'export' modifier already seen.");
+      lex_next(l);
+    }
     if (p->nested_statement && !p->ambient && !p->namespace_body) {
       if (token_is(l, "default")) {
         source_error(
@@ -2948,10 +2960,18 @@ static Node *parse_statement_body(Parser *p) {
             "TS1258: A default export must be at the top level of a file or module "
             "declaration.");
       }
-      source_error(
-          l->source, n->start,
-          "TS1474: An export declaration can only be used at the top level of a "
-          "module.");
+      if (token_is(l, "var") || token_is(l, "let") || token_is(l, "const") ||
+          token_is(l, "function") || token_is(l, "class") || token_is(l, "interface") ||
+          token_is(l, "type") || token_is(l, "enum") || token_is(l, "namespace") ||
+          token_is(l, "module") || token_is(l, "declare") || token_is(l, "abstract") ||
+          token_is(l, "async")) {
+        source_diagnostic(l->source, n->start, "TS1184: Modifiers cannot appear here.");
+      } else {
+        source_error(
+            l->source, n->start,
+            "TS1474: An export declaration can only be used at the top level of a "
+            "module.");
+      }
     }
     Lexer enum_look = *l;
     int constant = token_take(&enum_look, "const");
@@ -3222,15 +3242,15 @@ static Node *parse_statement_body(Parser *p) {
   }
   if (leading_name && !type_look.token.line_break_before &&
       (token_is(&type_look, "interface") || token_is(&type_look, "namespace") ||
-       token_is(&type_look, "module")) &&
+       token_is(&type_look, "module") || token_is(&type_look, "class") ||
+       token_is(&type_look, "function") || token_is(&type_look, "var") ||
+       token_is(&type_look, "let") || token_is(&type_look, "const") ||
+       token_is(&type_look, "enum") || token_is(&type_look, "type")) &&
       (token_is(l, "public") || token_is(l, "private") || token_is(l, "protected") ||
        token_is(l, "static"))) {
-    source_diagnostic(
-        l->source, l->token.start,
-        token_is(&type_look, "interface")
-            ? "TS1044: '%s' modifier cannot appear on an interface declaration."
-            : "TS1044: '%s' modifier cannot appear on a module declaration.",
-        l->token.text);
+    source_diagnostic(l->source, l->token.start,
+                      "TS1044: '%s' modifier cannot appear on a declaration here.",
+                      l->token.text);
     *l = type_look;
     return parse_statement_body(p);
   }

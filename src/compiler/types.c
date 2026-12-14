@@ -1420,6 +1420,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           return n->type = frontend_type(f, current, owner->annotation);
         }
       }
+      source_diagnostic(n->source, n->start,
+                        "TS2526: A 'this' type is available only in a non-static "
+                        "member of a class or interface.");
+      return n->type = frontend_primitive(f, TYPE_ANY);
     }
     static const char *const primitives[] = {"void", "number", "boolean", "string",
                                              NULL};
@@ -1665,8 +1669,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         source_error(n->source, n->start, "TS2304: unknown type %s", name);
       }
       Symbol *value = frontend_find(scope, name, 0);
-      if (value && value->declaration && value->scope != f->builtins &&
-          value->declaration->source == n->source) {
+      const char *dot = strchr(name, '.');
+      if (dot) {
+        source_diagnostic(n->source, n->start, "TS2503: Cannot find namespace '%.*s'.",
+                          (int)(dot - name), name);
+      } else if (value && value->declaration && value->scope != f->builtins &&
+                 value->declaration->source == n->source) {
         source_diagnostic(
             n->source, n->start,
             "TS2749: '%s' refers to a value, but is being used as a type here.", name);
@@ -1816,6 +1824,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         report(n->source, n->start, "TS2304: unknown name %s", n->text);
       }
       t = frontend_primitive(f, TYPE_ANY);
+      for (Node *argument = n->items; argument; argument = argument->next) {
+        frontend_type(f, scope, argument);
+      }
     }
     break;
   }
@@ -2558,7 +2569,7 @@ static Type *function_type(Frontend *f, Node *n) {
       }
     }
     if (p->flags & F_REST) {
-      if ((p->name_start && (p->flags & F_OPTIONAL) && !p->b) ||
+      if (((n->flags & F_ARROW) && p->name_start && (p->flags & F_OPTIONAL) && !p->b) ||
           (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY)) {
         source_diagnostic(p->source, p->start,
                           "TS2370: A rest parameter must be of an array type.");
@@ -4221,6 +4232,16 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       if (!strcmp(n->text, "console")) {
         report(n->source, n->start,
                "TS2584: cannot find name 'console' in the selected libraries");
+      } else if (!strcmp(n->text, "module") || !strcmp(n->text, "require") ||
+                 !strcmp(n->text, "process") || !strcmp(n->text, "Buffer") ||
+                 !strcmp(n->text, "__dirname") || !strcmp(n->text, "__filename")) {
+        report(n->source, n->start,
+               "TS2591: Cannot find name '%s'. Install the Node.js type definitions.",
+               n->text);
+      } else if (!strcmp(n->text, "$") || !strcmp(n->text, "jQuery")) {
+        report(n->source, n->start,
+               "TS2592: Cannot find name '%s'. Install the jQuery type definitions.",
+               n->text);
       } else if (!strcmp(n->text, "this")) {
         report(n->source, n->start,
                "TS2683: this implicitly has type any without an annotation");

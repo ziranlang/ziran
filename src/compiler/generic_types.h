@@ -1,3 +1,44 @@
+/* A union does not break a constraint cycle. Crossing a property, array
+ * or function boundary does, as in T extends { next?: T }. */
+typedef struct ConstraintPath {
+  Type *type;
+  const struct ConstraintPath *previous;
+} ConstraintPath;
+
+static void check_constraint_path(Frontend *f, Type *type, const ConstraintPath *path) {
+  if (!type) {
+    return;
+  }
+  if (type->kind == TYPE_UNION) {
+    check_constraint_path(f, type->element, path);
+    check_constraint_path(f, type->result, path);
+    return;
+  }
+  if (!type->syntax || type->syntax->kind != N_TYPE_PARAMETER) {
+    return;
+  }
+  if (type->constraint_state == CONSTRAINT_CHECKED) {
+    return;
+  }
+  if (type->constraint_state == CONSTRAINT_ACTIVE) {
+    for (; path; path = path->previous) {
+      Node *member = path->type->syntax;
+      source_diagnostic(member->source, member->annotation->start,
+                        "TS2313: Type parameter '%s' has a circular constraint.",
+                        member->text);
+      path->type->element = frontend_primitive(f, TYPE_UNKNOWN);
+      if (path->type == type) {
+        break;
+      }
+    }
+    return;
+  }
+  ConstraintPath current = {type, path};
+  type->constraint_state = CONSTRAINT_ACTIVE;
+  check_constraint_path(f, type->element, &current);
+  type->constraint_state = CONSTRAINT_CHECKED;
+}
+
 void frontend_declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
   for (Node *param = n->type_parameters; param; param = param->next) {
     Symbol *previous = frontend_find(scope, param->text, 1);
@@ -12,32 +53,13 @@ void frontend_declare_type_parameters(Frontend *f, Scope *scope, Node *n) {
   /* All names are visible in every constraint, including <T extends U, U>. */
   for (Node *param = n->type_parameters; param; param = param->next) {
     Type *type = frontend_find(scope, param->text, 1)->type;
+    type->constraint_state = CONSTRAINT_UNCHECKED;
     if (param->annotation) {
       type->element = frontend_type(f, scope, param->annotation);
     }
   }
-  /* Only a chain of bare parameters is circular. A reference inside a
-   * property, array or function type crosses a structural boundary. */
   for (Node *param = n->type_parameters; param; param = param->next) {
-    Type *start = frontend_find(scope, param->text, 1)->type;
-    Type *bound = start->element;
-    for (Node *step = n->type_parameters;
-         step && bound && bound->syntax && bound->syntax->kind == N_TYPE_PARAMETER;
-         step = step->next) {
-      if (bound == start) {
-        do {
-          Node *member = bound->syntax;
-          source_diagnostic(member->source, member->annotation->start,
-                            "TS2313: Type parameter '%s' has a circular constraint.",
-                            member->text);
-          Type *next = bound->element;
-          bound->element = frontend_primitive(f, TYPE_UNKNOWN);
-          bound = next;
-        } while (bound != start);
-        break;
-      }
-      bound = bound->element;
-    }
+    check_constraint_path(f, frontend_find(scope, param->text, 1)->type, NULL);
   }
 }
 

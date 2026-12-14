@@ -46,7 +46,8 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
          *b = check_property(f, t->result, name);
     return a && b ? check_union(f, a, b) : NULL;
   }
-  if (t->kind == TYPE_LITERAL) {
+  /* A property read uses the constraint, while the expression retains T. */
+  if (t->kind == TYPE_LITERAL || (t->syntax && t->syntax->kind == N_TYPE_PARAMETER)) {
     return check_property(f, t->element, name);
   }
   if (t->kind == TYPE_ANY) {

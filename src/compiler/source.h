@@ -188,7 +188,7 @@ enum {
 struct Node {
   int kind, flags;
   size_t start, end, text_length;
-  size_t name_start; /* Identifier in a member access, when present. */
+  size_t name_start; /* Member identifier or start of the instanceof target. */
   const char *text;
   double number;
   Node *a, *b, *c, *d, *items, *next, *annotation, *type_parameters;
@@ -253,7 +253,9 @@ struct Type {
   size_t arity, required;
   int rest;
   Scope *scope;
-  int resolving;
+
+  enum { CONSTRAINT_UNCHECKED, CONSTRAINT_ACTIVE, CONSTRAINT_CHECKED } constraint_state;
+
   Type *predicate;
   size_t predicate_parameter;
   Type *present_element; // Indexed value before Partial adds a missing-key case.

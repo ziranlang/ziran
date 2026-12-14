@@ -63,6 +63,11 @@ static Type *logical_left(Frontend *f, Type *t, const char *op) {
 }
 
 Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
+  /* Every symbol is truthy and non-nullish. The other operand of || or ??
+   * cannot contribute its type, even when it is a new object literal. */
+  if (left->kind == TYPE_SYMBOL) {
+    return !strncmp(expression->text, "&&", 2) ? right : left;
+  }
   Type *keep = logical_left(f, left, expression->text);
   // In TypeScript, a union with a dynamic result is itself dynamic.
   if (keep && keep->kind == TYPE_ANY) {

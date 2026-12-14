@@ -24,6 +24,55 @@ static void check_nullish_literal(Node *value) {
   }
 }
 
+/* A union can be tested when at least one branch can hold an object. A
+ * constructor on the right, by contrast, must work for every branch. */
+static int primitive_instance_operand(Type *t) {
+  if (t->kind == TYPE_UNION) {
+    return primitive_instance_operand(t->element) &&
+           primitive_instance_operand(t->result);
+  }
+  if (t->syntax && t->syntax->kind == N_TYPE_PARAMETER && t->element) {
+    return primitive_instance_operand(t->element);
+  }
+  return t->kind == TYPE_LITERAL || t->kind == ZX_STRING || t->kind == ZX_BOOLEAN ||
+         t->kind == ZX_NUMBER || t->kind == ZX_VOID || t->kind == ZX_NULL ||
+         t->kind == TYPE_BIGINT || t->kind == TYPE_SYMBOL || t->kind == TYPE_NEVER;
+}
+
+/* Built-in constructors also serve as namespaces in the type environment.
+ * Resolve the binding so a local variable with the same name is checked. */
+static int intrinsic_instance_target(Node *n) {
+  if (n->kind != N_NAME) {
+    return 0;
+  }
+  Symbol *s = frontend_resolve(n->symbol);
+  int op;
+  return frontend_builtin(n) >= 0 || frontend_view_call(n, &op) ||
+         (s && s->builtin == -2 &&
+          (!strcmp(s->name, "Iterator") || !strcmp(s->name, "ShadowRealm")));
+}
+
+static int instance_target(Type *t, unsigned depth) {
+  if (!t || depth > 64) {
+    return 0;
+  }
+  if (t->kind == ZX_FUNCTION || t->kind == TYPE_ANY || t->kind == TYPE_NEVER) {
+    return 1;
+  }
+  if (t->kind == TYPE_UNION) {
+    return instance_target(t->element, depth + 1) &&
+           instance_target(t->result, depth + 1);
+  }
+  if (t->syntax && t->syntax->kind == N_TYPE_PARAMETER) {
+    return instance_target(t->element, depth + 1);
+  }
+  if (frontend_has_instance_method(t)) {
+    return 1;
+  }
+  return t->syntax && t->syntax->kind == N_INTERFACE && t->syntax->a &&
+         instance_target(t->syntax->a->type, depth + 1);
+}
+
 static Type *primitive(Check *c, int kind) {
   return frontend_primitive(c->frontend, kind);
 }
@@ -2248,9 +2297,11 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           Type *target = context ? check_index(c->frontend, context, key) : NULL;
           Type *value = widen(check_expression(c, p->a, target));
           if (frontend_builtin(p->b) == ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
-              !strcmp(p->b->text, "asyncIterator")) {
+              (!strcmp(p->b->text, "asyncIterator") ||
+               !strcmp(p->b->text, "hasInstance"))) {
             Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
-            prop->name = "[Symbol.asyncIterator]";
+            prop->name = !strcmp(p->b->text, "asyncIterator") ? "[Symbol.asyncIterator]"
+                                                              : "[Symbol.hasInstance]";
             prop->type = value;
             prop->next = t->properties;
             t->properties = prop;
@@ -2553,6 +2604,19 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     const char *extension = strrchr(n->source->path, '.');
     int typed = extension && (!strcmp(extension, ".ts") || !strcmp(extension, ".tsx") ||
                               !strcmp(extension, ".mts") || !strcmp(extension, ".cts"));
+    if (typed && !strcmp(op, "instanceof")) {
+      if (primitive_instance_operand(a)) {
+        source_diagnostic(
+            n->source, n->start,
+            "TS2358: The left operand of 'instanceof' must allow an object value.");
+      }
+      if (!intrinsic_instance_target(n->b) && !instance_target(b, 0)) {
+        source_diagnostic(
+            n->source, n->name_start,
+            "TS2359: The right operand of 'instanceof' must be a function, "
+            "a constructor or an object with a 'Symbol.hasInstance' method.");
+      }
+    }
     if (typed && !equality && !concatenation && strcmp(op, "in") &&
         strcmp(op, "instanceof") && strcmp(op, ",")) {
       check_nullish_literal(n->a);

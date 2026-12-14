@@ -55,6 +55,27 @@ int frontend_declared_method(Type *receiver, const char *name) {
   return 0;
 }
 
+/* Explicit symbol methods use the well-known symbol as the property key. */
+int frontend_has_instance_method(Type *t) {
+  if (!t) {
+    return 0;
+  }
+  if (t->kind == TYPE_UNION) {
+    return frontend_has_instance_method(t->element) &&
+           frontend_has_instance_method(t->result);
+  }
+  if (t->syntax && t->syntax->kind == N_TYPE_PARAMETER) {
+    return frontend_has_instance_method(t->element);
+  }
+  for (Symbol *p = t->properties; p; p = p->next) {
+    if (!strcmp(p->name, "[Symbol.hasInstance]") && !p->optional && p->type &&
+        (p->type->kind == ZX_FUNCTION || p->type->kind == TYPE_ANY)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 /* The type of a string, number or boolean literal node. */
 Type *frontend_literal(Frontend *f, Node *n, int kind) {
   Type *t = frontend_primitive(f, TYPE_LITERAL);
@@ -1977,6 +1998,10 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
   if (!s) {
     return frontend_primitive(f, TYPE_UNKNOWN);
   }
+  if (s->builtin == FRONTEND_GLOBAL_CONSTANT) {
+    return !strcmp(s->name, "undefined") ? frontend_undefined(f)
+                                         : frontend_primitive(f, ZX_NUMBER);
+  }
   if (s->type) {
     return s->type;
   }
@@ -3454,9 +3479,6 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         }
         t = fn;
       }
-    } else if (s->builtin == FRONTEND_GLOBAL_CONSTANT) {
-      t = !strcmp(s->name, "undefined") ? frontend_undefined(f)
-                                        : frontend_primitive(f, ZX_NUMBER);
     } else {
       t = frontend_symbol_type(f, s);
     }

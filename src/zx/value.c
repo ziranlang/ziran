@@ -468,8 +468,10 @@ ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures, size_t n)
   ZxValue v = heap(r, ZX_FUNCTION, n);
   v.heap->function = fn;
   v.heap->builtin = -1;
-  if (zx_scalar_function(&r->program.functions[fn])) {
+  ZxScalarFields fields = {0};
+  if (zx_scalar_function(&r->program.functions[fn], &fields)) {
     v.heap->data = allocate(sizeof(ZxScalarCache));
+    ((ZxScalarCache *)v.heap->data)->fields = fields;
     r->allocation_bytes += sizeof(ZxScalarCache);
   }
   if (n) {

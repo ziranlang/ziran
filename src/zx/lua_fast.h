@@ -169,10 +169,11 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
       args[0].type == ZX_NUMBER && args[0].number >= 0 && args[0].number < 256 &&
       !signbit(args[0].number) && args[0].number == (unsigned)args[0].number &&
       !r->lua_debug_event && r->depth < 512 && r->heap_count <= r->next_collection &&
-      (!r->next_collection_bytes || r->allocation_bytes < r->next_collection_bytes)) {
+      (!r->next_collection_bytes || r->allocation_bytes < r->next_collection_bytes) &&
+      zx_scalar_valid(r, fn.heap, fn.heap->data)) {
     ZxScalarCache *cache = fn.heap->data;
     key = (unsigned)args[0].number;
-    entry = &cache->entries[key & 15];
+    entry = &cache->entries[key % (sizeof cache->entries / sizeof *cache->entries)];
     if (entry->type && entry->key == key) {
       return (ZxValue){entry->type, entry->number, NULL};
     }

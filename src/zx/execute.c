@@ -4,7 +4,28 @@
 
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
   const uint32_t index = closure.heap->function;
-  ZxFrame frame = zx_frame(r, closure, args, argc);
+  /* Lua parameters live in registers. When the current stack chunk has room,
+     construct that frame in place without a second pass over the arguments. */
+  ZxFrame frame;
+  const ZxFunction *function = &r->program.functions[index];
+  ZxStackChunk *stack = r->stack;
+  uint32_t slots = function->registers;
+  if (!function->arity && !function->locals && stack &&
+      slots <= stack->capacity - stack->used && r->depth < 512) {
+    r->depth++;
+    zx_raise_runtime(r);
+    frame = (ZxFrame){.parent = r->frame,
+                      .closure = closure,
+                      .registers = stack->values + stack->used,
+                      .locals = stack->values + stack->used + slots,
+                      .nregisters = slots,
+                      .stack = stack,
+                      .stack_used = stack->used};
+    stack->used += slots;
+    memset(frame.registers, 0, slots * sizeof *frame.registers);
+  } else {
+    frame = zx_frame(r, closure, args, argc);
+  }
   r->frame = &frame;
   uint64_t declined_loops = 0;
   uint64_t final_iterations = 0;
@@ -40,6 +61,28 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
           declined_loops |= bit;
         }
       }
+    }
+    /* These prefixes cannot allocate or call user code. Keep the debug
+       location visible to errors, but dispatch the next operation directly. */
+    if (instruction->op == ZX_OP_LUA_DEBUG_SCOPE && !r->lua_debug_event) {
+      while (pc + 1 < r->program.functions[index].length &&
+             instruction[1].op == ZX_OP_LUA_DEBUG_SCOPE) {
+        instruction++;
+        pc++;
+      }
+      frame.line = instruction->args[0];
+      frame.debug_scope = instruction->args;
+      frame.debug_count = instruction->count;
+      continue;
+    }
+    if (instruction->op == ZX_OP_STRING &&
+        pc + 1 < r->program.functions[index].length &&
+        instruction[1].op == ZX_OP_LUA_INDEX) {
+      R(a[0]) = S(a[1]);
+      a = instruction[1].args;
+      R(a[0]) = zx_lua_fetch(r, R(a[1]), R(a[2]), a[3]);
+      pc++;
+      continue;
     }
     switch (instruction->op) {
 #define ZX_INSTRUCTION(name, number, operands, ...)                                    \

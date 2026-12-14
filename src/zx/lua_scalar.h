@@ -4,9 +4,10 @@
 #include "lua_ops.h"
 #include "opcodes.h"
 #include "runtime.h"
+#include <string.h>
 
 /* Small classifiers and decoders frequently see the same byte. Only cache
-   leaf functions proved independent of the environment and of mutable data.
+   leaf functions whose numeric inputs are all checked before reuse.
    Each entry contains a number or a boolean, never a GC reference. */
 typedef struct {
   double number;
@@ -14,15 +15,23 @@ typedef struct {
 } ZxScalarEntry;
 
 typedef struct {
-  ZxScalarEntry entries[16];
+  uint32_t count, names[8];
+} ZxScalarFields;
+
+typedef struct {
+  ZxScalarFields fields;
+  double numbers[8];
+  size_t hints[8];
+  ZxScalarEntry entries[32];
 } ZxScalarCache;
 
 /* Forward-only control flow lets us intersect the definitely numeric registers
    at every join in one pass. The other possible values are nil and booleans.
    In particular no arithmetic operation can invoke a Lua metamethod. */
-static inline int zx_scalar_function(const ZxFunction *f) {
+static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields) {
+  fields->count = 0;
   if (f->native || !f->code || f->result != ZX_RESULT_LUA || f->arity || f->locals ||
-      f->captures > 1 || f->length < 2 || f->length > 96 || f->registers > 64 ||
+      f->captures > 2 || f->length < 2 || f->length > 96 || f->registers > 64 ||
       f->code[1].op != ZX_OP_ARGUMENT || f->code[1].args[1] != 0) {
     return 0;
   }
@@ -42,6 +51,43 @@ static inline int zx_scalar_function(const ZxFunction *f) {
     case ZX_OP_LUA_DEBUG_INFO:
     case ZX_OP_LUA_DEBUG_SCOPE:
     case ZX_OP_LINE:
+      break;
+    case ZX_OP_CAPTURE_GET: {
+      /* Only consider a single uninterrupted capture, literal, index
+         sequence. No branch may bypass either operand definition. */
+      if (a[1] != 0 || i + 2 >= f->length || reachable[i + 1] || reachable[i + 2] ||
+          ins[1].op != ZX_OP_STRING || ins[2].op != ZX_OP_LUA_INDEX) {
+        return 0;
+      }
+      const uint32_t *literal = ins[1].args, *field = ins[2].args;
+      if (a[0] >= f->registers || literal[0] >= f->registers || a[0] == literal[0] ||
+          field[1] != a[0] || field[2] != literal[0]) {
+        return 0;
+      }
+      numbers &= ~((UINT64_C(1) << a[0]) | (UINT64_C(1) << literal[0]));
+      uint32_t k = 0;
+      while (k < fields->count && fields->names[k] != literal[1]) {
+        k++;
+      }
+      if (k == fields->count) {
+        if (k == 8) {
+          return 0;
+        }
+        fields->names[fields->count++] = literal[1];
+      }
+      a = field;
+      next = branch = i + 3;
+      write = numeric = 1;
+      break;
+    }
+    case ZX_OP_LUA_TEST:
+      write = 1;
+      break;
+    case ZX_OP_LUA_UNARY:
+      if (a[1] != ZX_LUA_NOT) {
+        return 0;
+      }
+      write = 1;
       break;
     case ZX_OP_ARGUMENT:
       if (a[1] != 0) {
@@ -99,6 +145,43 @@ static inline int zx_scalar_function(const ZxFunction *f) {
     if (branch != next) {
       incoming[branch] = reachable[branch] ? incoming[branch] & numbers : numbers;
       reachable[branch] = 1;
+    }
+  }
+  return 1;
+}
+
+ZxValue *zx_table_field_slot(ZxValue, ZxValue, size_t *);
+
+/* Recheck the actual numeric fields, including the sign of zero. A table
+   replacement, rehash or metatable must never leave a stale result. No
+   pointer into the Lua heap survives the call. */
+static inline int zx_scalar_valid(ZxRuntime *r, ZxHeap *fn, ZxScalarCache *cache) {
+  if (!cache->fields.count) {
+    return 1;
+  }
+  if (!fn->length || fn->items[0].type != ZX_CELL) {
+    return 0;
+  }
+  ZxValue table = fn->items[0].heap->items[0];
+  if (table.type != ZX_TABLE) {
+    return 0;
+  }
+  for (uint32_t i = 0; i < cache->fields.count; i++) {
+    uint32_t name = cache->fields.names[i];
+    if (name >= r->program.string_count) {
+      return 0;
+    }
+    ZxValue key = r->program.strings[name];
+    if (key.type != ZX_STRING || key.heap->builtin != ZX_HEAP_BYTES) {
+      return 0;
+    }
+    ZxValue *field = zx_table_field_slot(table, key, &cache->hints[i]);
+    if (!field || field->type != ZX_NUMBER) {
+      return 0;
+    }
+    if (memcmp(&field->number, &cache->numbers[i], sizeof(double))) {
+      memset(cache->entries, 0, sizeof cache->entries);
+      cache->numbers[i] = field->number;
     }
   }
   return 1;

@@ -123,8 +123,7 @@ static int row_trace(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
     }
     case ZX_OP_LUA_CALL: {
       if (plan->counter != UINT32_MAX || plan->calls == 2 || op->count < 3 ||
-          op->count > 13 ||
-          (a[1] & (ZX_LUA_RECEIVER | ZX_LUA_KEEP | ZX_LUA_EXPAND)) != ZX_LUA_KEEP) {
+          op->count > 13 || (a[1] & (ZX_LUA_RECEIVER | ZX_LUA_EXPAND))) {
         return 0;
       }
       const ZxNativeEntry *entry = series_native(r, ROW(a[2]).input.constant);
@@ -149,7 +148,18 @@ static int row_trace(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
         }
         call->args[i] = arg.input;
       }
-      out.kind = plan->calls++ ? ROW_RESULT_PACK : ROW_BYTES_PACK;
+      /* The compiler can select the first return directly at the call.
+         Preserve the same provenance as an explicit LUA_SELECT of slot 0. */
+      if (a[1] & ZX_LUA_KEEP) {
+        out.kind = plan->calls ? ROW_RESULT_PACK : ROW_BYTES_PACK;
+      } else if (plan->calls) {
+        out.kind = ROW_FIELD;
+        out.field = 0;
+      } else {
+        out.kind = ROW_INPUT;
+        out.input.previous = 1;
+      }
+      plan->calls++;
       break;
     }
     case ZX_OP_LUA_SELECT: {

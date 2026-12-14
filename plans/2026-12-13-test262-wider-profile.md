@@ -31,9 +31,10 @@ passes on ZX, native and portable web, so the public number does not regress.
   fixes pass 342 reference-backed cases on all three runners, recovering 70
   failures and retaining all 272 previous passes; three immutable getter cases
   lack a reference result. Array mutations and argument-property creation recover
-  21 more failures; 127 of 128 selected mutator and `Array.of` cases pass on all
-  three runners. `Array.of` still incorrectly constructs non-constructor callable
-  receivers. Object prototype methods and accessors pass 95 selected cases on
+  21 more failures. Constructor validation and array-like arguments now pass
+  all 23 focused Reflect and Array cases on ZX, emitted native and portable web.
+  Together with `Function.prototype.apply`, these changes recover six failures.
+  Object prototype methods and accessors pass 95 selected cases on
   all three runners, recovering 20 ZX failures and two portable failures.
   All 60 disposable stack cases pass on ZX, emitted native and portable web,
   recovering 22 failures. The three existing `using` failures still involve

@@ -2,6 +2,8 @@
  * references. Revocation releases the pair, including for existing closures. */
 typedef struct {
   ZxValue target, handler;
+  /* Revocation clears the references, but does not remove [[Construct]]. */
+  int constructible;
 } ProxyData;
 
 static void proxy_trace(void *data, void (*mark)(ZxValue)) {
@@ -41,7 +43,7 @@ static ZxValue proxy_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
 
 static ZxValue proxy_invoke(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   ZxValue params[] = {fn, zx_void(), zx_array(r, args, n)};
-  return reflection_builtin(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
+  return proxy_reflect(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
 }
 
 static ZxValue proxy_new(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
@@ -51,6 +53,7 @@ static ZxValue proxy_new(ZxRuntime *r, int id, const ZxValue *args, size_t n) {
   ProxyData *state = allocate(sizeof *state);
   state->target = args[0];
   state->handler = args[1];
+  state->constructible = is_constructor(r, args[0]);
   ZxValue proxy =
       zx_userdata(r, &proxy_class, state, zx_native_closure(r, proxy_access, NULL, 0));
   if (args[0].type == ZX_FUNCTION) {
@@ -228,7 +231,7 @@ static ZxValue proxy_reflect(ZxRuntime *r, int id, const ZxValue *args, size_t n
   if (live[5].type == ZX_VOID || live[5].type == ZX_NULL) {
     live[6] = id == ZX_BUILTIN_REFLECT_DEFINE
                   ? zx_boolean(apply_descriptor(r, live[0], live[1], live[2]))
-                  : reflection_builtin(r, id, live, n);
+                  : reflect_operation(r, id, live, n);
   } else {
     if (live[5].type != ZX_FUNCTION) {
       property_error(r, "non-callable proxy trap");

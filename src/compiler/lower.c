@@ -920,6 +920,14 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, BindMode mode) {
   free(computed);
 }
 
+/* The existing lambda marker records that a function has no [[Construct]]. */
+static const char *lambda_name(Function *f, const char *name) {
+  size_t size = strlen(name) + sizeof "<lambda>";
+  char *marked = source_alloc(&f->frontend->arena, size);
+  snprintf(marked, size, "<lambda>%s", name);
+  return marked;
+}
+
 /* An anonymous JavaScript function takes the name of the binding or property
  * it initializes. An arrow or method keeps the lambda marker that leaves it
  * without a prototype, followed by that name. Bindings the compiler made for
@@ -932,10 +940,7 @@ static uint32_t named_value(Function *f, Node *value, const char *name) {
   if (value->flags & (F_CONSTRUCT | F_GENERATOR)) {
     return closure(f, value, name);
   }
-  size_t size = strlen(name) + sizeof "<lambda>";
-  char *marked = source_alloc(&f->frontend->arena, size);
-  snprintf(marked, size, "<lambda>%s", name);
-  return closure(f, value, marked);
+  return closure(f, value, lambda_name(f, name));
 }
 
 /* A generator captures its own function identity. Its public binding may be
@@ -974,6 +979,11 @@ static uint32_t generator_instance(Function *f, Node *at, uint32_t instance) {
 
 static uint32_t closure(Function *f, Node *node, const char *name) {
   Function child;
+  /* Generators get a prototype explicitly in generator_function, but like
+   * methods they have no [[Construct]], even after a prototype change. */
+  if (name && (node->flags & F_GENERATOR) && frontend_javascript(f->module)) {
+    name = lambda_name(f, name);
+  }
   start(&child, f->frontend, f->module, f, name ? name : "<lambda>", node->start);
   Type *type = frontend_infer(f->frontend, node->scope, node);
   if ((node->flags & F_GENERATOR) && frontend_javascript(f->module)) {

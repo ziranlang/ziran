@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Paint live web images directly and reuse Android image bounds between scene
+  changes. Keep practice clocks running while configuring and switching tabs.
+- Improve Breeze practice controls, character previews, profile spacing, guide
+  placement and input sizing. Download available narration in the chosen language.
+
 - Await async arrow return types before checking their annotations, infer
   callbacks from iterable contexts and retain index signatures in intersections.
 

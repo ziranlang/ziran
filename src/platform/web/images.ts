@@ -21,11 +21,17 @@ export function rgbaPixels(bytes: Uint8Array) {
   return { width, height, pixels: bytes.subarray(8) };
 }
 
-export function rgbaCanvas(bytes: Uint8Array) {
+export function rgbaCanvas(
+  bytes: Uint8Array,
+  canvas = document.createElement("canvas")
+) {
   const { width, height, pixels } = rgbaPixels(bytes);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
+  if (canvas.width !== width) {
+    canvas.width = width;
+  }
+  if (canvas.height !== height) {
+    canvas.height = height;
+  }
   const context = canvas.getContext("2d");
   if (!context) {
     throw Error("canvas rendering is unavailable");
@@ -45,7 +51,7 @@ export function imagePainter(
   program: ZxProgram,
   ready: () => void,
   lookup?: (id: number) => ImageBitmap | undefined,
-  rgba?: (id: number) => HTMLCanvasElement | undefined
+  rgba?: (id: number, target?: HTMLCanvasElement) => HTMLCanvasElement | undefined
 ) {
   const images = new Map<number, HTMLImageElement | HTMLCanvasElement>();
   const painted = new WeakMap<HTMLCanvasElement, string>();
@@ -149,7 +155,30 @@ export function imagePainter(
     const dynamic = Number.isInteger(handle) && handle > 0 && handle <= 2147483647;
     const index = dynamic ? -handle : source?.__ziranResource;
     const raw = dynamic && source.mime === "image/x-ziran-rgba";
-    const image = raw ? rgba?.(handle) : dynamic ? lookup?.(handle) : imported(index);
+    // Uncropped, untinted live frames can go straight from the provider into
+    // the displayed canvas. Never put this mutable surface in the atlas cache.
+    const direct =
+      raw &&
+      props.imageColor === undefined &&
+      props.srcX === undefined &&
+      props.srcY === undefined &&
+      props.srcWidth === undefined &&
+      props.srcHeight === undefined;
+    if (direct && painted.get(canvas) === String(handle)) {
+      return;
+    }
+    const image = raw
+      ? rgba?.(handle, direct ? canvas : undefined)
+      : dynamic
+        ? lookup?.(handle)
+        : imported(index);
+    if (image === canvas) {
+      if (canvas.style.maskImage) {
+        unmask(canvas);
+      }
+      painted.set(canvas, String(handle));
+      return;
+    }
     if (!image) {
       painted.delete(canvas);
       unmask(canvas);

@@ -958,9 +958,14 @@ static void find_live_paints(const App *app) {
   }
 }
 
+// Only an already laid out live layer may bypass the metadata transfer.
+// Input, resize and view rebuilds publish a new scene generation.
+enum { RetainedPixels = 3 };
+
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
                                                                  jobject self,
-                                                                 jdouble time) {
+                                                                 jdouble time,
+                                                                 jint retained) {
   (void)self;
   jni = env;
   wake_pending = 0;
@@ -970,6 +975,10 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
     find_live_paints(scene);
   }
   dispatching_frame = 0;
+  if (changed == ZX_UI_PIXELS && retained && retained == (jint)scene_generation &&
+      !pan_eligible && live_from >= 0 && live_from < live_to) {
+    return RetainedPixels;
+  }
   return changed;
 }
 

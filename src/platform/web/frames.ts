@@ -1,6 +1,8 @@
 export interface FrameBinding {
   element: Element;
   transitionTypes?: string[];
+  background?: boolean;
+  paint?: (source: unknown) => void;
   handler: Function & { arity?: number; builtin?: number };
 }
 
@@ -21,7 +23,9 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
   let lastTick = -Infinity;
   let observer: ResizeObserver | undefined;
   const rendered = (binding: FrameBinding) =>
-    binding.element.isConnected && binding.element.getClientRects().length > 0;
+    (!document.hidden || serving || binding.background) &&
+    binding.element.isConnected &&
+    binding.element.getClientRects().length > 0;
   const cancel = () => {
     if (request) {
       if (request.background) {
@@ -42,11 +46,20 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
         ? bindings
         : bindings.filter(rendered);
     let types: Set<string> | undefined;
-    for (const { handler, transitionTypes } of visible) {
+    for (const { handler, transitionTypes, paint } of visible) {
       if (signal.aborted) {
         return;
       }
-      if (invokeHandler(handler, time) !== false) {
+      const result = invokeHandler(handler, time);
+      // A live image handle changes only this surface. Leave the view tree and
+      // all unrelated controls untouched until a handler requests a refresh.
+      if (paint && Number.isInteger(result?.__ziranImage) && result.__ziranImage > 0) {
+        if (!changed) {
+          paint(result);
+        }
+        continue;
+      }
+      if (result !== false) {
         changed = true;
         if (transitionTypes) {
           types ??= new Set();
@@ -67,7 +80,7 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
       return;
     }
     const background = document.hidden;
-    const pending = (!background || serving) && bindings.some(rendered);
+    const pending = bindings.some(rendered);
     if (request && (!pending || request.background !== background)) {
       cancel();
     }

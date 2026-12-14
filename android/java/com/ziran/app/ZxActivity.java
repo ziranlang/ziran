@@ -85,7 +85,9 @@ public class ZxActivity extends ResultActivity {
     private native void nativeDraw(Canvas canvas, int part, int padding);
     // Matches ZX_UI_PIXELS in zx/ui.h.
     private static final int FRAME_PIXELS = 2;
-    private native int nativeFrame(double time);
+    // Matches RetainedPixels in zx_host.c.
+    private static final int RETAINED_PIXELS = 3;
+    private native int nativeFrame(double time, int retainedRevision);
     private native int nativeFrameDelay(int unchanged);
     private native void nativeTap(int x, int y, int modifiers);
     private native void nativeContextMenu(int x, int y, int modifiers);
@@ -549,7 +551,7 @@ public class ZxActivity extends ResultActivity {
     private void dispatchPlaybackFrame() {
         playbackFrameQueued = false;
         if (started && stopped && playbackEnabled) {
-            nativeFrame(SystemClock.uptimeMillis());
+            nativeFrame(SystemClock.uptimeMillis(), 0);
             updatePlaybackFrame();
         }
     }
@@ -1774,7 +1776,18 @@ public class ZxActivity extends ResultActivity {
                 return;
             }
             // Frame handlers can poll services without changing the scene.
-            int change = nativeFrame(now);
+            int change = nativeFrame(now, live ? liveRevision : 0);
+            if (change == RETAINED_PIXELS) {
+                // The same image callback is still mounted and drawing. Avoid
+                // polling for idle work and copying unchanged bounds each vsync.
+                unchanged = 0;
+                liveImages.invalidate();
+                if (!callbackPending && canDispatchFrame()) {
+                    callbackPending = true;
+                    displayClock.postFrameCallback(frameCallback);
+                }
+                return;
+            }
             if (change != 0) {
                 unchanged = 0;
                 if (change == FRAME_PIXELS) {

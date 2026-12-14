@@ -510,7 +510,7 @@ export class Runtime {
     index: number
   ) => NonNullable<ZxProgram["resources"]>[number] | undefined;
   image?: (id: number) => ImageBitmap | undefined;
-  rgbaImage?: (id: number) => HTMLCanvasElement | undefined;
+  rgbaImage?: (id: number, target?: HTMLCanvasElement) => HTMLCanvasElement | undefined;
   viewport?: () => { width: number; height: number };
   documentLookup?: (query: string, byId: boolean) => Element | null;
   bounds?: (
@@ -4404,6 +4404,15 @@ export function mount(runtime, container = document.body): MountedView {
         wantedFrames.push({
           element,
           handler: raw,
+          background: evaluate(props["data-background-frames"]) === "true",
+          paint: paintedImage
+            ? (src) => {
+                const surface = element.firstElementChild;
+                if (surface instanceof HTMLCanvasElement) {
+                  paintImage(surface, { ...props, src }, evaluate);
+                }
+              }
+            : undefined,
           transitionTypes: props.viewTransitionTypes
         });
         continue;

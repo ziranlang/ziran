@@ -782,8 +782,14 @@ typedef struct {
 static size_t *object_index_slot(const ZxHeap *object, ObjectIndex *index,
                                  ZxValue key) {
   size_t mask = index->capacity - 1;
-  size_t at = (size_t)zx_string_hash(key.heap) & mask;
-  while (index->slots[at] && !equal(object->keys[index->slots[at] - 1], key)) {
+  /* Only string keys enter this index. Cache the low hash bits, never a
+     position, so deletion, resizing and different object layouts stay safe. */
+  if (!key.heap->property_hash) {
+    key.heap->property_hash = (uint32_t)zx_string_hash(key.heap);
+  }
+  size_t at = key.heap->property_hash & mask;
+  while (index->slots[at] &&
+         !same_string(object->keys[index->slots[at] - 1].heap, key.heap)) {
     at = (at + 1) & mask;
   }
   return &index->slots[at];
@@ -1052,6 +1058,9 @@ static ZxValue array_get_as(ZxRuntime *r, ZxValue array, ZxValue key,
 }
 
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
+  if (v.type == ZX_OBJECT) {
+    return read_record(r, v, property_key(r, key));
+  }
   if (v.type == ZX_FUNCTION) {
     return function_get_as(r, v, property_key(r, key), v);
   }
@@ -1106,13 +1115,36 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_TABLE) {
     return zx_table_read(r, v, key);
   }
-  if (v.type != ZX_OBJECT) {
-    property_error(r, "property access requires an object");
-  }
-  return read_record(r, v, property_key(r, key));
+  property_error(r, "property access requires an object");
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
+  if (v.type == ZX_OBJECT) {
+    key = property_key(r, key);
+    if (key.type != ZX_STRING && !zx_is_symbol(key)) {
+      property_error(r, "property assignment requires an object");
+    }
+    ObjectIndex *info = v.heap->data;
+    if (!named(key, "__proto__")) {
+      if (!info && r->prototypes.type == ZX_VOID) {
+        put_field(r, v, key, value);
+        return;
+      }
+      /* An index alone does not change the attributes of an existing field.
+         Only additions need to check extensibility and inherited setters. */
+      if (!info || info->descriptors.type == ZX_VOID) {
+        size_t index = object_key(r, v.heap, key, NULL);
+        if (index < v.heap->length) {
+          v.heap->items[index] = value;
+          return;
+        }
+      }
+    }
+    if (!record_write(r, v, key, value, v)) {
+      property_error(r, "cannot assign property");
+    }
+    return;
+  }
   if ((v.type == ZX_FUNCTION && !is_proxy(v)) || zx_is_promise(v) ||
       buffer_or_data_view(v) || zx_collection_kind(v)) {
     if (!record_write(r, v, property_key(r, key), value, v)) {
@@ -1153,17 +1185,7 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     }
     return;
   }
-  if (v.type == ZX_OBJECT) {
-    key = property_key(r, key);
-  }
-  if (v.type != ZX_OBJECT || (key.type != ZX_STRING && !zx_is_symbol(key))) {
-    property_error(r, "property assignment requires an object");
-  }
-  if (!v.heap->data && r->prototypes.type == ZX_VOID && !named(key, "__proto__")) {
-    put_field(r, v, key, value);
-  } else if (!record_write(r, v, key, value, v)) {
-    property_error(r, "cannot assign property");
-  }
+  property_error(r, "property assignment requires an object");
 }
 
 int zx_has(ZxRuntime *r, ZxValue v, ZxValue key) {

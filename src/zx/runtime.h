@@ -310,7 +310,13 @@ struct ZxHeap {
   ZxHeap *next;
   uint16_t type;
   int16_t builtin;
-  uint32_t function;
+
+  union {
+    uint32_t function;
+    /* Immutable strings reuse the function slot for indexed property lookup. */
+    uint32_t property_hash;
+  };
+
   size_t length, capacity;
 
   union {

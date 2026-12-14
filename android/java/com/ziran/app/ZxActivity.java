@@ -1145,73 +1145,15 @@ public class ZxActivity extends ResultActivity {
         }
     }
 
-    private final Paint gaugePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private int gaugeValue = -1;
-    private String gaugeText;
-    private float[] gaugeDirections = new float[0], gaugeLines = new float[0];
+    private RadialGauge gauge;
 
-    // Reuse geometry across display frames. Only the radii and the split between
-    // completed and pending marks move. Canvas records two batched line draws.
     public void drawGauge(Canvas canvas, int x, int y, int w, int h, float radius,
         float progress, int ticks, int face, int ink, int value, float textSize,
         int textColor) {
-        if (gaugeDirections.length != ticks * 2) {
-            gaugeDirections = new float[ticks * 2];
-            gaugeLines = new float[ticks * 4];
-            for (int i = 0; i < ticks; ++i) {
-                double angle = 2 * Math.PI * i / ticks;
-                gaugeDirections[i * 2] = (float) Math.sin(angle);
-                gaugeDirections[i * 2 + 1] = (float) -Math.cos(angle);
-            }
-        }
-        canvas.save();
-        canvas.translate(x + w * .5f, y + h * .5f);
-        canvas.scale(w / 300f, h / 300f);
-        Paint paint = gaugePaint;
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(face);
-        canvas.drawCircle(0, 0, radius, paint);
-        float outer = radius - 5, inner = radius - 15, mid = radius - 10;
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(10);
-        paint.setColor(ink);
-        paint.setAlpha(30);
-        canvas.drawCircle(0, 0, mid, paint);
-        paint.setAlpha(72);
-        canvas.drawArc(-mid, -mid, mid, mid, -90, progress * 360, false, paint);
-        paint.setStrokeWidth(1);
-        paint.setAlpha(175);
-        canvas.drawCircle(0, 0, inner, paint);
-        canvas.drawCircle(0, 0, outer, paint);
-        for (int i = 0; i < ticks; ++i) {
-            float u = gaugeDirections[2 * i], v = gaugeDirections[2 * i + 1];
-            gaugeLines[4 * i] = inner * u;
-            gaugeLines[4 * i + 1] = inner * v;
-            gaugeLines[4 * i + 2] = outer * u;
-            gaugeLines[4 * i + 3] = outer * v;
-        }
-        int split = 4 * Math.min(ticks, 1 + (int) ((progress + .0001f) * ticks));
-        paint.setStrokeWidth(ticks <= 40 ? 3 : 2);
-        paint.setAlpha(235);
-        if (split > 0)
-            canvas.drawLines(gaugeLines, 0, split, paint);
-        paint.setAlpha(96);
-        if (split < gaugeLines.length)
-            canvas.drawLines(gaugeLines, split, gaugeLines.length - split, paint);
-        if (value >= 0) {
-            if (value != gaugeValue) {
-                gaugeText = Integer.toString(value);
-                gaugeValue = value;
-            }
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(textColor);
-            paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
-            paint.setTextSize(Math.min(textSize, 189f / gaugeText.length()));
-            canvas.drawText(
-                gaugeText, 0, -(paint.ascent() + paint.descent()) * .5f, paint);
-        }
-        canvas.restore();
+        if (gauge == null)
+            gauge = new RadialGauge();
+        gauge.draw(canvas, x, y, w, h, radius, progress, ticks, face, ink, value,
+            textSize, textColor);
     }
 
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,

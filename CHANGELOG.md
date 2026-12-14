@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Diagnose invalid JavaScript and TypeScript regular expression literals
+  during compilation, including malformed Unicode properties, named captures,
+  backreferences, class set expressions and quantifiers.
+
 - Fix a native crash during garbage collection after a function or method
   call with spread arguments, including startup of Three scenes.
 

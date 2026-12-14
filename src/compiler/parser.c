@@ -402,6 +402,8 @@ static int web_script(Source *s) {
   return n >= 7 && !strcmp(s->path + n - 7, ".web.js");
 }
 
+#include "parse_regexp.h"
+
 /* A slash in an operand position starts a pattern. Leave all infix
  * slashes to the ordinary precedence parser, including division assignment. */
 static Node *regexp_literal(Parser *p) {
@@ -438,14 +440,14 @@ static Node *regexp_literal(Parser *p) {
       groups++;
     }
     if (c == ')' && --groups < 0) {
-      source_error(s, i, "unmatched parenthesis in regular expression");
+      source_error(s, i, "TS1508: Unmatched parenthesis in regular expression.");
     }
     if (c == '/') {
       break;
     }
   }
   if (i == s->length || text[i] != '/' || bracket || escaped || groups) {
-    source_error(s, start - 1, "unterminated regular expression");
+    source_error(s, start - 1, "TS1161: Unterminated regular expression literal.");
   }
   Node *n = make(p, N_REGEXP);
   n->text_length = i - start;
@@ -459,16 +461,24 @@ static Node *regexp_literal(Parser *p) {
        i++) {
     const char *flag = strchr(flags, text[i]);
     if (!flag || (used & (1u << (flag - flags)))) {
-      source_error(s, i, "invalid regular expression flag");
+      source_error(s, i,
+                   flag ? "TS1500: Duplicate regular expression flag."
+                        : "TS1499: Unknown regular expression flag.");
     }
     used |= 1u << (flag - flags);
     if ((text[i] == 'u' || text[i] == 'v') && ++unicode_mode > 1) {
-      source_error(s, i, "regular expression flags u and v are mutually exclusive");
+      source_error(s, i,
+                   "TS1502: Regular expression flags u and v are mutually exclusive.");
     }
   }
   n->a = source_node(s, N_STRING, start);
   n->a->text = source_text(s->arena, text + start, i - start);
   n->a->text_length = i - start;
+  /* Patterns in constant eval and Function strings are constructed when the
+   * call executes. Their SyntaxError belongs to the calling code's catch. */
+  if (!p->dynamic_script) {
+    regexp_validate(n);
+  }
   n->end = l->at = i;
   lex_next(l);
   return n;
@@ -1613,8 +1623,11 @@ Node *parse_generator_literal(Source *s, Node *parameters, int async) {
   fn->items = parameters;
   fn->flags = async ? F_ASYNC : 0;
   fn->a = source_node(s, N_BLOCK, 0);
-  Parser p = {
-      .lex = {.source = s}, .generator = fn, .async_body = async, .function_depth = 1};
+  Parser p = {.lex = {.source = s},
+              .generator = fn,
+              .async_body = async,
+              .function_depth = 1,
+              .dynamic_script = 1};
   lex_next(&p.lex);
   Node *tail = NULL;
   while (p.lex.token.kind != TOK_END) {

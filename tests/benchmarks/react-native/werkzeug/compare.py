@@ -63,7 +63,7 @@ def open_app(serial, runtime, tool):
 
 
 def require_focus(serial, runtime, tool="calculator"):
-    windows = adb(serial, "shell", "dumpsys", "window")
+    windows = adb(serial, "shell", "dumpsys", "window", "windows")
     if not any(
         "mCurrentFocus=" in line and package_name(runtime, tool) + "/" in line
         for line in windows.splitlines()

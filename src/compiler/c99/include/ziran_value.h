@@ -15,11 +15,15 @@ void __zxv_types(const char *declarations);
 zx_value __zxv_regexp(zx_value source, zx_value flags);
 zx_value __zxv_new_set(zx_value iterable);
 zx_value __zxv_error(zx_value message);
+zx_value __zxv_type_error(zx_value message);
+zx_value __zxv_range_error(zx_value message);
 zx_value __zxv_promise_resolve(zx_value value);
 zx_value __zxv_promise_all(zx_value values);
 #define zxv_regexp __zxv_regexp
 #define zxv_new_set __zxv_new_set
 #define zxv_error __zxv_error
+#define zxv_type_error __zxv_type_error
+#define zxv_range_error __zxv_range_error
 #define zxv_promise_resolve __zxv_promise_resolve
 #define zxv_promise_all __zxv_promise_all
 
@@ -88,6 +92,7 @@ zx_value __zxv_define_property(zx_value object, zx_value key, zx_value descripto
 /* A Uint8Array of a given length, or with the bytes of an array or another
  * view. set_prototype is Reflect.setPrototypeOf. */
 zx_value __zxv_new_bytes(zx_value length_or_source);
+zx_value __zxv_get_prototype(zx_value object);
 zx_value __zxv_set_prototype(zx_value object, zx_value prototype);
 void __zxv_throw(zx_value value);
 void __zxv_print(zx_value value);
@@ -154,6 +159,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_promise_with_resolvers __zxv_promise_with_resolvers
 #define zxv_define_property __zxv_define_property
 #define zxv_new_bytes __zxv_new_bytes
+#define zxv_get_prototype __zxv_get_prototype
 #define zxv_set_prototype __zxv_set_prototype
 #define zxv_throw __zxv_throw
 #define zxv_print __zxv_print

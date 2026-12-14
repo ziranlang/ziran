@@ -2124,7 +2124,9 @@ static uint32_t expression(Function *f, Node *n) {
         return TEMP(f, BINARY, 6, proto, target);
       }
       uint32_t constructor = expression(f, n->b);
-      if (frontend_javascript(f->module)) {
+      int view_op;
+      if (frontend_javascript(f->module) ||
+          (owner && frontend_view_call(n->b, &view_op))) {
         /* InstanceofOperator invokes the actual symbol method with the
          * right operand as this, then coerces its result to boolean. */
         uint32_t symbol = TEMP(f, BUILTIN, ZX_BUILTIN_WELL_KNOWN_SYMBOL);

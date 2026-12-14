@@ -160,10 +160,21 @@ passes on ZX, native and portable web, so the public number does not regress.
   on ZX, emitted native and portable web. One additional case passed on all
   three when run with its original Script goal. Its `await` shorthand inside
   an arrow in a class static block is invalid in a Module.
+  A further 64 reflection and typed-array integrity assertions match Node 26
+  on ZX, emitted native and portable web. They cover primitive Reflect targets
+  and fixed and tracking views of growable shared buffers. Current Chromium
+  also rejects non-extensibility for a tracking view and permits a fixed view.
+  The refreshed 902-case public language behavior sample records 899 matches,
+  zero mismatches and three unresolved reference/harness cases: Node rejects
+  the pinned Base64 trailing-garbage expectation and JSON import type `text`,
+  while one global declaration case needs Script global scope instead of a
+  function wrapper. These unresolved cases receive no passing credit.
+  Relative dynamic imports with options, trailing commas and callable receivers
+  pass all 13 reference-backed behavior fixtures on ZX, emitted native and
+  portable web. Additional probes cover option access order, repeated failure
+  identity, live exports, cycles and concurrent top-level evaluation.
   Remaining work includes:
-  - Portable non-extensibility of tracking views on growable shared buffers.
   - Measure the full wider profile on portable and native before publishing.
-  - `Reflect.getOwnPropertyDescriptor` and `Reflect.preventExtensions` on a symbol.
   - String errors that have no runtime at hand: BigInt allocation and
     exponent limits in `src/zx/bigint.h`, `zx_collection_insert`, the call
     depth limit.

@@ -1,5 +1,6 @@
 /* Translate an already linked ZX image. No SDK discovery or frontend here. */
 #include "emit.h"
+#include "../platform/files.h"
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -8,20 +9,22 @@ static int same_path(const char *a, const char *b) {
   if (!a || !b) {
     return 0;
   }
-  struct stat left, right;
-  return !strcmp(a, b) || (!stat(a, &left) && !stat(b, &right) &&
-                           left.st_dev == right.st_dev && left.st_ino == right.st_ino);
+  return !strcmp(a, b) || host_same_file(a, b) > 0;
 }
 
 static FILE *open_output(const char *path) {
-  FILE *file = fopen(path, "wb");
+  FILE *file = host_fopen(path, "wb");
   if (!file) {
     zx_error("cannot open output %s", path);
   }
   return file;
 }
 
+#ifdef _WIN32
+int ziran_main(int argc, char **argv) {
+#else
 int main(int argc, char **argv) {
+#endif
   const char *input = NULL, *output = NULL, *metadata = NULL;
   int functions_only = 0;
   for (int i = 1; i < argc; i++) {
@@ -76,3 +79,5 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   return 0;
 }
+
+#include "../platform/windows/entry.h"

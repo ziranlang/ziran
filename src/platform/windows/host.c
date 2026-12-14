@@ -52,69 +52,54 @@ char *zx_windows_appdata(void) {
   return path;
 }
 
-char *zx_windows_clipboard_read(HWND owner) {
-  if (!OpenClipboard(owner)) {
+/* Resolve before adding the extended-length prefix: that namespace does not
+   interpret relative components or forward slashes. */
+WCHAR *zx_windows_path(const char *path) {
+  if (!*path) {
+    SetLastError(ERROR_PATH_NOT_FOUND);
     return NULL;
   }
-  HANDLE data = GetClipboardData(CF_UNICODETEXT);
-  const WCHAR *text = data ? GlobalLock(data) : NULL;
-  char *result = text ? zx_windows_utf8(text) : NULL;
-  if (text) {
-    GlobalUnlock(data);
+  WCHAR *input = zx_windows_wide(path);
+  if (!input) {
+    SetLastError(ERROR_INVALID_NAME);
+    return NULL;
   }
-  CloseClipboard();
+  for (WCHAR *p = input; *p; p++) {
+    if (*p == L'/') {
+      *p = L'\\';
+    }
+  }
+  if (!wcsncmp(input, L"\\\\?\\", 4)) {
+    return input;
+  }
+  DWORD size = GetFullPathNameW(input, 0, NULL, NULL);
+  WCHAR *result = size ? malloc(((size_t)size + 8) * sizeof *result) : NULL;
+  if (!result) {
+    DWORD error = size ? ERROR_NOT_ENOUGH_MEMORY : GetLastError();
+    free(input);
+    SetLastError(error);
+    return NULL;
+  }
+  DWORD n = GetFullPathNameW(input, size, result + 6, NULL);
+  DWORD error = GetLastError();
+  free(input);
+  if (!n || n >= size) {
+    free(result);
+    SetLastError(error);
+    return NULL;
+  }
+  if (!wcsncmp(result + 6, L"\\\\", 2)) {
+    memcpy(result, L"\\\\?\\UNC\\", 8 * sizeof *result);
+  } else {
+    memmove(result + 4, result + 6, ((size_t)n + 1) * sizeof *result);
+    memcpy(result, L"\\\\?\\", 4 * sizeof *result);
+  }
   return result;
 }
 
-DWORD zx_windows_clipboard_write(HWND owner, const char *text) {
-  WCHAR *wide = zx_windows_wide(text);
-  if (!wide) {
-    return 0;
-  }
-  size_t bytes = (wcslen(wide) + 1) * sizeof *wide;
-  HGLOBAL data = GlobalAlloc(GMEM_MOVEABLE, bytes);
-  WCHAR *target = data ? GlobalLock(data) : NULL;
-  DWORD revision = 0;
-  if (target) {
-    memcpy(target, wide, bytes);
-    GlobalUnlock(data);
-    if (owner && OpenClipboard(owner)) {
-      if (EmptyClipboard() && SetClipboardData(CF_UNICODETEXT, data)) {
-        data = NULL;
-        revision = GetClipboardSequenceNumber();
-      }
-      CloseClipboard();
-      // Closing publishes synthesized formats and can advance the sequence.
-      // Reopen before observing it so another clipboard owner cannot be
-      // mistaken for the text that this write just installed.
-      if (revision && OpenClipboard(owner)) {
-        revision = GetClipboardOwner() == owner ? GetClipboardSequenceNumber() : 0;
-        CloseClipboard();
-      } else {
-        revision = 0;
-      }
-    }
-  }
-  if (data) {
-    GlobalFree(data);
-  }
-  free(wide);
-  return revision;
-}
-
-int zx_windows_clipboard_clear(DWORD revision) {
-  if (!revision || !OpenClipboard(NULL)) {
-    return 0;
-  }
-  int ok = GetClipboardSequenceNumber() == revision && EmptyClipboard();
-  CloseClipboard();
-  return ok;
-}
-
 static HANDLE open_path(const char *path, DWORD access, DWORD flags) {
-  WCHAR *wide = zx_windows_wide(path);
+  WCHAR *wide = zx_windows_path(path);
   if (!wide) {
-    SetLastError(ERROR_INVALID_NAME);
     return INVALID_HANDLE_VALUE;
   }
   HANDLE file =

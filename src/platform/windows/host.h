@@ -5,6 +5,7 @@
 #include <windows.h>
 
 WCHAR *zx_windows_wide(const char *text);
+WCHAR *zx_windows_path(const char *path);
 char *zx_windows_utf8(const WCHAR *text);
 char *zx_windows_appdata(void);
 char *zx_windows_clipboard_read(HWND owner);

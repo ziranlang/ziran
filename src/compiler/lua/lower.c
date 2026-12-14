@@ -1,4 +1,5 @@
 #include "lua.h"
+#include "../../platform/files.h"
 #include "../../zx/lua_ops.h"
 #include "../../zx/json.h"
 #include "../../zx/opcodes.h"
@@ -1076,7 +1077,7 @@ static void global_modules(Emit *e, LuaModule *lua, int after) {
     size_t size = strlen(root) + strlen(name) * 2 + 32;
     char *path = resize(NULL, size, 1);
     snprintf(path, size, "%s/modules/%s/native.json", root, name);
-    FILE *file = fopen(path, "rb");
+    FILE *file = host_fopen(path, "rb");
     free(path);
     if (!file) {
       continue;

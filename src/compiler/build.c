@@ -4,7 +4,8 @@
 #include "../zx/opcodes.h"
 #include "../zx/sha256.h"
 #include "packages.h"
-#include <sys/file.h>
+#include "../platform/files.h"
+#include "../platform/streams.h"
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -23,19 +24,7 @@ static char *suffix(Driver *d, const char *file, const char *extension) {
 /* VS Code prepends its own tools to PATH. Key on the selected executables so
    the SDK and the editor can share a host when they use the same toolchain. */
 static const char *preview_executable(Driver *d, const char *command) {
-  const char *path = getenv("PATH");
-  const char *file = command;
-  if (!strchr(command, '/') && path) {
-    char *paths = source_text(&d->arena, path, strlen(path));
-    char *directory;
-    while ((directory = strsep(&paths, ":"))) {
-      file = driver_path(d, *directory ? directory : ".", command);
-      if (access(file, X_OK) == 0) {
-        break;
-      }
-    }
-  }
-  char *resolved = realpath(file, NULL);
+  char *resolved = host_find_program(command);
   if (!resolved) {
     return NULL;
   }
@@ -49,9 +38,10 @@ static const char *preview_executable(Driver *d, const char *command) {
    Service adapters and async validation still go through the full web builder. */
 static const char *preview_record(Driver *d, const char *output, const char *services,
                                   const char *natives, const char **host) {
-  const char *preview = getenv("ZIRAN_WEB_PREVIEW");
+  const char *preview = driver_environment(d, "ZIRAN_WEB_PREVIEW");
   if (!preview || (strcmp(preview, "1") && strcmp(preview, "prepare")) ||
-      output[0] != '/' || getenv("ZIRAN_WEB_ASSETS") || getenv("ZIRAN_WEB_RUNNER")) {
+      !host_absolute(output) || driver_environment(d, "ZIRAN_WEB_ASSETS") ||
+      driver_environment(d, "ZIRAN_WEB_RUNNER")) {
     return NULL;
   }
   ZxProgram *p = &d->runtime->program;
@@ -68,16 +58,17 @@ static const char *preview_record(Driver *d, const char *output, const char *ser
     }
   }
   ZxSha256 hash = zx_sha256_begin();
-  const char *emcc = getenv("EMCC");
+  const char *emcc = driver_environment(d, "EMCC");
   const char *compiler = preview_executable(d, emcc && *emcc ? emcc : "emcc");
+  char *home = host_home();
   /* Keep the same default SDK location as emscriptenCompiler() in natives.ts. */
-  if (!compiler && (!emcc || !*emcc) && getenv("HOME")) {
-    compiler = preview_executable(
-        d, driver_path(d, getenv("HOME"), "emsdk/upstream/emscripten/emcc"));
+  if (!compiler && (!emcc || !*emcc) && home) {
+    compiler =
+        preview_executable(d, driver_path(d, home, "emsdk/upstream/emscripten/emcc"));
   }
   /* Separate SDK output directories so an explicit prepare always publishes
      the optimized archive next to the selected compiler. */
-  const char *build = getenv("BUILD_DIR");
+  const char *build = driver_environment(d, "BUILD_DIR");
   const char *inputs[] = {"preview-v5",
                           d->root,
                           driver_path(d, d->root, build && *build ? build : "build"),
@@ -86,14 +77,15 @@ static const char *preview_record(Driver *d, const char *output, const char *ser
                           p->view >= 0 ? "view" : "command",
                           preview_executable(d, "node"),
                           compiler ? compiler : emcc,
-                          getenv("EMCC_CFLAGS"),
-                          getenv("EM_CONFIG"),
-                          getenv("EM_CACHE"),
-                          getenv("HOME")};
+                          driver_environment(d, "EMCC_CFLAGS"),
+                          driver_environment(d, "EM_CONFIG"),
+                          driver_environment(d, "EM_CACHE"),
+                          home};
   for (size_t i = 0; i < sizeof inputs / sizeof *inputs; i++) {
     const char *value = inputs[i] ? inputs[i] : "";
     zx_sha256_update(&hash, value, strlen(value) + 1);
   }
+  free(home);
   if (p->view >= 0) {
     /* Exporting a mounted service changes the browser entry point. */
     ZxModule *root = &p->modules[p->root];
@@ -130,11 +122,11 @@ static int preview_rows(FILE *file) {
     }
     long long changed, size;
     int offset = 0;
-    struct stat st;
+    HostFileInfo st;
     line[length - 1] = 0;
     if (sscanf(line, "%lld %lld %n", &changed, &size, &offset) != 2 ||
-        line[offset] != '/' || stat(line + offset, &st) || size != st.st_size ||
-        changed != st.st_ctim.tv_sec * 1000000000LL + st.st_ctim.tv_nsec) {
+        !host_absolute(line + offset) || host_stat(line + offset, 1, &st) ||
+        size != (long long)st.size || changed != st.changed_ns) {
       break;
     }
     found = 1;
@@ -144,7 +136,7 @@ static int preview_rows(FILE *file) {
 }
 
 static int preview_current(const char *record) {
-  FILE *file = fopen(record, "r");
+  FILE *file = host_fopen(record, "r");
   if (!file) {
     return 0;
   }
@@ -163,7 +155,7 @@ typedef struct {
    Read it directly on first Play, before starting a JS process or creating a
    second copy of the whole host in the user's cache. */
 static int read_editor_pack(Driver *d, const char *host, EditorHost *editor) {
-  const char *build = getenv("BUILD_DIR");
+  const char *build = driver_environment(d, "BUILD_DIR");
   const char *directory = driver_path(d, d->root, build && *build ? build : "build");
   const char *path = driver_path(d, directory, "ziran-preview.pack");
   if (!package_exists(path)) {
@@ -189,7 +181,7 @@ static int read_editor_pack(Driver *d, const char *host, EditorHost *editor) {
   if (memcmp(pack + length, digest, 64)) {
     zx_error("Preview SDK checksum mismatch: %s", path);
   }
-  FILE *file = fmemopen(body, bytes, "r");
+  FILE *file = host_stream_input(body, bytes);
   if (!file) {
     zx_error("cannot read preview SDK: %s", path);
   }
@@ -227,41 +219,19 @@ static void extract_editor_file(const EditorHost *editor, const char *range,
       size > editor->size - offset) {
     zx_error("invalid preview SDK range for %s", path);
   }
-  int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_BINARY,
-                mode < 0 ? 0666 : mode);
-  FILE *out = fd < 0 ? NULL : fdopen(fd, "wb");
+  FILE *out = host_fopen(path, "wb");
   if (!out || fwrite(editor->payload + offset, 1, size, out) != size || fclose(out)) {
     zx_error("cannot write preview artifact %s", path);
+  }
+  if (mode >= 0 && host_mode(path, mode)) {
+    zx_error("cannot set preview artifact mode %s", path);
   }
 }
 
 /* Copy large runtime artifacts without retaining their contents in the driver arena. */
 static void copy_preview_file(const char *from, const char *to, int preserve_mode) {
-  FILE *in = fopen(from, "rb");
-  if (!in) {
-    zx_error("cannot read %s", from);
-  }
-  FILE *out = fopen(to, "wb");
-  if (!out) {
-    zx_error("cannot write %s", to);
-  }
-  char buffer[65536];
-  size_t n;
-  while ((n = fread(buffer, 1, sizeof buffer, in))) {
-    if (fwrite(buffer, 1, n, out) != n) {
-      zx_error("cannot write %s", to);
-    }
-  }
-  struct stat st;
-  if (preserve_mode &&
-      (fstat(fileno(in), &st) || fchmod(fileno(out), st.st_mode & 0777))) {
-    zx_error("cannot preserve file mode for %s", to);
-  }
-  if (ferror(in) || fclose(in)) {
-    zx_error("cannot read %s", from);
-  }
-  if (fclose(out)) {
-    zx_error("cannot finish %s", to);
+  if (host_copy(from, to, preserve_mode)) {
+    zx_error("cannot copy %s to %s", from, to);
   }
 }
 
@@ -269,14 +239,13 @@ static void copy_preview_file(const char *from, const char *to, int preserve_mod
 static void write_preview_record(Driver *d, const char *path, const char *data,
                                  size_t length) {
   char *temporary = suffix(d, path, ".XXXXXX");
-  int fd = mkstemp(temporary);
-  if (fd < 0) {
+  FILE *file = host_temp_file(temporary);
+  if (!file) {
     zx_error("cannot create preview record %s", path);
   }
-  FILE *file = fdopen(fd, "w");
-  int written = file && fwrite(data, 1, length, file) == length;
-  if ((file ? fclose(file) : close(fd)) || !written || rename(temporary, path)) {
-    unlink(temporary);
+  int written = fwrite(data, 1, length, file) == length;
+  if (fclose(file) || !written || host_rename(temporary, path)) {
+    host_unlink(temporary);
     zx_error("cannot publish preview record %s", path);
   }
 }
@@ -323,7 +292,7 @@ static int publish_editor_host(Driver *d, const char *output, const char *host,
   }
   char *contents = NULL;
   size_t size = 0;
-  FILE *stamps = open_memstream(&contents, &size);
+  FILE *stamps = host_tmpfile();
   if (!stamps || fwrite(rows, 1, length - 4, stamps) != length - 4) {
     zx_error("cannot write preview record %s", record);
   }
@@ -344,16 +313,15 @@ static int publish_editor_host(Driver *d, const char *output, const char *host,
     } else {
       copy_preview_file(source, path, !strncmp(source, raw, strlen(raw)));
     }
-    struct stat st;
-    if (stat(path, &st)) {
+    HostFileInfo st;
+    if (host_stat(path, 1, &st)) {
       zx_error("cannot inspect editor artifact %s", path);
     }
-    fprintf(stamps, "%lld %lld %s\n",
-            st.st_ctim.tv_sec * 1000000000LL + st.st_ctim.tv_nsec,
-            (long long)st.st_size, path);
+    fprintf(stamps, "%lld %lld %s\n", (long long)st.changed_ns, (long long)st.size,
+            path);
   }
   driver_write_image(&r->program, suffix(d, output, "-web.zx"));
-  if (fputs("end\n", stamps) == EOF || ferror(stamps) || fclose(stamps)) {
+  if (fputs("end\n", stamps) == EOF || host_stream_finish(stamps, &contents, &size)) {
     zx_error("cannot finish preview record %s", record);
   }
   write_preview_record(d, owned, manifest, strlen(manifest));
@@ -372,26 +340,27 @@ int driver_web(Driver *d, const char *output) {
   const char *host = NULL;
   const char *record =
       site ? NULL : preview_record(d, output, services, natives, &host);
-  if (record && !strcmp(getenv("ZIRAN_WEB_PREVIEW"), "1") && preview_current(record)) {
+  if (record && !strcmp(driver_environment(d, "ZIRAN_WEB_PREVIEW"), "1") &&
+      preview_current(record)) {
     driver_write_image(&d->runtime->program, suffix(d, output, "-web.zx"));
     return 0;
   }
   /* Serialize publication and replacement of a given shared host. Other
      previews and builds with current output files need no lock. */
-  int lock = -1, current = 0;
+  HostLock *lock = NULL;
+  int current = 0;
   if (host) {
     driver_directory(host);
-    lock =
-        open(suffix(d, host, ".lock"), O_CREAT | O_RDWR | O_CLOEXEC | O_BINARY, 0600);
-    if (lock < 0 || flock(lock, LOCK_EX)) {
+    lock = host_lock(suffix(d, host, ".lock"), 0, 1);
+    if (!lock) {
       zx_error("cannot lock web preview host %s", host);
     }
-    int prepare = !strcmp(getenv("ZIRAN_WEB_PREVIEW"), "prepare");
+    int prepare = !strcmp(driver_environment(d, "ZIRAN_WEB_PREVIEW"), "prepare");
     /* An explicit SDK build upgrades an on-demand host to optimized Wasm. */
     current = preview_current(suffix(d, host, ".preview")) &&
               (!prepare || package_exists(suffix(d, host, ".editor/optimized")));
     if (prepare ? current : publish_editor_host(d, output, host, record, current)) {
-      close(lock);
+      host_unlock(lock);
       return 0;
     }
   }
@@ -419,8 +388,8 @@ int driver_web(Driver *d, const char *output) {
     }
   }
   int status = driver_run_status(d);
-  if (lock >= 0) {
-    close(lock);
+  if (lock) {
+    host_unlock(lock);
   }
   driver_remove_build(scratch);
   return status;
@@ -553,9 +522,9 @@ void driver_ui_sources(Driver *d) {
 
 void driver_ui_libraries(Driver *d, Driver *link) {
   driver_argument(link, "-lsqlite3");
-  const char *sqlite = getenv("SQLITE_HOME");
-  if (!sqlite && getenv("HOME")) {
-    sqlite = driver_path(d, getenv("HOME"), ".local/sqlite3");
+  const char *sqlite = driver_environment(d, "SQLITE_HOME");
+  if (!sqlite && driver_environment(d, "HOME")) {
+    sqlite = driver_path(d, driver_environment(d, "HOME"), ".local/sqlite3");
   }
   if (sqlite && !access(driver_path(d, sqlite, "lib/libsqlite3.so"), R_OK)) {
     driver_argument(d, "-I");
@@ -568,6 +537,13 @@ void driver_ui_libraries(Driver *d, Driver *link) {
 
 void driver_native(Driver *d, const char *target, const char *output) {
   d->windows = !strcmp(target, "windows");
+#ifdef _WIN32
+  int native_target = !strcmp(target, "native");
+  if (!strcmp(target, "native")) {
+    d->windows = 1;
+    target = "windows";
+  }
+#endif
   ZxProgram *p = &d->runtime->program;
   if (d->windows && p->view >= 0) {
     zx_error("the Windows target requires a native window provider");
@@ -575,7 +551,7 @@ void driver_native(Driver *d, const char *target, const char *output) {
   driver_directory(output);
   const char *scratch = driver_build_scratch(d);
   const char *source = driver_path(d, scratch, "app.c");
-  FILE *out = fopen(source, "wb");
+  FILE *out = host_fopen(source, "wb");
   if (!out) {
     zx_error("cannot write %s", source);
   }
@@ -589,8 +565,16 @@ void driver_native(Driver *d, const char *target, const char *output) {
   if (fclose(out)) {
     zx_error("cannot finish %s", source);
   }
-  const char *cc = getenv(d->windows ? "ZIRAN_WINDOWS_CC" : "CC");
-  driver_argument(d, cc ? cc : d->windows ? "x86_64-w64-mingw32-gcc" : "cc");
+#ifdef _WIN32
+  const char *cc = driver_environment(d, native_target ? "CC" : "ZIRAN_WINDOWS_CC");
+  if (!cc || !*cc) {
+    cc = driver_environment(d, "CC");
+  }
+  driver_argument(d, cc && *cc ? cc : "gcc.exe");
+#else
+  const char *cc = driver_environment(d, d->windows ? "ZIRAN_WINDOWS_CC" : "CC");
+  driver_argument(d, cc && *cc ? cc : d->windows ? "x86_64-w64-mingw32-gcc" : "cc");
+#endif
   if (d->windows) {
     driver_argument(d, "-mcrtdll=ucrt");
     driver_argument(d, "-DWIN32_LEAN_AND_MEAN");
@@ -600,7 +584,7 @@ void driver_native(Driver *d, const char *target, const char *output) {
   for (size_t i = 0; flags[i]; i++) {
     driver_argument(d, flags[i]);
   }
-  const char *counts = getenv("ZIRAN_NATIVE_COUNTS");
+  const char *counts = driver_environment(d, "ZIRAN_NATIVE_COUNTS");
   if (counts) {
     if (strcmp(counts, "1")) {
       zx_error("ZIRAN_NATIVE_COUNTS must be 1 when set");
@@ -684,7 +668,21 @@ void driver_native(Driver *d, const char *target, const char *output) {
   }
   driver_argument(d, "-lm");
   driver_argument(d, "-o");
-  driver_argument(d, output);
+  const char *executable = driver_path(d, scratch, d->windows ? "app.exe" : "app");
+  driver_argument(d, executable);
   driver_run(d);
+  /* Link in the build cache, then publish through the UTF-8 host interface.
+   * External linkers need not understand the destination's path encoding,
+   * and a failed link must leave the previous executable intact. */
+  char *temporary = suffix(d, output, ".XXXXXX");
+  FILE *published = host_temp_file(temporary);
+  if (!published) {
+    zx_error("cannot create executable %s", output);
+  }
+  int closed = fclose(published);
+  if (closed || host_copy(executable, temporary, 1) || host_rename(temporary, output)) {
+    host_unlink(temporary);
+    zx_error("cannot publish executable %s", output);
+  }
   driver_remove_build(scratch);
 }

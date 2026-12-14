@@ -7,11 +7,10 @@
 #include "lua/lua.h"
 #include "java/parser.h"
 #include "packages.h"
+#include "../platform/streams.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-#include <sys/stat.h>
 
 static void *grow(void *data, size_t count, size_t width) {
   if (count > SIZE_MAX / width) {
@@ -216,18 +215,18 @@ Symbol *frontend_resolve(Symbol *s) {
    changes for an editor buffer, including relative C includes and styles. */
 FILE *frontend_open(Frontend *f, const char *path) {
   if (f->overlays) {
-    char *resolved = realpath(path, NULL);
+    char *resolved = host_realpath(path);
     if (resolved) {
       for (SourceOverlay *item = f->overlays; item; item = item->next) {
         if (!strcmp(resolved, item->path)) {
           free(resolved);
-          return fmemopen(item->text, item->length, "rb");
+          return host_stream_input(item->text, item->length);
         }
       }
       free(resolved);
     }
   }
-  return fopen(path, "rb");
+  return host_fopen(path, "rb");
 }
 
 char *frontend_read_source(Frontend *f, const char *path, size_t *size) {
@@ -283,6 +282,10 @@ static const char *module_id(Frontend *f, const char *path) {
   if (!strncmp(path, base, length) && path[length] == '/') {
     return path + length + 1;
   }
+  size_t root = host_root_length(path);
+  if (root != host_root_length(base) || strncmp(path, base, root)) {
+    return path;
+  }
   size_t common = 0;
   for (size_t i = 0; base[i] && path[i] && base[i] == path[i]; i++) {
     if (base[i] == '/') {
@@ -309,7 +312,7 @@ static const char *module_id(Frontend *f, const char *path) {
 
 static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const char *name,
                           int source) {
-  if (name[0] != '.' && name[0] != '/') {
+  if (name[0] != '.' && !host_absolute(name)) {
     PackageImport kind = PACKAGE_SOURCE;
     if (!source) {
       kind = PACKAGE_RESOURCE;
@@ -323,14 +326,14 @@ static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const cha
                  name);
   }
   const char *slash = strrchr(from->path, '/');
-  size_t dir = name[0] == '/' ? 0 : (size_t)(slash - from->path) + 1;
+  size_t dir = host_absolute(name) ? 0 : (size_t)(slash - from->path) + 1;
   size_t n = dir + strlen(name) + 12;
   char *candidate = source_alloc(&f->arena, n);
   memcpy(candidate, from->path, dir);
   strcpy(candidate + dir, name);
-  char *resolved = realpath(candidate, NULL);
-  struct stat status;
-  if (resolved && (stat(resolved, &status) || !S_ISREG(status.st_mode))) {
+  char *resolved = host_realpath(candidate);
+  HostFileInfo status;
+  if (resolved && (host_stat(resolved, 1, &status) || status.kind != HOST_FILE)) {
     free(resolved);
     resolved = NULL;
   }
@@ -342,18 +345,18 @@ static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const cha
   if (!resolved && source) {
     size_t length = strlen(candidate);
     strcpy(candidate + length, ".ts");
-    resolved = realpath(candidate, NULL);
+    resolved = host_realpath(candidate);
     if (!resolved) {
       strcpy(candidate + length, ".tsx");
-      resolved = realpath(candidate, NULL);
+      resolved = host_realpath(candidate);
     }
     if (!resolved) {
       strcpy(candidate + length, "/index.ts");
-      resolved = realpath(candidate, NULL);
+      resolved = host_realpath(candidate);
     }
     if (!resolved) {
       strcpy(candidate + length, ".c");
-      resolved = realpath(candidate, NULL);
+      resolved = host_realpath(candidate);
     }
   }
   if (!resolved) {
@@ -385,7 +388,7 @@ static uint32_t binary_module_id(Frontend *f, SourceModule *m, ZxValue id) {
   const char *origin = m->image_origin;
   size_t base = (size_t)(strrchr(origin, '/') - origin);
   char *joined = source_alloc(&f->arena, base + strlen(name) + 2);
-  if (name[0] == '/') {
+  if (host_absolute(name)) {
     strcpy(joined, name);
   } else {
     memcpy(joined, origin, base);
@@ -394,23 +397,24 @@ static uint32_t binary_module_id(Frontend *f, SourceModule *m, ZxValue id) {
   }
   free(name);
   char *path = source_alloc(&f->arena, strlen(joined) + 2), *save;
-  size_t length = 0;
-  path[length++] = '/';
-  for (char *part = strtok_r(joined, "/", &save); part;
+  host_normalize(joined);
+  size_t root = host_root_length(joined), length = root;
+  memcpy(path, joined, root);
+  for (char *part = strtok_r(joined + root, "/", &save); part;
        part = strtok_r(NULL, "/", &save)) {
     if (!strcmp(part, ".")) {
       continue;
     }
     if (!strcmp(part, "..")) {
-      while (length > 1 && path[length - 1] != '/') {
+      while (length > root && path[length - 1] != '/') {
         length--;
       }
-      if (length > 1) {
+      if (length > root) {
         length--;
       }
       continue;
     }
-    if (length > 1) {
+    if (length > root) {
       path[length++] = '/';
     }
     size_t count = strlen(part);
@@ -1066,7 +1070,7 @@ imports:
       // An inferred return may use a mapped SDK value, even without an
       // explicit signature. Bind its declaration in the query scope only.
       if (!runtime && !declaration_import(m->tree, n) &&
-          (!n->items || n->text[0] == '.' || n->text[0] == '/' ||
+          (!n->items || n->text[0] == '.' || host_absolute(n->text) ||
            !package_has_mapping(f, n->text))) {
         continue;
       }
@@ -1521,14 +1525,15 @@ static Scope *core(Frontend *f) {
 void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
                      FILE *declarations, FILE *bindings, SourceOverlay *overlays,
                      int external_packages) {
-  char *resolved = realpath(input, NULL);
+  char *resolved = host_realpath(input);
   if (!resolved) {
     zx_error("source does not exist: %s", input);
   }
   Frontend f = {
       .runtime = runtime, .compiler_root = compiler_root, .overlays = overlays};
-  char *slash = strrchr(resolved, '/');
-  f.entry_dir = source_text(&f.arena, resolved, slash - resolved);
+  char *directory = source_text(&f.arena, resolved, strlen(resolved));
+  host_parent(directory);
+  f.entry_dir = directory;
   package_source_roots(&f);
   Scope *builtins = core(&f);
   f.builtins = builtins;

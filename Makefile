@@ -69,6 +69,12 @@ COMPILER_SRCS += src/compiler/c99/lexer.c src/compiler/c99/preproc.c src/compile
 HTML_DOCUMENT_SRCS := src/ui/html/attributes.c src/ui/html/reflection.c src/ui/html/document.c src/ui/html/storage.c src/ui/html/tokenizer.c src/ui/html/references.c
 COMPILER_SRCS += src/compiler/inspect_html.c src/compiler/html.c src/compiler/website.c $(HTML_DOCUMENT_SRCS)
 HTML_DOCUMENT_HEADERS := src/ui/html/foreign.h src/ui/html/reflected_strings.h src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
+HOST_COMMON := src/platform/files.c src/platform/streams.c
+HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/platform/posix/process.c
+HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c
+HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
+COMPILER_SRCS += src/compiler/environment.c $(HOST_COMMON) $(HOST_POSIX)
+COMPILER_HEADERS := $(wildcard src/compiler/*.h src/compiler/java/*.h src/compiler/lua/*.h src/compiler/c99/*.h) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
 	@mkdir -p $(BUILD_DIR)
@@ -81,16 +87,14 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 # The image translator needs no source frontend, package resolver or UI host.
 .PHONY: zx2c
 zx2c: $(BUILD_DIR)/zx2c
-$(BUILD_DIR)/zx2c: src/zx2c/main.c src/zx/execute.c $(ZX2C_SRCS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py
+$(BUILD_DIR)/zx2c: src/zx2c/main.c src/zx/execute.c $(ZX2C_SRCS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(HOST_COMMON) src/platform/posix/files.c $(HOST_HEADERS) Makefile tools/compiler-cache.py
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.zx2c.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/zx2c" "$$output" $(CC) $(COMPILER_FLAGS) -ffunction-sections -fdata-sections -Wl,--gc-sections -- src/zx2c/main.c $(ZX2C_SRCS) $(ZX_CORE) src/zx/execute.c; \
+	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/zx2c" "$$output" $(CC) $(COMPILER_FLAGS) -ffunction-sections -fdata-sections -Wl,--gc-sections -- src/zx2c/main.c $(ZX2C_SRCS) $(ZX_CORE) src/zx/execute.c $(HOST_COMMON) src/platform/posix/files.c; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
-$(BUILD_DIR)/ziran-compile: $(ZX2C_HEADERS) src/compiler/java/parser.h src/elements.h src/compiler/bind_literal.h $(wildcard src/compiler/parse_*.h)
-$(BUILD_DIR)/ziran-compile: src/compiler/collection_check.h $(wildcard src/compiler/*_types.h)
-$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h src/compiler/c99/c99.h $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py | ziran-compiler-mode
+$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(COMPILER_HEADERS) $(HOST_HEADERS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
@@ -187,9 +191,31 @@ $(BUILD_DIR)/zx-modules.so: $(ZX_PACK_INPUTS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -o $@ tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm
 
-$(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/launch.h $(ZX_HEADERS) src/platform/windows/host.c src/platform/windows/host.h Makefile
+# Windows binaries use the same frontend with native Windows host operations.
+# This variable selects the build-machine cross compiler. Inside the resulting
+# Windows tools, CC selects the Windows-native compiler (gcc.exe by default).
+WINDOWS_CC := $(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc)
+WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -static -DWIN32_LEAN_AND_MEAN -municode
+COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
+.PHONY: windows compiler-windows runner-windows test-windows test-host
+windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/zx2c.exe $(BUILD_DIR)/ziran-run.exe
+compiler-windows: $(BUILD_DIR)/ziran-compile.exe
+test-windows: windows
+	python3 tests/windows/run.py
+test-host:
+	python3 tests/windows/host.py
+
+$(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(ZX2C_HEADERS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/host.h src/platform/windows/providers.h Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc) -std=gnu11 -Os -s -Isrc -static -DWIN32_LEAN_AND_MEAN -o $@ $(ZX_LAUNCH) src/platform/windows/host.c tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -lm
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lm
+
+$(BUILD_DIR)/zx2c.exe: src/zx2c/main.c src/zx/execute.c $(ZX2C_SRCS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(HOST_COMMON) src/platform/windows/files.c src/platform/windows/host.c src/platform/windows/host.h src/platform/windows/entry.h $(HOST_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -ffunction-sections -fdata-sections -Wl,--gc-sections -o $@ src/zx2c/main.c $(ZX2C_SRCS) $(ZX_CORE) src/zx/execute.c $(HOST_COMMON) src/platform/windows/files.c src/platform/windows/host.c -lbcrypt -ladvapi32 -lm
+
+$(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/services.c modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(WINDOWS_CC) $(WINDOWS_FLAGS) -Imodules/host -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/services.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) tools/runner/register.c $$(python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lbcrypt -ladvapi32 -lm
 
 # Small, statically selected host for headless machines without a plugin loader.
 $(BUILD_DIR)/zx-core: src/platform/posix/image.h $(ZX_LAUNCH) $(ZX_POSIX_HOST) src/zx/launch.h $(ZX_HEADERS) Makefile

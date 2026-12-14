@@ -1,14 +1,8 @@
 #define _GNU_SOURCE
 #include "packages.h"
 #include <errno.h>
-#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/file.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <unistd.h>
-#include "../platform/compat.h"
 
 ZxValue package_field(ZxRuntime *runtime, ZxValue object, const char *name) {
   return object.type == ZX_OBJECT ? zx_get(runtime, object, zx_utf8(runtime, name))
@@ -72,29 +66,23 @@ int package_hex(const char *text, size_t length) {
 char *package_path(Arena *arena, const char *directory, const char *name) {
   size_t size = strlen(directory) + strlen(name) + 2;
   char *path = source_alloc(arena, size);
-  snprintf(path, size, "%s%s%s", directory, !strcmp(directory, "/") ? "" : "/", name);
+  snprintf(path, size, "%s%s%s", directory,
+           *directory && directory[strlen(directory) - 1] == '/' ? "" : "/", name);
   return path;
 }
 
-static int package_open(const char *path, size_t *length) {
-  int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | O_BINARY);
-  struct stat status;
-  if (fd < 0 || fstat(fd, &status) || !S_ISREG(status.st_mode) || status.st_size < 0 ||
-      (uint64_t)status.st_size > SIZE_MAX - 1) {
+static const char *package_map_file(const char *path, size_t *length) {
+  const char *bytes = host_map_regular(path, length);
+  if (!bytes) {
     zx_error("missing or invalid package file: %s; run ziran install", path);
   }
-  *length = (size_t)status.st_size;
-  return fd;
+  return bytes;
 }
 
 char *package_read(Arena *arena, const char *path, size_t *length) {
-  int fd = package_open(path, length);
-  FILE *file = fdopen(fd, "rb");
-  char *bytes = source_alloc(arena, *length + 1);
-  if (!file || fread(bytes, 1, *length, file) != *length || fclose(file)) {
-    zx_error("cannot read package file: %s", path);
-  }
-  bytes[*length] = 0;
+  const char *view = package_map_file(path, length);
+  char *bytes = source_text(arena, view, *length);
+  host_unmap(view, *length);
   return bytes;
 }
 
@@ -116,21 +104,14 @@ char *package_verified(Arena *arena, const char *path, const char *expected,
 
 void package_verify(const char *path, const char *expected) {
   size_t length;
-  int fd = package_open(path, &length);
-  const char *bytes = length ? mmap(NULL, length, PROT_READ, MAP_PRIVATE, fd, 0) : "";
-  close(fd);
-  if (bytes == MAP_FAILED) {
-    zx_error("cannot map package file: %s", path);
-  }
+  const char *bytes = package_map_file(path, &length);
   verify_bytes(path, bytes, length, expected);
-  if (length) {
-    munmap((void *)bytes, length);
-  }
+  host_unmap(bytes, length);
 }
 
 int package_exists(const char *path) {
-  struct stat status;
-  return !lstat(path, &status);
+  HostFileInfo status;
+  return !host_stat(path, 0, &status);
 }
 
 static const char *horizontal_space(const char *text) {
@@ -189,34 +170,30 @@ char *package_find_root(Arena *arena, const char *directory) {
                  ? root
                  : NULL;
     }
-    char *slash = strrchr(root, '/');
-    if (!slash || !slash[1]) {
+    if (!host_parent(root)) {
       return NULL;
     }
-    slash[slash == root] = 0;
   }
 }
 
 char *package_project_cache(Arena *arena, const char *root) {
-  const char *base = getenv("XDG_CACHE_HOME");
-  if (!base || base[0] != '/') {
-    const char *home = getenv("HOME");
-    if (!home || home[0] != '/') {
-      zx_error("HOME or an absolute XDG_CACHE_HOME is required for the project cache");
-    }
-    base = package_path(arena, home, ".cache");
+  char *base = host_cache_home();
+  if (!base) {
+    zx_error("cannot determine the user cache directory");
   }
   char digest[65];
   zx_sha256_hex(root, strlen(root), digest);
-  return package_path(arena, package_path(arena, base, "ziran/projects"), digest);
+  char *projects = package_path(arena, base, "ziran/projects");
+  free(base);
+  return package_path(arena, projects, digest);
 }
 
-int package_guard(const char *root, int exclusive) {
-  int fd = open(root, O_DIRECTORY | O_RDONLY | O_CLOEXEC);
-  if (fd < 0 || flock(fd, exclusive ? LOCK_EX : LOCK_SH)) {
+HostLock *package_guard(const char *root, int exclusive) {
+  HostLock *lock = host_lock(root, 1, exclusive);
+  if (!lock) {
     zx_error("cannot lock package project: %s", root);
   }
-  return fd;
+  return lock;
 }
 
 ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path) {
@@ -431,9 +408,9 @@ static const char *discover_entry(Arena *arena, const char *root) {
     for (size_t j = 0; j < sizeof extensions / sizeof *extensions; j++) {
       char candidate[32];
       snprintf(candidate, sizeof candidate, "%s.%s", stems[i], extensions[j]);
-      struct stat status;
-      if (stat(package_path(arena, root, candidate), &status) ||
-          !S_ISREG(status.st_mode)) {
+      HostFileInfo status;
+      if (host_stat(package_path(arena, root, candidate), 1, &status) ||
+          status.kind != HOST_FILE) {
         continue;
       }
       if (match) {
@@ -454,7 +431,7 @@ static const char *discover_entry(Arena *arena, const char *root) {
 }
 
 const char *package_run_entry(ZxRuntime *r, Arena *arena, const char *folder) {
-  char *root = realpath(folder, NULL);
+  char *root = host_realpath(folder);
   if (!root) {
     zx_error("cannot resolve project directory %s", folder);
   }
@@ -466,19 +443,19 @@ const char *package_run_entry(ZxRuntime *r, Arena *arena, const char *folder) {
     entry = discover_entry(arena, root);
   }
   const char *source = package_path(arena, root, entry);
-  struct stat status;
-  if (stat(source, &status) || !S_ISREG(status.st_mode)) {
+  HostFileInfo status;
+  if (host_stat(source, 1, &status) || status.kind != HOST_FILE) {
     zx_error("cannot find entry %s declared in %s", entry, manifest);
   }
   if (!exists) {
-    FILE *file = fopen(manifest, "wx");
+    FILE *file = host_fopen(manifest, "wx");
     if (!file) {
       zx_error("cannot create %s: %s", manifest, strerror(errno));
     }
     const char *key = package_component(name, strlen(name)) ? name : "main";
     int written = fprintf(file, "[entries]\n%s = \"%s\"\n", key, entry);
     if (fclose(file) || written < 0) {
-      unlink(manifest);
+      host_unlink(manifest);
       zx_error("cannot write %s", manifest);
     }
     fprintf(stderr, "Created %s for %s\n", manifest, entry);
@@ -556,8 +533,11 @@ ZxValue package_locked(ZxRuntime *r, Arena *arena, const char *path, ZxValue req
 }
 
 char *package_lock_root(Arena *arena, const char *lock) {
-  const char *slash = strrchr(lock, '/');
-  return source_text(arena, lock, (size_t)(slash - lock) + (slash == lock));
+  char *root = source_text(arena, lock, strlen(lock));
+  if (!host_parent(root)) {
+    zx_error("invalid package lock path: %s", lock);
+  }
+  return root;
 }
 
 const char *package_provider_name(Arena *arena, const char *name,
@@ -664,7 +644,7 @@ static char *declared_service(Arena *arena, const char *root, const char *name,
     zx_error("invalid project service declaration for %s: %s", name, relative);
   }
   char *path = package_path(arena, root, relative);
-  char *directory = realpath(path, NULL);
+  char *directory = host_realpath(path);
   size_t prefix = strlen(root);
   if (!directory || strncmp(directory, root, prefix) || directory[prefix] != '/') {
     free(directory);
@@ -672,8 +652,9 @@ static char *declared_service(Arena *arena, const char *root, const char *name,
              name, path);
   }
   char *manifest = package_path(arena, directory, "service.json");
-  struct stat status;
-  if (stat(manifest, &status) || !S_ISREG(status.st_mode) || access(manifest, R_OK)) {
+  HostFileInfo status;
+  if (host_stat(manifest, 1, &status) || status.kind != HOST_FILE ||
+      !host_readable(manifest)) {
     free(directory);
     zx_error("declared service %s is missing its service.json: %s", name, manifest);
   }
@@ -722,7 +703,7 @@ char *package_link_path(ZxRuntime *r, Arena *arena, ZxValue links, const char *n
     return NULL;
   }
   char *path = package_string(r, arena, value, "link path");
-  if (path[0] != '/' || strpbrk(path, "\r\n")) {
+  if (!host_absolute(path) || strpbrk(path, "\r\n")) {
     zx_error("invalid local link for %s: %s", name, path);
   }
   return path;
@@ -743,7 +724,7 @@ static void verify_files(ZxRuntime *r, Arena *arena, ZxValue record,
     const char *path = extension && !strcmp(extension, ".zx")
                            ? package_image_path(r, arena, images, record, name)
                            : package_path(arena, directory, name);
-    char *resolved = realpath(path, NULL);
+    char *resolved = host_realpath(path);
     if (!resolved || strcmp(resolved, path)) {
       zx_error("missing or invalid package file: %s; run ziran install", path);
     }
@@ -1036,7 +1017,7 @@ void package_source_roots(Frontend *f) {
     }
     package_slug(name);
     const char *directory = link ? link : package_directory(arena, lock, name);
-    char *resolved = realpath(directory, NULL);
+    char *resolved = host_realpath(directory);
     if (!resolved) {
       zx_error("cannot resolve source package %s at %s", name, directory);
     }

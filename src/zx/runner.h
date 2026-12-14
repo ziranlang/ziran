@@ -1,5 +1,5 @@
-#ifndef ZIRAN_POSIX_RUNNER_H
-#define ZIRAN_POSIX_RUNNER_H
+#ifndef ZIRAN_ZX_RUNNER_H
+#define ZIRAN_ZX_RUNNER_H
 
 #include "runtime.h"
 

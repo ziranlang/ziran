@@ -3,6 +3,8 @@
 #include "../zx/opcodes.h"
 #include "providers.h"
 #include "packages.h"
+#include "../platform/files.h"
+#include "../platform/streams.h"
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -20,7 +22,7 @@ static SourceOverlay *read_overlays(Arena *arena) {
   SourceOverlay *head = NULL;
   for (size_t i = 0; i < buffers.heap->length; i++) {
     char *path = package_string(&parser, arena, buffers.heap->keys[i], "source path");
-    char *resolved = path[0] == '/' ? realpath(path, NULL) : NULL;
+    char *resolved = host_absolute(path) ? host_realpath(path) : NULL;
     if (!resolved) {
       zx_error("expected an existing absolute source path: %s", path);
     }
@@ -75,11 +77,12 @@ static void usage(void) {
 }
 
 static const char *root(Driver *d, const char *executable) {
-  const char *configured = getenv("ZIRAN_ROOT");
+  const char *configured = driver_environment(d, "ZIRAN_ROOT");
   if (configured) {
     return configured;
   }
-  char *path = realpath(executable, NULL);
+  char *path = host_executable_path();
+  (void)executable;
   if (!path) {
     zx_error("cannot resolve compiler location");
   }
@@ -102,7 +105,7 @@ static const char *root(Driver *d, const char *executable) {
    this compiler once per entry. */
 static void build_entries(Driver *d, const char *folder, const char *target,
                           const char *executable) {
-  char *project = realpath(folder, NULL);
+  char *project = host_realpath(folder);
   if (!project) {
     zx_error("cannot read input: %s", folder);
   }
@@ -111,9 +114,14 @@ static void build_entries(Driver *d, const char *folder, const char *target,
   ZxRuntime manifest_runtime = {0};
   ZxValue entries = package_build_entries(&manifest_runtime, &d->arena, root);
   const char *build = driver_path(d, root, "build");
-  const char *extension = !strcmp(target, "zx")        ? ".zx"
-                          : !strcmp(target, "windows") ? ".exe"
-                                                       : "";
+  const char *extension = !strcmp(target, "zx") ? ".zx"
+                          : (!strcmp(target, "windows")
+#ifdef _WIN32
+                             || !strcmp(target, "native")
+#endif
+                                 )
+                              ? ".exe"
+                              : "";
   for (size_t i = 0; i < entries.heap->length; i++) {
     const char *name = package_string(&manifest_runtime, &d->arena,
                                       entries.heap->keys[i], "entry name");
@@ -141,7 +149,7 @@ static void emit(Driver *d, const char *command, const char *output, int functio
   if (output) {
     driver_directory(output);
   }
-  FILE *out = output ? fopen(output, "wb") : stdout;
+  FILE *out = output ? host_fopen(output, "wb") : stdout;
   if (!out) {
     zx_error("cannot open output %s", output);
   }
@@ -150,7 +158,7 @@ static void emit(Driver *d, const char *command, const char *output, int functio
     FILE *metadata = NULL;
     if (metadata_output) {
       driver_directory(metadata_output);
-      metadata = fopen(metadata_output, "wb");
+      metadata = host_fopen(metadata_output, "wb");
       if (!metadata) {
         zx_error("cannot open output %s", metadata_output);
       }
@@ -171,7 +179,11 @@ static void emit(Driver *d, const char *command, const char *output, int functio
   }
 }
 
+#ifdef _WIN32
+int ziran_main(int argc, char **argv) {
+#else
 int main(int argc, char **argv) {
+#endif
   if (argc < 2 || !strcmp(argv[1], "--help")) {
     usage();
     return 0;
@@ -201,20 +213,20 @@ int main(int argc, char **argv) {
     if (argc > 3) {
       zx_error("usage: ziran clean [DIRECTORY]");
     }
-    char *project = realpath(argc == 3 ? argv[2] : ".", NULL);
-    struct stat status;
-    if (!project || stat(project, &status) || !S_ISDIR(status.st_mode)) {
+    char *project = host_realpath(argc == 3 ? argv[2] : ".");
+    HostFileInfo status;
+    if (!project || host_stat(project, 1, &status) || status.kind != HOST_DIRECTORY) {
       zx_error("clean requires an existing project directory");
     }
     Driver cleanup = {0};
-    int guard = package_guard(project, 1);
+    HostLock *guard = package_guard(project, 1);
     driver_remove_build(driver_path(&cleanup, project, "build"));
     const char *cache = package_project_cache(&cleanup.arena, project);
     driver_remove_build(driver_path(&cleanup, cache, "build"));
     driver_remove_build(driver_path(&cleanup, cache, "web-artifacts"));
     driver_remove_build(driver_path(&cleanup, cache, "compiler"));
     driver_remove_build(driver_path(&cleanup, cache, "zx2c"));
-    close(guard);
+    host_unlock(guard);
     source_free(&cleanup.arena);
     free(project);
     return 0;
@@ -299,9 +311,9 @@ int main(int argc, char **argv) {
   ZxRuntime runtime = {0};
   Driver d = {.runtime = &runtime};
   d.root = root(&d, argv[0]);
-  struct stat input_status;
-  if (strcmp(input, "-") && !stat(input, &input_status) &&
-      S_ISDIR(input_status.st_mode)) {
+  HostFileInfo input_status;
+  if (strcmp(input, "-") && !host_stat(input, 1, &input_status) &&
+      input_status.kind == HOST_DIRECTORY) {
     if (!strcmp(command, "run")) {
       ZxRuntime manifest_runtime = {0};
       input = package_run_entry(&manifest_runtime, &d.arena, input);
@@ -326,20 +338,19 @@ int main(int argc, char **argv) {
     }
   }
   const char *sdk_input = sdk_from ? sdk_from : input;
-  int package_fd = -1;
+  HostLock *package_fd = NULL;
   if (strcmp(sdk_input, "-")) {
-    char *path = realpath(sdk_input, NULL);
+    char *path = host_realpath(sdk_input);
     if (!path && sdk_from) {
       zx_error("cannot find --sdk-from path: %s", sdk_input);
     }
     if (path) {
-      struct stat status;
-      if (stat(path, &status)) {
+      HostFileInfo status;
+      if (host_stat(path, 1, &status)) {
         zx_error("cannot read input: %s", sdk_input);
       }
-      if (!S_ISDIR(status.st_mode)) {
-        char *slash = strrchr(path, '/');
-        slash[slash == path] = 0;
+      if (status.kind != HOST_DIRECTORY) {
+        host_parent(path);
       }
       d.app_root = source_text(&d.arena, path, strlen(path));
       d.project_root = driver_project(&d, path);
@@ -357,7 +368,7 @@ int main(int argc, char **argv) {
       free(path);
     }
   }
-  char *cwd = getcwd(NULL, 0);
+  char *cwd = host_realpath(".");
   if (!cwd) {
     zx_error("cannot read working directory");
   }
@@ -372,14 +383,14 @@ int main(int argc, char **argv) {
   if (!strcmp(command, "source") || (strcmp(input, "-") && !ends(input, ".zx"))) {
     FILE *declarations = NULL;
     if (!lua_source && !strcmp(command, "build") && !strcmp(target, "zx")) {
-      declarations = open_memstream(&public_types, &types_size);
+      declarations = host_tmpfile();
       if (!declarations) {
         zx_error("cannot allocate public type declarations");
       }
     }
     compiler_source(&runtime, input, d.root, declarations, bindings ? stdout : NULL,
                     overlay ? read_overlays(&d.arena) : NULL, external_packages);
-    if (declarations && fclose(declarations)) {
+    if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
       zx_error("cannot finish public type declarations");
     }
   } else if ((!strcmp(command, "run") || !strcmp(command, "package")) &&
@@ -421,9 +432,14 @@ int main(int argc, char **argv) {
       *dot = 0;
     }
     if (!output) {
-      const char *extension = !strcmp(target, "zx")        ? ".zx"
-                              : !strcmp(target, "windows") ? ".exe"
-                                                           : "";
+      const char *extension = !strcmp(target, "zx") ? ".zx"
+                              : (!strcmp(target, "windows")
+#ifdef _WIN32
+                                 || !strcmp(target, "native")
+#endif
+                                     )
+                                  ? ".exe"
+                                  : "";
       char *filename = source_alloc(&d.arena, strlen(name) + strlen(extension) + 1);
       strcpy(filename, name);
       strcat(filename, extension);
@@ -439,7 +455,7 @@ int main(int argc, char **argv) {
       if (status) {
         return status;
       }
-      const char *inspect = getenv("ZIRAN_PREVIEW_INSPECT");
+      const char *inspect = driver_environment(&d, "ZIRAN_PREVIEW_INSPECT");
       if (inspect && !strcmp(inspect, "1")) {
         driver_inspect(&d, NULL);
       } else {
@@ -453,8 +469,8 @@ int main(int argc, char **argv) {
       puts(output);
     }
   }
-  if (package_fd >= 0) {
-    close(package_fd);
+  if (package_fd) {
+    host_unlock(package_fd);
   }
   source_free(&d.arena);
   free(public_types);
@@ -462,3 +478,5 @@ int main(int argc, char **argv) {
   zx_dispose(&runtime);
   return 0;
 }
+
+#include "../platform/windows/entry.h"

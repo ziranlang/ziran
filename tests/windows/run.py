@@ -1,0 +1,171 @@
+"""Exercise Windows tools under Wine or on Windows, using a real Windows GCC."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+from providers import run_provider_tests
+
+ROOT = Path(__file__).resolve().parents[2]
+
+CONTRACTS = {
+    'files_test': ['tests/windows/files.c', 'src/platform/files.c',
+                   'src/platform/windows/files.c', 'src/platform/windows/process.c',
+                   'src/platform/windows/host.c'],
+    'process_test': ['tests/windows/process.c', 'src/platform/files.c',
+                     'src/platform/windows/files.c', 'src/platform/windows/process.c',
+                     'src/platform/windows/host.c'],
+}
+CONTRACT_LIBS = ['-lshell32', '-lbcrypt', '-ladvapi32']
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cc', default=os.getenv('ZIRAN_WINDOWS_NATIVE_CC', 'gcc.exe'),
+                        help='Windows-native GCC executable, also when testing under Wine')
+    parser.add_argument('--contracts', action='store_true',
+                        help='only build and run the platform contract test binaries')
+    args = parser.parse_args()
+    wine = os.name != 'nt'
+    if not args.contracts:
+        for name in ('ziran-compile.exe', 'ziran-run.exe', 'zx2c.exe'):
+            if not (ROOT / 'build' / name).is_file():
+                parser.error(f'Build {name} with make windows first')
+    if wine and not shutil.which('wine'):
+        parser.error('Wine is required on non-Windows hosts')
+    with tempfile.TemporaryDirectory(prefix='ziran-windows-') as scratch:
+        work = Path(scratch)
+        env = dict(os.environ)
+        for name in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
+                     'ZIRAN_RUN_CONFIG', 'ZIRAN_RUN_CONFIG_FD', 'BUILD_DIR'):
+            env.pop(name, None)
+        env['HARMONY_DESKTOP_RECOVERY'] = '0'
+        if wine:
+            env.update(WINEPREFIX=str(work / 'wine'), WINEARCH='win64', WINEDEBUG='-all')
+
+        def path(value):
+            value = Path(value).resolve()
+            return 'Z:' + value.as_posix() if wine else str(value)
+
+        cc = path(args.cc) if Path(args.cc).is_file() else args.cc
+        env['CC'] = cc
+        env['ZIRAN_ROOT'] = path(ROOT)
+        env['XDG_CACHE_HOME'] = path(work / 'cache')
+        for key in ('LOCALAPPDATA', 'APPDATA'):
+            directory = work / key.lower()
+            directory.mkdir()
+            env[key] = path(directory)
+
+        def run(exe, *items, input=None, success=True, extra=None, cwd=None):
+            command = (['wine'] if wine else []) + [str(exe), *map(str, items)]
+            result = subprocess.run(command, cwd=cwd or work, env=env | (extra or {}),
+                                    input=input, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, timeout=240)
+            if (result.returncode == 0) != success:
+                raise AssertionError(f'{command[:3]}: exit {result.returncode}\n'
+                                     f'{result.stdout[-2000:]!r}\n{result.stderr[-2000:]!r}')
+            return result.stdout.decode('utf-8').replace('\r\n', '\n')
+
+        compiler, runner, translator = (ROOT / 'build' / name for name in
+                                       ('ziran-compile.exe', 'ziran-run.exe', 'zx2c.exe'))
+        try:
+            # Boot Wine before parallel compiler invocations share the prefix.
+            run(compiler, '--help')
+            run(cc, '--version')
+
+            def run_contract_tests():
+                # GCC ld cannot write into Unicode paths, so every contract
+                # binary builds in the ASCII work directory and then moves to
+                # a Unicode directory that also becomes its working directory.
+                contracts = work / 'space Ω contracts'
+                contracts.mkdir()
+                for name, sources in CONTRACTS.items():
+                    binary = work / f'{name}.exe'
+                    run(cc, '-std=gnu11', '-Wall', '-Wextra', '-I' + path(ROOT / 'src'),
+                        '-o', path(binary), *(path(ROOT / s) for s in sources),
+                        *CONTRACT_LIBS)
+                    placed = contracts / binary.name
+                    shutil.copyfile(binary, placed)
+                    output = run(placed, cwd=contracts)
+                    print(output, end='')
+                    assert output.endswith('PASSED\n') and 'FAILURES' not in output, output
+                print('Windows platform contract tests passed')
+
+            if args.contracts:
+                run_contract_tests()
+                return
+            source_dir = work / 'space Ω 世界'
+            source_dir.mkdir()
+            source = source_dir / 'main.ts'
+            source.write_text('import { print } from "ziran";\nimport {base} from "./dependency";\n'
+                              'export function answer(n: number): number { return base + n; }\n'
+                              'print("Windows Ω 世界");\n', encoding='utf-8')
+            (source_dir / 'dependency.ts').write_text('export const base = 40;\n')
+            image = source_dir / 'main.zx'
+            run(compiler, 'check', path(source))
+            run(compiler, 'build', path(source), '-o', path(image))
+            assert image.is_file() and (source_dir / 'main.zx.d.ts').is_file()
+            observed = run(runner, '--call', 'answer', '[2]', path(image))
+            assert observed.splitlines() == ['Windows Ω 世界', '42'], observed
+            assert run(runner, path(image)).strip() == 'Windows Ω 世界'
+            assert run(compiler, 'run', path(source)).strip() == 'Windows Ω 世界'
+            run(compiler, 'inspect', '-', input=image.read_bytes())
+            generated = source_dir / 'main.c'
+            run(translator, path(image), '-o', path(generated))
+            assert generated.stat().st_size > 0
+            digest = hashlib.sha256(image.read_bytes()).digest()
+            run(translator, path(image), '-o', path(image), success=False)
+            assert hashlib.sha256(image.read_bytes()).digest() == digest
+            # Binary stdout/stdin must round-trip without Windows text translation.
+            encoded = subprocess.run((['wine'] if wine else []) +
+                                     [str(compiler), 'encode', path(source)], env=env, cwd=work,
+                                     check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     timeout=120).stdout
+            assert encoded == image.read_bytes()
+            run(compiler, 'inspect', '-', input=encoded)
+            bad = source_dir / 'bad.ts'
+            bad.write_text('const invalid: number = "text";\n')
+            run(compiler, 'check', path(bad), success=False)
+            invalid = source_dir / 'bad.zx'
+            invalid.write_bytes(b'not a ZX image\r\n\x1a\0')
+            run(runner, path(invalid), success=False)
+            # Both invocations use a Windows compiler, not the Linux cross compiler.
+            native = source_dir / 'native.exe'
+            run(compiler, 'build', path(source), '--target', 'native', '-o', path(native))
+            assert native.read_bytes()[:2] == b'MZ'
+            assert run(native).strip() == 'Windows Ω 世界'
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures = [pool.submit(run, compiler, 'encode', path(source), '-o',
+                                       path(source_dir / f'parallel-{i}.zx')) for i in range(2)]
+                for future in futures:
+                    future.result()
+            assert all((source_dir / f'parallel-{i}.zx').read_bytes() == encoded for i in range(2))
+            package = source_dir / 'package'
+            run(compiler, 'package', path(source), '-o', path(package))
+            # The package manifest declares relocatable image and provider paths.
+            manifests = [item for item in package.glob('*.json')
+                         if isinstance(json.loads(item.read_text()), dict)
+                         and 'image' in json.loads(item.read_text())]
+            assert len(manifests) == 1, list(package.iterdir())
+            moved = work / 'moved package 世界'
+            package.rename(moved)
+            config = moved / manifests[0].name
+            packaged_runner = moved / 'ziran-run.exe'
+            assert run(packaged_runner, '--config', path(config)).strip() == 'Windows Ω 世界'
+            run_provider_tests(ROOT, work, path, run, cc, image)
+            run_contract_tests()
+            print('Windows CLI: check, imports, declarations, encode, inspect, translator, run, '
+                  'native GCC, parallel compilation, relocated package, Unicode and errors passed')
+        finally:
+            if wine:
+                subprocess.run(['wineserver', '-k'], env=env, check=False,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30)
+
+
+if __name__ == '__main__':
+    main()

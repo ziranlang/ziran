@@ -2,6 +2,7 @@
 #define ZIRAN_DRIVER_H
 #include "../zx/image.h"
 #include "source.h"
+#include "../platform/files.h"
 
 typedef struct {
   Arena arena;
@@ -21,6 +22,7 @@ typedef struct {
   size_t count, capacity;
 } Driver;
 
+const char *driver_environment(Driver *, const char *);
 void driver_argument(Driver *, const char *);
 int driver_run_status(Driver *);
 void driver_run(Driver *);

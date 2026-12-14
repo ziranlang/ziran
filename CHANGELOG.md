@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Build the compiler and ZX translator as Windows hosts with UTF-8 paths,
+  native process and filesystem providers, relocatable DLL packages, and
+  repeatable Wine tests using Windows-native GCC.
+
 - Add Windows-host C library compatibility helpers for MinGW-w64 and preserve
   binary contents when opening compiler and package files.
 

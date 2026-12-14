@@ -1,3 +1,4 @@
+#include "../platform/files.h"
 /* Selects which functions a native build compiles from an entry-count profile
    of the exact same ZX image. Unselected functions stay bytecode. */
 #define _POSIX_C_SOURCE 200809L
@@ -30,7 +31,7 @@ static int profile_number(const char *text, char **end, unsigned long long *valu
 }
 
 static unsigned char *read_profile(const ZxProgram *program, const char *path) {
-  FILE *in = fopen(path, "r");
+  FILE *in = host_fopen(path, "r");
   if (!in) {
     zx_error("cannot read native profile: %s", path);
   }

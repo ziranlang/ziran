@@ -32,6 +32,10 @@
   with typed errors. Preserve exact duration totals and relative-date arithmetic,
   and require construction with `new` in JavaScript and typed sources.
 
+- Read and write gzip buffers with `ziran/zip/zlib`. Check all concatenated
+  members against one output limit. Await optional promises and unions
+  consistently in inferred and checked code.
+
 - Read from open file handles and write to descriptors at a specified offset
   or the current position. The process module also exposes `fsyncSync`,
   `closeSync` and `statfsSync` for durable writes and disk space queries.

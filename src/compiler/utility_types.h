@@ -142,7 +142,7 @@ static Type *utility_type(Frontend *f, Scope *scope, Node *use) {
   Type *base = frontend_type(f, scope, args);
   Type *keys = pair ? frontend_type(f, scope, args->next) : NULL;
   if (!strcmp(name, "Awaited")) {
-    return awaited_type(f, base);
+    return frontend_awaited(f, base);
   }
   if (!strcmp(name, "Extract") || !strcmp(name, "Exclude") ||
       !strcmp(name, "NonNullable") || !strcmp(name, "ReturnType")) {

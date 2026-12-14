@@ -2527,7 +2527,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                    "TS2790: await is only allowed within async functions");
     }
     Type *value = check_expression(c, n->a, NULL);
-    t = value->kind == TYPE_PROMISE ? value->element : value;
+    t = frontend_awaited(c->frontend, value);
     break;
   }
   case N_EMPTY:

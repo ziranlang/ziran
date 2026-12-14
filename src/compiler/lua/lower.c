@@ -416,6 +416,34 @@ static int boolean_expression(const LuaNode *n) {
          n->kind == LUA_FALSE;
 }
 
+/* An expression's final temporary has no other users here. Put its value
+   straight into the destination. A logical expression has several exits,
+   and a reference to an existing local must remain a copy. */
+static void expression_into(Emit *e, LuaNode *n, uint32_t target) {
+  uint32_t first = e->registers;
+  uint32_t value = expression(e, n);
+  while (n->kind == LUA_PAREN) {
+    n = n->a;
+  }
+  if (value >= first && value + 1 == e->registers && n->kind != LUA_AND &&
+      n->kind != LUA_OR) {
+    ZxInstruction *last = &output(e)->code[here(e) - 1];
+    if (last->args[0] == value) {
+      last->args[0] = target;
+      e->registers--;
+      return;
+    }
+  }
+  move(e, target, value);
+}
+
+static void resolve_branches(Emit *e, Words *branches, uint32_t target) {
+  for (size_t i = 0; i < branches->count; i++) {
+    patch(e, branches->data[i], 1, target);
+  }
+  free(branches->data);
+}
+
 /* All short-circuit exits in a chain of like operators select the same
    result. Jump straight to its consumer instead of retesting the selected
    value at each enclosing node. Preserve Lua's actual operand, including nil. */
@@ -423,7 +451,7 @@ static void logical_chain(Emit *e, LuaNode *n, uint32_t result, Words *exits) {
   if (n->a->kind == n->kind) {
     logical_chain(e, n->a, result, exits);
   } else {
-    move(e, result, expression(e, n->a));
+    expression_into(e, n->a, result);
   }
   uint32_t test = result;
   if (n->kind == LUA_OR) {
@@ -432,17 +460,14 @@ static void logical_chain(Emit *e, LuaNode *n, uint32_t result, Words *exits) {
     test = TEMP(e, LUA_TEST, result);
   }
   push(exits, EMIT(e, BRANCH, test, 0));
-  move(e, result, expression(e, n->b));
+  expression_into(e, n->b, result);
 }
 
 static uint32_t logical(Emit *e, LuaNode *n) {
   Words exits = {0};
   uint32_t result = fresh(e);
   logical_chain(e, n, result, &exits);
-  for (size_t i = 0; i < exits.count; i++) {
-    patch(e, exits.data[i], 1, here(e));
-  }
-  free(exits.data);
+  resolve_branches(e, &exits, here(e));
   return result;
 }
 
@@ -541,13 +566,39 @@ static uint32_t expression(Emit *e, LuaNode *n) {
   }
 }
 
-/* Conditions: comparisons and not already produce booleans. */
-static uint32_t condition(Emit *e, LuaNode *n) {
-  uint32_t value = expression(e, n);
-  if (boolean_expression(n)) {
-    return value;
+/* A condition needs control flow only. Branch directly from each operand
+   without materializing the selected value of every enclosing and/or. */
+static void condition(Emit *e, LuaNode *n, int when_true, Words *exits) {
+  if (n->kind == LUA_PAREN) {
+    condition(e, n->a, when_true, exits);
+    return;
   }
-  return TEMP(e, LUA_TEST, value);
+  if (n->kind == LUA_UNARY && n->op == ZX_LUA_NOT) {
+    condition(e, n->a, !when_true, exits);
+    return;
+  }
+  if (n->kind == LUA_AND || n->kind == LUA_OR) {
+    Words skip = {0};
+    int short_circuit = n->kind == LUA_OR;
+    condition(e, n->a, short_circuit, short_circuit == when_true ? exits : &skip);
+    condition(e, n->b, when_true, exits);
+    resolve_branches(e, &skip, here(e));
+    return;
+  }
+  uint32_t test = expression(e, n);
+  if (when_true) {
+    /* Only equality has an exact inverse even with NaN and metamethods. */
+    if (n->kind == LUA_BINARY && (n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ||
+                                  n->op == LUA_COMPARE_BASE + ZX_LUA_NE)) {
+      ZxInstruction *compare = &output(e)->code[here(e) - 1];
+      compare->args[1] = n->op == LUA_COMPARE_BASE + ZX_LUA_EQ ? ZX_LUA_NE : ZX_LUA_EQ;
+    } else {
+      test = TEMP(e, LUA_UNARY, ZX_LUA_NOT, test);
+    }
+  } else if (!boolean_expression(n)) {
+    test = TEMP(e, LUA_TEST, test);
+  }
+  push(exits, EMIT(e, BRANCH, test, 0));
 }
 
 /* Statements */
@@ -589,6 +640,12 @@ static uint32_t stable(Emit *e, LuaNode *targets, uint32_t value) {
 }
 
 static void assignment(Emit *e, LuaNode *n) {
+  /* Keep the explicit accumulator move used by ZX loop reductions. */
+  if (!e->loop && !n->a->next && n->a->kind == LUA_LOCAL && !n->a->var->captured &&
+      n->list && !n->list->next) {
+    expression_into(e, n->list, n->a->var->slot);
+    return;
+  }
   size_t count = 0;
   for (LuaNode *t = n->a; t; t = t->next) {
     count++;
@@ -625,6 +682,12 @@ static void assignment(Emit *e, LuaNode *n) {
 }
 
 static void local_statement(Emit *e, LuaNode *n) {
+  if (n->vars && !n->vars->next && !n->vars->captured && n->list && !n->list->next) {
+    n->vars->slot = fresh(e);
+    expression_into(e, n->list, n->vars->slot);
+    debug_local(e, n->vars);
+    return;
+  }
   size_t count = 0;
   for (LuaVar *v = n->vars; v; v = v->next) {
     count++;
@@ -797,15 +860,15 @@ static void scoped_block(Emit *e, LuaNode *statements) {
 }
 
 static void if_statement(Emit *e, LuaNode *n) {
-  uint32_t test = condition(e, n->a);
-  uint32_t skip = EMIT(e, BRANCH, test, 0);
+  Words skip = {0};
+  condition(e, n->a, 0, &skip);
   scoped_block(e, n->b->a);
   if (!n->c) {
-    patch(e, skip, 1, here(e));
+    resolve_branches(e, &skip, here(e));
     return;
   }
   uint32_t done = jump(e);
-  patch(e, skip, 1, here(e));
+  resolve_branches(e, &skip, here(e));
   if (n->c->kind == LUA_IF) {
     if_statement(e, n->c);
   } else {
@@ -818,12 +881,12 @@ static void while_statement(Emit *e, LuaNode *n) {
   Loop loop;
   uint32_t start = here(e);
   mark_line(e, n->a->start);
-  uint32_t test = condition(e, n->a);
-  uint32_t exit = EMIT(e, BRANCH, test, 0);
+  Words exits = {0};
+  condition(e, n->a, 0, &exits);
   enter_loop(e, &loop);
   scoped_block(e, n->b->a);
   EMIT(e, JUMP, start);
-  patch(e, exit, 1, here(e));
+  resolve_branches(e, &exits, here(e));
   leave_loop(e, &loop, here(e));
 }
 
@@ -834,9 +897,10 @@ static void repeat_statement(Emit *e, LuaNode *n) {
   enter_block(e);
   lower_block(e, n->b->a);
   mark_line(e, n->a->start);
-  uint32_t test = condition(e, n->a);
+  Words repeat = {0};
+  condition(e, n->a, 0, &repeat);
   leave_block(e);
-  EMIT(e, BRANCH, test, start);
+  resolve_branches(e, &repeat, start);
   leave_loop(e, &loop, here(e));
 }
 

@@ -1,0 +1,1217 @@
+/* Use CPython's grammar at compile time only. The resulting module follows
+ * the common dynamic binder, lowerer, image writer and execution path. */
+#include "parser.h"
+#include "../../platform/process.h"
+#include "../../platform/streams.h"
+#include <stdlib.h>
+#include <string.h>
+#include "intrinsics.h"
+
+typedef struct Tree {
+  const char *field, *kind, *text;
+  size_t offset;
+  struct Tree *child, *next;
+} Tree;
+
+typedef struct Binding {
+  const char *name;
+  int outer;
+  struct Binding *next;
+} Binding;
+
+typedef struct ScopePy {
+  Binding *bindings;
+  struct ScopePy *parent;
+} ScopePy;
+
+typedef struct Python {
+  struct Python *imports;
+  Source *source, *generated;
+  Arena *arena;
+  ScopePy *scope;
+  unsigned serial, loop;
+  const char *asyncio, *run_async;
+  int async_entry;
+  size_t capacity;
+  char *buffer;
+} Python;
+
+/* Preorder records terminated by an empty line. Only identifiers and JSON
+ * literals cross the line boundary. Validate scope errors without executing
+ * imports, decorators, defaults or any other part of the user program. */
+static const char grammar[] =
+    "import ast, json, sys\n"
+    "data = sys.stdin.buffer.read()\n"
+    "tree = ast.parse(data, sys.argv[1])\n"
+    "compile(tree, sys.argv[1], 'exec')\n"
+    "lines = [0]\n"
+    "for line in data.splitlines(True):\n"
+    "    lines.append(lines[-1] + len(line))\n"
+    "def record(field, node, literal=False):\n"
+    "    kind = type(node).__name__\n"
+    "    if isinstance(node, ast.AST):\n"
+    "        offset = lines[getattr(node, 'lineno', 1)-1] + getattr(node, "
+    "'col_offset', 0)\n"
+    "        print(field, kind, offset)\n"
+    "        for key, value in ast.iter_fields(node):\n"
+    "            if isinstance(value, list):\n"
+    "                for item in value:\n"
+    "                    record(key, item)\n"
+    "            elif key == 'value' and kind in ('Constant', 'MatchSingleton'):\n"
+    "                record(key, value, True)\n"
+    "            elif value is not None:\n"
+    "                record(key, value)\n"
+    "    else:\n"
+    "        if isinstance(node, bytes): node = None\n"
+    "        if literal and kind not in ('complex', 'ellipsis'):\n"
+    "            node = json.dumps(node)\n"
+    "        print(field, kind, 0, node)\n"
+    "    print()\n"
+    "record('root', tree)\n";
+
+static Tree *decode(Python *p, char **input, unsigned depth) {
+  if (depth > 600) {
+    source_error(p->source, 0, "Python tree too deep");
+  }
+  Tree *node = source_alloc(p->arena, sizeof *node);
+  char *line = *input, *end = strchr(line, '\n');
+  if (!end) {
+    source_error(p->source, 0, "incomplete Python syntax tree");
+  }
+  *end = 0;
+  *input = end + 1;
+  char *kind = strchr(line, ' '), *offset = kind ? strchr(kind + 1, ' ') : NULL;
+  if (!offset) {
+    source_error(p->source, 0, "invalid Python syntax tree");
+  }
+  *kind++ = 0;
+  *offset++ = 0;
+  node->field = line;
+  node->kind = kind;
+  node->offset = strtoul(offset, &end, 10);
+  node->text = *end == ' ' ? end + 1 : "";
+  Tree **tail = &node->child;
+  while (**input != '\n') {
+    *tail = decode(p, input, depth + 1);
+    tail = &(*tail)->next;
+  }
+  (*input)++;
+  return node;
+}
+
+static Tree *parse_tree(Python *p) {
+  Source *s = p->source;
+  FILE *file = host_stream_input(s->text, s->length);
+  if (!file) {
+    source_error(s, 0, "cannot prepare Python input");
+  }
+  const char *argv[] = {"python3", "-I", "-S", "-c", grammar, s->path, NULL};
+  ZiranProcess process = {.argv = argv, .input = file, .capture_output = 1};
+  ZiranProcessResult result;
+  int failed = ziran_process_run(&process, &result);
+  fclose(file);
+  if (failed) {
+    source_error(s, 0, "Python frontend requires python3 on PATH");
+  }
+  if (result.status) {
+    free(result.output);
+    source_error(s, 0, "Python parser rejected source");
+  }
+  char *input = source_text(p->arena, result.output, result.length);
+  free(result.output);
+  return decode(p, &input, 0);
+}
+
+static int is(Tree *n, const char *kind) {
+  return n && !strcmp(n->kind, kind);
+}
+
+static Tree *find(Tree *n, const char *name) {
+  for (; n; n = n->next) {
+    if (!strcmp(n->field, name)) {
+      return n;
+    }
+  }
+  return NULL;
+}
+
+static Tree *field(Tree *n, const char *name) {
+  return n ? find(n->child, name) : NULL;
+}
+
+static Tree *more(Tree *n) {
+  return n ? find(n->next, n->field) : NULL;
+}
+
+static const char *text(Tree *n, const char *key) {
+  Tree *value = field(n, key);
+  return value ? value->text : "";
+}
+
+static int count(Tree *n) {
+  int length = 0;
+  for (; n; n = more(n)) {
+    length++;
+  }
+  return length;
+}
+
+static _Noreturn void unsupported(Python *p, Tree *n, const char *what) {
+  source_error(p->source, n->offset, "Python: unsupported %s (%s)", what, n->kind);
+}
+
+static void emit(Python *p, const char *fmt, ...) {
+  va_list args, copy;
+  va_start(args, fmt);
+  va_copy(copy, args);
+  int size = vsnprintf(NULL, 0, fmt, copy);
+  va_end(copy);
+  size_t used = p->generated->length;
+  if (size < 0 || used + size >= SIZE_MAX / 2) {
+    source_error(p->source, 0, "Python module too large");
+  }
+  if (used + size + 1 > p->capacity) {
+    p->capacity = 2 * (used + size + 1024);
+    char *buffer = source_alloc(p->arena, p->capacity);
+    if (used) {
+      memcpy(buffer, p->buffer, used);
+    }
+    p->buffer = buffer;
+  }
+  vsnprintf(p->buffer + used, size + 1, fmt, args);
+  va_end(args);
+  p->generated->length += size;
+}
+
+static void mark(Python *p, Tree *n) {
+  SourcePosition *pos = source_alloc(p->arena, sizeof *pos);
+  *pos = (SourcePosition){p->arena->positions, p->generated, p->source,
+                          p->generated->length, n->offset};
+  p->arena->positions = pos;
+}
+
+static Binding *lookup(ScopePy *scope, const char *name) {
+  for (Binding *b = scope->bindings; b; b = b->next) {
+    if (!strcmp(name, b->name)) {
+      return b;
+    }
+  }
+  return NULL;
+}
+
+static void bind_name(Python *p, const char *name, int outer) {
+  if (!*name) {
+    return;
+  }
+  Binding *b = lookup(p->scope, name);
+  if (!b) {
+    b = source_alloc(p->arena, sizeof *b);
+    *b = (Binding){name, 0, p->scope->bindings};
+    p->scope->bindings = b;
+  }
+  b->outer |= outer;
+}
+
+static int function(Tree *n) {
+  return is(n, "FunctionDef") || is(n, "AsyncFunctionDef") || is(n, "Lambda");
+}
+
+static int comprehension(Tree *n) {
+  return field(n, "generators") != NULL;
+}
+
+static void collect(Python *p, Tree *n) {
+  if (is(n, "ImportFrom") && !strcmp(text(n, "module"), "asyncio")) {
+    p->async_entry = 1;
+  }
+  if (is(n, "Import")) {
+    for (Tree *a = field(n, "names"); a; a = more(a)) {
+      if (!strcmp(text(a, "name"), "asyncio")) {
+        p->async_entry = 1;
+      }
+    }
+  }
+  if (function(n) || is(n, "ClassDef")) {
+    bind_name(p, text(n, "name"), 0);
+    return;
+  }
+  if (is(n, "Global") && !p->scope->parent) {
+    return;
+  }
+  if (is(n, "Global") || is(n, "Nonlocal")) {
+    for (Tree *v = field(n, "names"); v; v = more(v)) {
+      bind_name(p, v->text, 1);
+    }
+    return;
+  }
+  if (is(n, "Name") && !is(field(n, "ctx"), "Load")) {
+    bind_name(p, text(n, "id"), 0);
+  }
+  if (is(n, "MatchAs") || is(n, "MatchStar") || is(n, "ExceptHandler")) {
+    bind_name(p, text(n, "name"), 0);
+  }
+  if (is(n, "alias")) {
+    bind_name(p, field(n, "asname") ? text(n, "asname") : text(n, "name"), 0);
+  }
+  for (Tree *item = n->child; item; item = item->next) {
+    if (is(n, "comprehension") && !strcmp(item->field, "target")) {
+      continue;
+    }
+    collect(p, item);
+  }
+}
+
+/* A global declaration can create a binding even if the only assignment is
+ * inside a function. Reserve its module slot before lowering nested scopes. */
+static void collect_globals(Python *p, Tree *n) {
+  if (is(n, "Global")) {
+    for (Tree *name = field(n, "names"); name; name = more(name)) {
+      bind_name(p, name->text, 0);
+    }
+  }
+  for (Tree *child = n->child; child; child = child->next) {
+    collect_globals(p, child);
+  }
+}
+
+static void declarations(Python *p, Tree *body) {
+  for (Tree *n = body; n; n = more(n)) {
+    if (!p->scope->parent) {
+      collect_globals(p, n);
+    }
+    collect(p, n);
+  }
+  for (Binding *b = p->scope->bindings; b; b = b->next) {
+    if (!b->outer) {
+      emit(p, "let $v_%s;\n", b->name);
+    }
+  }
+}
+
+static void expr(Python *, Tree *);
+static void block(Python *, Tree *);
+static void define(Python *, Tree *, int);
+
+static void name_ref(Python *p, Tree *n) {
+  const char *id = text(n, "id");
+  for (ScopePy *s = p->scope; s; s = s->parent) {
+    if (lookup(s, id)) {
+      emit(p, "$v_%s", id);
+      return;
+    }
+  }
+  if (!strcmp(id, "iter")) {
+    emit(p, "$iterator");
+    return;
+  }
+  if (!strcmp(id, "__name__")) {
+    emit(p, "$moduleName");
+    return;
+  }
+  for (size_t i = 0; i < sizeof builtins / sizeof *builtins; i++) {
+    if (!strcmp(id, builtins[i])) {
+      emit(p, "$%s", id);
+      return;
+    }
+  }
+  source_error(p->source, n->offset, "Python: unknown name '%s'", id);
+}
+
+static void list(Python *p, Tree *n) {
+  for (; n; n = more(n)) {
+    expr(p, n);
+    if (more(n)) {
+      emit(p, ",");
+    }
+  }
+}
+
+static void target(Python *p, Tree *n) {
+  if (is(n, "Name")) {
+    emit(p, "$v_%s", text(n, "id"));
+  } else if (is(n, "Attribute")) {
+    expr(p, field(n, "value"));
+    emit(p, ".%s", text(n, "attr"));
+  } else if (is(n, "Tuple") || is(n, "List")) {
+    emit(p, "[");
+    for (Tree *v = field(n, "elts"); v; v = more(v)) {
+      target(p, v);
+      if (more(v)) {
+        emit(p, ",");
+      }
+    }
+    emit(p, "]");
+  } else if (is(n, "Starred")) {
+    emit(p, "...");
+    target(p, field(n, "value"));
+  } else {
+    unsupported(p, n, "assignment target");
+  }
+}
+
+static const char *operator_name(Python *p, Tree *op) {
+  static const struct {
+    const char *name, *symbol;
+  } operators[] = {
+      {"Add", "+"},        {"Sub", "-"},       {"Mult", "*"},       {"MatMult", "@"},
+      {"Div", "/"},        {"FloorDiv", "//"}, {"Mod", "%"},        {"Pow", "**"},
+      {"BitOr", "|"},      {"BitXor", "^"},    {"BitAnd", "&"},     {"LShift", "<<"},
+      {"RShift", ">>"},    {"Eq", "=="},       {"NotEq", "!="},     {"Lt", "<"},
+      {"LtE", "<="},       {"Gt", ">"},        {"GtE", ">="},       {"Is", "is"},
+      {"IsNot", "is not"}, {"In", "in"},       {"NotIn", "not in"}, {"UAdd", "+"},
+      {"USub", "-"},       {"Invert", "~"}};
+
+  for (size_t i = 0; i < sizeof operators / sizeof *operators; i++) {
+    if (is(op, operators[i].name)) {
+      return operators[i].symbol;
+    }
+  }
+  unsupported(p, op, "operator");
+}
+
+static void comparison(Python *p, Tree *n) {
+  Tree *op = field(n, "ops"), *rhs = field(n, "comparators");
+  int chain = more(op) != NULL;
+  if (chain) {
+    emit(p, "(()=>{let $left=");
+  } else {
+    emit(p, "$compare(\"%s\",", operator_name(p, op));
+  }
+  expr(p, field(n, "left"));
+  for (; op; op = more(op), rhs = more(rhs)) {
+    if (chain) {
+      emit(p, ";if(!$compare(\"%s\",$left,$left=", operator_name(p, op));
+    } else {
+      emit(p, ",");
+    }
+    expr(p, rhs);
+    emit(p, chain ? "))return false;" : ")");
+  }
+  if (chain) {
+    emit(p, "return true;})()");
+  }
+}
+
+static void arguments(Python *p, Tree *n, int prefix) {
+  Tree *args = field(n, "args"), *kw = field(n, "keywords");
+  if (prefix && (args || kw)) {
+    emit(p, ",");
+  }
+  list(p, args);
+  if (kw) {
+    emit(p, "%s{$keywords:{", args ? "," : "");
+    for (; kw; kw = more(kw)) {
+      if (field(kw, "arg")) {
+        emit(p, "%s:", text(kw, "arg"));
+      } else {
+        emit(p, "...$object(");
+      }
+      expr(p, field(kw, "value"));
+      if (!field(kw, "arg")) {
+        emit(p, ")");
+      }
+      emit(p, ",");
+    }
+    emit(p, "}}");
+  }
+}
+
+static void call(Python *p, Tree *n) {
+  Tree *fn = field(n, "func");
+  int run = (is(fn, "Attribute") && p->asyncio && !strcmp(text(fn, "attr"), "run") &&
+             !strcmp(text(field(fn, "value"), "id"), p->asyncio)) ||
+            (is(fn, "Name") && p->run_async && !strcmp(text(fn, "id"), p->run_async));
+  if (run) {
+    emit(p, "(await ");
+  }
+  if (is(fn, "Attribute")) {
+    emit(p, "$method(");
+    expr(p, field(fn, "value"));
+    emit(p, ",\"%s\"", text(fn, "attr"));
+    arguments(p, n, 1);
+  } else {
+    expr(p, fn);
+    emit(p, "(");
+    arguments(p, n, 0);
+  }
+  emit(p, run ? "))" : ")");
+}
+
+static void comp(Python *p, Tree *n) {
+  int generator = is(n, "GeneratorExp"), dict = is(n, "DictComp"),
+      set = is(n, "SetComp");
+  emit(p, generator ? "(function*($outer){" : "(($outer)=>{let $out=");
+  if (!generator) {
+    emit(p, dict ? "new Map();" : set ? "new Set();" : "[];");
+  }
+  Tree *first = field(n, "generators");
+  ScopePy local = {.parent = p->scope};
+  p->scope = &local;
+  for (Tree *g = first; g; g = more(g)) {
+    if (strcmp(text(g, "is_async"), "0")) {
+      unsupported(p, g, "async comprehension");
+    }
+    emit(p, "for(const $item of $iter(");
+    if (g == first) {
+      emit(p, "$outer");
+    } else {
+      expr(p, field(g, "iter"));
+    }
+    emit(p, ")){let ");
+    target(p, field(g, "target"));
+    emit(p, "=$item;");
+    collect(p, field(g, "target"));
+    for (Tree *test = field(g, "ifs"); test; test = more(test)) {
+      emit(p, "if(!$bool(");
+      expr(p, test);
+      emit(p, "))continue;");
+    }
+  }
+  if (dict) {
+    emit(p, "$out.set(");
+    expr(p, field(n, "key"));
+    emit(p, ",");
+    expr(p, field(n, "value"));
+  } else {
+    emit(p, generator ? "yield (" : set ? "$out.add(" : "$out.push(");
+    expr(p, field(n, "elt"));
+  }
+  emit(p, ");");
+  for (Tree *g = first; g; g = more(g)) {
+    emit(p, "}");
+  }
+  p->scope = local.parent;
+  emit(p, generator ? "})(" : "return $out;})(");
+  expr(p, field(first, "iter"));
+  emit(p, ")");
+}
+
+static void expr(Python *p, Tree *n) {
+  if (!n) {
+    emit(p, "null");
+    return;
+  }
+  Tree *value = field(n, "value"), *op = field(n, "op");
+  if (is(n, "Constant") || is(n, "MatchSingleton")) {
+    if (is(value, "complex") || is(value, "ellipsis") || is(value, "bytes")) {
+      unsupported(p, n, "literal");
+    }
+    int big = is(value, "int") && strtoull(value->text, NULL, 10) > 9007199254740991ULL;
+    emit(p, "%s%s", value->text, big ? "n" : "");
+  } else if (is(n, "Name")) {
+    name_ref(p, n);
+  } else if (is(n, "BinOp")) {
+    emit(p, "$binary(\"%s\",", operator_name(p, op));
+    expr(p, field(n, "left"));
+    emit(p, ",");
+    expr(p, field(n, "right"));
+    emit(p, ")");
+  } else if (is(n, "UnaryOp")) {
+    emit(p, "(%s(", is(op, "Not") ? "!$bool" : operator_name(p, op));
+    expr(p, field(n, "operand"));
+    emit(p, "))");
+  } else if (is(n, "Compare")) {
+    comparison(p, n);
+  } else if (is(n, "BoolOp")) {
+    emit(p, "(()=>{let $x;");
+    for (Tree *v = field(n, "values"); v; v = more(v)) {
+      emit(p, "$x=");
+      expr(p, v);
+      emit(p, ";");
+      if (more(v)) {
+        emit(p, "if(%s$bool($x))return $x;", is(op, "And") ? "!" : "");
+      }
+    }
+    emit(p, "return $x;})()");
+  } else if (is(n, "IfExp")) {
+    emit(p, "($bool(");
+    expr(p, field(n, "test"));
+    emit(p, ")?");
+    expr(p, field(n, "body"));
+    emit(p, ":");
+    expr(p, field(n, "orelse"));
+    emit(p, ")");
+  } else if (is(n, "NamedExpr")) {
+    emit(p, "(");
+    target(p, field(n, "target"));
+    emit(p, "=");
+    expr(p, value);
+    emit(p, ")");
+  } else if (is(n, "Call")) {
+    call(p, n);
+  } else if (is(n, "Attribute")) {
+    emit(p, "(");
+    expr(p, value);
+    emit(p, ").%s", text(n, "attr"));
+  } else if (is(n, "Subscript")) {
+    Tree *index = field(n, "slice");
+    emit(p, is(index, "Slice") ? "$slice(" : "$get(");
+    expr(p, value);
+    emit(p, ",");
+    if (is(index, "Slice")) {
+      expr(p, field(index, "lower"));
+      emit(p, ",");
+      expr(p, field(index, "upper"));
+      emit(p, ",");
+      expr(p, field(index, "step"));
+    } else {
+      expr(p, index);
+    }
+    emit(p, ")");
+  } else if (is(n, "List") || is(n, "Tuple") || is(n, "Set")) {
+    emit(p, is(n, "Set") ? "new Set([" : is(n, "Tuple") ? "$tuple([" : "[");
+    list(p, field(n, "elts"));
+    emit(p, is(n, "List") ? "]" : "])");
+  } else if (is(n, "Starred")) {
+    emit(p, "...$iter(");
+    expr(p, value);
+    emit(p, ")");
+  } else if (is(n, "Dict")) {
+    emit(p, "new Map([");
+    for (Tree *k = field(n, "keys"), *v = field(n, "values"); k;
+         k = more(k), v = more(v)) {
+      if (is(k, "NoneType")) {
+        emit(p, "...");
+        expr(p, v);
+        emit(p, ",");
+      } else {
+        emit(p, "[");
+        expr(p, k);
+        emit(p, ",");
+        expr(p, v);
+        emit(p, "],");
+      }
+    }
+    emit(p, "])");
+  } else if (comprehension(n)) {
+    comp(p, n);
+  } else if (is(n, "Lambda")) {
+    define(p, n, 0);
+  } else if (is(n, "Await") || is(n, "Yield") || is(n, "YieldFrom")) {
+    emit(p, is(n, "Await") ? "(await " : is(n, "Yield") ? "(yield " : "(yield* ");
+    expr(p, value);
+    emit(p, ")");
+  } else if (is(n, "JoinedStr")) {
+    emit(p, "[ ");
+    list(p, field(n, "values"));
+    emit(p, "].join('')");
+  } else if (is(n, "FormattedValue")) {
+    emit(p, "$format(");
+    expr(p, value);
+    emit(p, ",%s,", text(n, "conversion"));
+    expr(p, field(n, "format_spec"));
+    emit(p, ")");
+  } else {
+    unsupported(p, n, "expression");
+  }
+}
+
+static int yields(Tree *body) {
+  for (Tree *n = body; n; n = n->next) {
+    if (is(n, "Yield") || is(n, "YieldFrom")) {
+      return 1;
+    }
+    if (!function(n) && !is(n, "ClassDef") && yields(n->child)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void define(Python *p, Tree *n, int method) {
+  Tree *args = field(n, "args"), *body = field(n, "body");
+  int lambda = is(n, "Lambda"), generator = yields(body),
+      async = is(n, "AsyncFunctionDef");
+  Tree *groups[] = {field(args, "posonlyargs"), field(args, "args"),
+                    field(args, "kwonlyargs")};
+  int positional = count(groups[0]) + count(groups[1]);
+  Tree *defaults = field(args, "defaults"), *kw = field(args, "kw_defaults");
+  for (Tree *dec = field(n, "decorator_list"); dec; dec = more(dec)) {
+    expr(p, dec);
+    emit(p, "(");
+  }
+  emit(p, "(($defaults)=>%sfunction%s(...$args){", async && generator ? "async " : "",
+       generator ? "*" : "");
+  if (async && !generator) {
+    emit(p, "return $coroutine(async()=>{");
+  }
+  if (method) {
+    emit(p, "$args.unshift($self);");
+  }
+  emit(p, "const $values=$bind($args,[");
+  for (int j = 0; j < 3; j++) {
+    for (Tree *a = groups[j]; a; a = more(a)) {
+      emit(p, "'%s',", text(a, "arg"));
+    }
+  }
+  emit(p, "],%d,%d,$defaults,%d,%d);", count(groups[0]), positional,
+       field(args, "vararg") != NULL, field(args, "kwarg") != NULL);
+  ScopePy local = {.parent = p->scope};
+  p->scope = &local;
+  unsigned loop = p->loop;
+  p->loop = 0;
+  int index = 0;
+  for (Tree *a = args->child; a; a = a->next) {
+    if (!is(a, "arg")) {
+      continue;
+    }
+    const char *name = text(a, "arg");
+    bind_name(p, name, 1);
+    if (a == field(args, "vararg")) {
+      emit(p, "let $v_%s=$values.rest;", name);
+    } else if (a == field(args, "kwarg")) {
+      emit(p, "let $v_%s=$values.kw;", name);
+    } else {
+      emit(p, "let $v_%s=$values[%d];", name, index++);
+    }
+  }
+  declarations(p, body);
+  if (lambda) {
+    emit(p, "return ");
+    expr(p, body);
+    emit(p, ";");
+  } else {
+    block(p, body);
+    if (!generator) {
+      emit(p, "return null;");
+    }
+  }
+  if (async && !generator) {
+    emit(p, "});");
+  }
+  p->scope = local.parent;
+  p->loop = loop;
+  emit(p, "})([");
+  for (int i = 0; i < positional - count(defaults); i++) {
+    emit(p, "undefined,");
+  }
+  list(p, defaults);
+  if (defaults && kw) {
+    emit(p, ",");
+  }
+  for (; kw; kw = more(kw)) {
+    if (is(kw, "NoneType")) {
+      emit(p, "undefined");
+    } else {
+      expr(p, kw);
+    }
+    emit(p, ",");
+  }
+  emit(p, "])");
+  for (Tree *dec = field(n, "decorator_list"); dec; dec = more(dec)) {
+    emit(p, ")");
+  }
+}
+
+static void assign(Python *p, Tree *t, unsigned id) {
+  if (is(t, "List") || is(t, "Tuple")) {
+    Tree *items = field(t, "elts");
+    int star = -1, index = 0;
+    for (Tree *a = items; a; a = more(a), index++) {
+      if (is(a, "Starred")) {
+        star = index;
+      }
+    }
+    unsigned unpack = ++p->serial;
+    emit(p, "const $unpack%u=$unpack($tmp%u,%d,%d);", unpack, id, index, star);
+    index = 0;
+    for (Tree *a = items; a; a = more(a), index++) {
+      unsigned part = ++p->serial;
+      emit(p, "const $tmp%u=$unpack%u[%d];", part, unpack, index);
+      assign(p, is(a, "Starred") ? field(a, "value") : a, part);
+    }
+  } else if (is(t, "Subscript")) {
+    emit(p, "$put(");
+    expr(p, field(t, "value"));
+    emit(p, ",");
+    expr(p, field(t, "slice"));
+    emit(p, ",$tmp%u);", id);
+  } else {
+    emit(p, "(");
+    target(p, t);
+    emit(p, "=$tmp%u);", id);
+  }
+}
+
+static void loop_statement(Python *p, Tree *n, unsigned id) {
+  unsigned saved = p->loop;
+  p->loop = id;
+  emit(p, "let $broke%u=false;", id);
+  if (is(n, "While")) {
+    emit(p, "while($bool(");
+    expr(p, field(n, "test"));
+    emit(p, ")){");
+  } else {
+    if (is(n, "AsyncFor")) {
+      emit(p, "const $ait%u=", id);
+      expr(p, field(n, "iter"));
+      emit(p,
+           ".__aiter__();while(true){let $tmp%u;try{$tmp%u=await "
+           "$ait%u.__anext__();}catch($err){if($err.kind==='StopAsyncIteration')break;"
+           "throw $err;}",
+           id, id, id);
+    } else {
+      emit(p, "for(const $tmp%u of $iter(", id);
+      expr(p, field(n, "iter"));
+      emit(p, ")){");
+    }
+    assign(p, field(n, "target"), id);
+  }
+  block(p, field(n, "body"));
+  emit(p, "}");
+  p->loop = saved;
+  if (field(n, "orelse")) {
+    emit(p, "if(!$broke%u){", id);
+    block(p, field(n, "orelse"));
+    emit(p, "}");
+  }
+}
+
+static void class_def(Python *p, Tree *n) {
+  const char *name = text(n, "name");
+  Tree *base = field(n, "bases");
+  if (more(base) || field(n, "keywords") || field(n, "decorator_list")) {
+    unsupported(p, n, "class options");
+  }
+  emit(p,
+       "$v_%s=function(...$args){const "
+       "$self={};$v_%s.$setup($self);if($self.__init__)$self.__init__(...$args);return "
+       "$self;};$v_%s.$setup=function($self){",
+       name, name, name);
+  if (base) {
+    expr(p, base);
+    emit(p, ".$setup($self);");
+  }
+  emit(p, "$self.$type=$v_%s;", name);
+  for (Tree *v = field(n, "body"); v; v = more(v)) {
+    if (function(v)) {
+      emit(p, "$self.%s=", text(v, "name"));
+      define(p, v, 1);
+      emit(p, ";");
+    } else if (is(v, "Assign") && is(field(v, "targets"), "Name") &&
+               !more(field(v, "targets"))) {
+      emit(p, "$self.%s=", text(field(v, "targets"), "id"));
+      expr(p, field(v, "value"));
+      emit(p, ";");
+    } else if (!is(v, "Pass") &&
+               !(is(v, "Expr") && is(field(v, "value"), "Constant"))) {
+      unsupported(p, v, "class member");
+    }
+  }
+  emit(p, "};");
+}
+
+static void with_statement(Python *p, Tree *n, Tree *item) {
+  if (!item) {
+    block(p, field(n, "body"));
+    return;
+  }
+  unsigned id = ++p->serial;
+  int async = is(n, "AsyncWith");
+  const char *wait = async ? "await " : "", *prefix = async ? "a" : "";
+  emit(p, "{const $ctx%u=", id);
+  expr(p, field(item, "context_expr"));
+  emit(p, ";const $tmp%u=%s$ctx%u.__%senter__();let $normal%u=true;try{", id, wait, id,
+       prefix, id);
+  if (field(item, "optional_vars")) {
+    assign(p, field(item, "optional_vars"), id);
+  }
+  with_statement(p, n, more(item));
+  emit(p,
+       "}catch($err){$normal%u=false;if(!$bool(%s$ctx%u.__%sexit__($err.kind,$err,null)"
+       "))throw $err;}finally{if($normal%u)%s$ctx%u.__%sexit__(null,null,null);}}",
+       id, wait, id, prefix, id, wait, id, prefix);
+}
+
+static void try_statement(Python *p, Tree *n, unsigned id) {
+  Tree *handlers = field(n, "handlers"), *final = field(n, "finalbody");
+  int star = is(n, "TryStar");
+  if (final) {
+    emit(p, "try{");
+  }
+  if (handlers) {
+    emit(p, "let $ok%u=false;try{", id);
+  }
+  block(p, field(n, "body"));
+  if (handlers) {
+    emit(p, "$ok%u=true;}catch($err){", id);
+    if (star) {
+      emit(p, "let $pending=$err.exceptions||[$err];");
+    }
+    for (Tree *h = handlers; h; h = more(h)) {
+      if (star) {
+        emit(p, "{const $part=$pending.filter($e=>$matches($e,");
+      } else {
+        emit(p, "if($matches($err,");
+      }
+      expr(p, field(h, "type"));
+      if (star) {
+        emit(p,
+             "));$pending=$pending.filter($e=>!$part.includes($e));if($part.length){");
+      } else {
+        emit(p, ")){");
+      }
+      if (field(h, "name")) {
+        emit(p, "$v_%s=%s;", text(h, "name"),
+             star ? "$ExceptionGroup($err.message,$part)" : "$err");
+      }
+      block(p, field(h, "body"));
+      emit(p, star ? "}}" : "}else ");
+    }
+    emit(p, star ? "if($pending.length)throw $ExceptionGroup($err.message,$pending);}"
+                 : "throw $err;}");
+    if (field(n, "orelse")) {
+      emit(p, "if($ok%u){", id);
+      block(p, field(n, "orelse"));
+      emit(p, "}");
+    }
+  }
+  if (final) {
+    emit(p, "}finally{");
+    block(p, final);
+    emit(p, "}");
+  }
+}
+
+static void pattern(Python *p, Tree *n, const char *subject) {
+  if (is(n, "MatchSingleton") || is(n, "MatchValue")) {
+    emit(p, "$compare('==',%s,", subject);
+    expr(p, is(n, "MatchSingleton") ? n : field(n, "value"));
+    emit(p, ")");
+  } else if (is(n, "MatchAs") || is(n, "MatchStar")) {
+    emit(p, "(");
+    if (field(n, "pattern")) {
+      pattern(p, field(n, "pattern"), subject);
+      emit(p, "&&");
+    }
+    if (field(n, "name")) {
+      emit(p, "(($v_%s=%s),true)", text(n, "name"), subject);
+    } else {
+      emit(p, "true");
+    }
+    emit(p, ")");
+  } else if (is(n, "MatchOr")) {
+    emit(p, "(");
+    for (Tree *a = field(n, "patterns"); a; a = more(a)) {
+      pattern(p, a, subject);
+      if (more(a)) {
+        emit(p, "||");
+      }
+    }
+    emit(p, ")");
+  } else if (is(n, "MatchSequence") || is(n, "MatchMapping") || is(n, "MatchClass")) {
+    Tree *parts = field(n, "patterns"), *keys = field(n, "keys"),
+         *attrs = field(n, "kwd_attrs");
+    int total = count(parts), star = 0;
+    for (Tree *v = parts; v; v = more(v)) {
+      if (is(v, "MatchStar")) {
+        star = 1;
+      }
+    }
+    emit(p, "(($s)=>{");
+    if (is(n, "MatchSequence")) {
+      emit(p, "if(!Array.isArray($s)||$s.length%s%d)return false;",
+           star ? "<" : "!==", total - star);
+    }
+    if (is(n, "MatchMapping")) {
+      if (field(n, "rest")) {
+        unsupported(p, n, "mapping rest");
+      }
+      emit(p, "if(!($s instanceof Map))return false;");
+    }
+    if (is(n, "MatchClass")) {
+      emit(p, "if(!$s||$s.$type!==");
+      expr(p, field(n, "cls"));
+      emit(p, ")return false;");
+      if (parts) {
+        unsupported(p, n, "positional class pattern");
+      }
+      parts = field(n, "kwd_patterns");
+    }
+    int index = 0, after = 0;
+    for (Tree *v = parts; v; v = more(v), index++) {
+      emit(p, "{");
+      if (keys) {
+        emit(p, "const $k=");
+        expr(p, keys);
+        emit(p, ";if(!$s.has($k))return false;const $part=$s.get($k);");
+        keys = more(keys);
+      } else if (attrs) {
+        emit(p, "const $part=$s.%s;", attrs->text);
+        attrs = more(attrs);
+      } else if (is(v, "MatchStar")) {
+        emit(p, "const $part=$s.slice(%d,$s.length-%d);", index, total - index - 1);
+        after = 1;
+      } else if (after) {
+        emit(p, "const $part=$s[$s.length-%d];", total - index);
+      } else {
+        emit(p, "const $part=$s[%d];", index);
+      }
+      emit(p, "if(!");
+      pattern(p, v, "$part");
+      emit(p, ")return false;}");
+    }
+    emit(p, "return true;})(%s)", subject);
+  } else {
+    unsupported(p, n, "match pattern");
+  }
+}
+
+static void import_module(Python *p, Tree *n, unsigned id) {
+  int from = is(n, "ImportFrom");
+  for (Tree *a = field(n, "names"); a; a = more(a)) {
+    const char *module = from ? text(n, "module") : text(a, "name");
+    const char *name = field(a, "asname") ? text(a, "asname") : text(a, "name");
+    int package = from && !strncmp(module, "ziran.", 6);
+    if (!strcmp(name, "*") || (!package && strchr(module, '.')) || !*module ||
+        atoi(text(n, "level")) > 1) {
+      unsupported(p, n, "import path");
+    }
+    if (!strcmp(module, "asyncio")) {
+      if (!from) {
+        p->asyncio = name;
+      } else if (!strcmp(text(a, "name"), "run")) {
+        p->run_async = name;
+      }
+    }
+    if (!strcmp(module, "math") || !strcmp(module, "asyncio")) {
+      emit(p, "$v_%s=$%s", name, module);
+    } else {
+      if (p->scope->parent) {
+        unsupported(p, n, "function local module import");
+      }
+      if (package) {
+        char *path = source_text(p->arena, module, strlen(module));
+        for (char *c = path; *c; c++) {
+          if (*c == '.') {
+            *c = '/';
+          }
+        }
+        emit(p->imports, "import {%s as $export%u} from '%s';\n", text(a, "name"), id,
+             path);
+        emit(p, "$v_%s=$export%u", name, id);
+      } else {
+        emit(p->imports, "import * as $module%u from './%s.py';\n", id, module);
+        emit(p, "$v_%s=$module%u", name, id);
+      }
+    }
+    if (from && !package) {
+      emit(p, ".%s", text(a, "name"));
+    }
+    emit(p, ";");
+    id = ++p->serial;
+  }
+}
+
+static void block(Python *p, Tree *body) {
+  for (Tree *n = body; n; n = more(n)) {
+    mark(p, n);
+    unsigned id = ++p->serial;
+    Tree *v = field(n, "value"), *t = field(n, "target");
+    if (is(n, "Pass") || is(n, "Global") || is(n, "Nonlocal")) {
+      continue;
+    }
+    if (is(n, "Expr")) {
+      expr(p, v);
+      emit(p, ";");
+    } else if (is(n, "Assign") || is(n, "AnnAssign")) {
+      if (!v) {
+        continue;
+      }
+      emit(p, "const $tmp%u=", id);
+      expr(p, v);
+      emit(p, ";");
+      for (Tree *a = t ? t : field(n, "targets"); a; a = more(a)) {
+        assign(p, a, id);
+      }
+    } else if (is(n, "AugAssign")) {
+      const char *op = operator_name(p, field(n, "op"));
+      if (is(t, "Subscript")) {
+        emit(p, "{const $obj=");
+        expr(p, field(t, "value"));
+        emit(p, ",$key=");
+        expr(p, field(t, "slice"));
+        emit(p, ";$put($obj,$key,$binary('%s',$get($obj,$key),", op);
+        expr(p, v);
+        emit(p, "));}");
+      } else if (is(t, "Attribute")) {
+        emit(p, "{const $obj=");
+        expr(p, field(t, "value"));
+        emit(p, ";$obj.%s=$binary('%s',$obj.%s,", text(t, "attr"), op, text(t, "attr"));
+        expr(p, v);
+        emit(p, ");}");
+      } else {
+        target(p, t);
+        emit(p, "=$binary('%s',", op);
+        target(p, t);
+        emit(p, ",");
+        expr(p, v);
+        emit(p, ");");
+      }
+    } else if (is(n, "Delete")) {
+      for (Tree *a = field(n, "targets"); a; a = more(a)) {
+        if (is(a, "Subscript")) {
+          emit(p, "$remove(");
+          expr(p, field(a, "value"));
+          emit(p, ",");
+          expr(p, field(a, "slice"));
+          emit(p, ");");
+        } else if (is(a, "Name")) {
+          target(p, a);
+          emit(p, "=undefined;");
+        } else {
+          emit(p, "delete ");
+          target(p, a);
+          emit(p, ";");
+        }
+      }
+    } else if (is(n, "If")) {
+      emit(p, "if($bool(");
+      expr(p, field(n, "test"));
+      emit(p, ")){");
+      block(p, field(n, "body"));
+      emit(p, "}else{");
+      block(p, field(n, "orelse"));
+      emit(p, "}");
+    } else if (is(n, "For") || is(n, "While") || is(n, "AsyncFor")) {
+      loop_statement(p, n, id);
+    } else if (is(n, "Break")) {
+      emit(p, "$broke%u=true;break;", p->loop);
+    } else if (is(n, "Continue")) {
+      emit(p, "continue;");
+    } else if (is(n, "Return")) {
+      emit(p, "return ");
+      expr(p, v);
+      emit(p, ";");
+    } else if (function(n)) {
+      emit(p, "$v_%s=", text(n, "name"));
+      define(p, n, 0);
+      emit(p, ";");
+    } else if (is(n, "ClassDef")) {
+      class_def(p, n);
+    } else if (is(n, "Assert")) {
+      emit(p, "if(!$bool(");
+      expr(p, field(n, "test"));
+      emit(p, "))throw $AssertionError(");
+      expr(p, field(n, "msg"));
+      emit(p, ");");
+    } else if (is(n, "Raise")) {
+      if (field(n, "cause")) {
+        unsupported(p, n, "exception chaining");
+      }
+      if (!field(n, "exc")) {
+        emit(p, "throw $err;");
+      } else {
+        emit(p, "throw $exception(");
+        expr(p, field(n, "exc"));
+        emit(p, ");");
+      }
+    } else if (is(n, "Try") || is(n, "TryStar")) {
+      try_statement(p, n, id);
+    } else if (is(n, "With") || is(n, "AsyncWith")) {
+      with_statement(p, n, field(n, "items"));
+    } else if (is(n, "Import") || is(n, "ImportFrom")) {
+      import_module(p, n, id);
+    } else if (is(n, "TypeAlias")) {
+      Tree *alias = field(n, "name");
+      target(p, alias);
+      emit(p, "={__name__:'%s',get __value__(){return ", text(alias, "id"));
+      expr(p, v);
+      emit(p, ";}};");
+    } else if (is(n, "Match")) {
+      emit(p, "{const $subject=");
+      expr(p, field(n, "subject"));
+      emit(p, ";");
+      for (Tree *c = field(n, "cases"); c; c = more(c)) {
+        emit(p, "if(");
+        pattern(p, field(c, "pattern"), "$subject");
+        if (field(c, "guard")) {
+          emit(p, "&&$bool(");
+          expr(p, field(c, "guard"));
+          emit(p, ")");
+        }
+        emit(p, "){");
+        block(p, field(c, "body"));
+        emit(p, "}else ");
+      }
+      emit(p, "{}}");
+    } else {
+      unsupported(p, n, "statement");
+    }
+    emit(p, "\n");
+  }
+}
+
+/* Include just the language operations referenced by the module, and their
+ * transitive dependencies. User names have a separate $v_ prefix. */
+static void require_intrinsics(const char *code, unsigned char *used) {
+  for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
+    if (!used[i] && strstr(code, intrinsics[i].name)) {
+      used[i] = 1;
+      require_intrinsics(intrinsics[i].body, used);
+    }
+  }
+}
+
+static void link_intrinsics(Python *p) {
+  unsigned char used[sizeof intrinsics / sizeof *intrinsics] = {0};
+  char *body = p->buffer;
+  require_intrinsics(body, used);
+  p->buffer = NULL;
+  p->capacity = 0;
+  p->generated->length = 0;
+  emit(p, "%s", p->imports->buffer);
+  for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
+    if (used[i]) {
+      emit(p, "%s", intrinsics[i].body);
+    }
+  }
+  for (SourcePosition *pos = p->arena->positions; pos && pos->generated == p->generated;
+       pos = pos->previous) {
+    pos->offset += p->generated->length;
+  }
+  emit(p, "%s", body);
+}
+
+Node *python_parse(Source *source, int entry) {
+  ScopePy module = {0};
+  Python state = {.arena = source->arena,
+                  .source = source,
+                  .scope = &module,
+                  .generated = source_alloc(source->arena, sizeof(Source))};
+  Python *p = &state;
+  *p->generated = (Source){source->path, NULL, 0, p->arena};
+  Tree *body = field(parse_tree(p), "body");
+  Source prefix = {0};
+  Python imports = {.generated = &prefix, .source = source, .arena = p->arena};
+  p->imports = &imports;
+  emit(&imports, "import {print as $line} from 'ziran';\n");
+  const char *base = strrchr(source->path, '/');
+  base = base ? base + 1 : source->path;
+  if (entry) {
+    emit(p, "const $moduleName='__main__';\n");
+  } else {
+    for (const char *c = base; *c; c++) {
+      if (*c == '\'' || *c == '\\' || *c == '\n' || *c == '\r') {
+        source_error(source, 0, "invalid Python module path");
+      }
+    }
+    emit(p, "const $moduleName='%.*s';\n", (int)strlen(base) - 3, base);
+  }
+
+  declarations(p, body);
+  if (entry) {
+    emit(p, "export %sfunction main(){\n", p->async_entry ? "async " : "");
+  }
+  block(p, body);
+  if (entry) {
+    emit(p, "}\n");
+  } else {
+    for (Binding *b = module.bindings; b; b = b->next) {
+      emit(p, "export {$v_%s as %s};\n", b->name, b->name);
+    }
+  }
+  link_intrinsics(p);
+  p->generated->text = p->buffer;
+  return source_parse(p->generated, 0);
+}

@@ -772,13 +772,12 @@ function showGameProfile(data) {
     }
     body.append(row);
   }
+  addRow(times, "Launch to exit", "process_ms");
+  addRow(times, "CPU time", "cpu_ms");
   addRow(times, "First draw", "startup_first_draw_completed_ms");
   addRow(times, "Startup JSON", json);
   addRow(times, "Level solve", "solve_ms");
   addRow(times, "Move frame", "move_frame_ms");
-  addRow(times, "Encode saves", "move_encode_ms");
-  addRow(times, "Write saves", "move_write_ms");
-  addRow(times, "Draw on move", "move_draw_ms");
   const sumMoves = (measure) => (key) =>
     perRun(key, (run) =>
       run.moves_ms.reduce((sum, move) => sum + measure(move, run), 0)
@@ -788,7 +787,8 @@ function showGameProfile(data) {
   label.colSpan = 3;
   totals.insertRow().append(label);
   const stages = [
-    ["Saving", sumMoves((move) => move.encode + move.write)],
+    ["Save encoding", sumMoves((move) => move.encode)],
+    ["File writes", sumMoves((move) => move.write)],
     ["Move handling", sumMoves((move) => move.total - move.encode - move.write)],
     ["Drawing", sumMoves((move, run) => run.frames.draws_ms[move.frame - 1])]
   ];
@@ -797,11 +797,12 @@ function showGameProfile(data) {
   for (const [name, measure] of stages) {
     addRow(totals, name, measure);
     const gap = measure("zx") - measure("love");
-    if (Math.abs(gap) > largestGap) {
-      largestGap = Math.abs(gap);
-      finding = `${name} has the largest gap among these three totals. ${gap > 0 ? "Ziran" : "LÖVE"} takes ${largestGap.toFixed(1)} ms longer across ${game.moves} moves. `;
+    if (gap > largestGap) {
+      largestGap = gap;
+      finding = `Ziran’s largest delay across ${game.moves} moves is in ${name.toLowerCase()}, which takes ${gap.toFixed(1)} ms longer than in LÖVE. `;
     }
   }
+  const reload = sumMoves((move) => move.reload);
   const encodes = perRun("zx", (run) =>
     run.moves_ms.reduce((sum, move) => sum + move.encodes, 0)
   );
@@ -811,7 +812,7 @@ function showGameProfile(data) {
       (100 * run.moves_ms.reduce((sum, move) => sum + move.encode, 0)) / run.solve_ms
   );
   byId("game-finding").textContent =
-    `${finding}Saving covers encoding and writing ${encodes} checkpoints, counted separately from move handling. Encoding takes ${share.toFixed(0)}% of the Ziran solve and includes rebuilding the original board each time. Startup JSON includes campaign and sprite data.`;
+    `${finding}Encoding ${encodes} checkpoints takes ${share.toFixed(0)}% of Ziran’s solve time. That includes rebuilding the original board, which took ${reload("zx").toFixed(1)} ms in Ziran and ${reload("love").toFixed(1)} ms in LÖVE. Move handling excludes saves. Startup JSON includes campaign and sprite data.`;
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${pairs} pairs · Matching saves`;
   byId("application-summary").textContent =

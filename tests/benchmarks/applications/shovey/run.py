@@ -337,6 +337,7 @@ def run_one(command, run_home, display, timeout):
         except ChildProcessError:
             exitcode = process.returncode if process.returncode is not None else -1
             usage = None
+        seconds = time.perf_counter() - started
         process.returncode = exitcode
         # Reaped children can leave group members holding the pipes.
         try:
@@ -346,7 +347,6 @@ def run_one(command, run_home, display, timeout):
         reader.join(timeout=2)
         stderr_reader.join(timeout=2)
         stderr_tail = stderr_chunks[0][-1500:] if stderr_chunks else ""
-        seconds = time.perf_counter() - started
     finally:
         if process is not None:
             try:
@@ -365,6 +365,7 @@ def run_one(command, run_home, display, timeout):
     return {
         "exit_code": process.returncode,
         "seconds": seconds,
+        "cpu_ms": (usage.ru_utime + usage.ru_stime) * 1000 if usage else None,
         "timed_out": timed_out,
         "first_frame_ms": first_frame_ms,
         "peak_rss_bytes": peak_rss,
@@ -435,7 +436,7 @@ def run_record(index, result):
     record = {
         "run": index,
         "exit_code": result["exit_code"],
-        "seconds": round(result["seconds"], 3),
+        "seconds": round(result["seconds"], 6),
         "timed_out": result["timed_out"],
     }
     if not run_valid(result):
@@ -449,6 +450,7 @@ def run_record(index, result):
     draws = [value / 1000 for value in samples["drawsUs"]]
     total = samples["framesTotal"]
     record.update({
+        "cpu_ms": round(result["cpu_ms"], 3),
         "startup": {
             "process_to_first_draw_completed_ms": round(result["first_frame_ms"], 3),
             "entry_evaluation_ms": samples["entryEvaluationMs"],
@@ -592,7 +594,7 @@ def main():
                 raise SystemExit(f"{key} run {index} failed: {str(record)[:2200]}")
             runs[key].append(record)
             print(f"{key} run {index}: first draw {result['first_frame_ms']:.1f} ms, "
-                  f"solve {record['solve_ms']:.1f} ms, peak RSS {result['peak_rss_bytes']}")
+                  f"solve {record['solve_ms']:.1f} ms, full run {record['seconds'] * 1000:.1f} ms, peak RSS {result['peak_rss_bytes']}")
     game = runs["zx"][0]["game"]
     if any(record["game"] != game for series in runs.values() for record in series):
         raise SystemExit("Mismatched input, checkpoint, final state or frame counts")
@@ -608,6 +610,14 @@ def main():
         return stats([move[field] for move in record["moves_ms"]])["median"]
 
     metrics = [
+        metric("process_ms", "Launch to exit", "ms", "full game",
+               "Wall time from process launch through startup, the level, the result "
+               "screen and clean exit. Excludes building and starting the private display.",
+               per_run(lambda r: r["seconds"] * 1000)),
+        metric("cpu_ms", "Process CPU time", "ms", "full game",
+               "User and system CPU time across all threads, including software rendering. "
+               "Threads can work in parallel, so CPU time can exceed elapsed time. Excludes Xvfb.",
+               per_run(lambda r: r["cpu_ms"])),
         metric("startup_first_draw_completed_ms", "First draw",
                "ms", "startup", "Wall time from process spawn to the first completed "
                "love.draw (the default loop presents immediately after), including "

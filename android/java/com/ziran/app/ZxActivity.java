@@ -106,11 +106,19 @@ public class ZxActivity extends ResultActivity {
         new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static native boolean nativePageBounds(Bitmap image, int[] bounds);
 
-    // Paged artwork can have large transparent margins. Keep the logical
-    // coordinates with the pixels, including while a page is off screen.
+    // Paged artwork and live frames may omit transparent margins. Keep the
+    // logical coordinates with the stored pixels.
     private static final class Raster {
         final Bitmap pixels;
         final int width, height, left, top;
+
+        Raster(Bitmap image, int width, int height, int left, int top) {
+            pixels = image;
+            this.width = width;
+            this.height = height;
+            this.left = left;
+            this.top = top;
+        }
 
         Raster(Bitmap image, boolean paged) {
             this(image, paged, false);
@@ -944,10 +952,12 @@ public class ZxActivity extends ResultActivity {
 
     // Each new frame owns a fresh bitmap. Hardware display lists may still
     // reference earlier frames after they leave the image map.
-    public Bitmap createRgba(int id, int width, int height) {
+    public Bitmap createRgba(int id, int width, int height, int left, int top,
+        int pixelWidth, int pixelHeight) {
         try {
-            Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            images.put(id, new Raster(image, false));
+            Bitmap image =
+                Bitmap.createBitmap(pixelWidth, pixelHeight, Bitmap.Config.ARGB_8888);
+            images.put(id, new Raster(image, width, height, left, top));
             return image;
         } catch (OutOfMemoryError error) {
             if (id < 0)

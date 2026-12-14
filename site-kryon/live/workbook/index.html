@@ -3,7 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Kryon Workbook</title>
+  <title>Kryon Workbook – Online Spreadsheet Editor</title>
+  <meta name="description" content="Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.">
+  <link rel="canonical" href="https://kryonlabs.com/live/workbook/">
+  <link rel="icon" href="/favicon-32.png?v=jade" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=jade">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kryon">
+  <meta property="og:url" content="https://kryonlabs.com/live/workbook/">
+  <meta property="og:title" content="Kryon Workbook – Online Spreadsheet Editor">
+  <meta property="og:description" content="Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.">
+  <meta property="og:image" content="https://kryonlabs.com/live/workbook/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kryon Workbook and the Kryon dragon with a spreadsheet and bar chart">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kryon Workbook – Online Spreadsheet Editor">
+  <meta name="twitter:description" content="Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.">
+  <meta name="twitter:image" content="https://kryonlabs.com/live/workbook/preview.jpg">
+  <meta name="twitter:image:alt" content="Kryon Workbook and the Kryon dragon with a spreadsheet and bar chart">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Workbook","url":"https://kryonlabs.com/live/workbook/","description":"Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.","image":"https://kryonlabs.com/live/workbook/preview.jpg","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"inLanguage":"en"}</script>
   <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-IAfFMbHGh2KDRGrR6OqJt1Gnlgu1GPAyM9N6MAzHhwo=">
   <link rel="modulepreload" href="./index-native-module.mjs">
   <link rel="preload" as="fetch" crossorigin href="./index.wasm">
@@ -53,6 +73,14 @@
   </style>
 </head>
 <body>
+  <noscript>
+    <style>#kryon-start { display: none; } main { padding: 2rem; max-width: 38rem; }</style>
+    <main>
+      <h1>Kryon Workbook</h1>
+      <p>Open ODS, CSV and Gnumeric files in your browser with Kryon Workbook. Use formulas, format cells, organize sheet tabs and save your work locally.</p>
+      <p>Enable JavaScript in a browser with WebAssembly support to open the spreadsheet editor.</p>
+    </main>
+  </noscript>
   <aside id="kryon-start" role="status">
     <span id="kryon-label">Loading Workbook…</span>
     <div role="progressbar" aria-labelledby="kryon-label"></div>

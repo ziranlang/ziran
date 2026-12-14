@@ -32,6 +32,10 @@ sh apps/kryon/workbook/build-web.sh
 After any live app rebuild, run `node site-kryon/design/live.mjs` from the
 Ziran root. It restores the inline loading bar for Explorer, Kanban and
 Workbook and updates each page's integrity and cache version from its build.
+It also writes Workbook's page title, search description, canonical link,
+social cards and WebApplication data. Keep the browser window title in
+`apps/kryon/workbook/src/browser.tsx` aligned with `design/live.mjs`.
+The shared image is `live/workbook/preview.jpg` (1200 × 630).
 
 Use the current `modules/mui` and `modules/theme` links for Explorer and Kanban
 until their package locks include the browser palette and iframe appearance

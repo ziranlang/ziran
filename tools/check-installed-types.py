@@ -43,6 +43,10 @@ def main():
         entries = record['entries']
         for entry, descriptor in entries.items():
             file = descriptor.get('source') or descriptor.get('interface')
+            if package in links and file and file.endswith('.c'):
+                # module-bindings.py names generated declarations by public entry.
+                # A linked C library can expose more than the installed snapshot.
+                file = entry + '.d.ts'
             if file and file.endswith(('.ts', '.tsx')):
                 paths[f'{package}/{entry}'] = [str(directory / file)]
         slug = package.split('/')[1]

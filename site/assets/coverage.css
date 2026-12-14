@@ -434,8 +434,9 @@ main nav a[aria-current="page"] {
 }
 .card-heading {
   grid-column: 1 / -1;
+  min-height: 2rem;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
@@ -460,6 +461,35 @@ main nav a[aria-current="page"] {
   border: none;
   padding: 0;
   cursor: pointer;
+}
+.card-actions {
+  display: flex;
+  gap: 0.25rem;
+  font:
+    650 0.76rem/1.5 Manrope,
+    system-ui,
+    sans-serif;
+}
+.card-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.45rem;
+  border-radius: 0.5rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+.card-actions .card-link,
+.card-details:hover {
+  background: var(--site-soft);
+}
+.card-actions .card-link:hover {
+  color: var(--panel);
+  background: var(--accent);
+}
+.card-details {
+  position: relative;
+  z-index: 1;
 }
 .card-link:hover {
   color: var(--accent);

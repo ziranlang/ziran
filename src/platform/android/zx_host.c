@@ -863,16 +863,16 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
   return JNI_FALSE;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
-                                                                     jobject self,
-                                                                     jdouble time) {
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,
+                                                                 jobject self,
+                                                                 jdouble time) {
   (void)self;
   jni = env;
   wake_pending = 0;
   dispatching_frame = 1;
   int changed = zx_ui_frame(time);
   dispatching_frame = 0;
-  return changed ? JNI_TRUE : JNI_FALSE;
+  return changed;
 }
 
 JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeFrameDelay(JNIEnv *env,
@@ -1021,13 +1021,17 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
     if (!rich) {
       zx_error("out of memory");
     }
-    size_t run_length = 0;
+    // Styled children partition the value in byte order. Convert just each
+    // new slice so a long formatted entry takes one pass across its text.
+    size_t run_length = 0, previous = 0, units = 0;
     for (size_t k = 0; k < scene->editor.run_count; k++) {
       const TextRun *run = &scene->editor.runs[k];
-      run_length += (size_t)snprintf(
-          rich + run_length, run_capacity - run_length, "%zu,%d,%d,%d,%lu,%u;",
-          text_input_utf16(value, run->end), run->font.size, run->font.weight,
-          run->font.italic, run->color, run->decoration);
+      units += text_input_utf16(value + previous, run->end - previous);
+      previous = run->end;
+      run_length += (size_t)snprintf(rich + run_length, run_capacity - run_length,
+                                     "%zu,%d,%d,%d,%lu,%u;", units, run->font.size,
+                                     run->font.weight, run->font.italic, run->color,
+                                     run->decoration);
     }
     /* The native editor is positioned at the field corner in its own view. */
     char transform[128] = "";

@@ -465,6 +465,11 @@ void zx_ui_input_paint(void) {
         zx_ui.bundle->scene.editor.cursor = cursor;
         zx_ui.bundle->scene.editor.anchor = anchor;
       }
+#ifdef __ANDROID__
+      // EditText owns wrapping, scrolling and caret visibility. The Android
+      // bridge needs the metrics and styled runs above, not a second layout.
+      break;
+#else
       AppEditor *view = &zx_ui.bundle->scene.editor;
       TextLayout layout;
       int space = view->w - view->padding_left - view->padding_right;
@@ -512,6 +517,7 @@ void zx_ui_input_paint(void) {
       zx_ui.bundle->scene.editor.upstream = zx_ui.editor_upstream;
       text_layout_dispose(&layout);
       break;
+#endif
     }
   } else if (zx_ui.focused_input) {
     zx_ui_input_focus(-1);

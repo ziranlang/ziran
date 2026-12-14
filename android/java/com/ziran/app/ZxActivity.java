@@ -78,7 +78,9 @@ public class ZxActivity extends ResultActivity {
     private native void nativePrepareIcons();
     private native void nativeTrimPagePreloads();
     private native void nativeDraw(Canvas canvas, int part, int padding);
-    private native boolean nativeFrame(double time);
+    // Matches ZX_UI_PIXELS in zx/ui.h.
+    private static final int FRAME_PIXELS = 2;
+    private native int nativeFrame(double time);
     private native int nativeFrameDelay(int unchanged);
     private native void nativeTap(int x, int y, int modifiers);
     private native void nativeContextMenu(int x, int y, int modifiers);
@@ -1634,10 +1636,13 @@ public class ZxActivity extends ResultActivity {
                 return;
             }
             // Frame handlers can poll services without changing the scene.
-            if (nativeFrame(now)) {
+            int change = nativeFrame(now);
+            if (change != 0) {
                 unchanged = 0;
-                syncEditor();
-                notifySceneChanged();
+                if (change != FRAME_PIXELS) {
+                    syncEditor();
+                    notifySceneChanged();
+                }
                 invalidate();
             } else if (unchanged < Integer.MAX_VALUE) {
                 unchanged++;

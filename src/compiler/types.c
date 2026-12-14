@@ -1835,8 +1835,10 @@ static Type *function_type(Frontend *f, Node *n) {
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   t->constructor = !!(n->flags & F_CLASS);
   n->type = t;
-  if (n->type_parameters) {
+  if (t->constructor || n->type_parameters) {
     t->syntax = n;
+  }
+  if (n->type_parameters) {
     frontend_declare_type_parameters(f, n->scope, n);
   }
   if (t->constructor && n->b) {
@@ -3642,7 +3644,14 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       }
     }
     Type *fn = frontend_instantiate_call(f, scope, n, infer_receiver(f, scope, n));
-    t = fn->kind == ZX_FUNCTION ? fn->result : frontend_primitive(f, TYPE_UNKNOWN);
+    if (fn->constructor && !fn->result && fn->syntax && fn->syntax->annotation) {
+      /* While resolving a field such as child = new Tree(), the constructor
+       * is known but its result is still being populated. Reuse the class
+       * object already cached by frontend_type, so later members are visible. */
+      t = frontend_type(f, fn->syntax->scope, fn->syntax->annotation);
+    } else {
+      t = fn->kind == ZX_FUNCTION ? fn->result : frontend_primitive(f, TYPE_UNKNOWN);
+    }
     break;
   }
   case N_BINARY: {

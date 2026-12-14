@@ -165,7 +165,7 @@ static Type *writable_member(Check *c, Node *member, Type *current) {
   return current;
 }
 
-static void assign_pattern(Check *c, Node *n, Type *t) {
+static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
   if (n->kind == N_GET || n->kind == N_INDEX) {
     Type *current = check_expression(c, n, NULL);
     require_type(n, t, writable_member(c, n, current));
@@ -184,18 +184,43 @@ static void assign_pattern(Check *c, Node *n, Type *t) {
     check_remember(c, n, t);
     return;
   }
+  /* In [x, [y]] = [1, [2]], the second target receives just [2], not
+   * the widened union of both source elements. A spread ends the known
+   * positional prefix. Reuse the types from checking the RHS once. */
+  int literal = n->kind == N_ARRAY && value && value->kind == N_ARRAY && !value->b;
+  Node *position = literal ? value->items : NULL;
   size_t index = 0;
   for (Node *part = n->items; part; part = part->next, index++) {
+    if (position && (position->flags & F_SPREAD)) {
+      literal = 0;
+      position = NULL;
+    }
+    Node *element = position;
+    if (position) {
+      position = position->next;
+    }
     if (part->kind == N_EMPTY) {
       continue;
     }
     if (part->c) {
       check_expression(c, part->c, NULL);
     }
-    Type *item = part->flags & F_REST ? frontend_rest_type(c->frontend, t, n, index)
-                 : n->kind == N_ARRAY ? frontend_index_type(c->frontend, t, index)
-                 : part->c            ? primitive(c, TYPE_ANY)
-                                      : property(c, part, t, part->text);
+    Type *item;
+    if (part->flags & F_REST) {
+      item = frontend_rest_type(c->frontend, t, n, index);
+      element = NULL;
+    } else if (literal) {
+      item = element ? element->type : frontend_undefined(c->frontend);
+    } else if (n->kind == N_ARRAY) {
+      item = frontend_index_type(c->frontend, t, index);
+    } else if (part->c) {
+      item = primitive(c, TYPE_ANY);
+    } else if (part->b && value && value->kind == N_OBJECT &&
+               !check_property(c->frontend, t, part->text)) {
+      item = frontend_undefined(c->frontend);
+    } else {
+      item = property(c, part, t, part->text);
+    }
     if (!item) {
       source_error(n->source, n->start, "TS2488: assignment requires an iterable");
     }
@@ -204,7 +229,7 @@ static void assign_pattern(Check *c, Node *n, Type *t) {
       item =
           check_union(c->frontend, check_without(c->frontend, item, ZX_VOID), initial);
     }
-    assign_pattern(c, part->a, item);
+    assign_pattern(c, part->a, item, element);
   }
 }
 
@@ -2305,7 +2330,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     if (!strcmp(op, "=") && (n->a->kind == N_ARRAY || n->a->kind == N_OBJECT)) {
       t = check_expression(c, n->b, NULL);
-      assign_pattern(c, n->a, t);
+      assign_pattern(c, n->a, t, n->b);
       break;
     }
     // A simple assignment writes its left side without reading the old value.

@@ -48,8 +48,7 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
         bound->result = t;
         value = bound;
       }
-      return p->optional ? check_union(f, value, frontend_primitive(f, ZX_VOID))
-                         : value;
+      return p->optional ? check_union(f, value, frontend_undefined(f)) : value;
     }
   }
   if (t->kind == ZX_ARRAY && t->syntax && t->syntax->kind == N_TYPE_TUPLE && !t->rest &&

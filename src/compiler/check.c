@@ -207,7 +207,9 @@ int check_statement(Check *c, Node *n) {
       expected = expected->element;
     }
     size_t before = c->frontend->arena.diagnostic_count;
-    Type *value = check_expression(c, n->a, expected);
+    Type *value = !n->a && expected && expected->kind != ZX_VOID
+                      ? frontend_undefined(c->frontend)
+                      : check_expression(c, n->a, expected);
     Type *returned =
         c->in_async && value->kind == TYPE_PROMISE ? value->element : value;
     Node *fn = c->scope ? c->scope->owner : NULL;

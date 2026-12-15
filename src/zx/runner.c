@@ -308,6 +308,38 @@ static RunProviders descriptor_providers(ZxRuntime *runtime, const char *descrip
 }
 #endif
 
+#ifdef __linux__
+/* The binder checks the digest of exactly the bytes decoded here. No module
+ * initialization, host callback or application entry may precede this check. */
+static void *load_aot(ZxRuntime *runtime, const char *image, const char *library) {
+  size_t length;
+  void *bytes = zx_posix_map_file(open(image, O_RDONLY), image, &length);
+  ZxImageLayout layout = {0};
+  zx_load_with_layout(runtime, bytes, length, &layout);
+  munmap(bytes, length);
+  free(layout.module_offsets);
+  free(layout.function_offsets);
+  free(layout.resource_payloads);
+  if (layout.revision != 3) {
+    zx_error("AOT package requires a ZX03 image");
+  }
+  void *handle = dlopen(library, RTLD_NOW | RTLD_LOCAL);
+  if (!handle) {
+    zx_error("cannot open ZX03 compiled code: %s", dlerror());
+  }
+  int (*bind)(ZxRuntime *, const char *, size_t) = dlsym(handle, "zx_bind_aot_v1");
+  if (!bind || !bind(runtime, layout.digest, sizeof(ZxFunction))) {
+    zx_error("ZX03 compiled code does not match the image or runner ABI");
+  }
+  for (uint32_t i = 0; i < runtime->program.function_count; i++) {
+    if (!runtime->program.functions[i].native) {
+      zx_error("ZX03 compiled code missing function %u", i);
+    }
+  }
+  return handle;
+}
+#endif
+
 static RunProviders configured_providers(ZxRuntime *runtime, const char *configuration,
                                          const char *image) {
   ZxRuntime r = {0};
@@ -343,8 +375,21 @@ static RunProviders configured_providers(ZxRuntime *runtime, const char *configu
     free(name);
   }
   RunProviders providers = providers_load(&r, modules, base);
+  ZxValue aot = property(&r, config, "aot");
+  if (aot.type == ZX_VOID) {
+    load_image(runtime, image);
+  } else {
+#ifdef __linux__
+    char *name = text(&r, config, "aot");
+    char *library = resolve_path(base, name);
+    providers.aot = load_aot(runtime, image, library);
+    free(library);
+    free(name);
+#else
+    zx_error("ZX03 AOT packages require Linux");
+#endif
+  }
   free(base);
-  load_image(runtime, image);
   free(resolved_image);
   zx_dispose(&r);
   return providers;
@@ -531,4 +576,9 @@ void zx_run_providers_dispose(RunProviders providers) {
     }
   }
   free(providers.libraries);
+#ifdef __linux__
+  if (providers.aot) {
+    dlclose(providers.aot);
+  }
+#endif
 }

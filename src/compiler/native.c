@@ -652,6 +652,22 @@ static int uses_scalar_data(const ZxProgram *p) {
   return 0;
 }
 
+/* Bound the host compiler's peak memory without losing any function bodies.
+ * Each translation unit owns its functions and publishes a contiguous table. */
+void compiler_emit_group(FILE *out, const ZxProgram *p, uint32_t first, uint32_t end) {
+  fputs("#include \"zx/native_ops.h\"\n#define ZX_NATIVE_COUNT(i) ((void)0)\n", out);
+  for (uint32_t i = first; i < end; i++) {
+    function(out, p, i);
+  }
+  fprintf(out, "const ZxNative zx_group_%u[] = {\n", first);
+  for (uint32_t i = first; i < end; i++) {
+    fputs("  ", out);
+    function_name(out, p, i);
+    fputs(",\n", out);
+  }
+  fputs("};\n", out);
+}
+
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
                           const unsigned char *compiled) {
   fputs("#include \"zx/native_ops.h\"\n#include <stdio.h>\n\n", out);

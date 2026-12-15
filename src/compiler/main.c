@@ -428,7 +428,7 @@ int main(int argc, char **argv) {
   } else if (!strcmp(command, "run")) {
     driver_run_image(&d, input, image, argv + program_first, package_fd);
   } else if (!strcmp(command, "package")) {
-    driver_package_host(&d, input, output);
+    driver_package_host(&d, input, output, image);
   } else {
     const char *base = strrchr(input, '/');
     base = base ? base + 1 : input;

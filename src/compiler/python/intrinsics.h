@@ -745,6 +745,13 @@ static const struct {
                "    throw error;\n"
                "  }\n"
                "}\n"},
+    {"$bindMembers", "function $bindMembers(cls) {\n"
+                     "  for (const key of Object.keys(cls.$members)) {\n"
+                     "    const member = cls.$members[key];\n"
+                     "    cls[key] = member.bind ? (...args) => member.value(cls, "
+                     "...args) : member.value;\n"
+                     "  }\n"
+                     "}\n"},
     {"$baseObject", "function $baseObject() { return { $type: $baseObject }; }\n"
                     "$baseObject.$setup = (self) => {};\n"
                     "$baseObject.__name__ = \"object\";\n"},

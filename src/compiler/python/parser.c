@@ -1147,6 +1147,38 @@ static int yields(Tree *body) {
   return 0;
 }
 
+enum {
+  PLAIN_FUNCTION,
+  INSTANCE_METHOD,
+  STATIC_METHOD,
+  CLASS_METHOD,
+  PROPERTY_GET,
+  PROPERTY_SET
+};
+
+/* Bind a class method to the class used for lookup, including subclasses.
+   Leave locally shadowed decorator names to ordinary expression lowering. */
+static int method_binding(Python *p, Tree *n) {
+  Tree *dec = field(n, "decorator_list");
+  if (is(dec, "Name") && !name_bound(p, text(dec, "id"))) {
+    if (!strcmp(text(dec, "id"), "property")) {
+      return PROPERTY_GET;
+    }
+    if (!strcmp(text(dec, "id"), "staticmethod")) {
+      return STATIC_METHOD;
+    }
+    if (!strcmp(text(dec, "id"), "classmethod")) {
+      return CLASS_METHOD;
+    }
+  }
+  if (is(dec, "Attribute") && !strcmp(text(dec, "attr"), "setter") &&
+      is(field(dec, "value"), "Name") &&
+      !strcmp(text(field(dec, "value"), "id"), text(n, "name"))) {
+    return PROPERTY_SET;
+  }
+  return INSTANCE_METHOD;
+}
+
 static void define(Python *p, Tree *n, int method) {
   Tree *args = field(n, "args"), *body = field(n, "body");
   int lambda = is(n, "Lambda"), generator = yields(body),
@@ -1155,7 +1187,11 @@ static void define(Python *p, Tree *n, int method) {
                     field(args, "kwonlyargs")};
   int positional = count(groups[0]) + count(groups[1]);
   Tree *defaults = field(args, "defaults"), *kw = field(args, "kw_defaults");
-  for (Tree *dec = field(n, "decorator_list"); dec; dec = more(dec)) {
+  Tree *decorators = field(n, "decorator_list");
+  if (method != PLAIN_FUNCTION && method != INSTANCE_METHOD) {
+    decorators = more(decorators);
+  }
+  for (Tree *dec = decorators; dec; dec = more(dec)) {
     expr(p, dec);
     emit(p, "(");
   }
@@ -1164,7 +1200,7 @@ static void define(Python *p, Tree *n, int method) {
   if (async && !generator) {
     emit(p, "return $coroutine(async()=>{");
   }
-  if (method) {
+  if (method == INSTANCE_METHOD || method == PROPERTY_GET || method == PROPERTY_SET) {
     emit(p, "$args.unshift($self);");
   }
   emit(p, "const $values=$bind($args,[");
@@ -1227,7 +1263,7 @@ static void define(Python *p, Tree *n, int method) {
     emit(p, ",");
   }
   emit(p, "])");
-  for (Tree *dec = field(n, "decorator_list"); dec; dec = more(dec)) {
+  for (Tree *dec = decorators; dec; dec = more(dec)) {
     emit(p, ")");
   }
 }
@@ -1372,26 +1408,58 @@ static void class_def(Python *p, Tree *n) {
   }
   emit(p,
        "$v_%s=function(...$args){const "
-       "$self={};$v_%s.$setup($self);if($self.__init__)$self.__init__(...$args);return "
+       "$self={$type:$v_%s};$v_%s.$setup($self);if($self.__init__)$self.__init__(...$"
+       "args);return "
        "$self;};$v_%s.$setup=function($self){",
-       name, name, name);
+       name, name, name, name);
   if (base) {
     emit(p, "$v_%s.__base__.$setup($self);const $super={...$self};", name);
   }
-  emit(p, "$self.$type=$v_%s;", name);
   for (Tree *v = field(n, "body"); v; v = more(v)) {
     if (function(v)) {
+      int binding = method_binding(p, v);
+      if (binding == PROPERTY_SET) {
+        continue;
+      }
+      if (binding == PROPERTY_GET) {
+        const char *key = text(v, "name");
+        Tree *setter = NULL;
+        for (Tree *next = more(v); next; next = more(next)) {
+          if (function(next) && !strcmp(text(next, "name"), key) &&
+              method_binding(p, next) == PROPERTY_SET) {
+            setter = next;
+            break;
+          }
+        }
+        int outer = p->derived_method;
+        p->derived_method = base != NULL;
+        emit(p, "Object.defineProperty($self,'%s',{configurable:true,get:", key);
+        define(p, v, PROPERTY_GET);
+        emit(p, ",set:");
+        if (setter) {
+          define(p, setter, PROPERTY_SET);
+        } else {
+          emit(p,
+               "()=>{throw $errors.types.AttributeError('property has no setter');}");
+        }
+        emit(p, "});");
+        p->derived_method = outer;
+        continue;
+      }
       emit(p, "$self.%s=", text(v, "name"));
+      if (binding != INSTANCE_METHOD) {
+        emit(p, "$self.$type.%s;", text(v, "name"));
+        continue;
+      }
       int outer = p->derived_method;
       p->derived_method = base != NULL;
-      define(p, v, 1);
+      define(p, v, INSTANCE_METHOD);
       p->derived_method = outer;
       emit(p, ";");
     } else if (is(v, "Assign") && is(field(v, "targets"), "Name") &&
                !more(field(v, "targets"))) {
-      emit(p, "$self.%s=", text(field(v, "targets"), "id"));
-      expr(p, field(v, "value"));
-      emit(p, ";");
+      const char *key = text(field(v, "targets"), "id");
+      emit(p, "$self.%s=$self.$type.%s;", key, key);
     } else if (!is(v, "Pass") &&
                !(is(v, "Expr") && is(field(v, "value"), "Constant"))) {
       unsupported(p, v, "class member");
@@ -1403,7 +1471,29 @@ static void class_def(Python *p, Tree *n) {
   } else {
     emit(p, "$baseObject");
   }
-  emit(p, ";");
+  emit(p, ";$v_%s.$members={...$v_%s.__base__.$members};", name, name);
+  for (Tree *v = field(n, "body"); v; v = more(v)) {
+    if (function(v)) {
+      const char *key = text(v, "name");
+      int binding = method_binding(p, v);
+      if (binding != STATIC_METHOD && binding != CLASS_METHOD) {
+        if (base) {
+          emit(p, "delete $v_%s.$members.%s;", name, key);
+        }
+        continue;
+      }
+      emit(p, "$v_%s.$members.%s={bind:%s,value:", name, key,
+           binding == CLASS_METHOD ? "true" : "false");
+      define(p, v, binding);
+      emit(p, "};");
+    } else if (is(v, "Assign")) {
+      emit(p, "$v_%s.$members.%s={bind:false,value:", name,
+           text(field(v, "targets"), "id"));
+      expr(p, field(v, "value"));
+      emit(p, "};");
+    }
+  }
+  emit(p, "$bindMembers($v_%s);", name);
 }
 
 static void with_statement(Python *p, Tree *n, Tree *item) {

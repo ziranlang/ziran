@@ -355,9 +355,63 @@ static const struct {
 #undef ERROR_CTOR
 };
 
+/* A known public wrapper already identifies its calling convention. Do not
+   test it against every builtin method and constructor on each direct call. */
+static ZxValue invoke_wrapped(ZxRuntime *r, ZxValue fn, ZxValue receiver,
+                              const ZxValue *args, size_t n, ZxValue new_target) {
+  ZxValue *saved = fn.heap->items;
+  ZxFunction *body = &r->program.functions[saved[0].heap->function];
+  size_t first = zx_truth(saved[1]), last = body->arity - zx_truth(saved[2]);
+  size_t arity = body->arity, fixed = last - first;
+  if (!first && last == arity && n == arity) {
+    /* All arguments are already in the ABI order expected by the body.
+       A native caller may pass a view into an array that the body resizes,
+       so keep a stable, rooted snapshot even for exact calls. */
+    if (arity <= 4) {
+      ZxValue values[4];
+      if (arity) {
+        memcpy(values, args, arity * sizeof *values);
+      }
+      ZxRoots roots = {r->roots, values, arity};
+      r->roots = &roots;
+      ZxValue result = zx_call(r, saved[0], values, arity);
+      r->roots = roots.parent;
+      return result;
+    }
+  }
+  if (!first && !last && arity == 1 && saved[2].type == ZX_NUMBER &&
+      saved[2].number == ZX_WRAP_REST) {
+    ZxValue pack = zx_array(r, args, n);
+    ZxRoots roots = {r->roots, &pack, 1};
+    r->roots = &roots;
+    ZxValue result = zx_call(r, saved[0], &pack, 1);
+    r->roots = roots.parent;
+    return result;
+  }
+  ZxScratch scratch;
+  ZxValue *frame = zx_scratch_begin(r, &scratch, arity);
+  if (first) {
+    frame[0] = saved[1].number == 2 ? new_target : receiver;
+  }
+  size_t provided = fixed < n ? fixed : n;
+  if (provided) {
+    memcpy(frame + first, args, provided * sizeof *args);
+  }
+  if (last < arity) {
+    if (saved[2].type == ZX_NUMBER && saved[2].number == ZX_WRAP_REST) {
+      frame[last] = zx_array(r, n > fixed ? args + fixed : NULL, n - provided);
+    } else {
+      frame[last] = strict_arguments(r, args, n);
+    }
+  }
+  ZxValue result = zx_call(r, saved[0], frame, arity);
+  zx_scratch_end(r, &scratch);
+  return result;
+}
+
 static ZxValue call_wrapped_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                      size_t n) {
-  return invoke_with_receiver(r, fn, zx_void(), args, n);
+  return invoke_wrapped(r, fn, zx_void(), args, n, zx_void());
 }
 
 /* Calling the public constructor never enters the legacy implicit-new builtin. */
@@ -670,29 +724,7 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (!native_function_is(r, fn, call_wrapped_function)) {
     return zx_call(r, fn, args, n);
   }
-  ZxValue *saved = fn.heap->items;
-  ZxFunction *body = &r->program.functions[saved[0].heap->function];
-  size_t first = zx_truth(saved[1]), last = body->arity - zx_truth(saved[2]);
-  size_t arity = body->arity, fixed = last - first;
-  ZxScratch scratch;
-  ZxValue *frame = zx_scratch_begin(r, &scratch, arity);
-  if (first) {
-    frame[0] = saved[1].number == 2 ? new_target : receiver;
-  }
-  size_t provided = fixed < n ? fixed : n;
-  if (provided) {
-    memcpy(frame + first, args, provided * sizeof *args);
-  }
-  if (last < arity) {
-    if (saved[2].type == ZX_NUMBER && saved[2].number == ZX_WRAP_REST) {
-      frame[last] = zx_array(r, n > fixed ? args + fixed : NULL, n - provided);
-    } else {
-      frame[last] = strict_arguments(r, args, n);
-    }
-  }
-  ZxValue result = zx_call(r, saved[0], frame, arity);
-  zx_scratch_end(r, &scratch);
-  return result;
+  return invoke_wrapped(r, fn, receiver, args, n, new_target);
 }
 
 static ZxValue invoke_with_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,

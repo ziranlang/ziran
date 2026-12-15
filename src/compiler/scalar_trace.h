@@ -162,16 +162,27 @@ static int plan_trace_nest(ZxTraceNest *nest, const ZxProgram *p, const ZxFuncti
       continue;
     }
     if (ins->op == ZX_OP_BRANCH) {
-      if (exit || ins->args[1] != nest->tail + 1) {
+      if (ins->args[1] == nest->tail + 1 && !exit) {
+        exit = 1;
+        continue;
+      }
+      /* The inner plan has no forks. The numeric type guards already
+         proved the outcome of internal branches such as ++ on Number. */
+      if (!exit || ins->args[1] <= pc || ins->args[1] > nest->tail) {
         return 0;
       }
-      exit = 1;
+      continue;
+    }
+    if (exit && ins->op == ZX_OP_JUMP && ins->args[0] > pc &&
+        ins->args[0] <= nest->tail) {
       continue;
     }
     /* The header executes again at exit. It may overwrite scratch slots,
        but must leave all carried outputs untouched. */
     switch (ins->op) {
     case ZX_OP_MOVE:
+    case ZX_OP_BUILTIN:
+    case ZX_OP_CALL:
     case ZX_OP_GLOBAL_GET:
     case ZX_OP_STRING:
     case ZX_OP_NUMBER:

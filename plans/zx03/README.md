@@ -53,6 +53,13 @@ remain available across every iteration that uses them. Existing type, method
 and field guards run on each entry. Both arms commit simultaneous assignments
 only after their last guard. An exit restores either the current header or
 the inputs of the last complete iteration for replay, as specified by the shared plan.
+
+Numeric remainder uses `fmod` semantics, separate from floor modulo. The JIT
+specializes signed 32-bit inputs with a nonzero divisor and preserves the
+sign of a zero result. When a native batch makes no progress after replay,
+the scalar plan must complete another 1,024 iterations before the runner
+tries the same page again. No recompilation is needed.
+
 A single numeric append can use a private 32 KiB buffer shared by the runtime's
 loops. Each batch checks available list capacity and records how many elements
 precede its final iteration, even when a filter skips that iteration's write.

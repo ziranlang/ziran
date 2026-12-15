@@ -399,7 +399,7 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
       }
       continue;
     }
-    int pure = op <= ZX_GUARD_TRUTH ||
+    int pure = op <= ZX_GUARD_TRUTH || op == ZX_TRACE_REMAINDER ||
                (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4) ||
                op == ZX_TRACE_FLOOR || op == ZX_TRACE_XOR || op == ZX_TRACE_NOT;
     int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
@@ -1299,7 +1299,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         }
         first = op < ZX_GUARD_TRUTH ? 4 : 3;
       } else {
-        if (op > ZX_GUARD_GE || (!lua_mod && op == 4) || op == 5) {
+        if (op > ZX_GUARD_GE || op == 5) {
           return 0;
         }
         first = 2;
@@ -1392,6 +1392,10 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         }
         if (lua_mod) {
           op = ZX_GUARD_FLOOR_MOD;
+        } else if (ins->op == ZX_OP_BINARY && op == 4) {
+          /* The ordinary numeric remainder truncates toward zero. It must
+             not acquire the guarded Python or Lua floor semantics. */
+          op = ZX_TRACE_REMAINDER;
         } else if (!guard && op < ZX_GUARD_EQ) {
           op += ZX_TRACE_PLAIN;
         }

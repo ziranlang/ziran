@@ -3317,6 +3317,8 @@ static Type *short_circuit_type(Frontend *f, Type *t, int nullish_only) {
  * produce unused values, regardless of effects in the condition itself. */
 static int unused_operand(Node *n) {
   switch (n->kind) {
+  case N_FUNCTION:
+    return 1;
   case N_CONDITIONAL:
     return unused_operand(n->b) && unused_operand(n->c);
   case N_BINARY:

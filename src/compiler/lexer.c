@@ -251,14 +251,13 @@ void lex_next(Lexer *l) {
       continue;
     }
     if (i + 1 < n && p[i] == '/' && p[i + 1] == '*') {
-      size_t start = i;
       i += 2;
       while (i + 1 < n && !(p[i] == '*' && p[i + 1] == '/')) {
         line_break |= line_terminator(p + i, n - i);
         i++;
       }
       if (i + 1 >= n) {
-        source_error(s, start, "TS1010: '*/' expected.");
+        source_syntax_error(s, n, "TS1010: '*/' expected.");
       }
       i += 2;
       continue;

@@ -23,7 +23,7 @@ typedef struct {
   size_t missing_expression;
   int ambient, class_depth, derived, computed_name, namespace_body, async_body;
   unsigned function_depth;
-  int website, script_literal, syntax_error;
+  int website, script_literal, syntax_error, in_with;
   Node *labels, *generator;
 
   enum { YIELD_BODY, YIELD_PARAMETER, YIELD_FIELD } yield_scope;

@@ -160,6 +160,35 @@ static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
   return big_value(r, parsed);
 }
 
+/* Convert the magnitude directly to binary64. Keep the leading 64 bits
+ * and round the top 53 once, including all lower limbs in a halfway tie. */
+static double big_number(const BigInt *v) {
+  size_t n = v->n;
+  if (n <= 2) {
+    uint64_t bits = big_low64(v);
+    return v->negative ? -(double)(0 - bits) : (double)bits;
+  }
+  if (n > 32) {
+    return v->negative ? -INFINITY : INFINITY;
+  }
+  int width;
+  frexp((double)v->words[n - 1], &width);
+  uint64_t high = ((uint64_t)v->words[n - 1] << 32) | v->words[n - 2];
+  uint64_t low = v->words[n - 3];
+  uint64_t top = (high << (32 - width)) | (low >> width);
+  uint64_t significand = top >> 11;
+  if (top & 1024) {
+    int round_up =
+        (top & 1023) || (significand & 1) || (low & ((UINT64_C(1) << width) - 1));
+    for (size_t i = 0; !round_up && i < n - 3; i++) {
+      round_up = v->words[i] != 0;
+    }
+    significand += round_up;
+  }
+  double number = ldexp((double)significand, 32 * (int)(n - 1) + width - 53);
+  return v->negative ? -number : number;
+}
+
 static char *big_digits(const BigInt *a, unsigned base) {
   BigInt *v = big_copy(a);
   size_t n = 0;

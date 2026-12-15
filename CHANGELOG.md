@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Refresh saved raygui coverage with 61 passing packaged Chromium cases,
+  preserving the existing ZX, portable JavaScript and native results. Verify
+  the same application image and all required browser artifacts.
+
 - Refresh Python coverage to 507 passing ZX and native cases, including 347
   portable JavaScript cases. Exercise 454 of 686 tracked features and keep
   232 untested. Preserve all 498 prior case results.

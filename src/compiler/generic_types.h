@@ -1207,6 +1207,24 @@ static Type *contextual_argument(Frontend *f, Type *fn, Node *param, Type *conte
   return NULL;
 }
 
+/* A signature with a stricter minimum can supply the common call shape
+ * when every one of its positions is accepted by the other signature.
+ * In particular, a rest parameter on the more permissive side does not
+ * grant the fixed-arity side additional arguments. */
+static int common_call_shape(Type *candidate, Type *other) {
+  if (candidate->required <= other->required || candidate->rest ||
+      (!other->rest && candidate->arity > other->arity)) {
+    return 0;
+  }
+  for (size_t i = 0; i < candidate->arity; i++) {
+    Type *accepted = other->parameters[i < other->arity ? i : other->arity - 1];
+    if (!check_assignable(candidate->parameters[i], accepted, 0)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 /* A call must work for every member of a callable union. Intersect the
  * accepted inputs and retain all possible return types. Only combine plain
  * signatures here. Overloads and generic signatures require resolution with
@@ -1230,6 +1248,15 @@ static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
   }
   Type *fn = frontend_primitive(f, ZX_FUNCTION);
   fn->result = frontend_union(f, left->result, right->result);
+  Type *common = common_call_shape(left, right)   ? left
+                 : common_call_shape(right, left) ? right
+                                                  : NULL;
+  if (common) {
+    fn->required = common->required;
+    fn->arity = common->arity;
+    fn->parameters = common->parameters;
+    return fn;
+  }
   fn->required = left->required > right->required ? left->required : right->required;
   size_t l = left->arity - left->rest, r = right->arity - right->rest;
   fn->rest = left->rest || right->rest;

@@ -348,6 +348,8 @@ def capture(name):
     if name == "json":
         directories += ["modules/math", "modules/json", "tools/runner",
                         "tools/web", "src/platform/web"]
+    if name in {"direct2d", "raylib", "raygui"}:
+        paths.add("tests/coverage/graphics.ts")
     if name in {"raylib", "raygui"}:
         directories.append("modules/raylib")
         paths.update({"modules/raster/encode.h", "modules/raster/gif.h", "modules/raster/truetype.h"})
@@ -357,7 +359,6 @@ def capture(name):
         paths.update({"tests/coverage/raylib/run.ts", "tests/coverage/raylib/reference.py"})
     if name == "direct2d":
         directories.append("modules/direct2d")
-        paths.add("tests/coverage/raylib/run.ts")
     if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
         paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})

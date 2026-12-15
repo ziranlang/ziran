@@ -153,7 +153,7 @@ measurement needs no Windows host. Each case must produce the same observation
 on ZX, portable JavaScript and the emitted native executable, using the
 `ziran/direct2d` module. The cases round geometry areas and lengths to whole
 units and other floating-point values to thousandths. WIC bitmap comparisons
-use the raylib tolerances, with bounds and centroid within one pixel,
+use [shared tolerances](graphics.ts), with bounds and centroid within one pixel,
 coverage within 10% or two pixels, mean RGB within five levels. Text layout,
 fonts and windows are not measured.
 

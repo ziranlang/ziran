@@ -3,11 +3,11 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { freeze } from "../freeze.ts";
-import { agrees, observations } from "../raylib/run.ts";
+import { agrees, observations } from "../graphics.ts";
 
 // The reference is cases.c on Windows' own Direct2D, recorded in
 // reference.txt and pinned in the inventory. Drawings compare "ink"
-// statistics with the raylib tolerances; everything else must match exactly.
+// statistics with shared raster tolerances. Other results must match exactly.
 export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const dir = path.join(scratch, "direct2d");
   fs.mkdirSync(dir, { recursive: true });

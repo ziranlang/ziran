@@ -4350,7 +4350,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       /* A synthetic installation of a method belongs to its declaration.
        * Looking up this[key] may instead find another implementation, whose
        * inferred return type must not contextually type this method. */
-      if ((n->flags & F_METHOD_NAME) && n->b->kind == N_FUNCTION) {
+      if ((n->flags & F_METHOD_INSTALL) && n->b->kind == N_FUNCTION) {
         a = frontend_infer(c->frontend, c->scope, n->b);
       }
       t = check_expression(c, n->b, a);

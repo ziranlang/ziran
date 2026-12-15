@@ -62,7 +62,9 @@ static Node *heritage_part(Node *base, int index) {
 static Node *class_initializer(Node *member, Node *value) {
   Node *statement = class_node(member, N_EXPR, NULL);
   Node *assign = statement->a = class_node(member, N_BINARY, "=");
-  assign->flags |= member->flags & F_METHOD_NAME;
+  if (member->flags & F_METHOD_NAME) {
+    assign->flags |= F_METHOD_INSTALL;
+  }
   assign->a = class_node(member, member->d ? N_INDEX : N_GET, member->text);
   if (member->d) {
     assign->a->b = class_key(member);

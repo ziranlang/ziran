@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
+  for C99 programs. Compare the ZX, JavaScript and native results with recorded
+  Windows observations in the Direct2D coverage report.
+
 - Use ZX03 for every ZX image, including embedded native programs. Rebuild older images from source.
 
 - Add `ziran server` to compile web projects on localhost and reload browsers on save.

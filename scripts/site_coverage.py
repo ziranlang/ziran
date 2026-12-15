@@ -35,6 +35,7 @@ SUITES = {
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled to ZX against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
     "raygui": ("raygui", "raygui C API", "The inventory counts every public RAYGUIAPI function in raygui 5.0. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to ZX and runs on the interpreter, portable JavaScript and native executable. Each passing case covers its listed inputs."),
+    "direct2d": ("Direct2D", "Direct2D and DirectWrite C API", "The inventory counts exported functions and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs."),
     "raylib": ("raylib", "raylib C API", "The inventory counts every RLAPI function in raylib 6.2. The same C99 program runs against the official Linux x86-64 release and the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input uses automation events. These cases do not verify desktop windows, physical devices or GPU acceleration. Each passing case covers only its listed inputs."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "xterm": ("xterm.js", "xterm.js terminal API", "The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on."),
@@ -51,7 +52,7 @@ SUITES = {
 GROUPS = {
     'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
     'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
-    'libraries': ('Libraries', ('three', 'raylib', 'raygui', 'marked', 'xterm', 'cui')),
+    'libraries': ('Libraries', ('three', 'raylib', 'raygui', 'direct2d', 'marked', 'xterm', 'cui')),
     'web': ('Web standards', ('html', 'css')),
     'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
 }
@@ -234,6 +235,9 @@ def capture(name):
         directories.append("modules/raylib")
     if name == "raygui":
         paths.update({"tests/coverage/raylib/run.ts", "tests/coverage/raylib/reference.py"})
+    if name == "direct2d":
+        directories.append("modules/direct2d")
+        paths.add("tests/coverage/raylib/run.ts")
     if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
         paths.update("modules/http/" + source for source in (
@@ -246,15 +250,15 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-    if name in {"java", "python", "raylib", "raygui", "typescript", "javascript"}:
+    if name in {"java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tests/coverage/freeze.ts")
-    if name in {"c", "java", "python", "raylib", "raygui", "typescript", "javascript"}:
+    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript"}:
         paths.add("tools/web/reader.c")
-    if name in {"c", "java", "python", "raylib", "raygui", "typescript"}:
+    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript"}:
         paths.add("tests/coverage/portable.ts")
-    if name in {"c", "java", "python", "raylib", "raygui", "typescript", "javascript", "three"}:
+    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "three"}:
         paths.add("tests/coverage/native.ts")
-    if name in {"c", "java", "python", "raylib", "raygui", "typescript", "javascript", "html"}:
+    if name in {"c", "java", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
     if name in {"html", "css"}:
@@ -300,7 +304,7 @@ def capture(name):
             directories += ["tests/coverage/components", "modules/react"]
         if name == "mui":
             directories.append("modules/mui")
-    elif name in {"java", "python", "raylib", "raygui"}:
+    elif name in {"java", "python", "raylib", "raygui", "direct2d"}:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
@@ -512,6 +516,8 @@ def explorer(name, suite, measured, *, label=None, units=None):
         units = "named exports"
     if name in {"raylib", "raygui"}:
         units = "public functions"
+    if name == "direct2d":
+        units = "interface methods and functions"
     if name == "libgdx":
         units = "public declarations"
     if name == "python":
@@ -734,7 +740,7 @@ def section(name, suite, measured):
     backends = suite["summary"].get("backends", {})
     backend_names = {}
     backend_label = "Backend"
-    if name in {"java", "python", "raylib", "raygui"}:
+    if name in {"java", "python", "raylib", "raygui", "direct2d"}:
         backend_label = "Stage"
         backend_names = {"compile": f"{label} to ZX", "zx": "ZX interpreter",
                          "portable": "Portable JavaScript interpreter", "native": "Native executable"}
@@ -799,6 +805,8 @@ def section(name, suite, measured):
         units = "named exports"
     if name in {"raylib", "raygui"}:
         units = "public functions"
+    if name == "direct2d":
+        units = "interface methods and functions"
     if name == "libgdx":
         units = "public declarations"
     if name == "python":
@@ -813,6 +821,8 @@ def section(name, suite, measured):
         gallery = '<a href="/docs/java">Java frontend guide →</a><a href="/coverage/libgdx">libGDX API coverage →</a>'
     if name in {"raylib", "raygui"}:
         gallery = f'<a href="https://git.waozi.xyz/ziran/raylib">C99 module →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/{name}/cases.c">View the comparison program →</a>'
+    if name == "direct2d":
+        gallery = '<a href="https://git.waozi.xyz/ziran/direct2d">C99 module →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/cases.c">View the comparison program →</a>'
     if name == "libgdx":
         replay = suite['replay']
         gallery = '<a href="/docs/libgdx#play-petal-catch">Play Petal Catch from the SDK →</a><a href="/coverage/java">Java language coverage →</a>'
@@ -868,6 +878,7 @@ def validated_capture(suite):
         "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},
         "raygui": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "raylib": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "direct2d": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},

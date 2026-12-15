@@ -44,10 +44,12 @@ static inline ZxValue zx_lua_fetch(ZxRuntime *r, ZxValue object, ZxValue key,
             }
             break;
           }
+          if (node->key.type != ZX_STRING) {
+            continue;
+          }
           ZxHeap *stored = node->key.heap;
           if (stored == key.heap ||
-              (node->key.type == ZX_STRING && stored->property_hash == hash &&
-               stored->length == key.heap->length &&
+              (stored->property_hash == hash && stored->length == key.heap->length &&
                !memcmp(stored->text, key.heap->text,
                        stored->length * sizeof *stored->text))) {
             if (node->value.type != ZX_VOID || table->metatable.type != ZX_TABLE) {
@@ -91,26 +93,26 @@ static inline void zx_lua_store(ZxRuntime *r, ZxValue object, ZxValue key,
 static inline ZxValue zx_lua_test(ZxValue value) {
   int truth = value.type != ZX_VOID && value.type != ZX_NULL &&
               (value.type != ZX_BOOLEAN || value.number != 0);
-  return (ZxValue){ZX_BOOLEAN, truth, NULL};
+  return (ZxValue){ZX_BOOLEAN, .number = truth};
 }
 
 static inline ZxValue zx_lua_prefix(ZxRuntime *r, unsigned op, ZxValue value) {
   if (op == ZX_LUA_NOT) {
-    return (ZxValue){ZX_BOOLEAN, !zx_lua_test(value).number, NULL};
+    return (ZxValue){ZX_BOOLEAN, .number = !zx_lua_test(value).number};
   }
   if (op == ZX_LUA_LEN && value.type == ZX_STRING &&
       value.heap->builtin == ZX_HEAP_BYTES) {
-    return (ZxValue){ZX_NUMBER, (double)value.heap->length, NULL};
+    return (ZxValue){ZX_NUMBER, .number = (double)value.heap->length};
   }
   if (op == ZX_LUA_LEN && value.type == ZX_TABLE) {
     ZxHeap *heap = value.heap;
     if (!((ZxTable *)heap->data)->used &&
         (!heap->length || heap->items[heap->length - 1].type != ZX_VOID)) {
-      return (ZxValue){ZX_NUMBER, (double)heap->length, NULL};
+      return (ZxValue){ZX_NUMBER, .number = (double)heap->length};
     }
   }
   if (op == ZX_LUA_UNM && value.type == ZX_NUMBER) {
-    return (ZxValue){ZX_NUMBER, -value.number, NULL};
+    return (ZxValue){ZX_NUMBER, .number = -value.number};
   }
   return zx_lua_unary(r, op, value);
 }
@@ -120,16 +122,16 @@ static inline ZxValue zx_lua_numeric(ZxRuntime *r, unsigned op, ZxValue a, ZxVal
   if (a.type == ZX_NUMBER && b.type == ZX_NUMBER) {
     switch (op) {
     case ZX_LUA_ADD:
-      return (ZxValue){ZX_NUMBER, a.number + b.number, NULL};
+      return (ZxValue){ZX_NUMBER, .number = a.number + b.number};
     case ZX_LUA_SUB:
-      return (ZxValue){ZX_NUMBER, a.number - b.number, NULL};
+      return (ZxValue){ZX_NUMBER, .number = a.number - b.number};
     case ZX_LUA_MUL:
-      return (ZxValue){ZX_NUMBER, a.number * b.number, NULL};
+      return (ZxValue){ZX_NUMBER, .number = a.number * b.number};
     case ZX_LUA_DIV:
-      return (ZxValue){ZX_NUMBER, a.number / b.number, NULL};
+      return (ZxValue){ZX_NUMBER, .number = a.number / b.number};
     case ZX_LUA_MOD:
-      return (ZxValue){ZX_NUMBER, a.number - floor(a.number / b.number) * b.number,
-                       NULL};
+      return (ZxValue){ZX_NUMBER,
+                       .number = a.number - floor(a.number / b.number) * b.number};
     }
   }
   return zx_lua_arith_named(r, op, a, b, left, right);
@@ -139,17 +141,17 @@ static inline ZxValue zx_lua_relation(ZxRuntime *r, unsigned op, ZxValue a, ZxVa
   if (a.type == ZX_NUMBER && b.type == ZX_NUMBER) {
     switch (op) {
     case ZX_LUA_EQ:
-      return (ZxValue){ZX_BOOLEAN, a.number == b.number, NULL};
+      return (ZxValue){ZX_BOOLEAN, .number = a.number == b.number};
     case ZX_LUA_NE:
-      return (ZxValue){ZX_BOOLEAN, a.number != b.number, NULL};
+      return (ZxValue){ZX_BOOLEAN, .number = a.number != b.number};
     case ZX_LUA_LT:
-      return (ZxValue){ZX_BOOLEAN, a.number < b.number, NULL};
+      return (ZxValue){ZX_BOOLEAN, .number = a.number < b.number};
     case ZX_LUA_LE:
-      return (ZxValue){ZX_BOOLEAN, a.number <= b.number, NULL};
+      return (ZxValue){ZX_BOOLEAN, .number = a.number <= b.number};
     case ZX_LUA_GT:
-      return (ZxValue){ZX_BOOLEAN, a.number > b.number, NULL};
+      return (ZxValue){ZX_BOOLEAN, .number = a.number > b.number};
     case ZX_LUA_GE:
-      return (ZxValue){ZX_BOOLEAN, a.number >= b.number, NULL};
+      return (ZxValue){ZX_BOOLEAN, .number = a.number >= b.number};
     }
   }
   return zx_lua_compare(r, op, a, b);
@@ -171,7 +173,7 @@ static inline ZxValue zx_lua_slice(ZxRuntime *r, ZxValue bytes, size_t offset,
     ZxHeap *known = *slot;
     if (known && known->builtin == ZX_HEAP_BYTES && known->length == 1 &&
         known->text[0] == byte) {
-      return (ZxValue){ZX_STRING, 0, known};
+      return (ZxValue){ZX_STRING, .heap = known};
     }
     ZxValue result = zx_heap_value(r, ZX_STRING, 1);
     result.heap->builtin = ZX_HEAP_BYTES;
@@ -206,7 +208,7 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
         args[1].number <= args[0].heap->length) {
       size_t index = (size_t)args[1].number - 1;
       if (native == r->lua_byte && count == 2) {
-        return (ZxValue){ZX_NUMBER, args[0].heap->text[index], NULL};
+        return (ZxValue){ZX_NUMBER, .number = args[0].heap->text[index]};
       }
     }
     if (native == r->lua_sub && (count == 2 || count == 3) &&
@@ -231,13 +233,13 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
           args[0].number >= 0 && args[0].number < 4294967296.0 && args[1].number >= 0 &&
           args[1].number < 4294967296.0 && !r->lua_debug_event) {
         uint32_t word = (uint32_t)args[0].number ^ (uint32_t)args[1].number;
-        return (ZxValue){ZX_NUMBER, (double)(int32_t)word, NULL};
+        return (ZxValue){ZX_NUMBER, .number = (double)(int32_t)word};
       }
       if (native == r->lua_floor) {
-        return (ZxValue){ZX_NUMBER, floor(args[0].number), NULL};
+        return (ZxValue){ZX_NUMBER, .number = floor(args[0].number)};
       }
       if (native == r->lua_absolute) {
-        return (ZxValue){ZX_NUMBER, fabs(args[0].number), NULL};
+        return (ZxValue){ZX_NUMBER, .number = fabs(args[0].number)};
       }
     }
   }
@@ -254,7 +256,7 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
     key = (unsigned)args[0].number;
     entry = &cache->entries[key % (sizeof cache->entries / sizeof *cache->entries)];
     if (entry->type && entry->key == key) {
-      return (ZxValue){entry->type, entry->number, NULL};
+      return (ZxValue){entry->type, .number = entry->number};
     }
   }
   ZxRoots roots = {r->roots, args, count};

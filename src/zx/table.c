@@ -67,7 +67,7 @@ ZxValue zx_table(ZxRuntime *r, size_t array, size_t hash) {
     heap->items = slots ? storage->items : allocate(array * sizeof(ZxValue));
     heap->capacity = array;
   }
-  return (ZxValue){ZX_TABLE, 0, heap};
+  return (ZxValue){ZX_TABLE, .heap = heap};
 }
 
 size_t zx_table_live_bytes(const ZxHeap *heap) {
@@ -86,11 +86,11 @@ void zx_table_release(ZxHeap *heap) {
 static ZxValue lookup_units(ZxValue table, uint16_t *text, size_t length) {
   /* Raw lookup only compares the key and never retains it. */
   ZxHeap key = {.type = ZX_STRING, .length = length, .text = text};
-  return zx_table_get(table, (ZxValue){ZX_STRING, 0, &key});
+  return zx_table_get(table, (ZxValue){ZX_STRING, .heap = &key});
 }
 
 static int collectable(ZxValue value) {
-  return value.heap && value.type != ZX_STRING;
+  return value.type != ZX_STRING && zx_is_reference(value) && value.heap;
 }
 
 /* Collectable weak entries are cleared after tracing all strong references. */
@@ -148,7 +148,7 @@ void zx_table_clear_weak(ZxHeap *weak) {
           (collectable(node->value) && !node->value.heap->mark)) {
         node->value = zx_void();
         if (collectable(node->key) && !node->key.heap->mark) {
-          node->key = (ZxValue){ZX_CELL, 0, NULL};
+          node->key = (ZxValue){ZX_CELL, .heap = NULL};
         }
       }
     }
@@ -231,7 +231,8 @@ static ZxTableNode *find_node(ZxTable *t, ZxValue key) {
     if (node->key.type == ZX_VOID) {
       return NULL;
     }
-    if ((key.type == ZX_STRING && node->key.heap == key.heap) ||
+    if ((key.type == ZX_STRING && node->key.type == ZX_STRING &&
+         node->key.heap == key.heap) ||
         zx_lua_raw_equal(node->key, key)) {
       return node;
     }
@@ -244,7 +245,9 @@ static ZxTableNode *find_node(ZxTable *t, ZxValue key) {
    result. The caller holds no slots across VM calls or table mutations. */
 ZxValue *zx_table_field_slot(ZxValue row, ZxValue key, size_t *hint) {
   ZxTable *table = table_of(row);
-  if (*hint < table->capacity && table->nodes[*hint].key.heap == key.heap) {
+  if (*hint < table->capacity && key.type == ZX_STRING &&
+      table->nodes[*hint].key.type == ZX_STRING &&
+      table->nodes[*hint].key.heap == key.heap) {
     return &table->nodes[*hint].value;
   }
   ZxTableNode *node = find_node(table, key);

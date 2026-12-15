@@ -93,7 +93,7 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
   }
   fprintf(out,
           ")) {\n    ZX_NATIVE_COUNT(%u);\n"
-          "    return (ZxValue){%u,%s,NULL};\n  }\n"
+          "    return (ZxValue){%u, .number = %s};\n  }\n"
           "  return (ZxValue){0};\n}\n",
           index, leaf.type, leaf.type == ZX_NULL ? "0" : "result");
   /* Only the wrapper may elide a fresh rest vector. A raw call might

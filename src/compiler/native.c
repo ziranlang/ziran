@@ -474,11 +474,11 @@ static int emit_numeric(FILE *out, const ZxProgram *p, const ZxFunction *f,
         known[a[3]]) {
       fputs("  ", out);
       reference(out, p, f, registers, 'R', a[0]);
-      fputs(" = (ZxValue){ZX_NUMBER, ", out);
+      fputs(" = (ZxValue){ZX_NUMBER, .number = ", out);
       reference(out, p, f, registers, 'R', a[2]);
       fprintf(out, ".number %c ", "+-*/"[a[1]]);
       reference(out, p, f, registers, 'R', a[3]);
-      fputs(".number, NULL};\n", out);
+      fputs(".number};\n", out);
       known[a[0]] = 1;
       return 1;
     }

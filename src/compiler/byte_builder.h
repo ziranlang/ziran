@@ -136,7 +136,7 @@ static int emit_byte_builder(FILE *out, const ZxFunction *f, uint32_t index,
               a[1], a[1], d, a[1]);
       break;
     case ZX_OP_LUA_TABLE:
-      fprintf(out, "  b[%u] = (ZxValue){ZX_LOCAL_BYTES,0,NULL};\n", d);
+      fprintf(out, "  b[%u] = (ZxValue){ZX_LOCAL_BYTES, .number = 0};\n", d);
       break;
     case ZX_OP_LUA_INDEX:
       fprintf(out, "  if (!zx_builder_get(&b[%u],b[%u],b[%u])) goto miss;\n", d, a[1],
@@ -153,7 +153,8 @@ static int emit_byte_builder(FILE *out, const ZxFunction *f, uint32_t index,
               a[2], a[3]);
       if (op->op == ZX_OP_BINARY && a[1]) {
         fprintf(out,
-                "  b[%u] = (ZxValue){ZX_BOOLEAN,b[%u].number %s b[%u].number,NULL};\n",
+                "  b[%u] = (ZxValue){ZX_BOOLEAN, .number = b[%u].number %s "
+                "b[%u].number};\n",
                 d, a[2],
                 a[1] == 9    ? "<="
                 : a[1] == 10 ? ">"
@@ -186,7 +187,7 @@ static int emit_byte_builder(FILE *out, const ZxFunction *f, uint32_t index,
         fprintf(out,
                 "  if (b[%u].type != ZX_NUMBER || "
                 "!zx_builder_builtin(r,b[%u],r->lua_floor)) goto miss;\n"
-                "  b[%u] = (ZxValue){ZX_NUMBER,floor(b[%u].number),NULL};\n",
+                "  b[%u] = (ZxValue){ZX_NUMBER, .number = floor(b[%u].number)};\n",
                 a[3], a[2], d, a[3]);
       }
       break;

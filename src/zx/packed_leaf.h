@@ -355,7 +355,7 @@ static inline int zx_run_numeric_args(ZxRuntime *r, ZxValue closure,
                     slot)) {
     return 0;
   }
-  *result = (ZxValue){leaf->type, number, NULL};
+  *result = (ZxValue){leaf->type, .number = number};
   return 1;
 }
 

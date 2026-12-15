@@ -678,7 +678,7 @@ static ZxValue iterator_dispatch(ZxRuntime *r, ZxValue source, ZxValue name,
     if (!info || info->iterator_kind != kind || !info->iterator_state) {
       property_error(r, "invalid iterator receiver");
     }
-    ZxValue state = {ZX_FUNCTION, 0, info->iterator_state};
+    ZxValue state = {ZX_FUNCTION, .heap = info->iterator_state};
     return kind == ITER_HELPER ? helper_resume(r, state, finish)
                                : zx_call(r, state, &name, finish);
   }

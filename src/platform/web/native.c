@@ -231,11 +231,13 @@ EMSCRIPTEN_KEEPALIVE int zx_web_type(int id) {
 }
 
 EMSCRIPTEN_KEEPALIVE double zx_web_number(int id) {
-  return get(id).number;
+  ZxValue value = get(id);
+  return zx_is_reference(value) ? 0 : value.number;
 }
 
 EMSCRIPTEN_KEEPALIVE ZxHeap *zx_web_heap(int id) {
-  return get(id).heap;
+  ZxValue value = get(id);
+  return zx_is_reference(value) ? value.heap : NULL;
 }
 
 EMSCRIPTEN_KEEPALIVE size_t zx_web_length(int id) {
@@ -289,8 +291,9 @@ EMSCRIPTEN_KEEPALIVE int zx_web_object_unchanged(int id, const int *entries,
     ZxValue before = get(entries[i * 2 + 1]);
     ZxValue after = heap->items[i];
     if (get(entries[i * 2]).heap != heap->keys[i].heap || before.type != after.type ||
-        before.heap != after.heap ||
-        memcmp(&before.number, &after.number, sizeof before.number)) {
+        (zx_is_reference(before)
+             ? before.heap != after.heap
+             : memcmp(&before.number, &after.number, sizeof before.number))) {
       return 0;
     }
   }
@@ -318,7 +321,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_write_numbers(int id, const double *entries,
   zx_reserve_values(&runtime, heap, count);
   heap->length = count;
   for (size_t i = 0; i < count; i++) {
-    heap->items[i] = (ZxValue){ZX_NUMBER, entries[i], NULL};
+    heap->items[i] = (ZxValue){ZX_NUMBER, .number = entries[i]};
   }
 }
 

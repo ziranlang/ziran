@@ -26,7 +26,7 @@ static int zx_byte_builder(ZxRuntime *r, ZxFrame *frame, const ZxFunction *fn,
 
   ZxValue v[64];
   memcpy(v, frame->registers, slots * sizeof *v);
-  v[dest] = (ZxValue){ZX_LOCAL_BYTES, 0, NULL};
+  v[dest] = (ZxValue){ZX_LOCAL_BYTES, .number = 0};
   ZxByteBuffer buffer = {0};
   /* Bound speculative work, including backwards edges in untrusted images. */
   for (unsigned fuel = 0; fuel < 1024 && ++pc < fn->length; fuel++) {
@@ -92,13 +92,12 @@ static int zx_byte_builder(ZxRuntime *r, ZxFrame *frame, const ZxFunction *fn,
       }
       if (ins->op == ZX_OP_BINARY) {
         if (a[1] == 0) {
-          v[a[0]] = (ZxValue){ZX_NUMBER, x.number + y.number, NULL};
+          v[a[0]] = (ZxValue){ZX_NUMBER, .number = x.number + y.number};
         } else if (a[1] >= 9 && a[1] <= 11) {
-          v[a[0]] = (ZxValue){ZX_BOOLEAN,
-                              a[1] == 9    ? x.number <= y.number
-                              : a[1] == 10 ? x.number > y.number
-                                           : x.number >= y.number,
-                              NULL};
+          v[a[0]] =
+              (ZxValue){ZX_BOOLEAN, .number = a[1] == 9    ? x.number <= y.number
+                                              : a[1] == 10 ? x.number > y.number
+                                                           : x.number >= y.number};
         } else {
           return 0;
         }
@@ -136,7 +135,7 @@ static int zx_byte_builder(ZxRuntime *r, ZxFrame *frame, const ZxFunction *fn,
       x = GET(a[3]);
       if (ins->count == 4 && x.type == ZX_NUMBER &&
           zx_builder_builtin(r, GET(a[2]), r->lua_floor)) {
-        v[a[0]] = (ZxValue){ZX_NUMBER, floor(x.number), NULL};
+        v[a[0]] = (ZxValue){ZX_NUMBER, .number = floor(x.number)};
       } else if (ins->count != 6 || !zx_builder_slice(r, &buffer, &v[a[0]], GET(a[2]),
                                                       x, GET(a[4]), GET(a[5]))) {
         return 0;

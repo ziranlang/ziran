@@ -102,11 +102,30 @@ static ZxValue config_file(ZxRuntime *r, const char *path) {
   return config_read(r, open(path, O_RDONLY), path);
 }
 
+#ifdef __linux__
+static void check_provider_layout(void *handle, const char *name) {
+  int (*matches)(const uint32_t *, size_t) = dlsym(handle, "zx_provider_abi_v1");
+  /* dlsym also searches dependencies. A dependent library cannot vouch
+     for a provider that was built against another runtime. */
+  Dl_info info;
+  struct link_map *owner = NULL;
+  if (!matches || dlinfo(handle, RTLD_DI_LINKMAP, &owner) || !owner ||
+      !dladdr((void *)matches, &info) ||
+      (uintptr_t)info.dli_fbase != (uintptr_t)owner->l_addr ||
+      !matches(zx_native_layout, sizeof zx_native_layout)) {
+    zx_error("native provider %s does not match the runner ABI", name);
+  }
+}
+#endif
+
 RunView zx_run_view_prepare(ZxRuntime *r) {
   void *view = dlopen("$ORIGIN/zx-view.so", RTLD_NOW | RTLD_GLOBAL);
   if (!view) {
     zx_error("cannot open ZX graphical host: %s", dlerror());
   }
+#ifdef __linux__
+  check_provider_layout(view, "zx-view");
+#endif
   void (*prepare)(ZxRuntime *) = dlsym(view, "zx_view_prepare");
   RunView run = dlsym(view, "zx_ui_run");
   if (!prepare || !run) {
@@ -600,19 +619,10 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
 #else
     void *entry = dlsym(library->library, library->entry);
 #ifdef __linux__
-    if (providers.zx03) {
-      int (*matches)(const uint32_t *, size_t) =
-          dlsym(library->library, "zx_provider_abi_v1");
-      /* dlsym also searches dependencies. A dependent library cannot vouch
-         for a provider that was built against another runtime. */
-      Dl_info info;
-      struct link_map *owner = NULL;
-      if (!matches || dlinfo(library->library, RTLD_DI_LINKMAP, &owner) || !owner ||
-          !dladdr((void *)matches, &info) ||
-          (uintptr_t)info.dli_fbase != (uintptr_t)owner->l_addr ||
-          !matches(zx_native_layout, sizeof zx_native_layout)) {
-        zx_error("ZX03 provider %s does not match the runner ABI", library->name);
-      }
+    /* Legacy string services exchange only UTF-8 buffers. All other
+       providers receive runtime values, including when reading ZX02. */
+    if (providers.zx03 || !library->string_service) {
+      check_provider_layout(library->library, library->name);
     }
 #endif
 #endif

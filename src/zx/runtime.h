@@ -251,8 +251,12 @@ enum {
 
 typedef struct {
   int type;
-  double number;
-  ZxHeap *heap;
+  /* The tag selects the payload. Numbers, booleans and internal scalar
+     sentinels never contain pointers. Keep all IEEE-754 bits intact. */
+  union {
+    double number;
+    ZxHeap *heap;
+  };
 } ZxValue;
 
 typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -735,9 +739,10 @@ ZxValue zx_promise_react(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 int zx_intrinsic_promise_constructor(ZxRuntime *, ZxValue);
 int zx_promise_resolver(ZxRuntime *, ZxValue);
 int zx_promise_thenable(ZxRuntime *, ZxValue value, ZxValue *then);
+#endif
 ZxValue zx_call_receiver(ZxRuntime *, ZxValue fn, ZxValue receiver, const ZxValue *,
                          size_t);
-#endif
+
 static inline int zx_is_promise(ZxValue value) {
 #ifdef ZX_NO_ASYNC
   (void)value;

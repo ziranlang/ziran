@@ -302,8 +302,3 @@ int zx_promise_thenable(ZxRuntime *r, ZxValue value, ZxValue *then) {
   }
   return 1;
 }
-
-ZxValue zx_call_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
-                         const ZxValue *args, size_t n) {
-  return invoke_with_receiver(r, fn, receiver, args, n);
-}

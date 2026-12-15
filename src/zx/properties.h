@@ -108,7 +108,7 @@ static ZxValue array_fields(ZxRuntime *r, ZxValue array, int create) {
   if (!array.heap->data && create) {
     array.heap->data = zx_object(r, NULL, NULL, 0).heap;
   }
-  return array.heap->data ? (ZxValue){ZX_OBJECT, 0, array.heap->data} : zx_void();
+  return array.heap->data ? (ZxValue){ZX_OBJECT, .heap = array.heap->data} : zx_void();
 }
 
 static ZxValue symbol_storage(ZxRuntime *r, ZxValue obj) {
@@ -483,7 +483,7 @@ static ZxValue explicit_parent(ZxRuntime *r, ZxValue value) {
     return parent_record(fields);
   }
   if (value.type == ZX_ARRAY && value.heap->array_prototype) {
-    return (ZxValue){ZX_OBJECT, 0, value.heap->array_prototype};
+    return (ZxValue){ZX_OBJECT, .heap = value.heap->array_prototype};
   }
   return zx_void();
 }

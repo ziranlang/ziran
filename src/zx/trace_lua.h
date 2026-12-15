@@ -102,7 +102,7 @@ static inline int zx_trace_store(ZxHeap *h, double key, double value,
       return 0;
     }
     if (key == (double)(h->length + 1)) {
-      h->items[h->length++] = (ZxValue){ZX_NUMBER, value, NULL};
+      h->items[h->length++] = (ZxValue){ZX_NUMBER, .number = value};
       *undo = (ZxTraceWrite){.appended = h};
       return 1;
     }

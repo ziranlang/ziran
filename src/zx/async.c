@@ -125,7 +125,7 @@ void zx_async_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
     zx_fiber_mark(&task->fiber, mark);
   }
   for (size_t i = 0; i < async->retained_count; i++) {
-    mark((ZxValue){ZX_USERDATA, 0, async->retained[i]});
+    mark((ZxValue){ZX_USERDATA, .heap = async->retained[i]});
   }
 }
 

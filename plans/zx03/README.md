@@ -103,6 +103,15 @@ Full file and column metadata, portable provider signatures,
 integer and pointer operations, adaptive compilation and the deployment gates
 remain open.
 
+The native runtime shares one payload slot between a double and a heap
+pointer. The tag identifies the active member, including boxed locals and
+internal scalar sentinels. A value occupies 16 bytes on Linux x86-64. This
+layout is private to the host. Both ZX02 and ZX03 keep their portable bytes.
+Rebuild native providers, the graphical host and generated code together
+with the runner. Linux validates the layout before passing runtime values to
+any of these libraries. ZX02 services that only exchange UTF-8 buffers keep
+their existing interface.
+
 On Linux, packaging a linked ZX03 image preserves its exact bytes and compiles
 all linked functions into `program.so`. The generated table carries the image
 SHA-256. The packaged runner checks that digest, the binding ABI version,

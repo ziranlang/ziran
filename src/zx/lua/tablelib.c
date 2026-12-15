@@ -50,8 +50,9 @@ static ZxValue lua_remove(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
 static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue table = lua_check_table(args, n, 0, "concat");
-  size_t separator_length;
-  char *separator = lua_optional_bytes(r, args, n, 1, "", &separator_length, "concat");
+  size_t separator_length = 0;
+  char *separator =
+      n > 1 ? lua_optional_bytes(r, args, n, 1, "", &separator_length, "concat") : NULL;
   long long first = lua_optional_integer(args, n, 2, 1, "concat");
   long long last =
       lua_optional_integer(args, n, 3, (long long)zx_table_length(table), "concat");
@@ -76,6 +77,29 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
       total += gap + items[i].heap->length;
     }
     if (i == count) {
+      /* Reuse short immutable byte sequences in the runtime's weak string
+         cache. Collection clears the cache before sweeping. Compare all
+         units, including zero bytes, independently of the hash. */
+      ZxHeap **slot = NULL;
+      if (!separator_length && total >= 2 && total <= 8 && count <= 8) {
+        uint16_t units[8];
+        unsigned hash = (unsigned)total;
+        size_t used = 0;
+        for (size_t k = 0; k < count; ++k) {
+          ZxHeap *part = items[k].heap;
+          for (size_t j = 0; j < part->length; ++j) {
+            units[used++] = part->text[j];
+            hash = hash * 31 + part->text[j];
+          }
+        }
+        slot = &r->short_ascii[hash % (sizeof r->short_ascii / sizeof *r->short_ascii)];
+        ZxHeap *known = *slot;
+        if (known && known->builtin == ZX_HEAP_BYTES && known->length == total &&
+            !memcmp(known->text, units, total * sizeof *units)) {
+          free(separator);
+          return (ZxValue){ZX_STRING, 0, known};
+        }
+      }
       ZxValue result = zx_heap_value(r, ZX_STRING, total);
       result.heap->builtin = ZX_HEAP_BYTES;
       uint16_t *dest = result.heap->text;
@@ -88,6 +112,9 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
         const ZxHeap *part = items[i].heap;
         memcpy(dest, part->text, part->length * sizeof *dest);
         dest += part->length;
+      }
+      if (slot) {
+        *slot = result.heap;
       }
       free(separator);
       return result;
@@ -116,9 +143,11 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
         zx_error("out of memory");
       }
     }
-    memcpy(out + length, piece, piece_length);
+    if (piece_length) {
+      memcpy(out + length, piece, piece_length);
+    }
     length += piece_length;
-    if (i < last) {
+    if (i < last && separator_length) {
       memcpy(out + length, separator, separator_length);
       length += separator_length;
     }

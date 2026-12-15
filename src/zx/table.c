@@ -1,5 +1,6 @@
 #include "lua_fast.h"
 #include <math.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,30 +20,54 @@ static ZxTable *table_of(ZxValue table) {
   return table.heap->data;
 }
 
+/* The hash descriptor is owned by the header for its entire lifetime. Keep
+   the initial buckets next to it. Only the dense values and a grown hash
+   need separate storage, so neither table growth nor collection can move
+   the identity observed by Lua. */
+typedef struct {
+  ZxHeap heap;
+  ZxTable table;
+  ZxTableNode nodes[];
+} TableHeap;
+
 ZxValue zx_table(ZxRuntime *r, size_t array, size_t hash) {
-  ZxValue value = zx_heap_value(r, ZX_TABLE, array);
-  value.heap->length = 0;
+  if (array > (SIZE_MAX - sizeof(TableHeap)) / sizeof(ZxValue)) {
+    zx_error("table size overflow");
+  }
+  size_t bytes = sizeof(TableHeap) + array * sizeof(ZxValue);
   size_t capacity = hash ? 4 : 0;
+  size_t limit = (SIZE_MAX - bytes) / sizeof(ZxTableNode);
   while (capacity / 2 < hash) {
-    if (capacity > (SIZE_MAX - sizeof(ZxTable)) / (2 * sizeof(ZxTableNode))) {
+    if (capacity > limit / 2) {
       zx_error("table size overflow");
     }
     capacity *= 2;
   }
-  ZxTable *t = allocate(sizeof *t + capacity * sizeof *t->nodes);
-  value.heap->data = t;
-  t->nodes = capacity ? (ZxTableNode *)(t + 1) : NULL;
-  t->capacity = capacity;
-  return value;
+  if (capacity > limit) {
+    zx_error("table size overflow");
+  }
+  size_t buckets = capacity * sizeof(ZxTableNode);
+  TableHeap *storage = allocate(sizeof *storage + buckets);
+  ZxHeap *heap = &storage->heap;
+  heap->type = ZX_TABLE;
+  heap->next = r->heap;
+  r->heap = heap;
+  r->heap_count++;
+  r->allocation_bytes += bytes + buckets;
+  heap->data = &storage->table;
+  storage->table.nodes = capacity ? storage->nodes : NULL;
+  storage->table.capacity = capacity;
+  if (array) {
+    heap->items = allocate(array * sizeof(ZxValue));
+    heap->capacity = array;
+  }
+  return (ZxValue){ZX_TABLE, 0, heap};
 }
 
 void zx_table_release(ZxHeap *heap) {
   ZxTable *t = heap->data;
-  if (t) {
-    if (t->nodes != (ZxTableNode *)(t + 1)) {
-      free(t->nodes);
-    }
-    free(t);
+  if (t && t->nodes != ((TableHeap *)heap)->nodes) {
+    free(t->nodes);
   }
 }
 
@@ -248,7 +273,7 @@ static void rehash(ZxTable *t, size_t live) {
       insert_node(t, old[i].key, old[i].value);
     }
   }
-  if (old != (ZxTableNode *)(t + 1)) {
+  if (old != ((TableHeap *)((char *)t - offsetof(TableHeap, table)))->nodes) {
     free(old);
   }
 }

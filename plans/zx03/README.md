@@ -176,6 +176,13 @@ remaining VM stack depth. A guard miss enters ordinary binding with the
 original values. Profiling counts entries from the VM into this region once,
 including when the generated arithmetic recurses internally.
 
+Native code can keep bitwise operations and shifts inside numeric functions.
+It checks the declared arity, all typed parameters and the dynamic inputs
+that the numeric path reads. An unused receiver can have any dynamic type.
+For a proven Number, `Number(x)` preserves the value and `typeof x` produces
+`"number"`. This lets the compiler eliminate the BigInt branch of a numeric
+increment. Other input types keep their ordinary conversion and update rules.
+
 Direct execution keeps up to eight successful loop plans per runtime. A plan
 contains instruction and binding IDs. Each entry checks the current arguments,
 cells, iterators and callees again. A collision replaces a plan only after a

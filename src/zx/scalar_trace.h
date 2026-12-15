@@ -23,6 +23,7 @@ enum {
   ZX_TRACE_LISTS = 8,
   ZX_TRACE_ITEMS = 8,
   ZX_TRACE_CALLEES = 4,
+  ZX_TRACE_PARTS = 250,
   ZX_TRACE_SIZED = 251,
   ZX_TRACE_FLEX_ITEM = 252,
   ZX_TRACE_BOXED_KEY = 253,
@@ -46,7 +47,10 @@ enum {
   ZX_TRACE_INDEX_LENGTH,
   ZX_TRACE_NOT,
   ZX_TRACE_KEY_AT = 45,
-  ZX_TRACE_KEY_NEXT
+  ZX_TRACE_KEY_NEXT,
+  ZX_TRACE_SPLIT = ZX_TRACE_PLAIN + 4,
+  ZX_TRACE_WORD,
+  ZX_TRACE_INT
 };
 
 typedef struct {
@@ -84,7 +88,7 @@ typedef struct {
   ZxTraceCallee callees[ZX_TRACE_CALLEES];
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
-  unsigned reads_array, commit;
+  unsigned reads_array, commit, split;
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
@@ -122,7 +126,7 @@ static inline int zx_trace_boxed_key(const ZxScalarTrace *t, unsigned id) {
     return 0;
   }
   unsigned op = t->steps[id - ZX_TRACE_REGS].op;
-  return op == ZX_TRACE_KEY_AT || op == ZX_TRACE_KEY_NEXT;
+  return op == ZX_TRACE_KEY_AT || op == ZX_TRACE_KEY_NEXT || op == ZX_TRACE_WORD;
 }
 
 static inline int zx_trace_plan_key(ZxScalarTrace *t, unsigned id) {
@@ -553,6 +557,18 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
   return 1;
 }
 
+static inline int zx_trace_method_name(ZxValue name, const char *word) {
+  if (name.type != ZX_STRING || name.heap->length != 5) {
+    return 0;
+  }
+  for (unsigned i = 0; i < 5; ++i) {
+    if (name.heap->text[i] != (unsigned char)word[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
                                 unsigned reverse, const ZxValue *live) {
@@ -664,6 +680,43 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->alias[dst] = ZX_TRACE_FIRST_LIST + list_count++;
       continue;
     }
+    /* A trailing whitespace split already strips both edges. Only the last
+       ASCII case conversion matters. Track one nonescaping list per pass. */
+    if (ins->op == ZX_OP_GUARDED && f->result != ZX_RESULT_LUA &&
+        (a[1] == ZX_GUARD_TEXT_CHAIN || (a[1] == ZX_GUARD_MEMBER && ins->count == 6)) &&
+        ins->count >= 6 && a[3] < regs && a[ins->count - 2] < regs &&
+        path[a[ins->count - 2]] >= STRING_AT &&
+        zx_trace_method_name(
+            program
+                ->strings[f->code[top + path[a[ins->count - 2]] - STRING_AT].args[1]],
+            "split")) {
+      unsigned input = t->alias[a[3]], change = 0;
+      if (t->split || !t->iterator || t->store || input < ZX_TRACE_REGS ||
+          input >= ZX_TRACE_FIRST_LIST || !zx_trace_plan_key(t, input) ||
+          !zx_trace_boxed_key(t, input)) {
+        return 0;
+      }
+      for (unsigned i = 4; i + 2 < ins->count; ++i) {
+        if (a[i] >= regs || path[a[i]] < STRING_AT) {
+          return 0;
+        }
+        ZxValue name = program->strings[f->code[top + path[a[i]] - STRING_AT].args[1]];
+        if (zx_trace_method_name(name, "lower")) {
+          change = 'A';
+        } else if (zx_trace_method_name(name, "upper")) {
+          change = 'a';
+        } else if (!zx_trace_method_name(name, "strip")) {
+          return 0;
+        }
+      }
+      *step = (ZxTraceStep){ZX_TRACE_SPLIT, input, 0, change};
+      ++t->count;
+      t->split = 1;
+      t->alias[dst] = result;
+      t->type[result] = ZX_TRACE_PARTS;
+      path[dst] = 0;
+      continue;
+    }
     if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER) {
       unsigned last = ins->count - 1;
       if (f->result == ZX_RESULT_LUA || ins->count < 6 || a[3] >= regs ||
@@ -684,6 +737,20 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       unsigned id = t->alias[object], index = t->alias[key];
+      if (indexed && id < ZX_TRACE_FIRST_LIST && t->type[id] == ZX_TRACE_PARTS) {
+        if (index >= ZX_TRACE_FIRST_LIST || !zx_trace_expect(t, index, ZX_NUMBER)) {
+          return 0;
+        }
+        if (index < ZX_TRACE_REGS) {
+          t->read[index] = 1;
+        }
+        *step = (ZxTraceStep){ZX_TRACE_WORD, id, index, 0};
+        ++t->count;
+        t->alias[dst] = result;
+        t->type[result] = ZX_TRACE_BOXED_KEY;
+        path[dst] = 0;
+        continue;
+      }
       if (id >= ZX_TRACE_FIRST_LIST && id != 255) {
         ZxTraceList *list = &lists[id - ZX_TRACE_FIRST_LIST];
         if (list->lua != (ins->op == ZX_OP_LUA_INDEX) || index < ZX_TRACE_REGS ||
@@ -1084,6 +1151,18 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
           exit = 1;
           break;
         }
+        if (op == ZX_GUARD_INT) {
+          if (ins->count != 4 || a[3] >= regs || t->store) {
+            return 0;
+          }
+          left = t->alias[a[3]];
+          if (left < ZX_TRACE_REGS || !zx_trace_plan_key(t, left) ||
+              !zx_trace_boxed_key(t, left)) {
+            return 0;
+          }
+          op = ZX_TRACE_INT;
+          break;
+        }
         if (op == ZX_GUARD_LENGTH) {
           if (ins->count != 4 || a[3] >= regs || t->store) {
             return 0;
@@ -1396,11 +1475,11 @@ static inline int zx_trace_can_commit(const ZxScalarTrace *t, const ZxFunction *
 static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->field_count || t->length_name || t->method_count || t->store || !t->forks ||
-      t->forks > 8 ||
+  if (t->split || t->field_count || t->length_name || t->method_count || t->store ||
+      !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
-      other->field_count || other->method_count || other->length_name || other->store ||
-      other->iterator != t->iterator || other->next != t->next ||
+      other->split || other->field_count || other->method_count || other->length_name ||
+      other->store || other->iterator != t->iterator || other->next != t->next ||
       other->missing != t->missing || other->invariant != t->invariant ||
       (t->append && other->append && t->append != other->append) ||
       ((t->append || other->append) && (t->reads_array || other->reads_array)) ||

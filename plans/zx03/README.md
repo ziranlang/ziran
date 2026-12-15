@@ -189,6 +189,16 @@ different lists before reading the first item of each batch. A filter may
 skip a write or reduction after a shared iterator step. The entry checks
 cover functions and captured variables used on either arm. Both arms advance
 the same cursor, including an early `continue` to the loop header.
+
+The shared loop planner can keep one private whitespace split per iteration
+in temporary storage. Up to eight fields in 256 UTF-16 units can feed
+indexed reads, dictionary lookups and decimal conversions without allocating
+an array. A case change requires ASCII. Field addresses are valid only for
+that iteration, so the dictionary cannot cache them across rows. A live list
+is reconstructed on replay. An escaping list, an invalid index or a conversion
+requiring general Python semantics keeps the ordinary operation. Signed numeric
+literals need no dynamic method lookup and retain the sign of floating zero.
+
 Numeric indices can address a plain list, a dictionary or a dense Lua table.
 Each iteration can read through aliases before its single write. It commits
 the write after all guards succeed. A dictionary can accept a new key when

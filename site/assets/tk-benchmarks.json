@@ -1,19 +1,19 @@
 {
-  "measured": "2026-12-15T17:04:30.884015+00:00",
+  "measured": "2026-12-15T17:32:26.455510+00:00",
   "python": "3.13.5",
   "tk": "8.6.16",
   "cython": "3.0.11",
   "platform": "x86_64",
   "source": {
     "counter.py": "d9e793d516bd8a957b09a99f42514546f118553a6124d9d34bc5dbce39dd2607",
-    "ziran-run": "560c14149927dbd15a9e95584ea5c7addc8fa69858182df11aaf2b420a023424",
-    "ziran-compile": "8d3e31db5c89093532ea4a35e8e08635834169bf224c9a79e1b6c0c598c64f3d",
-    "counter-cython": "88865e006350e48d28c6f135eb989d2b425fa6673fc8cbe2c1b55515ef35a85f",
+    "ziran-run": "3f6774092580a8be3075f0432a43fd786978b099b67ed6733ac2284df5468b96",
+    "ziran-compile": "bd59ec82486c52b0f58b55530542058e86ebb726958b40e5dc4dc470de7a636c",
+    "counter-cython": "bff650954c3d82afa5a8ac6083f0e2c4cd5e85225b94019e6d5d7299e4c8919b",
     "ZX03.zx": "1eee2c00ac2f2e12a430705ba72744b60e1a7c3872e6034d375096988e63abe4",
-    "native/program.so": "96cd9c51895de21e741596d2ce3574ba5096cdedcdbb4f84d8922288d40d3097",
     "native/ZX03.zx": "1eee2c00ac2f2e12a430705ba72744b60e1a7c3872e6034d375096988e63abe4",
-    "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a",
-    "native/ziran-run": "560c14149927dbd15a9e95584ea5c7addc8fa69858182df11aaf2b420a023424"
+    "native/program.so": "96cd9c51895de21e741596d2ce3574ba5096cdedcdbb4f84d8922288d40d3097",
+    "native/ziran-run": "3f6774092580a8be3075f0432a43fd786978b099b67ed6733ac2284df5468b96",
+    "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a"
   },
   "pixels": {
     "CPython": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
@@ -32,8 +32,8 @@
         "peak_objects": 7768,
         "end_objects": 7768,
         "collections": 3,
-        "gc_ns": 437662,
-        "longest_gc_ns": 359872
+        "gc_ns": 475562,
+        "longest_gc_ns": 393002
       }
     },
     "ZX03 AOT": {
@@ -41,266 +41,266 @@
       "compiled": 4012,
       "heap": {
         "schema": 1,
-        "allocated_objects": 10611,
-        "accounted_bytes": 1156308,
-        "peak_objects": 7769,
-        "end_objects": 7769,
+        "allocated_objects": 10610,
+        "accounted_bytes": 1156234,
+        "peak_objects": 7768,
+        "end_objects": 7768,
         "collections": 3,
-        "gc_ns": 559702,
-        "longest_gc_ns": 343261
+        "gc_ns": 798743,
+        "longest_gc_ns": 631052
       }
     }
   },
   "samples": {
     "CPython": [
       {
-        "first_window_ms": 102.568,
-        "updates_ms": 12.326,
-        "launch_to_exit_ms": 132.955,
-        "process_cpu_ms": 85.139
+        "first_window_ms": 82.061,
+        "updates_ms": 9.968,
+        "launch_to_exit_ms": 108.042,
+        "process_cpu_ms": 87.854
       },
       {
-        "first_window_ms": 93.806,
-        "updates_ms": 22.423,
-        "launch_to_exit_ms": 126.198,
-        "process_cpu_ms": 85.291
+        "first_window_ms": 102.289,
+        "updates_ms": 12.961,
+        "launch_to_exit_ms": 131.084,
+        "process_cpu_ms": 99.18
       },
       {
-        "first_window_ms": 85.403,
-        "updates_ms": 9.632,
-        "launch_to_exit_ms": 107.69,
-        "process_cpu_ms": 85.541
+        "first_window_ms": 109.591,
+        "updates_ms": 18.589,
+        "launch_to_exit_ms": 148.538,
+        "process_cpu_ms": 98.966
       },
       {
-        "first_window_ms": 104.362,
-        "updates_ms": 9.892,
-        "launch_to_exit_ms": 128.829,
-        "process_cpu_ms": 98.042
+        "first_window_ms": 180.196,
+        "updates_ms": 19.231,
+        "launch_to_exit_ms": 214.41,
+        "process_cpu_ms": 97.932
       },
       {
-        "first_window_ms": 81.576,
-        "updates_ms": 17.668,
-        "launch_to_exit_ms": 112.157,
-        "process_cpu_ms": 89.758
+        "first_window_ms": 93.906,
+        "updates_ms": 9.034,
+        "launch_to_exit_ms": 120.546,
+        "process_cpu_ms": 91.424
       },
       {
-        "first_window_ms": 92.924,
-        "updates_ms": 16.088,
-        "launch_to_exit_ms": 120.482,
-        "process_cpu_ms": 92.812
+        "first_window_ms": 97.302,
+        "updates_ms": 13.356,
+        "launch_to_exit_ms": 121.509,
+        "process_cpu_ms": 101.184
       },
       {
-        "first_window_ms": 90.494,
-        "updates_ms": 10.428,
-        "launch_to_exit_ms": 114.807,
-        "process_cpu_ms": 92.41
+        "first_window_ms": 94.865,
+        "updates_ms": 27.88,
+        "launch_to_exit_ms": 139.729,
+        "process_cpu_ms": 97.538
       },
       {
-        "first_window_ms": 79.0,
-        "updates_ms": 10.229,
-        "launch_to_exit_ms": 101.978,
-        "process_cpu_ms": 81.235
+        "first_window_ms": 88.77,
+        "updates_ms": 9.667,
+        "launch_to_exit_ms": 109.873,
+        "process_cpu_ms": 88.149
       },
       {
-        "first_window_ms": 81.982,
-        "updates_ms": 9.407,
-        "launch_to_exit_ms": 100.592,
-        "process_cpu_ms": 81.287
+        "first_window_ms": 84.962,
+        "updates_ms": 10.751,
+        "launch_to_exit_ms": 108.527,
+        "process_cpu_ms": 83.069
       }
     ],
     "Cython": [
       {
-        "first_window_ms": 112.924,
-        "updates_ms": 12.35,
-        "launch_to_exit_ms": 137.076,
-        "process_cpu_ms": 93.816
+        "first_window_ms": 158.316,
+        "updates_ms": 10.835,
+        "launch_to_exit_ms": 184.532,
+        "process_cpu_ms": 105.493
       },
       {
-        "first_window_ms": 86.308,
-        "updates_ms": 11.48,
-        "launch_to_exit_ms": 110.437,
-        "process_cpu_ms": 96.039
+        "first_window_ms": 118.429,
+        "updates_ms": 12.106,
+        "launch_to_exit_ms": 148.949,
+        "process_cpu_ms": 111.142
       },
       {
-        "first_window_ms": 81.726,
-        "updates_ms": 15.152,
-        "launch_to_exit_ms": 114.846,
-        "process_cpu_ms": 88.273
+        "first_window_ms": 121.784,
+        "updates_ms": 9.435,
+        "launch_to_exit_ms": 151.626,
+        "process_cpu_ms": 109.77
       },
       {
-        "first_window_ms": 132.832,
-        "updates_ms": 15.121,
-        "launch_to_exit_ms": 169.255,
-        "process_cpu_ms": 109.914
+        "first_window_ms": 109.422,
+        "updates_ms": 18.095,
+        "launch_to_exit_ms": 142.187,
+        "process_cpu_ms": 105.61
       },
       {
-        "first_window_ms": 117.465,
-        "updates_ms": 13.622,
-        "launch_to_exit_ms": 146.118,
-        "process_cpu_ms": 93.383
+        "first_window_ms": 111.903,
+        "updates_ms": 12.589,
+        "launch_to_exit_ms": 142.84,
+        "process_cpu_ms": 106.172
       },
       {
-        "first_window_ms": 120.568,
-        "updates_ms": 11.53,
-        "launch_to_exit_ms": 148.005,
-        "process_cpu_ms": 103.093
+        "first_window_ms": 147.132,
+        "updates_ms": 15.207,
+        "launch_to_exit_ms": 182.251,
+        "process_cpu_ms": 122.563
       },
       {
-        "first_window_ms": 78.171,
-        "updates_ms": 10.996,
-        "launch_to_exit_ms": 102.465,
-        "process_cpu_ms": 87.784
+        "first_window_ms": 93.544,
+        "updates_ms": 12.823,
+        "launch_to_exit_ms": 122.197,
+        "process_cpu_ms": 102.393
       },
       {
-        "first_window_ms": 82.844,
-        "updates_ms": 18.444,
-        "launch_to_exit_ms": 114.818,
-        "process_cpu_ms": 91.205
+        "first_window_ms": 82.786,
+        "updates_ms": 10.499,
+        "launch_to_exit_ms": 108.672,
+        "process_cpu_ms": 94.813
       },
       {
-        "first_window_ms": 68.036,
-        "updates_ms": 10.785,
-        "launch_to_exit_ms": 94.933,
-        "process_cpu_ms": 84.329
+        "first_window_ms": 92.118,
+        "updates_ms": 15.274,
+        "launch_to_exit_ms": 123.208,
+        "process_cpu_ms": 99.738
       }
     ],
     "ZX03": [
       {
-        "first_window_ms": 88.576,
-        "updates_ms": 11.249,
-        "launch_to_exit_ms": 107.987,
-        "process_cpu_ms": 75.294
+        "first_window_ms": 102.688,
+        "updates_ms": 16.407,
+        "launch_to_exit_ms": 126.14,
+        "process_cpu_ms": 81.738
       },
       {
-        "first_window_ms": 82.712,
-        "updates_ms": 10.997,
-        "launch_to_exit_ms": 103.059,
-        "process_cpu_ms": 71.572
+        "first_window_ms": 101.46,
+        "updates_ms": 14.3,
+        "launch_to_exit_ms": 134.327,
+        "process_cpu_ms": 71.132
       },
       {
-        "first_window_ms": 79.525,
-        "updates_ms": 9.569,
-        "launch_to_exit_ms": 98.501,
-        "process_cpu_ms": 66.47
+        "first_window_ms": 78.092,
+        "updates_ms": 13.224,
+        "launch_to_exit_ms": 98.444,
+        "process_cpu_ms": 75.498
       },
       {
-        "first_window_ms": 81.724,
-        "updates_ms": 29.397,
-        "launch_to_exit_ms": 119.129,
-        "process_cpu_ms": 77.108
+        "first_window_ms": 74.665,
+        "updates_ms": 13.062,
+        "launch_to_exit_ms": 100.433,
+        "process_cpu_ms": 71.565
       },
       {
-        "first_window_ms": 83.774,
-        "updates_ms": 16.752,
-        "launch_to_exit_ms": 110.686,
-        "process_cpu_ms": 70.05
+        "first_window_ms": 83.38,
+        "updates_ms": 10.149,
+        "launch_to_exit_ms": 102.114,
+        "process_cpu_ms": 73.598
       },
       {
-        "first_window_ms": 66.676,
-        "updates_ms": 13.799,
-        "launch_to_exit_ms": 87.346,
-        "process_cpu_ms": 68.184
+        "first_window_ms": 89.803,
+        "updates_ms": 17.328,
+        "launch_to_exit_ms": 116.187,
+        "process_cpu_ms": 81.546
       },
       {
-        "first_window_ms": 69.973,
-        "updates_ms": 21.2,
-        "launch_to_exit_ms": 96.053,
-        "process_cpu_ms": 69.477
+        "first_window_ms": 80.889,
+        "updates_ms": 13.091,
+        "launch_to_exit_ms": 102.552,
+        "process_cpu_ms": 80.852
       },
       {
-        "first_window_ms": 77.066,
-        "updates_ms": 11.846,
-        "launch_to_exit_ms": 97.377,
-        "process_cpu_ms": 68.34
+        "first_window_ms": 74.462,
+        "updates_ms": 14.222,
+        "launch_to_exit_ms": 95.149,
+        "process_cpu_ms": 72.469
       },
       {
-        "first_window_ms": 61.965,
-        "updates_ms": 9.543,
-        "launch_to_exit_ms": 84.293,
-        "process_cpu_ms": 57.845
+        "first_window_ms": 57.818,
+        "updates_ms": 10.796,
+        "launch_to_exit_ms": 74.846,
+        "process_cpu_ms": 62.719
       }
     ],
     "ZX03 AOT": [
       {
-        "first_window_ms": 85.76,
-        "updates_ms": 8.166,
-        "launch_to_exit_ms": 101.505,
-        "process_cpu_ms": 77.104
+        "first_window_ms": 73.016,
+        "updates_ms": 18.71,
+        "launch_to_exit_ms": 102.119,
+        "process_cpu_ms": 74.955
       },
       {
-        "first_window_ms": 67.435,
-        "updates_ms": 16.346,
-        "launch_to_exit_ms": 94.489,
-        "process_cpu_ms": 65.761
+        "first_window_ms": 94.744,
+        "updates_ms": 13.134,
+        "launch_to_exit_ms": 117.803,
+        "process_cpu_ms": 76.282
       },
       {
-        "first_window_ms": 66.498,
-        "updates_ms": 11.321,
-        "launch_to_exit_ms": 82.534,
-        "process_cpu_ms": 64.78
+        "first_window_ms": 72.501,
+        "updates_ms": 7.913,
+        "launch_to_exit_ms": 88.079,
+        "process_cpu_ms": 76.723
       },
       {
-        "first_window_ms": 89.524,
-        "updates_ms": 20.744,
-        "launch_to_exit_ms": 120.927,
-        "process_cpu_ms": 77.856
+        "first_window_ms": 110.003,
+        "updates_ms": 10.86,
+        "launch_to_exit_ms": 130.881,
+        "process_cpu_ms": 81.224
       },
       {
-        "first_window_ms": 70.539,
-        "updates_ms": 8.873,
-        "launch_to_exit_ms": 86.293,
-        "process_cpu_ms": 66.643
+        "first_window_ms": 111.185,
+        "updates_ms": 13.399,
+        "launch_to_exit_ms": 136.5,
+        "process_cpu_ms": 91.95
       },
       {
-        "first_window_ms": 83.096,
-        "updates_ms": 17.488,
-        "launch_to_exit_ms": 110.189,
-        "process_cpu_ms": 69.079
+        "first_window_ms": 106.689,
+        "updates_ms": 14.758,
+        "launch_to_exit_ms": 131.594,
+        "process_cpu_ms": 93.736
       },
       {
-        "first_window_ms": 80.286,
-        "updates_ms": 16.803,
-        "launch_to_exit_ms": 105.865,
-        "process_cpu_ms": 72.881
+        "first_window_ms": 81.078,
+        "updates_ms": 11.357,
+        "launch_to_exit_ms": 100.542,
+        "process_cpu_ms": 73.163
       },
       {
-        "first_window_ms": 67.908,
-        "updates_ms": 8.764,
-        "launch_to_exit_ms": 83.935,
-        "process_cpu_ms": 67.528
+        "first_window_ms": 89.158,
+        "updates_ms": 16.405,
+        "launch_to_exit_ms": 113.404,
+        "process_cpu_ms": 77.58
       },
       {
-        "first_window_ms": 65.005,
-        "updates_ms": 13.664,
-        "launch_to_exit_ms": 87.619,
-        "process_cpu_ms": 61.503
+        "first_window_ms": 75.52,
+        "updates_ms": 15.497,
+        "launch_to_exit_ms": 99.575,
+        "process_cpu_ms": 66.595
       }
     ]
   },
   "medians": {
     "CPython": {
-      "first_window_ms": 90.494,
-      "updates_ms": 10.428,
-      "launch_to_exit_ms": 114.807,
-      "process_cpu_ms": 85.541
+      "first_window_ms": 94.865,
+      "updates_ms": 12.961,
+      "launch_to_exit_ms": 121.509,
+      "process_cpu_ms": 97.538
     },
     "Cython": {
-      "first_window_ms": 86.308,
-      "updates_ms": 12.35,
-      "launch_to_exit_ms": 114.846,
-      "process_cpu_ms": 93.383
+      "first_window_ms": 111.903,
+      "updates_ms": 12.589,
+      "launch_to_exit_ms": 142.84,
+      "process_cpu_ms": 105.61
     },
     "ZX03": {
-      "first_window_ms": 79.525,
-      "updates_ms": 11.846,
-      "launch_to_exit_ms": 98.501,
-      "process_cpu_ms": 69.477
+      "first_window_ms": 80.889,
+      "updates_ms": 13.224,
+      "launch_to_exit_ms": 102.114,
+      "process_cpu_ms": 73.598
     },
     "ZX03 AOT": {
-      "first_window_ms": 70.539,
-      "updates_ms": 13.664,
-      "launch_to_exit_ms": 94.489,
-      "process_cpu_ms": 67.528
+      "first_window_ms": 89.158,
+      "updates_ms": 13.399,
+      "launch_to_exit_ms": 113.404,
+      "process_cpu_ms": 76.723
     }
   }
 }

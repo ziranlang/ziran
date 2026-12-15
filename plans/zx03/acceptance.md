@@ -152,7 +152,7 @@ all 14 runs matched. ZX03 AOT with local changes took 1,382.003 ms against
 2,753.968 ms for LÖVE 11.5 with LuaJIT, a ratio of 1.993×. Subtracting each
 run’s move writes before taking the medians gave a diagnostic ratio of 1.509×.
 
-In the [repeat comparison](../../site/assets/shovey-benchmarks-linux.json),
+In the [repeat comparison](https://git.waozi.xyz/ziran/ziran/src/commit/0f5c50b60c9418573de1d2dbb4384ee2bf2848e3/site/assets/shovey-benchmarks-linux.json),
 Ziran finished first in all seven pairs. All 14 runs produced the same save
 digest and final state. The median times were 1,353.537 ms and 3,502.005 ms,
 respectively, for **2.587×** including all writes. The ZX03 AOT build included
@@ -162,6 +162,30 @@ writes rose to 67.901 ms for Ziran and 1,521.142 ms for LÖVE. Excluding those
 writes within each run yielded 1.580×. The difference in storage time makes
 the headline ratio sensitive to host load. Checkpoint encoding still took
 57 µs per move in Ziran and 10 µs in LÖVE. Neither player reloaded the board.
+
+### Shovey 0.6.180 on Linux, 15 December 2026
+
+The [full report](../../site/assets/shovey-benchmarks-linux.json) compares
+[Shovey 4ffa423](https://git.waozi.xyz/waozi/shovey/commit/4ffa423c756ea957de2c7b4cb0e4eb514c356693)
+under ZX03 AOT and stock LÖVE 11.5 with LuaJIT. All 14 runs matched the
+51-move keys, frame numbers, one encode and one timed write per move, cell
+226, 176 frames, 75 result frames and the save digest above. The compiler
+was frozen before the two builds. The SDK had local edits. Both participants
+used the same local services, including Entity `e2659ef` ahead of the
+`a263b2d` pin. This measures the development configuration. The execution
+replay recorded 540,693 compiled calls and zero interpreted calls.
+
+Median launch to exit took **1,444.160 ms versus 2,939.448 ms**, or **2.035×**.
+Ziran won all seven pairs and reached 2× in five. Its median cleared the
+threshold by 25.564 ms. Total move writes per run had medians of 15.836 ms
+and 737.096 ms. Subtracting writes inside each run gives 1,427.464 ms and
+2,210.951 ms, or 1.549×. Storage timing still materially affects the result.
+
+First draw took 571.491 ms versus 722.324 ms. Loading took 192.137 ms versus
+177.728 ms. Investigate campaign loading (53.952 ms versus 19.481 ms) and
+atlas JSON (35.591 ms versus 6.967 ms) before optimizing save encoding
+(3.543 ms versus 0.858 ms across all moves). These timers overlap with
+other phases. The payload was also larger at 47,502,452 versus 28,467,910 bytes.
 
 ## Implementation sequence and exit criteria
 

@@ -135,6 +135,17 @@ Never select a favorable subset. A failed validation cannot replace the last
 valid published result. Show its measurement date so an older report cannot be
 mistaken for a new result.
 
+### Repeatability on Linux
+
+The [first ZX03 AOT batch](https://git.waozi.xyz/ziran/ziran/src/commit/5fe0d6bd3efb9a7521cea87dc34fced66156428c/site/assets/shovey-zx03-aot-linux.json)
+reached 2.165×. A [complete repeat](../../site/assets/shovey-zx03-aot-linux.json)
+reached 1.474×. Both ran Shovey 0.6.179 with local Ziran changes and passed
+all 14 validations. Ziran improved from 1430 to 1364 ms, while LÖVE fell from
+3096 to 2011 ms. Its median timed move writes fell from 1331 to 429 ms.
+Subtracting those writes within each run on both sides gives 1.215× and
+1.171× respectively. The 2× launch-to-exit result is sensitive to storage
+latency and has yet to reproduce consistently.
+
 ## Implementation sequence and exit criteria
 
 Each row is open. Use one small cross-language program throughout the first

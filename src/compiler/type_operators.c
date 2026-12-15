@@ -88,6 +88,10 @@ Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
   if (expression->text[2] != '=' && frontend_kind(keep) == ZX_ARRAY &&
       other->kind == N_ARRAY && !other->items && !other->b && right->kind == ZX_ARRAY &&
       !right->syntax) {
+    if (keep->kind == ZX_ARRAY && !keep->syntax && !keep->readonly_array &&
+        !keep->numeric_view) {
+      return keep;
+    }
     right = frontend_primitive(f, ZX_ARRAY);
     right->element = frontend_primitive(f, TYPE_NEVER);
   }

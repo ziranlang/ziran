@@ -2182,6 +2182,10 @@ Node *parse_expression(Parser *p, int minimum) {
       left = template(p, left);
       continue;
     }
+    /* A nullable member receiver is diagnosed at the entire expression,
+     * including any parentheses discarded while parsing its primary. */
+    size_t receiver_start =
+        l->source->text[expression_start] == '(' ? expression_start : left->start;
     if (token_is(l, "?.")) {
       lex_next(l);
       if (token_is(l, "`")) {
@@ -2204,7 +2208,7 @@ Node *parse_expression(Parser *p, int minimum) {
       }
       if (token_is(l, "[")) {
         lex_next(l);
-        Node *get = source_node(l->source, N_INDEX, left->start);
+        Node *get = source_node(l->source, N_INDEX, receiver_start);
         get->flags |= F_OPTIONAL;
         get->a = left;
         get->b = element_index(p);
@@ -2219,7 +2223,7 @@ Node *parse_expression(Parser *p, int minimum) {
         left = call;
         continue;
       }
-      Node *get = source_node(l->source, N_GET, left->start);
+      Node *get = source_node(l->source, N_GET, receiver_start);
       get->flags |= F_OPTIONAL;
       get->a = left;
       get->name_start = l->token.start;
@@ -2238,7 +2242,7 @@ Node *parse_expression(Parser *p, int minimum) {
         left = private_use(p, name, left, 0, hash_at);
         continue;
       }
-      Node *get = source_node(l->source, N_GET, left->start);
+      Node *get = source_node(l->source, N_GET, receiver_start);
       get->a = left;
       get->name_start = l->token.start;
       get->text = parse_name(p);
@@ -2246,7 +2250,7 @@ Node *parse_expression(Parser *p, int minimum) {
       continue;
     }
     if (token_take(l, "[")) {
-      Node *get = source_node(l->source, N_INDEX, left->start);
+      Node *get = source_node(l->source, N_INDEX, receiver_start);
       get->a = left;
       get->b = element_index(p);
       left = get;

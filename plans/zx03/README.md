@@ -47,6 +47,14 @@ remaining VM stack depth. A guard miss enters ordinary binding with the
 original values. Profiling counts entries from the VM into this region once,
 including when the generated arithmetic recurses internally.
 
+A bound method with exact numeric arguments can keep one own numeric field
+in a scalar until its straight-line body succeeds. Both tiers check the live
+receiver capture, the argument array's prepend operation and the data property.
+For inlined calls, each batch also verifies the method wrapper, target body
+and class marker. A replaced method or a method borrowed from another object
+uses normal dispatch. A failed arithmetic guard leaves the field unchanged
+until ordinary execution reaches the corresponding write.
+
 Within a numeric loop both tiers can keep the elements of short, temporary
 lists in scalar values. Constant, in-bounds reads and local aliases use those
 values directly. The final iteration reconstructs the live lists and their

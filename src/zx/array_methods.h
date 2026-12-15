@@ -830,6 +830,65 @@ static ZxValue array_string_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
                                   : object_tag(r, receiver);
 }
 
+/* A fresh rest array has no own properties. A visible prototype may have
+   replaced unshift or installed inherited index accessors. Inspect only raw
+   data here. A miss must leave all observable lookup work to the call. */
+static int no_index_properties(ZxValue fields) {
+  if (fields.type == ZX_VOID) {
+    return 1;
+  }
+  if (fields.type != ZX_OBJECT) {
+    return 0;
+  }
+  for (size_t i = 0; i < fields.heap->length; i++) {
+    size_t index;
+    if (array_key(fields.heap->keys[i], &index)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int plain_array_chain(ZxRuntime *r) {
+  ZxValue array = known_prototype(r, "Array"), object = known_prototype(r, "Object");
+  if (array.type != ZX_VOID) {
+    if (array.type != ZX_ARRAY || array.heap->length || array.heap->array_prototype ||
+        !no_index_properties(array_fields(r, array, 0))) {
+      return 0;
+    }
+    ZxValue parent = explicit_parent(r, array);
+    if (parent.type != ZX_VOID && parent.type != ZX_NULL && !equal(parent, object)) {
+      return 0;
+    }
+  }
+  if (object.type == ZX_VOID) {
+    return 1;
+  }
+  if (!no_index_properties(object)) {
+    return 0;
+  }
+  ZxValue parent = parent_record(object);
+  return parent.type == ZX_VOID || parent.type == ZX_NULL;
+}
+
+int zx_default_prepend(ZxRuntime *r, ZxValue key) {
+  if (!named(key, "unshift")) {
+    return 0;
+  }
+  if (r->prototypes.type != ZX_OBJECT) {
+    return 1;
+  }
+  if (!plain_array_chain(r)) {
+    return 0;
+  }
+  ZxValue array = known_prototype(r, "Array");
+  if (array.type == ZX_VOID) {
+    return 1;
+  }
+  return !(property_state(r, array, key).flags & PROP_ACCESSOR) &&
+         array_intrinsic(r, raw_field(r, array_fields(r, array, 0), key), key);
+}
+
 static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                             size_t n) {
   if (named(name, "join") || named(name, "toString") || named(name, "toLocaleString")) {
@@ -848,12 +907,13 @@ static ZxValue array_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue
        named(name, "fill") || named(name, "copyWithin"))) {
     property_error(r, "cannot modify a frozen template array");
   }
-  /* Once a prototype is exposed, inherited indexed properties can invoke
-   * accessors that change this array's descriptors during the operation. */
-  if ((v.heap->data || v.heap->array_prototype ||
-       known_prototype(r, "Array").type != ZX_VOID ||
-       known_prototype(r, "Object").type != ZX_VOID || (!n && named(name, "splice"))) &&
-      splice_method(name)) {
+  /* push and unshift have no index coercions or species callbacks that
+     can change the prototype chain after the check. */
+  if (splice_method(name) &&
+      (v.heap->data || v.heap->array_prototype || (!n && named(name, "splice")) ||
+       ((known_prototype(r, "Array").type != ZX_VOID ||
+         known_prototype(r, "Object").type != ZX_VOID) &&
+        (!(named(name, "push") || named(name, "unshift")) || !plain_array_chain(r))))) {
     return splice_array_like(r, v, name, args, n);
   }
   if (named(name, "push") || named(name, "unshift")) {

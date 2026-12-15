@@ -108,6 +108,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 
 int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
+int zx_default_prepend(ZxRuntime *, ZxValue);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
@@ -152,6 +153,8 @@ static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask, ZxValue **
 }
 
 int zx_numeric_binding(ZxRuntime *, unsigned, unsigned, unsigned, uint64_t);
+int zx_bound_binding(ZxRuntime *, ZxValue, unsigned, unsigned, unsigned, uint64_t,
+                     unsigned, unsigned);
 
 /* The wrapper has already made a private argument vector. When its elements
    match the fixed slots, the binder can give that vector directly to the
@@ -210,6 +213,18 @@ static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
     }
   }
   return 1;
+}
+
+/* Only a private rest wrapper owns its argument vector. Check the live
+   capture on every call, including calls through a detached bound method. */
+static inline ZxValue *zx_bound_number(ZxRuntime *r, ZxValue closure, unsigned capture,
+                                       unsigned method, unsigned key) {
+  if (r->depth >= 504 || !zx_default_prepend(r, r->program.strings[method])) {
+    return NULL;
+  }
+  ZxValue self = closure.heap->items[capture].heap->items[0];
+  ZxValue *slot = zx_plain_field(self, r->program.strings[key]);
+  return slot && slot->type == ZX_NUMBER ? slot : NULL;
 }
 
 /* Count Unicode scalar positions without allocating an array of strings.

@@ -61,6 +61,7 @@ typedef struct {
   ZxTraceField fields[ZX_TRACE_EXTRA];
   unsigned field_count;
   unsigned slots, cells, next, iterator, missing, length_name;
+  unsigned bound, marker, name, receiver, prepend;
   unsigned callee, module, slot; /* one plus the guarded function ID */
   uint64_t captures;
   unsigned store, key;      /* one plus the container register, numeric index */
@@ -79,44 +80,15 @@ static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) 
   return t->type[id] == type;
 }
 
-/* A loaded image has live globals. During AOT compilation nominate a body
-   only when its module and positional arity identify a unique scalar plan.
-   In both cases the binding is checked again on every entry to the batch. */
-static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
-                                  const uint32_t *global, const ZxInstruction *call,
-                                  unsigned regs) {
-  unsigned module = global[1], slot = global[2];
-  if (t->callee || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
-    return 0;
-  }
-  unsigned arity = call->count - 2, id = UINT32_MAX;
-  const ZxValue *globals = p->modules[module].globals;
-  ZxValue fn = globals ? globals[slot] : (ZxValue){0};
-  ZxPackedLeaf leaf;
-  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_NATIVE &&
-      fn.heap->length == 4 && fn.heap->items[0].type == ZX_FUNCTION &&
-      fn.heap->items[0].heap->builtin == ZX_HEAP_CLOSURE) {
-    id = fn.heap->items[0].heap->function;
-  } else if (fn.type == ZX_VOID && p->function_count <= 2048) {
-    for (unsigned i = 0; i < p->function_count; ++i) {
-      const ZxFunction *f = p->functions + i;
-      if (f->module == module && zx_analyze_pack(p, f, &leaf) && !leaf.conditional &&
-          leaf.arity == arity) {
-        if (id != UINT32_MAX) {
-          return 0;
-        }
-        id = i;
-      }
-    }
-  }
-  if (id >= p->function_count || !zx_analyze_pack(p, p->functions + id, &leaf) ||
-      leaf.conditional || leaf.arity != arity ||
-      t->count + leaf.count > ZX_TRACE_STEPS) {
-    return 0;
-  }
+static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf,
+                                      const ZxInstruction *call, unsigned regs,
+                                      unsigned first, unsigned field) {
   unsigned char map[ZX_PACK_ARGS + ZX_PACK_STEPS] = {0};
-  for (unsigned i = 0; i < arity; ++i) {
-    unsigned reg = call->args[2 + i];
+  if (first) {
+    map[0] = t->alias[field];
+  }
+  for (unsigned i = first; i < leaf->arity; ++i) {
+    unsigned reg = call->args[(first ? 4 : 2) + i];
     if (reg >= regs || t->alias[reg] == 255 ||
         !zx_trace_expect(t, t->alias[reg], ZX_NUMBER)) {
       return 0;
@@ -126,8 +98,8 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
       t->read[map[i]] = 1;
     }
   }
-  for (unsigned i = 0; i < leaf.count; ++i) {
-    const ZxPackStep *s = leaf.steps + i;
+  for (unsigned i = 0; i < leaf->count; ++i) {
+    const ZxPackStep *s = leaf->steps + i;
     unsigned dst = ZX_TRACE_REGS + t->count;
     map[ZX_PACK_ARGS + i] = dst;
     t->steps[t->count++] =
@@ -136,7 +108,63 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
     t->type[dst] =
         s->op >= ZX_GUARD_EQ && s->op != ZX_PACK_CONST ? ZX_BOOLEAN : ZX_NUMBER;
   }
-  t->alias[call->args[0]] = map[leaf.result];
+  if (leaf->write) {
+    t->alias[field] = map[leaf->write - 1];
+  }
+  t->alias[call->args[0]] = leaf->type == ZX_NULL ? 255 : map[leaf->result];
+  return 1;
+}
+
+/* Direct execution can inspect the current binding. During AOT compilation
+   nominate only a unique body with the right module, arity and receiver mode.
+   Both tiers guard the actual wrapper and its captures on every batch. */
+static inline unsigned zx_trace_target(const ZxProgram *p, const ZxValue *fn,
+                                       unsigned module, unsigned arity, int bound,
+                                       ZxPackedLeaf *leaf) {
+  unsigned id = UINT32_MAX;
+  if (fn) {
+    if (fn->type != ZX_FUNCTION || fn->heap->builtin != ZX_HEAP_NATIVE ||
+        fn->heap->length != 4 || fn->heap->items[0].type != ZX_FUNCTION ||
+        fn->heap->items[0].heap->builtin != ZX_HEAP_CLOSURE) {
+      return UINT32_MAX;
+    }
+    id = fn->heap->items[0].heap->function;
+  } else if (p->function_count <= 2048) {
+    for (unsigned i = 0; i < p->function_count; ++i) {
+      const ZxFunction *f = p->functions + i;
+      if (f->module == module && zx_analyze_pack(p, f, leaf) &&
+          !!leaf->receiver == bound && !leaf->conditional && leaf->arity == arity) {
+        if (id != UINT32_MAX) {
+          return UINT32_MAX;
+        }
+        id = i;
+      }
+    }
+  }
+  if (id >= p->function_count || !zx_analyze_pack(p, p->functions + id, leaf) ||
+      !!leaf->receiver != bound || leaf->conditional || leaf->arity != arity) {
+    return UINT32_MAX;
+  }
+  return id;
+}
+
+static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
+                                  const uint32_t *global, const ZxInstruction *call,
+                                  unsigned regs) {
+  unsigned module = global[1], slot = global[2];
+  if (t->callee || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
+    return 0;
+  }
+  const ZxValue *globals = p->modules[module].globals;
+  const ZxValue *fn = globals && globals[slot].type != ZX_VOID ? globals + slot : NULL;
+  ZxPackedLeaf leaf;
+  unsigned id = zx_trace_target(p, fn, module, call->count - 2, 0, &leaf);
+  if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
+    return 0;
+  }
+  if (!zx_trace_arithmetic(t, &leaf, call, regs, 0, 0)) {
+    return 0;
+  }
   t->callee = id + 1;
   t->module = module;
   t->slot = slot;
@@ -205,11 +233,11 @@ static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *list
 /* Treat each invariant object and literal key pair as another scalar slot.
    The value flows through reads, writes, aliases and backedge copies exactly
    like a local. It is published only at a verified restart point. */
-static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned obj,
-                                      unsigned key, unsigned kind, int store,
-                                      unsigned reg, uint64_t bits) {
+static inline unsigned zx_trace_field_slot(ZxScalarTrace *t, unsigned regs,
+                                           unsigned obj, unsigned key, unsigned kind,
+                                           uint64_t bits) {
   if (obj >= regs || t->cells || t->store || t->append) {
-    return 0;
+    return UINT32_MAX;
   }
   unsigned i = 0;
   while (i < t->field_count &&
@@ -220,7 +248,7 @@ static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned 
   unsigned slot = regs + i;
   if (i == t->field_count) {
     if (i == ZX_TRACE_EXTRA || slot >= ZX_TRACE_REGS) {
-      return 0;
+      return UINT32_MAX;
     }
     t->fields[i] = (ZxTraceField){obj, key, kind, bits};
     t->field_count++;
@@ -228,6 +256,16 @@ static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned 
     t->read[obj] = t->read[slot] = 1;
     t->alias[slot] = slot;
     t->type[slot] = ZX_NUMBER;
+  }
+  return slot;
+}
+
+static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned obj,
+                                      unsigned key, unsigned kind, int store,
+                                      unsigned reg, uint64_t bits) {
+  unsigned slot = zx_trace_field_slot(t, regs, obj, key, kind, bits);
+  if (slot == UINT32_MAX) {
+    return 0;
   }
   if (store) {
     unsigned value = t->alias[reg];
@@ -244,9 +282,45 @@ static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned 
   return 1;
 }
 
+/* A candidate is only a code generation choice. The actual wrapper, body,
+   receiver cell, field and prepend operation are verified at batch entry.
+   A detached method bound to another instance must not update this one. */
+static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
+                                  const ZxInstruction *call, unsigned module,
+                                  unsigned regs, const ZxValue *live, unsigned name,
+                                  unsigned marker) {
+  unsigned arity = call->count - 5;
+  unsigned object = t->alias[call->args[3]];
+  if (t->callee || object >= regs || arity > ZX_PACK_ARGS) {
+    return 0;
+  }
+  const ZxValue *fn = live ? zx_plain_field(live[object], p->strings[name]) : NULL;
+  if (live && !fn) {
+    return 0;
+  }
+  ZxPackedLeaf leaf;
+  unsigned id = zx_trace_target(p, fn, module, arity, 1, &leaf);
+  if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
+    return 0;
+  }
+  unsigned field =
+      zx_trace_field_slot(t, regs, object, leaf.field - 1, ZX_FIELD_OBJECT, 0);
+  if (field == UINT32_MAX || !zx_trace_arithmetic(t, &leaf, call, regs, 1, field)) {
+    return 0;
+  }
+  t->bound = object + 1;
+  t->marker = marker;
+  t->name = name;
+  t->receiver = leaf.receiver - 1;
+  t->prepend = leaf.prepend;
+  t->callee = id + 1;
+  t->captures = leaf.captures;
+  return 1;
+}
+
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
-                                unsigned reverse) {
+                                unsigned reverse, const ZxValue *live) {
   unsigned regs = f->registers;
   if (regs > ZX_TRACE_REGS || top >= tail || tail - top > ZX_TRACE_STEPS) {
     return 0;
@@ -348,6 +422,19 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
       path[dst] = 0;
       t->alias[dst] = ZX_TRACE_FIRST_LIST + list_count++;
+      continue;
+    }
+    if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER) {
+      unsigned last = ins->count - 1;
+      if (f->result == ZX_RESULT_LUA || ins->count < 7 || a[3] >= regs ||
+          a[4] >= regs || a[last] >= regs || path[a[4]] < STRING_AT ||
+          path[a[last]] < STRING_AT ||
+          !zx_trace_member(t, program, ins, f->module, regs, live,
+                           f->code[top + path[a[4]] - STRING_AT].args[1],
+                           f->code[top + path[a[last]] - STRING_AT].args[1])) {
+        return 0;
+      }
+      path[dst] = 0;
       continue;
     }
     int indexed = ins->op == ZX_OP_GUARDED && ins->count == 5 && a[1] == ZX_GUARD_INDEX;
@@ -884,7 +971,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->type[result] = kind;
     }
   }
-  if ((t->field_count && (t->iterator || t->store || t->append || t->callee)) ||
+  if ((t->field_count &&
+       (t->iterator || t->store || t->append || (t->callee && !t->bound))) ||
       !exit || (t->append && reads_array) || (t->cells && !t->iterator) ||
       (t->iterator && (t->append || t->store || t->callee || t->binding_count))) {
     return 0;
@@ -922,7 +1010,7 @@ static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *othe
                                      unsigned top, unsigned tail, unsigned reverse) {
   if (t->field_count || t->iterator || t->length_name || t->callee || t->append ||
       t->store || !t->forks || t->forks > 8 ||
-      !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1))) ||
+      !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
       other->field_count || other->iterator || other->length_name || other->callee ||
       other->append || other->store || other->carried != t->carried ||
       memcmp(other->carry, t->carry, t->carried) ||

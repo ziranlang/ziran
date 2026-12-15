@@ -28,6 +28,9 @@ typedef struct {
   unsigned arity, count, result, type;
   uint64_t captures;
   unsigned conditional, recursive, module, slot;
+  /* For private bound methods input zero holds the original numeric field.
+     Publish its final value only after the entire straight-line body succeeds. */
+  unsigned receiver, prepend, field, write;
   ZxPackStep steps[ZX_PACK_STEPS];
 } ZxPackedLeaf;
 
@@ -35,7 +38,15 @@ typedef struct {
   unsigned kind, id;
 } ZxPackValue;
 
-enum { PACK_VECTOR = 256, PACK_NAMES, PACK_CONSTANT, PACK_GLOBAL };
+enum {
+  PACK_VECTOR = 256,
+  PACK_NAMES,
+  PACK_CONSTANT,
+  PACK_GLOBAL,
+  PACK_CAPTURE,
+  PACK_RECEIVER,
+  PACK_STRING
+};
 
 static inline int zx_pack_literal(const ZxPackedLeaf *leaf, ZxPackValue v, double x) {
   return v.kind == PACK_CONSTANT &&
@@ -56,6 +67,7 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
   }
   ZxPackValue v[ZX_PACK_REGS] = {0}, before[ZX_PACK_REGS];
   unsigned branch = 0, next = 0;
+  ZxPackValue field = {ZX_NUMBER, 0};
   *leaf = (ZxPackedLeaf){0};
   for (unsigned pc = 0; pc < f->length; pc++) {
     if (next && pc >= next) {
@@ -92,12 +104,17 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
       if (a[1] >= p->string_count) {
         return 0;
       }
+      out = (ZxPackValue){PACK_STRING, a[1]};
+      break;
+    case ZX_OP_NULL:
+      out.kind = ZX_NULL;
       break;
     case ZX_OP_CAPTURE_GET:
       if (a[1] >= f->captures || a[1] >= 64) {
         return 0;
       }
       leaf->captures |= UINT64_C(1) << a[1];
+      out = (ZxPackValue){PACK_CAPTURE, a[1]};
       break;
     case ZX_OP_GLOBAL_GET:
       if (a[1] >= p->module_count || a[2] >= p->modules[a[1]].slots) {
@@ -124,9 +141,40 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
       }
       out = (ZxPackValue){PACK_NAMES, instr->count - 1};
       break;
+    case ZX_OP_METHOD:
+      if (leaf->arity || leaf->receiver || instr->count != 4 || a[1] >= f->registers ||
+          a[2] >= p->string_count || a[3] >= f->registers ||
+          v[a[1]].kind != PACK_VECTOR || v[a[3]].kind != PACK_CAPTURE) {
+        return 0;
+      }
+      leaf->receiver = v[a[3]].id + 1;
+      leaf->prepend = a[2];
+      break;
+    case ZX_OP_SET:
     case ZX_OP_GET: {
-      if (!leaf->arity || a[1] >= f->registers || a[2] >= f->registers ||
-          v[a[1]].kind != PACK_VECTOR) {
+      int store = instr->op == ZX_OP_SET;
+      if (!leaf->arity || a[1] >= f->registers || a[2] >= f->registers) {
+        return 0;
+      }
+      unsigned object = store ? 0 : 1;
+      if (v[a[object]].kind == PACK_RECEIVER) {
+        ZxPackValue key = v[a[object + 1]];
+        if (key.kind != PACK_STRING || (leaf->field && leaf->field != key.id + 1)) {
+          return 0;
+        }
+        leaf->field = key.id + 1;
+        if (store) {
+          if (!zx_pack_numeric(v[a[2]])) {
+            return 0;
+          }
+          field = v[a[2]];
+          leaf->write = field.id + 1;
+          continue;
+        }
+        out = field;
+        break;
+      }
+      if (store || v[a[1]].kind != PACK_VECTOR) {
         return 0;
       }
       unsigned i = 0;
@@ -136,7 +184,7 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
       if (i == leaf->arity) {
         return 0;
       }
-      out = (ZxPackValue){ZX_NUMBER, i};
+      out = (ZxPackValue){!i && leaf->receiver ? PACK_RECEIVER : ZX_NUMBER, i};
       break;
     }
     case ZX_OP_GUARDED:
@@ -168,8 +216,8 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
     case ZX_OP_BRANCH:
       /* A single-entry arm must return before its false successor. Restore
          the aliases from before the branch when analyzing that successor. */
-      if (!leaf->arity || next || v[a[0]].kind != ZX_BOOLEAN || a[1] <= pc + 1 ||
-          a[1] >= f->length || leaf->count >= ZX_PACK_STEPS) {
+      if (leaf->receiver || !leaf->arity || next || v[a[0]].kind != ZX_BOOLEAN ||
+          a[1] <= pc + 1 || a[1] >= f->length || leaf->count >= ZX_PACK_STEPS) {
         return 0;
       }
       memcpy(before, v, sizeof v);
@@ -218,6 +266,13 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
         next = 0;
         continue;
       }
+      if (leaf->receiver && (leaf->arity < 2 || !leaf->field)) {
+        return 0;
+      }
+      if (leaf->receiver && v[a[0]].kind == ZX_NULL) {
+        leaf->type = ZX_NULL;
+        return 1;
+      }
       if (!leaf->arity || (!zx_pack_numeric(v[a[0]]) && v[a[0]].kind != ZX_BOOLEAN)) {
         return 0;
       }
@@ -235,7 +290,7 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
 /* A miss can restart ordinary binding because these steps neither allocate
    nor observe any effects. Limit native stack space independently of VM depth. */
 static inline int zx_eval_pack(const ZxPackedLeaf *leaf, const double *args,
-                               unsigned depth, double *number) {
+                               unsigned depth, double *number, ZxValue *slot) {
   if (!depth) {
     return 0;
   }
@@ -258,33 +313,46 @@ static inline int zx_eval_pack(const ZxPackedLeaf *leaf, const double *args,
       for (unsigned k = 0; k < leaf->arity; k++) {
         nested[k] = v[(s->bits >> (8 * k)) & 255];
       }
-      if (!zx_eval_pack(leaf, nested, depth - 1, dst)) {
+      if (!zx_eval_pack(leaf, nested, depth - 1, dst, NULL)) {
         return 0;
       }
     } else if (!zx_guard_number(s->op, v[s->left], v[s->right], dst)) {
       return 0;
     }
   }
-  *number = v[leaf->result];
+  if (leaf->write) {
+    slot->number = v[leaf->write - 1];
+  }
+  *number = leaf->type == ZX_NULL ? 0 : v[leaf->result];
   return 1;
 }
 
 static inline int zx_run_numeric_args(ZxRuntime *r, ZxValue closure,
                                       const ZxValue *args, size_t n,
                                       const ZxPackedLeaf *leaf, ZxValue *result) {
-  if (!zx_numeric_args(r, closure, args, n, leaf->arity, leaf->captures) ||
+  unsigned first = leaf->receiver != 0;
+  if (!zx_numeric_args(r, closure, args, n, leaf->arity - first, leaf->captures) ||
       (leaf->recursive &&
        !zx_numeric_binding(r, leaf->module, leaf->slot, closure.heap->function,
                            leaf->captures))) {
     return 0;
   }
   double inputs[ZX_PACK_ARGS], number;
-  for (unsigned i = 0; i < leaf->arity; i++) {
-    inputs[i] = args[i].number;
+  ZxValue *slot = NULL;
+  if (first) {
+    slot =
+        zx_bound_number(r, closure, leaf->receiver - 1, leaf->prepend, leaf->field - 1);
+    if (!slot) {
+      return 0;
+    }
+    inputs[0] = slot->number;
+  }
+  for (unsigned i = first; i < leaf->arity; i++) {
+    inputs[i] = args[i - first].number;
   }
   unsigned room = 512 - r->depth;
-  if (!zx_eval_pack(leaf, inputs, room < ZX_PACK_DEPTH ? room : ZX_PACK_DEPTH,
-                    &number)) {
+  if (!zx_eval_pack(leaf, inputs, room < ZX_PACK_DEPTH ? room : ZX_PACK_DEPTH, &number,
+                    slot)) {
     return 0;
   }
   *result = (ZxValue){leaf->type, number, NULL};
@@ -293,7 +361,7 @@ static inline int zx_run_numeric_args(ZxRuntime *r, ZxValue closure,
 
 static inline int zx_run_pack(ZxRuntime *r, ZxValue closure, const ZxValue *args,
                               size_t n, const ZxPackedLeaf *leaf, ZxValue *result) {
-  return n == 1 && args[0].type == ZX_ARRAY && !args[0].heap->data &&
+  return !leaf->receiver && n == 1 && args[0].type == ZX_ARRAY && !args[0].heap->data &&
          !args[0].heap->array_prototype &&
          zx_run_numeric_args(r, closure, args[0].heap->items, args[0].heap->length,
                              leaf, result);

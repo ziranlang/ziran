@@ -2006,11 +2006,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   }
   if (id == ZX_BUILTIN_NUMBER) {
     ZxValue value = n ? ordinary_primitive(r, args[0], 0) : zx_number(0);
-    if (big_data(value)) {
-      char *s = big_digits(big_data(value), 10);
-      double number = strtod(s, NULL);
-      free(s);
-      return zx_number(number);
+    const BigInt *integer = big_data(value);
+    if (integer) {
+      return zx_number(big_number(integer));
     }
     return zx_number(property_number(r, value));
   }

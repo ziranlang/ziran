@@ -698,20 +698,57 @@ static ZxValue iterator_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   return iterator_dispatch(r, zx_void(), fn.heap->items[0], args, n);
 }
 
-/* Only a built-in array values iterator can consume the element here. A miss
-   leaves its cursor untouched, including when the value itself is undefined.
-   The full IteratorStep path owns exhaustion, accessors and custom methods. */
-ZxValue zx_iterator_value(ZxRuntime *r, ZxValue next, ZxValue iterator) {
+static ZxValue *array_values_state(ZxRuntime *r, ZxValue next, ZxValue iterator) {
   ObjectIndex *info = iterator.type == ZX_OBJECT ? iterator.heap->data : NULL;
   if (!info || info->iterator_kind != ITER_ARRAY || !info->iterator_state ||
       !native_function_is(r, next, iterator_call) || next.heap->length != 1 ||
       next.heap->items[0].type != ZX_NUMBER ||
       next.heap->items[0].number != ITER_ARRAY || r->depth >= 508 ||
       r->lua_debug_event) {
-    return zx_void();
+    return NULL;
   }
   ZxValue *state = info->iterator_state->items;
   if (state[0].type != ZX_ARRAY || !named(state[2], "values")) {
+    return NULL;
+  }
+  return state;
+}
+
+/* Array.from has already opened the iterator and saved next. A plain dense
+   suffix cannot call user code. Validate it in full before consuming even
+   one item, and leave an externally held iterator permanently exhausted. */
+static int copy_array_values(ZxRuntime *r, ZxValue record, ZxValue result) {
+  ZxValue *pair = record.heap->items;
+  ZxValue *state = array_values_state(r, pair[1], pair[0]);
+  if (!state) {
+    return 0;
+  }
+  const ZxHeap *source = state[0].heap;
+  if (source->data || source->array_prototype || state[1].number > source->length) {
+    return 0;
+  }
+  size_t first = (size_t)state[1].number;
+  for (size_t i = first; i < source->length; ++i) {
+    if (source->items[i].type == ZX_VOID) {
+      return 0;
+    }
+  }
+  size_t count = source->length - first;
+  if (count) {
+    zx_reserve_values(r, result.heap, count);
+    memcpy(result.heap->items, source->items + first, count * sizeof(ZxValue));
+    result.heap->length = count;
+  }
+  state[0] = pair[0] = zx_void();
+  return 1;
+}
+
+/* Only a built-in array values iterator can consume the element here. A miss
+   leaves its cursor untouched, including when the value itself is undefined.
+   The full IteratorStep path owns exhaustion, accessors and custom methods. */
+ZxValue zx_iterator_value(ZxRuntime *r, ZxValue next, ZxValue iterator) {
+  ZxValue *state = array_values_state(r, next, iterator);
+  if (!state) {
     return zx_void();
   }
   const ZxValue *item = zx_guard_element(state[0].heap, state[1].number);

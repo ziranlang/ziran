@@ -561,6 +561,7 @@ static ZxValue array_iterator(ZxRuntime *r, ZxValue source, ZxValue mode) {
 }
 
 static ZxValue iterator_direct(ZxRuntime *, ZxValue);
+static int copy_array_values(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue iterator_invoke(ZxRuntime *, ZxValue, ZxValue);
 static int iterator_read(ZxRuntime *, ZxValue, ZxValue *);
 static void close_records(ZxRuntime *, ZxValue, ZxValue, int, ZxValue);
@@ -595,6 +596,9 @@ static ZxValue array_from_fill(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue result = state[2];
   if (iterable) {
     state[3] = iterator_direct(r, iterator_invoke(r, source, method));
+    if (!custom && mapper.type == ZX_VOID && copy_array_values(r, state[3], result)) {
+      return result;
+    }
   }
   size_t i = 0;
   for (;; i++) {

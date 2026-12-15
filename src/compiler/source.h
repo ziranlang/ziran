@@ -25,6 +25,9 @@ typedef struct SourcePosition {
 typedef struct {
   Allocation *allocations;
   jmp_buf *script_syntax;
+#ifdef __linux__
+  struct PythonParser *python_parser;
+#endif
   SourcePosition *positions;
   struct SourceDiagnostic *diagnostics;
   size_t diagnostic_count;

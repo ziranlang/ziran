@@ -1689,6 +1689,10 @@ int compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_
   f.entry = load_module(&f, resolved, builtins, 1, NULL);
   frontend_website(&f);
   link_javascript(&f);
+#ifdef __linux__
+  /* No more grammar requests. Overlap parser shutdown with lowering. */
+  python_parser_finish(&f.arena);
+#endif
   free(resolved);
   /* Dependency initialization follows program module order, not registry order.
    */
@@ -1810,6 +1814,9 @@ int compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_
   int single_source = f.modules == f.entry && !f.entry->next && !f.assets &&
                       !f.website && !f.bindings && !f.package_sources;
   frontend_link(&f, external_packages);
+#ifdef __linux__
+  python_parser_wait(&f.arena);
+#endif
   free(f.string_table);
   source_free(&f.arena);
   return single_source;

@@ -12,7 +12,12 @@ one-step direct run. It builds the same verified image in memory and runs
 it through the reference executor. On Linux, unchanged standalone Python
 scripts can reuse the verified image from the project cache. Built-in imports
 are eligible. Loading another module, provider or resource requires a fresh
-link. Measure empty-cache and repeat launches separately.
+link. A Linux build starts one isolated CPython grammar process on the first
+syntax cache miss and uses it for all remaining uncached Python sources.
+The compiler sends source bytes and file names, never executes the imported
+modules in CPython and waits for successful parser shutdown before caching
+warning-free trees. The parser does not survive a compilation. Measure
+empty-cache and repeat launches separately.
 Use a saved image to isolate execution from checkout and compiler startup.
 
 ```sh

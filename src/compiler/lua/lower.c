@@ -53,6 +53,7 @@ struct Emit {
   SourceModule *module;
   LuaFunction *source;
   uint32_t index, registers, locals, environment, varargs;
+  uint32_t peak, cell_end;
   int is_chunk, runtime_chunk;
   Loop *loop;
   Label *labels, *gotos;
@@ -1071,7 +1072,13 @@ static void lower_block(Emit *e, LuaNode *statements) {
     if (e->registers > peak) {
       peak = e->registers;
     }
+    if (peak > e->peak) {
+      e->peak = peak;
+    }
     e->registers = mark + kept_registers(n);
+    if (e->registers < e->cell_end) {
+      e->registers = e->cell_end;
+    }
   }
   e->registers = peak;
 }
@@ -1147,6 +1154,11 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
   finish_function(&child);
   Words args = {0};
   push(&args, child.index);
+  /* ZX03 closure operands are cell references, not dynamic values. Keep
+     their slots disjoint from every past and future debug-visible local. */
+  if (e->registers < e->peak) {
+    e->registers = e->peak;
+  }
   for (LuaUpvalue *u = function->upvalues; u; u = u->next) {
     push(&args, u->from_parent_local
                     ? TEMP(e, CELL_LOCAL, u->var->slot)
@@ -1159,6 +1171,7 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
   uint32_t cell = e->locals++;
   EMIT(e, LOCAL_NEW, cell, environment);
   push(&args, TEMP(e, CELL_LOCAL, cell));
+  e->cell_end = e->registers;
   uint32_t result = temporary(e, ZX_OP_CLOSURE, args.data, args.count);
   free(args.data);
   return result;

@@ -561,28 +561,33 @@ def performance_table(caption, columns, rows):
 
 def python_performance():
     report = json.loads((SITE / "assets/python-benchmarks.json").read_text())
-    tiers = ["CPython", "ZX03 first", "ZX03 repeat", "ZX02", "ZX03", "ZX03 JIT", "ZX03 AOT"]
     compiled = [escape(case["label"]) for case in report["cases"].values()
                 if case["execution"]["ZX03 JIT"]["jit"]["iterations"]]
     active = ", ".join(compiled) or "none"
-    rows = [(case["label"], [f'{case["medians_ms"][tier]:.2f} ms' for tier in tiers])
-            for case in report["cases"].values()]
-    table = performance_table("Headless Python medians", ["Workload", *tiers], rows)
+
+    def timings(caption, tiers):
+        rows = [(case["label"], [f'{case["medians_ms"][tier]:.2f} ms' for tier in tiers])
+                for case in report["cases"].values()]
+        return performance_table(caption, ["Workload", *tiers], rows)
+
+    source = timings("Python source launch medians", ["CPython", "ZX03 first", "ZX03 repeat",
+                                                       "ZX03 JIT first", "ZX03 JIT repeat"])
+    prebuilt = timings("Prebuilt ZX Python medians", ["CPython", "ZX02", "ZX03", "ZX03 JIT", "ZX03 AOT"])
     return (f'<h2 id="python-benchmark">Python core performance</h2>'
             f'<p>Median time from launch to exit over {report["runs"]} runs per workload and runtime on '
             f'{escape(report["system"])} {escape(report["machine"])}. Lower times are faster. '
             f'CPython {escape(report["python"])} runs the source in isolated mode.</p>'
-            '<p><strong>From source</strong> · <code>./ziran run --target zx03 file.py</code> includes '
-            'launcher checks on every run. ZX03 first compiles with an empty cache. '
-            'ZX03 repeat reuses the compiled image for these unchanged, standalone scripts. '
-            'Each run starts a new process and verifies the image.</p>'
-            '<p><strong>Prebuilt</strong> · ZX02 and ZX03 open saved images in the interpreter. '
-            'ZX03 AOT runs the same ZX03 image with packaged native code. '
-            'These times exclude building the image and package.</p>'
-            '<p><strong>ZX03 JIT</strong> · <code>ZIRAN_ZX03_JIT=1</code> enables native compilation '
-            'of hot numeric loops. Times include compilation during execution. '
-            f'Workloads with native loop iterations included {active}.</p>'
-            f'{table}<p>Launch order rotates each round. Every run must match CPython’s output. '
+            '<h3>From Python source</h3>'
+            '<p><code>./ziran run --target zx03 file.py</code> checks the build on every launch. '
+            'First runs start with an empty compiler cache. Repeat runs reuse a verified image of the unchanged script. '
+            'Every launch starts a new process. The JIT columns use '
+            '<code>ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py</code> and include loop compilation.</p>'
+            f'{source}<h3>Prebuilt ZX programs</h3>'
+            '<p>ZX02 and ZX03 open saved images in the interpreter. ZX03 JIT opens the same ZX03 image '
+            'and compiles hot loops during the run. ZX03 AOT uses packaged native code. These times exclude '
+            'building the image or package. The CPython column repeats the source measurement for comparison.</p>'
+            f'{prebuilt}<p>Workloads with native loop iterations included {active}.</p>'
+            '<p>Launch order rotates each round. Every run must match CPython’s output. '
             'Separate profiling runs verify which functions ran as native code. These programs exercise loops, '
             'lists, generators, dictionaries, strings and object methods. The Tk comparison below includes window creation and drawing.</p>'
             '<p><a href="/assets/python-benchmarks.json">Samples, profiles and hashes</a> · '

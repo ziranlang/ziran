@@ -400,16 +400,20 @@ static void decode_op03(Decode03 *d, int last) {
     out[1] = a[0] + (op == V3_STRING ? 0 : d->text);
     break;
   case V3_CALL: {
-    int set = type == V3_VOID;
-    require03(in,
-              (set || type == V3_DYN) && n == 1u + set &&
-                  a[0] < d->program->function_count,
+    require03(in, n && n <= (UINT32_MAX - 1) / 2 && a[0] < d->program->function_count,
               "invalid direct call");
-    /* Resolve forward calls once all signatures and bodies are available. */
-    out = emit03(d, UINT32_MAX, 3);
-    out[0] = a[0];
-    out[1] = set;
-    out[2] = set ? VALUE(1, DYN).slot : (v.slot = reg03(d));
+    /* Keep argument types after the execution operands until forward targets
+       have been decoded. The runtime receives only registers and the ID. */
+    out = emit03(d, ZX_OP_DIRECT, 2 * n + 1);
+    out[0] = v.slot = reg03(d);
+    out[1] = a[0];
+    out[n + 1] = type;
+    for (uint32_t i = 1; i < n; ++i) {
+      require03(in, a[i] < d->count, "undefined direct argument");
+      uint32_t argument = d->values[a[i]].type;
+      out[i + 1] = input03(d, a[i], argument).slot;
+      out[n + 1 + i] = argument;
+    }
     break;
   }
   case V3_RESOURCE:
@@ -616,7 +620,8 @@ static void decode_op03(Decode03 *d, int last) {
       v.slot = reg03(d);
       emit03(d, ZX_OP_UNDEFINED, 1)[0] = v.slot;
     }
-    emit03(d, ZX_OP_RETURN, 1)[0] = n ? VALUE(0, DYN).slot : v.slot;
+    emit03(d, ZX_OP_RETURN, 1)[0] =
+        n ? input03(d, a[0], d->signature.result).slot : v.slot;
     break;
   case V3_THROW:
     SHAPE(VOID, 1);
@@ -796,6 +801,40 @@ static void name03(Reader *in, const ZxProgram *p, uint32_t id, uint32_t *set,
   set[slot] = id + 1;
 }
 
+static void resolve_call03(Reader *in, ZxProgram *p, ZxInstruction *op,
+                           const Signature03 *s) {
+  uint32_t *a = op->args, id = a[1], n = (op->count - 3) / 2;
+  const ZxFunction *target = p->functions + id;
+  require03(in,
+            !target->captures && p->modules[target->module].init != id && !s->pack &&
+                !s->async,
+            "invalid direct call target");
+  require03(in, s->arity == n && s->result == a[n + 2], "direct signature mismatch");
+  for (uint32_t i = 0; i < n; ++i) {
+    require03(in, zx_image_word(s->types + 4 * i) == a[n + 3 + i],
+              "direct argument type mismatch");
+  }
+  op->count = n + 2;
+  /* Keep the owner's trivial accessors as single register operations. */
+  const ZxInstruction *body = target->code;
+  if (!n && s->result == V3_DYN && target->length == 2 &&
+      body[0].op == ZX_OP_GLOBAL_GET && body[1].op == ZX_OP_RETURN &&
+      body[0].args[0] == body[1].args[0]) {
+    op->op = ZX_OP_GLOBAL_GET;
+    op->count = 3;
+    a[1] = body[0].args[1];
+    a[2] = body[0].args[2];
+  } else if (n == 1 && !s->result && target->parameters[0] == 255 &&
+             target->length == 4 && body[0].op == ZX_OP_ARGUMENT &&
+             body[1].op == ZX_OP_GLOBAL_SET && body[1].args[2] == body[0].args[0] &&
+             body[2].op == ZX_OP_UNDEFINED && body[3].op == ZX_OP_RETURN &&
+             body[2].args[0] == body[3].args[0]) {
+    op->op = ZX_OP_GLOBAL_SET;
+    a[0] = body[1].args[0];
+    a[1] = body[1].args[1];
+  }
+}
+
 static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
                    const ZxImageBindings *bindings) {
   in->at = 4;
@@ -855,10 +894,12 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       s->async = 1;
       s->pack = 0;
     }
+    if (s->result) {
+      parameter03(s->result);
+    }
     require03(in,
-              (!s->result || s->result == V3_DYN) &&
-                  (!s->pack || (s->pack <= 2 && s->arity == 1 &&
-                                zx_image_word(s->types) == V3_DYN && s->result)),
+              !s->pack || (s->pack <= 2 && s->arity == 1 &&
+                           zx_image_word(s->types) == V3_DYN && s->result == V3_DYN),
               "invalid function signature");
   }
   uint32_t import_count = vector03(in, 16);
@@ -932,6 +973,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   }
   p->function_count = vector03(in, 40);
   p->functions = alloc(p->function_count, sizeof *p->functions);
+  const Signature03 **signatures = alloc(p->function_count, sizeof *signatures);
   if (layout) {
     layout->function_offsets = alloc(p->function_count, sizeof(size_t));
   }
@@ -942,7 +984,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     ZxFunction *f = &p->functions[i];
     f->module = index03(in, p->module_count);
     f->name = index03(in, text);
-    Signature03 s = sig[index03(in, ns)];
+    signatures[i] = &sig[index03(in, ns)];
+    Signature03 s = *signatures[i];
     f->captures = word(in);
     f->arity = s.pack ? 0 : s.arity;
     f->locals = f->arity;
@@ -952,7 +995,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     }
     f->result = s.async       ? ZX_RESULT_ASYNC
                 : s.pack == 1 ? ZX_RESULT_LUA
-                : s.result    ? 255
+                : s.result    ? parameter03(s.result)
                               : ZX_VOID;
     int initializer = p->modules[f->module].init == i;
     if (initializer) {
@@ -979,7 +1022,6 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       layout->values += d.count;
     }
   }
-  free(sig);
   for (uint32_t i = 0; i < p->module_count; i++) {
     uint32_t id = p->modules[i].init;
     require03(in, id < p->function_count, "invalid initializer");
@@ -990,37 +1032,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     ZxFunction *f = &p->functions[i];
     for (uint32_t j = 0; j < f->length; j++) {
       ZxInstruction *op = &f->code[j];
-      if (op->op == UINT32_MAX) {
-        uint32_t *a = op->args;
-        ZxFunction *target = &p->functions[a[0]];
-        int set = a[1];
-        require03(in,
-                  !target->captures && target->arity == a[1] &&
-                      target->result == (set ? ZX_VOID : 255) &&
-                      target->length == (set ? 4u : 2u),
-                  "unsupported direct call target");
-        const ZxInstruction *body = target->code;
-        if (set) {
-          require03(in,
-                    target->parameters[0] == 255 && body[0].op == ZX_OP_ARGUMENT &&
-                        body[1].op == ZX_OP_GLOBAL_SET &&
-                        body[1].args[2] == body[0].args[0] &&
-                        body[2].op == ZX_OP_UNDEFINED && body[3].op == ZX_OP_RETURN &&
-                        body[2].args[0] == body[3].args[0],
-                    "invalid setter");
-          op->op = ZX_OP_GLOBAL_SET;
-          a[0] = body[1].args[0];
-          a[1] = body[1].args[1];
-        } else {
-          require03(in,
-                    body[0].op == ZX_OP_GLOBAL_GET && body[1].op == ZX_OP_RETURN &&
-                        body[0].args[0] == body[1].args[0],
-                    "invalid getter");
-          op->op = ZX_OP_GLOBAL_GET;
-          a[0] = a[2];
-          a[1] = body[0].args[1];
-          a[2] = body[0].args[2];
-        }
+      if (op->op == ZX_OP_DIRECT) {
+        resolve_call03(in, p, op, signatures[op->args[1]]);
       }
       if (op->op == ZX_OP_CLOSURE) {
         ZxFunction *target = &p->functions[op->args[1]];
@@ -1030,6 +1043,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       }
     }
   }
+  free(signatures);
+  free(sig);
   if (layout) {
     layout->resources = in->at;
   }

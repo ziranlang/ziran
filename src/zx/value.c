@@ -2454,6 +2454,24 @@ ZxValue *zx_global(ZxRuntime *r, uint32_t m, uint32_t i) {
   return &r->program.modules[m].globals[i];
 }
 
+/* A direct target has no environment. Keep one private closure per target so
+   recursive calls and callbacks see a normal, permanently rooted frame owner.
+   Runtime-created functions cannot introduce direct edges into the image. */
+ZxValue zx_call_direct(ZxRuntime *r, uint32_t id, const ZxValue *args, size_t n) {
+  zx_heap_safepoint(r);
+  if (!r->direct_functions.heap) {
+    r->direct_functions = heap(r, ZX_ARRAY, r->program.function_count);
+  }
+  if (id >= r->direct_functions.heap->length) {
+    zx_error("invalid direct call");
+  }
+  ZxValue *fn = &r->direct_functions.heap->items[id];
+  if (!fn->heap) {
+    *fn = zx_closure(r, id, NULL, 0);
+  }
+  return zx_call(r, *fn, args, n);
+}
+
 ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   ZxValue result = zx_call_values(r, fn, args, n);
   if (result.type == ZX_ARRAY && result.heap->builtin == ZX_HEAP_PACK) {
@@ -3027,6 +3045,7 @@ void zx_collect(ZxRuntime *r) {
   zx_natives_mark(r, mark);
   mark(r->lua);
   mark(r->empty_pack);
+  mark(r->direct_functions);
 #ifndef ZX_NO_ASYNC
   if (r->async) {
     zx_async_mark(r, mark);

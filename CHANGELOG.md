@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh Raylib coverage to 606 of 619 APIs passing on ZX, native execution
+  and packaged Chromium, including controller mappings, monitor names and
+  clipboard writes. Keep all 513 portable JavaScript cases passing and
+  13 APIs untested.
+
 - Refresh saved raygui coverage with 61 passing packaged Chromium cases,
   preserving the existing ZX, portable JavaScript and native results. Verify
   the same application image and all required browser artifacts.

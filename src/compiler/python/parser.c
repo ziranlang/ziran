@@ -424,6 +424,8 @@ static const char *const *library_exports(const char *module) {
                                               "softkwlist", NULL};
   static const char *const textwrap_names[] = {
       "TextWrapper", "wrap", "fill", "dedent", "indent", "shorten", NULL};
+  static const char *const quopri_names[] = {"encode", "decode", "encodestring",
+                                             "decodestring", NULL};
   static const char *const reprlib_names[] = {"Repr", "repr", "recursive_repr", NULL};
   static const char *const getopt_names[] = {"GetoptError", "error", "getopt",
                                              "gnu_getopt", NULL};
@@ -444,6 +446,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "textwrap")) {
     return textwrap_names;
+  }
+  if (!strcmp(module, "quopri")) {
+    return quopri_names;
   }
   if (!strcmp(module, "reprlib")) {
     return reprlib_names;

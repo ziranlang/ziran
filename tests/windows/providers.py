@@ -83,8 +83,8 @@ void zx_linked_register(ZxRuntime *runtime, void *platform) {
 
 
 def run_link_option_tests(root, work, path, run, cc):
-    """A windows block names the folders of a prebuilt library without pkg-config
-    and the executable's link flags."""
+    """A windows block names the folders of a prebuilt library without pkg-config,
+    the executable's link flags and its GUI subsystem."""
     compiler = root / 'build' / 'ziran-compile.exe'
     module = work / 'link options' / 'linked'
     (module / 'include').mkdir(parents=True)
@@ -99,7 +99,7 @@ def run_link_option_tests(root, work, path, run, cc):
     # Relative folders resolve against the descriptor; absolute ones stay as given.
     windows = {'sources': ['linked.c'], 'includePaths': ['include'],
                'libraryPaths': [path(prebuilt)], 'libraries': ['answer'],
-               'linkFlags': ['-static']}
+               'linkFlags': ['-static'], 'windowed': True}
     descriptor = {'register': 'zx_linked_register', 'windows': windows}
     (module / 'native.json').write_text(json.dumps(descriptor), encoding='utf-8')
     source = module / 'main.ts'
@@ -110,10 +110,14 @@ def run_link_option_tests(root, work, path, run, cc):
     executable = work / 'linked.exe'
     run(compiler, 'build', path(source), '--target', 'native', '-o', path(executable))
     assert run(executable).strip() == '42'
-    assert b'libwinpthread-1.dll' not in executable.read_bytes()
-    for key, value in (('includePaths', 'include'), ('linkFlags', ['-fplugin=x.dll'])):
+    image = executable.read_bytes()
+    assert b'libwinpthread-1.dll' not in image
+    # The optional header's Subsystem field: 2 is the Windows GUI subsystem.
+    assert image[int.from_bytes(image[0x3c:0x40], 'little') + 0x5c] == 2
+    for key, value in (('includePaths', 'include'), ('linkFlags', ['-fplugin=x.dll']),
+                       ('windowed', 'yes')):
         (module / 'native.json').write_text(
             json.dumps({**descriptor, 'windows': {**windows, key: value}}), encoding='utf-8')
         run(compiler, 'build', path(source), '--target', 'native', '-o', path(executable),
             success=False)
-    print('Windows prebuilt library folders and link flags passed')
+    print('Windows prebuilt library folders, link flags and GUI subsystem passed')

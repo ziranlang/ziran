@@ -695,6 +695,9 @@ void driver_native(Driver *d, const char *target, const char *output) {
       driver_argument(d, source_text(&d->arena, flag, strlen(flag)));
       free(flag);
     }
+    if (d->windowed) {
+      driver_argument(d, "-mwindows");
+    }
   }
   driver_argument(d, "-lm");
   driver_argument(d, "-o");

@@ -175,6 +175,9 @@
   custom exit keys, cursor shapes and pointer crossings with the same reference.
   Receive ordered file drops on Linux and browser canvases. Compare path list
   ownership and release against raylib using Xdnd and browser file events.
+  Track window manager events and restore X11 client positions after fullscreen.
+  Support minimize, maximize, restore, fullscreen and borderless desktop modes
+  on browser canvases. Check the transitions against raylib on private displays.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

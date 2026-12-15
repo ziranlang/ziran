@@ -13,8 +13,6 @@ enum { ZX_TRACE_BYTE = 40, ZX_TRACE_XOR, ZX_TRACE_FLOOR, ZX_TRACE_LEN, ZX_TRACE_
 
 enum { ZX_FIELD_MAP, ZX_FIELD_LUA, ZX_FIELD_OBJECT, ZX_FIELD_GET, ZX_FIELD_DEFAULT };
 
-ZxValue *zx_plain_field(ZxValue, ZxValue);
-
 /* Resolve once per batch. A numeric slot cannot move while the loop has
    no allocations, structural edits or user calls. Reject aliases across
    different paths so each scalar has exactly one backing address. */

@@ -107,6 +107,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 }
 
 int zx_collection_size(ZxValue, double *);
+ZxValue *zx_plain_field(ZxValue, ZxValue);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
@@ -395,6 +396,25 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
       args[0].heap->items[2].type == ZX_VOID && r->depth < 504 && !r->lua_debug_event) {
     ZxValue *slot = zx_map_slot(args[0], args[2]);
     return slot ? *slot : n == 4 ? args[3] : zx_null();
+  }
+  if (op == ZX_GUARD_MEMBER && n >= 3) {
+    zx_heap_safepoint(r);
+    if (args[0].type == ZX_OBJECT && r->depth < 504 && !r->lua_debug_event) {
+      ZxValue *tag = zx_plain_field(args[0], args[n - 1]);
+      if (tag && tag->type == ZX_FUNCTION) {
+        ZxValue *method = zx_plain_field(args[0], args[1]);
+        if (method && method->type == ZX_FUNCTION) {
+          /* The call can replace its own field and collect the old target. */
+          ZxValue target = *method;
+          ZxRoots roots = {r->roots, &target, 1};
+          r->roots = &roots;
+          ZxValue result = zx_call_receiver(r, target, args[0], args + 2, n - 3);
+          r->roots = roots.parent;
+          return result;
+        }
+      }
+    }
+    return zx_call(r, fn, args, n - 1);
   }
   if (op == ZX_GUARD_ITER_VALUE && n == 1) {
     zx_heap_safepoint(r);

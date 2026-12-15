@@ -1,4 +1,5 @@
 #include "c99.h"
+#include "../emit.h"
 #include "../../zx/numeric_views.h"
 #include "../../zx/opcodes.h"
 #include <limits.h>
@@ -160,6 +161,7 @@ struct CLabelNode {
 typedef struct Emit Emit;
 
 struct Emit {
+  CodeBuffer code;
   Frontend *frontend;
   SourceModule *module;
   CModule *m;
@@ -188,16 +190,7 @@ static void *resize_array(void *p, size_t count, size_t size) {
 }
 
 static uint32_t emit_words(Emit *e, uint32_t op, const uint32_t *args, size_t count) {
-  ZxFunction *fn = output(e);
-  uint32_t index = fn->length++;
-  fn->code = resize_array(fn->code, fn->length, sizeof *fn->code);
-  ZxInstruction *instruction = &fn->code[index];
-  *instruction = (ZxInstruction){op, (uint32_t)count, NULL};
-  instruction->args = resize_array(NULL, count, sizeof *args);
-  if (count) {
-    memcpy(instruction->args, args, count * sizeof *args);
-  }
-  return index;
+  return append_instruction(&e->code, output(e), op, args, count, 0, 0);
 }
 
 #define EMIT(e, op, ...)                                                               \
@@ -209,13 +202,7 @@ static uint32_t temporary(Emit *e, uint32_t op, const uint32_t *args, size_t cou
   if (e->registers > e->peak) {
     e->peak = e->registers;
   }
-  uint32_t *all = resize_array(NULL, count + 1, sizeof *all);
-  all[0] = reg;
-  if (count) {
-    memcpy(all + 1, args, count * sizeof *args);
-  }
-  emit_words(e, op, all, count + 1);
-  free(all);
+  append_instruction(&e->code, output(e), op, args, count, 1, reg);
   return reg;
 }
 

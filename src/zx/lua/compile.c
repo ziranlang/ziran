@@ -264,12 +264,7 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
     /* Lowering can also reject a chunk (e.g. a missing goto label). Do not
        expose a half-built module with unallocated globals to the collector. */
     while (p->function_count > functions) {
-      ZxFunction *fn = &p->functions[--p->function_count];
-      for (uint32_t i = 0; i < fn->length; i++) {
-        free(fn->code[i].args);
-      }
-      free(fn->code);
-      free(fn->parameters);
+      zx_dispose_function(&p->functions[--p->function_count]);
     }
     p->module_count = modules;
     p->string_count = strings;

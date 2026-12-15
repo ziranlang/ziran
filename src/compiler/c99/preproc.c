@@ -30,6 +30,7 @@ struct CMacro {
 };
 
 typedef struct {
+  Arena *scratch;
   CMacro *macros;
   CTok *out;
   size_t out_count, out_capacity;
@@ -65,18 +66,15 @@ static int hidden(CTok *t, const char *name) {
   return 0;
 }
 
-static CHide *hide_with(CHide *set, const char *name) {
-  CHide *h = malloc(sizeof *h);
-  if (!h) {
-    zx_error("out of memory");
-  }
+static CHide *hide_with(CPreproc *p, CHide *set, const char *name) {
+  CHide *h = source_alloc(p->scratch, sizeof *h);
   h->name = name;
   h->next = set;
   return h;
 }
 
 /* Hideset union for the ## paste result per the standard algorithm. */
-static CHide *hide_union(CHide *a, CHide *b) {
+static CHide *hide_union(CPreproc *p, CHide *a, CHide *b) {
   CHide *out = a;
   for (; b; b = b->next) {
     int found = 0;
@@ -87,7 +85,7 @@ static CHide *hide_union(CHide *a, CHide *b) {
       }
     }
     if (!found) {
-      out = hide_with(out, b->name);
+      out = hide_with(p, out, b->name);
     }
   }
   return out;
@@ -162,10 +160,7 @@ static void define_macro(C99 *c, CPreproc *p, size_t *at, size_t end) {
   if (i >= end || tokens[i].kind != C_TOK_NAME) {
     c99_error(c, tokens[i].line, tokens[i].file, "#define needs a name");
   }
-  CMacro *m = calloc(1, sizeof *m);
-  if (!m) {
-    zx_error("out of memory");
-  }
+  CMacro *m = source_alloc(p->scratch, sizeof *m);
   m->name = tokens[i].text;
   i++;
   if (i < end && tokens[i].kind == '(' && tokens[i].line == tokens[*at].line &&
@@ -173,11 +168,11 @@ static void define_macro(C99 *c, CPreproc *p, size_t *at, size_t end) {
     /* Function-like only when '(' immediately follows the name. */
     m->is_function = 1;
     i++;
-    size_t param_capacity = 4;
-    m->params = malloc(param_capacity * sizeof *m->params);
-    if (!m->params) {
-      zx_error("out of memory");
+    size_t close = i;
+    while (close < end && tokens[close].kind != ')') {
+      close++;
     }
+    m->params = source_alloc(p->scratch, (close - i) * sizeof *m->params);
     if (i < end && tokens[i].kind == ')') {
       i++;
     } else {
@@ -189,13 +184,6 @@ static void define_macro(C99 *c, CPreproc *p, size_t *at, size_t end) {
           c99_error(c, tokens[i].line, tokens[i].file,
                     "macro parameters must be names");
         } else {
-          if (m->param_count == param_capacity) {
-            param_capacity *= 2;
-            m->params = realloc(m->params, param_capacity * sizeof *m->params);
-            if (!m->params) {
-              zx_error("out of memory");
-            }
-          }
           m->params[m->param_count++] = tokens[i].text;
           i++;
         }
@@ -211,21 +199,12 @@ static void define_macro(C99 *c, CPreproc *p, size_t *at, size_t end) {
       }
     }
   }
-  size_t body_capacity = 8;
-  m->body = malloc(body_capacity * sizeof *m->body);
-  if (!m->body) {
-    zx_error("out of memory");
+  m->body_count = end - i;
+  if (m->body_count) {
+    size_t bytes = m->body_count * sizeof *m->body;
+    m->body = memcpy(source_alloc(p->scratch, bytes), tokens + i, bytes);
   }
-  while (i < end && tokens[i].line == tokens[*at].line) {
-    if (m->body_count == body_capacity) {
-      body_capacity *= 2;
-      m->body = realloc(m->body, body_capacity * sizeof *m->body);
-      if (!m->body) {
-        zx_error("out of memory");
-      }
-    }
-    m->body[m->body_count++] = tokens[i++];
-  }
+  i = end;
   CMacro *existing = macro_find(p, m->name);
   if (existing) {
     if (existing->body_count && !existing->body->file) {
@@ -233,10 +212,7 @@ static void define_macro(C99 *c, CPreproc *p, size_t *at, size_t end) {
                 "cannot redefine predefined macro %s", m->name);
     }
     m->next = existing->next;
-    free(existing->body);
-    free(existing->params);
     *existing = *m;
-    free(m);
   } else {
     m->next = p->macros;
     p->macros = m;
@@ -521,8 +497,7 @@ static long long condition_value(C99 *c, CPreproc *p, size_t start, size_t end) 
     }
     work[count++] = t;
   }
-  CPreproc sub = {0};
-  sub.macros = p->macros;
+  CPreproc sub = {.scratch = p->scratch, .macros = p->macros};
   expand_stream(c, &sub, work, count);
   long long value = sub.out_count
                         ? eval_condition(c, sub.out, sub.out_count,
@@ -547,7 +522,7 @@ static CTok *macro_argument(C99 *c, CPreproc *p, CTok *raw, size_t raw_count,
     return raw;
   }
   if (!expanded->ready) {
-    CPreproc sub = {.macros = p->macros, .depth = p->depth + 1};
+    CPreproc sub = {.scratch = p->scratch, .macros = p->macros, .depth = p->depth + 1};
     expand_stream(c, &sub, raw, raw_count);
     expanded->tokens = sub.out;
     expanded->count = sub.out_count;
@@ -570,7 +545,7 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
   }
   size_t result_count = 0;
   size_t capacity = m->body_count + 64;
-  CHide *hideset = hide_with(name_token.hideset, m->name);
+  CHide *hideset = hide_with(p, name_token.hideset, m->name);
   CArgument *expanded = calloc(argc ? argc : 1, sizeof *expanded);
   if (!expanded) {
     zx_error("out of memory");
@@ -642,7 +617,7 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
                                         &expanded[slot], pasted, &count);
         for (size_t k = 0; k < count; k++) {
           CTok copy = argument[k];
-          copy.hideset = hide_union(copy.hideset, hideset);
+          copy.hideset = hide_union(p, copy.hideset, hideset);
           if (result_count == capacity) {
             capacity *= 2;
             result = realloc(result, capacity * sizeof *result);
@@ -681,7 +656,7 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
                                           pasted, &count);
           for (size_t a = 0; a < count; a++) {
             CTok copy = argument[a];
-            copy.hideset = hide_union(copy.hideset, hideset);
+            copy.hideset = hide_union(p, copy.hideset, hideset);
             if (result_count == capacity) {
               capacity *= 2;
               result = realloc(result, capacity * sizeof *result);
@@ -715,14 +690,14 @@ static void invoke_macro(C99 *c, CPreproc *p, CMacro *m, CTok name_token, CTok *
           join_spelling(c, left.text, left.length, right.text, right.length);
       CTok merged;
       if (relex_single(c, paste, t.line, t.file, &merged)) {
-        merged.hideset = hide_union(left.hideset, right.hideset);
+        merged.hideset = hide_union(p, left.hideset, right.hideset);
         result[result_count - 1] = merged;
       }
       i++;
       continue;
     }
     CTok copy = copy_token(t);
-    copy.hideset = hide_with(t.hideset, m->name);
+    copy.hideset = hide_with(p, t.hideset, m->name);
     if (result_count == capacity) {
       capacity *= 2;
       result = realloc(result, capacity * sizeof *result);
@@ -772,7 +747,7 @@ static void expand_stream(C99 *c, CPreproc *p, CTok *tokens, size_t count) {
           }
           for (size_t k = 0; k < m->body_count; k++) {
             body[k] = copy_token(m->body[k]);
-            body[k].hideset = hide_with(t.hideset, m->name);
+            body[k].hideset = hide_with(p, t.hideset, m->name);
             body[k].line = t.line;
             body[k].file = t.file;
           }
@@ -928,7 +903,10 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
 typedef enum { BRANCH_WAITING, BRANCH_ACTIVE, BRANCH_PAST } CBranch;
 
 void c99_preprocess(C99 *c) {
-  CPreproc p = {0};
+  /* All expansion streams share macros and hide sets. Their lifetime ends
+     before parsing, including definitions removed by #undef or replaced. */
+  Arena scratch = {0};
+  CPreproc p = {.scratch = &scratch};
   /* ZX is a freestanding C99 target. Predefined macros participate in #if,
    * defined(), and argument expansion exactly like ordinary object macros. */
   const char *names[] = {"__STDC__", "__STDC_VERSION__", "__STDC_HOSTED__"};
@@ -1072,7 +1050,7 @@ void c99_preprocess(C99 *c) {
         c99_error(c, t.line, t.file, "#error %s", message);
       }
       if (word_is_word && !strcmp(word_text, "line")) {
-        CPreproc sub = {.macros = p.macros};
+        CPreproc sub = {.scratch = &scratch, .macros = p.macros};
         expand_stream(c, &sub, tokens + i + 2, end - i - 2);
         if (!sub.out_count || sub.out_count > 2 || sub.out[0].kind != C_TOK_INT ||
             !sub.out[0].integer || sub.out[0].integer > 2147483647 ||
@@ -1130,8 +1108,7 @@ void c99_preprocess(C99 *c) {
           angle = 1;
         } else {
           /* Computed include: macro-expand the rest of the line. */
-          CPreproc sub = {0};
-          sub.macros = p.macros;
+          CPreproc sub = {.scratch = &scratch, .macros = p.macros};
           expand_stream(c, &sub, &tokens[i + 2], end - i - 2);
           if (!sub.out_count ||
               (sub.out[0].kind == '<'
@@ -1205,6 +1182,10 @@ void c99_preprocess(C99 *c) {
   expand_stream(c, &p, body, body_count);
   free(body);
   free(c->tokens);
+  for (size_t k = 0; k < p.out_count; k++) {
+    p.out[k].hideset = NULL;
+  }
+  source_free(&scratch);
   c->tokens = p.out;
   c->count = p.out_count;
   c->capacity_tokens = p.out_capacity;

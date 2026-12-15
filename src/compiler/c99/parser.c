@@ -311,10 +311,16 @@ static CType *function_type(C99 *c, CType *result) {
 }
 
 static void add_param(C99 *c, CType *fn, CType *param) {
-  (void)c;
-  fn->params = realloc(fn->params, (fn->param_count + 1) * sizeof *fn->params);
-  if (!fn->params) {
-    zx_error("out of memory");
+  size_t n = fn->param_count;
+  if (!n || !(n & (n - 1))) {
+    if (n > SIZE_MAX / 2 / sizeof *fn->params) {
+      zx_error("too many function parameters");
+    }
+    CType **params = node_memory(c, (n ? 2 * n : 1) * sizeof *params);
+    if (n) {
+      memcpy(params, fn->params, n * sizeof *params);
+    }
+    fn->params = params;
   }
   fn->params[fn->param_count++] = param;
 }
@@ -2330,5 +2336,9 @@ void c99_parse(C99 *c) {
       }
     }
   }
+  /* The syntax tree retains spellings, all owned by the frontend arena. */
+  free(c->tokens);
+  c->tokens = NULL;
+  c->capacity_tokens = c->count = c->at = 0;
   pop_scope(c);
 }

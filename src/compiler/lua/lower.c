@@ -1,6 +1,8 @@
 #include "lua.h"
+#include "../emit.h"
 #include "../../zx/lua_ops.h"
 #include "../../zx/opcodes.h"
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,6 +24,7 @@ enum {
 typedef struct {
   uint32_t *data;
   size_t count, capacity;
+  uint32_t small[8];
 } Words;
 
 typedef struct Loop Loop;
@@ -49,6 +52,8 @@ typedef struct {
 typedef struct Emit Emit;
 
 struct Emit {
+  CodeBuffer code;
+  Arena *scratch;
   Frontend *frontend;
   SourceModule *module;
   LuaFunction *source;
@@ -76,10 +81,25 @@ static void *resize(void *p, size_t count, size_t size) {
   return p;
 }
 
-static void push(Words *w, uint32_t value) {
-  if (w->count == w->capacity) {
-    w->capacity = w->capacity ? w->capacity * 2 : 8;
-    w->data = resize(w->data, w->capacity, sizeof *w->data);
+static void *scratch_array(Emit *e, const void *data, size_t used, size_t capacity,
+                           size_t size) {
+  if (capacity < used || capacity > SIZE_MAX / size) {
+    zx_error("Lua compiler buffer overflow");
+  }
+  void *next = source_alloc(e->scratch, capacity * size);
+  if (used) {
+    memcpy(next, data, used * size);
+  }
+  return next;
+}
+
+static void push(Emit *e, Words *w, uint32_t value) {
+  if (!w->capacity) {
+    w->data = w->small;
+    w->capacity = sizeof w->small / sizeof *w->small;
+  } else if (w->count == w->capacity) {
+    w->capacity *= 2;
+    w->data = scratch_array(e, w->data, w->count, w->capacity, sizeof *w->data);
   }
   w->data[w->count++] = value;
 }
@@ -89,14 +109,7 @@ static ZxFunction *output(Emit *e) {
 }
 
 static uint32_t emit_words(Emit *e, uint32_t op, const uint32_t *args, size_t count) {
-  ZxFunction *fn = output(e);
-  uint32_t index = fn->length++;
-  fn->code = resize(fn->code, fn->length, sizeof *fn->code);
-  ZxInstruction *instruction = &fn->code[index];
-  *instruction = (ZxInstruction){op, (uint32_t)count, NULL};
-  instruction->args = resize(NULL, count, sizeof *args);
-  memcpy(instruction->args, args, count * sizeof *args);
-  return index;
+  return append_instruction(&e->code, output(e), op, args, count, 0, 0);
 }
 
 #define EMIT(e, op, ...)                                                               \
@@ -105,11 +118,7 @@ static uint32_t emit_words(Emit *e, uint32_t op, const uint32_t *args, size_t co
 
 static uint32_t temporary(Emit *e, uint32_t op, const uint32_t *args, size_t count) {
   uint32_t reg = e->registers++;
-  uint32_t *all = resize(NULL, count + 1, sizeof *all);
-  all[0] = reg;
-  memcpy(all + 1, args, count * sizeof *args);
-  emit_words(e, op, all, count + 1);
-  free(all);
+  append_instruction(&e->code, output(e), op, args, count, 1, reg);
   return reg;
 }
 
@@ -181,8 +190,12 @@ static _Noreturn void error_at(Emit *e, size_t start, const char *message,
 
 static void enter_block(Emit *e) {
   if (e->blocks == e->block_capacity) {
+    if (e->block_capacity > INT_MAX / 2) {
+      zx_error("too many Lua blocks");
+    }
     e->block_capacity = e->block_capacity ? e->block_capacity * 2 : 16;
-    e->scopes = resize(e->scopes, (size_t)e->block_capacity, sizeof *e->scopes);
+    e->scopes =
+        scratch_array(e, e->scopes, e->blocks, e->block_capacity, sizeof *e->scopes);
   }
   e->scopes[e->blocks] = (Block){e->block, e->debug_locals.count};
   e->block = e->blocks++;
@@ -222,8 +235,8 @@ static void resolve_gotos(Emit *e) {
 /* Variables */
 
 static void debug_local(Emit *e, LuaVar *var) {
-  push(&e->debug_locals, name_index(e, var->name));
-  push(&e->debug_locals, (var->slot << 1) | (unsigned)var->captured);
+  push(e, &e->debug_locals, name_index(e, var->name));
+  push(e, &e->debug_locals, (var->slot << 1) | (unsigned)var->captured);
 }
 
 static void declare(Emit *e, LuaVar *var, uint32_t value) {
@@ -310,28 +323,26 @@ static uint32_t call(Emit *e, LuaNode *n, unsigned flags) {
   for (LuaNode *arg = n->list; arg; arg = arg->next) {
     if (!arg->next && is_multiple(arg)) {
       flags |= ZX_LUA_EXPAND;
-      push(&args, arg->kind == LUA_VARARG ? e->varargs : call(e, arg, ZX_LUA_KEEP));
+      push(e, &args, arg->kind == LUA_VARARG ? e->varargs : call(e, arg, ZX_LUA_KEEP));
     } else {
-      push(&args, expression(e, arg));
+      push(e, &args, expression(e, arg));
     }
   }
   Words all = {0};
   uint32_t result = fresh(e);
-  push(&all, result);
-  push(&all, n->kind == LUA_METHOD ? flags : named_flags(e, n->a, flags));
+  push(e, &all, result);
+  push(e, &all, n->kind == LUA_METHOD ? flags : named_flags(e, n->a, flags));
   if (n->kind == LUA_METHOD) {
-    push(&all, object);
-    push(&all, name_index(e, n->text));
+    push(e, &all, object);
+    push(e, &all, name_index(e, n->text));
   } else {
-    push(&all, callee);
+    push(e, &all, callee);
   }
   for (size_t i = 0; i < args.count; i++) {
-    push(&all, args.data[i]);
+    push(e, &all, args.data[i]);
   }
   emit_words(e, n->kind == LUA_METHOD ? ZX_OP_LUA_METHOD : ZX_OP_LUA_CALL, all.data,
              all.count);
-  free(args.data);
-  free(all.data);
   return result;
 }
 
@@ -374,30 +385,27 @@ static uint32_t table(Emit *e, LuaNode *n) {
     if (field->kind == LUA_ITEM) {
       if (!field->next && is_multiple(field->a)) {
         flags |= ZX_LUA_EXPAND;
-        push(&items, multiple(e, field->a));
+        push(e, &items, multiple(e, field->a));
       } else {
-        push(&items, expression(e, field->a));
+        push(e, &items, expression(e, field->a));
       }
     } else {
-      push(&pairs, expression(e, field->a));
-      push(&pairs, expression(e, field->b));
+      push(e, &pairs, expression(e, field->a));
+      push(e, &pairs, expression(e, field->b));
     }
   }
   Words all = {0};
   uint32_t result = fresh(e);
-  push(&all, result);
-  push(&all, flags);
-  push(&all, (uint32_t)items.count);
+  push(e, &all, result);
+  push(e, &all, flags);
+  push(e, &all, (uint32_t)items.count);
   for (size_t i = 0; i < items.count; i++) {
-    push(&all, items.data[i]);
+    push(e, &all, items.data[i]);
   }
   for (size_t i = 0; i < pairs.count; i++) {
-    push(&all, pairs.data[i]);
+    push(e, &all, pairs.data[i]);
   }
   emit_words(e, ZX_OP_LUA_TABLE, all.data, all.count);
-  free(items.data);
-  free(pairs.data);
-  free(all.data);
   return result;
 }
 
@@ -407,7 +415,7 @@ static void concat_operands(Emit *e, LuaNode *n, Words *out) {
     concat_operands(e, n->b, out);
     return;
   }
-  push(out, expression(e, n));
+  push(e, out, expression(e, n));
 }
 
 static int boolean_expression(const LuaNode *n) {
@@ -442,7 +450,6 @@ static void resolve_branches(Emit *e, Words *branches, uint32_t target) {
   for (size_t i = 0; i < branches->count; i++) {
     patch(e, branches->data[i], 1, target);
   }
-  free(branches->data);
 }
 
 /* All short-circuit exits in a chain of like operators select the same
@@ -460,7 +467,7 @@ static void logical_chain(Emit *e, LuaNode *n, uint32_t result, Words *exits) {
   } else if (!boolean_expression(n->a)) {
     test = TEMP(e, LUA_TEST, result);
   }
-  push(exits, EMIT(e, BRANCH, test, 0));
+  push(e, exits, EMIT(e, BRANCH, test, 0));
   expression_into(e, n->b, result);
 }
 
@@ -481,18 +488,16 @@ static uint32_t require_value(Emit *e, LuaNode *n) {
   ZxModule *module = &p->modules[m->index];
   Words all = {0};
   uint32_t result = fresh(e);
-  push(&all, result);
+  push(e, &all, result);
   Words fields = {0};
   for (uint32_t i = 0; i < module->export_count; i++) {
-    push(&fields, module->exports[i].name);
-    push(&fields, TEMP(e, GLOBAL_GET, (uint32_t)m->index, module->exports[i].slot));
+    push(e, &fields, module->exports[i].name);
+    push(e, &fields, TEMP(e, GLOBAL_GET, (uint32_t)m->index, module->exports[i].slot));
   }
   for (size_t i = 0; i < fields.count; i++) {
-    push(&all, fields.data[i]);
+    push(e, &all, fields.data[i]);
   }
   emit_words(e, ZX_OP_OBJECT, all.data, all.count);
-  free(all.data);
-  free(fields.data);
   return result;
 }
 
@@ -520,13 +525,11 @@ static uint32_t expression(Emit *e, LuaNode *n) {
       concat_operands(e, n, &operands);
       Words all = {0};
       uint32_t result = fresh(e);
-      push(&all, result);
+      push(e, &all, result);
       for (size_t i = 0; i < operands.count; i++) {
-        push(&all, operands.data[i]);
+        push(e, &all, operands.data[i]);
       }
       emit_words(e, ZX_OP_LUA_CONCAT, all.data, all.count);
-      free(operands.data);
-      free(all.data);
       return result;
     } else {
       uint32_t a = expression(e, n->a), b = expression(e, n->b);
@@ -599,7 +602,7 @@ static void condition(Emit *e, LuaNode *n, int when_true, Words *exits) {
   } else if (!boolean_expression(n)) {
     test = TEMP(e, LUA_TEST, test);
   }
-  push(exits, EMIT(e, BRANCH, test, 0));
+  push(e, exits, EMIT(e, BRANCH, test, 0));
 }
 
 /* Statements */
@@ -651,9 +654,11 @@ static void assignment(Emit *e, LuaNode *n) {
   for (LuaNode *t = n->a; t; t = t->next) {
     count++;
   }
-  uint32_t *objects = resize(NULL, count, sizeof *objects);
-  uint32_t *keys = resize(NULL, count, sizeof *keys);
-  uint32_t *results = resize(NULL, count, sizeof *results);
+  uint32_t local[3];
+  uint32_t *objects =
+      count <= 1 ? local : scratch_array(e, NULL, 0, count, 3 * sizeof *objects);
+  uint32_t *keys = objects + count;
+  uint32_t *results = keys + count;
   size_t i = 0;
   for (LuaNode *t = n->a; t; t = t->next, i++) {
     objects[i] = keys[i] = 0;
@@ -677,9 +682,6 @@ static void assignment(Emit *e, LuaNode *n) {
   for (LuaNode *t = n->a; t; t = t->next, i++) {
     assign(e, t, objects[i], keys[i], results[i]);
   }
-  free(objects);
-  free(keys);
-  free(results);
 }
 
 static void local_statement(Emit *e, LuaNode *n) {
@@ -696,7 +698,9 @@ static void local_statement(Emit *e, LuaNode *n) {
       v->slot = fresh(e);
     }
   }
-  uint32_t *results = resize(NULL, count, sizeof *results);
+  uint32_t local;
+  uint32_t *results =
+      count <= 1 ? &local : scratch_array(e, NULL, 0, count, sizeof *results);
   values(e, n->list, count, results);
   size_t i = 0;
   for (LuaVar *v = n->vars; v; v = v->next, i++) {
@@ -707,7 +711,6 @@ static void local_statement(Emit *e, LuaNode *n) {
       debug_local(e, v);
     }
   }
-  free(results);
 }
 
 /* Registers that a statement's new locals keep after it ends. */
@@ -754,27 +757,26 @@ static void tail_call(Emit *e, LuaNode *n) {
   }
   Words args = {0};
   if (n->kind == LUA_METHOD) {
-    push(&args, object);
+    push(e, &args, object);
   }
   for (LuaNode *arg = n->list; arg; arg = arg->next) {
     if (!arg->next && is_multiple(arg)) {
       flags |= ZX_LUA_EXPAND;
-      push(&args, multiple(e, arg));
+      push(e, &args, multiple(e, arg));
     } else {
-      push(&args, expression(e, arg));
+      push(e, &args, expression(e, arg));
     }
   }
   result = fresh(e);
-  push(&all, result);
-  push(&all, n->kind == LUA_METHOD ? named_flags(e, n, flags | ZX_LUA_RECEIVER)
-                                   : named_flags(e, n->a, flags));
-  push(&all, callee);
+  push(e, &all, result);
+  push(e, &all,
+       n->kind == LUA_METHOD ? named_flags(e, n, flags | ZX_LUA_RECEIVER)
+                             : named_flags(e, n->a, flags));
+  push(e, &all, callee);
   for (size_t i = 0; i < args.count; i++) {
-    push(&all, args.data[i]);
+    push(e, &all, args.data[i]);
   }
   emit_words(e, ZX_OP_LUA_TAILCALL, all.data, all.count);
-  free(args.data);
-  free(all.data);
   EMIT(e, RETURN, result);
 }
 
@@ -815,19 +817,17 @@ static void return_statement(Emit *e, LuaNode *n) {
   for (LuaNode *v = n->list; v; v = v->next) {
     if (!v->next && is_multiple(v)) {
       flags |= ZX_LUA_EXPAND;
-      push(&items, multiple(e, v));
+      push(e, &items, multiple(e, v));
     } else {
-      push(&items, expression(e, v));
+      push(e, &items, expression(e, v));
     }
   }
-  push(&all, result);
-  push(&all, flags);
+  push(e, &all, result);
+  push(e, &all, flags);
   for (size_t i = 0; i < items.count; i++) {
-    push(&all, items.data[i]);
+    push(e, &all, items.data[i]);
   }
   emit_words(e, ZX_OP_LUA_VALUES, all.data, all.count);
-  free(all.data);
-  free(items.data);
   EMIT(e, RETURN, result);
 }
 
@@ -840,7 +840,6 @@ static void leave_loop(Emit *e, Loop *loop, uint32_t end) {
   for (size_t i = 0; i < loop->breaks.count; i++) {
     patch(e, loop->breaks.data[i], 0, end);
   }
-  free(loop->breaks.data);
   e->loop = loop->parent;
 }
 
@@ -1037,10 +1036,10 @@ static void statement(Emit *e, LuaNode *n) {
     if (!e->loop) {
       error_at(e, n->start, "%s", "no loop to break");
     }
-    push(&e->loop->breaks, jump(e));
+    push(e, &e->loop->breaks, jump(e));
     break;
   case LUA_GOTO: {
-    Label *g = source_alloc(&e->frontend->arena, sizeof *g);
+    Label *g = source_alloc(e->scratch, sizeof *g);
     *g = (Label){n->text, e->block, jump(e), n->start, e->gotos};
     e->gotos = g;
     break;
@@ -1051,7 +1050,7 @@ static void statement(Emit *e, LuaNode *n) {
         error_at(e, n->start, "label '%s' already defined", n->text);
       }
     }
-    Label *l = source_alloc(&e->frontend->arena, sizeof *l);
+    Label *l = source_alloc(e->scratch, sizeof *l);
     *l = (Label){n->text, e->block, here(e), n->start, e->labels};
     e->labels = l;
     break;
@@ -1086,8 +1085,12 @@ static void lower_block(Emit *e, LuaNode *statements) {
 /* Functions */
 
 static void start_function(Emit *e, Frontend *f, SourceModule *m, LuaFunction *source,
-                           int is_chunk) {
-  *e = (Emit){.frontend = f, .module = m, .source = source, .is_chunk = is_chunk};
+                           int is_chunk, Arena *scratch) {
+  *e = (Emit){.scratch = scratch,
+              .frontend = f,
+              .module = m,
+              .source = source,
+              .is_chunk = is_chunk};
   ZxProgram *p = &f->runtime->program;
   e->index = p->function_count++;
   p->functions = resize(p->functions, p->function_count, sizeof *p->functions);
@@ -1111,19 +1114,16 @@ static void finish_function(Emit *e) {
   fn->locals = e->locals;
   /* One extra capture: the environment cell every function shares. */
   fn->captures = (uint32_t)e->source->nupvalues + 1;
-  free(e->scopes);
-  free(e->debug_locals.data);
 }
 
 static void function_debug_info(Emit *e) {
   Words info = {0};
-  push(&info, e->is_chunk ? 0 : source_line(e, e->source->start));
-  push(&info, e->is_chunk ? 0 : source_line(e, e->source->end));
+  push(e, &info, e->is_chunk ? 0 : source_line(e, e->source->start));
+  push(e, &info, e->is_chunk ? 0 : source_line(e, e->source->end));
   for (LuaUpvalue *upvalue = e->source->upvalues; upvalue; upvalue = upvalue->next) {
-    push(&info, name_index(e, upvalue->var->name));
+    push(e, &info, name_index(e, upvalue->var->name));
   }
   emit_words(e, ZX_OP_LUA_DEBUG_INFO, info.data, info.count);
-  free(info.data);
 }
 
 static void prologue(Emit *e) {
@@ -1145,7 +1145,7 @@ static void prologue(Emit *e) {
 
 static uint32_t function_value(Emit *e, LuaFunction *function) {
   Emit child;
-  start_function(&child, e->frontend, e->module, function, 0);
+  start_function(&child, e->frontend, e->module, function, 0, e->scratch);
   child.lines = e->lines;
   child.line_count = e->line_count;
   function_debug_info(&child);
@@ -1153,16 +1153,16 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
   lower_block(&child, function->body);
   finish_function(&child);
   Words args = {0};
-  push(&args, child.index);
+  push(e, &args, child.index);
   /* ZX03 closure operands are cell references, not dynamic values. Keep
      their slots disjoint from every past and future debug-visible local. */
   if (e->registers < e->peak) {
     e->registers = e->peak;
   }
   for (LuaUpvalue *u = function->upvalues; u; u = u->next) {
-    push(&args, u->from_parent_local
-                    ? TEMP(e, CELL_LOCAL, u->var->slot)
-                    : TEMP(e, CELL_CAPTURE, (uint32_t)u->parent_index));
+    push(e, &args,
+         u->from_parent_local ? TEMP(e, CELL_LOCAL, u->var->slot)
+                              : TEMP(e, CELL_CAPTURE, (uint32_t)u->parent_index));
   }
   /* The child receives its own environment cell seeded from the defining
      function's current environment, so setfenv on either diverges after
@@ -1170,10 +1170,9 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
   uint32_t environment = TEMP(e, CAPTURE_GET, environment_capture(e));
   uint32_t cell = e->locals++;
   EMIT(e, LOCAL_NEW, cell, environment);
-  push(&args, TEMP(e, CELL_LOCAL, cell));
+  push(e, &args, TEMP(e, CELL_LOCAL, cell));
   e->cell_end = e->registers;
   uint32_t result = temporary(e, ZX_OP_CLOSURE, args.data, args.count);
-  free(args.data);
   return result;
 }
 
@@ -1217,16 +1216,20 @@ void lua_lower(Frontend *f, SourceModule *m, int runtime_chunk) {
   LuaModule *lua = m->lua;
   ZxProgram *p = &f->runtime->program;
   Emit e;
-  start_function(&e, f, m, lua->chunk, 1);
+  /* Dynamic load can abandon nested emitters on a syntax error. Its caller
+     releases the frontend arena on both success and failure. For a static
+     build release temporary storage as soon as the module is lowered. */
+  Arena scratch = {0};
+  start_function(&e, f, m, lua->chunk, 1, runtime_chunk ? &f->arena : &scratch);
   e.runtime_chunk = runtime_chunk;
-  size_t *lines = resize(NULL, 1, sizeof *lines), count = 1, capacity = 1;
+  size_t capacity = 1, count = 1;
+  for (size_t i = 0; i < m->source.length; i++) {
+    capacity += m->source.text[i] == '\n';
+  }
+  size_t *lines = scratch_array(&e, NULL, 0, capacity, sizeof *lines);
   lines[0] = 0;
   for (size_t i = 0; i < m->source.length; i++) {
     if (m->source.text[i] == '\n') {
-      if (count == capacity) {
-        capacity *= 2;
-        lines = resize(lines, capacity, sizeof *lines);
-      }
       lines[count++] = i + 1;
     }
   }
@@ -1260,5 +1263,5 @@ void lua_lower(Frontend *f, SourceModule *m, int runtime_chunk) {
   module->exports[0] = (ZxExport){frontend_name(f, "default"), MODULE_RESULT,
                                   frontend_name(f, "any"), 255};
   module->export_count = 1;
-  free(lines);
+  source_free(&scratch);
 }

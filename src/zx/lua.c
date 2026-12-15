@@ -304,8 +304,10 @@ ZxValue zx_lua_values(ZxRuntime *r, unsigned flags, const ZxValue *values,
 }
 
 ZxValue zx_lua_varargs(ZxRuntime *r, const ZxValue *args, size_t argc, uint32_t from) {
-  return zx_lua_pack(r, args + (from < argc ? from : argc),
-                     from < argc ? argc - from : 0);
+  if (from >= argc) {
+    return zx_lua_pack(r, NULL, 0);
+  }
+  return zx_lua_pack(r, args + from, argc - from);
 }
 
 ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,

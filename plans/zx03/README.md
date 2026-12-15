@@ -387,6 +387,16 @@ operations and changes of type still follow language semantics. Linux runners
 check provider layouts and resolve the native and service imports required on
 that platform before initialization.
 
+Both the interpreter and generated C can scan numbers in a Lua table held
+in a fixed field, such as `board.cells[i]`. A search can skip the branch
+that handles a match. The first match resumes ordinary execution to apply
+its effects. A read-only scan that tests `not rules.test(value)` can also
+reuse a boolean from the live closure's scalar cache. Each batch checks the
+closure and its captured numeric fields. Each hit must match an exact byte
+key. Missing entries, changed rules, other input types and debug hooks keep
+ordinary Lua calls. A long skipped branch can span up to 256 instructions
+between loop header and backedge. The plan still emits at most 96 steps.
+
 The C emitter can run a small Lua byte reader without setting up a VM frame.
 It follows forward branches, reads current closure cells and raw table fields,
 and checks the native identity and arguments of `string.byte` or `string.sub`.

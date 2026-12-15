@@ -218,7 +218,7 @@ loops separately from startup, drawing and persistent writes.
 
 ### Board scans, 15 December 2026
 
-The [current report](../../site/assets/shovey-benchmarks-linux.json) uses the
+The [array scan report](https://git.waozi.xyz/ziran/ziran/raw/commit/df03ddd66694d8e1e560cc607808e97b133aae67/site/assets/shovey-benchmarks-linux.json) uses the
 same Shovey revision, assets and providers. The SDK included local changes.
 One frozen compiler built both entries with the [guarded array scan](https://git.waozi.xyz/ziran/ziran/commit/a9080ca647c7acce2119dee10a17fb0da5c5777d).
 All 14 rendered runs matched the frame sequence, moves and checkpoint digest.
@@ -242,6 +242,45 @@ ZX03. Three separate ZX03 replays yielded 842 launch-thread CPU samples.
 `ShoveyShootersStep` remains the largest sampled game function with 220.
 The replay skips normal rendering and save writes. It measures loading,
 game rules and serialization separately from the rendered target.
+
+### Reusing boolean results in read-only scans, 15 December 2026
+
+The [predicate change](https://git.waozi.xyz/ziran/ziran/commit/6efa7b0099fdf9be8283e94ef02d246d5d9af314)
+checks captured values once per batch. On the same ZX03 input, 25,000 calls
+to the shooter loop over 240 nonmatching cells took 478.43 ms before and
+43.55 ms after (medians of 11 alternating pairs). Both outputs matched
+LuaJIT. This isolates the common path through a single function.
+
+For the [controlled campaign comparison](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey#game-history),
+run the 176 stored solutions in each production library, alternating order
+and giving each process a fresh home. Use one production image (`93642e98c242`),
+runner (`850ad08545b3`), provider set and asset bundle for all 14 runs.
+Only `program.so` changed, from `26b804078cce` to `c935a7baef78` (SHA-256
+prefixes). Every result matched the same 176 output lines. The newer library
+won every pair. Median elapsed time fell from 1,230.292 ms to 889.515 ms
+(27.7%) and median process CPU time from 1,242.321 ms to 904.044 ms (27.2%).
+The comparison isolates the two compiled libraries and excludes normal
+rendering and progress writes. Only the separate LÖVE pairs determine the
+2× verdict.
+
+The [current Linux report](../../site/assets/shovey-benchmarks-linux.json)
+uses the same game revision and a frozen compiler with local SDK changes.
+**ZX03 met the rendered target** at **1,312.301 ms versus 2,788.445 ms**
+(2.125×). It won all seven pairs and reached 2× in five. Every run matched
+51 moves, 176 frames and the final checkpoint. The diagnostic counted
+540,180 compiled calls and zero interpreted calls. Both players took longer
+than in the previous batch. The ratio alone cannot establish a compiler gain.
+
+Median move writes totaled 13.699 ms versus 701.950 ms. Subtracting writes
+within each run gives 1,298.602 ms versus 2,088.178 ms (1.608×). A separate
+pair again recorded 6 versus 58 synchronizations of `local.campaign`.
+
+All 14 campaign runs matched 176 final boards over 25,792 actions each.
+**LÖVE won the campaign by 2.100×** at 460.264 ms versus 966.727 ms for
+ZX03. In three separate diagnostics the shooter loop accounted for 69 of
+641 launch-thread samples, down from 220 of 842. The shadow scan accounted
+for 32. Campaign loading (44.524 ms versus 19.160 ms) and atlas JSON
+(30.130 ms versus 7.276 ms) also favor LÖVE in the rendered game.
 
 ## Implementation sequence and exit criteria
 

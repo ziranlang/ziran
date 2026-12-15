@@ -1,50 +1,25 @@
 #include "library.h"
 
-static const char *const builtins[] = {"print",
-                                       "len",
-                                       "str",
-                                       "bool",
-                                       "complex",
-                                       "frozenset",
-                                       "int",
-                                       "float",
-                                       "range",
-                                       "list",
-                                       "set",
-                                       "dict",
-                                       "tuple",
-                                       "sum",
-                                       "min",
-                                       "max",
-                                       "abs",
-                                       "round",
-                                       "sorted",
-                                       "reversed",
-                                       "enumerate",
-                                       "zip",
-                                       "any",
-                                       "all",
-                                       "map",
-                                       "filter",
-                                       "repr",
-                                       "next",
-                                       "iter",
-                                       "chr",
-                                       "ord",
-                                       "pow",
-                                       "divmod",
-                                       "isinstance",
-                                       "Exception",
-                                       "ValueError",
-                                       "ExceptionGroup",
-                                       "TypeError",
-                                       "IndexError",
-                                       "KeyError",
-                                       "AssertionError",
-                                       "RuntimeError",
-                                       "ZeroDivisionError",
-                                       "StopAsyncIteration",
-                                       "StopIteration"};
+static const char *const builtins[] = {"print",      "len",
+                                       "str",        "bool",
+                                       "complex",    "frozenset",
+                                       "int",        "float",
+                                       "range",      "list",
+                                       "bytes",      "set",
+                                       "dict",       "tuple",
+                                       "sum",        "min",
+                                       "max",        "abs",
+                                       "round",      "sorted",
+                                       "reversed",   "enumerate",
+                                       "zip",        "any",
+                                       "all",        "map",
+                                       "filter",     "repr",
+                                       "next",       "iter",
+                                       "chr",        "ord",
+                                       "pow",        "divmod",
+                                       "isinstance", "issubclass",
+                                       "Ellipsis",   "NotImplemented",
+                                       "aiter",      "anext"};
 
 /* These compiler templates use the same intermediate syntax as Java.
  * Each selected body is lowered into ordinary ZX functions. */
@@ -80,7 +55,7 @@ static const struct {
                    "}\n"},
     {"$matches", "function $matches(e, t) {\n"
                  "  if (Array.isArray(t)) return t.some((x) => $matches(e, x));\n"
-                 "  return t === null || t === $Exception || e.kind === t.kind;\n"
+                 "  return t === null || $errors.matches(e, t);\n"
                  "}\n"},
     {"$bind",
      "function $bind(args, names, posOnly, positional, defaults, rest, kw) {\n"
@@ -116,8 +91,21 @@ static const struct {
                "  return a;\n"
                "}\n"},
     {"$iter", "function $iter(x) {\n"
+              "  if (x instanceof Map) return x.keys();\n"
+              "  if (x != null && typeof x.next === \"function\") {\n"
+              "    return (function* () {\n"
+              "      for (;;) {\n"
+              "        const step = x.next();\n"
+              "        if (step.done) break;\n"
+              "        yield step.value;\n"
+              "      }\n"
+              "    })();\n"
+              "  }\n"
               "  if (x != null && x.__iter__) return $iter(x.__iter__());\n"
-              "  return x instanceof Map ? x.keys() : x;\n"
+              "  if (x != null && typeof x === \"object\" && !Array.isArray(x) && !(x "
+              "instanceof Uint8Array) && !(x instanceof Set) && x[Symbol.iterator] === "
+              "undefined) return Object.keys(x);\n"
+              "  return x;\n"
               "}\n"},
     {"$iterator", "function $iterator(x) {\n"
                   "  return $iter(x)[Symbol.iterator]();\n"
@@ -136,6 +124,25 @@ static const struct {
      "    }\n"
      "  };\n"
      "}\n"},
+    {"$bytes",
+     "function $bytes(x = []) {\n"
+     "  if (typeof x === \"number\") return new Uint8Array(x);\n"
+     "  if (typeof x === \"string\") {\n"
+     "    const out = [];\n"
+     "    for (let i = 0; i < x.length; i++) {\n"
+     "      let c = x.codePointAt(i);\n"
+     "      if (c > 0xffff) i++;\n"
+     "      if (c < 0x80) out.push(c);\n"
+     "      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));\n"
+     "      else if (c < 0x10000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), "
+     "0x80 | (c & 0x3f));\n"
+     "      else out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f), 0x80 | ((c >> "
+     "6) & 0x3f), 0x80 | (c & 0x3f));\n"
+     "    }\n"
+     "    return new Uint8Array(out);\n"
+     "  }\n"
+     "  return new Uint8Array(Array.from($iter(x)));\n"
+     "}\n"},
     {"$list", "function $list(x = []) {\n"
               "  return Array.from($iter(x));\n"
               "}\n"},
@@ -149,21 +156,41 @@ static const struct {
     {"$len", "function $len(x) {\n"
              "  if (typeof x === \"string\") return Array.from(x).length;\n"
              "  if (x instanceof Map || x instanceof Set) return x.size;\n"
+             "  if (x instanceof Uint8Array) return x.length;\n"
              "  if (x.__len__) return x.__len__();\n"
+             "  if (x != null && typeof x === \"object\" && !Array.isArray(x) && "
+             "x.length === undefined) return Object.keys(x).length;\n"
              "  return x.length;\n"
              "}\n"},
-    {"$bool",
-     "function $bool(x) {\n"
-     "  if (!x) return false;\n"
-     "  if (x.__bool__) return x.__bool__();\n"
-     "  if (Array.isArray(x) || x instanceof Set || x instanceof Map || x.__len__)\n"
-     "    return $len(x) !== 0;\n"
-     "  return true;\n"
-     "}\n"},
+    {"$bool", "function $bool(x) {\n"
+              "  if (!x) return false;\n"
+              "  if (x.__bool__) return x.__bool__();\n"
+              "  if (Array.isArray(x) || x instanceof Uint8Array || x instanceof Set "
+              "|| x instanceof Map || x.__len__)\n"
+              "    return $len(x) !== 0;\n"
+              "  if (typeof x === \"object\" && !x.$type && x.kind === undefined && "
+              "!x.__str__ && x.length === undefined)\n"
+              "    return Object.keys(x).length !== 0;\n"
+              "  return true;\n"
+              "}\n"},
     {"$str", "function $str(x = \"\") {\n"
              "  if (x === null) return \"None\";\n"
              "  if (x === true) return \"True\";\n"
              "  if (x === false) return \"False\";\n"
+             "  if (x instanceof Uint8Array) {\n"
+             "    let s = \"b'\";\n"
+             "    for (let i = 0; i < x.length; i++) {\n"
+             "      const c = x[i];\n"
+             "      if (c === 92) s += \"\\\\\\\\\";\n"
+             "      else if (c === 39) s += \"\\\\'\";\n"
+             "      else if (c === 10) s += \"\\\\n\";\n"
+             "      else if (c === 13) s += \"\\\\r\";\n"
+             "      else if (c === 9) s += \"\\\\t\";\n"
+             "      else if (c >= 32 && c < 127) s += String.fromCharCode(c);\n"
+             "      else s += \"\\\\x\" + c.toString(16).padStart(2, \"0\");\n"
+             "    }\n"
+             "    return s + \"'\";\n"
+             "  }\n"
              "  if (Array.isArray(x)) {\n"
              "    const body = x.map((v) => $repr(v)).join(\", \");\n"
              "    return x.$tuple ? \"(\" + body + (x.length === 1 ? \",\" : \"\") + "
@@ -185,22 +212,30 @@ static const struct {
              "      : \"set()\";\n"
              "  if (x.__str__) return x.__str__();\n"
              "  if (x.kind && x.message !== undefined) return String(x.message);\n"
+             "  if (typeof x === \"object\" && !x.$type) {\n"
+             "    const items = [];\n"
+             "    for (const k of Object.keys(x)) items.push($repr(k) + \": \" + "
+             "$repr(x[k]));\n"
+             "    return \"{\" + items.join(\", \") + \"}\";\n"
+             "  }\n"
              "  return String(x);\n"
              "}\n"},
-    {"$repr", "function $repr(x) {\n"
-              "  if (typeof x !== \"string\") return $str(x);\n"
-              "  const quote = x.includes(\"'\") && !x.includes('\"') ? '\"' : \"'\";\n"
-              "  return (\n"
-              "    quote +\n"
-              "    x\n"
-              "      .replaceAll(\"\\\\\", \"\\\\\\\\\")\n"
-              "      .replaceAll(quote, \"\\\\\" + quote)\n"
-              "      .replaceAll(\"\\n\", \"\\\\n\")\n"
-              "      .replaceAll(\"\\t\", \"\\\\t\")\n"
-              "      .replaceAll(\"\\r\", \"\\\\r\") +\n"
-              "    quote\n"
-              "  );\n"
-              "}\n"},
+    {"$repr",
+     "function $repr(x) {\n"
+     "  if (x != null && typeof x === \"object\" && x.__repr__) return x.__repr__();\n"
+     "  if (typeof x !== \"string\") return $str(x);\n"
+     "  const quote = x.includes(\"'\") && !x.includes('\"') ? '\"' : \"'\";\n"
+     "  return (\n"
+     "    quote +\n"
+     "    x\n"
+     "      .replaceAll(\"\\\\\", \"\\\\\\\\\")\n"
+     "      .replaceAll(quote, \"\\\\\" + quote)\n"
+     "      .replaceAll(\"\\n\", \"\\\\n\")\n"
+     "      .replaceAll(\"\\t\", \"\\\\t\")\n"
+     "      .replaceAll(\"\\r\", \"\\\\r\") +\n"
+     "    quote\n"
+     "  );\n"
+     "}\n"},
     {"$print", "function $print(...args) {\n"
                "  const last = args[args.length - 1];\n"
                "  const options = last && last.$keywords ? args.pop().$keywords : {};\n"
@@ -254,13 +289,20 @@ static const struct {
              "    return a.get(i);\n"
              "  }\n"
              "  if (typeof a === \"string\") a = Array.from(a);\n"
-             "  if (a.__getitem__) return a.__getitem__(i);\n"
+             "  if (a != null && a.__getitem__) return a.__getitem__(i);\n"
+             "  if (a != null && typeof a === \"object\" && !Array.isArray(a) && !(a "
+             "instanceof Uint8Array) && a.length === undefined) {\n"
+             "    if (!Object.hasOwn(a, i)) throw $KeyError(i);\n"
+             "    return a[i];\n"
+             "  }\n"
              "  return a[$index(a, i)];\n"
              "}\n"},
     {"$put", "function $put(a, i, v) {\n"
              "  if (a instanceof Map) a.set(i, v);\n"
              "  else if (a != null && a.__setitem__) a.__setitem__(i, v);\n"
              "  else if (Array.isArray(a) && !a.$tuple) a[$index(a, i)] = v;\n"
+             "  else if (a != null && typeof a === \"object\" && !Array.isArray(a) && "
+             "!(a instanceof Uint8Array) && a.length === undefined) a[i] = v;\n"
              "  else throw $TypeError(\"immutable value\");\n"
              "}\n"},
     {"$remove", "function $remove(a, i) {\n"
@@ -270,6 +312,7 @@ static const struct {
                 "}\n"},
     {"$slice",
      "function $slice(a, lo, hi, step) {\n"
+     "  if (a != null && a.__getslice__) return a.__getslice__(lo, hi, step);\n"
      "  if (step === null) step = 1;\n"
      "  if (!step) throw $ValueError(\"zero slice step\");\n"
      "  const data = typeof a === \"string\" ? Array.from(a) : a;\n"
@@ -282,6 +325,7 @@ static const struct {
      "  const out = [];\n"
      "  for (let i = start; step > 0 ? i < end : i > end; i += step) "
      "out.push(data[i]);\n"
+     "  if (a instanceof Uint8Array) return new Uint8Array(out);\n"
      "  return typeof a === \"string\" ? out.join(\"\") : a.$tuple ? $tuple(out) : "
      "out;\n"
      "}\n"},
@@ -343,6 +387,12 @@ static const struct {
      "    }\n"
      "  }\n"
      "  if (op === \"+\") {\n"
+     "    if (a instanceof Uint8Array && b instanceof Uint8Array) {\n"
+     "      const out = new Uint8Array(a.length + b.length);\n"
+     "      out.set(a, 0);\n"
+     "      out.set(b, a.length);\n"
+     "      return out;\n"
+     "    }\n"
      "    if (Array.isArray(a) && Array.isArray(b))\n"
      "      return a.$tuple ? $tuple(a.concat(b)) : a.concat(b);\n"
      "    if (a != null && a.__add__) return a.__add__(b);\n"
@@ -362,6 +412,12 @@ static const struct {
      "  if (op === \"*\") {\n"
      "    if (a != null && a.__mul__) return a.__mul__(b);\n"
      "    if (b != null && b.__rmul__) return b.__rmul__(a);\n"
+     "    if (a instanceof Uint8Array) {\n"
+     "      const out = new Uint8Array(a.length * Math.max(0, b));\n"
+     "      for (let i = 0; i < b; i++) out.set(a, i * a.length);\n"
+     "      return out;\n"
+     "    }\n"
+     "    if (b instanceof Uint8Array) return $binary(\"*\", b, a);\n"
      "    if (typeof b === \"string\" || Array.isArray(b)) {\n"
      "      if (!Number.isInteger(a)) throw $TypeError(\"invalid repetition\");\n"
      "      return $binary(\"*\", b, a);\n"
@@ -376,7 +432,7 @@ static const struct {
      "    }\n"
      "    return a * b;\n"
      "  }\n"
-     "  if (op === \"**\") return a ** b;\n"
+     "  if (op === \"**\") return a != null && a.__pow__ ? a.__pow__(b) : a ** b;\n"
      "  if (typeof a === \"boolean\" && typeof b === \"boolean\") {\n"
      "    if (op === \"&\") return a && b;\n"
      "    if (op === \"|\") return a || b;\n"
@@ -387,12 +443,16 @@ static const struct {
      "  if (op === \"&\") return a != null && a.__and__ ? a.__and__(b) : a & b;\n"
      "  if (op === \"|\") return a != null && a.__or__ ? a.__or__(b) : a | b;\n"
      "  if (op === \"^\") return a != null && a.__xor__ ? a.__xor__(b) : a ^ b;\n"
-     "  if (op === \"/\" && a != null && a.__truediv__) return a.__truediv__(b);\n"
-     "  if (op === \"/\" && b != null && b.__rtruediv__) return b.__rtruediv__(a);\n"
+     "  if (op === \"/\") {\n"
+     "    if (a != null && a.__truediv__) return a.__truediv__(b);\n"
+     "    if (b != null && b.__rtruediv__) return b.__rtruediv__(a);\n"
+     "    if (b === 0) throw $ZeroDivisionError(\"division by zero\");\n"
+     "    return a / b;\n"
+     "  }\n"
      "  if (b === 0) throw $ZeroDivisionError(\"division by zero\");\n"
-     "  if (op === \"/\") return a / b;\n"
-     "  if (op === \"//\") return Math.floor(a / b);\n"
-     "  return a - Math.floor(a / b) * b;\n"
+     "  if (op === \"//\") return a != null && a.__floordiv__ ? a.__floordiv__(b) : "
+     "Math.floor(a / b);\n"
+     "  return a != null && a.__mod__ ? a.__mod__(b) : a - Math.floor(a / b) * b;\n"
      "}\n"},
     {"$compare",
      "function $compare(op, a, b) {\n"
@@ -402,15 +462,26 @@ static const struct {
      "  if (op === \"in\") {\n"
      "    if (b instanceof Map || b instanceof Set) return b.has(a);\n"
      "    if (typeof b === \"string\") return b.includes(a);\n"
+     "    if (b != null && b.__contains__) return $bool(b.__contains__(a));\n"
+     "    if (b != null && typeof b === \"object\" && !Array.isArray(b) && !(b "
+     "instanceof Uint8Array) && b[Symbol.iterator] === undefined) return "
+     "Object.hasOwn(b, a);\n"
      "    for (const v of $iter(b)) if ($compare(\"==\", v, a)) return true;\n"
      "    return false;\n"
      "  }\n"
-     "  if (op === \"<\") return a < b;\n"
-     "  if (op === \">\") return a > b;\n"
-     "  if (op === \"<=\") return a <= b;\n"
-     "  if (op === \">=\") return a >= b;\n"
-     "  if (op === \"!=\") return !$compare(\"==\", a, b);\n"
+     "  if (op === \"<\") return a != null && a.__lt__ ? $bool(a.__lt__(b)) : a < b;\n"
+     "  if (op === \">\") return a != null && a.__gt__ ? $bool(a.__gt__(b)) : a > b;\n"
+     "  if (op === \"<=\") return a != null && a.__le__ ? $bool(a.__le__(b)) : a <= "
+     "b;\n"
+     "  if (op === \">=\") return a != null && a.__ge__ ? $bool(a.__ge__(b)) : a >= "
+     "b;\n"
+     "  if (op === \"!=\") return a != null && a.__ne__ ? $bool(a.__ne__(b)) : "
+     "!$compare(\"==\", a, b);\n"
      "  if (a === b) return true;\n"
+     "  if (a != null && typeof a === \"object\" && a.__eq__) return "
+     "$bool(a.__eq__(b));\n"
+     "  if (a instanceof Uint8Array && b instanceof Uint8Array)\n"
+     "    return a.length === b.length && a.every((v, i) => v === b[i]);\n"
      "  if (Array.isArray(a) && Array.isArray(b))\n"
      "    return (\n"
      "      a.$tuple === b.$tuple &&\n"
@@ -424,6 +495,22 @@ static const struct {
      "false;\n"
      "    return true;\n"
      "  }\n"
+     "  if (a != null && b != null && typeof a === \"object\" && typeof b === "
+     "\"object\" && !Array.isArray(a) && !Array.isArray(b) && !(a instanceof Set) && "
+     "!(b instanceof Set) && !(a instanceof Uint8Array) && !(b instanceof Uint8Array) "
+     "&& !a.$type && !b.$type) {\n"
+     "    const ka = a instanceof Map ? Array.from(a.keys()) : Object.keys(a);\n"
+     "    const kb = b instanceof Map ? Array.from(b.keys()) : Object.keys(b);\n"
+     "    if (ka.length !== kb.length) return false;\n"
+     "    for (const k of ka) {\n"
+     "      const has = b instanceof Map ? b.has(k) : Object.hasOwn(b, k);\n"
+     "      if (!has) return false;\n"
+     "      const va = a instanceof Map ? a.get(k) : a[k];\n"
+     "      const vb = b instanceof Map ? b.get(k) : b[k];\n"
+     "      if (!$compare(\"==\", va, vb)) return false;\n"
+     "    }\n"
+     "    return true;\n"
+     "  }\n"
      "  if (a instanceof Set && b instanceof Set)\n"
      "    return a.size === b.size && Array.from(a).every((x) => b.has(x));\n"
      "  if (\n"
@@ -435,7 +522,32 @@ static const struct {
      "}\n"},
     {"$method",
      "function $method(x, name, ...args) {\n"
-     "  if (x.$type) return x[name](...args);\n"
+     "  if (x != null && x.$type) return x[name](...args);\n"
+     "  if (x instanceof Uint8Array) {\n"
+     "    if (name === \"hex\") {\n"
+     "      let s = \"\";\n"
+     "      for (let i = 0; i < x.length; i++) s += x[i].toString(16).padStart(2, "
+     "\"0\");\n"
+     "      return s;\n"
+     "    }\n"
+     "    if (name === \"decode\") {\n"
+     "      let s = \"\";\n"
+     "      for (let i = 0; i < x.length;) {\n"
+     "        const b = x[i++];\n"
+     "        if (b < 0x80) s += String.fromCharCode(b);\n"
+     "        else if (b < 0xe0) s += String.fromCharCode(((b & 31) << 6) | (x[i++] & "
+     "63));\n"
+     "        else if (b < 0xf0) s += String.fromCharCode(((b & 15) << 12) | ((x[i++] "
+     "& 63) << 6) | (x[i++] & 63));\n"
+     "        else {\n"
+     "          const cp = ((b & 7) << 18) | ((x[i++] & 63) << 12) | ((x[i++] & 63) << "
+     "6) | (x[i++] & 63);\n"
+     "          s += String.fromCodePoint(cp);\n"
+     "        }\n"
+     "      }\n"
+     "      return s;\n"
+     "    }\n"
+     "  }\n"
      "  if (x instanceof Set) {\n"
      "    if (name === \"add\") {\n"
      "      x.add(args[0]);\n"
@@ -512,6 +624,17 @@ static const struct {
      "        .trim()\n"
      "        .split(/\\s+/)\n"
      "        .filter((v) => v.length);\n"
+     "  }\n"
+     "  if (x != null && typeof x === \"object\" && !Array.isArray(x) && !(x "
+     "instanceof Uint8Array) && !(x instanceof Set) && !(x instanceof Map) && x[name] "
+     "=== undefined) {\n"
+     "    if (name === \"keys\") return Object.keys(x);\n"
+     "    if (name === \"values\") return Object.values(x);\n"
+     "    if (name === \"items\") return Object.entries(x).map((v) => $tuple(v));\n"
+     "    if (name === \"get\") return Object.hasOwn(x, args[0]) ? x[args[0]] : "
+     "args.length > 1 ? args[1] : null;\n"
+     "    if (name === \"setdefault\") { if (!Object.hasOwn(x, args[0])) x[args[0]] = "
+     "args.length > 1 ? args[1] : null; return x[args[0]]; }\n"
      "  }\n"
      "  return x[name](...args);\n"
      "}\n"},
@@ -601,12 +724,78 @@ static const struct {
               "  if (defaults.length) return defaults[0];\n"
               "  throw $StopIteration();\n"
               "}\n"},
+    {"$Ellipsis", "const $Ellipsis = {__str__: () => \"Ellipsis\"};\n"},
+    {"$NotImplemented",
+     "const $NotImplemented = {__str__: () => \"NotImplemented\"};\n"},
+    {"$aiter", "function $aiter(it) {\n"
+               "  if (it == null || !it.__aiter__) throw $TypeError(\"expected an "
+               "async iterable\");\n"
+               "  const result = it.__aiter__();\n"
+               "  if (result == null || !result.__anext__) throw $TypeError(\"invalid "
+               "async iterator\");\n"
+               "  return result;\n"
+               "}\n"},
+    {"$anext", "async function $anext(it, ...defaults) {\n"
+               "  if (it == null || !it.__anext__) throw $TypeError(\"expected an "
+               "async iterator\");\n"
+               "  try { return await it.__anext__(); }\n"
+               "  catch (error) {\n"
+               "    if (defaults.length && $matches(error, "
+               "$errors.types.StopAsyncIteration)) return defaults[0];\n"
+               "    throw error;\n"
+               "  }\n"
+               "}\n"},
+    {"$baseObject", "function $baseObject() { return { $type: $baseObject }; }\n"
+                    "$baseObject.$setup = (self) => {};\n"
+                    "$baseObject.__name__ = \"object\";\n"},
+    {"$issubclass",
+     "function $issubclass(cls, target) {\n"
+     "  if (typeof cls !== \"function\") throw $TypeError(\"issubclass() arg 1 must be "
+     "a class\");\n"
+     "  if (Array.isArray(target) && target.$tuple) return target.some((t) => "
+     "$issubclass(cls, t));\n"
+     "  if (typeof target !== \"function\") throw $TypeError(\"issubclass() arg 2 must "
+     "be a class or tuple of classes\");\n"
+     "  if (target === $baseObject || (cls === $bool && target === $int)) return "
+     "true;\n"
+     "  if (cls.kind && target.kind) return $errors.matches(cls, target);\n"
+     "  for (let base = cls; base != null; base = base.__base__) if (base === target) "
+     "return true;\n"
+     "  return false;\n"
+     "}\n"},
+    {"$pythonType",
+     "function $pythonType(v) {\n"
+     "  if (v != null && v.$type) return v.$type;\n"
+     "  if (typeof v === \"function\") return $pythonType;\n"
+     "  if (v != null && v.kind && $errors.types[v.kind]) return "
+     "$errors.types[v.kind];\n"
+     "  if (Array.isArray(v)) return v.$tuple ? $tuple : $list;\n"
+     "  if (v instanceof Uint8Array) return $bytes;\n"
+     "  if (v instanceof Map) return $dict;\n"
+     "  if (v instanceof Set) return $set;\n"
+     "  if (typeof v === \"string\") return $str;\n"
+     "  if (typeof v === \"boolean\") return $bool;\n"
+     "  if (typeof v === \"bigint\" || Number.isInteger(v)) return $int;\n"
+     "  if (typeof v === \"number\") return $float;\n"
+     "  if (v === null) return $noneType;\n"
+     "  return $baseObject;\n"
+     "}\n"
+     "function $noneType() { return null; }\n"
+     "$noneType.__name__ = \"NoneType\";\n"
+     "$pythonType.__name__ = \"type\";\n"
+     "$int.__name__ = \"int\";\n"
+     "$float.__name__ = \"float\";\n"
+     "$bool.__name__ = \"bool\";\n"
+     "$str.__name__ = \"str\";\n"
+     "$tuple.__name__ = \"tuple\";\n"
+     "$list.__name__ = \"list\";\n"
+     "$bytes.__name__ = \"bytes\";\n"
+     "$dict.__name__ = \"dict\";\n"
+     "$set.__name__ = \"set\";\n"},
     {"$isinstance", "function $isinstance(v, t) {\n"
-                    "  if (t === $list) return Array.isArray(v) && !v.$tuple;\n"
-                    "  if (t === $str) return typeof v === \"string\";\n"
-                    "  if (t === $int) return Number.isInteger(v);\n"
-                    "  if (t === $dict) return v instanceof Map;\n"
-                    "  return v != null && v.$type === t;\n"
+                    "  if (v != null && typeof v !== \"function\" && v.kind && "
+                    "$errors.matches(v,t)) return true;\n"
+                    "  return $issubclass($pythonType(v), t);\n"
                     "}\n"},
     {"$math", "const $math = {\n"
               "  pi: Math.PI,\n"

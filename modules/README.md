@@ -50,6 +50,7 @@ Habits, and UI components use the optional UI host.
 | `paint/` | Optional coloring pages: fills that stop at the lines, stencil layers, pencil, undo, documents, sharp vector outlines and PNG/PDF export |
 | `place/` | Optional time zone and its city from the system zone table, for weather or daylight without a location request |
 | `print/` | Optional printing of an app-made PDF to the system printer |
+| `python/` | Portable Python library adapters, exception classes, image pixels and YAML loading |
 | `raster/` | Optional pixel canvases with text drawn by the platform fonts, shown through runtime image providers |
 | `react/` | React-style function components, keyed children, hooks and element helpers compiled to ZX. See the [Material UI example](../examples/react/main.tsx). |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |

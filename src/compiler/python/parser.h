@@ -15,5 +15,5 @@ typedef struct PythonScript {
 int python_script_inputs(Frontend *, PythonScript *);
 CompilerImage python_read_script(Source *);
 void python_write_script(PythonScript *, CompilerImage);
-Node *python_parse(Source *source, int entry);
+Node *python_parse(const char *compiler_root, Source *source, int entry);
 #endif

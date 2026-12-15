@@ -35,6 +35,21 @@ Repeated builds can reuse CPython’s syntax tree for each unchanged file in the
 
 On Linux, `./ziran run file.py` can also reuse a verified image for an unchanged standalone script. Ziran checks the source bytes and the identities of the compiler and Python interpreter. The runner verifies the image in a fresh process on every launch. Imports built into the compiler, such as `math`, `json` and `tkinter`, can reuse the image. Imports that load another file, project dependencies, native providers, separate UI hosts and embedded resources require a fresh link.
 
+## Portable library imports
+
+The compiler links selected imports to [C99 modules](https://git.waozi.xyz/ziran/python). For example, `csv.reader` uses the shared CSV parser. `zlib` and `gzip` use the ZIP module’s DEFLATE codec. Integer seeds in `random` initialize MT19937.
+
+```python
+import csv
+import gzip
+
+rows = csv.reader(['name,count', '"red, blue",2'])
+print(list(rows))
+print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
+```
+
+These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
+
 ## Tk windows on Linux
 
 Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a native executable. Install the Tcl and Tk 8.6 shared libraries and provide an X display. The host opens the libraries when the first interpreter is created. Headless programs that do not use Tk need neither library. Browser, Android and Windows hosts do not provide this binding.

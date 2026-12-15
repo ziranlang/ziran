@@ -3,6 +3,7 @@
 #ifdef ZIRAN_POSIX_RUNNER
 #include "execution_profile.h"
 _Thread_local ZxExecutionProfile *zx_execution_profile;
+_Thread_local ZxHeapProfile *zx_heap_profile;
 #endif
 #include "heap.h"
 #include "small_heap.h"
@@ -2493,7 +2494,8 @@ static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
   }
   if (f->result != ZX_RESULT_LUA && ((ZxClosureHeap *)fn.heap)->scalar_cache) {
     ZxValue result;
-    if (zx_run_pack(r, fn, args, n, ((ZxClosureHeap *)fn.heap)->scalar_cache, &result)) {
+    if (zx_run_pack(r, fn, args, n, ((ZxClosureHeap *)fn.heap)->scalar_cache,
+                    &result)) {
       return result;
     }
   }
@@ -3026,6 +3028,11 @@ static void run_userdata_finalizers(ZxRuntime *r, ZxValue queue) {
 }
 
 void zx_collect(ZxRuntime *r) {
+#ifdef ZIRAN_POSIX_RUNNER
+  ZxHeapProfile *profile = zx_heap_profile;
+  int measuring = profile && profile->runtime == r;
+  uint64_t start = measuring ? zx_profile_now() : 0;
+#endif
   ZxHeap *outer = pending;
   pending = NULL;
   mark_values(r->program.strings, r->program.string_count);
@@ -3080,6 +3087,11 @@ void zx_collect(ZxRuntime *r) {
   /* Keep the allocation budget proportional to live storage. Count each
    * backing buffer once, independently of how many views share its bytes.
    * A fixed ceiling bounds the extra space between collections. */
+#ifdef ZIRAN_POSIX_RUNNER
+  if (measuring) {
+    zx_profile_allocations(profile, r);
+  }
+#endif
   const size_t limit = 16 * 1024 * 1024;
   size_t allowance = 0;
   ZxHeap **p = &r->heap;
@@ -3119,6 +3131,17 @@ void zx_collect(ZxRuntime *r) {
   r->next_collection = r->heap_count * 2 + 1024 + allowance / sizeof(ZxHeap);
   r->next_collection_bytes = 256 * 1024 + r->heap_count * sizeof(ZxHeap) + allowance;
   r->allocation_bytes = 0;
+#ifdef ZIRAN_POSIX_RUNNER
+  if (measuring) {
+    uint64_t elapsed = zx_profile_now() - start;
+    profile->live = r->heap_count;
+    profile->collections++;
+    profile->pause += elapsed;
+    if (elapsed > profile->max_pause) {
+      profile->max_pause = elapsed;
+    }
+  }
+#endif
   ZxRoots cleanup_root = {r->roots, &cleanup, 1};
   r->roots = &cleanup_root;
   run_userdata_finalizers(r, finalizers);

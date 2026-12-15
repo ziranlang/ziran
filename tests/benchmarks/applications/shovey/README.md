@@ -119,6 +119,16 @@ provider calls are outside these counts. The report stores them under
 exact timed image. Counts indicate frequency and do not measure time spent in a
 function. Timed runs exclude profiling. The stock participant must report an active JIT.
 
+The same replay writes `runs/diagnostic/heap.json` to `participants.zx.execution.heap`.
+Set `ZIRAN_HEAP_PROFILE` to a file path for other Linux runner programs. Schema 1
+counts root runtime objects from image loading to the end of execution, before
+teardown. `allocated_objects` counts new heap objects, `peak_objects` counts the
+maximum before reclamation, and `end_objects` includes uncollected garbage.
+`accounted_bytes` sums the VM allocation budget including tracked backing store
+growth. This excludes external provider memory and allocator overhead. `collections`,
+`gc_ns` and `longest_gc_ns` cover tracing through sweep in monotonic wall time,
+excluding execution of finalizer callbacks. Timed samples clear the profile variables.
+
 `performance` records both launch-to-exit medians in microseconds, their ratio
 and the 2× verdict. Only seven complete pairs qualify. Other counts produce a
 diagnostic result. Compare the integer medians before rounding for display.

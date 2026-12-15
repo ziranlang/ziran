@@ -40,6 +40,7 @@ DEFAULT_JSON = ROOT / "site" / "assets" / "shovey-benchmarks-linux.json"
 SCRUB_ENV = (
     "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
     "SESSION_MANAGER", "GDK_DISPLAY", "ZIRAN_EXECUTION_PROFILE", "ZIRAN_CPU_PROFILE",
+    "ZIRAN_HEAP_PROFILE",
 )
 ZX_TIMEOUT = 180
 LOVE_TIMEOUT = 30
@@ -307,7 +308,7 @@ def drain(stream, chunks):
     chunks.append(tail)
 
 
-def run_one(command, run_home, display, timeout, profile=None, cpu=None):
+def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=None):
     """Run one participant under its private Xvfb display and report peak RSS
     from getrusage (ru_maxrss via os.wait4). Returns wall timing, exit code,
     peak RSS and captured output."""
@@ -321,6 +322,8 @@ def run_one(command, run_home, display, timeout, profile=None, cpu=None):
         ARCADE_DATA=str(run_home / "arcade"))
     if profile is not None:
         environment["ZIRAN_EXECUTION_PROFILE"] = str(profile)
+    if heap is not None:
+        environment["ZIRAN_HEAP_PROFILE"] = str(heap)
     if cpu is not None:
         environment["ZIRAN_CPU_PROFILE"] = str(cpu)
     xvfb = start_xvfb(display)
@@ -639,12 +642,26 @@ def sampled_cpu(path, library):
                             for (obj, name), n in helpers.most_common(20)]}
 
 
+def read_heap_profile(path):
+    heap = json.loads(path.read_text())
+    keys = {"schema", "allocated_objects", "accounted_bytes", "peak_objects", "end_objects",
+            "collections", "gc_ns", "longest_gc_ns"}
+    if (not isinstance(heap, dict) or set(heap) != keys or
+            any(type(v) is not int or v < 0 for v in heap.values()) or heap["schema"] != 1 or
+            not heap["allocated_objects"] >= heap["peak_objects"] >= heap["end_objects"] or
+            heap["gc_ns"] < heap["longest_gc_ns"] or
+            (not heap["collections"] and heap["gc_ns"])):
+        raise SystemExit("Invalid ZX heap profile")
+    return heap
+
+
 def execution_profile(command, scratch, expected, compiler, sample_cpu=False):
     # Keep the diagnostic run outside both sets of timed samples.
     folder = scratch / "runs" / "diagnostic"
     path = folder / "entries.tsv"
     cpu = folder / "cpu.tsv" if sample_cpu else None
-    result = run_one(command, folder / "home", 400, ZX_TIMEOUT, profile=path, cpu=cpu)
+    heap = folder / "heap.json"
+    result = run_one(command, folder / "home", 400, ZX_TIMEOUT, profile=path, cpu=cpu, heap=heap)
     record = run_record(0, result)
     if not record["validation"]["passed"] or record["game"] != expected:
         raise SystemExit("Execution profile did not reproduce the measured game")
@@ -667,6 +684,7 @@ def execution_profile(command, scratch, expected, compiler, sample_cpu=False):
         "columns": ["interpreted", "compiled"], "functions": counts,
         "top_by_entries": top_functions(scratch / "shovey/build/shovey.zx", counts, compiler),
         "replay_seconds": record["seconds"],
+        "heap": read_heap_profile(heap),
     }
     if cpu:
         report["cpu"] = sampled_cpu(cpu, scratch / "shovey/build/shovey-runtime/program.so")

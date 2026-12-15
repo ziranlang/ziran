@@ -29,8 +29,10 @@ def measure(command, snapshot=False, profile=None):
     env = os.environ.copy()
     env.pop('ZIRAN_EXECUTION_PROFILE', None)
     env.pop('ZIRAN_CPU_PROFILE', None)
+    env.pop('ZIRAN_HEAP_PROFILE', None)
     if profile is not None:
         env['ZIRAN_EXECUTION_PROFILE'] = str(profile)
+        env['ZIRAN_HEAP_PROFILE'] = str(profile.with_suffix('.heap.json'))
     env.pop('ZIRAN_TK_SNAPSHOT', None)
     if snapshot:
         env['ZIRAN_TK_SNAPSHOT'] = '1'
@@ -125,6 +127,7 @@ def run(work, runs):
         frames[name] = measure(cmd, True, profile)
         if profile:
             execution[name] = execution_counts(profile, name == 'ZX03 AOT')
+            execution[name]['heap'] = json.loads(profile.with_suffix('.heap.json').read_text())
     if len(set(frames.values())) != 1:
         raise RuntimeError(f'Rendered pixels differ: {frames}')
     samples = {name: [] for name in commands}

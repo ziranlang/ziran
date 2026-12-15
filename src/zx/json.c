@@ -6,6 +6,40 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(__x86_64__) && defined(__SSE2__) &&                                        \
+    (defined(__GNUC__) || defined(__clang__)) && !defined(__TINYC__)
+#include <emmintrin.h>
+#define JSON_SSE2 1
+
+/* The source and any destination must fit eight units. Commit only the
+ * prefix before the first special unit, overwriting any speculative copy.
+ * Parsing accepts raw surrogates. Writing must check their pairing. */
+static inline unsigned plain_prefix(const uint16_t *src, uint16_t *dst, int writing) {
+  __m128i words = _mm_loadu_si128((const __m128i *)src);
+  if (dst) {
+    _mm_storeu_si128((__m128i *)dst, words);
+  }
+  /* Shifting unsigned lanes by five maps just U+0000..001F to zero. */
+  __m128i quotes = words, slashes = words, controls = words;
+  __asm__("pcmpeqw %[quote], %[q]\n\t"
+          "pcmpeqw %[slash], %[s]\n\t"
+          "psrlw $5, %[c]\n\t"
+          "pcmpeqw %[zero], %[c]\n\t"
+          "por %[s], %[q]\n\t"
+          "por %[c], %[q]"
+          : [q] "+&x"(quotes), [s] "+&x"(slashes), [c] "+&x"(controls)
+          : [quote] "x"(_mm_set1_epi16('"')), [slash] "x"(_mm_set1_epi16('\\')),
+            [zero] "x"(_mm_setzero_si128()));
+  if (writing) {
+    __m128i surrogates =
+        _mm_cmpeq_epi16(_mm_srli_epi16(words, 11), _mm_set1_epi16(0xd800 >> 11));
+    quotes = _mm_or_si128(quotes, surrogates);
+  }
+  unsigned mask = _mm_movemask_epi8(quotes);
+  return mask ? (unsigned)__builtin_ctz(mask) / 2 : 8;
+}
+#endif
+
 enum { JSON_DEPTH_LIMIT = 512, JSON_LOCAL_FRAMES = 16 };
 
 static const char json_depth_error[] = "JSON nesting exceeds 512";
@@ -69,12 +103,50 @@ static ZxValue unescaped_string(Parser *p, size_t start, size_t length, int key)
   return *slot = zx_string(p->runtime, text, length);
 }
 
+static unsigned unicode_escape(Parser *p) {
+  /* A zero entry marks an invalid digit. Decode in order so errors
+   * still report the first invalid or missing unit. */
+  static const unsigned char hex[] = {
+      ['0'] = 1,  ['1'] = 2,  ['2'] = 3,  ['3'] = 4,  ['4'] = 5,  ['5'] = 6,
+      ['6'] = 7,  ['7'] = 8,  ['8'] = 9,  ['9'] = 10, ['a'] = 11, ['b'] = 12,
+      ['c'] = 13, ['d'] = 14, ['e'] = 15, ['f'] = 16, ['A'] = 11, ['B'] = 12,
+      ['C'] = 13, ['D'] = 14, ['E'] = 15, ['F'] = 16};
+  unsigned c = 0;
+  size_t count = p->length - p->at;
+  if (count > 4) {
+    count = 4;
+  }
+  for (size_t i = 0; i < count; i++) {
+    unsigned h = p->text[p->at + i];
+    if (h >= sizeof hex || !hex[h]) {
+      p->at += i + 1;
+      fail(p, "invalid Unicode escape");
+      return 0;
+    }
+    c = c * 16 + hex[h] - 1;
+  }
+  p->at += count;
+  if (count < 4) {
+    fail(p, "incomplete Unicode escape");
+  }
+  return c;
+}
+
 static ZxValue string(Parser *p, int key) {
   if (!take(p, '"')) {
     return fail(p, "expected string");
   }
   size_t start = p->at;
   while (p->at < p->length) {
+#ifdef JSON_SSE2
+    if (p->length - p->at >= 8) {
+      unsigned count = plain_prefix(p->text + p->at, NULL, 0);
+      p->at += count;
+      if (count == 8) {
+        continue;
+      }
+    }
+#endif
     unsigned c = p->text[p->at];
     if (c == '"') {
       size_t length = p->at++ - start;
@@ -95,6 +167,16 @@ static ZxValue string(Parser *p, int key) {
   }
   memcpy(text, p->text + start, n * sizeof *text);
   while (p->at < p->length) {
+#ifdef JSON_SSE2
+    if (p->length - p->at >= 8 && capacity - n >= 8 && p->text[p->at] != '\\') {
+      unsigned count = plain_prefix(p->text + p->at, text + n, 0);
+      p->at += count;
+      n += count;
+      if (count == 8) {
+        continue;
+      }
+    }
+#endif
     unsigned c = p->text[p->at++];
     if (c == '"') {
       ZxValue result = zx_string(p->runtime, text, n);
@@ -123,25 +205,7 @@ static ZxValue string(Parser *p, int key) {
       } else if (c == 't') {
         c = '\t';
       } else if (c == 'u') {
-        c = 0;
-        for (int i = 0; i < 4; i++) {
-          if (p->at == p->length) {
-            fail(p, "incomplete Unicode escape");
-            break;
-          }
-          unsigned h = p->text[p->at++];
-          if (h >= '0' && h <= '9') {
-            h -= '0';
-          } else if (h >= 'a' && h <= 'f') {
-            h -= 'a' - 10;
-          } else if (h >= 'A' && h <= 'F') {
-            h -= 'A' - 10;
-          } else {
-            fail(p, "invalid Unicode escape");
-            break;
-          }
-          c = c * 16 + h;
-        }
+        c = unicode_escape(p);
         if (p->error) {
           break;
         }
@@ -497,49 +561,58 @@ static void quoted(Writer *w, ZxValue value) {
   /* Copy while scanning. Nested JSON otherwise issues a separate memcpy for
    * every short run between escaped quotes. */
   reserve(w, length);
-  for (size_t i = 0; i < length; i++) {
-    unsigned c = text[i];
+  for (size_t i = 0; i < length;) {
+#ifdef JSON_SSE2
+    if (length - i >= 8 && (text[i] & 0xf800) != 0xd800) {
+      unsigned count = plain_prefix(text + i, w->text + w->length, 1);
+      i += count;
+      w->length += count;
+      if (count == 8) {
+        continue;
+      }
+    }
+#endif
+    unsigned c = text[i++];
     if (c >= 32 && c != '"' && c != '\\') {
       if (c < 0xd800 || c > 0xdfff) {
         w->text[w->length++] = (uint16_t)c;
         continue;
       }
-      if (c <= 0xdbff && i + 1 < length && text[i + 1] >= 0xdc00 &&
-          text[i + 1] <= 0xdfff) {
+      if (c <= 0xdbff && i < length && text[i] >= 0xdc00 && text[i] <= 0xdfff) {
         w->text[w->length++] = (uint16_t)c;
-        w->text[w->length++] = text[++i];
+        w->text[w->length++] = text[i++];
         continue;
       }
     }
     /* Even a six-unit escape must leave room for the remaining input. */
-    if (w->capacity - w->length < length - i + 5) {
-      reserve(w, length - i + 5);
+    if (w->capacity - w->length < length - i + 6) {
+      reserve(w, length - i + 6);
     }
+    w->text[w->length++] = '\\';
     switch (c) {
     case '"':
     case '\\':
-      put(w, '\\');
-      put(w, c);
+      w->text[w->length++] = (uint16_t)c;
       break;
     case '\b':
-      ascii(w, "\\b");
+      w->text[w->length++] = 'b';
       break;
     case '\f':
-      ascii(w, "\\f");
+      w->text[w->length++] = 'f';
       break;
     case '\n':
-      ascii(w, "\\n");
+      w->text[w->length++] = 'n';
       break;
     case '\r':
-      ascii(w, "\\r");
+      w->text[w->length++] = 'r';
       break;
     case '\t':
-      ascii(w, "\\t");
+      w->text[w->length++] = 't';
       break;
     default:
-      ascii(w, "\\u");
+      w->text[w->length++] = 'u';
       for (int shift = 12; shift >= 0; shift -= 4) {
-        put(w, hex[(c >> shift) & 15]);
+        w->text[w->length++] = hex[(c >> shift) & 15];
       }
     }
   }

@@ -112,9 +112,13 @@ Saving a source file rebuilds the project. Linked CSS changes update in place
 on HTML sites. Other changes reload the page. Compiler errors appear in the
 browser and clear on the next successful build. Press Ctrl+C to stop.
 
-For a local JSON API, pass `--api path/to/handler.py`. The module exports
+For a local API, pass `--api path/to/handler.py`. The module exports
 `handle(method, path, body)` and returns `(status, result)`. The server strips
 `/api` from the path and decodes the JSON body before calling the handler.
+It passes `application/octet-stream` uploads as bytes (up to 50 MiB). Return
+bytes for a binary download or a generator for server-sent events. Each yield
+sends one JSON event. Yield `None` for a keepalive comment. Editing the API
+or a local Python helper reloads the handler without reloading the page.
 
 ## Round-trip a website through ZX
 

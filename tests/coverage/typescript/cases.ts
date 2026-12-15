@@ -1,6 +1,18 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "class-computed-getter-keys",
+    "syntax/ClassDeclaration",
+    "let reads=0; const keys={ get id(){reads++;return reads===1?'first':'second';} }; class Example { get [keys.id](){return 7;} set [keys.id](value:number){reads+=value;} } export function main(){const item:any=new Example();item.second=3;print(reads,item.first);}",
+    "5 7"
+  ],
+  [
+    "class-protected-origin",
+    "syntax/ClassDeclaration",
+    "class Base { protected value=3; read(){return this.value;} } interface Tagged extends Base { label:string; } class Item extends Base implements Tagged { value=7; label='ok'; } class Box<T> { static id<T>(x:T):T {return x;} } export function main(){const x:Tagged=new Item();print(x.label,x.read(),Box.id('done'),/^[\\u{61}-\\u{7A}]+$/u.test('abc'));}",
+    "ok 7 done true"
+  ],
+  [
     "class-field-override",
     "syntax/ClassDeclaration",
     "class A {static readonly label='class'; constructor(readonly x:number) {this.x = x+1;} } class B extends A {constructor(readonly x:number) {super(x); this.x = x+3;} } class C extends A {constructor(public x:number) {super(x); this.x=x*2;} } class D extends A {static read(input: typeof D) {return input.label;} } export function main(){const a=new A(1);const b=new B(1);const c=new C(1);c.x++;const d=new D(4);print(a.x,b.x,c.x,d.x,D.read(D));}",
@@ -497,6 +509,54 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "protected-unrelated",
+    "syntax/ClassDeclaration",
+    "class Base{protected n=1;}interface I extends Base{}class Other implements I{n=1;}export function main(){}",
+    "TS2420"
+  ],
+  [
+    "protected-hidden",
+    "syntax/ClassDeclaration",
+    "class Base{protected n=1;}class Other extends Base{}const value:{n:number}=new Other();export function main(){}",
+    "TS2322"
+  ],
+  [
+    "class-static-type-parameter",
+    "syntax/ClassDeclaration",
+    "type T=number;class C<T>{static field:T;static f(x:T):T{return x;}}export function main(){}",
+    "TS2302"
+  ],
+  [
+    "computed-class-self",
+    "syntax/ClassDeclaration",
+    "class A{static key='x';get [A.key](){return 1;}set [A.key](v:number){}}export function main(){}",
+    "TS2449"
+  ],
+  [
+    "computed-setter-type",
+    "syntax/ClassDeclaration",
+    "const k={p:'x'} as const;class A{get [k.p](){return 1;}set [k.p](v){const s:string=v;}}export function main(){}",
+    "TS2322"
+  ],
+  [
+    "regexp-malformed-unicode",
+    "syntax/RegularExpressionLiteral",
+    "export function main(){print(/\\u{g}\\u{h}/u);}",
+    "TS1125"
+  ],
+  [
+    "regexp-reversed-escapes",
+    "syntax/RegularExpressionLiteral",
+    "export function main(){print(/[\\u{7a}-\\u{61}]/u);}",
+    "TS1517"
+  ],
+  [
+    "regexp-open-group",
+    "syntax/RegularExpressionLiteral",
+    "export function main(){print(/(/);}",
+    "TS1005"
+  ],
   [
     "class-inherited-write",
     "syntax/PropertyDeclaration",

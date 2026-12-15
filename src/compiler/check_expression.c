@@ -769,24 +769,6 @@ int check_optional_descent(Node *n) {
   return 0;
 }
 
-/* Type instantiation can copy a class shape. Its declaration still has a
- * single identity, even through inherited and merged interface properties. */
-static int same_class(Node *shape, Node *other) {
-  return shape && other && shape->source == other->source &&
-         shape->start == other->start;
-}
-
-static int derives_from(Node *shape, Node *base) {
-  for (unsigned depth = 0; shape && (shape->flags & F_CLASS) && depth < 64; depth++) {
-    if (same_class(shape, base)) {
-      return 1;
-    }
-    Type *parent = shape->c ? shape->c->type : NULL;
-    shape = parent ? parent->syntax : NULL;
-  }
-  return 0;
-}
-
 static Node *enclosing_class(Scope *scope) {
   Node *owner = scope->owner;
   if (owner && owner->kind == N_FUNCTION && (owner->flags & F_CLASS)) {
@@ -802,8 +784,8 @@ static void check_constructor_access(Check *c, Node *n, Node *shape) {
   }
   for (Scope *scope = c->scope; scope; scope = scope->parent) {
     Node *owner = enclosing_class(scope);
-    if (same_class(owner, shape) ||
-        ((shape->flags & F_PROTECTED) && derives_from(owner, shape))) {
+    if (check_same_class(owner, shape) ||
+        ((shape->flags & F_PROTECTED) && check_derives_from(owner, shape))) {
       return;
     }
   }
@@ -833,13 +815,13 @@ static void check_access(Check *c, Node *n, Type *object, const char *name) {
   int wrong_receiver = 0;
   for (Scope *scope = c->scope; scope; scope = scope->parent) {
     Node *owner = enclosing_class(scope);
-    if (same_class(owner, origin)) {
+    if (check_same_class(owner, origin)) {
       return;
     }
-    if ((decl->flags & F_PROTECTED) && derives_from(owner, origin)) {
+    if ((decl->flags & F_PROTECTED) && check_derives_from(owner, origin)) {
       /* Subclasses can access inherited protected instance members through
        * their own instances or descendants, but not through a sibling. */
-      if (object->constructor || derives_from(object->syntax, owner) ||
+      if (object->constructor || check_derives_from(object->syntax, owner) ||
           (n->a && n->a->kind == N_NAME && !strcmp(n->a->text, "super"))) {
         return;
       }
@@ -1385,15 +1367,20 @@ static Type *check_member_name(Check *c, Node *key, Type *expected) {
   return type;
 }
 
-static void check_class_key(Check *c, Node *key) {
-  if (!key || key->kind == N_FUNCTION) {
+static void check_class_key(Check *c, Node *key, Node *factory, int nested) {
+  if (!key) {
     return;
   }
-  if (key->kind == N_NAME && key->symbol && !check_known(c, key)) {
+  nested |= key->kind == N_FUNCTION;
+  if (key->kind == N_NAME && key->symbol) {
     Node *decl = key->symbol->declaration;
-    if (decl && decl->kind == N_BIND && (decl->flags & F_VAR) &&
-        !(decl->flags & F_AMBIENT) && !decl->annotation && !decl->b &&
-        decl->a->kind == N_NAME) {
+    if (decl && decl->kind == N_BIND && decl->b == factory) {
+      source_diagnostic(key->source, key->start,
+                        "TS2449: Class '%s' used before its declaration.", key->text);
+    }
+    if (!nested && !check_known(c, key) && decl && decl->kind == N_BIND &&
+        (decl->flags & F_VAR) && !(decl->flags & F_AMBIENT) && !decl->annotation &&
+        !decl->b && decl->a->kind == N_NAME) {
       source_diagnostic(
           decl->source, decl->start,
           "TS7034: Variable '%s' implicitly has type 'any' in some locations "
@@ -1404,11 +1391,11 @@ static void check_class_key(Check *c, Node *key) {
                         key->text);
     }
   }
-  check_class_key(c, key->a);
-  check_class_key(c, key->b);
-  check_class_key(c, key->c);
+  check_class_key(c, key->a, factory, nested);
+  check_class_key(c, key->b, factory, nested);
+  check_class_key(c, key->c, factory, nested);
   for (Node *item = key->items; item; item = item->next) {
-    check_class_key(c, item);
+    check_class_key(c, item, factory, nested);
   }
 }
 
@@ -1485,6 +1472,36 @@ static int check_overrides(Type *instance, Type *base) {
   return incompatible;
 }
 
+/* A repeated property access in a computed name is a collision only if it
+ * denotes one specific key. Its getter and setter still run as separate
+ * definitions, so both expressions are evaluated in declaration order. */
+static void check_computed_member(Check *c, Node *members, Node *field) {
+  Node *key = field->d;
+  if (!key || key->kind != N_GET || key->a->kind != N_NAME ||
+      !strcmp(key->a->text, "Symbol") || frontend_javascript_source(field->source)) {
+    return;
+  }
+  for (Node *other = members->items; other != field; other = other->next) {
+    if (!other->d || strcmp(field->text, other->text)) {
+      continue;
+    }
+    Type *type = frontend_infer(c->frontend, c->scope, key);
+    if (type->kind != TYPE_LITERAL && !(type->kind == TYPE_SYMBOL && type->syntax)) {
+      return;
+    }
+    if (field->c && other->c && !!field->b != !!other->b) {
+      parse_pair_computed_accessors(field->b ? field : other, field->b ? other : field);
+      continue;
+    }
+    int methods = !field->c && !other->c && (field->flags & F_METHOD_NAME) &&
+                  (other->flags & F_METHOD_NAME);
+    const char *message = methods ? "TS2393: Duplicate function implementation."
+                                  : "TS2300: Duplicate identifier '%s'.";
+    source_diagnostic(other->source, other->name_start, message, other->text);
+    source_diagnostic(field->source, field->name_start, message, field->text);
+  }
+}
+
 static void check_class_fields(Check *c, Node *n) {
   Node *shape = n->annotation;
   if (!(n->flags & F_CLASS) || !shape || shape->kind != N_TYPE_OBJECT ||
@@ -1516,7 +1533,8 @@ static void check_class_fields(Check *c, Node *n) {
                           "TS2699: Static property 'prototype' conflicts with the "
                           "built-in constructor property.");
       }
-      check_class_key(c, field->d);
+      check_class_key(c, field->d, n, 0);
+      check_computed_member(c, members, field);
       /* Instance keys are checked when the shape is resolved. Static keys
        * are evaluated outside that shape, on the constructor itself. */
       if (i && field->d) {
@@ -3742,7 +3760,7 @@ static int readonly_field(Frontend *f, Node *access, Type *object) {
       while (scope && scope->owner && scope->owner->kind != N_FUNCTION) {
         scope = scope->parent;
       }
-      if (scope && same_class(enclosing_class(scope), shape)) {
+      if (scope && check_same_class(enclosing_class(scope), shape)) {
         for (Node *field = shape->items; field; field = field->next) {
           if (field == decl) {
             return 0;
@@ -4160,11 +4178,11 @@ static void check_private_receiver(Check *c, Node *n, Type *receiver) {
    * context before lowering. A derived instance retains its base slots even
    * if it introduces another private member with the same spelling. */
   if ((n->items->kind == N_NAME && !strcmp(n->items->text, "this") &&
-       same_class(shape, n->declaring_class)) ||
-      same_class(owner, n->declaring_class) ||
+       check_same_class(shape, n->declaring_class)) ||
+      check_same_class(owner, n->declaring_class) ||
       (!(receiver->constructor && receiver->syntax &&
          receiver->syntax->kind == N_FUNCTION) &&
-       owner && derives_from(owner, n->declaring_class))) {
+       owner && check_derives_from(owner, n->declaring_class))) {
     return;
   }
   if (!owner) {
@@ -4173,7 +4191,7 @@ static void check_private_receiver(Check *c, Node *n, Type *receiver) {
     return;
   }
   for (Scope *scope = c->scope; scope; scope = scope->parent) {
-    if (same_class(enclosing_class(scope), owner)) {
+    if (check_same_class(enclosing_class(scope), owner)) {
       source_diagnostic(
           n->source, n->name_start,
           "TS18014: The property '%s' cannot be accessed here because it is shadowed "

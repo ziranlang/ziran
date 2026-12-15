@@ -60,6 +60,7 @@ void parse_binding_name(Parser *);
 void parse_strict_identifier(Parser *);
 const char *parse_property_name(Parser *);
 void parse_semicolon(Parser *);
+void parse_pair_computed_accessors(Node *getter, Node *setter);
 void parse_member_name(Parser *, Node *);
 void signature_parameters(Node *);
 void parse_check_accessor(Node *fn, size_t name_start, int setter);

@@ -742,7 +742,7 @@ static Node *regexp_literal(Parser *p) {
   Source *s = l->source;
   const char *text = s->text;
   size_t start = l->token.start + 1, i = start;
-  int escaped = 0, bracket = 0, groups = 0;
+  int escaped = 0, bracket = 0;
   for (; i < s->length; i++) {
     unsigned char c = text[i];
     if (c == '\n' || c == '\r' ||
@@ -767,17 +767,11 @@ static Node *regexp_literal(Parser *p) {
     if (c == '[') {
       bracket = 1;
     }
-    if (c == '(') {
-      groups++;
-    }
-    if (c == ')' && --groups < 0) {
-      source_error(s, i, "TS1508: Unmatched parenthesis in regular expression.");
-    }
     if (c == '/') {
       break;
     }
   }
-  if (i == s->length || text[i] != '/' || bracket || escaped || groups) {
+  if (i == s->length || text[i] != '/' || bracket || escaped) {
     source_error(s, start - 1, "TS1161: Unterminated regular expression literal.");
   }
   Node *n = make(p, N_REGEXP);

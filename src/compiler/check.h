@@ -44,6 +44,8 @@ Type *check_union(Frontend *, Type *, Type *);
 Type *check_property(Frontend *, Type *, const char *);
 Type *check_context_property(Frontend *, Type *, const char *);
 Type *check_index(Frontend *, Type *, Type *);
+int check_same_class(Node *, Node *);
+int check_derives_from(Node *, Node *);
 int check_assignable(Type *, Type *, unsigned);
 int check_implementation(Type *, Type *);
 Type *check_without(Frontend *, Type *, int);

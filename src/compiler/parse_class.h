@@ -187,6 +187,24 @@ static void pair_accessor_types(Node *member, int is_static) {
   }
 }
 
+/* Computed accessors retain separate runtime descriptors. Once both keys
+ * resolve to the same literal or unique symbol, share their contextual type. */
+void parse_pair_computed_accessors(Node *getter, Node *setter) {
+  getter->flags &= ~F_READONLY;
+  if (setter->annotation) {
+    if (!getter->b->annotation) {
+      getter->b->annotation = setter->annotation;
+    }
+    return;
+  }
+  for (Node *part = setter->c->items; part; part = part->next) {
+    if (!strcmp(part->text, "set") && part->a->items) {
+      setter->annotation = part->a->items->annotation = getter_type(getter->b);
+      setter->flags &= ~F_OMITTED;
+    }
+  }
+}
+
 static void target_parameter(Node *factory, Node *name) {
   Node **end = &factory->items;
   while (*end) {
@@ -1895,6 +1913,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     int paired = 0;
     for (Node *item = *members; item; item = item->next) {
       if (!strcmp(item->text, member->text)) {
+        /* A computed property read may invoke a getter. Evaluate each key
+         * separately and check collisions after resolving its type. */
+        if (item->d && member->d && member->d->kind == N_GET &&
+            member->d->a->kind == N_NAME && strcmp(member->d->a->text, "Symbol")) {
+          continue;
+        }
         /* Define public JS accessors in source order. A later getter can
          * replace a getter, preserve a setter or supersede a data property. */
         if (accessor && item->c && (!js_class || private_name_token)) {
@@ -2635,6 +2659,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     instance->type_parameters = factory->type_parameters;
     instance->flags = F_AMBIENT | F_TEMPLATE;
     statics->kind = N_TYPE_OBJECT;
+    statics->declaring_class = shape;
     Node *construct = statics->a = class_node(name, N_TYPE_FUNCTION, NULL);
     construct->flags = F_CONSTRUCT | (shape->flags & F_ABSTRACT);
     construct->type_parameters = factory->type_parameters;

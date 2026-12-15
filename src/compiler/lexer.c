@@ -11,6 +11,41 @@ static int hex(unsigned char c) {
                                 : -1;
 }
 
+/* Start just after the opening brace and leave the next atom available on
+ * malformed input. A regular expression is scanned as its own source text. */
+int source_braced_escape(Source *s, size_t *next, size_t to, size_t end, int tagged) {
+  size_t first = *next, i = first;
+  int point = 0;
+  while (i < to && hex(s->text[i]) >= 0) {
+    if (point <= 0x10ffff) {
+      point = point * 16 + hex(s->text[i]);
+    }
+    i++;
+  }
+  int closed = i < to && s->text[i] == '}';
+  *next = i + closed;
+  if (first != i && point <= 0x10ffff && closed) {
+    return point;
+  }
+  if (tagged) {
+    return -1;
+  }
+  if (first == i) {
+    source_syntax_diagnostic(s, first, "TS1125: Hexadecimal digit expected.");
+  } else if (point > 0x10ffff) {
+    source_syntax_diagnostic(s, first,
+                             "TS1198: An extended Unicode escape value must be between "
+                             "0x0 and 0x10FFFF inclusive.");
+  }
+  if (first != i && !closed) {
+    source_syntax_diagnostic(s, i,
+                             i == end
+                                 ? "TS1126: Unexpected end of text."
+                                 : "TS1199: Unterminated Unicode escape sequence.");
+  }
+  return -1;
+}
+
 static void utf8(char *out, size_t *n, uint32_t c) {
   if (c < 128) {
     out[(*n)++] = c;
@@ -87,39 +122,16 @@ char *source_template(Source *s, size_t from, size_t to, size_t *length, int tag
       uint32_t value = 0;
       int digits = c == 'x' ? 2 : 4;
       if (c == 'u' && i + 1 < to && s->text[i + 1] == '{') {
-        /* Consume only the hex run. An invalid escape must leave the next
-         * character available to start another escape or close the token. */
-        size_t first = i + 2;
-        i++;
-        while (i + 1 < to && hex(s->text[i + 1]) >= 0) {
-          int h = hex(s->text[++i]);
-          if (value <= 0x10ffff) {
-            value = value * 16 + (uint32_t)h;
-          }
-        }
-        int empty = i + 1 == first;
-        int closed = i + 1 < to && s->text[i + 1] == '}';
-        if (empty || value > 0x10ffff || !closed) {
+        size_t next = i + 2;
+        int point = source_braced_escape(s, &next, to, s->length, tagged);
+        i = next - 1;
+        if (point < 0) {
           if (tagged) {
             return NULL;
           }
-          if (empty) {
-            source_syntax_diagnostic(s, first, "TS1125: Hexadecimal digit expected.");
-          } else if (value > 0x10ffff) {
-            source_syntax_diagnostic(
-                s, first,
-                "TS1198: An extended Unicode escape value must be between "
-                "0x0 and 0x10FFFF inclusive.");
-          } else {
-            source_syntax_diagnostic(
-                s, i + 1,
-                i + 1 == s->length ? "TS1126: Unexpected end of text."
-                                   : "TS1199: Unterminated Unicode escape sequence.");
-          }
-          i += closed;
           continue;
         }
-        i++;
+        value = (uint32_t)point;
       } else {
         int read = 0;
         while (read < digits && i + 1 < to && hex(s->text[i + 1]) >= 0) {

@@ -248,16 +248,19 @@ typedef struct {
   char operation;
   unsigned char negative, strings, has_operand, range, completed_range;
   int previous;
+  size_t previous_start;
 } RegexpClass;
 
 static void regexp_class_operand(Source *source, size_t at, RegexpClass *set,
                                  int unicode, int sets, int character, int strings) {
   if (set->range) {
     if (unicode && character == REGEXP_CLASS_SET) {
-      source_error(source, at, "TS1516: Character class cannot bound a range.");
+      source_syntax_diagnostic(source, at,
+                               "TS1516: Character class cannot bound a range.");
     }
     if (character >= 0 && set->previous > character) {
-      source_error(source, at, "TS1517: Range out of order in character class.");
+      source_syntax_diagnostic(source, set->previous_start,
+                               "TS1517: Range out of order in character class.");
     }
     set->range = 0;
     set->completed_range = 1;
@@ -275,6 +278,7 @@ static void regexp_class_operand(Source *source, size_t at, RegexpClass *set,
   } else if (set->operation != '-') {
     set->strings |= strings;
   }
+  set->previous_start = at;
   set->previous = character;
   set->completed_range = 0;
   set->has_operand = 1;
@@ -334,12 +338,11 @@ static void regexp_validate(Node *node) {
             size_t slash = i++;
             if (s[i] == 'u' || s[i] == 'x') {
               if (s[i] == 'u' && i + 1 < end && s[i + 1] == '{') {
-                while (i < end && s[i] != '}') {
-                  i++;
-                }
-              } else {
-                i += s[i] == 'u' ? 4 : 2;
+                i += 2;
+                source_braced_escape(source, &i, end, end, 0);
+                continue;
               }
+              i += s[i] == 'u' ? 4 : 2;
               source_unescape(source, slash, i < end ? i + 1 : end, NULL);
             } else if (s[i] == 'c' && i + 1 < end && isalpha((unsigned char)s[i + 1])) {
               i++;
@@ -362,10 +365,11 @@ static void regexp_validate(Node *node) {
         }
         i = regexp_name(source, i + 1, end, &references);
       } else if (unicode && escape == 'u' && i < end && s[i] == '{') {
-        while (i < end && s[i] != '}') {
-          i++;
+        i++;
+        int point = source_braced_escape(source, &i, end, end, 0);
+        if (point >= 0) {
+          character = point;
         }
-        source_unescape(source, at, i < end ? ++i : end, NULL);
       } else if (unicode && escape == '0' && i < end && isdigit((unsigned char)s[i])) {
         source_error(source, at, "TS1487: Octal escape sequences are not allowed.");
       } else if (unicode && escape >= '1' && escape <= '9') {
@@ -430,7 +434,8 @@ static void regexp_validate(Node *node) {
       } else if (c == '-' && set->has_operand && i < end && s[i] != ']' &&
                  !set->completed_range && !set->range) {
         if (unicode && set->previous == REGEXP_CLASS_SET) {
-          source_error(source, at, "TS1516: Character class cannot bound a range.");
+          source_syntax_diagnostic(source, set->previous_start,
+                                   "TS1516: Character class cannot bound a range.");
         }
         if (sets && (set->operation == '&' || set->operation == '-')) {
           source_error(source, at, "TS1519: Mixed character class operators.");
@@ -485,8 +490,9 @@ static void regexp_validate(Node *node) {
       can_repeat = 0;
     } else if (c == ')' || c == '|') {
       if (c == ')' && !nesting) {
-        source_error(source, at,
-                     "TS1508: Unmatched parenthesis in regular expression.");
+        source_syntax_diagnostic(
+            source, at, "TS1508: Unmatched parenthesis in regular expression.");
+        continue;
       }
       can_repeat = 0;
       if (c == ')') {
@@ -520,12 +526,16 @@ static void regexp_validate(Node *node) {
       }
       can_repeat = 0;
     } else if (unicode && (c == '}' || c == ']')) {
-      source_error(source, at, "TS1508: Unexpected regular expression delimiter.");
+      source_syntax_diagnostic(source, at,
+                               "TS1508: Unexpected regular expression delimiter.");
     } else {
       can_repeat = c != '^' && c != '$';
     }
   }
-  if (depth || nesting) {
+  if (nesting) {
+    source_syntax_diagnostic(source, end, "TS1005: ')' expected.");
+  }
+  if (depth) {
     source_error(source, start, "TS1161: Unterminated regular expression literal.");
   }
   for (RegexpName *ref = references; ref; ref = ref->next) {

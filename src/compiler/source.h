@@ -69,6 +69,7 @@ typedef struct {
 } Lexer;
 
 void lex_next(Lexer *);
+int source_braced_escape(Source *, size_t *next, size_t to, size_t end, int tagged);
 char *source_unescape(Source *, size_t, size_t, size_t *);
 char *source_template(Source *, size_t, size_t, size_t *, int tagged);
 int token_is(Lexer *, const char *);

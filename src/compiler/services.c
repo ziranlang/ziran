@@ -646,10 +646,10 @@ static void services(Driver *d, const char *target, const char *output,
   }
   ZxValue locked = names.heap->length ? service_lock(d) : zx_void();
   if (names.heap->length && d->sdk_lock) {
-    /* App-owned providers include headers from the installed packages, such as
-       "host/services.h". */
-    const char *root = package_lock_root(&d->arena, d->sdk_lock);
-    ZxValue modules = zx_utf8(d->runtime, driver_path(d, root, "modules"));
+    /* The installed modules/ tree contains ZX images. Provider headers such as
+       "ziran/host/services.h" live in the snapshot for this exact lock. */
+    const char *root = package_snapshot_root(&d->arena, d->sdk_lock);
+    ZxValue modules = zx_utf8(d->runtime, root);
     zx_method(d->runtime, includes, zx_utf8(d->runtime, "push"), &modules, 1);
   }
   ZxValue android_entries =

@@ -1198,6 +1198,30 @@ static void models(void) {
          mat.maps[MATERIAL_MAP_NORMAL].texture.id == 0);
   printf("IsMaterialValid %d %d\n", IsMaterialValid(mat),
          IsMaterialValid((Material){0}));
+  Shader shader = mat.shader;
+  printf("IsShaderValid %d %d %d %d\n", IsShaderValid(shader),
+         IsShaderValid((Shader){0}), IsShaderValid((Shader){shader.id, NULL}),
+         IsShaderValid((Shader){0, shader.locs}));
+  int mvp = GetShaderLocation(shader, "mvp"),
+      sampler = GetShaderLocation(shader, "texture0"),
+      diffuse = GetShaderLocation(shader, "colDiffuse");
+  printf("GetShaderLocation %d %d %d %d %d %d %d\n",
+         mvp >= 0 && mvp == shader.locs[SHADER_LOC_MATRIX_MVP],
+         sampler >= 0 && sampler == shader.locs[SHADER_LOC_MAP_DIFFUSE],
+         diffuse >= 0 && diffuse == shader.locs[SHADER_LOC_COLOR_DIFFUSE],
+         mvp != sampler && sampler != diffuse && mvp != diffuse,
+         GetShaderLocation(shader, "vertexPosition"),
+         GetShaderLocation(shader, "texture1"), shader.locs[SHADER_LOC_MATRIX_NORMAL]);
+  int pos = GetShaderLocationAttrib(shader, "vertexPosition"),
+      uv = GetShaderLocationAttrib(shader, "vertexTexCoord"),
+      col = GetShaderLocationAttrib(shader, "vertexColor");
+  printf("GetShaderLocationAttrib %d %d %d %d %d %d %d\n",
+         pos >= 0 && pos == shader.locs[SHADER_LOC_VERTEX_POSITION],
+         uv >= 0 && uv == shader.locs[SHADER_LOC_VERTEX_TEXCOORD01],
+         col >= 0 && col == shader.locs[SHADER_LOC_VERTEX_COLOR],
+         pos != uv && uv != col && pos != col, GetShaderLocationAttrib(shader, "mvp"),
+         GetShaderLocationAttrib(shader, "vertexNormal"),
+         shader.locs[SHADER_LOC_VERTEX_NORMAL]);
   mat.maps[MATERIAL_MAP_ALBEDO].color = ORANGE;
   target = LoadRenderTexture(96, 48);
   VrDeviceInfo device = {2160,        1200,   0.133f, 0.074f,

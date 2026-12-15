@@ -1,6 +1,18 @@
 #include "check.h"
 #include <string.h>
 
+/* Only source variable declarations can evolve. Synthetic temporaries for
+ * computed property names may also hold an empty array literal. */
+Node *check_evolving_literal(Node *name) {
+  Node *decl =
+      name && name->kind == N_NAME && name->symbol ? name->symbol->declaration : NULL;
+  return decl && decl->kind == N_BIND && decl->end && !decl->annotation &&
+                 decl->a->kind == N_NAME && decl->b && decl->b->kind == N_ARRAY &&
+                 !decl->b->items && !decl->b->b
+             ? decl->b
+             : NULL;
+}
+
 static int same(Node *a, Node *b) {
   if (a == b) {
     return 1;
@@ -30,6 +42,10 @@ static int same(Node *a, Node *b) {
   }
   if (a->kind == N_GET) {
     return !strcmp(a->text, b->text) && same(a->a, b->a);
+  }
+  if (a->kind == N_INDEX && a->b->kind == N_NUMBER && b->b->kind == N_NUMBER) {
+    return check_evolving_literal(a->a) && a->b->number == b->b->number &&
+           same(a->a, b->a);
   }
   if (a->kind == N_INDEX && a->b->kind == N_NAME && b->b->kind == N_NAME) {
     return a->b->symbol && same(a->b, b->b) && same(a->a, b->a);
@@ -102,12 +118,19 @@ Type *check_known(Check *c, Node *n) {
       return v->type;
     }
     // A newer binding for the key or receiver invalidates a previous read.
-    if (n->kind == N_INDEX && n->b->kind == N_NAME) {
-      if (same(v->expression, n->b)) {
+    if (n->kind == N_INDEX && (n->b->kind == N_NAME || n->b->kind == N_NUMBER)) {
+      if (n->b->kind == N_NAME && same(v->expression, n->b)) {
         return NULL;
       }
       for (Node *base = n->a; base; base = base->kind == N_GET ? base->a : NULL) {
         if (same(v->expression, base)) {
+          /* Adding another element keeps a known slot. Replacing or
+           * resetting the array invalidates every slot. */
+          if (v->type->kind == ZX_ARRAY && v->type->syntax &&
+              v->type->syntax->kind == N_ARRAY &&
+              v->type->element->kind != TYPE_NEVER) {
+            continue;
+          }
           return NULL;
         }
       }

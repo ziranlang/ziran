@@ -21,6 +21,7 @@ typedef struct {
   Frontend *frontend;
   Scope *scope;
   Narrow *flow;
+  Node *array_target; /* Receiver of a write or length access. */
   Type *result, *expected_result, *yield_context, *context_only;
   int in_loop, in_async, const_context, unreachable;
   int in_member_name, external_module, implicit_this;
@@ -57,5 +58,6 @@ int check_object_overwritten(Frontend *, Node *entry);
 void check_remember(Check *, Node *, Type *);
 void check_assign(Check *, Node *, Type *);
 int check_assigned(Check *, Node *);
+Node *check_evolving_literal(Node *);
 Type *check_known(Check *, Node *);
 #endif

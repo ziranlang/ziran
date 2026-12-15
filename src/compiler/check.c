@@ -88,6 +88,23 @@ void check_join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
   }
 }
 
+/* A path may not execute at all. Merge the element types established by
+ * writes on that path with the incoming array, leaving ordinary
+ * definite-assignment facts unchanged. */
+static void join_array_writes(Check *c, Check *body, Narrow *base) {
+  for (Narrow *v = body->flow; v && v != base; v = v->next) {
+    Node *name = v->expression;
+    if (name->kind != N_NAME || v->type->kind != ZX_ARRAY || !v->type->syntax ||
+        v->type->syntax->kind != N_ARRAY || already_joined(c, base, name)) {
+      continue;
+    }
+    Type *before = check_known(c, name);
+    if (before && before->syntax == v->type->syntax) {
+      check_assign(c, name, check_union(c->frontend, before, v->type));
+    }
+  }
+}
+
 // A finally block can observe a local before initialization or after any
 // completed assignment in try or catch. Keep this flow local to finally.
 static void finally_locals(Check *finish, Narrow *base, Check *branch) {
@@ -260,7 +277,10 @@ int check_statement(Check *c, Node *n) {
       c->flow = yes.flow;
     } else if (!a && !b) {
       // An implicit else can narrow a binding just as a write in the body can.
-      check_join_assignments(c, c->flow, &yes, c->flow, &no);
+      Narrow *base = c->flow;
+      check_join_assignments(c, base, &yes, base, &no);
+      /* An array may acquire its first element only in the else arm. */
+      join_array_writes(c, &no, base);
     }
     terminal = a && b;
     break;
@@ -317,6 +337,7 @@ int check_statement(Check *c, Node *n) {
     body.switch_break = NULL;
     check_statement(&body, n->b);
     check_statement_condition(&body, n, n->a);
+    join_array_writes(c, &body, c->flow);
     c->result = check_union(c->frontend, c->result, body.result);
     break;
   }
@@ -327,6 +348,7 @@ int check_statement(Check *c, Node *n) {
     body.switch_break = NULL;
     check_iteration(&body, n);
     check_statement(&body, n->d);
+    join_array_writes(c, &body, c->flow);
     c->result = check_union(c->frontend, c->result, body.result);
     break;
   }
@@ -351,6 +373,7 @@ int check_statement(Check *c, Node *n) {
     if (n->kind == N_FOR && n->c) {
       check_expression(&body, n->c, NULL);
     }
+    join_array_writes(c, &body, c->flow);
     c->result = check_union(c->frontend, c->result, body.result);
     break;
   }

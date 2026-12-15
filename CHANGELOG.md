@@ -47,6 +47,9 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Implement Python `graphlib.TopologicalSorter` with ordered ready batches,
+  lazy traversal, cycle paths and continued processing of independent nodes.
+
 - Check TypeScript protected member origins and static type parameter scope.
   Evaluate computed accessor names independently and check class references
   in those names. Preserve regular expression delimiters during Unicode

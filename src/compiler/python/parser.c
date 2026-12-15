@@ -2008,7 +2008,7 @@ static void import_module(Python *p, Tree *n, unsigned id) {
     }
     if ((!strcmp(module, "json") || !strcmp(module, "string") ||
          !strcmp(module, "copy") || !strcmp(module, "copyreg") ||
-         !strcmp(module, "contextlib")) &&
+         !strcmp(module, "contextlib") || !strcmp(module, "graphlib")) &&
         strcmp(name, "*")) {
       emit(p, "$v_%s=$lib_%s", name, module);
       if (from) {

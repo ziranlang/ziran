@@ -279,7 +279,7 @@ static inline int zx_trace_append(ZxHeap *list, double *pending, double value,
     return 0;
   }
   if (iteration) {
-    list->items[list->length++] = (ZxValue){ZX_NUMBER, *pending, NULL};
+    list->items[list->length++] = (ZxValue){ZX_NUMBER, .number = *pending};
   }
   *pending = value;
   return 1;
@@ -327,7 +327,7 @@ static inline ZxValue zx_range_consume(ZxRuntime *r, unsigned op, ZxValue consum
       zx_heap_safepoint(r);
       ZxValue result = zx_heap_value(r, ZX_ARRAY, (size_t)count);
       for (size_t i = 0; i < count; ++i, x += stride) {
-        result.heap->items[i] = (ZxValue){ZX_NUMBER, (double)x, NULL};
+        result.heap->items[i] = (ZxValue){ZX_NUMBER, .number = (double)x};
       }
       return result;
     }
@@ -402,7 +402,7 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   if (op == ZX_GUARD_LENGTH && n == 1 && r->depth < 504 && !r->lua_debug_event) {
     double size;
     if (zx_plain_length(args[0], &size)) {
-      return (ZxValue){ZX_NUMBER, size, NULL};
+      return (ZxValue){ZX_NUMBER, .number = size};
     }
   }
   if (((op == ZX_GUARD_MAP_GET && n == 3) ||
@@ -438,7 +438,7 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   if (op == ZX_GUARD_TRUTH && n == 1 &&
       (args[0].type == ZX_BOOLEAN || args[0].type == ZX_NUMBER)) {
     double x = args[0].number;
-    return (ZxValue){ZX_BOOLEAN, x != 0 && !isnan(x), NULL};
+    return (ZxValue){ZX_BOOLEAN, .number = x != 0 && !isnan(x)};
   }
   if (op == ZX_GUARD_INDEX && n == 2 && args[0].type == ZX_ARRAY &&
       args[1].type == ZX_NUMBER) {
@@ -482,7 +482,7 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   if (n == 3 && op <= ZX_GUARD_GE && args[1].type == ZX_NUMBER &&
       args[2].type == ZX_NUMBER &&
       zx_guard_number(op, args[1].number, args[2].number, &value)) {
-    return (ZxValue){op >= ZX_GUARD_EQ ? ZX_BOOLEAN : ZX_NUMBER, value, NULL};
+    return (ZxValue){op >= ZX_GUARD_EQ ? ZX_BOOLEAN : ZX_NUMBER, .number = value};
   }
   zx_heap_safepoint(r);
   return zx_call(r, fn, args, n);

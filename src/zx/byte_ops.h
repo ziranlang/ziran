@@ -42,7 +42,7 @@ static inline int zx_builder_slice(ZxRuntime *r, ZxByteBuffer *buffer, ZxValue *
     return 0;
   }
   buffer->sample = text;
-  *out = (ZxValue){ZX_LOCAL_BYTE, byte, NULL};
+  *out = (ZxValue){ZX_LOCAL_BYTE, .number = byte};
   return 1;
 }
 

@@ -76,8 +76,11 @@ static size_t collection_hash(ZxValue key) {
   if (key.type == ZX_STRING) {
     return zx_string_hash(key.heap);
   }
-  uint64_t bits = big_data(key) ? big_low64(big_data(key)) : (uintptr_t)key.heap;
-  if (key.type == ZX_NUMBER && key.number != 0 && !isnan(key.number)) {
+  /* SameValueZero folds both signs of zero and all NaN payloads. */
+  uint64_t bits = 0;
+  if (zx_is_reference(key)) {
+    bits = big_data(key) ? big_low64(big_data(key)) : (uintptr_t)key.heap;
+  } else if (key.type == ZX_NUMBER && key.number != 0 && !isnan(key.number)) {
     memcpy(&bits, &key.number, sizeof bits);
   }
   bits ^= (unsigned)key.type;
@@ -201,7 +204,7 @@ static void collection_append(Collection *c, ZxValue key, ZxValue value,
    reserved space. Never move the entries or run user code during a batch. */
 ZxValue *zx_map_number(const ZxHeap *h, double index, int *inserted) {
   Collection *c = h->data;
-  ZxValue key = {ZX_NUMBER, index == 0 ? 0 : index, NULL};
+  ZxValue key = {ZX_NUMBER, .number = index == 0 ? 0 : index};
   CollectionEntry *e = collection_find(c, key);
   if (e) {
     return &e->value;
@@ -209,7 +212,7 @@ ZxValue *zx_map_number(const ZxHeap *h, double index, int *inserted) {
   if (!inserted || c->used == c->capacity || (!c->buckets && index != c->used)) {
     return NULL;
   }
-  collection_append(c, key, (ZxValue){ZX_NUMBER, 0, NULL}, (ZxValue){0});
+  collection_append(c, key, (ZxValue){ZX_NUMBER, .number = 0}, (ZxValue){0});
   *inserted = 1;
   return &c->entries[c->used - 1].value;
 }

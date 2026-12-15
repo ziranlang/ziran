@@ -93,7 +93,7 @@ static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string)
   if (type == ZX_OBJECT && n) {
     h->keys = h->items + n;
   }
-  return (ZxValue){type, 0, h};
+  return (ZxValue){type, .heap = h};
 }
 
 static ZxValue heap(ZxRuntime *r, int type, size_t n) {
@@ -122,7 +122,7 @@ ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
   if (intern_length(length)) {
     ZxHeap *known = r->interned_bytes[byte_slot(bytes, NULL, length)];
     if (known && known->length == length) {
-      ZxValue value = {ZX_STRING, 0, known};
+      ZxValue value = {ZX_STRING, .heap = known};
       const char *view = zx_byte_view(r, value);
       if (view && !memcmp(view, bytes, length)) {
         return value;
@@ -193,11 +193,11 @@ ZxValue zx_void(void) {
 }
 
 ZxValue zx_null(void) {
-  return (ZxValue){ZX_NULL, 0, NULL};
+  return (ZxValue){ZX_NULL, .number = 0};
 }
 
 ZxValue zx_number(double n) {
-  return (ZxValue){ZX_NUMBER, n, NULL};
+  return (ZxValue){ZX_NUMBER, .number = n};
 }
 
 ZxValue zx_number_bits(uint64_t bits) {
@@ -207,7 +207,7 @@ ZxValue zx_number_bits(uint64_t bits) {
 }
 
 ZxValue zx_boolean(int n) {
-  return (ZxValue){ZX_BOOLEAN, !!n, NULL};
+  return (ZxValue){ZX_BOOLEAN, .number = !!n};
 }
 
 ZxValue zx_string(ZxRuntime *r, const uint16_t *p, size_t n) {
@@ -280,7 +280,7 @@ ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
         i++;
       }
       if (i == n) {
-        return (ZxValue){ZX_STRING, 0, known};
+        return (ZxValue){ZX_STRING, .heap = known};
       }
     }
   }
@@ -740,7 +740,7 @@ static int equal(ZxValue a, ZxValue b) {
 /* An absent slot is distinguishable from a stored undefined only inside the
  * array. Indexed reads and iteration expose ordinary undefined. */
 static ZxValue array_hole(void) {
-  return (ZxValue){ZX_VOID, 1, NULL};
+  return (ZxValue){ZX_VOID, .number = 1};
 }
 
 static bool is_hole(ZxValue value) {
@@ -2422,7 +2422,7 @@ ZxValue zx_local_cell(ZxRuntime *r, ZxFrame *frame, uint32_t index) {
     *slot = zx_cell(r, *slot);
     slot->type = ZX_BOXED_LOCAL;
   }
-  return (ZxValue){ZX_CELL, 0, slot->heap};
+  return (ZxValue){ZX_CELL, .heap = slot->heap};
 }
 
 ZxValue zx_capture_cell(ZxValue closure, uint32_t index) {
@@ -2749,6 +2749,11 @@ static ZxValue string_raw(ZxRuntime *r, const ZxValue *args, size_t n) {
   return result;
 }
 
+ZxValue zx_call_receiver(ZxRuntime *r, ZxValue fn, ZxValue receiver,
+                         const ZxValue *args, size_t n) {
+  return invoke_with_receiver(r, fn, receiver, args, n);
+}
+
 #include "array_methods.h"
 #include "collections.h"
 #include "iterators.h"
@@ -2915,6 +2920,9 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
 static _Thread_local ZxHeap *pending;
 
 static void mark(ZxValue value) {
+  if (!zx_is_reference(value)) {
+    return;
+  }
   ZxHeap *heap = value.heap;
   if (!heap || heap->mark) {
     return;
@@ -2961,22 +2969,22 @@ static void trace_pending(ZxRuntime *r, ZxValue *cleanup) {
           mark(info->prototype);
           mark(info->boxed);
           if (info->iterator_state) {
-            mark((ZxValue){ZX_FUNCTION, 0, info->iterator_state});
+            mark((ZxValue){ZX_FUNCTION, .heap = info->iterator_state});
           }
         }
       } else if (heap->type == ZX_FUNCTION) {
         if (heap->builtin == ZX_HEAP_CLOSURE && heap->closure_prototype) {
-          mark((ZxValue){ZX_OBJECT, 0, heap->closure_prototype});
+          mark((ZxValue){ZX_OBJECT, .heap = heap->closure_prototype});
         }
         if (heap->data) {
-          mark((ZxValue){ZX_OBJECT, 0, heap->data});
+          mark((ZxValue){ZX_OBJECT, .heap = heap->data});
         }
       } else if (heap->type == ZX_ARRAY) {
         if (heap->array_prototype) {
-          mark((ZxValue){ZX_OBJECT, 0, heap->array_prototype});
+          mark((ZxValue){ZX_OBJECT, .heap = heap->array_prototype});
         }
         if (heap->data) {
-          mark((ZxValue){ZX_OBJECT, 0, heap->data});
+          mark((ZxValue){ZX_OBJECT, .heap = heap->data});
         }
       }
     }
@@ -2995,7 +3003,7 @@ static ZxValue userdata_finalizers(ZxRuntime *r, int closing) {
     if (h->type != ZX_USERDATA || (!closing && h->mark)) {
       continue;
     }
-    ZxValue userdata = {ZX_USERDATA, 0, h};
+    ZxValue userdata = {ZX_USERDATA, .heap = h};
     ZxValue method = r->lua_userdata_finalizer(r, userdata);
     if (method.type != ZX_FUNCTION) {
       continue;

@@ -328,7 +328,7 @@ static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop) {
   }
   for (uint32_t i = 0; i < loop->count; i++) {
     out[i] =
-        conditional ? choices[value == compare] : (ZxValue){ZX_NUMBER, value, NULL};
+        conditional ? choices[value == compare] : (ZxValue){ZX_NUMBER, .number = value};
     value = loop_advance(value, delta, modulus);
   }
   return 1;

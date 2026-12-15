@@ -169,9 +169,9 @@ $(BUILD_DIR)/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) $(ZX_
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) $(ZX_VIEW_LIBS)
 
-$(BUILD_DIR)/zx-view.so: $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
+$(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(ZX_VIEW_FLAGS) -fPIC -shared -o $@ $(filter-out $(ZX_POSIX_HOST),$(ZX_UI_HOST)) $(ZX_VIEW_LIBS)
+	$(CC) $(ZX_VIEW_FLAGS) -fPIC -shared -o $@ src/zx/provider_abi.c $(filter-out $(ZX_POSIX_HOST),$(ZX_UI_HOST)) $(ZX_VIEW_LIBS)
 
 $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)

@@ -1019,7 +1019,7 @@ static ZxValue reflect_operation(ZxRuntime *r, int id, const ZxValue *args, size
       if (!target.heap->data) {
         return zx_boolean(1);
       }
-      target = (ZxValue){ZX_OBJECT, 0, target.heap->data};
+      target = (ZxValue){ZX_OBJECT, .heap = target.heap->data};
     }
     if (target.type == ZX_FUNCTION || target.type == ZX_USERDATA) {
       target = property_storage(r, target, 0);

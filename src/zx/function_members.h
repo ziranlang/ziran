@@ -324,7 +324,7 @@ static ZxValue function_fields(ZxRuntime *r, ZxValue fn, int create) {
       builtin_field(r, fields, methods[i].name, method, PROP_CONFIG | PROP_WRITE);
     }
   }
-  return h->data ? (ZxValue){ZX_OBJECT, 0, h->data} : zx_void();
+  return h->data ? (ZxValue){ZX_OBJECT, .heap = h->data} : zx_void();
 }
 
 static const struct {
@@ -1015,7 +1015,7 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
                  (PropertyState){.flags = PROP_WRITE | PROP_CONFIG});
       raw.heap->closure_prototype = prototype.heap;
     }
-    return (ZxValue){ZX_OBJECT, 0, raw.heap->closure_prototype};
+    return (ZxValue){ZX_OBJECT, .heap = raw.heap->closure_prototype};
   }
   return zx_void();
 }

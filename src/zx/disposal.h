@@ -128,7 +128,7 @@ static ZxValue disposal_dispatch(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     ZxValue message = zx_utf8(r, "disposable stack is already disposed");
     zx_throw(r, error_new(r, ZX_BUILTIN_REFERENCE_ERROR, &message, 1));
   }
-  ZxValue entries = {ZX_ARRAY, 0, info->iterator_state};
+  ZxValue entries = {ZX_ARRAY, .heap = info->iterator_state};
   if (kind == STACK_MOVE || kind == STACK_DISPOSE) {
     info->iterator_state = NULL;
     if (kind == STACK_MOVE) {

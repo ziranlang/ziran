@@ -97,7 +97,7 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
         if (known && known->builtin == ZX_HEAP_BYTES && known->length == total &&
             !memcmp(known->text, units, total * sizeof *units)) {
           free(separator);
-          return (ZxValue){ZX_STRING, 0, known};
+          return (ZxValue){ZX_STRING, .heap = known};
         }
       }
       ZxValue result = zx_heap_value(r, ZX_STRING, total);

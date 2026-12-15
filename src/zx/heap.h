@@ -8,6 +8,12 @@ enum { ZX_HEAP_CLOSURE = -1, ZX_HEAP_NATIVE = -2 };
 /* A boxed local is stored only in the frame; captures receive a normal cell. */
 enum { ZX_BOXED_LOCAL = -1 };
 
+/* Include shared local cells while excluding scalar scratch tags, array
+   holes and null. Never interpret the bits of a number as a GC pointer. */
+static inline int zx_is_reference(ZxValue v) {
+  return v.type == ZX_BOXED_LOCAL || (v.type >= ZX_STRING && v.type != ZX_NULL);
+}
+
 static inline ZxValue *zx_frame_register(ZxFrame *frame, uint32_t index) {
   if (index >= frame->nregisters) {
     zx_error("bad register");

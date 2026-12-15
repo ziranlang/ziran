@@ -261,7 +261,8 @@ static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
       fprintf(out, "    if (!n[%u]) goto N%u;\n", a[0], a[1]);
       break;
     case ZX_OP_RETURN:
-      fprintf(out, "    return (ZxValue){%u, n[%u], NULL};\n", in[pc].type[a[0]], a[0]);
+      fprintf(out, "    return (ZxValue){%u, .number = n[%u]};\n", in[pc].type[a[0]],
+              a[0]);
       break;
     case ZX_OP_LOCAL_SET:
     case ZX_OP_LOCAL_NEW:

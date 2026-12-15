@@ -48,7 +48,7 @@ static void entry(void) {
   ZxRuntime *r = co->runtime;
   /* Root this thread on its own stack. Its trace visits the caller while
      running and the suspended frames after yield. */
-  ZxValue self = {ZX_USERDATA, 0, co->self};
+  ZxValue self = {ZX_USERDATA, .heap = co->self};
   ZxRoots roots = {r->roots, &self, 1};
   r->roots = &roots;
   const ZxValue *args;
@@ -147,8 +147,9 @@ static ZxValue lua_status(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
 }
 
 ZxValue lua_debug_current_thread(ZxRuntime *r) {
-  return current && current->runtime == r ? (ZxValue){ZX_USERDATA, 0, current->self}
-                                          : zx_void();
+  return current && current->runtime == r
+             ? (ZxValue){ZX_USERDATA, .heap = current->self}
+             : zx_void();
 }
 
 int lua_debug_thread_frame(ZxRuntime *r, ZxValue thread, ZxFrame **frame) {

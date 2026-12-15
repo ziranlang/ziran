@@ -189,7 +189,7 @@ other phases. The payload was also larger at 47,502,452 versus 28,467,910 bytes.
 
 ### Rendered game and campaign replay, 15 December 2026
 
-The [current report](../../site/assets/shovey-benchmarks-linux.json) uses
+The [first campaign report](https://git.waozi.xyz/ziran/ziran/src/commit/0980827ce7e8d1443ba41fc5863c8b8ee689c1cd/site/assets/shovey-benchmarks-linux.json) uses
 [Shovey 4155a7b](https://git.waozi.xyz/waozi/shovey/commit/4155a7b085c8c224f45c8682aa70172ca3082c68)
 with the same version number, a newer game revision, the local SDK and
 Entity `e2659ef`. The frozen compiler produced both ZX03 AOT images. The
@@ -215,6 +215,33 @@ separate diagnostic replays sampled the launch thread 1,020 times. Of those,
 scan board arrays. The instrumented entry recorded 2,139,110 compiled root
 calls, zero interpreted calls and 17 collections per replay. Profile these
 loops separately from startup, drawing and persistent writes.
+
+### Board scans, 15 December 2026
+
+The [current report](../../site/assets/shovey-benchmarks-linux.json) uses the
+same Shovey revision, assets and providers. The SDK included local changes.
+One frozen compiler built both entries with the [guarded array scan](https://git.waozi.xyz/ziran/ziran/commit/a9080ca647c7acce2119dee10a17fb0da5c5777d).
+All 14 rendered runs matched the frame sequence, moves and checkpoint digest.
+The separate execution profile counted 540,180 compiled calls and zero
+interpreted calls.
+
+**The rendered game met the 2× target** at **955.176 ms versus 1,953.080 ms**
+(2.045×). ZX03 won seven pairs and reached 2× in four. Its median was
+21.364 ms below half the LÖVE median. Median time spent writing saves was
+8.599 ms versus 432.107 ms. After subtracting writes per run, the medians
+were 946.577 ms versus 1,500.524 ms (1.585×). An additional untimed pair
+recorded 6 disk synchronizations of `local.campaign` in Ziran and 58 in
+stock LÖVE. Identical final bytes do not imply equivalent durability between
+writes. Both players improved since the previous batch. Host load and disk
+latency limit what the full-game ratio tells us about code generation.
+
+The 176-level replay matched all 25,792 actions and final states in seven
+more pairs. **LÖVE won by 3.096×** at 369.660 ms versus 1,144.336 ms for
+ZX03. Three separate ZX03 replays yielded 842 launch-thread CPU samples.
+`ShoveyShadowAdvance` accounted for 21, down from 163 of 1,020.
+`ShoveyShootersStep` remains the largest sampled game function with 220.
+The replay skips normal rendering and save writes. It measures loading,
+game rules and serialization separately from the rendered target.
 
 ## Implementation sequence and exit criteria
 

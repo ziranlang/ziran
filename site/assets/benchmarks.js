@@ -952,6 +952,8 @@ function gameScore(data, metrics) {
     !/^[0-9a-f]{64}$/.test(artifacts.aot?.bench_sha256) ||
     artifacts.runtime_files?.["program.so"]?.sha256 !== artifacts.aot.bench_sha256 ||
     profile?.cpu?.program_sha256 !== artifacts.aot.bench_sha256 ||
+    !Number.isSafeInteger(profile.cpu.samples) ||
+    profile.cpu.samples <= 0 ||
     !data.participants.zx.revisions?.shovey?.commit ||
     data.participants.zx.revisions.shovey.commit !==
       data.participants.love?.revisions?.shovey?.commit ||
@@ -1145,9 +1147,8 @@ function gameTimeline(runs, selectPair) {
 
 function showCampaign(campaign, pairs) {
   const section = byId("game-campaign");
-  section.hidden = byId("campaign-link").hidden = !campaign;
   if (!campaign) {
-    return;
+    throw new Error("Missing Shovey campaign replay");
   }
   const { levels, runs } = campaign;
   const digest = runs?.zx?.[0]?.rows_sha256;
@@ -1192,9 +1193,26 @@ function showCampaign(campaign, pairs) {
     elapsed[0] === elapsed[1]
       ? "Both players took the same time."
       : `${winner} was ${(Math.max(...elapsed) / Math.min(...elapsed)).toFixed(2)}× faster.`;
+  section.hidden = byId("campaign-link").hidden = false;
   const actions = levels.reduce((sum, row) => sum + row.actions, 0);
   byId("campaign-description").textContent =
     `${verdict} Both players won all 175 Classic levels and the chest level. All ${2 * pairs} runs replayed ${actions.toLocaleString("en-US")} actions and matched every final board. This separate test includes startup and exits before normal rendering and save writes.`;
+  const level = byId("campaign-level");
+  level.replaceChildren(
+    ...levels.map(
+      ({ level }) => new Option(level === 1003 ? "Chest" : `Classic ${level}`, level)
+    )
+  );
+  level.onchange = () => {
+    const row = levels[level.selectedIndex];
+    byId("campaign-counts").value =
+      `${row.actions} actions · ${row.changed} changed the board · ${row.moves} moves`;
+    // Let the digest wrap on small screens without adding characters to copied text.
+    byId("campaign-hash").replaceChildren(
+      ...row.state_sha256.match(/.{8}/g).flatMap((part) => [part, element("wbr")])
+    );
+  };
+  level.onchange();
   const charts = byId("campaign-charts");
   charts.replaceChildren();
   for (const [field, title, unit] of [
@@ -1385,7 +1403,7 @@ function showGameProfile(data) {
   result.append(
     element(
       "p",
-      `After subtracting save writes from each run, the LÖVE to Ziran time ratio is ${(remaining[1] / remaining[0]).toFixed(2)}×. The headline includes writes.`,
+      `Save writes took ${displayTime(writes[0])} in Ziran and ${displayTime(writes[1])} in LÖVE. Subtracting them from each run gives a ${(remaining[1] / remaining[0]).toFixed(2)}× LÖVE to Ziran time ratio. The headline includes writes.`,
       "muted"
     )
   );
@@ -1417,6 +1435,10 @@ function showGameProfile(data) {
     [
       "Save writes per run",
       `Ziran ${displayTime(writes[0])} · LÖVE ${displayTime(writes[1])} · median total across ${game.moves} moves`
+    ],
+    [
+      "Disk synchronization",
+      "Both players save the same checkpoint bytes. Stock LÖVE synchronizes individual file writes on Linux. Ziran closes each file and synchronizes on explicit flushes. Storage latency affects the full-game ratio."
     ],
     [
       "Time excluding move writes",

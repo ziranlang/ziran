@@ -774,8 +774,13 @@ def main():
     aot = not options.zx03
     if options.cpu_profile and not aot:
         parser.error("--cpu-profile requires AOT")
-    if not aot and options.json.resolve() == DEFAULT_JSON.resolve():
-        parser.error("Reference execution requires a separate report via --json or --output")
+    if options.json.resolve() == DEFAULT_JSON.resolve():
+        if not aot:
+            parser.error("Reference execution requires a separate report via --json or --output")
+        if options.runs != 7:
+            parser.error("The public report needs seven pairs. Use --json or --output for other run counts.")
+        options.cpu_profile = True
+        options.campaign = True
     if options.runs < 1:
         parser.error("--runs must be positive")
 

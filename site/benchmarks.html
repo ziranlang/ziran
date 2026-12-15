@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=2542325f9198" />
-    <script defer src="assets/benchmarks.js?v=c224cc28b162"></script>
+    <script defer src="assets/benchmarks.js?v=e64259b6502e"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -287,6 +287,15 @@
             <h2 id="campaign-title">Campaign replay · 176 levels</h2>
             <p class="muted" id="campaign-description"></p>
             <div class="game-grid" id="campaign-charts"></div>
+            <h2>Check a solution</h2>
+            <div class="timeline-controls">
+              <select id="campaign-level" aria-label="Campaign level"></select>
+              <output id="campaign-counts" for="campaign-level"></output>
+            </div>
+            <p class="muted">
+              Both players produced the same final board. Its SHA-256 is
+              <samp id="campaign-hash"></samp>.
+            </p>
           </section>
           <details id="game-details">
             <summary>All measurements and raw timings</summary>

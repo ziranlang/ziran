@@ -1,0 +1,2226 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "direct2d",
+  "sources": [
+    {
+      "name": "MinGW-w64 d2d1.h",
+      "version": "14.0.0",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/d2d1.h",
+      "sha256": "377dd7641999e45d1925f961aa7dd9e7663acc5d58114d2a854b1f1eeefcf921",
+      "license": "Public domain"
+    },
+    {
+      "name": "MinGW-w64 dwrite.h",
+      "version": "14.0.0",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h",
+      "sha256": "b2463b97f4cdd4caeca55648a6e6eb0bc3507d0851778022e09ee36d7688da60",
+      "license": "Generated from dwrite.idl (LGPL-2.1-or-later)"
+    },
+    {
+      "name": "Windows Direct2D observations",
+      "version": "10.0.22631",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/reference.txt",
+      "sha256": "5a1e2948eedc014c5a848ee593a0cb73b64777574ed0ac568dc6453b59577ebf",
+      "license": "BSD-3-Clause"
+    }
+  ],
+  "features": [
+    {
+      "id": "D2D1CreateFactory",
+      "category": "functions",
+      "name": "D2D1CreateFactory",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nf-d2d1-d2d1createfactory"
+    },
+    {
+      "id": "D2D1InvertMatrix",
+      "category": "functions",
+      "name": "D2D1InvertMatrix",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nf-d2d1-d2d1invertmatrix"
+    },
+    {
+      "id": "D2D1IsMatrixInvertible",
+      "category": "functions",
+      "name": "D2D1IsMatrixInvertible",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nf-d2d1-d2d1ismatrixinvertible"
+    },
+    {
+      "id": "D2D1MakeRotateMatrix",
+      "category": "functions",
+      "name": "D2D1MakeRotateMatrix",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nf-d2d1-d2d1makerotatematrix"
+    },
+    {
+      "id": "D2D1MakeSkewMatrix",
+      "category": "functions",
+      "name": "D2D1MakeSkewMatrix",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nf-d2d1-d2d1makeskewmatrix"
+    },
+    {
+      "id": "ID2D1Resource_GetFactory",
+      "category": "ID2D1Resource",
+      "name": "ID2D1Resource::GetFactory",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1resource"
+    },
+    {
+      "id": "ID2D1Brush_SetOpacity",
+      "category": "ID2D1Brush",
+      "name": "ID2D1Brush::SetOpacity",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1brush"
+    },
+    {
+      "id": "ID2D1Brush_SetTransform",
+      "category": "ID2D1Brush",
+      "name": "ID2D1Brush::SetTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1brush"
+    },
+    {
+      "id": "ID2D1Brush_GetOpacity",
+      "category": "ID2D1Brush",
+      "name": "ID2D1Brush::GetOpacity",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1brush"
+    },
+    {
+      "id": "ID2D1Brush_GetTransform",
+      "category": "ID2D1Brush",
+      "name": "ID2D1Brush::GetTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1brush"
+    },
+    {
+      "id": "ID2D1Bitmap_GetSize",
+      "category": "ID2D1Bitmap",
+      "name": "ID2D1Bitmap::GetSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmap"
+    },
+    {
+      "id": "ID2D1Bitmap_GetPixelSize",
+      "category": "ID2D1Bitmap",
+      "name": "ID2D1Bitmap::GetPixelSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmap"
+    },
+    {
+      "id": "ID2D1Bitmap_GetPixelFormat",
+      "category": "ID2D1Bitmap",
+      "name": "ID2D1Bitmap::GetPixelFormat",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmap"
+    },
+    {
+      "id": "ID2D1Bitmap_GetDpi",
+      "category": "ID2D1Bitmap",
+      "name": "ID2D1Bitmap::GetDpi",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmap"
+    },
+    {
+      "id": "ID2D1Bitmap_CopyFromBitmap",
+      "category": "ID2D1Bitmap",
+      "name": "ID2D1Bitmap::CopyFromBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmap"
+    },
+    {
+      "id": "ID2D1Bitmap_CopyFromRenderTarget",
+      "category": "ID2D1Bitmap",
+      "name": "ID2D1Bitmap::CopyFromRenderTarget",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmap"
+    },
+    {
+      "id": "ID2D1Bitmap_CopyFromMemory",
+      "category": "ID2D1Bitmap",
+      "name": "ID2D1Bitmap::CopyFromMemory",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmap"
+    },
+    {
+      "id": "ID2D1BitmapBrush_SetExtendModeX",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::SetExtendModeX",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1BitmapBrush_SetExtendModeY",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::SetExtendModeY",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1BitmapBrush_SetInterpolationMode",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::SetInterpolationMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1BitmapBrush_SetBitmap",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::SetBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1BitmapBrush_GetExtendModeX",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::GetExtendModeX",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1BitmapBrush_GetExtendModeY",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::GetExtendModeY",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1BitmapBrush_GetInterpolationMode",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::GetInterpolationMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1BitmapBrush_GetBitmap",
+      "category": "ID2D1BitmapBrush",
+      "name": "ID2D1BitmapBrush::GetBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmapbrush"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateBitmap",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateBitmapFromWicBitmap",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateBitmapFromWicBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateSharedBitmap",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateSharedBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateBitmapBrush",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateBitmapBrush",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateSolidColorBrush",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateSolidColorBrush",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateGradientStopCollection",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateGradientStopCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateLinearGradientBrush",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateLinearGradientBrush",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateRadialGradientBrush",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateRadialGradientBrush",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateCompatibleRenderTarget",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateCompatibleRenderTarget",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateLayer",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateLayer",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_CreateMesh",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::CreateMesh",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawLine",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawLine",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawRectangle",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawRectangle",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_FillRectangle",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::FillRectangle",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawRoundedRectangle",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawRoundedRectangle",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_FillRoundedRectangle",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::FillRoundedRectangle",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawEllipse",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawEllipse",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_FillEllipse",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::FillEllipse",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawGeometry",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_FillGeometry",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::FillGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_FillMesh",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::FillMesh",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_FillOpacityMask",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::FillOpacityMask",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawBitmap",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawText",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawText",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawTextLayout",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawTextLayout",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_DrawGlyphRun",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::DrawGlyphRun",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_SetTransform",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::SetTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetTransform",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_SetAntialiasMode",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::SetAntialiasMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetAntialiasMode",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetAntialiasMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_SetTextAntialiasMode",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::SetTextAntialiasMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetTextAntialiasMode",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetTextAntialiasMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_SetTextRenderingParams",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::SetTextRenderingParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetTextRenderingParams",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetTextRenderingParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_SetTags",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::SetTags",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetTags",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetTags",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_PushLayer",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::PushLayer",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_PopLayer",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::PopLayer",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_Flush",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::Flush",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_SaveDrawingState",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::SaveDrawingState",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_RestoreDrawingState",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::RestoreDrawingState",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_PushAxisAlignedClip",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::PushAxisAlignedClip",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_PopAxisAlignedClip",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::PopAxisAlignedClip",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_Clear",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::Clear",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_BeginDraw",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::BeginDraw",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_EndDraw",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::EndDraw",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetPixelFormat",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetPixelFormat",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_SetDpi",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::SetDpi",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetDpi",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetDpi",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetSize",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetPixelSize",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetPixelSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_GetMaximumBitmapSize",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::GetMaximumBitmapSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1RenderTarget_IsSupported",
+      "category": "ID2D1RenderTarget",
+      "name": "ID2D1RenderTarget::IsSupported",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rendertarget"
+    },
+    {
+      "id": "ID2D1Geometry_GetBounds",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::GetBounds",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_GetWidenedBounds",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::GetWidenedBounds",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_StrokeContainsPoint",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::StrokeContainsPoint",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_FillContainsPoint",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::FillContainsPoint",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_CompareWithGeometry",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::CompareWithGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_Simplify",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::Simplify",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_Tessellate",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::Tessellate",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_CombineWithGeometry",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::CombineWithGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_Outline",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::Outline",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_ComputeArea",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::ComputeArea",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_ComputeLength",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::ComputeLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_ComputePointAtLength",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::ComputePointAtLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1Geometry_Widen",
+      "category": "ID2D1Geometry",
+      "name": "ID2D1Geometry::Widen",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometry"
+    },
+    {
+      "id": "ID2D1BitmapRenderTarget_GetBitmap",
+      "category": "ID2D1BitmapRenderTarget",
+      "name": "ID2D1BitmapRenderTarget::GetBitmap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1bitmaprendertarget"
+    },
+    {
+      "id": "ID2D1DCRenderTarget_BindDC",
+      "category": "ID2D1DCRenderTarget",
+      "name": "ID2D1DCRenderTarget::BindDC",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1dcrendertarget"
+    },
+    {
+      "id": "ID2D1DrawingStateBlock_GetDescription",
+      "category": "ID2D1DrawingStateBlock",
+      "name": "ID2D1DrawingStateBlock::GetDescription",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1drawingstateblock"
+    },
+    {
+      "id": "ID2D1DrawingStateBlock_SetDescription",
+      "category": "ID2D1DrawingStateBlock",
+      "name": "ID2D1DrawingStateBlock::SetDescription",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1drawingstateblock"
+    },
+    {
+      "id": "ID2D1DrawingStateBlock_SetTextRenderingParams",
+      "category": "ID2D1DrawingStateBlock",
+      "name": "ID2D1DrawingStateBlock::SetTextRenderingParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1drawingstateblock"
+    },
+    {
+      "id": "ID2D1DrawingStateBlock_GetTextRenderingParams",
+      "category": "ID2D1DrawingStateBlock",
+      "name": "ID2D1DrawingStateBlock::GetTextRenderingParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1drawingstateblock"
+    },
+    {
+      "id": "ID2D1SimplifiedGeometrySink_SetFillMode",
+      "category": "ID2D1SimplifiedGeometrySink",
+      "name": "ID2D1SimplifiedGeometrySink::SetFillMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1simplifiedgeometrysink"
+    },
+    {
+      "id": "ID2D1SimplifiedGeometrySink_SetSegmentFlags",
+      "category": "ID2D1SimplifiedGeometrySink",
+      "name": "ID2D1SimplifiedGeometrySink::SetSegmentFlags",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1simplifiedgeometrysink"
+    },
+    {
+      "id": "ID2D1SimplifiedGeometrySink_BeginFigure",
+      "category": "ID2D1SimplifiedGeometrySink",
+      "name": "ID2D1SimplifiedGeometrySink::BeginFigure",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1simplifiedgeometrysink"
+    },
+    {
+      "id": "ID2D1SimplifiedGeometrySink_AddLines",
+      "category": "ID2D1SimplifiedGeometrySink",
+      "name": "ID2D1SimplifiedGeometrySink::AddLines",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1simplifiedgeometrysink"
+    },
+    {
+      "id": "ID2D1SimplifiedGeometrySink_AddBeziers",
+      "category": "ID2D1SimplifiedGeometrySink",
+      "name": "ID2D1SimplifiedGeometrySink::AddBeziers",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1simplifiedgeometrysink"
+    },
+    {
+      "id": "ID2D1SimplifiedGeometrySink_EndFigure",
+      "category": "ID2D1SimplifiedGeometrySink",
+      "name": "ID2D1SimplifiedGeometrySink::EndFigure",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1simplifiedgeometrysink"
+    },
+    {
+      "id": "ID2D1SimplifiedGeometrySink_Close",
+      "category": "ID2D1SimplifiedGeometrySink",
+      "name": "ID2D1SimplifiedGeometrySink::Close",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1simplifiedgeometrysink"
+    },
+    {
+      "id": "ID2D1EllipseGeometry_GetEllipse",
+      "category": "ID2D1EllipseGeometry",
+      "name": "ID2D1EllipseGeometry::GetEllipse",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1ellipsegeometry"
+    },
+    {
+      "id": "ID2D1Factory_ReloadSystemMetrics",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::ReloadSystemMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_GetDesktopDpi",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::GetDesktopDpi",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateRectangleGeometry",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateRectangleGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateRoundedRectangleGeometry",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateRoundedRectangleGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateEllipseGeometry",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateEllipseGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateGeometryGroup",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateGeometryGroup",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateTransformedGeometry",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateTransformedGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreatePathGeometry",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreatePathGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateStrokeStyle",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateStrokeStyle",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateDrawingStateBlock",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateDrawingStateBlock",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateWicBitmapRenderTarget",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateWicBitmapRenderTarget",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateHwndRenderTarget",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateHwndRenderTarget",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateDxgiSurfaceRenderTarget",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateDxgiSurfaceRenderTarget",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1Factory_CreateDCRenderTarget",
+      "category": "ID2D1Factory",
+      "name": "ID2D1Factory::CreateDCRenderTarget",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1factory"
+    },
+    {
+      "id": "ID2D1GdiInteropRenderTarget_GetDC",
+      "category": "ID2D1GdiInteropRenderTarget",
+      "name": "ID2D1GdiInteropRenderTarget::GetDC",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1gdiinteroprendertarget"
+    },
+    {
+      "id": "ID2D1GdiInteropRenderTarget_ReleaseDC",
+      "category": "ID2D1GdiInteropRenderTarget",
+      "name": "ID2D1GdiInteropRenderTarget::ReleaseDC",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1gdiinteroprendertarget"
+    },
+    {
+      "id": "ID2D1GeometryGroup_GetFillMode",
+      "category": "ID2D1GeometryGroup",
+      "name": "ID2D1GeometryGroup::GetFillMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrygroup"
+    },
+    {
+      "id": "ID2D1GeometryGroup_GetSourceGeometryCount",
+      "category": "ID2D1GeometryGroup",
+      "name": "ID2D1GeometryGroup::GetSourceGeometryCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrygroup"
+    },
+    {
+      "id": "ID2D1GeometryGroup_GetSourceGeometries",
+      "category": "ID2D1GeometryGroup",
+      "name": "ID2D1GeometryGroup::GetSourceGeometries",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrygroup"
+    },
+    {
+      "id": "ID2D1GeometrySink_AddLine",
+      "category": "ID2D1GeometrySink",
+      "name": "ID2D1GeometrySink::AddLine",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrysink"
+    },
+    {
+      "id": "ID2D1GeometrySink_AddBezier",
+      "category": "ID2D1GeometrySink",
+      "name": "ID2D1GeometrySink::AddBezier",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrysink"
+    },
+    {
+      "id": "ID2D1GeometrySink_AddQuadraticBezier",
+      "category": "ID2D1GeometrySink",
+      "name": "ID2D1GeometrySink::AddQuadraticBezier",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrysink"
+    },
+    {
+      "id": "ID2D1GeometrySink_AddQuadraticBeziers",
+      "category": "ID2D1GeometrySink",
+      "name": "ID2D1GeometrySink::AddQuadraticBeziers",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrysink"
+    },
+    {
+      "id": "ID2D1GeometrySink_AddArc",
+      "category": "ID2D1GeometrySink",
+      "name": "ID2D1GeometrySink::AddArc",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1geometrysink"
+    },
+    {
+      "id": "ID2D1GradientStopCollection_GetGradientStopCount",
+      "category": "ID2D1GradientStopCollection",
+      "name": "ID2D1GradientStopCollection::GetGradientStopCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1gradientstopcollection"
+    },
+    {
+      "id": "ID2D1GradientStopCollection_GetGradientStops",
+      "category": "ID2D1GradientStopCollection",
+      "name": "ID2D1GradientStopCollection::GetGradientStops",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1gradientstopcollection"
+    },
+    {
+      "id": "ID2D1GradientStopCollection_GetColorInterpolationGamma",
+      "category": "ID2D1GradientStopCollection",
+      "name": "ID2D1GradientStopCollection::GetColorInterpolationGamma",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1gradientstopcollection"
+    },
+    {
+      "id": "ID2D1GradientStopCollection_GetExtendMode",
+      "category": "ID2D1GradientStopCollection",
+      "name": "ID2D1GradientStopCollection::GetExtendMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1gradientstopcollection"
+    },
+    {
+      "id": "ID2D1HwndRenderTarget_CheckWindowState",
+      "category": "ID2D1HwndRenderTarget",
+      "name": "ID2D1HwndRenderTarget::CheckWindowState",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1hwndrendertarget"
+    },
+    {
+      "id": "ID2D1HwndRenderTarget_Resize",
+      "category": "ID2D1HwndRenderTarget",
+      "name": "ID2D1HwndRenderTarget::Resize",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1hwndrendertarget"
+    },
+    {
+      "id": "ID2D1HwndRenderTarget_GetHwnd",
+      "category": "ID2D1HwndRenderTarget",
+      "name": "ID2D1HwndRenderTarget::GetHwnd",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1hwndrendertarget"
+    },
+    {
+      "id": "ID2D1Layer_GetSize",
+      "category": "ID2D1Layer",
+      "name": "ID2D1Layer::GetSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1layer"
+    },
+    {
+      "id": "ID2D1LinearGradientBrush_SetStartPoint",
+      "category": "ID2D1LinearGradientBrush",
+      "name": "ID2D1LinearGradientBrush::SetStartPoint",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1lineargradientbrush"
+    },
+    {
+      "id": "ID2D1LinearGradientBrush_SetEndPoint",
+      "category": "ID2D1LinearGradientBrush",
+      "name": "ID2D1LinearGradientBrush::SetEndPoint",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1lineargradientbrush"
+    },
+    {
+      "id": "ID2D1LinearGradientBrush_GetStartPoint",
+      "category": "ID2D1LinearGradientBrush",
+      "name": "ID2D1LinearGradientBrush::GetStartPoint",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1lineargradientbrush"
+    },
+    {
+      "id": "ID2D1LinearGradientBrush_GetEndPoint",
+      "category": "ID2D1LinearGradientBrush",
+      "name": "ID2D1LinearGradientBrush::GetEndPoint",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1lineargradientbrush"
+    },
+    {
+      "id": "ID2D1LinearGradientBrush_GetGradientStopCollection",
+      "category": "ID2D1LinearGradientBrush",
+      "name": "ID2D1LinearGradientBrush::GetGradientStopCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1lineargradientbrush"
+    },
+    {
+      "id": "ID2D1Mesh_Open",
+      "category": "ID2D1Mesh",
+      "name": "ID2D1Mesh::Open",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1mesh"
+    },
+    {
+      "id": "ID2D1PathGeometry_Open",
+      "category": "ID2D1PathGeometry",
+      "name": "ID2D1PathGeometry::Open",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1pathgeometry"
+    },
+    {
+      "id": "ID2D1PathGeometry_Stream",
+      "category": "ID2D1PathGeometry",
+      "name": "ID2D1PathGeometry::Stream",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1pathgeometry"
+    },
+    {
+      "id": "ID2D1PathGeometry_GetSegmentCount",
+      "category": "ID2D1PathGeometry",
+      "name": "ID2D1PathGeometry::GetSegmentCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1pathgeometry"
+    },
+    {
+      "id": "ID2D1PathGeometry_GetFigureCount",
+      "category": "ID2D1PathGeometry",
+      "name": "ID2D1PathGeometry::GetFigureCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1pathgeometry"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_SetCenter",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::SetCenter",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_SetGradientOriginOffset",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::SetGradientOriginOffset",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_SetRadiusX",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::SetRadiusX",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_SetRadiusY",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::SetRadiusY",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_GetCenter",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::GetCenter",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_GetGradientOriginOffset",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::GetGradientOriginOffset",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_GetRadiusX",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::GetRadiusX",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_GetRadiusY",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::GetRadiusY",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RadialGradientBrush_GetGradientStopCollection",
+      "category": "ID2D1RadialGradientBrush",
+      "name": "ID2D1RadialGradientBrush::GetGradientStopCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1radialgradientbrush"
+    },
+    {
+      "id": "ID2D1RectangleGeometry_GetRect",
+      "category": "ID2D1RectangleGeometry",
+      "name": "ID2D1RectangleGeometry::GetRect",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1rectanglegeometry"
+    },
+    {
+      "id": "ID2D1RoundedRectangleGeometry_GetRoundedRect",
+      "category": "ID2D1RoundedRectangleGeometry",
+      "name": "ID2D1RoundedRectangleGeometry::GetRoundedRect",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1roundedrectanglegeometry"
+    },
+    {
+      "id": "ID2D1SolidColorBrush_SetColor",
+      "category": "ID2D1SolidColorBrush",
+      "name": "ID2D1SolidColorBrush::SetColor",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1solidcolorbrush"
+    },
+    {
+      "id": "ID2D1SolidColorBrush_GetColor",
+      "category": "ID2D1SolidColorBrush",
+      "name": "ID2D1SolidColorBrush::GetColor",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1solidcolorbrush"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetStartCap",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetStartCap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetEndCap",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetEndCap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetDashCap",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetDashCap",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetMiterLimit",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetMiterLimit",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetLineJoin",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetLineJoin",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetDashOffset",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetDashOffset",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetDashStyle",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetDashStyle",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetDashesCount",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetDashesCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1StrokeStyle_GetDashes",
+      "category": "ID2D1StrokeStyle",
+      "name": "ID2D1StrokeStyle::GetDashes",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1strokestyle"
+    },
+    {
+      "id": "ID2D1TessellationSink_AddTriangles",
+      "category": "ID2D1TessellationSink",
+      "name": "ID2D1TessellationSink::AddTriangles",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1tessellationsink"
+    },
+    {
+      "id": "ID2D1TessellationSink_Close",
+      "category": "ID2D1TessellationSink",
+      "name": "ID2D1TessellationSink::Close",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1tessellationsink"
+    },
+    {
+      "id": "ID2D1TransformedGeometry_GetSourceGeometry",
+      "category": "ID2D1TransformedGeometry",
+      "name": "ID2D1TransformedGeometry::GetSourceGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1transformedgeometry"
+    },
+    {
+      "id": "ID2D1TransformedGeometry_GetTransform",
+      "category": "ID2D1TransformedGeometry",
+      "name": "ID2D1TransformedGeometry::GetTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/d2d1/nn-d2d1-id2d1transformedgeometry"
+    },
+    {
+      "id": "DWriteCreateFactory",
+      "category": "functions",
+      "name": "DWriteCreateFactory",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nf-dwrite-dwritecreatefactory"
+    },
+    {
+      "id": "IDWriteFontFileStream_ReadFileFragment",
+      "category": "IDWriteFontFileStream",
+      "name": "IDWriteFontFileStream::ReadFileFragment",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfilestream"
+    },
+    {
+      "id": "IDWriteFontFileStream_ReleaseFileFragment",
+      "category": "IDWriteFontFileStream",
+      "name": "IDWriteFontFileStream::ReleaseFileFragment",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfilestream"
+    },
+    {
+      "id": "IDWriteFontFileStream_GetFileSize",
+      "category": "IDWriteFontFileStream",
+      "name": "IDWriteFontFileStream::GetFileSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfilestream"
+    },
+    {
+      "id": "IDWriteFontFileStream_GetLastWriteTime",
+      "category": "IDWriteFontFileStream",
+      "name": "IDWriteFontFileStream::GetLastWriteTime",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfilestream"
+    },
+    {
+      "id": "IDWriteFontFileLoader_CreateStreamFromKey",
+      "category": "IDWriteFontFileLoader",
+      "name": "IDWriteFontFileLoader::CreateStreamFromKey",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfileloader"
+    },
+    {
+      "id": "IDWriteLocalFontFileLoader_GetFilePathLengthFromKey",
+      "category": "IDWriteLocalFontFileLoader",
+      "name": "IDWriteLocalFontFileLoader::GetFilePathLengthFromKey",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalfontfileloader"
+    },
+    {
+      "id": "IDWriteLocalFontFileLoader_GetFilePathFromKey",
+      "category": "IDWriteLocalFontFileLoader",
+      "name": "IDWriteLocalFontFileLoader::GetFilePathFromKey",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalfontfileloader"
+    },
+    {
+      "id": "IDWriteLocalFontFileLoader_GetLastWriteTimeFromKey",
+      "category": "IDWriteLocalFontFileLoader",
+      "name": "IDWriteLocalFontFileLoader::GetLastWriteTimeFromKey",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalfontfileloader"
+    },
+    {
+      "id": "IDWriteFontFile_GetReferenceKey",
+      "category": "IDWriteFontFile",
+      "name": "IDWriteFontFile::GetReferenceKey",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfile"
+    },
+    {
+      "id": "IDWriteFontFile_GetLoader",
+      "category": "IDWriteFontFile",
+      "name": "IDWriteFontFile::GetLoader",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfile"
+    },
+    {
+      "id": "IDWriteFontFile_Analyze",
+      "category": "IDWriteFontFile",
+      "name": "IDWriteFontFile::Analyze",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfile"
+    },
+    {
+      "id": "IDWriteFontFileEnumerator_MoveNext",
+      "category": "IDWriteFontFileEnumerator",
+      "name": "IDWriteFontFileEnumerator::MoveNext",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfileenumerator"
+    },
+    {
+      "id": "IDWriteFontFileEnumerator_GetCurrentFontFile",
+      "category": "IDWriteFontFileEnumerator",
+      "name": "IDWriteFontFileEnumerator::GetCurrentFontFile",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfileenumerator"
+    },
+    {
+      "id": "IDWriteFontCollectionLoader_CreateEnumeratorFromKey",
+      "category": "IDWriteFontCollectionLoader",
+      "name": "IDWriteFontCollectionLoader::CreateEnumeratorFromKey",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontcollectionloader"
+    },
+    {
+      "id": "IDWriteLocalizedStrings_GetCount",
+      "category": "IDWriteLocalizedStrings",
+      "name": "IDWriteLocalizedStrings::GetCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalizedstrings"
+    },
+    {
+      "id": "IDWriteLocalizedStrings_FindLocaleName",
+      "category": "IDWriteLocalizedStrings",
+      "name": "IDWriteLocalizedStrings::FindLocaleName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalizedstrings"
+    },
+    {
+      "id": "IDWriteLocalizedStrings_GetLocaleNameLength",
+      "category": "IDWriteLocalizedStrings",
+      "name": "IDWriteLocalizedStrings::GetLocaleNameLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalizedstrings"
+    },
+    {
+      "id": "IDWriteLocalizedStrings_GetLocaleName",
+      "category": "IDWriteLocalizedStrings",
+      "name": "IDWriteLocalizedStrings::GetLocaleName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalizedstrings"
+    },
+    {
+      "id": "IDWriteLocalizedStrings_GetStringLength",
+      "category": "IDWriteLocalizedStrings",
+      "name": "IDWriteLocalizedStrings::GetStringLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalizedstrings"
+    },
+    {
+      "id": "IDWriteLocalizedStrings_GetString",
+      "category": "IDWriteLocalizedStrings",
+      "name": "IDWriteLocalizedStrings::GetString",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritelocalizedstrings"
+    },
+    {
+      "id": "IDWriteRenderingParams_GetGamma",
+      "category": "IDWriteRenderingParams",
+      "name": "IDWriteRenderingParams::GetGamma",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriterenderingparams"
+    },
+    {
+      "id": "IDWriteRenderingParams_GetEnhancedContrast",
+      "category": "IDWriteRenderingParams",
+      "name": "IDWriteRenderingParams::GetEnhancedContrast",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriterenderingparams"
+    },
+    {
+      "id": "IDWriteRenderingParams_GetClearTypeLevel",
+      "category": "IDWriteRenderingParams",
+      "name": "IDWriteRenderingParams::GetClearTypeLevel",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriterenderingparams"
+    },
+    {
+      "id": "IDWriteRenderingParams_GetPixelGeometry",
+      "category": "IDWriteRenderingParams",
+      "name": "IDWriteRenderingParams::GetPixelGeometry",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriterenderingparams"
+    },
+    {
+      "id": "IDWriteRenderingParams_GetRenderingMode",
+      "category": "IDWriteRenderingParams",
+      "name": "IDWriteRenderingParams::GetRenderingMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriterenderingparams"
+    },
+    {
+      "id": "IDWriteFontFace_GetType",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetType",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetFiles",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetFiles",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetIndex",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetIndex",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetSimulations",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetSimulations",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_IsSymbolFont",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::IsSymbolFont",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetMetrics",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetGlyphCount",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetGlyphCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetDesignGlyphMetrics",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetDesignGlyphMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetGlyphIndices",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetGlyphIndices",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_TryGetFontTable",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::TryGetFontTable",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_ReleaseFontTable",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::ReleaseFontTable",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetGlyphRunOutline",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetGlyphRunOutline",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetRecommendedRenderingMode",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetRecommendedRenderingMode",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetGdiCompatibleMetrics",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetGdiCompatibleMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFontFace_GetGdiCompatibleGlyphMetrics",
+      "category": "IDWriteFontFace",
+      "name": "IDWriteFontFace::GetGdiCompatibleGlyphMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontface"
+    },
+    {
+      "id": "IDWriteFont_GetFontFamily",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetFontFamily",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_GetWeight",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetWeight",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_GetStretch",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetStretch",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_GetStyle",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetStyle",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_IsSymbolFont",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::IsSymbolFont",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_GetFaceNames",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetFaceNames",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_GetInformationalStrings",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetInformationalStrings",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_GetSimulations",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetSimulations",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_GetMetrics",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::GetMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_HasCharacter",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::HasCharacter",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFont_CreateFontFace",
+      "category": "IDWriteFont",
+      "name": "IDWriteFont::CreateFontFace",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefont"
+    },
+    {
+      "id": "IDWriteFontList_GetFontCollection",
+      "category": "IDWriteFontList",
+      "name": "IDWriteFontList::GetFontCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontlist"
+    },
+    {
+      "id": "IDWriteFontList_GetFontCount",
+      "category": "IDWriteFontList",
+      "name": "IDWriteFontList::GetFontCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontlist"
+    },
+    {
+      "id": "IDWriteFontList_GetFont",
+      "category": "IDWriteFontList",
+      "name": "IDWriteFontList::GetFont",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontlist"
+    },
+    {
+      "id": "IDWriteFontFamily_GetFamilyNames",
+      "category": "IDWriteFontFamily",
+      "name": "IDWriteFontFamily::GetFamilyNames",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfamily"
+    },
+    {
+      "id": "IDWriteFontFamily_GetFirstMatchingFont",
+      "category": "IDWriteFontFamily",
+      "name": "IDWriteFontFamily::GetFirstMatchingFont",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfamily"
+    },
+    {
+      "id": "IDWriteFontFamily_GetMatchingFonts",
+      "category": "IDWriteFontFamily",
+      "name": "IDWriteFontFamily::GetMatchingFonts",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontfamily"
+    },
+    {
+      "id": "IDWriteFontCollection_GetFontFamilyCount",
+      "category": "IDWriteFontCollection",
+      "name": "IDWriteFontCollection::GetFontFamilyCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontcollection"
+    },
+    {
+      "id": "IDWriteFontCollection_GetFontFamily",
+      "category": "IDWriteFontCollection",
+      "name": "IDWriteFontCollection::GetFontFamily",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontcollection"
+    },
+    {
+      "id": "IDWriteFontCollection_FindFamilyName",
+      "category": "IDWriteFontCollection",
+      "name": "IDWriteFontCollection::FindFamilyName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontcollection"
+    },
+    {
+      "id": "IDWriteFontCollection_GetFontFromFontFace",
+      "category": "IDWriteFontCollection",
+      "name": "IDWriteFontCollection::GetFontFromFontFace",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefontcollection"
+    },
+    {
+      "id": "IDWritePixelSnapping_IsPixelSnappingDisabled",
+      "category": "IDWritePixelSnapping",
+      "name": "IDWritePixelSnapping::IsPixelSnappingDisabled",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritepixelsnapping"
+    },
+    {
+      "id": "IDWritePixelSnapping_GetCurrentTransform",
+      "category": "IDWritePixelSnapping",
+      "name": "IDWritePixelSnapping::GetCurrentTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritepixelsnapping"
+    },
+    {
+      "id": "IDWritePixelSnapping_GetPixelsPerDip",
+      "category": "IDWritePixelSnapping",
+      "name": "IDWritePixelSnapping::GetPixelsPerDip",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritepixelsnapping"
+    },
+    {
+      "id": "IDWriteTextRenderer_DrawGlyphRun",
+      "category": "IDWriteTextRenderer",
+      "name": "IDWriteTextRenderer::DrawGlyphRun",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextrenderer"
+    },
+    {
+      "id": "IDWriteTextRenderer_DrawUnderline",
+      "category": "IDWriteTextRenderer",
+      "name": "IDWriteTextRenderer::DrawUnderline",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextrenderer"
+    },
+    {
+      "id": "IDWriteTextRenderer_DrawStrikethrough",
+      "category": "IDWriteTextRenderer",
+      "name": "IDWriteTextRenderer::DrawStrikethrough",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextrenderer"
+    },
+    {
+      "id": "IDWriteTextRenderer_DrawInlineObject",
+      "category": "IDWriteTextRenderer",
+      "name": "IDWriteTextRenderer::DrawInlineObject",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextrenderer"
+    },
+    {
+      "id": "IDWriteInlineObject_Draw",
+      "category": "IDWriteInlineObject",
+      "name": "IDWriteInlineObject::Draw",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriteinlineobject"
+    },
+    {
+      "id": "IDWriteInlineObject_GetMetrics",
+      "category": "IDWriteInlineObject",
+      "name": "IDWriteInlineObject::GetMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriteinlineobject"
+    },
+    {
+      "id": "IDWriteInlineObject_GetOverhangMetrics",
+      "category": "IDWriteInlineObject",
+      "name": "IDWriteInlineObject::GetOverhangMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriteinlineobject"
+    },
+    {
+      "id": "IDWriteInlineObject_GetBreakConditions",
+      "category": "IDWriteInlineObject",
+      "name": "IDWriteInlineObject::GetBreakConditions",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriteinlineobject"
+    },
+    {
+      "id": "IDWriteTextFormat_SetTextAlignment",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetTextAlignment",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_SetParagraphAlignment",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetParagraphAlignment",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_SetWordWrapping",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetWordWrapping",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_SetReadingDirection",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetReadingDirection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_SetFlowDirection",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetFlowDirection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_SetIncrementalTabStop",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetIncrementalTabStop",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_SetTrimming",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetTrimming",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_SetLineSpacing",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::SetLineSpacing",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetTextAlignment",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetTextAlignment",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetParagraphAlignment",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetParagraphAlignment",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetWordWrapping",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetWordWrapping",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetReadingDirection",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetReadingDirection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFlowDirection",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFlowDirection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetIncrementalTabStop",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetIncrementalTabStop",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetTrimming",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetTrimming",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetLineSpacing",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetLineSpacing",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFontCollection",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFontCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFontFamilyNameLength",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFontFamilyNameLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFontFamilyName",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFontFamilyName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFontWeight",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFontWeight",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFontStyle",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFontStyle",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFontStretch",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFontStretch",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetFontSize",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetFontSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetLocaleNameLength",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetLocaleNameLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTextFormat_GetLocaleName",
+      "category": "IDWriteTextFormat",
+      "name": "IDWriteTextFormat::GetLocaleName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextformat"
+    },
+    {
+      "id": "IDWriteTypography_AddFontFeature",
+      "category": "IDWriteTypography",
+      "name": "IDWriteTypography::AddFontFeature",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetypography"
+    },
+    {
+      "id": "IDWriteTypography_GetFontFeatureCount",
+      "category": "IDWriteTypography",
+      "name": "IDWriteTypography::GetFontFeatureCount",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetypography"
+    },
+    {
+      "id": "IDWriteTypography_GetFontFeature",
+      "category": "IDWriteTypography",
+      "name": "IDWriteTypography::GetFontFeature",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetypography"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_DrawGlyphRun",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::DrawGlyphRun",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_GetMemoryDC",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::GetMemoryDC",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_GetPixelsPerDip",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::GetPixelsPerDip",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_SetPixelsPerDip",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::SetPixelsPerDip",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_GetCurrentTransform",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::GetCurrentTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_SetCurrentTransform",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::SetCurrentTransform",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_GetSize",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::GetSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteBitmapRenderTarget_Resize",
+      "category": "IDWriteBitmapRenderTarget",
+      "name": "IDWriteBitmapRenderTarget::Resize",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritebitmaprendertarget"
+    },
+    {
+      "id": "IDWriteGdiInterop_CreateFontFromLOGFONT",
+      "category": "IDWriteGdiInterop",
+      "name": "IDWriteGdiInterop::CreateFontFromLOGFONT",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritegdiinterop"
+    },
+    {
+      "id": "IDWriteGdiInterop_ConvertFontToLOGFONT",
+      "category": "IDWriteGdiInterop",
+      "name": "IDWriteGdiInterop::ConvertFontToLOGFONT",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritegdiinterop"
+    },
+    {
+      "id": "IDWriteGdiInterop_ConvertFontFaceToLOGFONT",
+      "category": "IDWriteGdiInterop",
+      "name": "IDWriteGdiInterop::ConvertFontFaceToLOGFONT",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritegdiinterop"
+    },
+    {
+      "id": "IDWriteGdiInterop_CreateFontFaceFromHdc",
+      "category": "IDWriteGdiInterop",
+      "name": "IDWriteGdiInterop::CreateFontFaceFromHdc",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritegdiinterop"
+    },
+    {
+      "id": "IDWriteGdiInterop_CreateBitmapRenderTarget",
+      "category": "IDWriteGdiInterop",
+      "name": "IDWriteGdiInterop::CreateBitmapRenderTarget",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritegdiinterop"
+    },
+    {
+      "id": "IDWriteTextLayout_SetMaxWidth",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetMaxWidth",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetMaxHeight",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetMaxHeight",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetFontCollection",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetFontCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetFontFamilyName",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetFontFamilyName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetFontWeight",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetFontWeight",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetFontStyle",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetFontStyle",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetFontStretch",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetFontStretch",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetFontSize",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetFontSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetUnderline",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetUnderline",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetStrikethrough",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetStrikethrough",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetDrawingEffect",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetDrawingEffect",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetInlineObject",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetInlineObject",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetTypography",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetTypography",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_SetLocaleName",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::SetLocaleName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetMaxWidth",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetMaxWidth",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetMaxHeight",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetMaxHeight",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetFontCollection",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetFontCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetFontFamilyNameLength",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetFontFamilyNameLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetFontFamilyName",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetFontFamilyName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetFontWeight",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetFontWeight",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetFontStyle",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetFontStyle",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetFontStretch",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetFontStretch",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetFontSize",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetFontSize",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetUnderline",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetUnderline",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetStrikethrough",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetStrikethrough",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetDrawingEffect",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetDrawingEffect",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetInlineObject",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetInlineObject",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetTypography",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetTypography",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetLocaleNameLength",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetLocaleNameLength",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetLocaleName",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetLocaleName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_Draw",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::Draw",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetLineMetrics",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetLineMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetMetrics",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetOverhangMetrics",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetOverhangMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_GetClusterMetrics",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::GetClusterMetrics",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_DetermineMinWidth",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::DetermineMinWidth",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_HitTestPoint",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::HitTestPoint",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_HitTestTextPosition",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::HitTestTextPosition",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextLayout_HitTestTextRange",
+      "category": "IDWriteTextLayout",
+      "name": "IDWriteTextLayout::HitTestTextRange",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextlayout"
+    },
+    {
+      "id": "IDWriteTextAnalysisSource_GetTextAtPosition",
+      "category": "IDWriteTextAnalysisSource",
+      "name": "IDWriteTextAnalysisSource::GetTextAtPosition",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissource"
+    },
+    {
+      "id": "IDWriteTextAnalysisSource_GetTextBeforePosition",
+      "category": "IDWriteTextAnalysisSource",
+      "name": "IDWriteTextAnalysisSource::GetTextBeforePosition",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissource"
+    },
+    {
+      "id": "IDWriteTextAnalysisSource_GetParagraphReadingDirection",
+      "category": "IDWriteTextAnalysisSource",
+      "name": "IDWriteTextAnalysisSource::GetParagraphReadingDirection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissource"
+    },
+    {
+      "id": "IDWriteTextAnalysisSource_GetLocaleName",
+      "category": "IDWriteTextAnalysisSource",
+      "name": "IDWriteTextAnalysisSource::GetLocaleName",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissource"
+    },
+    {
+      "id": "IDWriteTextAnalysisSource_GetNumberSubstitution",
+      "category": "IDWriteTextAnalysisSource",
+      "name": "IDWriteTextAnalysisSource::GetNumberSubstitution",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissource"
+    },
+    {
+      "id": "IDWriteTextAnalysisSink_SetScriptAnalysis",
+      "category": "IDWriteTextAnalysisSink",
+      "name": "IDWriteTextAnalysisSink::SetScriptAnalysis",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissink"
+    },
+    {
+      "id": "IDWriteTextAnalysisSink_SetLineBreakpoints",
+      "category": "IDWriteTextAnalysisSink",
+      "name": "IDWriteTextAnalysisSink::SetLineBreakpoints",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissink"
+    },
+    {
+      "id": "IDWriteTextAnalysisSink_SetBidiLevel",
+      "category": "IDWriteTextAnalysisSink",
+      "name": "IDWriteTextAnalysisSink::SetBidiLevel",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissink"
+    },
+    {
+      "id": "IDWriteTextAnalysisSink_SetNumberSubstitution",
+      "category": "IDWriteTextAnalysisSink",
+      "name": "IDWriteTextAnalysisSink::SetNumberSubstitution",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalysissink"
+    },
+    {
+      "id": "IDWriteTextAnalyzer_AnalyzeScript",
+      "category": "IDWriteTextAnalyzer",
+      "name": "IDWriteTextAnalyzer::AnalyzeScript",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalyzer"
+    },
+    {
+      "id": "IDWriteTextAnalyzer_AnalyzeBidi",
+      "category": "IDWriteTextAnalyzer",
+      "name": "IDWriteTextAnalyzer::AnalyzeBidi",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalyzer"
+    },
+    {
+      "id": "IDWriteTextAnalyzer_AnalyzeNumberSubstitution",
+      "category": "IDWriteTextAnalyzer",
+      "name": "IDWriteTextAnalyzer::AnalyzeNumberSubstitution",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalyzer"
+    },
+    {
+      "id": "IDWriteTextAnalyzer_AnalyzeLineBreakpoints",
+      "category": "IDWriteTextAnalyzer",
+      "name": "IDWriteTextAnalyzer::AnalyzeLineBreakpoints",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalyzer"
+    },
+    {
+      "id": "IDWriteTextAnalyzer_GetGlyphs",
+      "category": "IDWriteTextAnalyzer",
+      "name": "IDWriteTextAnalyzer::GetGlyphs",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalyzer"
+    },
+    {
+      "id": "IDWriteTextAnalyzer_GetGlyphPlacements",
+      "category": "IDWriteTextAnalyzer",
+      "name": "IDWriteTextAnalyzer::GetGlyphPlacements",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalyzer"
+    },
+    {
+      "id": "IDWriteTextAnalyzer_GetGdiCompatibleGlyphPlacements",
+      "category": "IDWriteTextAnalyzer",
+      "name": "IDWriteTextAnalyzer::GetGdiCompatibleGlyphPlacements",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritetextanalyzer"
+    },
+    {
+      "id": "IDWriteGlyphRunAnalysis_GetAlphaTextureBounds",
+      "category": "IDWriteGlyphRunAnalysis",
+      "name": "IDWriteGlyphRunAnalysis::GetAlphaTextureBounds",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriteglyphrunanalysis"
+    },
+    {
+      "id": "IDWriteGlyphRunAnalysis_CreateAlphaTexture",
+      "category": "IDWriteGlyphRunAnalysis",
+      "name": "IDWriteGlyphRunAnalysis::CreateAlphaTexture",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriteglyphrunanalysis"
+    },
+    {
+      "id": "IDWriteGlyphRunAnalysis_GetAlphaBlendParams",
+      "category": "IDWriteGlyphRunAnalysis",
+      "name": "IDWriteGlyphRunAnalysis::GetAlphaBlendParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwriteglyphrunanalysis"
+    },
+    {
+      "id": "IDWriteFactory_GetSystemFontCollection",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::GetSystemFontCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateCustomFontCollection",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateCustomFontCollection",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_RegisterFontCollectionLoader",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::RegisterFontCollectionLoader",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_UnregisterFontCollectionLoader",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::UnregisterFontCollectionLoader",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateFontFileReference",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateFontFileReference",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateCustomFontFileReference",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateCustomFontFileReference",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateFontFace",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateFontFace",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateRenderingParams",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateRenderingParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateMonitorRenderingParams",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateMonitorRenderingParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateCustomRenderingParams",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateCustomRenderingParams",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_RegisterFontFileLoader",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::RegisterFontFileLoader",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_UnregisterFontFileLoader",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::UnregisterFontFileLoader",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateTextFormat",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateTextFormat",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateTypography",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateTypography",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_GetGdiInterop",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::GetGdiInterop",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateTextLayout",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateTextLayout",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateGdiCompatibleTextLayout",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateGdiCompatibleTextLayout",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateEllipsisTrimmingSign",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateEllipsisTrimmingSign",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateTextAnalyzer",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateTextAnalyzer",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateNumberSubstitution",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateNumberSubstitution",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    },
+    {
+      "id": "IDWriteFactory_CreateGlyphRunAnalysis",
+      "category": "IDWriteFactory",
+      "name": "IDWriteFactory::CreateGlyphRunAnalysis",
+      "url": "https://learn.microsoft.com/windows/win32/api/dwrite/nn-dwrite-idwritefactory"
+    }
+  ],
+  "excluded": []
+}

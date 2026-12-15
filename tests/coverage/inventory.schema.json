@@ -28,6 +28,7 @@
         "libgdx",
         "raylib",
         "raygui",
+        "direct2d",
         "react",
         "mui",
         "cui",

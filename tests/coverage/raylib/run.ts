@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { freeze } from "../freeze.ts";
 
-function observations(output: string) {
+export function observations(output: string) {
   const cases = new Map<string, string>();
   for (const line of output.trimEnd().split("\n")) {
     const match = /^(\w+) (.+)$/.exec(line);
@@ -18,7 +18,7 @@ function observations(output: string) {
 
 // Rasterizers can disagree at pixel boundaries. Check every component and
 // reject an empty surface even if both implementations returned one.
-function agrees(expected: string, observed: string | undefined) {
+export function agrees(expected: string, observed: string | undefined) {
   if (!observed) {
     return false;
   }

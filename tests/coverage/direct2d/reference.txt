@@ -1,0 +1,76 @@
+D2D1CreateFactory 00000000
+ID2D1Factory_CreateWicBitmapRenderTarget 00000000
+D2D1MakeRotateMatrix 866 500 -500 866 11340 -2321
+D2D1MakeSkewMatrix 1000 364 176 1000 -3527 -3640
+D2D1IsMatrixInvertible 1 0
+D2D1InvertMatrix 1 0 500 0 0 250 -5000 -5000
+ID2D1RenderTarget_CreateSolidColorBrush 00000000
+ID2D1SolidColorBrush_GetColor 1000 0 0 1000
+ID2D1SolidColorBrush_SetColor 0 500 500 750
+ID2D1Brush_GetOpacity 1000
+ID2D1Brush_GetTransform 1000 0 0 1000 0 0
+ID2D1Brush_SetTransform 2000 0 0 3000 1000 1000
+ID2D1Brush_SetOpacity ink 1024 8 8 40 40 235 235 255 127 127
+ID2D1Factory_CreateRectangleGeometry 00000000 10000 20000 50000 40000
+ID2D1RectangleGeometry_GetRect 00000000 10000 20000 50000 40000
+ID2D1Factory_CreateRoundedRectangleGeometry 00000000
+ID2D1RoundedRectangleGeometry_GetRoundedRect 0 0 40000 20000 4000 4000
+ID2D1Factory_CreateEllipseGeometry 00000000
+ID2D1EllipseGeometry_GetEllipse 30000 30000 20000 10000
+ID2D1Geometry_GetBounds 00000000 10000 20000 50000 40000 00000000 20000 10000 40000 50000
+ID2D1Geometry_FillContainsPoint 1 0 1 0 1 0
+ID2D1Geometry_StrokeContainsPoint 1 1 0 0
+ID2D1Geometry_ComputeArea 1600 786 628
+ID2D1Geometry_ComputeLength 120 97
+ID2D1Resource_GetFactory 1
+ID2D1RenderTarget_FillGeometry ink 656 10 20 50 40 295 295 255 12 12
+ID2D1RenderTarget_DrawGeometry ink 337 0 0 42 22 217 120 255 61 61
+ID2D1RenderTarget_GetPixelFormat 87 1
+ID2D1RenderTarget_GetSize 64000 64000
+ID2D1RenderTarget_GetPixelSize 64 64
+ID2D1RenderTarget_GetDpi 96000 96000 192000 144000
+ID2D1RenderTarget_SetDpi 32000 42667
+ID2D1RenderTarget_GetAntialiasMode 0 1
+ID2D1RenderTarget_GetTextAntialiasMode 0 2
+ID2D1RenderTarget_SetTextAntialiasMode 3
+ID2D1RenderTarget_GetTags 0 0
+ID2D1RenderTarget_SetTags 7 9
+ID2D1RenderTarget_GetTransform 1000 0 0 1000 0 0 707 707 -707 707 6828 -485
+ID2D1RenderTarget_EndDraw 88990001 00000000
+ID2D1RenderTarget_Clear 153 102 51 255
+ID2D1RenderTarget_BeginDraw 255
+ID2D1RenderTarget_FillRectangle ink 512 8 8 40 24 235 155 255 0 0
+ID2D1RenderTarget_DrawRectangle ink 560 8 8 52 42 295 245 255 64 64
+ID2D1RenderTarget_FillRoundedRectangle ink 1496 8 8 56 40 315 235 255 3 3
+ID2D1RenderTarget_DrawRoundedRectangle ink 321 7 7 57 41 316 235 255 25 25
+ID2D1RenderTarget_FillEllipse ink 780 12 20 52 44 315 315 255 10 10
+ID2D1RenderTarget_DrawEllipse ink 378 10 18 54 46 315 315 255 51 51
+ID2D1RenderTarget_DrawLine ink 303 7 6 58 52 316 286 255 38 38
+ID2D1RenderTarget_SetTransform ink 416 10 16 44 43 264 288 255 20 20
+ID2D1RenderTarget_PushAxisAlignedClip ink 600 16 16 40 41 275 280 255 10 10
+ID2D1RenderTarget_PopAxisAlignedClip ink 612 0 0 40 40 260 260 255 0 0
+ID2D1RenderTarget_SetAntialiasMode ink 754 12 20 52 44 315 315 255 0 0
+DWriteCreateFactory 00000000
+IDWriteFactory_CreateTextFormat 00000000 80070057
+IDWriteTextFormat_GetFontSize 13500
+IDWriteTextFormat_GetFontWeight 700
+IDWriteTextFormat_GetFontStyle 2
+IDWriteTextFormat_GetFontStretch 5
+IDWriteTextFormat_GetFontFamilyNameLength 8
+IDWriteTextFormat_GetFontFamilyName 00000000 8007007a Segoe UI
+IDWriteTextFormat_GetLocaleNameLength 5
+IDWriteTextFormat_GetLocaleName 00000000 en-us
+IDWriteTextFormat_SetTextAlignment 00000000 2
+IDWriteTextFormat_GetTextAlignment 0
+IDWriteTextFormat_SetParagraphAlignment 00000000 1
+IDWriteTextFormat_GetParagraphAlignment 0
+IDWriteTextFormat_SetWordWrapping 00000000 1
+IDWriteTextFormat_GetWordWrapping 0
+IDWriteTextFormat_SetReadingDirection 00000000 1
+IDWriteTextFormat_GetReadingDirection 0
+IDWriteTextFormat_SetFlowDirection 00000000 0
+IDWriteTextFormat_GetFlowDirection 0
+IDWriteTextFormat_SetIncrementalTabStop 00000000 20000
+IDWriteTextFormat_GetIncrementalTabStop 54000
+IDWriteTextFormat_GetLineSpacing 0 0 0
+IDWriteTextFormat_SetLineSpacing 00000000 1 20000 16000

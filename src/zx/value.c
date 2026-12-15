@@ -182,7 +182,8 @@ static void release(ZxRuntime *r, ZxHeap *h) {
   } else if (h->type == ZX_OBJECT) {
     zx_object_clear_index(h);
   }
-  if (h->capacity && !fixed_items(h->type) && !inline_values(h)) {
+  if (h->type != ZX_STRING && h->capacity && !fixed_items(h->type) &&
+      !inline_values(h)) {
     free(h->items);
   }
   zx_heap_drop(h);
@@ -208,6 +209,23 @@ ZxValue zx_number_bits(uint64_t bits) {
 
 ZxValue zx_boolean(int n) {
   return (ZxValue){ZX_BOOLEAN, .number = !!n};
+}
+
+/* Only the Python length operation counts Unicode code points here. Other
+   consumers retain their byte or UTF-16 code unit lengths. A nonempty string
+   always has at least one code point, including an isolated surrogate. */
+size_t zx_codepoints(ZxHeap *s) {
+  if (s->codepoints || s->length <= 1 || s->builtin == ZX_HEAP_BYTES) {
+    return s->codepoints ? s->codepoints : s->length;
+  }
+  size_t count = s->length;
+  for (size_t i = 1; i < s->length; ++i) {
+    if ((s->text[i] & 0xfc00) == 0xdc00 && (s->text[i - 1] & 0xfc00) == 0xd800) {
+      --count;
+    }
+  }
+  s->codepoints = count;
+  return count;
 }
 
 ZxValue zx_string(ZxRuntime *r, const uint16_t *p, size_t n) {
@@ -800,12 +818,7 @@ typedef struct {
 static size_t *object_index_slot(const ZxHeap *object, ObjectIndex *index,
                                  ZxValue key) {
   size_t mask = index->capacity - 1;
-  /* Only string keys enter this index. Cache the low hash bits, never a
-     position, so deletion, resizing and different object layouts stay safe. */
-  if (!key.heap->property_hash) {
-    key.heap->property_hash = (uint32_t)zx_string_hash(key.heap);
-  }
-  size_t at = key.heap->property_hash & mask;
+  size_t at = zx_property_hash(key.heap) & mask;
   while (index->slots[at] &&
          !same_string(object->keys[index->slots[at] - 1].heap, key.heap)) {
     at = (at + 1) & mask;

@@ -328,7 +328,11 @@ struct ZxHeap {
     void *data;
   };
 
-  ZxValue *items;
+  union {
+    ZxValue *items;
+    /* Strings have inline text and no value slots. Zero means uncounted. */
+    size_t codepoints;
+  };
 
   union {
     ZxValue *keys;

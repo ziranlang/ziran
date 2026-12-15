@@ -230,15 +230,7 @@ static inline ZxValue *zx_bound_number(ZxRuntime *r, ZxValue closure, unsigned c
 
 /* Count Unicode scalar positions without allocating an array of strings.
    A valid surrogate pair contributes one position. Lone units also count. */
-static inline size_t zx_codepoints(const ZxHeap *s) {
-  size_t count = s->length;
-  for (size_t i = 1; i < s->length; ++i) {
-    if ((s->text[i] & 0xfc00) == 0xdc00 && (s->text[i - 1] & 0xfc00) == 0xd800) {
-      --count;
-    }
-  }
-  return count;
-}
+size_t zx_codepoints(ZxHeap *);
 
 static inline int zx_plain_length(ZxValue v, double *out) {
   if (v.type == ZX_STRING) {

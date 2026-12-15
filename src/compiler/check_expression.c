@@ -1026,6 +1026,9 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
       item = pattern_index(c, part, t, index);
     } else if (part->c) {
       item = computed_pattern_item(c, t, part->c);
+    } else if (t->kind == TYPE_NEVER) {
+      /* An empty iterable has no values from which to read a field. */
+      item = t;
     } else if (part->b && value && value->kind == N_OBJECT &&
                !check_property(c->frontend, t, part->text)) {
       item = frontend_undefined(c->frontend);

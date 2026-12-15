@@ -8,6 +8,13 @@ static int same(Node *a, Node *b) {
   if (!a || !b) {
     return 0;
   }
+  /* A non-null assertion changes the read type, not the flow location. */
+  if (a->kind == N_NON_NULL) {
+    return same(a->a, b);
+  }
+  if (b->kind == N_NON_NULL) {
+    return same(a, b->a);
+  }
   if (a->kind != b->kind) {
     /* obj.key and obj["key"] denote the same flow location. */
     if (a->kind == N_INDEX && b->kind == N_GET) {
@@ -110,6 +117,13 @@ static void predicate(Check *c, Node *n, Type *type) {
     before = n->kind == N_NAME && n->symbol && (n->flags & F_UNASSIGNED_READ)
                  ? frontend_symbol_type(c->frontend, n->symbol)
                  : frontend_infer(c->frontend, c->scope, n);
+  }
+  /* The global Object and Function interfaces add no information to any.
+   * More specific predicates, including an empty object type, still narrow. */
+  if (before->kind == TYPE_ANY && type->name &&
+      ((type->kind == ZX_OBJECT && !strcmp(type->name, "Object")) ||
+       (type->kind == ZX_FUNCTION && !strcmp(type->name, "Function")))) {
+    return;
   }
   if (before->kind == ZX_OBJECT && type->kind == ZX_OBJECT &&
       check_assignable(before, type, 0)) {

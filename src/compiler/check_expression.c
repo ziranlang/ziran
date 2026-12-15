@@ -922,6 +922,19 @@ static Type *computed_pattern_item(Check *c, Type *object, Node *key) {
   return primitive(c, TYPE_ANY);
 }
 
+/* Invalid assignment targets are a syntactic restriction even when the
+ * receiver is known to be present and the chain cannot short-circuit. */
+static int optional_target(Node *n) {
+  for (; n && (n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL ||
+               n->kind == N_NON_NULL);
+       n = n->a) {
+    if (n->flags & F_OPTIONAL) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
   if (n->kind == N_GET || n->kind == N_INDEX) {
     Type *current = check_expression(c, n, NULL);
@@ -987,7 +1000,17 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
       item =
           check_union(c->frontend, check_without(c->frontend, item, ZX_VOID), initial);
     }
-    assign_pattern(c, part->a, item, element);
+    if (optional_target(part->a)) {
+      check_expression(c, part->a, NULL);
+      source_diagnostic(part->source, part->a->start,
+                        n->kind == N_OBJECT && (part->flags & F_REST)
+                            ? "TS2778: The target of an object rest assignment may not "
+                              "be an optional property access."
+                            : "TS2779: The left-hand side of an assignment may not be "
+                              "an optional property access.");
+    } else {
+      assign_pattern(c, part->a, item, element);
+    }
   }
 }
 
@@ -2846,6 +2869,16 @@ static Type *call(Check *c, Node *n, Type *context) {
       return check_invalid_call(c, n);
     }
   }
+  /* Resolve fixed tuple spreads before selecting an overload. A spread
+   * expression remains a single evaluation in the lowered call. */
+  int checked_spreads = target->kind == ZX_FUNCTION && target->next;
+  if (checked_spreads) {
+    for (Node *arg = n->items; arg; arg = arg->next) {
+      if (arg->flags & F_SPREAD) {
+        check_expression(c, arg->a, NULL);
+      }
+    }
+  }
   Type *fn = frontend_instantiate_call(f, c->scope, n, target, context);
   if (n->a->kind == N_GET && n->a->a->type) {
     Type *overload = frontend_atomic_overload(f, c->scope, n, n->a->a->type);
@@ -2943,10 +2976,34 @@ static Type *call(Check *c, Node *n, Type *context) {
       }
     }
   }
-  int spreads = 0;
+  /* A tuple contributes its individual positions. An open-ended spread
+   * cannot fill a required slot or start past the last fixed parameter. */
+  size_t expanded = 0;
+  Node *open_spread = NULL, *excess = NULL;
   for (Node *a = n->items; a; a = a->next) {
+    if (open_spread && !(a->flags & F_SPREAD)) {
+      continue;
+    }
+    size_t width = 1;
     if (a->flags & F_SPREAD) {
-      spreads++;
+      Type *spread = checked_spreads ? a->a->type : check_expression(c, a->a, NULL);
+      if (open_spread) {
+        continue;
+      }
+      if (spread->syntax && spread->syntax->kind == N_TYPE_TUPLE) {
+        width = spread->arity;
+        if (spread->rest) {
+          width--;
+          open_spread = a;
+        }
+      } else {
+        width = 0;
+        open_spread = a;
+      }
+    }
+    expanded += width;
+    if (expanded > fn->arity && !excess) {
+      excess = a;
     }
   }
   size_t required = fn->required;
@@ -2967,21 +3024,21 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
   }
   int invalid_arguments =
-      !spreads && (count < required || (!fn->rest && count > fn->arity));
-  if (invalid_arguments) {
-    Node *at = n;
-    int overload_gap =
-        !overload_candidates && count >= minimum_required && count <= maximum_arity;
-    if (!overload_gap && count > fn->arity) {
-      at = n->items;
-      for (size_t j = 0; j < fn->arity; j++) {
-        at = at->next;
-      }
-    }
+      expanded < required ||
+      (!fn->rest && (expanded > fn->arity || (open_spread && expanded == fn->arity)));
+  if (invalid_arguments && open_spread) {
+    source_diagnostic(open_spread->source, open_spread->start,
+                      "TS2556: a spread argument must have a tuple type or be passed "
+                      "to a rest parameter");
+  } else if (invalid_arguments) {
+    int overload_gap = !overload_candidates && expanded >= minimum_required &&
+                       expanded <= maximum_arity;
+    Node *at = !overload_gap && excess ? excess : n;
     size_t position = at == n && private_access(n->a) ? n->a->name_start : at->start;
     source_diagnostic(at->source, position,
                       overload_gap ? "TS2575: No overload expects this number of "
                                      "arguments."
+                      : fn->rest   ? "TS2555: Expected more arguments."
                                    : "TS2554: invalid argument count");
   }
   size_t i = 0;
@@ -2990,39 +3047,31 @@ static Type *call(Check *c, Node *n, Type *context) {
                      : fn->rest    ? fn->parameters[fn->arity - 1]
                                    : NULL;
     if (a->flags & F_SPREAD) {
-      Type *spread = check_expression(c, a->a, NULL);
+      Type *spread = a->a->type;
       Type *item = frontend_iteration_element(c->frontend, spread);
       if (!item) {
-        source_error(a->source, a->start, "TS2488: spread requires an iterable");
+        source_diagnostic(a->source, a->start, "TS2488: spread requires an iterable");
+        invalid_arguments = 1;
       }
-      if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY && !fn->rest) {
-        source_error(a->source, a->start,
-                     "TS2556: a spread argument must have a tuple type or be passed to "
-                     "a rest parameter");
+      int tuple = spread->syntax && spread->syntax->kind == N_TYPE_TUPLE;
+      Node *element = tuple ? spread->syntax->items : NULL;
+      if (tuple && !element) {
+        continue;
       }
-      if (spread->syntax && spread->syntax->kind == N_TYPE_TUPLE) {
-        for (Node *element = spread->syntax->items; element;
-             element = element->next, i++) {
-          Type *target = i < fn->arity ? fn->parameters[i]
-                         : fn->rest    ? fn->parameters[fn->arity - 1]
-                                       : NULL;
-          if (!target) {
-            source_error(a->source, a->start, "TS2554: too many spread arguments");
-          }
-          if (!check_assignable(element->type, target, 0)) {
-            source_error(a->source, a->start,
-                         "TS2345: spread argument is not assignable to the parameter");
-          }
-        }
-      } else {
-        if (fn->rest && i + 1 >= fn->arity && expected &&
-            !check_assignable(item, expected, 0)) {
-          source_error(
+      do {
+        Type *parameter = i < fn->arity ? fn->parameters[i]
+                          : fn->rest    ? fn->parameters[fn->arity - 1]
+                                        : NULL;
+        if (!invalid_arguments && parameter &&
+            !check_assignable(element ? element->type : item, parameter, 0)) {
+          source_diagnostic(
               a->source, a->start,
-              "TS2345: Spread element is not assignable to the rest parameter.");
+              "TS2345: spread argument is not assignable to the parameter");
+          invalid_arguments = 1;
         }
         i++;
-      }
+        element = element ? element->next : NULL;
+      } while (element);
       continue;
     }
     i++;
@@ -4168,6 +4217,20 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         !strcmp(op, "=") ||
         (len > 1 && op[len - 1] == '=' && strcmp(op, "===") && strcmp(op, "!==") &&
          strcmp(op, "<=") && strcmp(op, ">=") && strcmp(op, "==") && strcmp(op, "!="));
+    if (assign && optional_target(n->a)) {
+      check_expression(c, n->a, NULL);
+      source_diagnostic(n->source, n->a->start,
+                        n->flags & F_FOR_IN_WRITE
+                            ? "TS2780: The left-hand side of a for-in statement may "
+                              "not be an optional property access."
+                        : n->flags & F_FOR_OF_WRITE
+                            ? "TS2781: The left-hand side of a for-of statement may "
+                              "not be an optional property access."
+                            : "TS2779: The left-hand side of an assignment may not be "
+                              "an optional property access.");
+      t = check_expression(c, n->b, NULL);
+      break;
+    }
     if (assign && n->a->kind == N_NAME) {
       check_strict_write(c, n->a);
     }
@@ -4438,6 +4501,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     int member = operand->kind == N_GET || operand->kind == N_INDEX;
     size_t at = n->name_start;
     if (!strcmp(n->text, "++") || !strcmp(n->text, "--")) {
+      if (optional_target(operand)) {
+        source_diagnostic(n->source, operand->start,
+                          "TS2777: The operand of an increment or decrement operator "
+                          "may not be an optional property access.");
+        t = primitive(c, ZX_NUMBER);
+        break;
+      }
       Type *present = present_operand(c, operand, at, value);
       int immutable = 0;
       if (operand->kind == N_NAME) {
@@ -4571,7 +4641,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_AWAIT: {
-    if (!c->in_async) {
+    if (!c->in_async && !(n->flags & F_STATIC_BLOCK)) {
       source_error(n->source, n->start,
                    "TS2790: await is only allowed within async functions");
     }
@@ -4665,7 +4735,7 @@ void check_iteration(Check *c, Node *n) {
                         "TS2491: for-in does not allow a destructuring pattern");
     }
   } else if (n->flags & F_ASYNC) {
-    if (!c->in_async) {
+    if (!c->in_async && !(n->flags & F_STATIC_BLOCK)) {
       source_error(n->source, n->start, "TS1103: for await requires an async context");
     }
     value = frontend_async_iteration_element(c->frontend, source);

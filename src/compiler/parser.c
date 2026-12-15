@@ -1917,6 +1917,22 @@ Node *parse_expression(Parser *p, int minimum) {
     left->a = parse_expression(p, 2);
     goto done;
   }
+  if (p->static_block && token_is(l, "yield") &&
+      !frontend_javascript_source(l->source)) {
+    source_diagnostic(
+        l->source, l->token.start,
+        "TS1163: A 'yield' expression is only allowed in a generator body.");
+    left = make(p, N_UNARY);
+    left->text = "void";
+    lex_next(l);
+    if (token_is(l, ";") || token_is(l, "}") || l->token.line_break_before) {
+      left->kind = N_UNDEFINED;
+    } else {
+      token_take(l, "*");
+      left->a = parse_expression(p, 2);
+    }
+    goto done;
+  }
   if (p->generator && token_is(l, "yield")) {
     left = make(p, N_YIELD);
     lex_next(l);
@@ -1953,7 +1969,8 @@ Node *parse_expression(Parser *p, int minimum) {
   }
   int await_operator = token_is(l, "await") && (!p->function_depth || p->async_body ||
                                                 !frontend_javascript_source(l->source));
-  if (await_operator && frontend_javascript_source(l->source)) {
+  if (await_operator && (frontend_javascript_source(l->source) ||
+                         (!p->static_block && !p->async_body && !p->module))) {
     Lexer next = *l;
     lex_next(&next);
     /* In script code await is also a valid identifier. An expression
@@ -1967,6 +1984,12 @@ Node *parse_expression(Parser *p, int minimum) {
   if (await_operator) {
     /* An awaited value is an operand of the binary operators that follow. */
     left = make(p, N_AWAIT);
+    if (p->static_block && !frontend_javascript_source(l->source)) {
+      source_diagnostic(
+          l->source, left->start,
+          "TS18037: 'await' expression cannot be used inside a class static block.");
+      left->flags |= F_STATIC_BLOCK;
+    }
     lex_next(l);
     left->a = parse_expression(p, 15);
   } else if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") ||
@@ -3222,6 +3245,12 @@ static Node *parse_statement_body(Parser *p) {
     lex_next(&type_look);
   }
   if (leading_name && token_is(&type_look, ":")) {
+    if (p->static_block && token_is(l, "await") &&
+        !frontend_javascript_source(l->source)) {
+      source_syntax_diagnostic(l->source, type_look.token.start,
+                               "TS1109: Expression expected.");
+      p->syntax_error = 1;
+    }
     const char *label = parse_name(p);
     token_expect(l, ":");
     n->text = label;
@@ -3394,7 +3423,12 @@ static Node *parse_statement_body(Parser *p) {
     n->kind = N_RETURN;
     /* Web scripts are wrapped in a host entry function and their runtime
      * document modules replay statements inside function contexts. */
-    if (!p->function_depth && !p->in_with && !web_script(l->source)) {
+    if (p->static_block && !frontend_javascript_source(l->source)) {
+      source_diagnostic(
+          l->source, n->start,
+          "TS18041: A 'return' statement cannot be used inside a class static block.");
+      n->kind = N_EXPR;
+    } else if (!p->function_depth && !p->in_with && !web_script(l->source)) {
       const char *message =
           "TS1108: A 'return' statement can only be used within a function body.";
       if (frontend_javascript_source(l->source)) {
@@ -3406,6 +3440,9 @@ static Node *parse_statement_body(Parser *p) {
         l->token.kind != TOK_END) {
       n->a = parse_expression(p, 1);
       check_yield_result(p, n->a);
+    }
+    if (n->kind == N_EXPR && !n->a) {
+      n->kind = N_EMPTY;
     }
     parse_semicolon(p);
     return n;
@@ -3545,8 +3582,14 @@ static Node *parse_statement_body(Parser *p) {
   }
   if (token_take(l, "for")) {
     n->kind = N_FOR;
+    size_t await_start = l->token.start;
     if (token_take(l, "await")) {
-      if (p->function_depth && !p->async_body) {
+      if (p->static_block && !frontend_javascript_source(l->source)) {
+        source_diagnostic(
+            l->source, await_start,
+            "TS18038: 'for await' loops cannot be used inside a class static block.");
+        n->flags |= F_STATIC_BLOCK;
+      } else if (p->function_depth && !p->async_body) {
         source_error(l->source, n->start,
                      "TS1103: for await requires an async context");
       }
@@ -3619,9 +3662,7 @@ static Node *parse_statement_body(Parser *p) {
         assignment = class_node(n->a, N_EXPR, NULL);
         assignment->a = class_node(n->a, N_BINARY, "=");
         assignment->a->a = n->a;
-        if (n->kind == N_FOR_IN) {
-          assignment->a->flags |= F_FOR_IN_WRITE;
-        }
+        assignment->a->flags |= n->kind == N_FOR_IN ? F_FOR_IN_WRITE : F_FOR_OF_WRITE;
         assignment->a->b = class_node(n->a, N_NAME, key);
         n->a = class_binding(class_node(n->a, N_NAME, key), NULL);
       }

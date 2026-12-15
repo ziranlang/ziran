@@ -284,6 +284,7 @@ static void analyze(Lower *l) {
         dest = 0;
         /* fall through */
       case ZX_OP_CLOSURE:
+      case ZX_OP_DIRECT:
         for (uint32_t k = 2; k < op->count; k++) {
           READ(a[k]);
         }
@@ -509,16 +510,11 @@ static uint32_t *operands(Lower *l, size_t n) {
   return reserve(args, n);
 }
 
-/* A closure consumed immediately and exactly once has no observable identity.
- * Keep calls through cells, globals and packed wrappers dynamically bound. */
-static uint32_t direct_call(Lower *l, uint32_t i) {
-  const ZxFunction *f = l->fn;
-  const ZxInstruction *make = &f->code[i], *call = make + 1;
+/* A decoded DIRECT already names its target. A single-use closure followed
+ * by a call can use the same typed operation without allocating a closure. */
+static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
   const ZxProgram *p = l->link->program;
-  uint32_t reg = make->args[0], id = make->args[1];
-  if (make->count != 2 || i + 1 >= f->length || l->blocks[i + 1] != NONE ||
-      l->named[reg] || l->uses[reg] != 1 || call->op != ZX_OP_CALL ||
-      call->args[1] != reg || id >= p->function_count || l->packs[id]) {
+  if (id >= p->function_count || l->packs[id]) {
     return NONE;
   }
   const ZxFunction *target = &p->functions[id];
@@ -756,8 +752,22 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       v = read_value(l, a[1]);
       EMIT(SET, VOID, l->captures[a[0]], v);
       continue;
+    case ZX_OP_DIRECT: {
+      v = direct_call(l, a[1], op);
+      if (v == NONE) {
+        zx_error("ZX03 invalid linked direct call to function %u", a[1]);
+      }
+      break;
+    }
     case ZX_OP_CLOSURE: {
-      v = direct_call(l, i);
+      uint32_t reg = a[0];
+      const ZxInstruction *call = op + 1;
+      v = NONE;
+      if (op->count == 2 && i + 1 < f->length && l->blocks[i + 1] == NONE &&
+          !l->named[reg] && l->uses[reg] == 1 && call->op == ZX_OP_CALL &&
+          call->args[1] == reg) {
+        v = direct_call(l, a[1], call);
+      }
       if (v != NONE) {
         l->numbers[a[0]] = 0;
         a = f->code[++i].args;
@@ -777,6 +787,17 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     }
     case ZX_OP_ARGUMENT:
     case ZX_OP_VARARGS:
+      /* The reader projects fixed parameters into registers as ARGUMENT too.
+         When linking a decoded image, reuse the immutable entry value, even
+         if the corresponding mutable local has since been assigned. */
+      if (!l->lua && code == ZX_OP_ARGUMENT && a[1] < f->arity) {
+        uint32_t type = parameter(f, a[1]);
+        v = type == V3_DYN ? a[1] : EMIT(BOX, DYN, a[1]);
+        if (type == V3_F64) {
+          number = a[1] + 1;
+        }
+        break;
+      }
       if (l->lua && l->init) {
         /* A module initializer always receives zero arguments. */
         v = code == ZX_OP_ARGUMENT ? l->nil : EMIT(INTRINSIC, DYN, ZX_OP_LUA_VALUES, 0);

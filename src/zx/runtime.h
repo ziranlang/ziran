@@ -650,6 +650,13 @@ static inline void zx_debug_scope(ZxRuntime *r, ZxFrame *frame, const uint32_t *
   }
 }
 
+static inline void zx_leave_frame(ZxRuntime *r, ZxFrame *frame) {
+  r->frame = frame->parent;
+  r->depth--;
+  r->stack = frame->stack;
+  r->stack->used = frame->stack_used;
+}
+
 static inline ZxValue zx_debug_return(ZxRuntime *r, ZxFrame *frame, ZxValue value) {
   if (r->lua_debug_event && frame->debug_scope) {
     ZxRoots roots = {r->roots, &value, 1};
@@ -657,7 +664,8 @@ static inline ZxValue zx_debug_return(ZxRuntime *r, ZxFrame *frame, ZxValue valu
     r->lua_debug_event(r, ZX_LUA_DEBUG_RETURN, 0);
     r->roots = roots.parent;
   }
-  return zx_return(r, frame, value);
+  zx_leave_frame(r, frame);
+  return value;
 }
 
 ZxValue *zx_register(ZxFrame *, uint32_t);

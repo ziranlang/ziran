@@ -2443,10 +2443,7 @@ ZxFrame zx_native_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size
 }
 
 ZxValue zx_return(ZxRuntime *r, ZxFrame *f, ZxValue v) {
-  r->frame = f->parent;
-  r->depth--;
-  r->stack = f->stack;
-  r->stack->used = f->stack_used;
+  zx_leave_frame(r, f);
   return v;
 }
 
@@ -2487,17 +2484,11 @@ ZxValue *zx_local(ZxFrame *f, uint32_t i) {
 }
 
 ZxValue *zx_capture(ZxFrame *f, uint32_t i) {
-  if (i >= f->closure.heap->length || f->closure.heap->items[i].type != ZX_CELL) {
-    zx_error("bad capture");
-  }
-  return &f->closure.heap->items[i].heap->items[0];
+  return zx_frame_capture(f, i);
 }
 
 ZxValue *zx_global(ZxRuntime *r, uint32_t m, uint32_t i) {
-  if (m >= r->program.module_count || i >= r->program.modules[m].slots) {
-    zx_error("bad global");
-  }
-  return &r->program.modules[m].globals[i];
+  return zx_module_slot(r, m, i);
 }
 
 /* A direct target has no environment. Keep one private closure per target so
@@ -2616,28 +2607,25 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
 ZxValue zx_call_sync_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   /* A Lua `return f(...)` returns a tail-call request; following requests
      here keeps the C stack flat however long the chain is. */
-  ZxValue request = zx_void();
+  ZxValue request = call_closure(r, fn, args, n);
+  if (request.type != ZX_ARRAY || request.heap->builtin != ZX_HEAP_TAIL) {
+    return request;
+  }
   ZxRoots roots = {r->roots, &request, 1};
-  for (;;) {
-    ZxValue result = call_closure(r, fn, args, n);
-    if (result.type != ZX_ARRAY || result.heap->builtin != ZX_HEAP_TAIL) {
-      r->roots = request.type == ZX_VOID ? r->roots : roots.parent;
-      return result;
-    }
-    if (request.type == ZX_VOID) {
-      r->roots = &roots;
-    }
-    request = result;
+  r->roots = &roots;
+  do {
     fn = request.heap->items[0];
     args = request.heap->items + 1;
     n = request.heap->length - 1;
     if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_CLOSURE ||
         r->program.functions[fn.heap->function].result != ZX_RESULT_LUA) {
-      ZxValue value = zx_lua_call(r, ZX_LUA_KEEP, fn, args, n);
-      r->roots = roots.parent;
-      return value;
+      request = zx_lua_call(r, ZX_LUA_KEEP, fn, args, n);
+      break;
     }
-  }
+    request = call_closure(r, fn, args, n);
+  } while (request.type == ZX_ARRAY && request.heap->builtin == ZX_HEAP_TAIL);
+  r->roots = roots.parent;
+  return request;
 }
 
 static long integer(ZxRuntime *r, ZxValue v) {

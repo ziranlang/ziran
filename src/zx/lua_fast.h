@@ -266,6 +266,13 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
       }
     }
   }
+  /* A zero-argument closure has no argument snapshot to root. Tail-call
+     requests root their own arguments in zx_call_sync_closure. */
+  if (!count && fn.heap->builtin == ZX_HEAP_CLOSURE) {
+    ZxValue value = zx_call_sync_closure(r, fn, args, 0);
+    return (flags & ZX_LUA_KEEP) || value.type != ZX_ARRAY ? value
+                                                           : zx_lua_first(value);
+  }
   ZxScalarEntry *entry = NULL;
   unsigned key = 0;
   if (fn.heap->builtin == ZX_HEAP_CLOSURE && ((ZxClosureHeap *)fn.heap)->scalar_cache &&

@@ -66,6 +66,10 @@ mv "$HOME/page" "$HOME/done"
     with subprocess.Popen(program, env=env) as app:
         try:
             window = xdo('search', '--sync', '--onlyvisible', '--name', '^Await escape$')
+            clipboard = subprocess.check_output(
+                ['xclip', '-selection', 'clipboard', '-out', '-target', 'UTF8_STRING'], timeout=4)
+            if not clipboard:
+                raise RuntimeError('Expected a nonempty clipboard selection')
             subprocess.run([sender, window, uris], check=True, timeout=6)
             xdo('windowfocus', '--sync', window, 'mousemove', '--window', window, '23', '14',
                 'key', *str(server.server_port), 'Escape', 'windowfocus', '--sync', root)
@@ -81,6 +85,7 @@ mv "$HOME/page" "$HOME/done"
             if (server.opened != ['/open?one=a%20b&two=2'] or
                     '<title>Opened</title>' not in (home / 'done').read_text()):
                 raise RuntimeError(f'Expected one browser navigation, got {server.opened}')
+            print('SetClipboardText', clipboard.hex())
             print('OpenURL', server.opened[0])
             return 0
         finally:

@@ -157,6 +157,95 @@ static int pixel(int x, int y) {
   return (int)zx_number(rgb);
 }
 #endif
+/* Use the pinned library's own joystick event entry points. No system device
+ * is configured. ZX uses the same raw sample at its C99 mapping boundary. */
+#define PAD_GUID "03000000abcd00001234000000000000"
+#define FIRST PAD_GUID ",First,a:b1,leftx:a0,dpup:h0.1,"
+#define SECOND PAD_GUID ",Second,a:b2,leftx:a1,dpup:h0.2,"
+#ifdef RAYLIB_REFERENCE
+#include <fcntl.h>
+#include <unistd.h>
+typedef struct _GLFWjoystick Joystick;
+extern Joystick *_glfwAllocJoystick(const char *, const char *, int, int, int);
+extern void _glfwInputJoystick(Joystick *, int);
+extern void _glfwInputJoystickAxis(Joystick *, int, float);
+extern void _glfwInputJoystickButton(Joystick *, int, char);
+extern void _glfwInputJoystickHat(Joystick *, int, char);
+extern void _glfwFreeJoystick(Joystick *);
+extern int glfwJoystickPresent(int);
+#endif
+
+static void mapping(const char *line) {
+  int result = SetGamepadMappings(line);
+  PollInputEvents();
+#ifndef RAYLIB_REFERENCE
+  zr_pad_sample sample = {0};
+  strcpy(sample.guid, PAD_GUID);
+  strcpy(sample.name, "Axis test");
+  sample.na = 2;
+  sample.nb = 3;
+  sample.nh = 1;
+  sample.axes[0] = 0.75f;
+  sample.axes[1] = -0.5f;
+  sample.buttons[1] = 1;
+  sample.hats[0] = 1;
+  zr_gamepad_sample(0, &sample);
+#endif
+  int a = GAMEPAD_BUTTON_RIGHT_FACE_DOWN;
+  printf(" %d %d %d %d %d %d %d %d", result, IsGamepadButtonDown(0, a),
+         IsGamepadButtonPressed(0, a), IsGamepadButtonReleased(0, a),
+         IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_UP),
+         (int)(100 * GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X)),
+         (int)(100 * GetGamepadAxisMovement(0, GAMEPAD_AXIS_RIGHT_X)),
+         GetGamepadButtonPressed());
+}
+
+static void mappings(int before) {
+#ifdef RAYLIB_REFERENCE
+  /* The zero-initialized Linux slot polls fd 0. Give it an empty nonblocking
+   * event queue so it cannot read the driver's input or block in read(). */
+  int queue[2], saved = dup(STDIN_FILENO);
+  if (saved < 0 || pipe(queue) || fcntl(queue[0], F_SETFL, O_NONBLOCK) ||
+      dup2(queue[0], STDIN_FILENO) < 0 || glfwJoystickPresent(0)) {
+    abort();
+  }
+  Joystick *pad = _glfwAllocJoystick("Axis test", PAD_GUID, 2, 3, 1);
+  if (!pad) {
+    abort();
+  }
+  _glfwInputJoystickAxis(pad, 0, 0.75f);
+  _glfwInputJoystickAxis(pad, 1, -0.5f);
+  _glfwInputJoystickButton(pad, 1, 1);
+  _glfwInputJoystickHat(pad, 0, 1);
+  _glfwInputJoystick(pad, 0x40001); /* GLFW_CONNECTED */
+#endif
+  printf("SetGamepadMappings %d", before);
+  mapping(FIRST);
+  mapping(FIRST);
+  mapping(SECOND);
+  mapping(FIRST "platform:Windows,");
+  mapping("invalid");
+  mapping("# comment\r\n" SECOND "\n" FIRST);
+  mapping(PAD_GUID ",Modifiers,a:b1,leftx:a1~,rightx:+a0,dpup:h0.1,");
+  mapping(PAD_GUID ",Outside,a:b1,leftx:a2,");
+  mapping(PAD_GUID ",Buttons,leftx:b1,rightx:b2,");
+  printf("\n");
+#ifdef RAYLIB_REFERENCE
+  _glfwInputJoystick(pad, 0x40002); /* GLFW_DISCONNECTED */
+  _glfwFreeJoystick(pad);
+  if (dup2(saved, STDIN_FILENO) < 0) {
+    abort();
+  }
+  close(saved);
+  close(queue[0]);
+  close(queue[1]);
+#endif
+}
+
+#undef FIRST
+#undef SECOND
+#undef PAD_GUID
+
 static int label(int key) {
   const char *name = GetKeyName(key);
   return name && *name ? (unsigned char)name[0] : 0;
@@ -164,6 +253,7 @@ static int label(int key) {
 
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
+  int beforeInit = SetGamepadMappings("");
   InitWindow(96, 64, "Canvas one");
   if (!IsWindowReady()) {
     return 1;
@@ -218,6 +308,14 @@ int main(void) {
   printf("GetWindowScaleDPI %d %d\n", (int)(dpi.x * 100), (int)(dpi.y * 100));
   printf("GetMonitorWidth %d\n", GetMonitorWidth(0));
   printf("GetMonitorHeight %d\n", GetMonitorHeight(0));
+  const char *monitorName = GetMonitorName(0);
+  printf("GetMonitorName %s", monitorName ? monitorName : "(null)");
+  const char *below = GetMonitorName(-1);
+  int lowEmpty = below && !below[0];
+  const char *above = GetMonitorName(GetMonitorCount());
+  int highEmpty = above && !above[0];
+  monitorName = GetMonitorName(0);
+  printf(" %d %d %s\n", lowEmpty, highEmpty, monitorName ? monitorName : "(null)");
   printf("GetKeyName %d %d %d %d %d\n", label(KEY_A), label(KEY_Z), label(KEY_FIVE),
          label(KEY_MINUS), label(KEY_ENTER));
   int before = IsWindowHidden();
@@ -276,6 +374,7 @@ int main(void) {
 #ifdef RAYLIB_REFERENCE
   XCloseDisplay(display);
 #endif
+  mappings(beforeInit);
   CloseWindow();
   InitWindow(96, 64, "Key test");
   if (!IsWindowReady()) {
@@ -283,6 +382,8 @@ int main(void) {
   }
   int empty = !IsFileDropped() && LoadDroppedFiles().count == 0;
   SetExitKey(KEY_A);
+  // The driver reads the selection while the owner is still polling events.
+  SetClipboardText("ZX café ★\nnext");
   SetWindowTitle("Await escape");
   double deadline = GetTime() + 8;
   /* The driver types the ephemeral loopback port before Escape. */

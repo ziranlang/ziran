@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Apply raylib gamepad mappings to SDL and browser controller input. Read
+  permitted display names and write UTF-8 clipboard text. Expose native X11
+  window handles and SDL clipboard reads on Linux.
+
 - Run all 513 offscreen raylib checks in packaged Chromium alongside ZX,
   portable JavaScript and native execution. Verify the packaged image and
   record the browser artifacts in the coverage report.

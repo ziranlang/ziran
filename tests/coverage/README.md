@@ -139,7 +139,9 @@ canvas at the same screen size and scale. The Linux ZX and native builds need
 SDL2, X11 and XRandR development files. The reference reads title, size hints,
 opacity and presented pixels directly from X11. Compare these with the host
 window or canvas after changing state, including a manual buffer swap. Monitor
-selection covers centering on a single display. Check icon replacement and
+selection covers centering on a single display. Match the Xvfb name against a
+named virtual Chromium display with Window Management permission and check
+both out-of-range indices. Check icon replacement and
 ordered dimensions through X11 properties and favicon links. Input cases use
 `xdotool` and `xwininfo` on private X11. The reference needs XFixes development
 files to inspect active cursor names. Compare four cursor shapes with SDL's
@@ -151,6 +153,16 @@ For file drops, `drop.c` sends a URI list over Xdnd to the private X11 window.
 Chromium dispatches a synthetic drop with two `File` objects. Compare ordered
 basenames, including a space and a non-ASCII character, list identity, all
 three frees and the empty state after unload. Browsers expose no local paths.
+For `SetGamepadMappings`, the reference feeds axis, button and hat values to
+the pinned GLFW library. All three Ziran targets feed the same sample into the
+C99 controller mapper. Compare replacement and filtering, button transitions,
+inversion, half axes and invalid bindings. This exercises mapping logic without
+requiring a physical controller or measuring vibration.
+
+For `SetClipboardText`, `xclip` reads the private X11 clipboard while the
+application still owns the selection. Chromium uses a separate context with
+clipboard read and write permissions. Compare the bytes read back, including
+non-ASCII characters and a newline. A submitted write alone cannot pass.
 For `OpenURL`, the driver types a temporary loopback port before Escape.
 The reference and Linux programs use `xdg-open` with a private headless Chromium
 profile and an isolated D-Bus session. The browser program opens a new page

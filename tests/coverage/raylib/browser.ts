@@ -65,10 +65,17 @@ const server = http.createServer(async (request, response) => {
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 let browser;
 try {
+  const namedDisplay = names.has("GetMonitorName");
+  const clipboard = names.has("SetClipboardText");
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium",
     headless: true,
-    args: ["--no-sandbox"]
+    args: [
+      "--no-sandbox",
+      ...(namedDisplay
+        ? ["--screen-info={1280x1024 label='screen'}", "--window-size=1280,1024"]
+        : [])
+    ]
   });
   // Match the private Xvfb screen of each reference program.
   const borderless = names.has("ToggleBorderlessWindowed");
@@ -76,10 +83,10 @@ try {
     names.has("MaximizeWindow") || borderless
       ? { width: 480, height: 320 }
       : { width: 1280, height: 1024 };
-  const page = await browser.newPage({
-    viewport: size,
-    screen: size
-  });
+  // Viewport emulation masks the native headless display's label.
+  const page = await browser.newPage(
+    namedDisplay ? { viewport: null } : { viewport: size, screen: size }
+  );
   if (names.has("SetExitKey")) {
     // The C entry runs synchronously. Dispatch DOM input on the two genuine
     // focus transitions so each event reaches the canvas before the next poll.
@@ -126,7 +133,25 @@ try {
   });
   const address = server.address();
   assert.ok(address && typeof address === "object");
-  await page.goto(`http://127.0.0.1:${address.port}/${stem}.html`, {
+  const origin = `http://127.0.0.1:${address.port}`;
+  if (clipboard) {
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  }
+  if (namedDisplay) {
+    const session = await page.context().newCDPSession(page);
+    const { targetInfo } = await session.send("Target.getTargetInfo");
+    await session.send("Browser.setPermission", {
+      permission: { name: "window-management" },
+      setting: "granted",
+      origin,
+      browserContextId: targetInfo.browserContextId
+    });
+    // Closing the CDP session revokes its permission override. The browser
+    // closes it when the test finishes.
+  }
+  await page.goto(`${origin}/${stem}.html`, {
     waitUntil: "commit"
   });
   await Promise.race([
@@ -138,6 +163,15 @@ try {
       ).unref()
     )
   ]);
+  if (namedDisplay) {
+    const label = await page.evaluate(async () => {
+      const manager = window as Window & {
+        getScreenDetails(): Promise<{ currentScreen: { label: string } }>;
+      };
+      return (await manager.getScreenDetails()).currentScreen.label;
+    });
+    assert.equal(label, "screen");
+  }
   await page.keyboard.press("Space");
   assert.equal(await page.evaluate(() => navigator.userActivation.hasBeenActive), true);
   const navigation = names.has("OpenURL")
@@ -154,6 +188,14 @@ try {
     assert.equal(await target.evaluate(() => window.opener === null), true);
     assert.equal(opened.length, 1);
     assert.equal(target.url(), `http://127.0.0.1:${address.port}${opened[0]}`);
+  }
+  if (clipboard) {
+    await page.bringToFront();
+    const observed = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(observed.length, "Expected nonempty clipboard text");
+    output += `SetClipboardText ${Buffer.from(observed).toString("hex")}\n`;
+  }
+  if (navigation) {
     output += `OpenURL ${opened[0]}\n`;
   }
   const deadline = Date.now() + timeout;

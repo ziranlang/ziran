@@ -24,8 +24,8 @@ empty-cache and repeat launches separately.
 Use a saved image to isolate execution from checkout and compiler startup.
 
 ```sh
-./ziran run --target zx03 examples/greetings/main.ts
-./ziran build examples/greetings/main.ts --target zx03 -o /tmp/greetings.zx
+./ziran run examples/greetings/main.ts
+./ziran build examples/greetings/main.ts -o /tmp/greetings.zx
 ./ziran inspect /tmp/greetings.zx --details
 ./ziran run /tmp/greetings.zx
 ./ziran build /tmp/greetings.zx --target native -o /tmp/greetings
@@ -34,10 +34,10 @@ Use a saved image to isolate execution from checkout and compiler startup.
 /tmp/greetings-player/ziran-run --config /tmp/greetings-player/launch.json
 ```
 
-### Experimental loop JIT
+### Opt-in loop JIT
 
 On Linux x86-64 with SSE4.1, the direct runner can compile hot numeric loops
-in memory. Use `ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 main.py` or
+in memory. Use `ZIRAN_ZX03_JIT=1 ./ziran run main.py` or
 `ZIRAN_ZX03_JIT=profile build/ziran-run app.zx`. Profiling writes compilation
 attempts, completed compilations, emitted bytes, compilation time in nanoseconds,
 native loop entries and completed iterations to standard error. Function entry

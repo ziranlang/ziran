@@ -48,8 +48,13 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       v[i] = value->number;
     }
   }
-  if (t->callee &&
-      !zx_numeric_binding(r, t->module, t->slot, t->callee - 1, t->captures)) {
+  if (t->bound) {
+    if (!zx_bound_binding(r, regs[t->bound - 1], t->marker, t->name, t->callee - 1,
+                          t->captures, t->receiver, t->prepend)) {
+      return 0;
+    }
+  } else if (t->callee &&
+             !zx_numeric_binding(r, t->module, t->slot, t->callee - 1, t->captures)) {
     return 0;
   }
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
@@ -184,12 +189,12 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     return 0;
   }
   ZxScalarTrace t;
-  if (zx_trace_plan(&t, &r->program, fn, top, tail, 0)) {
+  if (zx_trace_plan(&t, &r->program, fn, top, tail, 0, frame->registers)) {
     if (zx_trace_run(r, &t, frame, fn, top, tail, 0)) {
       return 1;
     }
     if (t.forks) {
-      return zx_trace_plan(&t, &r->program, fn, top, tail, ~0u) &&
+      return zx_trace_plan(&t, &r->program, fn, top, tail, ~0u, frame->registers) &&
              zx_trace_run(r, &t, frame, fn, top, tail, ~0u);
     }
   }

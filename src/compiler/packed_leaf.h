@@ -12,6 +12,9 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
     return 0;
   }
   fprintf(out, "static inline int zx_arithmetic_%u(double *result", index);
+  if (leaf.write) {
+    fputs(", ZxValue *slot", out);
+  }
   if (leaf.recursive) {
     fputs(", unsigned depth", out);
   }
@@ -47,13 +50,26 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
               s->op, s->left, s->right, dst);
     }
   }
+  if (leaf.write) {
+    fprintf(out, "  slot->number = pack[%u];\n", leaf.write - 1);
+  }
   fprintf(out,
           "  *result = pack[%u]; return 1;\n}\n"
           "static ZxValue zx_numeric_%u(ZxRuntime *r, ZxValue closure, "
           "const ZxValue *args, size_t argc) {\n"
-          "  double result;\n"
+          "  double result;\n",
+          leaf.result, index);
+  unsigned first = leaf.receiver != 0;
+  if (first) {
+    fputs("  ZxValue *slot;\n", out);
+  }
+  fprintf(out,
           "  if (zx_numeric_args(r, closure, args, argc, %u, UINT64_C(%" PRIu64 "))",
-          leaf.result, index, leaf.arity, leaf.captures);
+          leaf.arity - first, leaf.captures);
+  if (first) {
+    fprintf(out, " &&\n      (slot = zx_bound_number(r,closure,%u,%u,%u))",
+            leaf.receiver - 1, leaf.prepend, leaf.field - 1);
+  }
   if (leaf.recursive) {
     fprintf(
         out,
@@ -66,14 +82,22 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fprintf(out, ", 512 - r->depth < %u ? 512 - r->depth : %u", ZX_PACK_DEPTH,
             ZX_PACK_DEPTH);
   }
-  for (unsigned i = 0; i < leaf.arity; i++) {
-    fprintf(out, ", args[%u].number", i);
+  if (leaf.write) {
+    fputs(", slot", out);
+  }
+  if (first) {
+    fputs(", slot->number", out);
+  }
+  for (unsigned i = first; i < leaf.arity; i++) {
+    fprintf(out, ", args[%u].number", i - first);
   }
   fprintf(out,
           ")) {\n    ZX_NATIVE_COUNT(%u);\n"
-          "    return (ZxValue){%u,result,NULL};\n  }\n"
+          "    return (ZxValue){%u,%s,NULL};\n  }\n"
           "  return (ZxValue){0};\n}\n",
-          index, leaf.type);
-  return 1;
+          index, leaf.type, leaf.type == ZX_NULL ? "0" : "result");
+  /* Only the wrapper may elide a fresh rest vector. A raw call might
+     expose the original array and must perform the prepend. */
+  return !leaf.receiver;
 }
 #endif

@@ -358,9 +358,8 @@ static const struct {
 /* A global may have been rebound since compilation, even to another wrapper
    of identical arity. Verify the private body and calling convention before
    running its inlined arithmetic. No call or allocation may occur in a batch. */
-int zx_numeric_binding(ZxRuntime *r, unsigned module, unsigned slot, unsigned target,
-                       uint64_t captures) {
-  ZxValue fn = *zx_global(r, module, slot);
+static int numeric_wrapper(ZxRuntime *r, ZxValue fn, unsigned target,
+                           uint64_t captures) {
   if (!native_function_is(r, fn, call_wrapped_function) || fn.heap->length != 4) {
     return 0;
   }
@@ -369,6 +368,28 @@ int zx_numeric_binding(ZxRuntime *r, unsigned module, unsigned slot, unsigned ta
          saved[0].heap->function == target && !zx_truth(saved[1]) &&
          saved[2].type == ZX_NUMBER && saved[2].number == ZX_WRAP_REST &&
          zx_numeric_closure(r, saved[0], captures);
+}
+
+int zx_numeric_binding(ZxRuntime *r, unsigned module, unsigned slot, unsigned target,
+                       uint64_t captures) {
+  return numeric_wrapper(r, *zx_global(r, module, slot), target, captures);
+}
+
+int zx_bound_binding(ZxRuntime *r, ZxValue self, unsigned marker, unsigned name,
+                     unsigned target, uint64_t captures, unsigned receiver,
+                     unsigned prepend) {
+  if (r->depth >= 504) {
+    return 0;
+  }
+  ZxValue *tag = zx_plain_field(self, r->program.strings[marker]);
+  ZxValue *fn = zx_plain_field(self, r->program.strings[name]);
+  if (!tag || tag->type != ZX_FUNCTION || !fn ||
+      !numeric_wrapper(r, *fn, target, captures)) {
+    return 0;
+  }
+  ZxValue closure = fn->heap->items[0];
+  return equal(closure.heap->items[receiver].heap->items[0], self) &&
+         zx_default_prepend(r, r->program.strings[prepend]);
 }
 
 /* A known public wrapper already identifies its calling convention. Do not

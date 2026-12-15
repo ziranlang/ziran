@@ -160,7 +160,12 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             : t->type[i] == ZX_TABLE   ? "ZX_TABLE"
                                        : "ZX_ARRAY");
   }
-  if (t->callee) {
+  if (t->bound) {
+    fputs(" && zx_bound_binding(r,", out);
+    reference(out, p, f, regs, 'R', t->bound - 1);
+    fprintf(out, ",%u,%u,%u,UINT64_C(%" PRIu64 "),%u,%u)", t->marker, t->name,
+            t->callee - 1, t->captures, t->receiver, t->prepend);
+  } else if (t->callee) {
     fprintf(out, " && zx_numeric_binding(r,%u,%u,%u,UINT64_C(%" PRIu64 "))", t->module,
             t->slot, t->callee - 1, t->captures);
   }
@@ -231,9 +236,9 @@ static void emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f
                               const Registers *regs, unsigned tail) {
   unsigned top = f->code[tail].args[0];
   ZxScalarTrace t;
-  if (zx_trace_plan(&t, p, f, top, tail, 0)) {
+  if (zx_trace_plan(&t, p, f, top, tail, 0, NULL)) {
     emit_trace_path(out, p, f, regs, &t, top, tail, 0);
-    if (t.forks && zx_trace_plan(&t, p, f, top, tail, ~0u)) {
+    if (t.forks && zx_trace_plan(&t, p, f, top, tail, ~0u, NULL)) {
       emit_trace_path(out, p, f, regs, &t, top, tail, ~0u);
     }
   }

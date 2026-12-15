@@ -895,9 +895,12 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
     driver_argument(&cc, source);
     fprintf(index,
             "  extern const ZxNative zx_group_%u[];\n"
-            "  for (uint32_t i = %u; i < %u; ++i)\n"
-            "    r->program.functions[i].native = zx_group_%u[i - %u];\n",
-            first, first, end, first, first);
+            "  extern const ZxNative zx_numeric_group_%u[];\n"
+            "  for (uint32_t i = %u; i < %u; ++i) {\n"
+            "    r->program.functions[i].native = zx_group_%u[i - %u];\n"
+            "    r->program.functions[i].numeric = zx_numeric_group_%u[i - %u];\n"
+            "  }\n",
+            first, first, first, end, first, first, first, first);
     first = end;
   }
   fputs("  return 1;\n}\n", index);

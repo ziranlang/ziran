@@ -162,14 +162,15 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
   return 0;
 }
 
-static inline int zx_run_pack(ZxRuntime *r, ZxValue closure, const ZxValue *args,
-                              size_t n, const ZxPackedLeaf *leaf, ZxValue *result) {
-  if (!zx_numeric_pack(r, closure, args, n, leaf->arity, leaf->captures)) {
+static inline int zx_run_numeric_args(ZxRuntime *r, ZxValue closure,
+                                      const ZxValue *args, size_t n,
+                                      const ZxPackedLeaf *leaf, ZxValue *result) {
+  if (!zx_numeric_args(r, closure, args, n, leaf->arity, leaf->captures)) {
     return 0;
   }
   double v[ZX_PACK_ARGS + ZX_PACK_STEPS];
   for (unsigned i = 0; i < leaf->arity; i++) {
-    v[i] = args[0].heap->items[i].number;
+    v[i] = args[i].number;
   }
   for (unsigned i = 0; i < leaf->count; i++) {
     const ZxPackStep *s = leaf->steps + i;
@@ -182,5 +183,13 @@ static inline int zx_run_pack(ZxRuntime *r, ZxValue closure, const ZxValue *args
   }
   *result = (ZxValue){leaf->type, v[leaf->result], NULL};
   return 1;
+}
+
+static inline int zx_run_pack(ZxRuntime *r, ZxValue closure, const ZxValue *args,
+                              size_t n, const ZxPackedLeaf *leaf, ZxValue *result) {
+  return n == 1 && args[0].type == ZX_ARRAY && !args[0].heap->data &&
+         !args[0].heap->array_prototype &&
+         zx_run_numeric_args(r, closure, args[0].heap->items, args[0].heap->length,
+                             leaf, result);
 }
 #endif

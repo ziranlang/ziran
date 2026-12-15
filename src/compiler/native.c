@@ -556,6 +556,7 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
     zx_error("out of memory");
   }
   source_comment(out, p, f);
+  int packed = emit_packed_leaf(out, p, f, index);
   /* Expanding C lookup tables and large switches can produce tens of thousands
      of frame accesses in a single function. Bound the optimizer's work on
      those functions without changing the rest of the native translation unit. */
@@ -569,11 +570,17 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   }
   fputs("static ZxValue ", out);
   function_name(out, p, index);
-  fprintf(out,
-          "(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {\n"
-          "  ZX_NATIVE_COUNT(%u);\n",
-          index);
-  emit_packed_leaf(out, p, f);
+  fputs("(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {\n", out);
+  if (packed) {
+    fprintf(out,
+            "  if (argc == 1 && args[0].type == ZX_ARRAY && !args[0].heap->data && "
+            "!args[0].heap->array_prototype) {\n"
+            "    ZxValue v = zx_numeric_%u(r, closure, args[0].heap->items, "
+            "args[0].heap->length);\n"
+            "    if (v.type != ZX_VOID) return v;\n  }\n",
+            index);
+  }
+  fprintf(out, "  ZX_NATIVE_COUNT(%u);\n", index);
   emit_numeric_leaf(out, f, labels);
   fprintf(out,
           "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n"
@@ -677,6 +684,16 @@ void compiler_emit_group(FILE *out, const ZxProgram *p, uint32_t first, uint32_t
     fputs(",\n", out);
   }
   fputs("};\n", out);
+  fprintf(out, "const ZxNative zx_numeric_group_%u[] = {\n", first);
+  for (uint32_t i = first; i < end; i++) {
+    ZxPackedLeaf leaf;
+    if (zx_analyze_pack(p, &p->functions[i], &leaf)) {
+      fprintf(out, "  zx_numeric_%u,\n", i);
+    } else {
+      fputs("  NULL,\n", out);
+    }
+  }
+  fputs("};\n", out);
 }
 
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
@@ -718,6 +735,10 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
       fputs("zx_interpret", out);
     }
     fputs(";\n", out);
+    ZxPackedLeaf leaf;
+    if ((!compiled || compiled[i]) && zx_analyze_pack(p, &p->functions[i], &leaf)) {
+      fprintf(out, "  r->program.functions[%u].numeric = zx_numeric_%u;\n", i, i);
+    }
   }
   fputs("}\n\n", out);
   unsigned features = compiler_ui_features(p);

@@ -68,6 +68,7 @@ static const uint32_t zx_native_layout[] = {
     FIELD(ZxFunction, parameters),
     FIELD(ZxFunction, code),
     FIELD(ZxFunction, native),
+    FIELD(ZxFunction, numeric),
     sizeof(ZxInstruction),
     FIELD(ZxInstruction, op),
     FIELD(ZxInstruction, count),

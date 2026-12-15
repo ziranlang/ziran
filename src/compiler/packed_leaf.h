@@ -4,24 +4,25 @@
 
 /* Use the same proof and overflow exits as the reference executor. The
    generated expression contains no instruction dispatch or heap references. */
-static void emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f) {
+static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                            uint32_t index) {
   ZxPackedLeaf leaf;
   if (!zx_analyze_pack(p, f, &leaf)) {
-    return;
+    return 0;
   }
   fprintf(out,
-          "  if (zx_numeric_pack(r, closure, args, argc, %u, UINT64_C(%" PRIu64
+          "static ZxValue zx_numeric_%u(ZxRuntime *r, ZxValue closure, "
+          "const ZxValue *args, size_t argc) {\n"
+          "  if (zx_numeric_args(r, closure, args, argc, %u, UINT64_C(%" PRIu64
           "))) {\n    double pack[%u];\n    do {\n",
-          leaf.arity, leaf.captures, ZX_PACK_ARGS + leaf.count);
+          index, leaf.arity, leaf.captures, ZX_PACK_ARGS + leaf.count);
   for (unsigned i = 0; i < leaf.arity; i++) {
-    fprintf(out, "      pack[%u] = args[0].heap->items[%u].number;\n", i, i);
+    fprintf(out, "      pack[%u] = args[%u].number;\n", i, i);
   }
   for (unsigned i = 0; i < leaf.count; i++) {
     const ZxPackStep *s = &leaf.steps[i];
     if (s->op == ZX_PACK_CONST) {
-      fprintf(out,
-              "      pack[%u] = zx_scalar_constant(UINT64_C(0x%016" PRIx64
-              "));\n",
+      fprintf(out, "      pack[%u] = zx_scalar_constant(UINT64_C(0x%016" PRIx64 "));\n",
               ZX_PACK_ARGS + i, s->bits);
     } else {
       fprintf(out,
@@ -29,7 +30,11 @@ static void emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f)
               s->op, s->left, s->right, ZX_PACK_ARGS + i);
     }
   }
-  fprintf(out, "      return (ZxValue){%u,pack[%u],NULL};\n    } while (0);\n  }\n",
-          leaf.type, leaf.result);
+  fprintf(out,
+          "      ZX_NATIVE_COUNT(%u);\n"
+          "      return (ZxValue){%u,pack[%u],NULL};\n    } while (0);\n  }\n"
+          "  return (ZxValue){0};\n}\n",
+          index, leaf.type, leaf.result);
+  return 1;
 }
 #endif

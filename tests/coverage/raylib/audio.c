@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 /* Compare real device and playback state. Keep the mixer muted so the suite
  * can play independent voices without producing audible test tones. */
 #include "releases.h"
@@ -123,8 +124,13 @@ static void music_cases(void) {
   SeekMusicStream(music, 0.25f);
   printf("SeekMusicStream %d %d\n", start, scaled(GetMusicTimePlayed(music)));
   SeekMusicStream(music, 0.625f);
-  printf("GetMusicTimePlayed %d %d\n", scaled(GetMusicTimePlayed(music)),
-         scaled(GetMusicTimePlayed(file)));
+  int at625 = scaled(GetMusicTimePlayed(music));
+  music.looping = false;
+  SeekMusicStream(music, GetMusicTimeLength(music));
+  int atEnd = scaled(GetMusicTimePlayed(music));
+  SeekMusicStream(music, 1.125f);
+  printf("GetMusicTimePlayed %d %d %d %d\n", at625, scaled(GetMusicTimePlayed(file)),
+         atEnd, scaled(GetMusicTimePlayed(music)));
   StopMusicStream(music);
   int stopped = IsMusicStreamPlaying(file);
   PlayMusicStream(file);
@@ -150,6 +156,168 @@ static void music_cases(void) {
   SetAudioStreamBufferSizeDefault(0);
 }
 
+/* Measure the stereo signal before the muted device. A square wave with
+ * 128-frame half periods has long flat sections, even after resampling. */
+typedef struct Levels {
+  int left, right, pitch;
+} Levels;
+
+#ifdef RAYLIB_REFERENCE
+#include <time.h>
+static float signal[16384];
+static int captured;
+
+static void receive(void *data, unsigned frames) {
+  float *in = data;
+  for (unsigned i = 0; i < frames && captured < 8192; i++) {
+    float l = in[2 * i], r = in[2 * i + 1];
+    if (!captured && fabs(l) + fabs(r) < 0.025) {
+      continue;
+    }
+    signal[2 * captured] = l;
+    signal[2 * captured + 1] = r;
+    captured++;
+  }
+}
+
+static void start_capture(void) {
+  captured = 0;
+  AttachAudioMixedProcessor(receive);
+}
+
+static Levels measure(AudioStream stream, unsigned deviceRate) {
+  (void)stream;
+  struct timespec interval = {0, 180000000};
+  nanosleep(&interval, NULL);
+  DetachAudioMixedProcessor(receive);
+  int first = -1, last = -1, edges = 0, side = 0, n = 0;
+  double left = 0, right = 0;
+  for (int i = 0; i < captured; i++) {
+    float x = signal[2 * i] + signal[2 * i + 1];
+    if ((side >= 0 && x < -0.025) || (side <= 0 && x > 0.025)) {
+      side = x > 0 ? 1 : -1;
+      if (edges == 1) {
+        first = i;
+      }
+      last = i;
+      edges++;
+    }
+    if (edges >= 2 && i - last >= 12 && i - last < 20 && fabs(x) > 0.025) {
+      left += fabs(signal[2 * i]);
+      right += fabs(signal[2 * i + 1]);
+      n++;
+    }
+  }
+  if (edges < 10 || !n) {
+    fprintf(stderr, "No steady reference audio signal\n");
+    abort();
+  }
+  return (Levels){
+      (int)round(left * 200 / n), (int)round(right * 200 / n),
+      (int)round((edges - 2) * 128.0 * deviceRate * 100 / ((last - first) * 48000.0))};
+}
+#else
+/* Read the actual output voice. The service applies its volume before the
+ * two channel gains and controls resampling with a separate rate. */
+static Levels measure(AudioStream stream, unsigned deviceRate) {
+  (void)deviceRate;
+  if (!stream.buffer || !stream.buffer->voice) {
+    return (Levels){-1, -1, -1};
+  }
+  zx_value state = zx_audio_request(zr_audio_id("voiceInfo", stream.buffer->voice));
+  zx_value volume = zx_get(state, "volume"), l = zx_get(state, "leftGain"),
+           r = zx_get(state, "rightGain"), pitch = zx_get(state, "rate");
+  if (!zxv_is_number(volume) || !zxv_is_number(l) || !zxv_is_number(r) ||
+      !zxv_is_number(pitch)) {
+    return (Levels){-1, -1, -1};
+  }
+  return (Levels){(int)round(zxv_as_number(volume) * zxv_as_number(l) * 100),
+                  (int)round(zxv_as_number(volume) * zxv_as_number(r) * 100),
+                  (int)round(zxv_as_number(pitch) * 100)};
+}
+#endif
+
+/* Compare the resulting channel levels and rates to hundredths. The first
+ * pair varies volume at the center, then pan is clamped to each extreme.
+ * The two final rates measure changes on both sides of normal speed. */
+static void print_controls(const char *kind, Levels *v) {
+  printf("Set%sVolume %d %d %d %d\n", kind, v[0].left, v[0].right, v[1].left,
+         v[1].right);
+  printf("Set%sPan %d %d %d %d %d %d\n", kind, v[1].left, v[1].right, v[2].left,
+         v[2].right, v[3].left, v[3].right);
+  printf("Set%sPitch %d %d %d\n", kind, v[1].pitch, v[2].pitch, v[3].pitch);
+}
+
+static void levels(void) {
+  const int frames = 8192;
+  float *samples = MemAlloc(frames * 2 * sizeof(float));
+  if (!samples) {
+    abort();
+  }
+  for (int i = 0; i < frames; i++) {
+    samples[2 * i] = samples[2 * i + 1] = (i / 128) % 2 ? 0.5f : -0.5f;
+  }
+  Wave wave = {frames, 48000, 32, 2, samples};
+  Sound sound = LoadSoundFromWave(wave);
+  SetAudioStreamBufferSizeDefault(frames);
+  AudioStream stream = LoadAudioStream(48000, 32, 2);
+  if (!ExportWave(wave, "levels.wav")) {
+    abort();
+  }
+  Music music = LoadMusicStream("levels.wav");
+  if (!IsSoundValid(sound) || !IsAudioStreamValid(stream) || !IsMusicValid(music)) {
+    abort();
+  }
+  Levels soundValues[4], streamValues[4], musicValues[4];
+  for (int i = 0; i < 4; i++) {
+    float volume = i == 0 ? 0.25f : 0.75f;
+    float pan = i < 2 ? 0 : (i == 2 ? -1.25f : 1.25f);
+    float pitch = i < 2 ? 1.0f : (i == 2 ? 2.0f : 0.75f);
+    SetSoundVolume(sound, volume);
+    SetSoundPan(sound, pan);
+    SetSoundPitch(sound, pitch);
+#ifdef RAYLIB_REFERENCE
+    start_capture();
+#endif
+    PlaySound(sound);
+    soundValues[i] = measure(sound.stream, sound.stream.sampleRate);
+    StopSound(sound);
+    PlayAudioStream(stream);
+    PauseAudioStream(stream);
+    UpdateAudioStream(stream, samples, frames);
+    SetAudioStreamVolume(stream, volume);
+    SetAudioStreamPan(stream, pan);
+    SetAudioStreamPitch(stream, pitch);
+#ifdef RAYLIB_REFERENCE
+    start_capture();
+#endif
+    ResumeAudioStream(stream);
+    streamValues[i] = measure(stream, sound.stream.sampleRate);
+    StopAudioStream(stream);
+    PlayMusicStream(music);
+    PauseMusicStream(music);
+    UpdateMusicStream(music);
+    SetMusicVolume(music, volume);
+    SetMusicPan(music, pan);
+    SetMusicPitch(music, pitch);
+#ifdef RAYLIB_REFERENCE
+    start_capture();
+#endif
+    ResumeMusicStream(music);
+    musicValues[i] = measure(music.stream, sound.stream.sampleRate);
+    StopMusicStream(music);
+  }
+  print_controls("Sound", soundValues);
+  print_controls("AudioStream", streamValues);
+  print_controls("Music", musicValues);
+  UnloadSound(sound);
+  UnloadAudioStream(stream);
+  UnloadMusicStream(music);
+  FileRemove("levels.wav");
+  MemFree(samples);
+  SetAudioStreamBufferSizeDefault(0);
+}
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   int before = IsAudioDeviceReady();
@@ -167,6 +335,7 @@ int main(void) {
   sound_cases();
   stream_cases();
   music_cases();
+  levels();
   FileRemove("sound-probe.wav");
   CloseAudioDevice();
   printf("CloseAudioDevice %d\n", IsAudioDeviceReady());

@@ -383,6 +383,14 @@ static Node *bound_name(Node *pattern, const char *name) {
   return NULL;
 }
 
+static void duplicate_values(Node *first, Node *second) {
+  source_diagnostic(first->source, first->name_start ? first->name_start : first->start,
+                    "TS2300: Duplicate identifier '%s'.", first->text);
+  source_diagnostic(second->source,
+                    second->name_start ? second->name_start : second->start,
+                    "TS2300: Duplicate identifier '%s'.", second->text);
+}
+
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
                     int global) {
   if (!p) {
@@ -419,6 +427,20 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
         return;
       }
       if (existing->declaration->flags & F_VAR) {
+        if (decl->kind == N_BIND && parse_class_factory(decl->b) &&
+            !frontend_javascript_source(p->source)) {
+          duplicate_values(bound_name(existing->declaration->a, p->text), p);
+          /* Hoisting visits the var first. Keep name lookup on the first
+           * source declaration, including references from the class body. */
+          if (decl->start < existing->declaration->start) {
+            existing->declaration = decl;
+            p->symbol = existing;
+          } else {
+            p->symbol =
+                frontend_declare(f, frontend_scope(f, scope, NULL), p->text, decl, 0);
+          }
+          return;
+        }
         source_error(p->source, p->start,
                      "TS2451: cannot redeclare block-scoped variable %s", p->text);
       }
@@ -625,6 +647,28 @@ static void merge_namespace(Scope *scope, Node *list, Node *n) {
       !is_enum_binding(decl)) {
     return;
   }
+  /* Namespace value exports and own class statics occupy the same space.
+   * Private locals, type-only exports and instance members do not collide. */
+  Node *factory = decl->kind == N_BIND ? parse_class_factory(decl->b) : NULL;
+  if (factory && factory->b) {
+    for (Node *item = binding->b->a->a->items; item; item = item->next) {
+      if (!(item->flags & F_EXPORT)) {
+        continue;
+      }
+      Node *value = item->kind == N_VARIABLES  ? item->items
+                    : item->kind == N_FUNCTION ? item
+                                               : NULL;
+      for (; value; value = value == item ? NULL : value->next) {
+        Node *name = value->kind == N_BIND ? value->a : value;
+        for (Node *field = factory->b->items; name->text && field;
+             field = field->next) {
+          if (field->text && !strcmp(field->text, name->text)) {
+            duplicate_values(field, name);
+          }
+        }
+      }
+    }
+  }
   if (decl->flags & F_NAMESPACE) {
     Node *receiver = source_node(n->source, N_NAME, n->start);
     receiver->text = binding->a->text;
@@ -724,6 +768,13 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
            (existing->declaration->flags & F_VAR))) {
         n->symbol = existing;
         existing->declaration = n;
+        continue;
+      }
+      if (!frontend_javascript(m) && existing && existing->scope == scope &&
+          existing->declaration->kind == N_BIND &&
+          (existing->declaration->flags & F_VAR)) {
+        duplicate_values(bound_name(existing->declaration->a, name), n);
+        n->symbol = frontend_declare(f, frontend_scope(f, scope, NULL), name, n, 0);
         continue;
       }
       Symbol *s = frontend_declare(f, scope, name, n, 0);

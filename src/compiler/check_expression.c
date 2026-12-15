@@ -1,4 +1,5 @@
 #include "check.h"
+#include "parser.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -527,6 +528,42 @@ int check_equality_overlap(Type *a, Type *b) {
   return operands_overlap(a, b, 1, NULL);
 }
 
+/* A loop with an existing target lowers the head to a temporary and
+ * assigns the original target at the beginning of each iteration. */
+static Node *for_in_target(Node *loop) {
+  Node *first = loop->d->kind == N_BLOCK ? loop->d->items : NULL;
+  if (first && first->kind == N_EXPR && first->a->kind == N_BINARY &&
+      (first->a->flags & F_FOR_IN_WRITE)) {
+    return first->a->a;
+  }
+  return loop->a->items->a;
+}
+
+/* A for-in key stays a string, but inside a loop over a numeric index
+ * signature TypeScript also admits it as a numeric index. */
+static int numeric_loop_key(Node *key) {
+  if (key->kind != N_NAME || !key->symbol) {
+    return 0;
+  }
+  for (Scope *scope = key->scope; scope; scope = scope->parent) {
+    Node *loop = scope->owner;
+    if (!loop || loop->kind != N_FOR_IN || !loop->a->items) {
+      continue;
+    }
+    Node *target = for_in_target(loop);
+    if (target->kind == N_NAME && target->symbol == key->symbol) {
+      Type *source = loop->b->type;
+      if (loop->b->kind == N_NAME && (loop->b->flags & F_UNASSIGNED_READ) &&
+          loop->b->symbol) {
+        source = loop->b->symbol->type;
+      }
+      return frontend_kind(source) == ZX_ARRAY ||
+             (source && source->number_index && !source->element);
+    }
+  }
+  return 0;
+}
+
 static Type *declared_read(Check *c, Node *n, Type *read) {
   /* A use before assignment still has a declared type for operator and call checks. */
   if (read->kind == TYPE_ANY && n->kind == N_NAME && n->symbol &&
@@ -749,8 +786,7 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
     Type *nonnull = check_without(c->frontend,
                                   check_without(c->frontend, object, ZX_VOID), ZX_NULL);
     if (nonnull && (value = check_property(c->frontend, nonnull, name))) {
-      source_diagnostic(n->source, n->start,
-                        "TS18048: value is possibly undefined or null");
+      present_operand(c, n->a, n->start, object);
       return value;
     }
   }
@@ -4121,7 +4157,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           break;
         }
       }
-      if (index->kind != N_NUMBER &&
+      if (index->kind != N_NUMBER && !numeric_loop_key(index) &&
           !check_assignable(widen(key), primitive(c, ZX_NUMBER), 0)) {
         source_diagnostic(n->source, n->b->start,
                           "TS7015: index expression is not of type number");
@@ -4852,6 +4888,13 @@ void check_iteration(Check *c, Node *n) {
       source_diagnostic(n->source, n->b->start,
                         "TS2407: for-in requires an object or array");
     }
+    /* The loop body cannot run for a nullish receiver. The initial
+     * read still diagnoses an unassigned variable, as does a later read
+     * outside the loop (which may have had no iterations). */
+    if (n->b->kind == N_NAME && n->b->symbol && for_in_target(n) == binding) {
+      Type *declared = declared_read(c, n->b, source);
+      check_assign(c, n->b, strip_nullish(c->frontend, declared));
+    }
     if (n->a->items->a->kind != N_NAME) {
       source_diagnostic(n->source, binding->start,
                         "TS2491: for-in does not allow a destructuring pattern");
@@ -5011,6 +5054,12 @@ void check_binding(Check *c, Node *n) {
       return;
     }
     if (s->declaration != n) {
+      /* A class/var collision is a duplicate identifier, not a pair of
+       * variable declarations to compare for type identity. */
+      if (s->declaration->kind == N_BIND && !(s->declaration->flags & F_VAR) &&
+          parse_class_factory(s->declaration->b)) {
+        return;
+      }
       Type *previous = frontend_symbol_type(c->frontend, s);
       Type *next = declared ? declared : widen(value);
       /* An explicit any and a concrete type are mutually assignable, but

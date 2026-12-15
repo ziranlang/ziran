@@ -30,7 +30,7 @@ SUITES = {
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
-    "python": ("Python", "Python 3.13 syntax", "Every statement, expression, structural pattern and operator alternative in the pinned Python 3.13.5 abstract grammar has a row. A row passes when the named programs contain that construct and match CPython output on every measured backend. Multiple rows can share a program. This measures selected behaviors for each syntax form. It does not establish full language semantics, standard library or package compatibility. Python is needed to parse source at build time. Saved images run independently."),
+    "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins, top-level standard library names, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also require the portable JavaScript interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
     "java": ("Java", "Java source frontend", "The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. The Java class library and libGDX API are outside this score."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled to ZX against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
@@ -228,6 +228,9 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
+    if name == "python":
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/python").glob("*")
+                     if p.suffix in {".c", ".h"})
     if name == "javascript":
         directories.append("tests/coverage/conformance")
     if name == "typescript":
@@ -473,7 +476,7 @@ def card(name, suite, *, detail=False, heading=2):
         raise ValueError(f'Incomplete inventory for {name}')
     return scorecard(name, 'Inventory' if detail else label, counts,
                      url=None if detail else f'/coverage/{name}', heading=heading,
-                     scope='3.13 syntax' if name == 'python' and not detail else '',
+                     scope='3.13 · syntax & APIs' if name == 'python' and not detail else '',
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
@@ -497,7 +500,7 @@ def explorer(name, suite, measured, *, label=None, units=None):
     if name == "libgdx":
         units = "public declarations"
     if name == "python":
-        units = "syntax forms"
+        units = "inventory entries"
     if name == "java":
         units = "JLS sections"
     options = "".join(f"<option>{escape(c)}</option>" for c in suite["categories"])
@@ -556,7 +559,27 @@ def performance_table(caption, columns, rows):
             f'<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
+def tk_performance():
+    report = json.loads((SITE / "assets/tk-benchmarks.json").read_text())
+    runs = len(report["samples"]["CPython"])
+    rows = [(engine, [f"{timings[key]:.2f} ms" for key in
+             ("first_window_ms", "updates_ms", "launch_to_exit_ms")])
+            for engine, timings in report["medians"].items()]
+    table = performance_table("Python Tk medians", ["Runtime", "First window", "120 updates", "Launch to exit"], rows)
+    return (f'<h2 id="tk-benchmark">Python and Tk performance</h2>'
+            f'<p>Median of {runs} launches per runtime on Linux {escape(report["platform"])} with Tk {escape(report["tk"])} and Xvfb. '
+            f'The same Python program ran under CPython {escape(report["python"])}, Cython {escape(report["cython"])} with embedded CPython, '
+            'and the ZX interpreter with saved ZX02 and ZX03 images. Compilation is excluded. Lower times are faster.</p>'
+            f'{table}<p>First window ends after the initial Tk update. Each button invocation changes the label, moves 20 rectangles '
+            'and flushes idle drawing tasks. Separate validation runs compared final widget state and all 480 × 320 RGB pixels. '
+            'The phases are independent medians. This workload measures one Tk application.</p>'
+            '<p><a href="/assets/tk-benchmarks.json">Samples and hashes</a> · '
+            '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/tk">Benchmark source</a></p>')
+
+
 def performance(name):
+    if name == "python":
+        return tk_performance()
     if name not in {"xterm", "marked"}:
         return ""
     report = json.loads((SITE / "assets/module-performance.json").read_text())
@@ -708,13 +731,13 @@ def section(name, suite, measured):
     if name == "libgdx":
         units = "public declarations"
     if name == "python":
-        units = "syntax forms"
+        units = "inventory entries"
     if name == "java":
         units = "JLS sections"
     gallery = ''
     if name == "python":
         programs = len({r['id'].split('.py-')[0] for r in suite['results']})
-        gallery = f'<a href="/docs/python">Python frontend guide and limitations →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">View {programs} Python programs →</a>'
+        gallery = f'<a href="#tk-benchmark">Tk benchmark</a><a href="/docs/python">Python frontend guide and limitations →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">View {programs} Python programs →</a>'
     if name == "java":
         gallery = '<a href="/docs/java">Java frontend guide →</a><a href="/coverage/libgdx">libGDX API coverage →</a>'
     if name == "libgdx":

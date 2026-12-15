@@ -31,13 +31,47 @@ Use `import helper` or `from helper import scale` for a sibling `helper.py`. Use
 
 CPython supplies the abstract syntax tree and validates the source without running the program. The [C frontend](../src/compiler/python/parser.c) translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.
 
+## Tk windows on Linux
+
+Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a native executable. Install the Tcl and Tk 8.6 shared libraries and provide an X display. The host opens the libraries when the first interpreter is created. Headless programs that do not use Tk need neither library. Browser, Android and Windows hosts do not provide this binding.
+
+```python
+import tkinter as tk
+from tkinter import ttk
+
+root = tk.Tk()
+root.title('Counter')
+value = tk.IntVar(root, value=0)
+
+def advance():
+    value.set(value.get() + 1)
+
+ttk.Label(root, textvariable=value).pack()
+ttk.Button(root, text='Advance', command=advance).pack()
+root.mainloop()
+```
+
+Save the example as `counter.py` and run `./ziran run counter.py`. To reopen a compiled image, use `./ziran build counter.py --target zx03 -o build/counter.zx` followed by `./ziran run build/counter.zx`. The experimental ZX03 target and the default ZX02 target both use the Linux host.
+
+Examples exercise classic and themed widgets, layout, text editing, variables, menus, images, fonts, events, timers and canvas drawing. Widget calls use Tcl object arguments, including lists and Unicode text. Python functions run as ZX callbacks. The interpreter also exposes `root.tk.call` and `root.tk.eval`. Tkinter’s Python-side behavior is incomplete. Check the examples for each export before relying on its option conversions, event fields, callback lifecycle or return types. Coverage includes examples for the public names in `tkinter.__all__` and `ttk.__all__`. It does not count all methods or submodules.
+
+## Compare Tk performance
+
+Run the [benchmark](../tests/benchmarks/tk) on Linux with CPython 3.13, Cython, Python development headers, `cc`, Xvfb, xauth, xwininfo, ImageMagick and DejaVu Sans installed.
+
+```sh
+python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
+```
+
+The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, and the ZX interpreter reading separate ZX02 and ZX03 images. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
+
 ## Scope and limits
 
-The [coverage report](https://ziran-lang.org/coverage/python) compares selected behaviors for each statement, expression, pattern and operator in the Python 3.13 abstract grammar. Open the [example programs](../tests/coverage/python/programs) to see the exact inputs. The suite covers recursion, closures, argument binding, generators, comprehensions, class instances, exceptions, pattern matching and asynchronous iteration, among other cases.
+The [coverage report](https://ziran-lang.org/coverage/python) includes all 92 syntax alternatives in the pinned Python 3.13 abstract grammar, public builtins, standard library module names, Tkinter and ttk exports, and four selected packages. One passing [example](../tests/coverage/python/programs) demonstrates only the behavior exercised. The score gives equal weight to each entry, including individual constants and entire module names. Inspect the category breakdown for a more useful view of support.
 
-- Imports support sibling modules, explicit Ziran package entries, selected `math` operations and `asyncio.run` for the supported coroutine operations. Python packages, the full standard library, CPython extensions and dynamic imports are outside this profile.
-- Classes support bound instance methods and single inheritance. Multiple inheritance, metaclasses, class decorators and the complete descriptor protocol are unsupported.
-- Numbers use ZX numbers and large integers use BigInt operations. Integer and floating-point type distinctions, identity, formatting and conversions can differ from CPython. Complex numbers and byte literals are unsupported.
-- Container methods, slicing, exceptions and pattern matching cover selected forms. Examples of limitations include slice assignment, exception chaining, positional class patterns and mapping rest captures. Annotations do not enforce types. Some unsupported operations fail at runtime or produce different results.
+- The import system resolves sibling modules, explicit Ziran package entries and selected library operations. A local CPython installation does not make arbitrary Python packages or extension modules available in ZX. Dynamic imports remain unsupported.
+- Classes support bound instance methods, single inheritance and zero-argument `super()` in derived methods. Multiple inheritance, metaclasses, class decorators and the complete descriptor protocol are unsupported.
+- Numbers use ZX numbers and large integers use BigInt operations. Integer and floating-point type distinctions, identity, formatting and conversions can differ from CPython. Complex literals and basic arithmetic are available. Complex powers, some string conversions and exact floating-point output remain incomplete.
+- List slice assignment supports resizing and extended slices. Container methods, exceptions and pattern matching still have gaps, including exception chaining, positional class patterns and mapping rest captures. Annotations do not enforce types.
 
-Run `npm run coverage:python -- --require-complete` to reproduce the syntax inventory comparison. A passing inventory does not establish Python conformance.
+Run `npm run coverage:python` to reproduce the comparison. The [coverage workflow](../tests/coverage/README.md#python) lists its dependencies.

@@ -1,4 +1,4 @@
-# Covers: TryStar
+# Covers: TryStar builtin.ExceptionGroup builtin.ValueError builtin.TypeError
 try:
     raise ExceptionGroup('batch', [ValueError('a'), TypeError('b'), ValueError('c')])
 except* ValueError as errors:

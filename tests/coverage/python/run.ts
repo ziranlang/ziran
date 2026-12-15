@@ -12,15 +12,39 @@ type Result = {
   detail?: string;
 };
 
-// A program may exercise several grammar alternatives. Count only explicitly
-// targeted ones, and reject stale annotations after fixture changes.
-const verify = `import ast, sys
+// Each target needs an actual syntax node, builtin use, import or Tk export
+// reference. Keep the declared targets narrow so failures remain attributable.
+const verify = `import ast, builtins, json, sys
 source = open(sys.argv[1], encoding='utf8').read()
 targets = source.splitlines()[0].removeprefix('# Covers: ').split()
-found = {type(node).__name__ for node in ast.walk(ast.parse(source))}
-if not targets or set(targets) - found:
-    raise ValueError(f'Invalid coverage targets: {targets} in {sys.argv[1]}')
-print(*targets)`;
+nodes = list(ast.walk(ast.parse(source)))
+found = {type(node).__name__ for node in nodes}
+modules, aliases = set(), {}
+for node in nodes:
+    if isinstance(node, ast.Import):
+        for item in node.names:
+            modules.add(item.name.split('.')[0])
+            aliases[item.asname or item.name.split('.')[0]] = item.name if item.asname else item.name.split('.')[0]
+    if isinstance(node, ast.ImportFrom) and node.module:
+        modules.add(node.module.split('.')[0])
+        for item in node.names:
+            aliases[item.asname or item.name] = node.module + '.' + item.name
+for module in modules:
+    found.add(('stdlib.' if module in sys.stdlib_module_names else 'package.') + module)
+for node in nodes:
+    if isinstance(node, ast.Constant) and (node.value is None or isinstance(node.value, bool)):
+        found.add('builtin.' + str(node.value))
+    if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and hasattr(builtins, node.id):
+        found.add('builtin.' + node.id)
+    if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load):
+        parts = ast.unparse(node).split('.')
+        parts[0] = aliases.get(parts[0], '')
+        name = '.'.join(parts)
+        if name.startswith('tkinter.'):
+            found.add(name.removeprefix('tkinter.') if name.startswith('tkinter.ttk.') else name)
+if not targets or set(targets) - found or len(targets) != len(set(targets)):
+    raise ValueError(f'Invalid coverage targets: {set(targets) - found} in {sys.argv[1]}')
+print(json.dumps(dict(targets=targets, gui='tkinter' in modules)))`;
 
 export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const directory = path.join(scratch, "python");
@@ -59,10 +83,11 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
     .map((file) => {
       const source = path.join(directory, file);
       fs.copyFileSync(path.join(fixtures, file), source);
-      return {
-        source,
-        targets: run("python3", ["-I", "-c", verify, source]).trim().split(" ")
+      const metadata = JSON.parse(run("python3", ["-I", "-c", verify, source])) as {
+        targets: string[];
+        gui: boolean;
       };
+      return { source, ...metadata };
     });
   const { compiler, runner, worker, native, finish, capture } = freeze(
     "python",
@@ -80,8 +105,10 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const results: Result[] = [];
   const reference = [version];
   const image = path.join(directory, "program.zx");
-  for (const { source, targets } of programs) {
-    const expected = run("python3", ["-I", source]);
+  for (const { source, targets, gui } of programs) {
+    const executeProgram = (command: string, args: string[]) =>
+      gui ? run("xvfb-run", ["-a", command, ...args]) : run(command, args);
+    const expected = executeProgram("python3", ["-I", source]);
     if (!expected) {
       throw Error(`No reference output for ${source}`);
     }
@@ -90,9 +117,9 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
     const errors: string[] = [];
     for (const [name, execute] of Object.entries({
       compile: () => run(compiler, ["source", source, "-o", image]),
-      zx: () => run(runner, [image]),
-      portable: () => run(process.execPath, [worker, image]),
-      native: () => run(native(image), [])
+      zx: () => executeProgram(runner, [image]),
+      ...(gui ? {} : { portable: () => run(process.execPath, [worker, image]) }),
+      native: () => executeProgram(native(image), [])
     })) {
       try {
         const output = execute();

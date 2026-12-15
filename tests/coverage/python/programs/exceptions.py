@@ -1,4 +1,4 @@
-# Covers: Try Raise Assert
+# Covers: Try Raise Assert builtin.ZeroDivisionError builtin.AssertionError builtin.str
 for x in [0, 1, 2, 3]:
     try:
         assert x != 1, 'one'

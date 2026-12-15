@@ -32,7 +32,7 @@ first paint. The site theme and exported Material UI theme are independent.
   TypeScript card measures diagnostic matches. React Native and React DOM
   measure C99 exports. Select either card for the names. Related checks belong
   in the individual reports. Keep overlapping samples out of inventory totals.
-- The Python card opens the [Python 3.13 syntax report](coverage/python.html).
+- The Python card opens the [Python 3.13 compatibility report](coverage/python.html).
   Use the [Python coverage workflow](../tests/coverage/README.md#python) to update it.
 - The Java language card opens the [Java SE 21 report](coverage/java.html). Use
   the [Java coverage workflow](../tests/coverage/README.md#java) to update it.

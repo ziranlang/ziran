@@ -1,4 +1,4 @@
-# Covers: AsyncFunctionDef AsyncFor AsyncWith Await
+# Covers: AsyncFunctionDef AsyncFor AsyncWith Await stdlib.asyncio builtin.StopAsyncIteration
 import asyncio
 class Stream:
     async def __aenter__(self):

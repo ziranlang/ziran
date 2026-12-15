@@ -1,0 +1,233 @@
+{
+  "measured": "2026-12-15T00:22:43.916547+00:00",
+  "python": "3.13.5",
+  "tk": "8.6.16",
+  "cython": "3.0.11",
+  "platform": "x86_64",
+  "source": {
+    "counter.py": "d9e793d516bd8a957b09a99f42514546f118553a6124d9d34bc5dbce39dd2607",
+    "ziran-run": "b6180d8bcb7f03fe79698b1bef6ed0701ac3da12ef03ec042a0bf5238ec6daa4",
+    "ziran-compile": "92bdd81b568173106bdc342b7131dc4eaa0906d76821e50c8771d07264fe0d7b",
+    "counter-cython": "18e278058d6ada33fa8b2a924d256fe7de285010b53484eef37ec019213a01d7",
+    "ZX03.zx": "2b803cd5921ae6c74ca0a027d14dc7864c0b45a6fecfa8e0bf980f7cb93c9365",
+    "ZX02.zx": "f445fed66cffed03cfccf91e8fc0b77930ce5d0439de7a5d9cdd7d60ae5203ba"
+  },
+  "pixels": {
+    "CPython": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
+    "Cython": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
+    "ZX02": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645",
+    "ZX03": "81434198f147a59a8e4f44d65f3b7616988cda03f0c9aa06ef71e42657e22645"
+  },
+  "samples": {
+    "CPython": [
+      {
+        "first_window_ms": 63.626,
+        "updates_ms": 10.152,
+        "launch_to_exit_ms": 84.506
+      },
+      {
+        "first_window_ms": 69.797,
+        "updates_ms": 16.664,
+        "launch_to_exit_ms": 93.199
+      },
+      {
+        "first_window_ms": 73.271,
+        "updates_ms": 19.089,
+        "launch_to_exit_ms": 103.723
+      },
+      {
+        "first_window_ms": 55.278,
+        "updates_ms": 24.979,
+        "launch_to_exit_ms": 90.568
+      },
+      {
+        "first_window_ms": 85.05,
+        "updates_ms": 10.878,
+        "launch_to_exit_ms": 105.941
+      },
+      {
+        "first_window_ms": 59.19,
+        "updates_ms": 9.318,
+        "launch_to_exit_ms": 78.231
+      },
+      {
+        "first_window_ms": 65.742,
+        "updates_ms": 9.343,
+        "launch_to_exit_ms": 88.573
+      },
+      {
+        "first_window_ms": 62.082,
+        "updates_ms": 12.104,
+        "launch_to_exit_ms": 84.698
+      },
+      {
+        "first_window_ms": 65.943,
+        "updates_ms": 9.054,
+        "launch_to_exit_ms": 84.419
+      }
+    ],
+    "Cython": [
+      {
+        "first_window_ms": 62.917,
+        "updates_ms": 12.966,
+        "launch_to_exit_ms": 89.916
+      },
+      {
+        "first_window_ms": 67.577,
+        "updates_ms": 10.399,
+        "launch_to_exit_ms": 89.919
+      },
+      {
+        "first_window_ms": 66.604,
+        "updates_ms": 12.555,
+        "launch_to_exit_ms": 90.156
+      },
+      {
+        "first_window_ms": 57.48,
+        "updates_ms": 19.137,
+        "launch_to_exit_ms": 86.631
+      },
+      {
+        "first_window_ms": 78.573,
+        "updates_ms": 11.305,
+        "launch_to_exit_ms": 99.784
+      },
+      {
+        "first_window_ms": 65.571,
+        "updates_ms": 9.842,
+        "launch_to_exit_ms": 85.446
+      },
+      {
+        "first_window_ms": 66.789,
+        "updates_ms": 31.468,
+        "launch_to_exit_ms": 108.628
+      },
+      {
+        "first_window_ms": 61.245,
+        "updates_ms": 12.381,
+        "launch_to_exit_ms": 84.838
+      },
+      {
+        "first_window_ms": 67.098,
+        "updates_ms": 10.548,
+        "launch_to_exit_ms": 89.285
+      }
+    ],
+    "ZX02": [
+      {
+        "first_window_ms": 55.8,
+        "updates_ms": 188.175,
+        "launch_to_exit_ms": 251.118
+      },
+      {
+        "first_window_ms": 67.628,
+        "updates_ms": 180.306,
+        "launch_to_exit_ms": 254.235
+      },
+      {
+        "first_window_ms": 73.15,
+        "updates_ms": 214.397,
+        "launch_to_exit_ms": 293.682
+      },
+      {
+        "first_window_ms": 50.289,
+        "updates_ms": 180.337,
+        "launch_to_exit_ms": 236.512
+      },
+      {
+        "first_window_ms": 48.529,
+        "updates_ms": 172.311,
+        "launch_to_exit_ms": 228.439
+      },
+      {
+        "first_window_ms": 50.506,
+        "updates_ms": 174.55,
+        "launch_to_exit_ms": 230.836
+      },
+      {
+        "first_window_ms": 52.312,
+        "updates_ms": 185.144,
+        "launch_to_exit_ms": 243.079
+      },
+      {
+        "first_window_ms": 46.215,
+        "updates_ms": 170.017,
+        "launch_to_exit_ms": 222.937
+      },
+      {
+        "first_window_ms": 47.663,
+        "updates_ms": 180.975,
+        "launch_to_exit_ms": 234.667
+      }
+    ],
+    "ZX03": [
+      {
+        "first_window_ms": 56.65,
+        "updates_ms": 158.088,
+        "launch_to_exit_ms": 221.026
+      },
+      {
+        "first_window_ms": 53.409,
+        "updates_ms": 178.014,
+        "launch_to_exit_ms": 237.811
+      },
+      {
+        "first_window_ms": 59.76,
+        "updates_ms": 162.037,
+        "launch_to_exit_ms": 227.599
+      },
+      {
+        "first_window_ms": 57.611,
+        "updates_ms": 170.29,
+        "launch_to_exit_ms": 233.498
+      },
+      {
+        "first_window_ms": 56.335,
+        "updates_ms": 177.156,
+        "launch_to_exit_ms": 239.673
+      },
+      {
+        "first_window_ms": 69.186,
+        "updates_ms": 189.284,
+        "launch_to_exit_ms": 263.148
+      },
+      {
+        "first_window_ms": 53.439,
+        "updates_ms": 165.35,
+        "launch_to_exit_ms": 223.275
+      },
+      {
+        "first_window_ms": 61.447,
+        "updates_ms": 179.805,
+        "launch_to_exit_ms": 246.997
+      },
+      {
+        "first_window_ms": 49.262,
+        "updates_ms": 165.833,
+        "launch_to_exit_ms": 220.856
+      }
+    ]
+  },
+  "medians": {
+    "CPython": {
+      "first_window_ms": 65.742,
+      "updates_ms": 10.878,
+      "launch_to_exit_ms": 88.573
+    },
+    "Cython": {
+      "first_window_ms": 66.604,
+      "updates_ms": 12.381,
+      "launch_to_exit_ms": 89.916
+    },
+    "ZX02": {
+      "first_window_ms": 50.506,
+      "updates_ms": 180.337,
+      "launch_to_exit_ms": 236.512
+    },
+    "ZX03": {
+      "first_window_ms": 56.65,
+      "updates_ms": 170.29,
+      "launch_to_exit_ms": 233.498
+    }
+  }
+}

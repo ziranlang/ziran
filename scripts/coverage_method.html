@@ -34,11 +34,12 @@
     test profiles.
   </p>
   <p>
-    The <a href="/coverage/python">Python report</a> counts the statement, expression,
-    pattern and operator alternatives in the Python 3.13 abstract grammar. Each program
-    must match CPython 3.13 output on the ZX interpreter, portable interpreter and
-    native executable. A program can exercise several forms. The score covers those
-    examples only and excludes library and package compatibility.
+    The <a href="/coverage/python">Python report</a> counts Python 3.13 grammar
+    alternatives, builtins, standard library module names, Tkinter and ttk exports,
+    and selected packages. Each row requires matching output for every listed example
+    on the ZX interpreter and native executable. Non-GUI examples must also match on
+    the portable interpreter. Unexercised names remain untested. Passing an example
+    covers only the operations and inputs it uses.
   </p>
   <p>
     The <a href="/coverage/java">Java report</a> counts the most specific sections of

@@ -1,4 +1,4 @@
-# Covers: FunctionDef Return Call Global Nonlocal Lambda Starred
+# Covers: FunctionDef Return Call Global Nonlocal Lambda Starred builtin.map builtin.list builtin.range builtin.sum
 calls = 0
 def counter(start=0):
     n = start

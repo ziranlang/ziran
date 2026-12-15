@@ -57,18 +57,20 @@ examples separately to check layout, platform styling and input on a phone.
 
 ## Python
 
-`npm run coverage:python` requires CPython 3.13. The [inventory](python/inventory.json)
-contains every statement, expression, structural pattern and operator alternative
-in the pinned CPython 3.13.5 abstract grammar. Refresh it with
-`python3 tests/coverage/python/refresh.py`. Each program names the forms it
-exercises. The runner checks those names against the parsed tree, then compares
-stdout with CPython on the ZX interpreter, portable interpreter and native
-executable. One program can supply evidence for several rows. Each row requires
-all its cases to match. Library APIs and complete language semantics are outside
-the score. See the [frontend guide](../../docs/python.md) for limitations.
+`npm run coverage:python` uses CPython 3.13, Tk 8.6, Xvfb, xauth, NumPy,
+Requests, Pillow and PyYAML. Regenerate the [inventory](python/inventory.json)
+with `python3 -I -S tests/coverage/python/refresh.py` under CPython 3.13.5.
+It includes the abstract grammar, public builtins without site additions,
+`sys.stdlib_module_names`, Tkinter and ttk `__all__` exports and four package
+examples. Each name list is hashed in sorted order with one line per name.
+The runner validates declared targets against the AST and compares exact
+stdout with CPython. Tk programs use the Linux host in separate private Xvfb
+sessions. All other cases additionally run on the portable interpreter.
+A passing module row only covers the operations in its examples. Untested
+names remain in the denominator. See the [frontend guide](../../docs/python.md).
 
 ```sh
-npm run coverage:python -- --require-complete --output /tmp/python-report.json
+npm run coverage:python -- --output /tmp/python-report.json
 python3 scripts/site_coverage.py update --report /tmp/python-report.json
 ```
 

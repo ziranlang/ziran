@@ -1,4 +1,4 @@
-# Covers: For Call Tuple ListComp
+# Covers: For Call Tuple ListComp builtin.iter builtin.next builtin.zip builtin.enumerate builtin.filter builtin.len
 values = range(9, -2, -2)
 print(len(values), values[-1], list(values), next(iter(values)))
 it = filter(lambda v: v % 3, values)

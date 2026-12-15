@@ -1,4 +1,4 @@
-# Covers: With
+# Covers: With builtin.RuntimeError builtin.None builtin.True
 class Manager:
     def __enter__(self):
         print('enter')

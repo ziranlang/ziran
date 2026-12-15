@@ -8,6 +8,34 @@
       "url": "https://raw.githubusercontent.com/python/cpython/v3.13.5/Parser/Python.asdl",
       "sha256": "2645af08a2953852d5fe4a1fd692025dbac8f8c80d3ce1e4bc947c8b62b3b4cd",
       "license": "Python Software Foundation License Version 2"
+    },
+    {
+      "name": "Builtins name list",
+      "version": "Python 3.13.5",
+      "url": "https://docs.python.org/3.13/library/functions.html",
+      "sha256": "f15fd668101afcb28b7d05c3dcaefe59e577fc93a9e2ccd176beaa26629e7b75",
+      "license": "Python Software Foundation License Version 2"
+    },
+    {
+      "name": "Standard library modules name list",
+      "version": "Python 3.13.5",
+      "url": "https://docs.python.org/3.13/library/sys.html#sys.stdlib_module_names",
+      "sha256": "73bfb91acae4965b49a2aef17811467264fa9c6156d53e91f5c56c6c23882f88",
+      "license": "Python Software Foundation License Version 2"
+    },
+    {
+      "name": "Tkinter exports name list",
+      "version": "Python 3.13.5",
+      "url": "https://docs.python.org/3.13/library/tkinter.html",
+      "sha256": "efe1e27120b1ef2038a8c7e215a4e51d88c4da25cc66657d22e4518827eb97e1",
+      "license": "Python Software Foundation License Version 2"
+    },
+    {
+      "name": "Themed Tk exports name list",
+      "version": "Python 3.13.5",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html",
+      "sha256": "080dfcd9b65fc0f69ba7e56b454a03ab44e855b3aa95ed1ea37af747caf2836c",
+      "license": "Python Software Foundation License Version 2"
     }
   ],
   "features": [
@@ -562,6 +590,3570 @@
       "name": "NotIn",
       "category": "Comparisons",
       "url": "https://docs.python.org/3.13/library/ast.html#ast.NotIn"
+    },
+    {
+      "id": "builtin.ArithmeticError",
+      "name": "builtin.ArithmeticError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ArithmeticError"
+    },
+    {
+      "id": "builtin.AssertionError",
+      "name": "builtin.AssertionError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#AssertionError"
+    },
+    {
+      "id": "builtin.AttributeError",
+      "name": "builtin.AttributeError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#AttributeError"
+    },
+    {
+      "id": "builtin.BaseException",
+      "name": "builtin.BaseException",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#BaseException"
+    },
+    {
+      "id": "builtin.BaseExceptionGroup",
+      "name": "builtin.BaseExceptionGroup",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#BaseExceptionGroup"
+    },
+    {
+      "id": "builtin.BlockingIOError",
+      "name": "builtin.BlockingIOError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#BlockingIOError"
+    },
+    {
+      "id": "builtin.BrokenPipeError",
+      "name": "builtin.BrokenPipeError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#BrokenPipeError"
+    },
+    {
+      "id": "builtin.BufferError",
+      "name": "builtin.BufferError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#BufferError"
+    },
+    {
+      "id": "builtin.BytesWarning",
+      "name": "builtin.BytesWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#BytesWarning"
+    },
+    {
+      "id": "builtin.ChildProcessError",
+      "name": "builtin.ChildProcessError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ChildProcessError"
+    },
+    {
+      "id": "builtin.ConnectionAbortedError",
+      "name": "builtin.ConnectionAbortedError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ConnectionAbortedError"
+    },
+    {
+      "id": "builtin.ConnectionError",
+      "name": "builtin.ConnectionError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ConnectionError"
+    },
+    {
+      "id": "builtin.ConnectionRefusedError",
+      "name": "builtin.ConnectionRefusedError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ConnectionRefusedError"
+    },
+    {
+      "id": "builtin.ConnectionResetError",
+      "name": "builtin.ConnectionResetError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ConnectionResetError"
+    },
+    {
+      "id": "builtin.DeprecationWarning",
+      "name": "builtin.DeprecationWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#DeprecationWarning"
+    },
+    {
+      "id": "builtin.EOFError",
+      "name": "builtin.EOFError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#EOFError"
+    },
+    {
+      "id": "builtin.Ellipsis",
+      "name": "builtin.Ellipsis",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.EncodingWarning",
+      "name": "builtin.EncodingWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#EncodingWarning"
+    },
+    {
+      "id": "builtin.EnvironmentError",
+      "name": "builtin.EnvironmentError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#EnvironmentError"
+    },
+    {
+      "id": "builtin.Exception",
+      "name": "builtin.Exception",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#Exception"
+    },
+    {
+      "id": "builtin.ExceptionGroup",
+      "name": "builtin.ExceptionGroup",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ExceptionGroup"
+    },
+    {
+      "id": "builtin.False",
+      "name": "builtin.False",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.FileExistsError",
+      "name": "builtin.FileExistsError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#FileExistsError"
+    },
+    {
+      "id": "builtin.FileNotFoundError",
+      "name": "builtin.FileNotFoundError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#FileNotFoundError"
+    },
+    {
+      "id": "builtin.FloatingPointError",
+      "name": "builtin.FloatingPointError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#FloatingPointError"
+    },
+    {
+      "id": "builtin.FutureWarning",
+      "name": "builtin.FutureWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#FutureWarning"
+    },
+    {
+      "id": "builtin.GeneratorExit",
+      "name": "builtin.GeneratorExit",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#GeneratorExit"
+    },
+    {
+      "id": "builtin.IOError",
+      "name": "builtin.IOError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#IOError"
+    },
+    {
+      "id": "builtin.ImportError",
+      "name": "builtin.ImportError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ImportError"
+    },
+    {
+      "id": "builtin.ImportWarning",
+      "name": "builtin.ImportWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ImportWarning"
+    },
+    {
+      "id": "builtin.IndentationError",
+      "name": "builtin.IndentationError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#IndentationError"
+    },
+    {
+      "id": "builtin.IndexError",
+      "name": "builtin.IndexError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#IndexError"
+    },
+    {
+      "id": "builtin.InterruptedError",
+      "name": "builtin.InterruptedError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#InterruptedError"
+    },
+    {
+      "id": "builtin.IsADirectoryError",
+      "name": "builtin.IsADirectoryError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#IsADirectoryError"
+    },
+    {
+      "id": "builtin.KeyError",
+      "name": "builtin.KeyError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#KeyError"
+    },
+    {
+      "id": "builtin.KeyboardInterrupt",
+      "name": "builtin.KeyboardInterrupt",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#KeyboardInterrupt"
+    },
+    {
+      "id": "builtin.LookupError",
+      "name": "builtin.LookupError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#LookupError"
+    },
+    {
+      "id": "builtin.MemoryError",
+      "name": "builtin.MemoryError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#MemoryError"
+    },
+    {
+      "id": "builtin.ModuleNotFoundError",
+      "name": "builtin.ModuleNotFoundError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ModuleNotFoundError"
+    },
+    {
+      "id": "builtin.NameError",
+      "name": "builtin.NameError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#NameError"
+    },
+    {
+      "id": "builtin.None",
+      "name": "builtin.None",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.NotADirectoryError",
+      "name": "builtin.NotADirectoryError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#NotADirectoryError"
+    },
+    {
+      "id": "builtin.NotImplemented",
+      "name": "builtin.NotImplemented",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.NotImplementedError",
+      "name": "builtin.NotImplementedError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#NotImplementedError"
+    },
+    {
+      "id": "builtin.OSError",
+      "name": "builtin.OSError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#OSError"
+    },
+    {
+      "id": "builtin.OverflowError",
+      "name": "builtin.OverflowError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#OverflowError"
+    },
+    {
+      "id": "builtin.PendingDeprecationWarning",
+      "name": "builtin.PendingDeprecationWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#PendingDeprecationWarning"
+    },
+    {
+      "id": "builtin.PermissionError",
+      "name": "builtin.PermissionError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#PermissionError"
+    },
+    {
+      "id": "builtin.ProcessLookupError",
+      "name": "builtin.ProcessLookupError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ProcessLookupError"
+    },
+    {
+      "id": "builtin.PythonFinalizationError",
+      "name": "builtin.PythonFinalizationError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#PythonFinalizationError"
+    },
+    {
+      "id": "builtin.RecursionError",
+      "name": "builtin.RecursionError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#RecursionError"
+    },
+    {
+      "id": "builtin.ReferenceError",
+      "name": "builtin.ReferenceError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ReferenceError"
+    },
+    {
+      "id": "builtin.ResourceWarning",
+      "name": "builtin.ResourceWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ResourceWarning"
+    },
+    {
+      "id": "builtin.RuntimeError",
+      "name": "builtin.RuntimeError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#RuntimeError"
+    },
+    {
+      "id": "builtin.RuntimeWarning",
+      "name": "builtin.RuntimeWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#RuntimeWarning"
+    },
+    {
+      "id": "builtin.StopAsyncIteration",
+      "name": "builtin.StopAsyncIteration",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#StopAsyncIteration"
+    },
+    {
+      "id": "builtin.StopIteration",
+      "name": "builtin.StopIteration",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#StopIteration"
+    },
+    {
+      "id": "builtin.SyntaxError",
+      "name": "builtin.SyntaxError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#SyntaxError"
+    },
+    {
+      "id": "builtin.SyntaxWarning",
+      "name": "builtin.SyntaxWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#SyntaxWarning"
+    },
+    {
+      "id": "builtin.SystemError",
+      "name": "builtin.SystemError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#SystemError"
+    },
+    {
+      "id": "builtin.SystemExit",
+      "name": "builtin.SystemExit",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#SystemExit"
+    },
+    {
+      "id": "builtin.TabError",
+      "name": "builtin.TabError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#TabError"
+    },
+    {
+      "id": "builtin.TimeoutError",
+      "name": "builtin.TimeoutError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#TimeoutError"
+    },
+    {
+      "id": "builtin.True",
+      "name": "builtin.True",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.TypeError",
+      "name": "builtin.TypeError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#TypeError"
+    },
+    {
+      "id": "builtin.UnboundLocalError",
+      "name": "builtin.UnboundLocalError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#UnboundLocalError"
+    },
+    {
+      "id": "builtin.UnicodeDecodeError",
+      "name": "builtin.UnicodeDecodeError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#UnicodeDecodeError"
+    },
+    {
+      "id": "builtin.UnicodeEncodeError",
+      "name": "builtin.UnicodeEncodeError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#UnicodeEncodeError"
+    },
+    {
+      "id": "builtin.UnicodeError",
+      "name": "builtin.UnicodeError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#UnicodeError"
+    },
+    {
+      "id": "builtin.UnicodeTranslateError",
+      "name": "builtin.UnicodeTranslateError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#UnicodeTranslateError"
+    },
+    {
+      "id": "builtin.UnicodeWarning",
+      "name": "builtin.UnicodeWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#UnicodeWarning"
+    },
+    {
+      "id": "builtin.UserWarning",
+      "name": "builtin.UserWarning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#UserWarning"
+    },
+    {
+      "id": "builtin.ValueError",
+      "name": "builtin.ValueError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ValueError"
+    },
+    {
+      "id": "builtin.Warning",
+      "name": "builtin.Warning",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#Warning"
+    },
+    {
+      "id": "builtin.ZeroDivisionError",
+      "name": "builtin.ZeroDivisionError",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/exceptions.html#ZeroDivisionError"
+    },
+    {
+      "id": "builtin.abs",
+      "name": "builtin.abs",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.aiter",
+      "name": "builtin.aiter",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.all",
+      "name": "builtin.all",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.anext",
+      "name": "builtin.anext",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.any",
+      "name": "builtin.any",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.ascii",
+      "name": "builtin.ascii",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.bin",
+      "name": "builtin.bin",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.bool",
+      "name": "builtin.bool",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.breakpoint",
+      "name": "builtin.breakpoint",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.bytearray",
+      "name": "builtin.bytearray",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.bytes",
+      "name": "builtin.bytes",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.callable",
+      "name": "builtin.callable",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.chr",
+      "name": "builtin.chr",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.classmethod",
+      "name": "builtin.classmethod",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.compile",
+      "name": "builtin.compile",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.complex",
+      "name": "builtin.complex",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.delattr",
+      "name": "builtin.delattr",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.dict",
+      "name": "builtin.dict",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.dir",
+      "name": "builtin.dir",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.divmod",
+      "name": "builtin.divmod",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.enumerate",
+      "name": "builtin.enumerate",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.eval",
+      "name": "builtin.eval",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.exec",
+      "name": "builtin.exec",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.filter",
+      "name": "builtin.filter",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.float",
+      "name": "builtin.float",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.format",
+      "name": "builtin.format",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.frozenset",
+      "name": "builtin.frozenset",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.getattr",
+      "name": "builtin.getattr",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.globals",
+      "name": "builtin.globals",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.hasattr",
+      "name": "builtin.hasattr",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.hash",
+      "name": "builtin.hash",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.hex",
+      "name": "builtin.hex",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.id",
+      "name": "builtin.id",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.input",
+      "name": "builtin.input",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.int",
+      "name": "builtin.int",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.isinstance",
+      "name": "builtin.isinstance",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.issubclass",
+      "name": "builtin.issubclass",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.iter",
+      "name": "builtin.iter",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.len",
+      "name": "builtin.len",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.list",
+      "name": "builtin.list",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.locals",
+      "name": "builtin.locals",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.map",
+      "name": "builtin.map",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.max",
+      "name": "builtin.max",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.memoryview",
+      "name": "builtin.memoryview",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.min",
+      "name": "builtin.min",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.next",
+      "name": "builtin.next",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.object",
+      "name": "builtin.object",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.oct",
+      "name": "builtin.oct",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.open",
+      "name": "builtin.open",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.ord",
+      "name": "builtin.ord",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.pow",
+      "name": "builtin.pow",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.print",
+      "name": "builtin.print",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.property",
+      "name": "builtin.property",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.range",
+      "name": "builtin.range",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.repr",
+      "name": "builtin.repr",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.reversed",
+      "name": "builtin.reversed",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.round",
+      "name": "builtin.round",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.set",
+      "name": "builtin.set",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.setattr",
+      "name": "builtin.setattr",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.slice",
+      "name": "builtin.slice",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.sorted",
+      "name": "builtin.sorted",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.staticmethod",
+      "name": "builtin.staticmethod",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.str",
+      "name": "builtin.str",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.sum",
+      "name": "builtin.sum",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.super",
+      "name": "builtin.super",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.tuple",
+      "name": "builtin.tuple",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.type",
+      "name": "builtin.type",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.vars",
+      "name": "builtin.vars",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "builtin.zip",
+      "name": "builtin.zip",
+      "category": "Builtins",
+      "url": "https://docs.python.org/3.13/library/functions.html"
+    },
+    {
+      "id": "stdlib.__future__",
+      "name": "stdlib.__future__",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._abc",
+      "name": "stdlib._abc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._aix_support",
+      "name": "stdlib._aix_support",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._android_support",
+      "name": "stdlib._android_support",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._apple_support",
+      "name": "stdlib._apple_support",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._ast",
+      "name": "stdlib._ast",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._asyncio",
+      "name": "stdlib._asyncio",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._bisect",
+      "name": "stdlib._bisect",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._blake2",
+      "name": "stdlib._blake2",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._bz2",
+      "name": "stdlib._bz2",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._codecs",
+      "name": "stdlib._codecs",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._codecs_cn",
+      "name": "stdlib._codecs_cn",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._codecs_hk",
+      "name": "stdlib._codecs_hk",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._codecs_iso2022",
+      "name": "stdlib._codecs_iso2022",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._codecs_jp",
+      "name": "stdlib._codecs_jp",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._codecs_kr",
+      "name": "stdlib._codecs_kr",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._codecs_tw",
+      "name": "stdlib._codecs_tw",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._collections",
+      "name": "stdlib._collections",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._collections_abc",
+      "name": "stdlib._collections_abc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._colorize",
+      "name": "stdlib._colorize",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._compat_pickle",
+      "name": "stdlib._compat_pickle",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._compression",
+      "name": "stdlib._compression",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._contextvars",
+      "name": "stdlib._contextvars",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._csv",
+      "name": "stdlib._csv",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._ctypes",
+      "name": "stdlib._ctypes",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._curses",
+      "name": "stdlib._curses",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._curses_panel",
+      "name": "stdlib._curses_panel",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._datetime",
+      "name": "stdlib._datetime",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._dbm",
+      "name": "stdlib._dbm",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._decimal",
+      "name": "stdlib._decimal",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._elementtree",
+      "name": "stdlib._elementtree",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._frozen_importlib",
+      "name": "stdlib._frozen_importlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._frozen_importlib_external",
+      "name": "stdlib._frozen_importlib_external",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._functools",
+      "name": "stdlib._functools",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._gdbm",
+      "name": "stdlib._gdbm",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._hashlib",
+      "name": "stdlib._hashlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._heapq",
+      "name": "stdlib._heapq",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._imp",
+      "name": "stdlib._imp",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._interpchannels",
+      "name": "stdlib._interpchannels",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._interpqueues",
+      "name": "stdlib._interpqueues",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._interpreters",
+      "name": "stdlib._interpreters",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._io",
+      "name": "stdlib._io",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._ios_support",
+      "name": "stdlib._ios_support",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._json",
+      "name": "stdlib._json",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._locale",
+      "name": "stdlib._locale",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._lsprof",
+      "name": "stdlib._lsprof",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._lzma",
+      "name": "stdlib._lzma",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._markupbase",
+      "name": "stdlib._markupbase",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._md5",
+      "name": "stdlib._md5",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._multibytecodec",
+      "name": "stdlib._multibytecodec",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._multiprocessing",
+      "name": "stdlib._multiprocessing",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._opcode",
+      "name": "stdlib._opcode",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._opcode_metadata",
+      "name": "stdlib._opcode_metadata",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._operator",
+      "name": "stdlib._operator",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._osx_support",
+      "name": "stdlib._osx_support",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._overlapped",
+      "name": "stdlib._overlapped",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._pickle",
+      "name": "stdlib._pickle",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._posixshmem",
+      "name": "stdlib._posixshmem",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._posixsubprocess",
+      "name": "stdlib._posixsubprocess",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._py_abc",
+      "name": "stdlib._py_abc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._pydatetime",
+      "name": "stdlib._pydatetime",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._pydecimal",
+      "name": "stdlib._pydecimal",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._pyio",
+      "name": "stdlib._pyio",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._pylong",
+      "name": "stdlib._pylong",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._pyrepl",
+      "name": "stdlib._pyrepl",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._queue",
+      "name": "stdlib._queue",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._random",
+      "name": "stdlib._random",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._scproxy",
+      "name": "stdlib._scproxy",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._sha1",
+      "name": "stdlib._sha1",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._sha2",
+      "name": "stdlib._sha2",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._sha3",
+      "name": "stdlib._sha3",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._signal",
+      "name": "stdlib._signal",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._sitebuiltins",
+      "name": "stdlib._sitebuiltins",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._socket",
+      "name": "stdlib._socket",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._sqlite3",
+      "name": "stdlib._sqlite3",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._sre",
+      "name": "stdlib._sre",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._ssl",
+      "name": "stdlib._ssl",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._stat",
+      "name": "stdlib._stat",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._statistics",
+      "name": "stdlib._statistics",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._string",
+      "name": "stdlib._string",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._strptime",
+      "name": "stdlib._strptime",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._struct",
+      "name": "stdlib._struct",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._suggestions",
+      "name": "stdlib._suggestions",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._symtable",
+      "name": "stdlib._symtable",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._sysconfig",
+      "name": "stdlib._sysconfig",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._thread",
+      "name": "stdlib._thread",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._threading_local",
+      "name": "stdlib._threading_local",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._tkinter",
+      "name": "stdlib._tkinter",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._tokenize",
+      "name": "stdlib._tokenize",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._tracemalloc",
+      "name": "stdlib._tracemalloc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._typing",
+      "name": "stdlib._typing",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._uuid",
+      "name": "stdlib._uuid",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._warnings",
+      "name": "stdlib._warnings",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._weakref",
+      "name": "stdlib._weakref",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._weakrefset",
+      "name": "stdlib._weakrefset",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._winapi",
+      "name": "stdlib._winapi",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._wmi",
+      "name": "stdlib._wmi",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib._zoneinfo",
+      "name": "stdlib._zoneinfo",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.abc",
+      "name": "stdlib.abc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.antigravity",
+      "name": "stdlib.antigravity",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.argparse",
+      "name": "stdlib.argparse",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.array",
+      "name": "stdlib.array",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.ast",
+      "name": "stdlib.ast",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.asyncio",
+      "name": "stdlib.asyncio",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.atexit",
+      "name": "stdlib.atexit",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.base64",
+      "name": "stdlib.base64",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.bdb",
+      "name": "stdlib.bdb",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.binascii",
+      "name": "stdlib.binascii",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.bisect",
+      "name": "stdlib.bisect",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.builtins",
+      "name": "stdlib.builtins",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.bz2",
+      "name": "stdlib.bz2",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.cProfile",
+      "name": "stdlib.cProfile",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.calendar",
+      "name": "stdlib.calendar",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.cmath",
+      "name": "stdlib.cmath",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.cmd",
+      "name": "stdlib.cmd",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.code",
+      "name": "stdlib.code",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.codecs",
+      "name": "stdlib.codecs",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.codeop",
+      "name": "stdlib.codeop",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.collections",
+      "name": "stdlib.collections",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.colorsys",
+      "name": "stdlib.colorsys",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.compileall",
+      "name": "stdlib.compileall",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.concurrent",
+      "name": "stdlib.concurrent",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.configparser",
+      "name": "stdlib.configparser",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.contextlib",
+      "name": "stdlib.contextlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.contextvars",
+      "name": "stdlib.contextvars",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.copy",
+      "name": "stdlib.copy",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.copyreg",
+      "name": "stdlib.copyreg",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.csv",
+      "name": "stdlib.csv",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.ctypes",
+      "name": "stdlib.ctypes",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.curses",
+      "name": "stdlib.curses",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.dataclasses",
+      "name": "stdlib.dataclasses",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.datetime",
+      "name": "stdlib.datetime",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.dbm",
+      "name": "stdlib.dbm",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.decimal",
+      "name": "stdlib.decimal",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.difflib",
+      "name": "stdlib.difflib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.dis",
+      "name": "stdlib.dis",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.doctest",
+      "name": "stdlib.doctest",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.email",
+      "name": "stdlib.email",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.encodings",
+      "name": "stdlib.encodings",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.ensurepip",
+      "name": "stdlib.ensurepip",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.enum",
+      "name": "stdlib.enum",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.errno",
+      "name": "stdlib.errno",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.faulthandler",
+      "name": "stdlib.faulthandler",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.fcntl",
+      "name": "stdlib.fcntl",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.filecmp",
+      "name": "stdlib.filecmp",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.fileinput",
+      "name": "stdlib.fileinput",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.fnmatch",
+      "name": "stdlib.fnmatch",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.fractions",
+      "name": "stdlib.fractions",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.ftplib",
+      "name": "stdlib.ftplib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.functools",
+      "name": "stdlib.functools",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.gc",
+      "name": "stdlib.gc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.genericpath",
+      "name": "stdlib.genericpath",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.getopt",
+      "name": "stdlib.getopt",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.getpass",
+      "name": "stdlib.getpass",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.gettext",
+      "name": "stdlib.gettext",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.glob",
+      "name": "stdlib.glob",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.graphlib",
+      "name": "stdlib.graphlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.grp",
+      "name": "stdlib.grp",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.gzip",
+      "name": "stdlib.gzip",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.hashlib",
+      "name": "stdlib.hashlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.heapq",
+      "name": "stdlib.heapq",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.hmac",
+      "name": "stdlib.hmac",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.html",
+      "name": "stdlib.html",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.http",
+      "name": "stdlib.http",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.idlelib",
+      "name": "stdlib.idlelib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.imaplib",
+      "name": "stdlib.imaplib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.importlib",
+      "name": "stdlib.importlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.inspect",
+      "name": "stdlib.inspect",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.io",
+      "name": "stdlib.io",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.ipaddress",
+      "name": "stdlib.ipaddress",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.itertools",
+      "name": "stdlib.itertools",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.json",
+      "name": "stdlib.json",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.keyword",
+      "name": "stdlib.keyword",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.linecache",
+      "name": "stdlib.linecache",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.locale",
+      "name": "stdlib.locale",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.logging",
+      "name": "stdlib.logging",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.lzma",
+      "name": "stdlib.lzma",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.mailbox",
+      "name": "stdlib.mailbox",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.marshal",
+      "name": "stdlib.marshal",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.math",
+      "name": "stdlib.math",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.mimetypes",
+      "name": "stdlib.mimetypes",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.mmap",
+      "name": "stdlib.mmap",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.modulefinder",
+      "name": "stdlib.modulefinder",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.msvcrt",
+      "name": "stdlib.msvcrt",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.multiprocessing",
+      "name": "stdlib.multiprocessing",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.netrc",
+      "name": "stdlib.netrc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.nt",
+      "name": "stdlib.nt",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.ntpath",
+      "name": "stdlib.ntpath",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.nturl2path",
+      "name": "stdlib.nturl2path",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.numbers",
+      "name": "stdlib.numbers",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.opcode",
+      "name": "stdlib.opcode",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.operator",
+      "name": "stdlib.operator",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.optparse",
+      "name": "stdlib.optparse",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.os",
+      "name": "stdlib.os",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pathlib",
+      "name": "stdlib.pathlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pdb",
+      "name": "stdlib.pdb",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pickle",
+      "name": "stdlib.pickle",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pickletools",
+      "name": "stdlib.pickletools",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pkgutil",
+      "name": "stdlib.pkgutil",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.platform",
+      "name": "stdlib.platform",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.plistlib",
+      "name": "stdlib.plistlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.poplib",
+      "name": "stdlib.poplib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.posix",
+      "name": "stdlib.posix",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.posixpath",
+      "name": "stdlib.posixpath",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pprint",
+      "name": "stdlib.pprint",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.profile",
+      "name": "stdlib.profile",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pstats",
+      "name": "stdlib.pstats",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pty",
+      "name": "stdlib.pty",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pwd",
+      "name": "stdlib.pwd",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.py_compile",
+      "name": "stdlib.py_compile",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pyclbr",
+      "name": "stdlib.pyclbr",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pydoc",
+      "name": "stdlib.pydoc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pydoc_data",
+      "name": "stdlib.pydoc_data",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.pyexpat",
+      "name": "stdlib.pyexpat",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.queue",
+      "name": "stdlib.queue",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.quopri",
+      "name": "stdlib.quopri",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.random",
+      "name": "stdlib.random",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.re",
+      "name": "stdlib.re",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.readline",
+      "name": "stdlib.readline",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.reprlib",
+      "name": "stdlib.reprlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.resource",
+      "name": "stdlib.resource",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.rlcompleter",
+      "name": "stdlib.rlcompleter",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.runpy",
+      "name": "stdlib.runpy",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.sched",
+      "name": "stdlib.sched",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.secrets",
+      "name": "stdlib.secrets",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.select",
+      "name": "stdlib.select",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.selectors",
+      "name": "stdlib.selectors",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.shelve",
+      "name": "stdlib.shelve",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.shlex",
+      "name": "stdlib.shlex",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.shutil",
+      "name": "stdlib.shutil",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.signal",
+      "name": "stdlib.signal",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.site",
+      "name": "stdlib.site",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.smtplib",
+      "name": "stdlib.smtplib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.socket",
+      "name": "stdlib.socket",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.socketserver",
+      "name": "stdlib.socketserver",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.sqlite3",
+      "name": "stdlib.sqlite3",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.sre_compile",
+      "name": "stdlib.sre_compile",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.sre_constants",
+      "name": "stdlib.sre_constants",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.sre_parse",
+      "name": "stdlib.sre_parse",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.ssl",
+      "name": "stdlib.ssl",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.stat",
+      "name": "stdlib.stat",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.statistics",
+      "name": "stdlib.statistics",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.string",
+      "name": "stdlib.string",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.stringprep",
+      "name": "stdlib.stringprep",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.struct",
+      "name": "stdlib.struct",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.subprocess",
+      "name": "stdlib.subprocess",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.symtable",
+      "name": "stdlib.symtable",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.sys",
+      "name": "stdlib.sys",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.sysconfig",
+      "name": "stdlib.sysconfig",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.syslog",
+      "name": "stdlib.syslog",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tabnanny",
+      "name": "stdlib.tabnanny",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tarfile",
+      "name": "stdlib.tarfile",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tempfile",
+      "name": "stdlib.tempfile",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.termios",
+      "name": "stdlib.termios",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.textwrap",
+      "name": "stdlib.textwrap",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.this",
+      "name": "stdlib.this",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.threading",
+      "name": "stdlib.threading",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.time",
+      "name": "stdlib.time",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.timeit",
+      "name": "stdlib.timeit",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tkinter",
+      "name": "stdlib.tkinter",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.token",
+      "name": "stdlib.token",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tokenize",
+      "name": "stdlib.tokenize",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tomllib",
+      "name": "stdlib.tomllib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.trace",
+      "name": "stdlib.trace",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.traceback",
+      "name": "stdlib.traceback",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tracemalloc",
+      "name": "stdlib.tracemalloc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.tty",
+      "name": "stdlib.tty",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.turtle",
+      "name": "stdlib.turtle",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.turtledemo",
+      "name": "stdlib.turtledemo",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.types",
+      "name": "stdlib.types",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.typing",
+      "name": "stdlib.typing",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.unicodedata",
+      "name": "stdlib.unicodedata",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.unittest",
+      "name": "stdlib.unittest",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.urllib",
+      "name": "stdlib.urllib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.uuid",
+      "name": "stdlib.uuid",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.venv",
+      "name": "stdlib.venv",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.warnings",
+      "name": "stdlib.warnings",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.wave",
+      "name": "stdlib.wave",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.weakref",
+      "name": "stdlib.weakref",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.webbrowser",
+      "name": "stdlib.webbrowser",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.winreg",
+      "name": "stdlib.winreg",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.winsound",
+      "name": "stdlib.winsound",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.wsgiref",
+      "name": "stdlib.wsgiref",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.xml",
+      "name": "stdlib.xml",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.xmlrpc",
+      "name": "stdlib.xmlrpc",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.zipapp",
+      "name": "stdlib.zipapp",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.zipfile",
+      "name": "stdlib.zipfile",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.zipimport",
+      "name": "stdlib.zipimport",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.zlib",
+      "name": "stdlib.zlib",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "stdlib.zoneinfo",
+      "name": "stdlib.zoneinfo",
+      "category": "Standard library modules",
+      "url": "https://docs.python.org/3.13/py-modindex.html"
+    },
+    {
+      "id": "tkinter.ACTIVE",
+      "name": "tkinter.ACTIVE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.ALL",
+      "name": "tkinter.ALL",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.ANCHOR",
+      "name": "tkinter.ANCHOR",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.ARC",
+      "name": "tkinter.ARC",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BASELINE",
+      "name": "tkinter.BASELINE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BEVEL",
+      "name": "tkinter.BEVEL",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BOTH",
+      "name": "tkinter.BOTH",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BOTTOM",
+      "name": "tkinter.BOTTOM",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BROWSE",
+      "name": "tkinter.BROWSE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BUTT",
+      "name": "tkinter.BUTT",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BaseWidget",
+      "name": "tkinter.BaseWidget",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BitmapImage",
+      "name": "tkinter.BitmapImage",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.BooleanVar",
+      "name": "tkinter.BooleanVar",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Button",
+      "name": "tkinter.Button",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.CASCADE",
+      "name": "tkinter.CASCADE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.CENTER",
+      "name": "tkinter.CENTER",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.CHAR",
+      "name": "tkinter.CHAR",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.CHECKBUTTON",
+      "name": "tkinter.CHECKBUTTON",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.CHORD",
+      "name": "tkinter.CHORD",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.COMMAND",
+      "name": "tkinter.COMMAND",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.CURRENT",
+      "name": "tkinter.CURRENT",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.CallWrapper",
+      "name": "tkinter.CallWrapper",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Canvas",
+      "name": "tkinter.Canvas",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Checkbutton",
+      "name": "tkinter.Checkbutton",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.DISABLED",
+      "name": "tkinter.DISABLED",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.DOTBOX",
+      "name": "tkinter.DOTBOX",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.DoubleVar",
+      "name": "tkinter.DoubleVar",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.E",
+      "name": "tkinter.E",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.END",
+      "name": "tkinter.END",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.EW",
+      "name": "tkinter.EW",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.EXCEPTION",
+      "name": "tkinter.EXCEPTION",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.EXTENDED",
+      "name": "tkinter.EXTENDED",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Entry",
+      "name": "tkinter.Entry",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Event",
+      "name": "tkinter.Event",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.EventType",
+      "name": "tkinter.EventType",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.FALSE",
+      "name": "tkinter.FALSE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.FIRST",
+      "name": "tkinter.FIRST",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.FLAT",
+      "name": "tkinter.FLAT",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Frame",
+      "name": "tkinter.Frame",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.GROOVE",
+      "name": "tkinter.GROOVE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Grid",
+      "name": "tkinter.Grid",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.HIDDEN",
+      "name": "tkinter.HIDDEN",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.HORIZONTAL",
+      "name": "tkinter.HORIZONTAL",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.INSERT",
+      "name": "tkinter.INSERT",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.INSIDE",
+      "name": "tkinter.INSIDE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Image",
+      "name": "tkinter.Image",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.IntVar",
+      "name": "tkinter.IntVar",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.LAST",
+      "name": "tkinter.LAST",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.LEFT",
+      "name": "tkinter.LEFT",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Label",
+      "name": "tkinter.Label",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.LabelFrame",
+      "name": "tkinter.LabelFrame",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Listbox",
+      "name": "tkinter.Listbox",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.MITER",
+      "name": "tkinter.MITER",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.MOVETO",
+      "name": "tkinter.MOVETO",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.MULTIPLE",
+      "name": "tkinter.MULTIPLE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Menu",
+      "name": "tkinter.Menu",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Menubutton",
+      "name": "tkinter.Menubutton",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Message",
+      "name": "tkinter.Message",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Misc",
+      "name": "tkinter.Misc",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.N",
+      "name": "tkinter.N",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NE",
+      "name": "tkinter.NE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NO",
+      "name": "tkinter.NO",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NONE",
+      "name": "tkinter.NONE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NORMAL",
+      "name": "tkinter.NORMAL",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NS",
+      "name": "tkinter.NS",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NSEW",
+      "name": "tkinter.NSEW",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NUMERIC",
+      "name": "tkinter.NUMERIC",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NW",
+      "name": "tkinter.NW",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.NoDefaultRoot",
+      "name": "tkinter.NoDefaultRoot",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.OFF",
+      "name": "tkinter.OFF",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.ON",
+      "name": "tkinter.ON",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.OUTSIDE",
+      "name": "tkinter.OUTSIDE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.OptionMenu",
+      "name": "tkinter.OptionMenu",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.PAGES",
+      "name": "tkinter.PAGES",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.PIESLICE",
+      "name": "tkinter.PIESLICE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.PROJECTING",
+      "name": "tkinter.PROJECTING",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Pack",
+      "name": "tkinter.Pack",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.PanedWindow",
+      "name": "tkinter.PanedWindow",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.PhotoImage",
+      "name": "tkinter.PhotoImage",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Place",
+      "name": "tkinter.Place",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.RADIOBUTTON",
+      "name": "tkinter.RADIOBUTTON",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.RAISED",
+      "name": "tkinter.RAISED",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.READABLE",
+      "name": "tkinter.READABLE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.RIDGE",
+      "name": "tkinter.RIDGE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.RIGHT",
+      "name": "tkinter.RIGHT",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.ROUND",
+      "name": "tkinter.ROUND",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Radiobutton",
+      "name": "tkinter.Radiobutton",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.S",
+      "name": "tkinter.S",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SCROLL",
+      "name": "tkinter.SCROLL",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SE",
+      "name": "tkinter.SE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SEL",
+      "name": "tkinter.SEL",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SEL_FIRST",
+      "name": "tkinter.SEL_FIRST",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SEL_LAST",
+      "name": "tkinter.SEL_LAST",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SEPARATOR",
+      "name": "tkinter.SEPARATOR",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SINGLE",
+      "name": "tkinter.SINGLE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SOLID",
+      "name": "tkinter.SOLID",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SUNKEN",
+      "name": "tkinter.SUNKEN",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.SW",
+      "name": "tkinter.SW",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Scale",
+      "name": "tkinter.Scale",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Scrollbar",
+      "name": "tkinter.Scrollbar",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Spinbox",
+      "name": "tkinter.Spinbox",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.StringVar",
+      "name": "tkinter.StringVar",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.TOP",
+      "name": "tkinter.TOP",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.TRUE",
+      "name": "tkinter.TRUE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Tcl",
+      "name": "tkinter.Tcl",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.TclError",
+      "name": "tkinter.TclError",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.TclVersion",
+      "name": "tkinter.TclVersion",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Text",
+      "name": "tkinter.Text",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Tk",
+      "name": "tkinter.Tk",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.TkVersion",
+      "name": "tkinter.TkVersion",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Toplevel",
+      "name": "tkinter.Toplevel",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.UNDERLINE",
+      "name": "tkinter.UNDERLINE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.UNITS",
+      "name": "tkinter.UNITS",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.VERTICAL",
+      "name": "tkinter.VERTICAL",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Variable",
+      "name": "tkinter.Variable",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.W",
+      "name": "tkinter.W",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.WORD",
+      "name": "tkinter.WORD",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.WRITABLE",
+      "name": "tkinter.WRITABLE",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Widget",
+      "name": "tkinter.Widget",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Wm",
+      "name": "tkinter.Wm",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.X",
+      "name": "tkinter.X",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.XView",
+      "name": "tkinter.XView",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.Y",
+      "name": "tkinter.Y",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.YES",
+      "name": "tkinter.YES",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.YView",
+      "name": "tkinter.YView",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.getboolean",
+      "name": "tkinter.getboolean",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.getdouble",
+      "name": "tkinter.getdouble",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.getint",
+      "name": "tkinter.getint",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.image_names",
+      "name": "tkinter.image_names",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.image_types",
+      "name": "tkinter.image_types",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "tkinter.mainloop",
+      "name": "tkinter.mainloop",
+      "category": "Tkinter exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.html"
+    },
+    {
+      "id": "ttk.Button",
+      "name": "ttk.Button",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Checkbutton",
+      "name": "ttk.Checkbutton",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Combobox",
+      "name": "ttk.Combobox",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Entry",
+      "name": "ttk.Entry",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Frame",
+      "name": "ttk.Frame",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Label",
+      "name": "ttk.Label",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.LabelFrame",
+      "name": "ttk.LabelFrame",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.LabeledScale",
+      "name": "ttk.LabeledScale",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Labelframe",
+      "name": "ttk.Labelframe",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Menubutton",
+      "name": "ttk.Menubutton",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Notebook",
+      "name": "ttk.Notebook",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.OptionMenu",
+      "name": "ttk.OptionMenu",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.PanedWindow",
+      "name": "ttk.PanedWindow",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Panedwindow",
+      "name": "ttk.Panedwindow",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Progressbar",
+      "name": "ttk.Progressbar",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Radiobutton",
+      "name": "ttk.Radiobutton",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Scale",
+      "name": "ttk.Scale",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Scrollbar",
+      "name": "ttk.Scrollbar",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Separator",
+      "name": "ttk.Separator",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Sizegrip",
+      "name": "ttk.Sizegrip",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Spinbox",
+      "name": "ttk.Spinbox",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Style",
+      "name": "ttk.Style",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.Treeview",
+      "name": "ttk.Treeview",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.setup_master",
+      "name": "ttk.setup_master",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "ttk.tclobjs_to_py",
+      "name": "ttk.tclobjs_to_py",
+      "category": "Themed Tk exports",
+      "url": "https://docs.python.org/3.13/library/tkinter.ttk.html"
+    },
+    {
+      "id": "package.numpy",
+      "name": "numpy",
+      "category": "Selected packages",
+      "url": "https://numpy.org/doc/stable/"
+    },
+    {
+      "id": "package.requests",
+      "name": "requests",
+      "category": "Selected packages",
+      "url": "https://requests.readthedocs.io/"
+    },
+    {
+      "id": "package.PIL",
+      "name": "PIL",
+      "category": "Selected packages",
+      "url": "https://pillow.readthedocs.io/"
+    },
+    {
+      "id": "package.yaml",
+      "name": "yaml",
+      "category": "Selected packages",
+      "url": "https://pyyaml.org/wiki/PyYAMLDocumentation"
     }
   ],
   "excluded": []

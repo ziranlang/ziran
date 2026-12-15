@@ -1,4 +1,4 @@
-# Covers: List Tuple Dict Set Subscript Slice Delete
+# Covers: List Tuple Dict Set Subscript Slice Delete builtin.sorted
 xs = [1, 2, 3, 4, 5]
 xs[-1] += 2
 del xs[1]

@@ -49,29 +49,49 @@ static ZxValue string_trim(ZxRuntime *r, ZxValue value, int left, int right,
              : string_span(r, text + start, end - start);
 }
 
-/* Whitespace splitting needs one dense list and the nonempty spans. There
-   are no callbacks or safepoints between allocating the list and filling it. */
-static ZxValue string_words(ZxRuntime *r, ZxValue value) {
-  const uint16_t *s = value.heap->text;
-  size_t length = value.heap->length, count = 0;
-  int word = 0;
-  for (size_t i = 0; i < length; ++i) {
-    int next = !python_space(s[i]);
-    count += next && !word;
-    word = next;
-  }
-  ZxValue result = heap(r, ZX_ARRAY, count);
-  size_t at = 0;
-  for (size_t i = 0; i < count; ++i) {
-    while (at < length && python_space(s[at])) {
+/* Save the first few boundaries while counting. Longer rows scan only
+   the remaining suffix twice. A split always owns its list, even when all
+   the strings came from the weak index. */
+static ZxValue string_words(ZxRuntime *r, ZxValue value, const uint16_t *s) {
+  struct {
+    size_t first, end;
+  } spans[8];
+
+  size_t length = value.heap->length, count = 0, at = 0;
+  const size_t capacity = sizeof spans / sizeof *spans;
+  while (at < length) {
+    if (python_space(s[at])) {
       ++at;
+      continue;
     }
-    size_t start = at;
+    size_t first = at++;
     while (at < length && !python_space(s[at])) {
       ++at;
     }
-    result.heap->items[i] =
-        at - start == length ? value : string_span(r, s + start, at - start);
+    if (count < capacity) {
+      spans[count].first = first;
+      spans[count].end = at;
+    }
+    ++count;
+  }
+  ZxValue result = heap(r, ZX_ARRAY, count);
+  for (size_t i = 0; i < count; ++i) {
+    size_t start;
+    if (i < capacity) {
+      start = spans[i].first;
+      at = spans[i].end;
+    } else {
+      while (at < length && python_space(s[at])) {
+        ++at;
+      }
+      start = at;
+      while (at < length && !python_space(s[at])) {
+        ++at;
+      }
+    }
+    result.heap->items[i] = at - start == length && s == value.heap->text
+                                ? value
+                                : string_span(r, s + start, at - start);
   }
   return result;
 }
@@ -162,13 +182,84 @@ int zx_plain_string_call(ZxRuntime *r, ZxValue value, ZxValue name, ZxValue *out
   if (named(name, "strip")) {
     *out = string_trim(r, value, 1, 1, 1);
   } else if (named(name, "split")) {
-    *out = string_words(r, value);
+    *out = string_words(r, value, value.heap->text);
   } else if (named(name, "lower") || named(name, "upper")) {
     *out = string_case(r, value, name.heap->text[0] == 'u', CASE_DEFAULT);
   } else {
     return 0;
   }
   return 1;
+}
+
+/* ASCII case changes preserve whitespace and only the last case mapping
+   matters. Keep short intermediate text in private storage. A trailing
+   whitespace split consumes both edges even without an explicit strip. */
+static int plain_chain(ZxRuntime *r, ZxValue value, const ZxValue *names, size_t count,
+                       ZxValue *result) {
+  uint16_t mapped[256];
+  size_t length = value.heap->length;
+  if (value.heap->builtin == ZX_HEAP_BYTES || length > sizeof mapped / sizeof *mapped) {
+    return 0;
+  }
+  unsigned first = 0;
+  int strip = 0, split = 0;
+  for (size_t i = 0; i < count; ++i) {
+    if (named(names[i], "lower")) {
+      first = 'A';
+    } else if (named(names[i], "upper")) {
+      first = 'a';
+    } else if (named(names[i], "strip")) {
+      strip = 1;
+    } else if (i + 1 == count && named(names[i], "split")) {
+      split = 1;
+    } else {
+      return 0;
+    }
+  }
+  const uint16_t *s = value.heap->text;
+  if (first) {
+    for (size_t i = 0; i < length; ++i) {
+      if (s[i] >= 128) {
+        return 0;
+      }
+      mapped[i] = s[i] - first < 26 ? s[i] ^ 32 : s[i];
+    }
+    s = mapped;
+  }
+  if (split) {
+    *result = string_words(r, value, s);
+  } else if (!first) {
+    *result = string_trim(r, value, 1, 1, 1);
+  } else {
+    size_t start = 0;
+    while (strip && start < length && python_space(s[start])) {
+      ++start;
+    }
+    while (strip && length > start && python_space(s[length - 1])) {
+      --length;
+    }
+    *result = string_span(r, s + start, length - start);
+  }
+  return 1;
+}
+
+ZxValue zx_text_chain(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  ZxValue result;
+  if (args[0].type == ZX_STRING && r->depth < 504 && !r->lua_debug_event &&
+      plain_chain(r, args[0], args + 1, n - 2, &result)) {
+    return result;
+  }
+  /* Dynamic receivers may change type or call user code at every step.
+     Keep each intermediate alive through the next call and its safepoints. */
+  ZxValue call[] = {args[0], zx_void(), args[n - 1]};
+  ZxRoots roots = {r->roots, call, 3};
+  r->roots = &roots;
+  for (size_t i = 1; i + 1 < n; ++i) {
+    call[1] = args[i];
+    call[0] = zx_guarded(r, ZX_GUARD_MEMBER, fn, call, 3);
+  }
+  r->roots = roots.parent;
+  return call[0];
 }
 
 /* Limit constructed strings before multiplying a repetition count or allocating

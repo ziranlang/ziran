@@ -2388,6 +2388,23 @@ static uint32_t expression(Function *f, Node *n) {
     } else {
       callee = expression(f, method ? n->a->a : n->a);
     }
+    if (f->frontend->arena.zx03 && !method && callee_symbol) {
+      Node *names[ZX_TEXT_CHAIN_LIMIT];
+      unsigned count = python_text_chain(f->module, callee_symbol, n, names);
+      if (count >= 2) {
+        Node *receiver = n;
+        for (unsigned i = 0; i < count; ++i) {
+          receiver = receiver->items;
+        }
+        uint32_t chain[ZX_TEXT_CHAIN_LIMIT + 4] = {ZX_GUARD_TEXT_CHAIN, callee,
+                                                   expression(f, receiver)};
+        for (unsigned i = 0; i < count; ++i) {
+          chain[3 + i] = expression(f, names[count - i - 1]);
+        }
+        chain[3 + count] = string(f, "$type");
+        return temporary(f, ZX_OP_GUARDED, chain, 4 + count);
+      }
+    }
     int range_guard = f->frontend->arena.zx03 && !method && !(n->flags & F_CONSTRUCT)
                           ? python_range_guard(f->module, callee_symbol, n->items)
                           : 0;

@@ -76,7 +76,9 @@ the write after all guards succeed. A dictionary can accept a new key when
 its current index and storage have room. Sequential integer keys use the
 insertion array directly until a different key requires a hash index.
 A dictionary lookup can use a computed number or a string or number pulled
-from a dense list. An explicit numeric default applies only to a missing key.
+from a dense list. Direct subscripts can feed the next subscript or a length
+operation. A missing key ends the batch before that read, preserving the
+language exception. An explicit numeric default applies only to a missing key.
 A loop that counts items can update a numeric entry and advance the iterator
 in the same batch. The final update and cursor position are restored together
 before replay. An unseen string key goes through the ordinary insert. The

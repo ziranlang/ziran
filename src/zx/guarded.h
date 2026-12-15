@@ -252,12 +252,6 @@ static inline int zx_plain_length(ZxValue v, double *out) {
   return v.type == ZX_USERDATA && zx_collection_size(v, out);
 }
 
-static inline int zx_index_length(const ZxHeap *h, double x, double *out) {
-  const ZxValue *item =
-      h->type == ZX_USERDATA ? zx_map_number(h, x, NULL) : zx_guard_element(h, x);
-  return item && zx_plain_length(*item, out);
-}
-
 static inline int zx_get_name(ZxValue key) {
   static const uint16_t name[] = {'g', 'e', 't'};
   return key.type == ZX_STRING && key.heap->length == 3 &&

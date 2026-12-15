@@ -53,6 +53,9 @@
 - Check absent optional properties and bare returns as `undefined` where allowed.
   Preserve parameter types for methods on objects returned from callbacks.
 
+- Highlight terminal selections as they change, select words and lines with
+  repeated clicks, and support asynchronous text clipboard access on the web.
+
 - Update the C99 terminal module to patch changed cells on uniform rows,
   including a moving cursor, and avoid rescanning unchanged terminal output.
 

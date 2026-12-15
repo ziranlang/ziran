@@ -201,6 +201,8 @@ enum {
   /* Synthetic N_BINARY assignments to existing iteration targets. */
   F_FOR_IN_WRITE = 1 << 24,
   F_FOR_OF_WRITE = 1 << 25,
+  /* Synthetic N_BINARY installation of a class method, distinct from a template. */
+  F_METHOD_INSTALL = 1 << 26,
   /* N_EMPTY carrying a non-ambient function overload declaration. */
   F_FUNCTION_SIGNATURE = 1 << 22,
   /* N_FUNCTION introduced by the function keyword, distinct from a method. */

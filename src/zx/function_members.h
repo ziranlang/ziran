@@ -1,4 +1,5 @@
 #include <float.h>
+#include "guard_ids.h"
 
 static void create_array_element(ZxRuntime *, ZxValue, size_t, ZxValue);
 static ZxValue math_sum_precise(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -672,20 +673,25 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   ZxValue *saved = fn.heap->items;
   ZxFunction *body = &r->program.functions[saved[0].heap->function];
   size_t first = zx_truth(saved[1]), last = body->arity - zx_truth(saved[2]);
-  ZxValue frame = heap(r, ZX_ARRAY, body->arity);
-  ZxRoots roots = {r->roots, &frame, 1};
-  r->roots = &roots;
+  size_t arity = body->arity, fixed = last - first;
+  ZxScratch scratch;
+  ZxValue *frame = zx_scratch_begin(r, &scratch, arity);
   if (first) {
-    frame.heap->items[0] = saved[1].number == 2 ? new_target : receiver;
+    frame[0] = saved[1].number == 2 ? new_target : receiver;
   }
-  for (size_t i = first; i < last; i++) {
-    frame.heap->items[i] = i - first < n ? args[i - first] : zx_void();
+  size_t provided = fixed < n ? fixed : n;
+  if (provided) {
+    memcpy(frame + first, args, provided * sizeof *args);
   }
-  if (last < body->arity) {
-    frame.heap->items[last] = strict_arguments(r, args, n);
+  if (last < arity) {
+    if (saved[2].type == ZX_NUMBER && saved[2].number == ZX_WRAP_REST) {
+      frame[last] = zx_array(r, n > fixed ? args + fixed : NULL, n - provided);
+    } else {
+      frame[last] = strict_arguments(r, args, n);
+    }
   }
-  ZxValue result = zx_call(r, saved[0], frame.heap->items, body->arity);
-  r->roots = roots.parent;
+  ZxValue result = zx_call(r, saved[0], frame, arity);
+  zx_scratch_end(r, &scratch);
   return result;
 }
 

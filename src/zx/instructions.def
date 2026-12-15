@@ -121,3 +121,7 @@ ZX_INSTRUCTION(METHOD_SPREAD, 73, -5, {
   ZX_VALUES(entries, R, 3, 1);
   R(a[0]) = zx_method_spread(r, R(a[1]), S(a[2]), entries, ZX_COUNT(entries));
 })
+ZX_INSTRUCTION(GUARDED, 74, -4, {
+  ZX_VALUES(values, R, 3, 1);
+  R(a[0]) = zx_guarded(r, a[1], R(a[2]), values, ZX_COUNT(values));
+})

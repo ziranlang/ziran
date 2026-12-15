@@ -162,6 +162,13 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
                 v->type == (setter ? V3_VOID : V3_DYN),
             "intrinsic signature mismatch");
   switch (op) {
+  case ZX_OP_GUARDED:
+    require03(in,
+              a[1] <= ZX_GUARD_INDEX && (a[1] == ZX_GUARD_TRUTH   ? n == 4
+                                         : a[1] == ZX_GUARD_INDEX ? n == 5
+                                                                  : n == 6),
+              "invalid guarded operation");
+    break;
   case ZX_OP_BINARY:
     require03(in, a[1] <= 20, "invalid binary selector");
     break;

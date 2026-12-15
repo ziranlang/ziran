@@ -10,7 +10,7 @@ typedef struct {
 } Signature03;
 
 typedef struct {
-  uint32_t type, slot, block, known;
+  uint32_t type, slot, block, known, saved;
   int capture, undefined;
 } Value03;
 
@@ -77,8 +77,10 @@ typedef struct {
   Signature03 signature;
   Value03 *values;
   uint32_t count, capacity, block, blocks, text, reg, code_capacity;
-  uint32_t base;
-  int initializer, environment;
+  uint32_t base, declared;
+  size_t body_start;
+  int initializer, environment, shared;
+  struct Dom03 *dom;
   Block03 *cfg;
 } Decode03;
 
@@ -124,20 +126,190 @@ static uint32_t *emit03(Decode03 *d, uint32_t op, uint32_t n) {
   return at->args;
 }
 
+/* Only graphs with direct references across non-entry blocks need the
+   dominator tree. Predecessor lists and the DFS stack are temporary. */
+typedef struct Dom03 {
+  uint32_t rank, parent, first, next, begin, end;
+} Dom03;
+
+typedef struct {
+  uint32_t from, next;
+} Pred03;
+
+static Dom03 *dominators03(Decode03 *d, uint32_t *stack) {
+  uint32_t n = d->blocks, size = 1, left = n;
+  Dom03 *dom = alloc(n, sizeof *dom);
+  uint32_t *order = alloc(n, sizeof *order);
+  Pred03 *edges = alloc(n, 2 * sizeof *edges);
+  stack[0] = 0;
+  dom[0].parent = UINT32_MAX;
+  while (size) {
+    uint32_t id = stack[size - 1];
+    Block03 *b = &d->cfg[id];
+    if (dom[id].next == b->count) {
+      dom[id].rank = --left;
+      order[left] = id;
+      size--;
+      continue;
+    }
+    uint32_t i = dom[id].next++, child = b->edges[i], edge = id * 2 + i;
+    edges[edge] = (Pred03){id, dom[child].first};
+    dom[child].first = edge + 1;
+    if (!dom[child].parent) {
+      dom[child].parent = UINT32_MAX;
+      stack[size++] = child;
+    }
+  }
+  /* In reverse postorder at least one incoming edge is already known.
+     Intersect the predecessor chains until backedges stop changing them. */
+  dom[0].parent = 0;
+  int changed;
+  do {
+    changed = 0;
+    for (uint32_t i = 1; i < n; i++) {
+      Dom03 *b = dom + order[i];
+      uint32_t idom = UINT32_MAX;
+      for (uint32_t k = b->first; k; k = edges[k - 1].next) {
+        uint32_t j = edges[k - 1].from;
+        if (dom[j].parent == UINT32_MAX) {
+          continue;
+        }
+        if (idom == UINT32_MAX) {
+          idom = j;
+        }
+        while (j != idom) {
+          if (dom[j].rank > dom[idom].rank) {
+            j = dom[j].parent;
+          } else {
+            idom = dom[idom].parent;
+          }
+        }
+      }
+      if (b->parent != idom) {
+        b->parent = idom;
+        changed = 1;
+      }
+    }
+  } while (changed);
+  free(order);
+  free(edges);
+  /* Number subtrees for constant-time dominance checks, without recursion. */
+  for (uint32_t i = 0; i < n; ++i) {
+    dom[i].first = 0;
+  }
+  for (uint32_t i = 1; i < n; ++i) {
+    Dom03 *parent = dom + dom[i].parent;
+    dom[i].next = parent->first;
+    parent->first = i;
+  }
+  uint32_t stamp = 1;
+  stack[size++] = 0;
+  while (size) {
+    Dom03 *b = dom + stack[size - 1];
+    if (b->first) {
+      uint32_t child = b->first;
+      b->first = dom[child].next;
+      dom[child].begin = stamp++;
+      stack[size++] = child;
+    } else {
+      b->end = stamp;
+      size--;
+    }
+  }
+  return dom;
+}
+
+static void move03(Decode03 *d, uint32_t to, uint32_t from);
+
 static void define03(Decode03 *d, Value03 v) {
   if (d->count == d->capacity) {
     d->values = grow03(d->values, &d->capacity, sizeof *d->values);
+  }
+  if (d->count < d->declared) {
+    v.saved = d->values[d->count].saved;
+    if (d->dom && v.saved) {
+      move03(d, v.saved - 1, v.slot);
+    }
   }
   v.block = d->block;
   d->values[d->count++] = v;
 }
 
+/* A dominating block may be serialized after its use. Index declarations
+   lazily, leaving full instruction validation to the regular decoder. */
+static void declarations03(Decode03 *d) {
+  Reader in = *d->in;
+  in.at = d->body_start;
+  uint32_t id = 0;
+  for (uint32_t b = 0; b < d->blocks; ++b) {
+    uint32_t params = vector03(&in, 4);
+    for (uint32_t i = 0; i < params; ++i, ++id) {
+      uint32_t type = word(&in);
+      if (id < d->count) {
+        continue;
+      }
+      if (id == d->capacity) {
+        d->values = grow03(d->values, &d->capacity, sizeof *d->values);
+      }
+      d->values[id] = (Value03){.type = type, .block = b};
+    }
+    uint32_t ops = vector03(&in, 12);
+    for (uint32_t i = 0; i < ops; ++i) {
+      uint32_t op = word(&in), type = word(&in), n = vector03(&in, 4);
+      if (type && id++ >= d->count) {
+        if (id - 1 == d->capacity) {
+          d->values = grow03(d->values, &d->capacity, sizeof *d->values);
+        }
+        Value03 *v = d->values + id - 1;
+        *v = (Value03){.type = type, .block = b};
+        if (op == V3_BOX && n == 1) {
+          v->known = 1;
+          v->slot = zx_image_word(in.data + in.at);
+        }
+      }
+      in.at += (size_t)n * 4;
+    }
+  }
+  for (uint32_t i = d->count; i < id; ++i) {
+    Value03 *v = d->values + i;
+    if (v->known) {
+      require03(d->in, v->slot < id, "undefined box input");
+      v->known = d->values[v->slot].type;
+      v->slot = 0;
+    }
+  }
+  d->declared = id;
+}
+
+static uint32_t value_type03(Decode03 *d, uint32_t i, const char *message) {
+  if (i >= d->count) {
+    if (!d->declared) {
+      declarations03(d);
+    }
+    require03(d->in, i < d->declared && d->values[i].block > d->block, message);
+  }
+  return d->values[i].type;
+}
+
 static Value03 input03(Decode03 *d, uint32_t i, uint32_t type) {
-  require03(d->in, i < d->count, "undefined SSA input");
+  value_type03(d, i, "undefined SSA input");
   Value03 v = d->values[i];
   require03(d->in, v.slot != UINT32_MAX, "argument pack requires projection");
-  /* Values outside the entry block cross edges as explicit arguments. */
-  require03(d->in, !v.block || v.block == d->block, "non-dominating SSA input");
+  if (v.block && v.block != d->block) {
+    if (!d->dom) {
+      d->shared = 1;
+      if (v.type != V3_CELL) {
+        d->values[i].saved = 1;
+      }
+    } else {
+      Dom03 from = d->dom[v.block], to = d->dom[d->block];
+      require03(d->in, from.begin <= to.begin && to.begin < from.end,
+                "non-dominating SSA input");
+      if (v.saved) {
+        v.slot = v.saved - 1;
+      }
+    }
+  }
   require03(d->in, v.type == type, "wrong operand type");
   return v;
 }
@@ -274,8 +446,8 @@ static void edge03(Decode03 *d, uint32_t *edge) {
   signature03(d, dest, edge[1]);
   for (unsigned i = 0; i < edge[1]; i++) {
     uint32_t id = edge[2 + i];
-    require03(d->in, id < d->count, "undefined edge argument");
-    Value03 value = input03(d, id, d->values[id].type);
+    uint32_t type = value_type03(d, id, "undefined edge argument");
+    Value03 value = input03(d, id, type);
     parameter_type03(d, dest, i, value.type);
     edge[2 + i] = value.slot;
   }
@@ -409,8 +581,7 @@ static void decode_op03(Decode03 *d, int last) {
     out[1] = a[0];
     out[n + 1] = type;
     for (uint32_t i = 1; i < n; ++i) {
-      require03(in, a[i] < d->count, "undefined direct argument");
-      uint32_t argument = d->values[a[i]].type;
+      uint32_t argument = value_type03(d, a[i], "undefined direct argument");
       out[i + 1] = input03(d, a[i], argument).slot;
       out[n + 1 + i] = argument;
     }
@@ -454,8 +625,7 @@ static void decode_op03(Decode03 *d, int last) {
   }
   case V3_BOX:
     SHAPE(DYN, 1);
-    require03(in, a[0] < d->count, "undefined box input");
-    v.known = d->values[a[0]].type;
+    v.known = value_type03(d, a[0], "undefined box input");
     require03(in, v.known != V3_CELL && v.known != V3_DYN, "invalid box");
     v.slot = input03(d, a[0], v.known).slot;
     break;
@@ -699,12 +869,9 @@ static void promote03(ZxFunction *fn) {
   free(slots);
 }
 
-static void body03(Decode03 *d) {
+static void blocks03(Decode03 *d) {
   Reader *in = d->in;
   ZxFunction *fn = d->fn;
-  d->blocks = vector03(in, 20);
-  require03(in, d->blocks > 0, "empty function");
-  d->cfg = alloc(d->blocks, sizeof *d->cfg);
   uint32_t base = 0;
   for (d->block = 0; d->block < d->blocks; d->block++) {
     d->reg = base;
@@ -744,6 +911,16 @@ static void body03(Decode03 *d) {
       d->base = base = d->reg;
     }
   }
+}
+
+static void body03(Decode03 *d) {
+  Reader *in = d->in;
+  ZxFunction *fn = d->fn;
+  d->blocks = vector03(in, 20);
+  require03(in, d->blocks > 0, "empty function");
+  d->cfg = alloc(d->blocks, sizeof *d->cfg);
+  d->body_start = in->at;
+  blocks03(d);
   uint32_t *work = alloc(d->blocks, sizeof *work), end = 1;
   d->cfg[0].seen = 1;
   for (uint32_t i = 0; i < end; i++) {
@@ -757,14 +934,40 @@ static void body03(Decode03 *d) {
     }
   }
   require03(in, end == d->blocks, "unreachable block");
+  uint32_t temporaries = fn->registers;
+  if (d->shared) {
+    /* Local temporaries overlap between blocks. Give only shared definitions
+       a persistent home beyond both the scratch range and parallel copies.
+       Cells already live in stable slots. Re-emit after the graph is known. */
+    d->dom = dominators03(d, work);
+    for (uint32_t i = 0; i < d->count; ++i) {
+      if (d->values[i].saved) {
+        require03(in, fn->registers < UINT32_MAX, "shared register limit");
+        d->values[i].saved = ++fn->registers;
+      }
+    }
+    for (uint32_t i = 0; i < fn->length; ++i) {
+      free(fn->code[i].args);
+    }
+    for (uint32_t i = 0; i < d->blocks; ++i) {
+      d->cfg[i].count = 0;
+    }
+    fn->length = d->environment = 0;
+    fn->locals = fn->arity;
+    d->declared = d->count;
+    d->count = 0;
+    in->at = d->body_start;
+    blocks03(d);
+    free(d->dom);
+  }
   for (uint32_t i = 0; i < fn->length; i++) {
     ZxInstruction *op = &fn->code[i];
     /* Block temporaries share one range. A scope exit releases the entire
        range, including stale slots from a longer predecessor. Entry values
        and promoted cells are outside the range. */
     if (op->op == ZX_OP_CLEAR) {
-      op->args[0] += base;
-      op->args[1] = fn->registers - op->args[0];
+      op->args[0] += d->base;
+      op->args[1] = temporaries - op->args[0];
     }
     if (op->op == ZX_OP_JUMP || op->op == ZX_OP_BRANCH) {
       uint32_t *dest = &op->args[op->op == ZX_OP_BRANCH];

@@ -69,6 +69,8 @@ Arguments are assigned simultaneously and match target parameter types exactly.
 Within each function number definitions from zero in serialized block order,
 first each block's parameters, then its non-void results in instruction order.
 A use must be dominated by its definition, strictly earlier within a block.
+Between blocks, every path from entry to use must pass through the defining
+block. The defining block may be serialized after a block that uses it.
 An edge uses its source block's values. Loop-carried values are parameters.
 
 An instruction is `opcode, resultType, vec(word) operands`. The result ID is
@@ -142,7 +144,7 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 84 | `tail` | `signature x values…` | As indirect call with identical result type, replace current frame |
 | 85 | `unreachable` | empty | Trap if executed, never permission for host undefined behavior |
 | 86 | `lua.tail` | `callFlags callee values…` | Replace the current Lua frame with a dynamic call. Preserve receiver, diagnostics, expansion and multiple returns. Bit 0 must be zero |
-| 87 | `scope.exit` | `edge` | End lifetimes of block temporaries and jump. Preserve entry values and live cells. The entry block cannot use this terminator |
+| 87 | `scope.exit` | `edge` | End lifetimes of block temporaries and jump. Preserve entry values, live dominating values and live cells. The entry block cannot use this terminator |
 
 Terminators have type `void`. Protected evaluation uses the `TRY` intrinsic
 with closures. Propagate exceptions through direct and indirect calls and

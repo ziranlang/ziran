@@ -26,8 +26,10 @@ refer to the portable image. Instruction counts refer to decoded operations.
 
 The loader checks both sides of each branch and every loop backedge against
 its target’s parameter count and types. Jump arguments move simultaneously,
-including swaps. Scope exits keep outgoing arguments and clear the remaining
-temporary roots. The compiler sends short-lived temporary values as `dyn`
+including swaps. A definition may be used directly in every block it dominates,
+regardless of serialization order. The loader checks these uses against the
+control-flow graph. Scope exits keep outgoing arguments and live shared
+values while clearing the remaining temporary roots. The compiler sends short-lived temporary values as `dyn`
 arguments and keeps longer-lived values in frame slots. Captured bindings and
 variables visible to a debugger retain their shared cells. Lua source lines,
 function ranges, local bindings and upvalue names survive decoding.
@@ -65,8 +67,7 @@ no captures. The compiler emits direct calls for single-use closures called
 immediately with proven argument types. Linked getter and setter calls still
 reduce to a single access to the owning module’s global slot.
 
-References to dominating values outside the entry or current block,
-full file and column metadata, portable provider signatures,
+Full file and column metadata, portable provider signatures,
 integer and pointer operations, adaptive compilation and the deployment gates
 remain open.
 

@@ -19,7 +19,7 @@ typedef struct Tree {
 
 typedef struct Binding {
   const char *name;
-  int outer;
+  int outer, parameter, global;
   struct Binding *next;
 } Binding;
 
@@ -36,7 +36,7 @@ typedef struct Python {
   const char *compiler_root;
   unsigned serial, loop;
   const char *asyncio, *run_async;
-  int async_entry, uses_tk, derived_method;
+  int async_entry, uses_tk, derived_method, uses_namespace, uses_builtins;
   size_t capacity;
   char *buffer;
 } Python;
@@ -361,7 +361,7 @@ static void bind_name(Python *p, const char *name, int outer) {
   Binding *b = lookup(p->scope, name);
   if (!b) {
     b = source_alloc(p->arena, sizeof *b);
-    *b = (Binding){name, 0, p->scope->bindings};
+    *b = (Binding){.name = name, .next = p->scope->bindings};
     p->scope->bindings = b;
   }
   b->outer |= outer;
@@ -444,6 +444,7 @@ static void collect(Python *p, Tree *n) {
   if (is(n, "Global") || is(n, "Nonlocal")) {
     for (Tree *v = field(n, "names"); v; v = more(v)) {
       bind_name(p, v->text, 1);
+      lookup(p->scope, v->text)->global = is(n, "Global");
     }
     return;
   }
@@ -469,6 +470,22 @@ static void collect(Python *p, Tree *n) {
 /* A global declaration can create a binding even if the only assignment is
  * inside a function. Reserve its module slot before lowering nested scopes. */
 static void collect_globals(Python *p, Tree *n) {
+  if (is(n, "Import") || is(n, "ImportFrom")) {
+    for (Tree *a = field(n, "names"); a; a = more(a)) {
+      const char *module = is(n, "Import") ? text(a, "name") : text(n, "module");
+      if (!strcmp(module, "builtins")) {
+        p->uses_builtins = 1;
+      }
+    }
+  }
+  if (is(n, "Call") && is(field(n, "func"), "Name") && !field(n, "args") &&
+      !field(n, "keywords")) {
+    const char *id = text(field(n, "func"), "id");
+    if (!strcmp(id, "globals") || !strcmp(id, "locals") || !strcmp(id, "vars") ||
+        !strcmp(id, "dir")) {
+      p->uses_namespace = 1;
+    }
+  }
   if (is(n, "Global")) {
     for (Tree *name = field(n, "names"); name; name = more(name)) {
       bind_name(p, name->text, 0);
@@ -506,6 +523,99 @@ static int name_bound(Python *p, const char *id) {
   return 0;
 }
 
+static const char *const exceptions[] = {"ArithmeticError",
+                                         "AssertionError",
+                                         "AttributeError",
+                                         "BaseException",
+                                         "BaseExceptionGroup",
+                                         "BlockingIOError",
+                                         "BrokenPipeError",
+                                         "BufferError",
+                                         "BytesWarning",
+                                         "ChildProcessError",
+                                         "ConnectionAbortedError",
+                                         "ConnectionError",
+                                         "ConnectionRefusedError",
+                                         "ConnectionResetError",
+                                         "DeprecationWarning",
+                                         "EOFError",
+                                         "EncodingWarning",
+                                         "EnvironmentError",
+                                         "Exception",
+                                         "ExceptionGroup",
+                                         "FileExistsError",
+                                         "FileNotFoundError",
+                                         "FloatingPointError",
+                                         "FutureWarning",
+                                         "GeneratorExit",
+                                         "IOError",
+                                         "ImportError",
+                                         "ImportWarning",
+                                         "IndentationError",
+                                         "IndexError",
+                                         "InterruptedError",
+                                         "IsADirectoryError",
+                                         "KeyError",
+                                         "KeyboardInterrupt",
+                                         "LookupError",
+                                         "MemoryError",
+                                         "ModuleNotFoundError",
+                                         "NameError",
+                                         "NotADirectoryError",
+                                         "NotImplementedError",
+                                         "OSError",
+                                         "OverflowError",
+                                         "PendingDeprecationWarning",
+                                         "PermissionError",
+                                         "ProcessLookupError",
+                                         "PythonFinalizationError",
+                                         "RecursionError",
+                                         "ReferenceError",
+                                         "ResourceWarning",
+                                         "RuntimeError",
+                                         "RuntimeWarning",
+                                         "StopAsyncIteration",
+                                         "StopIteration",
+                                         "SyntaxError",
+                                         "SyntaxWarning",
+                                         "SystemError",
+                                         "SystemExit",
+                                         "TabError",
+                                         "TimeoutError",
+                                         "TypeError",
+                                         "UnboundLocalError",
+                                         "UnicodeDecodeError",
+                                         "UnicodeEncodeError",
+                                         "UnicodeError",
+                                         "UnicodeTranslateError",
+                                         "UnicodeWarning",
+                                         "UserWarning",
+                                         "ValueError",
+                                         "Warning",
+                                         "ZeroDivisionError"};
+
+/* Bind the actual intrinsic values. A user binding named len, for example,
+ * must not affect an explicit import of builtins.len. */
+static void builtins_module(Python *p) {
+  emit(p,
+       "const $builtins = {__name__: 'builtins', None: null, True: true, False: false, "
+       "__debug__: true, object: $baseObject, type: $pythonType,");
+  for (size_t i = 0; i < sizeof builtins / sizeof *builtins; i++) {
+    const char *key = builtins[i];
+    emit(p, "%s:$%s,", key, !strcmp(key, "iter") ? "iterator" : key);
+  }
+  for (size_t i = 0; i < sizeof extra_builtins / sizeof *extra_builtins; i++) {
+    const char *key = extra_builtins[i];
+    if (strcmp(key, "AttributeError")) {
+      emit(p, "%s:$py_%s,", key, key);
+    }
+  }
+  for (size_t i = 0; i < sizeof exceptions / sizeof *exceptions; i++) {
+    emit(p, "%s:$errors.types.%s,", exceptions[i], exceptions[i]);
+  }
+  emit(p, "};\n");
+}
+
 static void name_ref(Python *p, Tree *n) {
   const char *id = text(n, "id");
   if (name_bound(p, id)) {
@@ -524,76 +634,6 @@ static void name_ref(Python *p, Tree *n) {
     emit(p, "$moduleName");
     return;
   }
-  static const char *const exceptions[] = {"ArithmeticError",
-                                           "AssertionError",
-                                           "AttributeError",
-                                           "BaseException",
-                                           "BaseExceptionGroup",
-                                           "BlockingIOError",
-                                           "BrokenPipeError",
-                                           "BufferError",
-                                           "BytesWarning",
-                                           "ChildProcessError",
-                                           "ConnectionAbortedError",
-                                           "ConnectionError",
-                                           "ConnectionRefusedError",
-                                           "ConnectionResetError",
-                                           "DeprecationWarning",
-                                           "EOFError",
-                                           "EncodingWarning",
-                                           "EnvironmentError",
-                                           "Exception",
-                                           "ExceptionGroup",
-                                           "FileExistsError",
-                                           "FileNotFoundError",
-                                           "FloatingPointError",
-                                           "FutureWarning",
-                                           "GeneratorExit",
-                                           "IOError",
-                                           "ImportError",
-                                           "ImportWarning",
-                                           "IndentationError",
-                                           "IndexError",
-                                           "InterruptedError",
-                                           "IsADirectoryError",
-                                           "KeyError",
-                                           "KeyboardInterrupt",
-                                           "LookupError",
-                                           "MemoryError",
-                                           "ModuleNotFoundError",
-                                           "NameError",
-                                           "NotADirectoryError",
-                                           "NotImplementedError",
-                                           "OSError",
-                                           "OverflowError",
-                                           "PendingDeprecationWarning",
-                                           "PermissionError",
-                                           "ProcessLookupError",
-                                           "PythonFinalizationError",
-                                           "RecursionError",
-                                           "ReferenceError",
-                                           "ResourceWarning",
-                                           "RuntimeError",
-                                           "RuntimeWarning",
-                                           "StopAsyncIteration",
-                                           "StopIteration",
-                                           "SyntaxError",
-                                           "SyntaxWarning",
-                                           "SystemError",
-                                           "SystemExit",
-                                           "TabError",
-                                           "TimeoutError",
-                                           "TypeError",
-                                           "UnboundLocalError",
-                                           "UnicodeDecodeError",
-                                           "UnicodeEncodeError",
-                                           "UnicodeError",
-                                           "UnicodeTranslateError",
-                                           "UnicodeWarning",
-                                           "UserWarning",
-                                           "ValueError",
-                                           "Warning",
-                                           "ZeroDivisionError"};
   for (size_t i = 0; i < sizeof exceptions / sizeof *exceptions; i++) {
     if (!strcmp(id, exceptions[i])) {
       emit(p, "$errors.types.%s", id);
@@ -795,8 +835,85 @@ static const PyConsumer consumers[] = {
 
 static void comp(Python *, Tree *, const PyConsumer *);
 
+/* Optimized Python function scopes expose a fresh, insertion-ordered
+ * snapshot on every call. Unassigned slots are not part of the mapping. */
+static void local_names(Python *p, int names_only) {
+  if (!p->scope->parent) {
+    emit(p, names_only ? "Object.keys($globals()).sort()" : "$globals()");
+    return;
+  }
+  size_t count = 0;
+  for (Binding *b = p->scope->bindings; b; b = b->next) {
+    count++;
+  }
+  Binding **ordered = source_alloc(p->arena, (count + 1) * sizeof *ordered);
+  size_t used = 0;
+  for (Binding *b = p->scope->bindings; b; b = b->next) {
+    if (!b->outer || b->parameter) {
+      ordered[used++] = b;
+    }
+  }
+  if (names_only) {
+    emit(p, "Array.from(");
+  }
+  emit(p, "$localNames([");
+  while (used) {
+    const char *name = ordered[--used]->name;
+    emit(p, "['%s',$v_%s],", name, name);
+  }
+  emit(p, "])");
+  if (names_only) {
+    emit(p, ".keys()).sort()");
+  }
+}
+
+/* One module mapping shared by globals(), locals() and vars() at module
+ * scope. Accessors read and update the actual exported bindings. */
+static void global_names(Python *p, ScopePy *module) {
+  emit(p, "const $namespace = {__name__: $moduleName};\n");
+  for (Binding *b = module->bindings; b; b = b->next) {
+    emit(p,
+         "function $publish_%s() {\n"
+         "  if ($v_%s === undefined) { delete $namespace['%s']; }\n"
+         "  else if (!Object.hasOwn($namespace, '%s')) {\n"
+         "    Object.defineProperty($namespace, '%s', {enumerable: true, configurable: "
+         "true,\n"
+         "      get: () => $v_%s, set: (value) => { $v_%s = value; }});\n"
+         "  }\n}\n",
+         b->name, b->name, b->name, b->name, b->name, b->name, b->name);
+  }
+  emit(p, "function $globals() {\n");
+  for (Binding *b = module->bindings; b; b = b->next) {
+    emit(p, "  $publish_%s();\n", b->name);
+  }
+  emit(p, "  return $namespace;\n}\n");
+}
+
+/* A previously returned globals dictionary must observe later bindings,
+ * including stores through a global declaration in an inner function. */
+static void publish_name(Python *p, const char *name) {
+  if (p->uses_namespace) {
+    Binding *b = lookup(p->scope, name);
+    if (b && (!p->scope->parent || b->global)) {
+      emit(p, "$publish_%s();", name);
+    }
+  }
+}
+
 static void call(Python *p, Tree *n) {
   Tree *fn = field(n, "func"), *arg = field(n, "args");
+  if (is(fn, "Name") && !arg && !field(n, "keywords") &&
+      !name_bound(p, text(fn, "id"))) {
+    const char *id = text(fn, "id");
+    if (!strcmp(id, "globals")) {
+      emit(p, "$globals()");
+      return;
+    }
+    if (!strcmp(id, "locals") || !strcmp(id, "vars") || !strcmp(id, "dir")) {
+      local_names(p, !strcmp(id, "dir"));
+      return;
+    }
+  }
   if (is(fn, "Name") && is(arg, "GeneratorExp") && !more(arg) &&
       !field(n, "keywords") && !name_bound(p, text(fn, "id"))) {
     for (size_t i = 0; i < sizeof consumers / sizeof *consumers; i++) {
@@ -1230,6 +1347,7 @@ static void define(Python *p, Tree *n, int method) {
     }
     const char *name = text(a, "arg");
     bind_name(p, name, 1);
+    lookup(p->scope, name)->parameter = 1;
     if (a == field(args, "vararg")) {
       emit(p, "let $v_%s=$values.rest;", name);
     } else if (a == field(args, "kwarg")) {
@@ -1312,6 +1430,9 @@ static void assign(Python *p, Tree *t, unsigned id) {
     emit(p, "(");
     target(p, t);
     emit(p, "=$tmp%u);", id);
+    if (is(t, "Name")) {
+      publish_name(p, text(t, "id"));
+    }
   }
 }
 
@@ -1663,6 +1784,13 @@ static const char *stdlib_module(const char *module) {
   static const struct {
     const char *name, *file;
   } entries[] = {
+      {"queue", "queue.c"},
+      {"_queue", "simple_queue.c"},
+      {"codecs", "codecs.c"},
+      {"_codecs", "codecs.c"},
+      {"encodings", "encodings.c"},
+      {"contextvars", "contextvars.c"},
+      {"_contextvars", "contextvars.c"},
       {"io", "io.c"},
       {"_io", "io.c"},
       {"_pyio", "pyio.c"},
@@ -1748,6 +1876,14 @@ static void import_module(Python *p, Tree *n, unsigned id) {
     const char *module = from ? text(n, "module") : text(a, "name");
     const char *asname = field(a, "asname") ? text(a, "asname") : NULL;
     const char *name = asname ? asname : text(a, "name");
+    if (!strcmp(module, "builtins") && strcmp(name, "*")) {
+      emit(p, "$v_%s=$builtins", name);
+      if (from) {
+        emit(p, ".%s", text(a, "name"));
+      }
+      emit(p, ";");
+      continue;
+    }
     if ((!strcmp(module, "json") || !strcmp(module, "string")) && strcmp(name, "*")) {
       emit(p, "$v_%s=$lib_%s", name, module);
       if (from) {
@@ -1906,6 +2042,7 @@ static void block(Python *p, Tree *body) {
         } else if (is(a, "Name")) {
           target(p, a);
           emit(p, "=undefined;");
+          publish_name(p, text(a, "id"));
         } else {
           emit(p, "delete ");
           target(p, a);
@@ -1934,8 +2071,10 @@ static void block(Python *p, Tree *body) {
       emit(p, "$v_%s=", text(n, "name"));
       define(p, n, 0);
       emit(p, ";");
+      publish_name(p, text(n, "name"));
     } else if (is(n, "ClassDef")) {
       class_def(p, n);
+      publish_name(p, text(n, "name"));
     } else if (is(n, "Assert")) {
       emit(p, "if(!$bool(");
       expr(p, field(n, "test"));
@@ -1959,6 +2098,9 @@ static void block(Python *p, Tree *body) {
       with_statement(p, n, field(n, "items"));
     } else if (is(n, "Import") || is(n, "ImportFrom")) {
       import_module(p, n, id);
+      if (p->uses_namespace) {
+        emit(p, "$globals();");
+      }
     } else if (is(n, "TypeAlias")) {
       Tree *alias = field(n, "name");
       target(p, alias);
@@ -2101,6 +2243,12 @@ Node *python_parse(const char *compiler_root, Source *source, int entry) {
   }
 
   declarations(p, body);
+  if (p->uses_builtins) {
+    builtins_module(p);
+  }
+  if (p->uses_namespace) {
+    global_names(p, &module);
+  }
   if (entry) {
     emit(p, "export %sfunction main(){\n", p->async_entry ? "async " : "");
   }

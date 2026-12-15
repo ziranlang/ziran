@@ -35,8 +35,11 @@ void text_layout_init(TextLayout *, const char *, int width, int multiline, Text
 /* Runs partition the text in byte order and are borrowed for the layout lifetime. */
 void text_layout_init_runs(TextLayout *, const char *, int width, int multiline,
                            TextFont, const TextRun *, size_t run_count);
+
+typedef enum { TEXT_SINGLE_LINE, TEXT_HARD_BREAKS, TEXT_WRAP } TextBreakMode;
+
 /* Reuses line offsets for identical rendered text, metrics and wrap width. */
-void text_layout_init_cached(TextLayout *, const char *, int width, int multiline,
+void text_layout_init_cached(TextLayout *, const char *, int width, TextBreakMode mode,
                              TextFont, const TextRun *, size_t run_count);
 void text_layout_clear_cache(void);
 size_t text_layout_run(const TextLayout *, size_t offset);

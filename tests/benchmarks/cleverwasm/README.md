@@ -1,11 +1,14 @@
 # ZX03 AOT and cleverWASM JIT
 
+The [Linux comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm&platform=linux) reads the [complete report](../../../site/assets/cleverwasm-benchmarks-linux.json). Choose a workload group to see individual timings, expected values and unpaired results. The commands below replace the website report at the end of the run. Keep the intermediate `progress.json` out of the website.
+
 Run from the Ziran root on x86-64 Linux with the Ziran build dependencies, Python 3.11+, npm, curl, clang-19, Bash, GNU coreutils and util-linux. Use an empty scratch directory on an executable volume. Building the verified Clever compiler output and packaging the larger guests can take several minutes. `JOBS` controls parallel builds and untimed validation. Timed runs are always serial.
 
 ```sh
-work=$(mktemp -d)
+work="${XDG_CACHE_HOME:-$HOME/.cache}/ziran/cleverwasm/$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$work"
 sh tests/benchmarks/cleverwasm/prepare.sh "$work"
-python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output /tmp/cleverwasm.json
+python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output site/assets/cleverwasm-benchmarks-linux.json
 ```
 
 `prepare.sh` verifies the downloaded archives. The [ten core fixtures](https://github.com/cleverlang/clever-wasm/tree/cbfb4f91e87743de56dfb0b502912af7e0beee0c/bench_latest) come from the upstream workload generator. [wasm.fyi](https://github.com/wasm-fyi/wasm.fyi/tree/3756a7903f2264a7c1895a33ae2d6ef412fa23b8/corpora) supplies 152 more fixtures with hashes, arguments and expected results.
@@ -15,6 +18,10 @@ The cleverWASM host executes the original Wasm and verifies native compilation f
 Each package gets a separate execution profile. A translated case needs compiled entries and zero interpreted entries. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
 
 The report retains every workload. Missing builds, unsupported operations, timeouts, non-native execution and wrong results remain unpaired. No time is imputed. Compare the median of each side's 20 measured calls and aggregate only complete pairs. A ratio above one for ZX03 time divided by cleverWASM time means cleverWASM was faster. These results describe this translation path on this machine. They do not rank the engines on other applications.
+
+## Check the website report
+
+Run `node tests/benchmarks/cleverwasm/test_site.mjs` from the repository root with the pinned npm dependencies and Chromium installed. Set `CHROMIUM` to override `/usr/bin/chromium`. This offline check recomputes the median and p95 ratios from the saved samples, compares all groups with the rendered page and checks that partial or interpreted runs cannot produce a score. It does not time any workloads.
 
 ## Static indirect calls
 

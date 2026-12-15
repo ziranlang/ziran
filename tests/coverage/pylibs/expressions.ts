@@ -45,7 +45,7 @@ export function field(x: Expr, name: string) {
   return expr(
     `${x.py}.${name}`,
     `${x.ts}.${name}`,
-    `${x.lua}.${name}`,
+    `${x.lua}["${name}"]`,
     `zx_get(${x.c}, "${name}")`
   );
 }

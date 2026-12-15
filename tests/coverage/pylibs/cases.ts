@@ -1,3 +1,4 @@
+import { reCases } from "./re.ts";
 import { structCases } from "./struct.ts";
 
 export type Probe = {
@@ -25,6 +26,7 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
     pyImports: ["import re"],
     mods: { re: "re.c" },
     probes: [
+      ...reCases,
       {
         id: "compile",
         feature: "compile",
@@ -99,7 +101,7 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
       },
       {
         id: "match-named",
-        feature: "Match.groupdict",
+        feature: "Match.group",
         pySetup: ["m = re.search(r'(?P<user>[a-z]+)@(?P<host>\\w+)', 'hi ada@ziran')"],
         py: "[m.group('user'), m.group('host'), list(m.span())]",
         tsSetup: [

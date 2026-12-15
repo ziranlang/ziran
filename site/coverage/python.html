@@ -591,38 +591,38 @@
             <tbody>
               <tr>
                 <th scope="row">CPython</th>
-                <td data-label="First window">53.30 ms</td>
-                <td data-label="120 updates">9.03 ms</td>
-                <td data-label="Launch to exit">71.85 ms</td>
-                <td data-label="Process CPU">62.42 ms</td>
+                <td data-label="First window">54.96 ms</td>
+                <td data-label="120 updates">17.38 ms</td>
+                <td data-label="Launch to exit">81.61 ms</td>
+                <td data-label="Process CPU">64.98 ms</td>
               </tr>
               <tr>
                 <th scope="row">Cython</th>
-                <td data-label="First window">57.20 ms</td>
-                <td data-label="120 updates">10.22 ms</td>
-                <td data-label="Launch to exit">78.30 ms</td>
-                <td data-label="Process CPU">66.82 ms</td>
+                <td data-label="First window">56.12 ms</td>
+                <td data-label="120 updates">11.62 ms</td>
+                <td data-label="Launch to exit">79.41 ms</td>
+                <td data-label="Process CPU">70.08 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX02</th>
-                <td data-label="First window">41.65 ms</td>
-                <td data-label="120 updates">44.13 ms</td>
-                <td data-label="Launch to exit">90.86 ms</td>
-                <td data-label="Process CPU">77.94 ms</td>
+                <td data-label="First window">41.80 ms</td>
+                <td data-label="120 updates">53.35 ms</td>
+                <td data-label="Launch to exit">103.49 ms</td>
+                <td data-label="Process CPU">73.60 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03</th>
-                <td data-label="First window">46.35 ms</td>
-                <td data-label="120 updates">11.11 ms</td>
-                <td data-label="Launch to exit">61.91 ms</td>
-                <td data-label="Process CPU">53.30 ms</td>
+                <td data-label="First window">45.13 ms</td>
+                <td data-label="120 updates">12.96 ms</td>
+                <td data-label="Launch to exit">65.41 ms</td>
+                <td data-label="Process CPU">54.65 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03 AOT</th>
-                <td data-label="First window">44.12 ms</td>
-                <td data-label="120 updates">10.37 ms</td>
-                <td data-label="Launch to exit">65.48 ms</td>
-                <td data-label="Process CPU">53.01 ms</td>
+                <td data-label="First window">46.31 ms</td>
+                <td data-label="120 updates">10.02 ms</td>
+                <td data-label="Launch to exit">61.58 ms</td>
+                <td data-label="Process CPU">52.77 ms</td>
               </tr>
             </tbody>
           </table>
@@ -632,8 +632,8 @@
           the label, moves 20 rectangles and flushes idle drawing tasks. Separate
           validation runs compared final widget state and all 480 × 320 RGB pixels. The
           ZX03 AOT validation recorded 4,505 compiled calls and 0 interpreted calls. In
-          separate validation runs, ZX03 AOT allocated 14,648 VM objects and spent 0.82
-          ms in garbage collection. ZX02 allocated 93,369 objects and spent 6.44 ms in
+          separate validation runs, ZX03 AOT allocated 14,630 VM objects and spent 0.76
+          ms in garbage collection. ZX02 allocated 93,278 objects and spent 2.91 ms in
           collection. These counts exclude Tk’s own allocations. Process CPU includes
           user and system time over the whole launch, excluding the separate Xvfb
           server. Each column reports an independent median for this Tk application.

@@ -44,8 +44,7 @@ Android packaging also uses Java tools to build the platform activity.
 ## ZX images
 
 - `ZX03` stores typed blocks, named exports, explicit imports and resources.
-  The loader verifies each image before execution. Use `--target zx02` for
-  readers that require the [legacy register format](zx02.md).
+  The loader accepts only ZX03 and verifies each image before execution.
 - Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
   Argument tags and counts are checked at the runtime boundary.
 - A TypeScript library build writes `name.zx` + `name.zx.d.ts`; sources import the image

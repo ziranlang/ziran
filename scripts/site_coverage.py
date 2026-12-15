@@ -593,7 +593,7 @@ def python_performance():
 
     source = timings("Python source launch medians", ["CPython", "ZX03 first", "ZX03 repeat",
                                                        "ZX03 JIT first", "ZX03 JIT repeat"])
-    prebuilt = timings("Prebuilt ZX Python medians", ["CPython", "ZX02", "ZX03", "ZX03 JIT", "ZX03 AOT"])
+    prebuilt = timings("Prebuilt ZX Python medians", ["CPython", "ZX03", "ZX03 JIT", "ZX03 AOT"])
     return (f'<h2 id="python-benchmark">Python core performance</h2>'
             f'<p>Median time from launch to exit over {report["runs"]} runs per workload and runtime on '
             f'{escape(report["system"])} {escape(report["machine"])}. Lower times are faster. '
@@ -609,7 +609,7 @@ def python_performance():
             'Repeat runs reuse a verified image of the unchanged script. Every launch starts a new process. '
             'The JIT columns use <code>ZIRAN_ZX03_JIT=1 ./ziran run file.py</code> and include loop compilation.</p>'
             f'{source}<h3>Prebuilt ZX programs</h3>'
-            '<p>ZX02 and ZX03 open saved images in the interpreter. ZX03 JIT opens the same ZX03 image '
+            '<p>ZX03 runs a saved image in the interpreter. ZX03 JIT opens the same image '
             'and compiles hot loops during the run. ZX03 AOT uses packaged native code. These times exclude '
             'building the image or package. The CPython column repeats the source measurement for comparison.</p>'
             f'{prebuilt}<p>Workloads with native loop iterations included {active}.</p>'
@@ -624,23 +624,22 @@ def tk_performance():
     report = json.loads((SITE / "assets/tk-benchmarks.json").read_text())
     runs = len(report["samples"]["CPython"])
     heap = report["execution"]["ZX03 AOT"]["heap"]
-    old_heap = report["execution"]["ZX02"]["heap"]
-    rows = [(engine, [f"{timings[key]:.2f} ms" for key in
+    rows = [(engine, [f'{report["medians"][engine][key]:.2f} ms' for key in
              ("first_window_ms", "updates_ms", "launch_to_exit_ms", "process_cpu_ms")])
-            for engine, timings in report["medians"].items()]
+            for engine in ("CPython", "Cython", "ZX03", "ZX03 AOT")]
     table = performance_table("Python Tk medians", ["Runtime", "First window", "120 updates", "Launch to exit", "Process CPU"], rows)
     return (f'<h2 id="tk-benchmark">Python and Tk performance</h2>'
             f'<p>Median of {runs} launches per runtime on Linux {escape(report["platform"])} with Tk {escape(report["tk"])} and Xvfb. '
             f'The same Python program ran under CPython {escape(report["python"])}, Cython {escape(report["cython"])} with embedded CPython, '
-            'the ZX interpreter with saved ZX02 and ZX03 images, and an ahead-of-time (AOT) build of the same ZX03 image. '
+            'the ZX interpreter with a saved ZX03 image, and an ahead-of-time (AOT) build of the same image. '
             'Compilation is excluded. Lower times are faster.</p>'
             f'{table}<p>First window ends after the initial Tk update. Each button invocation changes the label, moves 20 rectangles '
             'and flushes idle drawing tasks. Separate validation runs compared final widget state and all 480 × 320 RGB pixels. '
             f'The ZX03 AOT validation recorded {report["execution"]["ZX03 AOT"]["compiled"]:,} compiled calls and '
             f'{report["execution"]["ZX03 AOT"]["interpreted"]:,} interpreted calls. '
             f'In separate validation runs, ZX03 AOT allocated {heap["allocated_objects"]:,} VM objects and spent '
-            f'{heap["gc_ns"] / 1e6:.2f} ms in garbage collection. ZX02 allocated {old_heap["allocated_objects"]:,} objects '
-            f'and spent {old_heap["gc_ns"] / 1e6:.2f} ms in collection. These counts exclude Tk’s own allocations. '
+            f'{heap["gc_ns"] / 1e6:.2f} ms in garbage collection. '
+            'These counts exclude Tk’s own allocations. '
             'Process CPU includes user and system time over the whole launch, excluding the separate Xvfb server. '
             'Each column reports an independent median for this Tk application.</p>'
             '<p><a href="/assets/tk-benchmarks.json">Samples and hashes</a> · '

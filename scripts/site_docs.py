@@ -48,8 +48,7 @@ FOOTER = '''  </article></div>
 
 DESCRIPTIONS = {
     'architecture': 'How the compiler, runtime, UI and modules are layered in one C codebase.',
-    'zx02': 'Legacy register format, binary layout and validation rules.',
-    'zx03': 'Default image format, typed blocks, instruction encoding and verification.',
+    'zx03': 'Portable image layout, typed blocks, instruction encoding and verification.',
     'c99': 'The portable C99 frontend: source modules, supported constructs and documented limits.',
     'java': 'The experimental Java source subset, module imports and execution on ZX.',
     'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
@@ -109,7 +108,7 @@ def render() -> list[tuple[str, str, str]]:
         body = rewrite_links(body, source)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
         navigation = extra_styles = ''
-        if name in ('zx02', 'zx03'):
+        if name == 'zx03':
             extra_styles = '<link rel="stylesheet" href="../assets/zx.css">'
             links = ''.join(
                 f'<a href="#{item["id"]}">{escape(item["name"])}</a>'
@@ -117,7 +116,7 @@ def render() -> list[tuple[str, str, str]]:
                 for item in [section, *section['children']]
             )
             navigation = ('<nav class="page-toc" aria-label="Format specification">'
-                          '<a href="../zx.html">← ZX formats</a>' + links + '</nav>')
+                          '<a href="../zx.html">← ZX03 overview</a>' + links + '</nav>')
             body = body.replace('<table>', '<div class="zx-table"><table>').replace('</table>', '</table></div>')
         page = HEADER.format(
             navigation=navigation, extra_styles=extra_styles, header=site_header(f'docs/{name}'),

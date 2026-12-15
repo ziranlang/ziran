@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 # Use the same tier checks as the graphical comparison without starting Tk.
 shared = runpy.run_path(str(HERE.parent / 'tk/run.py'))
+build_image = shared['build_image']
 digest = shared['digest']
 execution_counts = shared['execution_counts']
 CASES = {'batches': 'Nested loops', 'selection': 'Filtered list',
@@ -60,17 +61,10 @@ def compare(name, work, runs, jit):
     expected = subprocess.check_output(commands['CPython'], timeout=90)
     if not expected.strip():
         raise RuntimeError(f'Empty reference output for {name}')
-    for target, tier in [('zx02', 'ZX02'), ('zx', 'ZX03')]:
-        image = work / (tier + '.zx')
-        subprocess.run([compiler, 'build', source, '--target', target, '-o', image],
-                       check=True, stdout=subprocess.DEVNULL)
-        with image.open('rb') as stream:
-            if stream.read(4) != tier.encode():
-                raise RuntimeError(f'Incorrect image format for {tier}')
-        commands[tier] = [runner, image]
+    image = build_image(compiler, source, work)
+    commands['ZX03'] = [runner, image]
     if jit:
         commands['ZX03 JIT'] = commands['ZX03']
-    image = work / 'ZX03.zx'
     package = work / 'native'
     subprocess.run([compiler, 'package', image, '-o', package],
                    check=True, stdout=subprocess.DEVNULL)

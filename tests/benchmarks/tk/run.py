@@ -10,6 +10,7 @@ import resource
 import shlex
 import shutil
 import statistics
+import struct
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,16 @@ EXPECTED = 'Frame 120 20 66 480 320'
 def digest(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def build_image(compiler, source, work):
+    image = work / 'ZX03.zx'
+    subprocess.run([compiler, 'build', source, '--target', 'zx', '-o', image],
+                   stdout=subprocess.DEVNULL, check=True)
+    with image.open('rb') as stream:
+        if stream.read(16) != struct.pack('<4sIII', b'ZX03', 3, image.stat().st_size, 0):
+            raise RuntimeError(f'Invalid ZX03 header for {source}')
+    return image
 
 
 def measure(command, snapshot=False, profile=None):
@@ -107,19 +118,13 @@ def run(work, runs):
     flags = subprocess.check_output(['python3-config', '--embed', '--cflags', '--ldflags'], text=True)
     subprocess.run(['cc', generated, '-o', cython, *shlex.split(flags)], check=True)
     commands['Cython'] = [str(cython)]
-    for target, name in [('zx02', 'ZX02'), ('zx', 'ZX03')]:
-        image = work / (name + '.zx')
-        subprocess.run([compiler, 'build', SOURCE, '--target', target, '-o', image],
-                       stdout=subprocess.DEVNULL, check=True)
-        with image.open('rb') as stream:
-            if stream.read(4) != name.encode():
-                raise RuntimeError(f'Unexpected {target} image format')
-        commands[name] = [str(runner), str(image)]
-    artifacts = [SOURCE, runner, compiler, cython, *work.glob('*.zx')]
+    image = build_image(compiler, SOURCE, work)
+    commands['ZX03'] = [str(runner), str(image)]
+    artifacts = [SOURCE, runner, compiler, cython, image]
     package = work / 'native'
-    subprocess.run([compiler, 'package', work / 'ZX03.zx', '-o', package],
+    subprocess.run([compiler, 'package', image, '-o', package],
                    check=True, stdout=subprocess.DEVNULL)
-    if (digest(package / 'ZX03.zx') != digest(work / 'ZX03.zx') or
+    if (digest(package / image.name) != digest(image) or
             digest(package / 'ziran-run') != digest(runner)):
         raise RuntimeError('ZX03 package changed the image or runner')
     commands['ZX03 AOT'] = [str(package / 'ziran-run'), '--config', str(package / 'launch.json')]

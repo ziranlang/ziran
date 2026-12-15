@@ -13,7 +13,7 @@ ZX runner. `ziran build --target native` translates its instructions to C and
 invokes the target C compiler. Both paths use the same module interfaces and
 ZX runtime. See [architecture](docs/architecture.md) and
 [packaging](docs/packaging.md). The [ZX03 specification](plans/zx03/README.md)
-describes the default image and its execution tiers. Use `--target zx02` for [older readers](docs/zx02.md).
+describes the portable image and its execution tiers.
 
 ## Build and run
 

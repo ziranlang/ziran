@@ -77,7 +77,7 @@ ttk.Button(root, text='Advance', command=advance).pack()
 root.mainloop()
 ```
 
-Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX03. For compatibility, `./ziran run --target zx02 counter.py` selects the previous format.
+Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX03.
 
 For repeated launches, build once with `./ziran build counter.py -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
 
@@ -85,13 +85,13 @@ Examples exercise classic and themed widgets, layout, text editing, variables, m
 
 ## Compare Python core performance
 
-Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, the opt-in ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
+Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX03 execution, the opt-in ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
 
 ```sh
 python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 ```
 
-The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX02**, **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
+The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
 
 On Linux x86-64 with SSE4.1, use `ZIRAN_ZX03_JIT=1 ./ziran run file.py` to enable native compilation of hot numeric loops. Use `ZIRAN_ZX03_JIT=profile` to see compiled loops, compilation time and native iteration counts on standard error. The **ZX03 JIT first** and **ZX03 JIT repeat** columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, **ZX03 JIT** opens the same saved image as **ZX03**. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit `--jit` to run the other comparisons on a Linux host without JIT support.
 
@@ -105,7 +105,7 @@ Run the [benchmark](../tests/benchmarks/tk) on Linux with CPython 3.13, Cython, 
 python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
 ```
 
-The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading separate ZX02 and ZX03 images, and a package with native code for the same ZX03 image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
+The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX03 image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
 
 ## Scope and limits
 

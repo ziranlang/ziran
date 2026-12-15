@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add regular expression scanners, capture metadata and cache control, and
+  support ISO week dates, time zone conversion, date limits and fold values.
+  Compare all 58 pinned `re` and 99 `datetime` names with CPython.
+
 - Support compiled Python Tk widget methods and window management. Compare
   Tkinter behavior on ZX and native Linux with CPython.
 

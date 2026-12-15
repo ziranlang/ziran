@@ -1720,6 +1720,27 @@ static const char *stdlib_module(const char *module) {
   return NULL;
 }
 
+/* A local module may be a Python source or a portable C99 entry. Resolve
+ * the suffix before linking, so an error in a Python file always belongs
+ * to that file and cannot redirect the import to a different language. */
+static const char *local_module_suffix(Python *p, const char *module) {
+  const char *path = p->source->path;
+  const char *slash = strrchr(path, '/');
+  size_t prefix = slash ? (size_t)(slash + 1 - path) : 0;
+  size_t length = strlen(module);
+  char *candidate = source_alloc(p->arena, prefix + length + 4);
+  memcpy(candidate, path, prefix);
+  memcpy(candidate + prefix, module, length);
+  char *suffix = candidate + prefix + length;
+  HostFileInfo info;
+  strcpy(suffix, ".py");
+  if (!host_stat(candidate, 1, &info)) {
+    return ".py";
+  }
+  strcpy(suffix, ".c");
+  return !host_stat(candidate, 1, &info) && info.kind == HOST_FILE ? ".c" : ".py";
+}
+
 static void import_module(Python *p, Tree *n, unsigned id) {
   int from = is(n, "ImportFrom");
   for (Tree *a = field(n, "names"); a; a = more(a)) {
@@ -1815,7 +1836,8 @@ static void import_module(Python *p, Tree *n, unsigned id) {
              path);
         emit(p, "$v_%s=$export%u", name, id);
       } else {
-        emit(p->imports, "import * as $module%u from './%s.py';\n", id, module);
+        emit(p->imports, "import * as $module%u from './%s%s';\n", id, module,
+             local_module_suffix(p, module));
         emit(p, "$v_%s=$module%u", name, id);
         if (from) {
           emit(p, ".%s", text(a, "name"));

@@ -62,7 +62,10 @@ read through aliases before its single write. It commits the write after all
 guards succeed. No allocation or callback can intervene. The executor undoes
 only the last completed write before reconstructing that iteration, so an
 exception in the next iteration observes every earlier write exactly once.
-Both tiers check live operand types,
+Loops over existing numeric dictionary or Lua table fields can keep several
+fields in scalars across iterations. The executor resolves literal keys at
+batch entry. Missing fields, metatables or two distinct paths to the same
+slot keep ordinary lookup and assignment. Both tiers check live operand types,
 array layouts and relevant Lua library identities before eliding work. The
 [guard selectors](image.md) cover arithmetic, comparisons, truth, list and map
 access, assignment, append and positional binding. Dynamic calls, user-defined

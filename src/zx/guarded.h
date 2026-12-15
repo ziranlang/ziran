@@ -98,6 +98,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
   return 1;
 }
 
+ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
 ZxValue *zx_iterator_values(ZxRuntime *, ZxValue, ZxValue);
@@ -117,9 +118,11 @@ static inline int zx_trace_length_name(ZxValue key) {
          !memcmp(key.heap->text, text, sizeof text);
 }
 
+enum { ZX_TRACE_EXTRA = 16 };
+
 /* Numeric captured bindings are extra loop inputs. An image can capture the
    same cell under two indices, in which case register renaming is unsound. */
-static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask) {
+static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask, ZxValue **extra) {
   const ZxHeap *closure = frame->closure.heap;
   for (unsigned i = 0; mask >> i; ++i) {
     if (!(mask & (1u << i))) {
@@ -128,6 +131,7 @@ static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask) {
     if (i >= closure->length || closure->items[i].type != ZX_CELL) {
       return 0;
     }
+    extra[i] = closure->items[i].heap->items;
     for (unsigned j = 0; j < i; ++j) {
       if ((mask & (1u << j)) && closure->items[i].heap == closure->items[j].heap) {
         return 0;

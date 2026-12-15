@@ -46,11 +46,17 @@ typedef struct {
 } ZxTraceStep;
 
 typedef struct {
+  unsigned object, key, lua;
+} ZxTraceField;
+
+typedef struct {
   ZxTraceStep steps[ZX_TRACE_STEPS];
   unsigned char type[ZX_TRACE_FIRST_LIST + ZX_TRACE_LISTS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
   ZxTraceBinding bindings[ZX_TRACE_BINDINGS];
   unsigned count, carried, forks, binding_count;
+  ZxTraceField fields[ZX_TRACE_EXTRA];
+  unsigned field_count;
   unsigned slots, cells, next, iterator, missing, length_name;
   unsigned callee, module, slot; /* one plus the guarded function ID */
   uint64_t captures;
@@ -188,6 +194,47 @@ static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *list
   return 1;
 }
 
+/* Treat each invariant object and literal key pair as another scalar slot.
+   The value flows through reads, writes, aliases and backedge copies exactly
+   like a local. It is published only at a verified restart point. */
+static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned obj,
+                                      unsigned key, unsigned lua, int store,
+                                      unsigned reg) {
+  if (obj >= regs || t->cells || t->store || t->append) {
+    return 0;
+  }
+  unsigned i = 0;
+  while (i < t->field_count && (t->fields[i].object != obj || t->fields[i].key != key ||
+                                t->fields[i].lua != lua)) {
+    ++i;
+  }
+  unsigned slot = regs + i;
+  if (i == t->field_count) {
+    if (i == ZX_TRACE_EXTRA || slot >= ZX_TRACE_REGS) {
+      return 0;
+    }
+    t->fields[i] = (ZxTraceField){obj, key, lua};
+    t->field_count++;
+    t->slots++;
+    t->read[obj] = t->read[slot] = 1;
+    t->alias[slot] = slot;
+    t->type[slot] = ZX_NUMBER;
+  }
+  if (store) {
+    unsigned value = t->alias[reg];
+    if (value >= ZX_TRACE_FIRST_LIST || !zx_trace_expect(t, value, ZX_NUMBER)) {
+      return 0;
+    }
+    if (value < ZX_TRACE_REGS) {
+      t->read[value] = 1;
+    }
+    t->alias[slot] = value;
+  } else {
+    t->alias[reg] = t->alias[slot];
+  }
+  return 1;
+}
+
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
                                 unsigned reverse) {
@@ -202,15 +249,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   }
 
   /* Non-Lua paths below 97 identify the global load that produced a
-     callee. Higher values represent immutable builtins and string facts. */
-  enum {
-    TYPEOF_FN = ZX_TRACE_STEPS + 1,
-    NUMBER_FN,
-    TYPE_NUMBER,
-    NAME_NUMBER,
-    NAME_OTHER,
-    APPEND_NAME
-  };
+     callee. STRING_AT plus a relative instruction offset identifies a literal. */
+  enum { TYPEOF_FN = ZX_TRACE_STEPS + 1, NUMBER_FN, TYPE_NUMBER, STRING_AT };
 
   unsigned char path[ZX_TRACE_REGS] = {0};
   ZxTraceList lists[ZX_TRACE_LISTS];
@@ -245,7 +285,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         f->result != ZX_RESULT_LUA) {
       int load = ins->op == ZX_OP_CAPTURE_GET;
       unsigned cell = a[load ? 1 : 0], reg = a[load ? 0 : 1];
-      if (reg >= regs || cell >= 16 || regs + cell >= ZX_TRACE_REGS) {
+      if (reg >= regs || t->field_count || cell >= ZX_TRACE_EXTRA ||
+          regs + cell >= ZX_TRACE_REGS) {
         return 0;
       }
       unsigned slot = regs + cell;
@@ -328,7 +369,37 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
     }
     int lua_store = ins->op == ZX_OP_LUA_SET_INDEX;
-    if (lua_store || (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_STORE)) {
+    int store = lua_store || (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_STORE);
+    int lua_field = lua_store || ins->op == ZX_OP_LUA_INDEX;
+    if (lua_field || indexed || store) {
+      unsigned start = lua_field ? (store ? 0 : 1) : 3;
+      if (ins->count < start + 2 + store || a[start] >= regs || a[start + 1] >= regs ||
+          (store && a[start + 2] >= regs)) {
+        return 0;
+      }
+      unsigned object = t->alias[a[start]], name = path[a[start + 1]], key = UINT32_MAX;
+      if (f->result == ZX_RESULT_LUA && name && name <= t->binding_count &&
+          t->bindings[name - 1].source == ZX_TRACE_TEXT) {
+        key = t->bindings[name - 1].key;
+      }
+      if (f->result != ZX_RESULT_LUA && name >= STRING_AT) {
+        key = f->code[top + name - STRING_AT].args[1];
+      }
+      if (object < regs && key < program->string_count) {
+        if (!zx_trace_plan_field(t, regs, object, key, lua_field, store,
+                                 store ? a[start + 2] : dst)) {
+          return 0;
+        }
+        if (!lua_store) {
+          path[dst] = 0;
+          if (store) {
+            t->alias[dst] = 255;
+          }
+        }
+        continue;
+      }
+    }
+    if (store) {
       unsigned arg = lua_store ? 0 : 3;
       if (t->store || t->append || ins->count != arg + 3 || a[arg] >= regs ||
           a[arg + 1] >= regs || a[arg + 2] >= regs) {
@@ -449,13 +520,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         }
         path[dst] = ++t->binding_count;
       } else if (ins->op == ZX_OP_STRING) {
-        static const uint16_t number[] = {'n', 'u', 'm', 'b', 'e', 'r'};
-        ZxValue key = program->strings[a[1]];
-        path[dst] = zx_append_name(key) ? APPEND_NAME
-                    : key.type == ZX_STRING && key.heap->length == 6 &&
-                            !memcmp(key.heap->text, number, sizeof number)
-                        ? NAME_NUMBER
-                        : NAME_OTHER;
+        path[dst] = STRING_AT + pc - top;
       } else {
         return 0;
       }
@@ -646,7 +711,9 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         if (op == ZX_GUARD_APPEND) {
           if (f->result == ZX_RESULT_LUA || t->store || t->append || ins->count != 6 ||
               a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||
-              path[a[4]] != APPEND_NAME) {
+              path[a[4]] < STRING_AT ||
+              !zx_append_name(
+                  program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
             return 0;
           }
           unsigned array = t->alias[a[3]], item = t->alias[a[5]];
@@ -689,8 +756,11 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       /* Increment and decrement branch on typeof before ToNumeric. A
          proven Number can never take the BigInt edge or call valueOf. */
       if (ins->op == ZX_OP_BINARY && (op == 6 || op == 7) &&
-          path[a[2]] == TYPE_NUMBER && path[a[3]] >= NAME_NUMBER) {
-        int equal = path[a[3]] == NAME_NUMBER;
+          path[a[2]] == TYPE_NUMBER && path[a[3]] >= STRING_AT) {
+        static const uint16_t number[] = {'n', 'u', 'm', 'b', 'e', 'r'};
+        ZxValue key = program->strings[f->code[top + path[a[3]] - STRING_AT].args[1]];
+        int equal = key.type == ZX_STRING && key.heap->length == 6 &&
+                    !memcmp(key.heap->text, number, sizeof number);
         step->bits = equal == (op == 6) ? UINT64_C(0x3ff0000000000000) : 0;
         kind = ZX_BOOLEAN;
         op = ZX_TRACE_CONSTANT;
@@ -757,7 +827,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->type[result] = kind;
     }
   }
-  if (!exit || (t->append && reads_array) || (t->cells && !t->iterator) ||
+  if ((t->field_count && (t->iterator || t->store || t->append || t->callee)) ||
+      !exit || (t->append && reads_array) || (t->cells && !t->iterator) ||
       (t->iterator && (t->append || t->store || t->callee || t->binding_count))) {
     return 0;
   }
@@ -792,11 +863,11 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
 static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->iterator || t->length_name || t->callee || t->append || t->store ||
-      !t->forks || t->forks > 8 ||
+  if (t->field_count || t->iterator || t->length_name || t->callee || t->append ||
+      t->store || !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1))) ||
-      other->iterator || other->length_name || other->callee || other->append ||
-      other->store || other->carried != t->carried ||
+      other->field_count || other->iterator || other->length_name || other->callee ||
+      other->append || other->store || other->carried != t->carried ||
       memcmp(other->carry, t->carry, t->carried) ||
       memcmp(other->type, t->type, f->registers) ||
       memcmp(other->read, t->read, f->registers) ||

@@ -7,7 +7,7 @@ static void trace_reference(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (id < f->registers) {
     reference(out, p, f, regs, 'R', id);
   } else {
-    fprintf(out, "(*zx_capture(&frame,%u))", id - f->registers);
+    fprintf(out, "(*extra[%u])", id - f->registers);
   }
 }
 
@@ -96,9 +96,18 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->iterator) {
     fputs("  ZxValue *state;\n", out);
   }
+  if (t->cells || t->field_count) {
+    fputs("  ZxValue *extra[ZX_TRACE_EXTRA];\n", out);
+  }
   fputs("  if (!r->lua_debug_event", out);
+  for (unsigned i = 0; i < t->field_count; ++i) {
+    const ZxTraceField *field = t->fields + i;
+    fprintf(out, " && zx_trace_field(extra,%u,", i);
+    reference(out, p, f, regs, 'R', field->object);
+    fprintf(out, ",r->program.strings[%u],%u)", field->key, field->lua);
+  }
   if (t->cells) {
-    fprintf(out, " && zx_trace_cells(&frame,%u)", t->cells);
+    fprintf(out, " && zx_trace_cells(&frame,%u,extra)", t->cells);
   }
   if (t->missing) {
     fputs(" && ", out);

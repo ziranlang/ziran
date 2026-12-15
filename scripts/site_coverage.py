@@ -229,7 +229,9 @@ def capture(name):
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
     if name == "python":
-        paths.add("modules/csv/csv.c")
+        paths.update({"modules/csv/csv.c", "tools/runner/sources.py"})
+        paths.update("modules/http/" + source for source in (
+            "service.json", "protocol.c", "protocol.h", "request.h", "validation.h", "curl.c"))
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/python").glob("*")
@@ -852,7 +854,7 @@ def validated_capture(suite):
         return None
     expected_artifacts = {
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
-        "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
+        "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},
         "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},

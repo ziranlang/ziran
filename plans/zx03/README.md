@@ -278,6 +278,14 @@ independent guarded additions, subtractions, multiplications, divisions,
 floor divisions and floor remainders. Partial groups and other CPUs use
 the scalar operations. No executable memory is required.
 
+When the planner unrolls a short inner loop, the portable executor can
+also group independent terms from up to 16 guarded updates of one total.
+Each term must be independent of every partial total. Only the next add
+or subtract can read a partial result. A subtraction must keep the total
+on the left. The executor applies the updates in outer then inner loop
+order and checks each result before committing the group. If a result
+widens, execution resumes at the first uncommitted outer iteration.
+
 Plain floating-point sums and differences use the same groups for
 independent terms, including truncating remainder. The accumulator keeps
 its original operand order and rounding, even above the exact integer

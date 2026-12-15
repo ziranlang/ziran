@@ -14,6 +14,9 @@
 - Preserve X11 window IDs across the first frame. Decode PNG clipboard
   selections in raylib on Linux, including incremental X11 transfers.
 
+- Support raylib gamepad vibration on SDL and browser controllers. Add
+  separate Linux checks for X11 handles, clipboard reads and event waiting.
+
 - Refresh Python coverage to 507 passing ZX and native cases, including 347
   portable JavaScript cases. Exercise 454 of 686 tracked features and keep
   232 untested. Preserve all 498 prior case results.

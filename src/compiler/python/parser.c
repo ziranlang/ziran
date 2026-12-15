@@ -1996,6 +1996,14 @@ static void link_intrinsics(Python *p) {
   p->capacity = 0;
   p->generated->length = 0;
   emit(p, "%s", p->imports->buffer);
+  if (strstr(body, "$bytearray") || strstr(body, "$memoryview")) {
+    const char *root =
+        p->compiler_root && *p->compiler_root ? p->compiler_root : getenv("ZIRAN_ROOT");
+    if (!root || !*root) {
+      source_error(p->source, 0, "Python buffers require ZIRAN_ROOT");
+    }
+    emit(p, "import * as $buffers from '%s/modules/python/buffers.c';\n", root);
+  }
   int errors = strstr(body, "$errors.") != NULL;
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
     if (used[i] && strstr(intrinsics[i].body, "$errors.")) {

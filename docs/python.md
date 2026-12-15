@@ -48,6 +48,13 @@ print(list(rows))
 print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
 ```
 
+`bytearray` accepts an integer length or an iterable of bytes. `memoryview`
+shares byte storage, including for reversed and strided slices. Use `release()`
+or a `with` statement for each live view before resizing a bytearray. Codecs
+accept contiguous views. Other element formats and multidimensional casts are
+unsupported. Class definitions support `@staticmethod`, `@classmethod`,
+`@property` and matching property setters.
+
 These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
 
 ## Tk windows on Linux

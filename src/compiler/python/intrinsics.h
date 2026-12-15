@@ -1,25 +1,15 @@
 #include "library.h"
 
-static const char *const builtins[] = {"print",      "len",
-                                       "str",        "bool",
-                                       "complex",    "frozenset",
-                                       "int",        "float",
-                                       "range",      "list",
-                                       "bytes",      "set",
-                                       "dict",       "tuple",
-                                       "sum",        "min",
-                                       "max",        "abs",
-                                       "round",      "sorted",
-                                       "reversed",   "enumerate",
-                                       "zip",        "any",
-                                       "all",        "map",
-                                       "filter",     "repr",
-                                       "next",       "iter",
-                                       "chr",        "ord",
-                                       "pow",        "divmod",
-                                       "isinstance", "issubclass",
-                                       "Ellipsis",   "NotImplemented",
-                                       "aiter",      "anext"};
+static const char *const builtins[] = {
+    "print",     "len",        "str",        "bool",       "complex",
+    "frozenset", "int",        "float",      "range",      "list",
+    "bytes",     "set",        "bytearray",  "memoryview", "dict",
+    "tuple",     "sum",        "min",        "max",        "abs",
+    "round",     "sorted",     "reversed",   "enumerate",  "zip",
+    "any",       "all",        "map",        "filter",     "repr",
+    "next",      "iter",       "chr",        "ord",        "pow",
+    "divmod",    "isinstance", "issubclass", "Ellipsis",   "NotImplemented",
+    "aiter",     "anext"};
 
 /* These compiler templates use the same intermediate syntax as Java.
  * Each selected body is lowered into ordinary ZX functions. */
@@ -124,6 +114,12 @@ static const struct {
      "    }\n"
      "  };\n"
      "}\n"},
+    {"$bytearray", "function $bytearray(...args) { const "
+                   "a=$buffers.bytearray(...args); a.$type=$bytearray; return a; }\n"
+                   "$bytearray.__name__='bytearray';\n"},
+    {"$memoryview", "function $memoryview(...args) { const "
+                    "a=$buffers.memoryview(...args); a.$type=$memoryview; return a; }\n"
+                    "$memoryview.__name__='memoryview';\n"},
     {"$bytes",
      "function $bytes(x = []) {\n"
      "  if (typeof x === \"number\") return new Uint8Array(x);\n"

@@ -21,10 +21,10 @@ static int reader_empty_return(const ZxFunction *f, uint32_t pc) {
          f->code[pc].count == 2 && reader_returns(f, pc);
 }
 
-static void emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) {
+static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) {
   if (f->result != ZX_RESULT_LUA || f->locals || f->arity || f->length > READER_LIMIT ||
-      !f->length || !f->registers || f->registers > 32) {
-    return;
+      !f->length || !f->registers || f->registers > 48) {
+    return 0;
   }
   unsigned char path[READER_LIMIT + 1] = {0};
   int library_key = 0;
@@ -70,7 +70,7 @@ static void emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f)
       }
       break;
     case ZX_OP_LUA_UNARY:
-      if (a[1] == ZX_LUA_LEN) {
+      if (a[1] == ZX_LUA_LEN || a[1] == ZX_LUA_NOT) {
         path[i] = next;
       }
       break;
@@ -92,9 +92,12 @@ static void emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f)
       /* A successful reader guard proves the final argument is a number,
          so expansion cannot change the argument count. */
       if (!(a[1] & ZX_LUA_RECEIVER) &&
-          (op->op != ZX_OP_LUA_TAILCALL || reader_returns(f, i)) &&
-          (op->count == 5 || (op->count == 6 && reader_returns(f, i))) && next) {
-        path[i] = READER_BYTE;
+          (op->op != ZX_OP_LUA_TAILCALL || reader_returns(f, i)) && next) {
+        if (op->count == 4) {
+          path[i] = next;
+        } else if (op->count == 5 || (op->count == 6 && reader_returns(f, i))) {
+          path[i] = READER_BYTE;
+        }
       }
       break;
     case ZX_OP_CAPTURE_SET:
@@ -110,7 +113,7 @@ static void emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f)
     }
   }
   if (!library_key || !(path[0] & READER_BYTE)) {
-    return;
+    return 0;
   }
   /* Taking the address of one result must not force all the other
      temporaries into a stack array across a lookup. */
@@ -176,6 +179,13 @@ static void emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f)
               a[1], a[2]);
       break;
     case ZX_OP_LUA_UNARY:
+      if (a[1] == ZX_LUA_NOT) {
+        fprintf(
+            out,
+            "    b%u = (ZxValue){ZX_BOOLEAN, .number = !zx_lua_test(b%u).number};\n", d,
+            a[2]);
+        break;
+      }
       fprintf(out,
               "    if (b%u.type != ZX_STRING || b%u.heap->builtin != "
               "ZX_HEAP_BYTES) goto reader_slow;\n    b%u = (ZxValue){ZX_NUMBER, "
@@ -196,7 +206,11 @@ static void emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f)
     }
     case ZX_OP_LUA_CALL:
     case ZX_OP_LUA_TAILCALL:
-      if (op->count == 5) {
+      if (op->count == 4) {
+        fprintf(out,
+                "    if (!zx_reader_scalar(r, &b%u, b%u, b%u)) goto reader_slow;\n", d,
+                a[2], a[3]);
+      } else if (op->count == 5) {
         fprintf(out,
                 "    if (!zx_reader_byte(r, &b%u, b%u, b%u, b%u)) goto "
                 "reader_slow;\n",
@@ -243,5 +257,6 @@ static void emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f)
     }
   }
   fputs("  }\nreader_slow:;\n", out);
+  return 1;
 }
 #endif

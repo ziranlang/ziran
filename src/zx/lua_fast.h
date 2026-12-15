@@ -299,13 +299,9 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
     ZxScalarCache *cache = ((ZxClosureHeap *)fn.heap)->scalar_cache;
     key = (unsigned)args[0].number;
     results = &cache->results;
-    unsigned truth = results->truth[key];
-    if (truth) {
-      return (ZxValue){ZX_BOOLEAN, .number = truth - 1};
-    }
-    unsigned slot = key % ZX_SCALAR_SLOTS;
-    if (results->tags[slot] == key + 1) {
-      return (ZxValue){ZX_NUMBER, .number = results->values[slot]};
+    ZxValue cached;
+    if (zx_scalar_lookup(results, key, &cached)) {
+      return cached;
     }
   }
   ZxRoots roots = {r->roots, args, count};

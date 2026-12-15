@@ -315,8 +315,9 @@ static void emit_numeric_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f
   }
   LeafFacts in[LEAF_OPS] = {0};
   LeafGuards guards = {0};
-  if (!leaf_analyze(p, f, in, &guards)) {
-    emit_byte_reader(out, p, f);
+  /* A numeric prefix can return on a bounds error even when the main path
+     reads a string. Give the reader that whole path before specializing. */
+  if (emit_byte_reader(out, p, f) || !leaf_analyze(p, f, in, &guards)) {
     return;
   }
   /* Decline if a frame, callback or collection might be observable. Neither

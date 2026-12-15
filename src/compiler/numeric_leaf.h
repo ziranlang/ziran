@@ -34,7 +34,7 @@ static int leaf_operator(const ZxInstruction *op) {
   if (op->op == ZX_OP_LUA_COMPARE) {
     return k <= ZX_LUA_GE ? (int)k + 6 : -1;
   }
-  return k <= 3 || (op->op == ZX_OP_BINARY && k >= 6 && k <= 11) ? (int)k : -1;
+  return k <= 3 || (op->op == ZX_OP_BINARY && k >= 6 && k <= 17) ? (int)k : -1;
 }
 
 static double leaf_number(const uint32_t *a) {
@@ -164,7 +164,7 @@ static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) 
               out.type[a[3]] != ZX_NUMBER) {
             return 0;
           }
-          type = k >= 6 ? ZX_BOOLEAN : ZX_NUMBER;
+          type = k >= 6 && k <= 11 ? ZX_BOOLEAN : ZX_NUMBER;
           useful = 1;
           break;
         }
@@ -290,10 +290,15 @@ static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
       fprintf(out, "    n[%u] = !n[%u];\n", a[0], a[2]);
       break;
     default: {
+      int k = leaf_operator(op);
+      if (k >= 12) {
+        fprintf(out, "    n[%u] = zx_bitwise_number(%d, n[%u], n[%u]);\n", a[0], k,
+                a[2], a[3]);
+        break;
+      }
       static const char *const operators[] = {"+",  "-",  "*", "/",  NULL, NULL,
                                               "==", "!=", "<", "<=", ">",  ">="};
-      fprintf(out, "    n[%u] = n[%u] %s n[%u];\n", a[0], a[2],
-              operators[leaf_operator(op)], a[3]);
+      fprintf(out, "    n[%u] = n[%u] %s n[%u];\n", a[0], a[2], operators[k], a[3]);
     }
     }
   }

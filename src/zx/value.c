@@ -1349,13 +1349,7 @@ void zx_object_delete(ZxRuntime *r, ZxValue v, ZxValue key) {
 }
 
 static uint32_t uint32(double value) {
-  /* The signed cast truncates toward zero and the unsigned cast wraps.
-     Use an exclusive upper bound since INT64_MAX rounds to 2^63 in double. */
-  if (value >= -0x1p63 && value < 0x1p63) {
-    return (uint32_t)(int64_t)value;
-  }
-  /* All larger finite binary64 values are integral already. */
-  return isfinite(value) ? (uint32_t)(int64_t)fmod(value, 0x1p32) : 0;
+  return zx_to_uint32(value);
 }
 
 static double signed32(uint32_t value) {
@@ -1451,17 +1445,12 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   case 11:
     return zx_boolean(x >= y);
   case 12:
-    return zx_number(signed32(uint32(x) & uint32(y)));
   case 13:
-    return zx_number(signed32(uint32(x) | uint32(y)));
   case 14:
-    return zx_number(signed32(uint32(x) ^ uint32(y)));
   case 15:
-    return zx_number(signed32(uint32(x) << (uint32(y) & 31)));
   case 16:
-    return zx_number(signed32(zx_i32_ashr(uint32(x), uint32(y))));
   case 17:
-    return zx_number(uint32(x) >> (uint32(y) & 31));
+    return zx_number(zx_bitwise_number(op, x, y));
   default:
     zx_error("invalid binary operation");
   }

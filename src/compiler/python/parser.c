@@ -482,8 +482,34 @@ static void arguments(Python *p, Tree *n, int prefix) {
   }
 }
 
+/* A sole generator argument to a known synchronous builtin cannot escape.
+   Keep the producer and its consumer in one scope and preserve early exits. */
+typedef struct {
+  const char *name, *initial, *before, *after, *finish;
+} PyConsumer;
+
+static const PyConsumer consumers[] = {
+    {"sum", "0", "$out=$binary('+',$out,", ");", ""},
+    {"any", "false", "if($bool(", "))return true;", ""},
+    {"all", "true", "if(!$bool(", "))return false;", ""},
+    {"list", "[]", "$method($out,'append',", ");", ""},
+    {"tuple", "[]", "$method($out,'append',", ");", "$out.$tuple=true;"},
+    {"set", "new Set()", "$out.add(", ");", ""},
+};
+
+static void comp(Python *, Tree *, const PyConsumer *);
+
 static void call(Python *p, Tree *n) {
-  Tree *fn = field(n, "func");
+  Tree *fn = field(n, "func"), *arg = field(n, "args");
+  if (p->arena->zx03 && is(fn, "Name") && is(arg, "GeneratorExp") && !more(arg) &&
+      !field(n, "keywords") && !name_bound(p, text(fn, "id"))) {
+    for (size_t i = 0; i < sizeof consumers / sizeof *consumers; i++) {
+      if (!strcmp(text(fn, "id"), consumers[i].name)) {
+        comp(p, arg, &consumers[i]);
+        return;
+      }
+    }
+  }
   if (p->derived_method && is(fn, "Name") && !strcmp(text(fn, "id"), "super") &&
       !field(n, "args") && !field(n, "keywords") && !name_bound(p, "super")) {
     emit(p, "$super");
@@ -583,8 +609,8 @@ static void range_loop(Python *p, Tree *args, int n, unsigned id, int parameters
   }
 }
 
-static void comp(Python *p, Tree *n) {
-  int generator = is(n, "GeneratorExp"), dict = is(n, "DictComp"),
+static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
+  int generator = !consumer && is(n, "GeneratorExp"), dict = is(n, "DictComp"),
       set = is(n, "SetComp");
   Tree *first = field(n, "generators"), *outer = field(first, "iter");
   /* Evaluate the first iterable in the enclosing scope. A generator must
@@ -602,7 +628,11 @@ static void comp(Python *p, Tree *n) {
   }
   emit(p, generator ? "){" : ")=>{let $out=");
   if (!generator) {
-    emit(p, dict ? "new Map();" : set ? "new Set();" : "[];");
+    emit(p, "%s;",
+         consumer ? consumer->initial
+         : dict   ? "new Map()"
+         : set    ? "new Set()"
+                  : "[]");
   }
   ScopePy local = {.parent = p->scope};
   p->scope = &local;
@@ -640,15 +670,20 @@ static void comp(Python *p, Tree *n) {
     emit(p, ",");
     expr(p, field(n, "value"));
   } else {
-    emit(p, generator        ? "yield ("
-            : set            ? "$out.add("
-            : p->arena->zx03 ? "$method($out,'append',"
-                             : "$out.push(");
+    emit(p, "%s",
+         consumer         ? consumer->before
+         : generator      ? "yield ("
+         : set            ? "$out.add("
+         : p->arena->zx03 ? "$method($out,'append',"
+                          : "$out.push(");
     expr(p, field(n, "elt"));
   }
-  emit(p, ");");
+  emit(p, "%s", consumer ? consumer->after : ");");
   for (Tree *g = first; g; g = more(g)) {
     emit(p, "}");
+  }
+  if (consumer) {
+    emit(p, "%s", consumer->finish);
   }
   p->scope = local.parent;
   emit(p, generator ? "})(" : "return $out;})(");
@@ -770,7 +805,7 @@ static void expr(Python *p, Tree *n) {
     }
     emit(p, "])");
   } else if (comprehension(n)) {
-    comp(p, n);
+    comp(p, n, NULL);
   } else if (is(n, "Lambda")) {
     define(p, n, 0);
   } else if (is(n, "Await") || is(n, "Yield") || is(n, "YieldFrom")) {

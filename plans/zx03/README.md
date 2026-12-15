@@ -67,6 +67,10 @@ these values directly, with a separate induction variable. The outermost
 iterable of a generator expression still validates immediately. Shadowed
 names, spread arguments and ordinary range values retain normal call semantics.
 List comprehensions use the same guarded append as explicit list loops.
+A generator passed as the sole argument to the built-in `sum`, `any`, `all`,
+`list`, `tuple` or `set` can feed that consumer inside one loop. Short-circuit
+consumers exit at the deciding element. A generator stored in a variable or
+passed to a user function keeps its independent suspended state.
 
 Both tiers concatenate and repeat plain dense lists with a single allocation.
 They copy references, so a repeated nested list keeps its identity. Repetition

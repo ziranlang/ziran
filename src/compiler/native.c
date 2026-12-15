@@ -534,6 +534,7 @@ static void number_literal(FILE *out, const ZxProgram *p, const ZxFunction *f,
 #include "numeric_leaf.h"
 #include "packed_leaf.h"
 #include "scalar_trace.h"
+#include "byte_builder.h"
 
 static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   const ZxFunction *f = &p->functions[index];
@@ -557,6 +558,7 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   }
   source_comment(out, p, f);
   int packed = emit_packed_leaf(out, p, f, index);
+  int bytes = emit_byte_builder(out, f, index, labels);
   /* Expanding C lookup tables and large switches can produce tens of thousands
      of frame accesses in a single function. Bound the optimizer's work on
      those functions without changing the rest of the native translation unit. */
@@ -581,6 +583,12 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
             index);
   }
   fprintf(out, "  ZX_NATIVE_COUNT(%u);\n", index);
+  if (bytes) {
+    fprintf(out,
+            "  ZxValue built = zx_bytes_%u(r, closure, args, argc);\n"
+            "  if (built.type == ZX_STRING) return built;\n",
+            index);
+  }
   emit_numeric_leaf(out, f, labels);
   fprintf(out,
           "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n"

@@ -66,6 +66,12 @@ operations and changes of type still follow language semantics. Linux runners
 check provider layouts and resolve the native and service imports required on
 that platform before initialization.
 
+When Lua fills a fresh table with one-byte slices and returns the concatenation,
+both tiers can keep up to 64 bytes in a private buffer. Native packages compile
+the loop branches directly. A missing raw field, changed library function,
+non-byte slice, sparse result or observable debug hook retains the ordinary
+Lua operations. No speculative store can reach a table owned by the caller.
+
 The loader verifies direct calls against the complete target signature, including
 forward references. Targets must be synchronous and have fixed arguments and
 no captures. The compiler emits direct calls for single-use closures called

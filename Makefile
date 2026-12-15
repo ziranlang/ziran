@@ -53,7 +53,7 @@ ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/pro
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/lua/context.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/native_ops.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
-ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_builder.h
+ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_builder.h src/zx/byte_ops.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_lua.h
@@ -62,7 +62,7 @@ ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h
 
 ZX2C_SRCS := src/compiler/image.c src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
 ZX2C_SRCS += src/zx2c/io.c src/zx2c/features.c src/zx2c/host.c
-ZX2C_HEADERS := src/compiler/numeric_leaf.h src/compiler/packed_leaf.h src/zx/encode.h src/zx2c/emit.h src/compiler/compiler.h src/platform/compat.h
+ZX2C_HEADERS := src/compiler/byte_builder.h src/compiler/scalar_trace.h src/compiler/numeric_leaf.h src/compiler/packed_leaf.h src/zx/encode.h src/zx2c/emit.h src/compiler/compiler.h src/platform/compat.h
 COMPILER_SRCS := src/compiler/main.c src/compiler/zx03.c $(ZX2C_SRCS)
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
 COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c

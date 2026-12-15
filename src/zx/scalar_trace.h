@@ -135,10 +135,10 @@ static inline int zx_trace_plan_key(ZxScalarTrace *t, unsigned id) {
 
 static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf,
                                       const ZxInstruction *call, unsigned regs,
-                                      unsigned first, unsigned field) {
-  unsigned char map[ZX_PACK_ARGS + ZX_PACK_STEPS] = {0};
-  if (first) {
-    map[0] = t->alias[field];
+                                      unsigned first, const unsigned *fields) {
+  unsigned char map[ZX_PACK_INPUTS + ZX_PACK_STEPS] = {0};
+  for (unsigned i = 0; i < leaf->fields; ++i) {
+    map[ZX_PACK_ARGS + i] = t->alias[fields[i]];
   }
   for (unsigned i = first; i < leaf->arity; ++i) {
     unsigned reg = call->args[(first ? 4 : 2) + i];
@@ -154,15 +154,17 @@ static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf
   for (unsigned i = 0; i < leaf->count; ++i) {
     const ZxPackStep *s = leaf->steps + i;
     unsigned dst = ZX_TRACE_REGS + t->count;
-    map[ZX_PACK_ARGS + i] = dst;
+    map[ZX_PACK_INPUTS + i] = dst;
     t->steps[t->count++] =
         (ZxTraceStep){s->op == ZX_PACK_CONST ? ZX_TRACE_CONSTANT : s->op, map[s->left],
                       map[s->right], s->bits};
     t->type[dst] =
         s->op >= ZX_GUARD_EQ && s->op != ZX_PACK_CONST ? ZX_BOOLEAN : ZX_NUMBER;
   }
-  if (leaf->write) {
-    t->alias[field] = map[leaf->write - 1];
+  for (unsigned i = 0; i < leaf->fields; ++i) {
+    if (leaf->writes[i]) {
+      t->alias[fields[i]] = map[leaf->writes[i] - 1];
+    }
   }
   t->alias[call->args[0]] = leaf->type == ZX_NULL ? 255 : map[leaf->result];
   return 1;
@@ -300,7 +302,7 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
     return 0;
   }
   return t->count + leaf.count <= ZX_TRACE_STEPS &&
-         zx_trace_arithmetic(t, &leaf, call, regs, 0, 0);
+         zx_trace_arithmetic(t, &leaf, call, regs, 0, NULL);
 }
 
 /* Folding an index or a type check may leave a literal with no consumers.
@@ -502,9 +504,14 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
   if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
     return 0;
   }
-  unsigned field =
-      zx_trace_field_slot(t, regs, object, leaf.field - 1, ZX_FIELD_OBJECT, 0);
-  if (field == UINT32_MAX || !zx_trace_arithmetic(t, &leaf, call, regs, 1, field)) {
+  unsigned fields[ZX_PACK_FIELDS];
+  for (unsigned i = 0; i < leaf.fields; ++i) {
+    fields[i] = zx_trace_field_slot(t, regs, object, leaf.keys[i], ZX_FIELD_OBJECT, 0);
+    if (fields[i] == UINT32_MAX) {
+      return 0;
+    }
+  }
+  if (!zx_trace_arithmetic(t, &leaf, call, regs, 1, fields)) {
     return 0;
   }
   t->bound = object + 1;

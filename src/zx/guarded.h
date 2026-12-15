@@ -223,14 +223,27 @@ static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
 
 /* Only a private rest wrapper owns its argument vector. Check the live
    capture on every call, including calls through a detached bound method. */
-static inline ZxValue *zx_bound_number(ZxRuntime *r, ZxValue closure, unsigned capture,
-                                       unsigned method, unsigned key) {
+static inline int zx_bound_numbers(ZxRuntime *r, ZxValue closure, unsigned capture,
+                                   unsigned method, const unsigned *keys,
+                                   unsigned count, ZxValue **slots) {
   if (r->depth >= 504 || !zx_default_prepend(r, r->program.strings[method])) {
-    return NULL;
+    return 0;
   }
   ZxValue self = closure.heap->items[capture].heap->items[0];
-  ZxValue *slot = zx_plain_field(self, r->program.strings[key]);
-  return slot && slot->type == ZX_NUMBER ? slot : NULL;
+  for (unsigned i = 0; i < count; ++i) {
+    ZxValue *slot = zx_plain_field(self, r->program.strings[keys[i]]);
+    if (!slot || slot->type != ZX_NUMBER) {
+      return 0;
+    }
+    /* Distinct string IDs can designate the same property. */
+    for (unsigned j = 0; j < i; ++j) {
+      if (slots[j] == slot) {
+        return 0;
+      }
+    }
+    slots[i] = slot;
+  }
+  return 1;
 }
 
 /* Count Unicode scalar positions without allocating an array of strings.

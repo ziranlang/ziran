@@ -14,6 +14,13 @@ local functools = require("../../modules/python/functools.c")
 local argparse = require("../../modules/python/argparse.c")
 local tk = require("../../modules/python/tkinter.c")
 local ttk = require("../../modules/python/tkinter_ttk.c")
+local colorsys = require("../../modules/python/colorsys.c")
+local fnmatch = require("../../modules/python/fnmatch.c")
+local textwrap = require("../../modules/python/textwrap.c")
+
+print("colorsys:", colorsys.rgb_to_hsv(0.2, 0.4, 0.4)[1])
+print("fnmatch:", fnmatch.filter(table.array("log.txt", "image.png"), "*.txt")[1])
+print("textwrap:", textwrap.fill("shared C99 text", 10))
 
 local ports = re.findall("\\d+", "port 8080 and 443")
 print("re:", ports[1], ports[2])

@@ -350,7 +350,7 @@ def capture(name):
                         "tools/web", "src/platform/web"]
     if name in {"raylib", "raygui"}:
         directories.append("modules/raylib")
-        paths.update({"modules/raster/encode.h", "modules/raster/gif.h"})
+        paths.update({"modules/raster/encode.h", "modules/raster/gif.h", "modules/raster/truetype.h"})
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
     if name == "raygui":
@@ -360,6 +360,7 @@ def capture(name):
         paths.add("tests/coverage/raylib/run.ts")
     if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
+        paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})
         paths.add("modules/bytes/utf8.h")
         paths.update("modules/http/" + source for source in (
             "service.json", "protocol.c", "protocol.h", "request.h", "validation.h", "curl.c"))
@@ -431,6 +432,7 @@ def capture(name):
                         "src/platform/web", "modules/host"]
     elif name in PY_LIB_SUITES:
         paths.add("modules/bytes/utf8.h")
+        paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/python").glob("*")
                      if p.suffix in {".c", ".h"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))

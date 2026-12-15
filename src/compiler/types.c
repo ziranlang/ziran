@@ -1607,6 +1607,8 @@ static int missing_receiver(Scope *scope, const char *name) {
   return 0;
 }
 
+static Type *pattern_type(Frontend *, Node *, const char *, Type *);
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
@@ -1961,6 +1963,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     return n->type = frontend_symbol_type(f, s);
   }
+  case N_TYPE_BINDING:
+    if (!n->annotation) {
+      source_diagnostic(n->source, n->start,
+                        "TS7031: Binding element '%s' implicitly has an 'any' type.",
+                        n->text);
+      return n->type = frontend_primitive(f, TYPE_ANY);
+    }
+    t = pattern_type(f, n->a, n->text, frontend_type(f, scope, n->annotation));
+    break;
   case N_TYPE_INITIALIZER:
     if (n->flags & F_CONSTRUCT) {
       Symbol *capture = frontend_find(scope, n->text, 0);

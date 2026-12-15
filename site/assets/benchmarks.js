@@ -722,7 +722,7 @@ function metricValue(value, unit) {
 
 // Never reuse another build’s reference. Compute the verdict in the harness’s
 // integer microseconds before rounding anything for display.
-function moveWrites(run) {
+function validateMoveWrites(run) {
   if (
     run.moves_ms?.length !== run.game.moves ||
     !run.moves_ms.every(
@@ -735,7 +735,6 @@ function moveWrites(run) {
   if (ms >= run.seconds * 1000 || ms > run.solve_ms) {
     throw new Error("Impossible Shovey move write total");
   }
-  return ms;
 }
 
 function gameScore(data) {
@@ -796,7 +795,7 @@ function gameScore(data) {
         ) {
           throw new Error("Invalid Shovey timing or game state");
         }
-        moveWrites(run);
+        validateMoveWrites(run);
         return us;
       })
     );
@@ -886,15 +885,7 @@ function showGameProfile(data) {
   );
   const result = byId("game-result");
   const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
-  const gap = 2 * times.zx - times.love;
-  const target =
-    gap > 0 ? `missed by ${(gap / 2000).toFixed(gap % 2 ? 4 : 3)} ms` : "met";
-  result.replaceChildren(
-    verdict,
-    raceBars("Median launch to exit", times, seconds, false),
-    element("p", `2× target ${target} · ${pairs * 2} runs verified`),
-    element("small", measurementDate(data.measured), "muted")
-  );
+  result.replaceChildren(verdict, raceBars("Median game time", times, seconds, false));
   const graph = byId("game-profile");
   const samples = metrics.get("process_ms");
   const ceiling = Math.max(...samples.zx, ...samples.love);
@@ -971,38 +962,6 @@ function showGameProfile(data) {
     const values = Object.fromEntries(engines.map((key) => [key, median(metric[key])]));
     gameplay.append(raceBars(title, values, displayTime));
   }
-  // Subtract within each run. The median write need not occur in the median run.
-  const withoutWrites = (key) =>
-    median(runs[key].map((run) => run.seconds * 1000 - moveWrites(run)));
-  const revision = data.participants.zx.revisions;
-  const execution = data.participants.zx.execution;
-  for (const [label, value] of [
-    [
-      "Shovey",
-      `${data.application.version} · ${revision.shovey.commit.slice(0, 12)} · ${game.moves} checkpoint encodes per run`
-    ],
-    [
-      "Ziran",
-      `ZX03 AOT · ${revision.ziran.commit.slice(0, 12)}${revision.ziran.dirty ? " + local changes" : ""}`
-    ],
-    ["LÖVE", `${data.participants.love.version} · ${runs.love[0].lua_jit}`],
-    [
-      "Host",
-      `${data.host.cpu} · Linux ${data.host.kernel} · ${data.host.save_filesystem}`
-    ],
-    [
-      "Excluding move writes",
-      `LÖVE took ${(withoutWrites("love") / withoutWrites("zx")).toFixed(2)}× Ziran’s time. The score includes all writes.`
-    ],
-    [
-      "Ziran profile",
-      `${execution.compiled.toLocaleString("en-US")} compiled calls · ${execution.interpreted} interpreted calls · ${execution.heap.allocated_objects.toLocaleString("en-US")} allocations`
-    ],
-    ["Ziran player build", `${data.artifacts.zx.build_seconds} s`]
-  ]) {
-    byId("machine").append(element("dt", label), element("dd", value));
-  }
-  byId("method").hidden = false;
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${game.frames} frames`;
   result.hidden = graph.hidden = false;

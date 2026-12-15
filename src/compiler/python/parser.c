@@ -54,12 +54,6 @@ static const char grammar[] =
     "    warned = True\n"
     "    show(*args, **kwargs)\n"
     "warnings.showwarning = warning\n"
-    "data = sys.stdin.buffer.read()\n"
-    "tree = compile(data, sys.argv[1], 'exec', flags=_ast.PyCF_ONLY_AST)\n"
-    "compile(tree, sys.argv[1], 'exec')\n"
-    "lines = [0]\n"
-    "for line in data.splitlines(True):\n"
-    "    lines.append(lines[-1] + len(line))\n"
     "emit = sys.stdout.write\n"
     "def record(field, node, literal=False):\n"
     "    kind = type(node).__name__\n"
@@ -101,10 +95,78 @@ static const char grammar[] =
     "                node = json.dumps(node)\n"
     "        emit(f'{field} {kind} 0 {node}\\n')\n"
     "    emit('\\n')\n"
-    "record('root', tree)\n"
-    "if warned: print('warning')\n";
+    "def parse(data, path):\n"
+    "    global lines, warned\n"
+    "    warned = False\n"
+    "    tree = compile(data, path, 'exec', flags=_ast.PyCF_ONLY_AST)\n"
+    "    compile(tree, path, 'exec')\n"
+    "    lines = [0]\n"
+    "    for line in data.splitlines(True):\n"
+    "        lines.append(lines[-1] + len(line))\n"
+    "    record('root', tree)\n"
+    "    if warned: print('warning')\n"
+#ifdef __linux__
+    "stream = sys.stdin.buffer\n"
+    "for header in stream:\n"
+    "    size, length = map(int, header.split())\n"
+    "    path = stream.read(size).decode(sys.getfilesystemencoding(),\n"
+    "                                    'surrogateescape')\n"
+    "    data = stream.read(length)\n"
+    "    if len(data) != length: raise EOFError('incomplete Python source')\n"
+    "    with warnings.catch_warnings():\n"
+    "        parse(data, path)\n"
+    "    del data\n"
+    "    emit('\\0')\n"
+    "    sys.stdout.flush()\n"
+#else
+    "parse(sys.stdin.buffer.read(), sys.argv[1])\n"
+#endif
+    ;
 
 #include "syntax_cache.h"
+
+#ifdef __linux__
+typedef struct ParsedSource {
+  PythonCacheEntry cache;
+  char *bytes;
+  size_t length;
+  struct ParsedSource *next;
+} ParsedSource;
+
+typedef struct PythonParser {
+  ZiranChannel channel;
+  ParsedSource *pending;
+  int failed, close_error;
+} PythonParser;
+
+void python_parser_finish(Arena *arena) {
+  PythonParser *parser = arena->python_parser;
+  if (parser) {
+    parser->close_error = ziran_channel_finish(&parser->channel) != 0;
+  }
+}
+
+/* Do not publish a partial cache when the parser sends a final response
+   but fails before exiting. Each source has a separate warning marker. */
+void python_parser_wait(Arena *arena) {
+  PythonParser *parser = arena->python_parser;
+  if (!parser) {
+    return;
+  }
+  int failed =
+      ziran_channel_wait(&parser->channel) || parser->failed || parser->close_error;
+  arena->python_parser = NULL;
+  for (ParsedSource *item = parser->pending; item; item = item->next) {
+    if (!failed) {
+      python_cache_write(arena, &item->cache, item->bytes, item->length);
+    }
+    free(item->bytes);
+  }
+  if (failed && !parser->failed) {
+    zx_error("Python parser failed during shutdown");
+  }
+}
+#endif
 
 static Tree *decode(Python *p, char **input, unsigned depth) {
   if (depth > 600) {
@@ -143,13 +205,40 @@ static Tree *parse_tree(Python *p) {
   if (input) {
     return decode(p, &input, 0);
   }
+  ZiranProcessResult result = {0};
+#ifdef __linux__
+  /* Request only the exact sources reached by the linker. The two byte
+     counts cover paths containing newlines, overlays and encoded sources.
+     Names and escaped literals in a reply cannot contain a raw NUL. */
+  PythonParser *session = p->arena->python_parser;
+  if (!session) {
+    const char *argv[] = {"python3", "-I", "-S", "-c", grammar, NULL};
+    session = source_alloc(p->arena, sizeof *session);
+    if (ziran_channel_open(&session->channel, argv)) {
+      source_error(s, 0, "Python frontend requires python3 on PATH");
+    }
+    p->arena->python_parser = session;
+  }
+  ZiranChannel *parser = &session->channel;
+  char header[64];
+  size_t path_size = strlen(s->path);
+  int n = snprintf(header, sizeof header, "%zu %zu\n", path_size, s->length);
+  if (n < 0 || (size_t)n >= sizeof header || ziran_channel_send(parser, header, n) ||
+      ziran_channel_send(parser, s->path, path_size) ||
+      ziran_channel_send(parser, s->text, s->length) ||
+      ziran_channel_receive(parser, &result.output, &result.length)) {
+    session->failed = 1;
+    python_parser_finish(p->arena);
+    python_parser_wait(p->arena);
+    source_error(s, 0, "Python parser rejected source");
+  }
+#else
   FILE *file = host_stream_input(s->text, s->length);
   if (!file) {
     source_error(s, 0, "cannot prepare Python input");
   }
   const char *argv[] = {"python3", "-I", "-S", "-c", grammar, s->path, NULL};
   ZiranProcess process = {.argv = argv, .input = file, .capture_output = 1};
-  ZiranProcessResult result;
   int failed = ziran_process_run(&process, &result);
   fclose(file);
   if (failed) {
@@ -159,11 +248,19 @@ static Tree *parse_tree(Python *p) {
     free(result.output);
     source_error(s, 0, "Python parser rejected source");
   }
+#endif
   input = source_text(p->arena, result.output, result.length);
   Tree *tree = decode(p, &input, 0);
   /* Never suppress diagnostics on the next build. */
-  if (!*input) {
+  if (!*input && cache.path) {
+#ifdef __linux__
+    ParsedSource *item = source_alloc(p->arena, sizeof *item);
+    *item = (ParsedSource){cache, result.output, result.length, session->pending};
+    session->pending = item;
+    return tree;
+#else
     python_cache_write(p->arena, &cache, result.output, result.length);
+#endif
   }
   free(result.output);
   return tree;

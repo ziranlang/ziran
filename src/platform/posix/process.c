@@ -8,6 +8,10 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __linux__
+#include <spawn.h>
+#include <sys/socket.h>
+#endif
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -157,6 +161,85 @@ static int above_stdio(int fd) {
   }
   return fd;
 }
+
+#ifdef __linux__
+int ziran_channel_open(ZiranChannel *channel, const char *const *argv) {
+  int pair[2];
+  if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair)) {
+    return -1;
+  }
+  if ((pair[0] = above_stdio(pair[0])) < 0 || (pair[1] = above_stdio(pair[1])) < 0 ||
+      !(channel->reader = fdopen(pair[0], "r"))) {
+    close_list(pair, 2);
+    return -1;
+  }
+  posix_spawn_file_actions_t actions;
+  int error = posix_spawn_file_actions_init(&actions);
+  if (!error) {
+    error = posix_spawn_file_actions_adddup2(&actions, pair[1], STDIN_FILENO);
+    if (!error) {
+      error = posix_spawn_file_actions_adddup2(&actions, pair[1], STDOUT_FILENO);
+    }
+    if (!error) {
+      error = posix_spawnp(&channel->pid, argv[0], &actions, NULL, (char *const *)argv,
+                           environ);
+    }
+    posix_spawn_file_actions_destroy(&actions);
+  }
+  close(pair[1]);
+  if (error) {
+    ziran_channel_finish(channel);
+    errno = error;
+    return -1;
+  }
+  return 0;
+}
+
+int ziran_channel_send(ZiranChannel *channel, const void *bytes, size_t length) {
+  const unsigned char *p = bytes;
+  while (length) {
+    ssize_t n = send(fileno(channel->reader), p, length, MSG_NOSIGNAL);
+    if (n < 0 && errno == EINTR) {
+      continue;
+    }
+    if (n <= 0) {
+      return -1;
+    }
+    length -= (size_t)n;
+    p += n;
+  }
+  return 0;
+}
+
+/* A truncated message is a failure even if the child exited successfully. */
+int ziran_channel_receive(ZiranChannel *channel, char **out, size_t *length) {
+  size_t capacity = 0;
+  char *reply = NULL;
+  ssize_t n = getdelim(&reply, &capacity, 0, channel->reader);
+  if (n < 1 || reply[n - 1]) {
+    free(reply);
+    return -1;
+  }
+  *out = reply;
+  *length = (size_t)n - 1;
+  return 0;
+}
+
+int ziran_channel_finish(ZiranChannel *channel) {
+  int failed = fclose(channel->reader);
+  channel->reader = NULL;
+  return failed;
+}
+
+int ziran_channel_wait(ZiranChannel *channel) {
+  int status;
+  pid_t waited;
+  do {
+    waited = waitpid(channel->pid, &status, 0);
+  } while (waited < 0 && errno == EINTR);
+  return waited < 0 || !WIFEXITED(status) || WEXITSTATUS(status) ? -1 : 0;
+}
+#endif
 
 int ziran_process_run(const ZiranProcess *process, ZiranProcessResult *result) {
   if (!result) {

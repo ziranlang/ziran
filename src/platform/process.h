@@ -50,4 +50,20 @@ typedef struct {
 
 int ziran_process_run(const ZiranProcess *process, ZiranProcessResult *result);
 
+#ifdef __linux__
+/* A child bound to a single compilation. Each complete request must precede
+   its reply. Close the stream after the last reply, then reap the child
+   before publishing the compilation result. */
+typedef struct ZiranChannel {
+  FILE *reader;
+  int pid;
+} ZiranChannel;
+
+int ziran_channel_open(ZiranChannel *, const char *const *argv);
+int ziran_channel_send(ZiranChannel *, const void *, size_t);
+int ziran_channel_receive(ZiranChannel *, char **, size_t *);
+int ziran_channel_finish(ZiranChannel *);
+int ziran_channel_wait(ZiranChannel *);
+#endif
+
 #endif

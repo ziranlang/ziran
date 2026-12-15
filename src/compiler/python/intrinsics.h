@@ -362,6 +362,8 @@ static const struct {
      "  return $binaryGeneral(op, a, b);\n"
      "}\n"
      "function $binaryGeneral(op, a, b) {\n"
+     "  if (typeof a === \"bigint\" && typeof b === \"boolean\") b = Number(b);\n"
+     "  if (typeof b === \"bigint\" && typeof a === \"boolean\") a = Number(a);\n"
      "  if (\n"
      "    (typeof a === \"bigint\" || Number.isInteger(a)) &&\n"
      "    (typeof b === \"bigint\" || Number.isInteger(b))\n"

@@ -917,11 +917,14 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         f->result != ZX_RESULT_LUA) {
       int load = ins->op == ZX_OP_CAPTURE_GET;
       unsigned cell = a[load ? 1 : 0], reg = a[load ? 0 : 1];
-      if (reg >= regs || t->field_count || cell >= ZX_TRACE_EXTRA ||
-          regs + cell >= ZX_TRACE_REGS) {
+      /* A loop can update both a module variable and an iterator's captured
+         state. Reserve the global prefix even on an arm that skips a store. */
+      if (reg >= regs || t->field_count != t->globals ||
+          cell >= ZX_TRACE_EXTRA - t->globals ||
+          regs + t->globals + cell >= ZX_TRACE_REGS) {
         return 0;
       }
-      unsigned slot = regs + cell;
+      unsigned slot = regs + t->globals + cell;
       if (!(t->cells & (1u << cell))) {
         t->cells |= 1u << cell;
         t->alias[slot] = slot;
@@ -1689,7 +1692,8 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
   }
   /* A global arithmetic body only sees its scalar inputs. It cannot observe
      a pending field write or change a method binding during the batch. */
-  if ((t->field_count && (reads_map || t->iterator || t->store || t->append)) ||
+  if ((t->field_count && (reads_map || t->store || t->append ||
+                          (t->iterator && t->field_count != t->globals))) ||
       !exit || (t->append && t->reads_array) || (t->cells && !t->iterator) ||
       (t->iterator &&
        (t->binding_count || (t->store && !zx_trace_boxed_key(t, t->key))))) {

@@ -24,8 +24,36 @@ static inline int zx_builder_get(ZxValue *out, ZxValue obj, ZxValue key) {
       key.heap->builtin != ZX_HEAP_BYTES) {
     return 0;
   }
-  *out = zx_table_get(obj, key);
+  *out = zx_lua_byte_field(obj, key);
   return out->type != ZX_VOID;
+}
+
+/* Guard the live native function as well as its operands. No conversion,
+ * callback or allocation is allowed while a reader can still decline. */
+static inline int zx_reader_byte(ZxRuntime *r, ZxValue *out, ZxValue fn, ZxValue text,
+                                 ZxValue index) {
+  if (!zx_builder_builtin(r, fn, r->lua_byte) || text.type != ZX_STRING ||
+      text.heap->builtin != ZX_HEAP_BYTES || index.type != ZX_NUMBER ||
+      !(index.number >= 1 && index.number <= text.heap->length)) {
+    return 0;
+  }
+  *out = (ZxValue){ZX_NUMBER, .number = text.heap->text[(size_t)index.number - 1]};
+  return 1;
+}
+
+/* Only used immediately before a return. The slice may allocate. */
+static inline int zx_reader_slice(ZxRuntime *r, ZxValue *out, ZxValue fn, ZxValue text,
+                                  ZxValue first, ZxValue last) {
+  if (!zx_builder_builtin(r, fn, r->lua_sub) || text.type != ZX_STRING ||
+      text.heap->builtin != ZX_HEAP_BYTES || first.type != ZX_NUMBER ||
+      last.type != ZX_NUMBER ||
+      !(first.number >= 1 && first.number <= last.number &&
+        last.number <= text.heap->length)) {
+    return 0;
+  }
+  size_t start = (size_t)first.number - 1;
+  *out = zx_lua_slice(r, text, start, (size_t)last.number - start);
+  return 1;
 }
 
 static inline int zx_builder_slice(ZxRuntime *r, ZxByteBuffer *buffer, ZxValue *out,

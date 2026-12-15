@@ -9,10 +9,14 @@ The CLI implements a subset. Keep the release target on ZX02 until the
 
 Use `run --target zx03` before a source file or project directory for a
 one-step direct run. It builds the same verified image in memory and runs
-it through the reference executor. On Linux, unchanged standalone Python
-scripts can reuse the verified image from the project cache. Built-in imports
-are eligible. Loading another module, provider or resource requires a fresh
-link. A Linux build starts one isolated CPython grammar process on the first
+it through the reference executor. On Linux, unchanged Python scripts and their
+local imports can reuse the linked image. Every imported file must be a
+regular `.py` file in the entry directory. The compiler checks each file's
+contents, including transitive imports, before reuse. Symlinks in the import
+graph, packages, providers and resources require a fresh link. Built-in
+imports are eligible.
+
+A Linux build starts one isolated CPython grammar process on the first
 syntax cache miss and uses it for all remaining uncached Python sources.
 The compiler sends source bytes and file names, never executes the imported
 modules in CPython and waits for successful parser shutdown before caching

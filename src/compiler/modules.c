@@ -1670,9 +1670,9 @@ static Scope *core(Frontend *f) {
   return scope;
 }
 
-int compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
-                    FILE *declarations, FILE *bindings, SourceOverlay *overlays,
-                    int external_packages) {
+void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
+                     FILE *declarations, FILE *bindings, SourceOverlay *overlays,
+                     int external_packages, PythonScript *script) {
   char *resolved = host_realpath(input);
   if (!resolved) {
     zx_error("source does not exist: %s", input);
@@ -1810,14 +1810,15 @@ int compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_
     }
     c99_function_declarations(c, bindings);
   }
-  /* Inspect the source graph, including imports removed by the linker. */
-  int single_source = f.modules == f.entry && !f.entry->next && !f.assets &&
-                      !f.website && !f.bindings && !f.package_sources;
   frontend_link(&f, external_packages);
 #ifdef __linux__
   python_parser_wait(&f.arena);
 #endif
+  /* The frontend retains even imports removed from the linked program. */
+  if (script && (f.assets || f.website || f.bindings || f.package_sources ||
+                 !python_script_inputs(&f, script))) {
+    script->source.path = NULL;
+  }
   free(f.string_table);
   source_free(&f.arena);
-  return single_source;
 }

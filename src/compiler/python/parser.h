@@ -5,7 +5,14 @@
 void python_parser_finish(Arena *);
 void python_parser_wait(Arena *);
 #endif
+typedef struct PythonScript {
+  Source source;
+  char *inputs;
+  size_t length;
+} PythonScript;
+
+int python_script_inputs(Frontend *, PythonScript *);
 CompilerImage python_read_script(Source *);
-void python_write_script(Source *, CompilerImage);
+void python_write_script(PythonScript *, CompilerImage);
 Node *python_parse(Source *source, int entry);
 #endif

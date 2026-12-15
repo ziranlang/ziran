@@ -903,8 +903,8 @@ void driver_services(Driver *d, const char *target, const char *output,
 
 int driver_standalone(Driver *d) {
   const ZxProgram *p = &d->runtime->program;
-  return p->view < 0 && p->module_count == 1 && !p->resource_count &&
-         !service_names(d).heap->length && !driver_has_natives(d);
+  return p->view < 0 && !p->resource_count && !service_names(d).heap->length &&
+         !driver_has_natives(d);
 }
 
 void driver_host_providers(Driver *d, HostProviders *providers) {

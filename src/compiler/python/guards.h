@@ -1,6 +1,6 @@
 #ifndef ZIRAN_PYTHON_GUARDS_H
 #define ZIRAN_PYTHON_GUARDS_H
-#include "../source.h"
+#include "parser.h"
 #include "../../zx/guard_ids.h"
 #include <string.h>
 
@@ -124,24 +124,6 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (!compare && strcmp(symbol->name, "$binary")) {
     return -1;
   }
-  if (!compare) {
-    static const char *const bits[] = {"&", "|", "^", "<<", ">>"};
-    for (unsigned i = 0; i < sizeof bits / sizeof *bits; ++i) {
-      if (first->text_length == strlen(bits[i]) &&
-          !memcmp(first->text, bits[i], first->text_length)) {
-        return ZX_GUARD_BIT_AND + i;
-      }
-    }
-  }
-  static const char *const operators[] = {"+",  "-",  "*", "/",  "//", "%",
-                                          "==", "!=", "<", "<=", ">",  ">="};
-  for (int i = compare ? ZX_GUARD_EQ : 0; i < (compare ? ZX_GUARD_TRUTH : ZX_GUARD_EQ);
-       i++) {
-    if (first->text_length == strlen(operators[i]) &&
-        !memcmp(first->text, operators[i], first->text_length)) {
-      return i;
-    }
-  }
-  return -1;
+  return python_operator_guard(first->text, first->text_length, compare);
 }
 #endif

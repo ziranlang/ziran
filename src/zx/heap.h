@@ -1,6 +1,7 @@
 #ifndef ZIRAN_ZX_HEAP_H
 #define ZIRAN_ZX_HEAP_H
 #include "runtime.h"
+#include <string.h>
 
 /* Values of ZxHeap.builtin that are not builtin function numbers. */
 enum { ZX_HEAP_CLOSURE = -1, ZX_HEAP_NATIVE = -2 };
@@ -120,6 +121,43 @@ void zx_natives_dispose(ZxRuntime *);
 int zx_native_name(const uint16_t *text, size_t length);
 void zx_raise_message(const char *message);
 void zx_raise_runtime(ZxRuntime *);
+
+/* A verified untyped signature needs no parameter checks. The compiler passes
+   its compact register count here, while direct execution uses the full set.
+   A frame that needs a new chunk or a diagnostic goes through the checked
+   entry point before changing the current stack or call depth. */
+static inline void zx_enter_untyped(ZxRuntime *r, ZxFrame *frame, ZxValue closure,
+                                    const ZxValue *args, size_t argc,
+                                    uint32_t registers, uint32_t locals,
+                                    uint32_t arity) {
+  ZxStackChunk *stack = r->stack;
+  size_t slots = (size_t)registers + locals;
+  if (!stack || slots > stack->capacity - stack->used || r->depth >= 512 ||
+      argc < arity) {
+    *frame = zx_native_frame(r, closure, args, argc, registers);
+    return;
+  }
+  r->depth++;
+  zx_raise_runtime(r);
+  ZxValue *values = stack->values + stack->used;
+  *frame = (ZxFrame){.parent = r->frame,
+                     .closure = closure,
+                     .registers = values,
+                     .locals = values + registers,
+                     .nregisters = registers,
+                     .nlocals = locals,
+                     .stack = stack,
+                     .stack_used = stack->used};
+  stack->used += slots;
+  if (arity) {
+    memcpy(frame->locals, args, arity * sizeof *args);
+    memset(values, 0, registers * sizeof *values);
+    memset(frame->locals + arity, 0, (locals - arity) * sizeof *values);
+  } else {
+    memset(values, 0, slots * sizeof *values);
+  }
+}
+
 void zx_report_error(const char *message);
 size_t zx_location(ZxRuntime *, unsigned level, char *out, size_t size);
 void zx_table_release(ZxHeap *);

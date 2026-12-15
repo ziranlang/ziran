@@ -111,9 +111,9 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
 
 /* Emit the same trace as the interpreter, using named C scalars. The host
    compiler can propagate the selectors and keep carried values in registers. */
-static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
-                            const Registers *regs, ZxScalarTrace *t, unsigned top,
-                            unsigned tail, unsigned reverse) {
+static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                           const Registers *regs, ZxScalarTrace *t, unsigned top,
+                           unsigned tail, unsigned reverse) {
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, p, f, top, tail, reverse);
   fputs("  {\n", out);
@@ -277,6 +277,8 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fputs("    zx_trace_restore(undo);\n", out);
   }
   fputs("  }\n  }\n", out);
+  /* Inverting a single fully joined fork would emit the same loop twice. */
+  return fork < t->count && t->forks == 1 && other.forks == 1;
 }
 
 static void emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f,
@@ -284,8 +286,8 @@ static void emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f
   unsigned top = f->code[tail].args[0];
   ZxScalarTrace t;
   if (zx_trace_plan(&t, p, f, top, tail, 0, NULL)) {
-    emit_trace_path(out, p, f, regs, &t, top, tail, 0);
-    if (t.forks && zx_trace_plan(&t, p, f, top, tail, ~0u, NULL)) {
+    int joined = emit_trace_path(out, p, f, regs, &t, top, tail, 0);
+    if (!joined && t.forks && zx_trace_plan(&t, p, f, top, tail, ~0u, NULL)) {
       emit_trace_path(out, p, f, regs, &t, top, tail, ~0u);
     }
   }

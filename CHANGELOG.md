@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Resolve TypeScript instance fields and their `typeof` annotations in the
+  class definition’s scope. Keep parameter properties bound to constructor
+  arguments and suggest missing receivers for unqualified member names.
+
 - Add Python `_string` format field iterators and `_json` string encoding and
   scanning. Report scan errors at Unicode character positions.
 

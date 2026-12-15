@@ -70,9 +70,9 @@ export function syntax(p: Probes) {
   );
   run(
     "Constructor",
-    "print(new Box(8).n);",
-    "9",
-    "class Box { n: number; constructor(n: number) { this.n = n + 1; } }"
+    "const box = new Box(8); print(box.n, box.outer, box.read());",
+    "9 4 6",
+    "const n = 4; const delta = 2; class Box { n: number; outer: typeof n = n; read = () => this.outer + delta; constructor(n: number) { var delta = 1; this.n = n + delta; } }"
   );
   run(
     "ConstructorType",

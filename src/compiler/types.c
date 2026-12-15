@@ -1440,6 +1440,36 @@ static void record_keys(Frontend *f, Type *object, Type *key, Type *value) {
   }
 }
 
+static Node *class_member_named(Node *shape, const char *name) {
+  for (Node *prop = shape ? shape->items : NULL; prop; prop = prop->next) {
+    if (prop->text && !strcmp(prop->text, name)) {
+      return prop;
+    }
+  }
+  return NULL;
+}
+
+/* A bare value identifier cannot implicitly read a class property. Distinguish
+ * a missing receiver from an undeclared variable in TypeScript diagnostics. */
+static int missing_receiver(Scope *scope, const char *name) {
+  for (; scope; scope = scope->parent) {
+    Node *owner = scope->owner;
+    if (!owner || owner->kind != N_FUNCTION) {
+      continue;
+    }
+    if (owner->flags & F_CLASS) {
+      if (class_member_named(owner->annotation, name)) {
+        return 2663;
+      }
+      return class_member_named(owner->b, name) ? 2662 : 0;
+    }
+    if (owner->flags & F_ORDINARY_FUNCTION) {
+      break;
+    }
+  }
+  return 0;
+}
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
@@ -1842,6 +1872,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     int array_constructor = 0;
     if (n->a) {
       t = check_property(f, frontend_type(f, scope, n->a), n->text);
+      /* Parameter properties may follow a typeof this.member query in source
+       * order. Their parameter types are known before the shape is complete. */
+      if (!t && !n->a->a && !strcmp(n->a->text, "this") && scope->field_outer) {
+        Node *member = class_member_named(scope->owner->annotation, n->text);
+        if (member && (member->flags & F_PARAMETER_PROPERTY)) {
+          t = frontend_infer(f, scope->parent, member->b);
+        }
+      }
     } else {
       Symbol *s = frontend_find(scope, n->text, 0);
       for (Scope *outer = scope; !s && outer; outer = outer->parent) {
@@ -2152,7 +2190,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
      * A private member keeps its original identity across those copies, while
      * its type is resolved separately for each application. */
     Node *origin = NULL;
+    Scope *field_scope = scope;
     if (n->flags & F_CLASS) {
+      if (scope->owner && scope->owner->kind == N_FUNCTION &&
+          (scope->owner->flags & F_CLASS)) {
+        field_scope = frontend_field_scope(f, scope, scope->owner);
+      }
       Node *decl = n->symbol ? n->symbol->declaration : scope->owner;
       if (decl && decl->kind == N_TYPE && (decl->flags & F_TEMPLATE) &&
           decl->annotation != n) {
@@ -2189,9 +2232,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           }
         }
       }
+      Scope *annotation_scope =
+          (prop->flags & F_PARAMETER_PROPERTY) ? scope : field_scope;
       Type *pt = prop->b && !prop->annotation
                      ? frontend_infer(f, scope, prop->b)
-                     : frontend_type(f, scope, prop->annotation);
+                     : frontend_type(f, annotation_scope, prop->annotation);
       if (!prop->annotation && prop->b && (prop->flags & F_READONLY) &&
           !(prop->flags & F_PARAMETER_PROPERTY)) {
         int kind = prop->b->kind == N_NUMBER   ? ZX_NUMBER
@@ -4370,7 +4415,16 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
        * An unresolved binding at that point must remain fatal. */
       void (*report)(Source *, size_t, const char *, ...) =
           f->checking ? source_diagnostic : source_error;
-      if (!strcmp(n->text, "console")) {
+      int receiver = missing_receiver(scope, n->text);
+      if (receiver == 2663) {
+        report(n->source, n->start,
+               "TS2663: Cannot find name '%s'. Did you mean 'this.%s'?", n->text,
+               n->text);
+      } else if (receiver == 2662) {
+        report(n->source, n->start,
+               "TS2662: Cannot find name '%s'. Did you mean the static member '%s'?",
+               n->text, n->text);
+      } else if (!strcmp(n->text, "console")) {
         report(n->source, n->start,
                "TS2584: cannot find name 'console' in the selected libraries");
       } else if (!strcmp(n->text, "module") || !strcmp(n->text, "require") ||

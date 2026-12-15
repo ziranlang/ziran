@@ -1420,10 +1420,12 @@ static void check_class_fields(Check *c, Node *n) {
       }
     }
   }
+  Scope *field_scope = frontend_field_scope(c->frontend, n->scope, n);
   for (Node *key = shape->b; key; key = key->next) {
     if (key->annotation && field_paths(n->a, key->text) &&
         !check_assignable(frontend_undefined(c->frontend),
-                          frontend_type(c->frontend, n->scope, key->annotation), 0)) {
+                          frontend_type(c->frontend, field_scope, key->annotation),
+                          0)) {
       source_diagnostic(key->source, key->start,
                         "TS2564: property %s has no initializer and is not definitely "
                         "assigned in the constructor",
@@ -1449,7 +1451,7 @@ static void check_class_fields(Check *c, Node *n) {
     if (first == '\'' || first == '"' || (first >= '0' && first <= '9')) {
       continue;
     }
-    Type *type = frontend_type(c->frontend, n->scope, field->annotation);
+    Type *type = frontend_type(c->frontend, field_scope, field->annotation);
     if (!check_assignable(frontend_undefined(c->frontend), type, 0) &&
         field_paths(n->a, field->text)) {
       source_diagnostic(field->source, field->start,

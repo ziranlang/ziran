@@ -1028,6 +1028,9 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
   if (!n) {
     return;
   }
+  if ((n->kind == N_EXPR || n->kind == N_VARIABLES) && n->declaring_class) {
+    scope = frontend_field_scope(f, scope, n);
+  }
   n->scope = scope;
   switch (n->kind) {
   case N_BLOCK:

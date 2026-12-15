@@ -21,7 +21,7 @@ typedef struct {
   Frontend *frontend;
   Scope *scope;
   Narrow *flow;
-  Type *result, *expected_result, *yield_context, *spread_context;
+  Type *result, *expected_result, *yield_context, *context_only;
   int in_loop, in_async, const_context, unreachable;
   int in_member_name, external_module, implicit_this;
   int *switch_break;

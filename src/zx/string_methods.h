@@ -443,6 +443,23 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
         string_trim(r, value, !named(name, "trimEnd"), !named(name, "trimStart"), 0);
     return 1;
   }
+  if (named(name, "fixed")) {
+    ZxValue parts[] = {value, zx_utf8(r, "</tt>")};
+    *result = string_concat(r, zx_utf8(r, "<tt>"), parts, 2);
+    return 1;
+  }
+  if (named(name, "substr")) {
+    /* The second argument counts UTF-16 code units from the resolved start.
+     * Clamp it before addition so even an infinite count remains in range. */
+    long offset = n ? integer(r, args[0]) : 0;
+    if (offset < 0) {
+      offset += (long)length;
+    }
+    size_t start = offset < 0 ? 0 : (size_t)offset > length ? length : (size_t)offset;
+    size_t count = string_position(r, args, n, 1, length - start, length - start);
+    *result = string_span(r, text + start, count);
+    return 1;
+  }
   if (named(name, "substring") && n <= 2) {
     size_t start = string_position(r, args, n, 0, 0, length);
     size_t end = string_position(r, args, n, 1, length, length);

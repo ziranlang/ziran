@@ -3239,7 +3239,16 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     i++;
     size_t before = f->arena.diagnostic_count;
-    Type *value = check_expression(c, a, callback_context(c, a, expected));
+    /* Later arguments still need context for callback parameters and
+     * independent expression errors. Only the first incompatible argument
+     * is compared against the signature. */
+    Type *prior = c->context_only;
+    Type *target = callback_context(c, a, expected);
+    if (invalid_arguments && a->kind == N_OBJECT) {
+      c->context_only = target;
+    }
+    Type *value = check_expression(c, a, target);
+    c->context_only = prior;
     /* Report one incompatibility per call. A more specific error inside a
      * contextual object or array already identifies the offending value. */
     if (!invalid_arguments && expected && !check_assignable(value, expected, 0)) {
@@ -3980,7 +3989,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_OBJECT: {
-    int spreading = expected && expected == c->spread_context;
+    int context_only = expected && expected == c->context_only;
     Node *excess = NULL;
     int conflict = 0;
     int has_spread = 0;
@@ -4000,7 +4009,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         // Extra keys are allowed and the final object determines which fields
         // are required, since later properties may override the spread.
         Check source = *c;
-        source.spread_context = context;
+        source.context_only = context;
         Type *spread = check_expression(&source, p->a, context);
         if (spread->kind == TYPE_ANY && p->a->kind == N_NAME && p->a->symbol &&
             p->a->symbol->declaration && p->a->symbol->declaration->annotation &&
@@ -4068,7 +4077,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           Type *value = widen(check_expression(c, p->a, target));
           if (name) {
             if (context && context->kind == ZX_OBJECT && context->properties &&
-                !target && !context->library_name && !spreading) {
+                !target && !context->library_name && !context_only) {
               source_diagnostic(p->source, p->start,
                                 "TS2353: Unknown property %s in object literal.", name);
             }
@@ -4084,7 +4093,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         }
       }
       Type *target = check_context_property(c->frontend, context, p->text);
-      if (!spreading && !excess && excess_field(context, target)) {
+      if (!context_only && !excess && excess_field(context, target)) {
         excess = p;
       }
       /* A WebIDL dictionary can contain callbacks, just like an interface. */
@@ -4092,8 +4101,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
           !strcmp(context->name, "WebIDL")) {
         target = context;
       }
+      if (context_only && p->a->kind == N_FUNCTION) {
+        target = parameter_context(c, strip_nullish(c->frontend, target));
+      }
       Type *value = check_expression(c, p->a, target);
-      if (!spreading && !has_spread && target && !check_assignable(value, target, 0)) {
+      if (!context_only && !has_spread && target &&
+          !check_assignable(value, target, 0)) {
         conflict = 1;
         require_initializer(c, p, p->a, value, target);
       }
@@ -4105,7 +4118,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     /* A later spread can replace an explicit field. Validate only the
      * surviving initializer after all spread shapes have been checked. */
-    if (!spreading && has_spread) {
+    if (!context_only && has_spread) {
       for (Node *entry = n->items; entry; entry = entry->next) {
         if (!(entry->flags & F_SPREAD) && (!entry->b || entry->b->kind == N_STRING) &&
             !check_object_overwritten(c->frontend, entry)) {
@@ -4185,14 +4198,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     if (optional) {
       object = strip_nullish(c->frontend, object);
     }
-    const ZxStringMethod *method =
-        frontend_kind(object) == ZX_STRING ? frontend_string_method(n->text) : NULL;
-    if (method && !method->maximum) {
-      t = primitive(c, ZX_FUNCTION);
-      t->result = primitive(c, method->result);
-    } else {
-      t = property(c, n, object, n->text);
-    }
+    t = property(c, n, object, n->text);
     break;
   }
   case N_INDEX: {
@@ -4364,6 +4370,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     Type *value = check_expression(c, n->a, context);
     c->const_context = previous_const;
+    /* The helper's slot annotation describes a statically known receiver.
+     * Private lookup on any remains dynamic, including assignment and update. */
+    if (n->a->kind == N_CALL && (n->a->flags & F_PRIVATE_RECEIVER) && n->a->items &&
+        n->a->items->type && n->a->items->type->kind == TYPE_ANY) {
+      t = primitive(c, TYPE_ANY);
+      break;
+    }
     if ((n->flags & F_GENERATOR) && !frontend_javascript_source(n->source)) {
       /* Validate the source of yield* before erasing its type for the
        * iterator protocol operations in the generated resume function. */

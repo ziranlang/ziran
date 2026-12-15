@@ -693,6 +693,23 @@ Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
       }
     }
   }
+  if (kind == ZX_STRING) {
+    const ZxStringMethod *method = frontend_string_method(name);
+    /* Method references and indexed reads need the same arity and result
+     * as direct calls. Keep optional arguments distinct from missing ones. */
+    if (method && method->maximum <= 2 && method->first < ZX_REPLACEMENT &&
+        method->second < ZX_REPLACEMENT) {
+      Type *args[2] = {NULL, NULL};
+      for (size_t i = 0; i < method->maximum; i++) {
+        args[i] = frontend_primitive(f, i ? method->second : method->first);
+        if (i >= method->required) {
+          args[i] = frontend_union(f, args[i], frontend_undefined(f));
+        }
+      }
+      return library_function(f, frontend_string_result(f, method), method->required,
+                              args[0], args[1], NULL);
+    }
+  }
   if (kind == ZX_NUMBER &&
       (!strcmp(name, "toString") || !strcmp(name, "toFixed") ||
        !strcmp(name, "toPrecision") || !strcmp(name, "toExponential"))) {

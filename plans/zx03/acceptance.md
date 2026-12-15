@@ -282,6 +282,34 @@ ZX03. In three separate diagnostics the shooter loop accounted for 69 of
 for 32. Campaign loading (44.524 ms versus 19.160 ms) and atlas JSON
 (30.130 ms versus 7.276 ms) also favor LÖVE in the rendered game.
 
+### Where the campaign loses time, 15 December 2026
+
+The [seven diagnostic pairs](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey#game-history)
+used the same temporary instrumentation in both copies of `replay.verifyCampaign`.
+Read `love.timer.getTime` before choosing the level, before the action loop,
+after the loop, after `engine.ShoveySave` and after printing. Sum each interval
+over 176 levels per process. Subtract their sum from process wall time to find
+time outside the measured intervals. Use fresh homes, alternating order and the
+same final board checks as the regular campaign. The timed source, AOT library
+and LÖVE archive had SHA-256 prefixes `fe27ecf8b7b0`, `9f740f843cf9` and
+`4231cad85003`. All 14 outputs matched the regular campaign.
+
+The largest median difference was the 25,792-action loop at 447.450 ms versus
+57.654 ms. Setup took 115.610 ms versus 18.119 ms. Encoding took 125.089 ms
+versus 15.482 ms. Shovey loads the original board inside the first save of each
+level. Across the campaign the regular ZX03 profile counted 352 calls to
+`ShoveyLoadData` and 253,440 calls to `ShoveyByte`. This measures the entire
+encoding operation, including the second load. It does not isolate the cost
+of the second load alone.
+
+Resolving all local text symbols by address and size in the regular campaign's
+`program.so` found 64 of the 641 samples in `zx_lua_fetch`, 32 in
+`zx_lua_invoke` and 27 in `zx_guard_number`, in addition to the 101 samples
+in the two scan functions. These are exclusive sample counts. Timer overruns
+and inlining limit attribution. Prioritize direct typed scan loops, guarded
+field slots and inlining small pure rule functions. Verify invalidation on
+mutation and compare all board digests before accepting a speedup.
+
 ## Implementation sequence and exit criteria
 
 Each row is open. Use one small cross-language program throughout the first

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Redraw distant changes separately on preserved software-rendered LÖVE windows
+  so moving sprites can leave the background between them untouched.
+
 - Split Python library bindings into 27 public SDK packages. Share C99 matrix
   solvers, statistics, random streams, calendar arithmetic, byte codecs, regular
   expressions and color conversions with other Ziran callers. Keep Python imports

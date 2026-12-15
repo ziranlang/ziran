@@ -81,6 +81,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Support Python `quopri` byte and stream conversions, including header
+  quoting, soft line breaks and malformed escapes. Split byte strings on
+  CR, LF and CRLF with optional line endings.
+
 - Preserve TypeScript array and tuple positions in structural assignments
   and calls. Track skipped `var` initializers and loop entry assignments,
   check method parameter variance and resolve overloads with outer generics.

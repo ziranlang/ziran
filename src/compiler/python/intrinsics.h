@@ -128,6 +128,7 @@ static const struct {
     {"$typeOr", union_source},
     {"$typeLabel", type_label_source},
     {"$contextMethods", context_methods_source},
+    {"$lib_quopri", quopri_source},
     {"$lib_reprlib", reprlib_source},
     {"$lib_getopt", getopt_source},
     {"$lib_graphlib", graphlib_source},
@@ -673,6 +674,20 @@ static const struct {
      "function $method(x, name, ...args) {\n"
      "  if (x != null && x.$type) return x[name](...args);\n"
      "  if (x instanceof Uint8Array) {\n"
+     "    if (name === \"splitlines\") {\n"
+     "      const [keep] = $bind(args, ['keepends'], 0, 1, [false], false, false);\n"
+     "      const lines = [];\n"
+     "      let start = 0;\n"
+     "      for (let i = 0; i < x.length; i++) {\n"
+     "        if (x[i] !== 10 && x[i] !== 13) continue;\n"
+     "        const end = i;\n"
+     "        if (x[i] === 13 && x[i + 1] === 10) i++;\n"
+     "        lines.push(x.slice(start, keep ? i + 1 : end));\n"
+     "        start = i + 1;\n"
+     "      }\n"
+     "      if (start < x.length) lines.push(x.slice(start));\n"
+     "      return lines;\n"
+     "    }\n"
      "    if (name === \"hex\") {\n"
      "      let s = \"\";\n"
      "      for (let i = 0; i < x.length; i++) s += x[i].toString(16).padStart(2, "

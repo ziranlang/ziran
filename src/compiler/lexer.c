@@ -221,6 +221,46 @@ static size_t scan_digits(Source *s, size_t start, int base) {
   return i;
 }
 
+/* Longest match, with bounded lookahead. Most punctuation has no second
+   byte, so avoid searching the entire operator vocabulary for each token. */
+static size_t operator_length(const char *p, size_t n, int java) {
+  if (n < 2) {
+    return 1;
+  }
+  char a = p[0], b = p[1], c = n > 2 ? p[2] : 0;
+  if (b == '=') {
+    if (a == '=' || a == '!') {
+      return c == '=' ? 3 : 2;
+    }
+    return a && strchr("<>+-*/%&|^", a) ? 2 : 1;
+  }
+  if (a == b) {
+    switch (a) {
+    case '>':
+      if (c == '>') {
+        return n > 3 && p[3] == '=' ? 4 : 3;
+      }
+      return c == '=' ? 3 : 2;
+    case '<':
+    case '*':
+    case '&':
+    case '|':
+    case '?':
+      return c == '=' ? 3 : 2;
+    case '+':
+    case '-':
+      return 2;
+    case '.':
+      return c == '.' ? 3 : 1;
+    }
+  }
+  if (b == '>' && (a == '=' || (java && a == '-'))) {
+    return 2;
+  }
+  /* A decimal after '?' belongs to a conditional expression. */
+  return a == '?' && b == '.' && !isdigit((unsigned char)c) ? 2 : 1;
+}
+
 void lex_next(Lexer *l) {
   Source *s = l->source;
   const char *p = s->text;
@@ -451,53 +491,8 @@ void lex_next(Lexer *l) {
       source_syntax_diagnostic(s, i, "TS1002: Unterminated string literal.");
     }
   } else {
-    static const char *const ops[] = {">>>=",
-                                      "&&=",
-                                      "||=",
-                                      "?"
-                                      "?=",
-                                      "===",
-                                      "!==",
-                                      "**=",
-                                      "<<=",
-                                      ">>=",
-                                      ">>>",
-                                      "...",
-                                      "=>",
-                                      "==",
-                                      "!=",
-                                      "<=",
-                                      ">=",
-                                      "++",
-                                      "--",
-                                      "+=",
-                                      "-=",
-                                      "*=",
-                                      "/=",
-                                      "%=",
-                                      "&&",
-                                      "||",
-                                      "??",
-                                      "?.",
-                                      "**",
-                                      "<<",
-                                      ">>",
-                                      "&=",
-                                      "|=",
-                                      "^=",
-                                      NULL};
     t.kind = TOK_OPERATOR;
-    size_t length = l->java_literals && i + 1 < n && !memcmp(p + i, "->", 2) ? 2 : 1;
-    for (size_t j = 0; ops[j]; j++) {
-      size_t k = strlen(ops[j]);
-      if (!strcmp(ops[j], "?.") && i + 2 < n && isdigit((unsigned char)p[i + 2])) {
-        continue;
-      }
-      if (i + k <= n && !memcmp(p + i, ops[j], k)) {
-        length = k;
-        break;
-      }
-    }
+    size_t length = operator_length(p + i, n - i, l->java_literals);
     t.text = source_text(s->arena, p + i, length);
     i += length;
   }
@@ -511,7 +506,8 @@ void lex_next(Lexer *l) {
 
 int token_is(Lexer *l, const char *s) {
   return l->token.kind != TOK_STRING && l->token.kind != TOK_NUMBER &&
-         l->token.kind != TOK_BIGINT && !strcmp(l->token.text, s);
+         l->token.kind != TOK_BIGINT && l->token.text[0] == s[0] &&
+         !strcmp(l->token.text, s);
 }
 
 int token_take(Lexer *l, const char *s) {

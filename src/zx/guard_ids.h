@@ -2,7 +2,7 @@
 #define ZIRAN_GUARD_IDS_H
 
 /* Function wrapper mode 0 omits arguments, 1 materializes strict arguments. */
-enum { ZX_WRAP_REST = 2, ZX_TRACE_PLAIN = 16 };
+enum { ZX_WRAP_REST = 2, ZX_TRACE_PLAIN = 20 };
 
 /* The selector is part of the portable intrinsic, independent of helper names. */
 enum {
@@ -19,6 +19,9 @@ enum {
   ZX_GUARD_GT,
   ZX_GUARD_GE,
   ZX_GUARD_TRUTH,
-  ZX_GUARD_INDEX
+  ZX_GUARD_INDEX,
+  ZX_GUARD_POSITIONAL,
+  ZX_GUARD_STORE,
+  ZX_GUARD_APPEND
 };
 #endif

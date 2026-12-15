@@ -218,7 +218,14 @@ unequal, less, less-or-equal, greater and greater-or-equal respectively. The
 first three operations require a result magnitude of at most `2^53 − 1`. All
 division forms require a nonzero divisor. Selector `12` tests a single number
 or Boolean for truth. Selector `13` reads a present dense array element at an
-integer index, counting negative indices from the end. If any guard fails,
+integer index, counting negative indices from the end, or reads an existing
+Map key. Selector `14` takes a private argument array, names, positional-only
+count, positional count, defaults and two rest flags. It reuses an exact
+positional array when no defaults, keyword access or rest packing are needed.
+Selector `15` takes receiver, key and value and stores into an existing plain
+array slot or a Map, returning undefined. Selector `16` takes a plain array,
+the string `append` and one element. It appends the element and returns null.
+Stores and appends are effects and cannot be replayed. If any guard fails,
 call the supplied language operation with all original arguments. This call
 can throw, allocate or reenter. No user-visible effect may precede that call.
 

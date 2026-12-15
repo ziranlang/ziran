@@ -279,7 +279,7 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
         next = 0;
         continue;
       }
-      if (leaf->receiver && (leaf->arity < 2 || !leaf->fields)) {
+      if (leaf->receiver && !leaf->fields) {
         return 0;
       }
       if (leaf->receiver && v[a[0]].kind == ZX_NULL) {

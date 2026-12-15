@@ -63,9 +63,12 @@ A bound method with exact numeric arguments can keep up to four of its own
 numeric fields in scalars. Reads see any earlier writes in the same call.
 Both tiers check the live receiver capture, the argument array's prepend
 operation and each distinct data property before executing the arithmetic.
-For inlined calls, each batch also verifies the method wrapper, target body
-and class marker. A replaced method or a method borrowed from another object
-uses normal dispatch. A failed arithmetic guard leaves all fields unchanged
+A loop can inline up to four methods, including calls with no explicit
+arguments. When several bodies have the same arity, the compiler uses the
+property name and closure factory to predict the target. Each batch checks
+the actual method wrapper, target body, class marker and bound receiver.
+A replaced method or a method borrowed from another object uses normal
+dispatch. A failed arithmetic guard leaves all fields unchanged
 until ordinary execution reaches the corresponding write.
 
 For direct uses of Python's built-in `range`, the frontend evaluates fixed

@@ -11,24 +11,38 @@ enum { ZX_TRACE_CAP = 0, ZX_TRACE_TEXT = 255, ZX_TRACE_BINDINGS = 24 };
 
 enum { ZX_TRACE_BYTE = 40, ZX_TRACE_XOR, ZX_TRACE_FLOOR, ZX_TRACE_LEN, ZX_TRACE_ITEM };
 
+enum { ZX_FIELD_MAP, ZX_FIELD_LUA, ZX_FIELD_OBJECT, ZX_FIELD_GET, ZX_FIELD_DEFAULT };
+
+ZxValue *zx_plain_field(ZxValue, ZxValue);
+
 /* Resolve once per batch. A numeric slot cannot move while the loop has
    no allocations, structural edits or user calls. Reject aliases across
    different paths so each scalar has exactly one backing address. */
 static inline int zx_trace_field(ZxValue **extra, unsigned id, ZxValue obj, ZxValue key,
-                                 int lua) {
+                                 unsigned kind, ZxValue *missing) {
   if (key.type != ZX_STRING) {
     return 0;
   }
   ZxValue *slot;
-  if (lua) {
+  if (kind == ZX_FIELD_LUA) {
     if (obj.type != ZX_TABLE ||
         ((ZxTable *)obj.heap->data)->metatable.type == ZX_TABLE) {
       return 0;
     }
     size_t hint = SIZE_MAX;
     slot = zx_table_field_slot(obj, key, &hint);
+  } else if (kind == ZX_FIELD_OBJECT) {
+    slot = zx_plain_field(obj, key);
   } else {
+    if ((kind == ZX_FIELD_GET || kind == ZX_FIELD_DEFAULT) &&
+        (zx_collection_kind(obj) != ZX_BUILTIN_MAP ||
+         obj.heap->items[2].type != ZX_VOID)) {
+      return 0;
+    }
     slot = zx_map_slot(obj, key);
+    if (!slot && kind == ZX_FIELD_DEFAULT) {
+      slot = missing;
+    }
   }
   if (!slot || slot->type != ZX_NUMBER) {
     return 0;

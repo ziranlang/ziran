@@ -63,6 +63,25 @@ static ZxValue raw_field(ZxRuntime *r, ZxValue obj, ZxValue key) {
   return i < obj.heap->length ? obj.heap->items[i] : zx_void();
 }
 
+/* The batch may read and write this slot without further property dispatch.
+   Reject descriptors, inherited values and prototype assignment. A linear
+   probe avoids building an index or allocating while resolving guards. */
+ZxValue *zx_plain_field(ZxValue obj, ZxValue key) {
+  if (obj.type != ZX_OBJECT || key.type != ZX_STRING || named(key, "__proto__")) {
+    return NULL;
+  }
+  const ObjectIndex *info = obj.heap->data;
+  if (info && info->descriptors.type != ZX_VOID) {
+    return NULL;
+  }
+  for (size_t i = 0; i < obj.heap->length; ++i) {
+    if (equal(obj.heap->keys[i], key)) {
+      return obj.heap->items + i;
+    }
+  }
+  return NULL;
+}
+
 static int own_field(ZxRuntime *r, ZxValue obj, ZxValue key) {
   return obj.type == ZX_OBJECT && object_key(r, obj.heap, key, NULL) < obj.heap->length;
 }

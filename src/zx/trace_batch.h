@@ -48,6 +48,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     const ZxValue *value =
         i < frame->nregisters ? regs + i : extra[i - frame->nregisters];
     if (t->type[i] == ZX_TRACE_INDEXABLE ? !zx_trace_indexable(*value)
+        : t->type[i] == ZX_TRACE_SIZED   ? !zx_trace_sized(*value)
                                          : value->type != t->type[i]) {
       return 0;
     }
@@ -74,7 +75,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   unsigned iteration = 0;
   for (; iteration < ZX_TRACE_BATCH; ++iteration) {
     t = primary;
-    for (unsigned i = 0; i < t->count; ++i) {
+    for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
       const ZxTraceStep *s = &t->steps[i];
       if (i == fork) {
         if ((v[s->left] != 0) != (s->op == ZX_TRACE_TRUE)) {

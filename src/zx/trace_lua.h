@@ -54,13 +54,13 @@ static inline int zx_trace_field(ZxValue **extra, unsigned id, ZxValue obj, ZxVa
   return 1;
 }
 
+static inline int zx_trace_sized(ZxValue v) {
+  return v.type == ZX_STRING || v.type == ZX_ARRAY || v.type == ZX_USERDATA;
+}
+
 static inline int zx_trace_length(const ZxHeap *h, double *out) {
-  if (h->type == ZX_ARRAY) {
-    if (h->data || h->array_prototype) {
-      return 0;
-    }
-    *out = (double)h->length;
-    return 1;
+  if (h->type != ZX_TABLE) {
+    return zx_plain_length((ZxValue){h->type, .heap = (ZxHeap *)h}, out);
   }
   const ZxTable *t = h->data;
   if (t->used || (h->length && h->items[h->length - 1].type == ZX_VOID)) {

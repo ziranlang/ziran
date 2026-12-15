@@ -60,6 +60,14 @@ They copy references, so a repeated nested list keeps its identity. Repetition
 doubles the filled prefix until the requested length is reached. Sparse lists,
 tuples, custom methods and inherited hooks retain ordinary dispatch.
 
+Both tiers move invariant arithmetic, constants and fixed branch decisions to
+batch entry. In a read-only loop this also includes validated lengths and
+subscripts whose inputs stay fixed. A possible store through any alias keeps
+those reads in the loop. Only the selected arm of a changing branch executes.
+A failed entry check resumes with the original inputs. Python lengths count
+Unicode code points, while JavaScript retains UTF-16 length and Lua byte
+strings retain their byte lengths.
+
 Within a numeric loop both tiers can keep the elements of short, temporary
 lists in scalar values. Constant, in-bounds reads and local aliases use those
 values directly. The final iteration reconstructs the live lists and their

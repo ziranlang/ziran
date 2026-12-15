@@ -170,8 +170,10 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     if (!t->type[i]) {
       continue;
     }
-    if (t->type[i] == ZX_TRACE_INDEXABLE) {
-      fputs(" && zx_trace_indexable(", out);
+    if (t->type[i] == ZX_TRACE_INDEXABLE || t->type[i] == ZX_TRACE_SIZED) {
+      fputs(t->type[i] == ZX_TRACE_SIZED ? " && zx_trace_sized("
+                                         : " && zx_trace_indexable(",
+            out);
       trace_reference(out, p, f, regs, i);
       fputs(")", out);
       continue;
@@ -223,10 +225,14 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   for (unsigned j = 0; j < t->carried; ++j) {
     fprintf(out, "    double last%u = t%u;\n", t->carry[j], t->carry[j]);
   }
-  fprintf(out, "    unsigned batch = 0;\n    for (; batch < %u; ++batch) {\n",
-          ZX_TRACE_BATCH);
+  fputs("    unsigned batch = 0;\n", out);
+  if (t->invariant) {
+    fputs("    do {\n", out);
+    emit_trace_steps(out, t, 0, t->invariant);
+  }
+  fprintf(out, "    for (; batch < %u; ++batch) {\n", ZX_TRACE_BATCH);
   if (fork < t->count) {
-    emit_trace_steps(out, t, 0, fork);
+    emit_trace_steps(out, t, t->invariant, fork);
     fprintf(out, "      if (%st%u) {\n", t->steps[fork].op == ZX_TRACE_TRUE ? "" : "!",
             t->steps[fork].left);
     emit_trace_steps(out, t, fork + 1, t->count);
@@ -236,10 +242,13 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     emit_trace_commit(out, &other);
     fputs("      }\n", out);
   } else {
-    emit_trace_steps(out, t, 0, t->count);
+    emit_trace_steps(out, t, t->invariant, t->count);
     emit_trace_commit(out, t);
   }
   fputs("    }\n", out);
+  if (t->invariant) {
+    fputs("    } while (0);\n", out);
+  }
   /* Commit the inputs of the last complete iteration once. The ordinary
      loop rebuilds all other live registers and handles the first miss. */
   if (t->iterator) {

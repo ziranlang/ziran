@@ -21,6 +21,7 @@ enum {
   ZX_TRACE_FIRST_LIST = ZX_TRACE_REGS + ZX_TRACE_STEPS,
   ZX_TRACE_LISTS = 8,
   ZX_TRACE_ITEMS = 8,
+  ZX_TRACE_SIZED = 251,
   ZX_TRACE_FLEX_ITEM = 252,
   ZX_TRACE_BOXED_KEY = 253,
   ZX_TRACE_INDEXABLE = 254
@@ -61,7 +62,7 @@ typedef struct {
   unsigned char type[ZX_TRACE_FIRST_LIST + ZX_TRACE_LISTS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
   ZxTraceBinding bindings[ZX_TRACE_BINDINGS];
-  unsigned count, carried, forks, binding_count;
+  unsigned count, invariant, carried, forks, binding_count;
   ZxTraceField fields[ZX_TRACE_EXTRA];
   unsigned field_count;
   unsigned slots, cells, next, iterator, missing, length_name;
@@ -78,7 +79,20 @@ static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) 
   if (t->type[id] == ZX_TRACE_FLEX_ITEM && type == ZX_NUMBER) {
     t->type[id] = ZX_NUMBER;
   }
-  /* An independent length or JS array guard narrows a generic index. */
+  /* A Python length is valid for plain text, arrays and collections.
+     An additional subscript must independently prove indexability. */
+  if (id < ZX_TRACE_REGS) {
+    if (type == ZX_TRACE_SIZED &&
+        (t->type[id] == ZX_ARRAY || t->type[id] == ZX_STRING ||
+         t->type[id] == ZX_TRACE_INDEXABLE)) {
+      return 1;
+    }
+    if (t->type[id] == ZX_TRACE_SIZED &&
+        (type == ZX_ARRAY || type == ZX_STRING || type == ZX_TRACE_INDEXABLE)) {
+      t->type[id] = type;
+    }
+  }
+  /* An independent JS array guard narrows a generic index. */
   if (id < ZX_TRACE_REGS && t->type[id] == ZX_ARRAY && type == ZX_TRACE_INDEXABLE) {
     return 1;
   }
@@ -239,6 +253,73 @@ static inline void zx_trace_prune_literals(ZxScalarTrace *t) {
   t->key = map[t->key];
 }
 
+/* Move a dependency-closed set of pure operations before the first iteration.
+   A failed guard there resumes at the original loop inputs. Never move a read
+   across a possible aliasing write or speculate through a two-arm branch.
+   Step IDs are in definition order, so one forward pass proves invariance. */
+static inline void zx_trace_hoist(ZxScalarTrace *t) {
+  unsigned char stable[ZX_TRACE_FIRST_LIST] = {0}, map[ZX_TRACE_FIRST_LIST];
+  for (unsigned i = 0; i < ZX_TRACE_REGS; ++i) {
+    stable[i] = 1;
+    map[i] = i;
+  }
+  for (unsigned i = 0; i < t->carried; ++i) {
+    stable[t->carry[i]] = 0;
+  }
+  int readonly = !t->store && !t->append && !t->field_count;
+  unsigned n = 0;
+  for (unsigned i = 0; i < t->count; ++i) {
+    const ZxTraceStep *s = &t->steps[i];
+    unsigned op = s->op;
+    if (op == ZX_TRACE_TRUE || op == ZX_TRACE_FALSE) {
+      /* An invariant branch (for example a range's stride sign) is a
+         one-time entry check. A changing fork must keep each arm local.
+         An exit check has no second arm inside the batch. */
+      if (stable[s->left]) {
+        stable[ZX_TRACE_REGS + i] = 1;
+        ++n;
+      } else if (s->bits) {
+        break;
+      }
+      continue;
+    }
+    int pure = op <= ZX_GUARD_GE || (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_CONSTANT) ||
+               op == ZX_TRACE_FLOOR || op == ZX_TRACE_XOR || op == ZX_TRACE_NOT;
+    int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
+                            op == ZX_TRACE_JS_ITEM || op == ZX_TRACE_INDEX_LENGTH ||
+                            op == ZX_GUARD_INDEX || op == ZX_TRACE_KEY_AT ||
+                            op == ZX_GUARD_MAP_GET || op == ZX_GUARD_MAP_GET_DEFAULT);
+    if (op == ZX_TRACE_CONSTANT || ((pure || load) && stable[s->left] &&
+                                    (op == ZX_TRACE_LEN || op == ZX_TRACE_NOT ||
+                                     op == ZX_TRACE_FLOOR || stable[s->right]))) {
+      stable[ZX_TRACE_REGS + i] = 1;
+      ++n;
+    }
+  }
+  if (!n) {
+    return;
+  }
+  ZxTraceStep ordered[ZX_TRACE_STEPS];
+  unsigned before = 0, body = n;
+  for (unsigned i = 0; i < t->count; ++i) {
+    unsigned id = ZX_TRACE_REGS + i;
+    unsigned dest = stable[id] ? before++ : body++;
+    ZxTraceStep s = t->steps[i];
+    s.left = map[s.left];
+    s.right = map[s.right];
+    ordered[dest] = s;
+    map[id] = ZX_TRACE_REGS + dest;
+  }
+  memcpy(t->steps, ordered, t->count * sizeof *ordered);
+  t->invariant = n;
+  for (unsigned i = 0; i < t->carried; ++i) {
+    unsigned reg = t->carry[i];
+    t->alias[reg] = map[t->alias[reg]];
+  }
+  t->element = map[t->element];
+  t->key = map[t->key];
+}
+
 static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *lists,
                                        ZxTraceStep *step, unsigned *left, unsigned *op,
                                        int lua) {
@@ -254,7 +335,7 @@ static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *list
     *left = 0;
     return 1;
   }
-  if (id >= ZX_TRACE_REGS || !zx_trace_expect(t, id, lua ? ZX_TABLE : ZX_ARRAY)) {
+  if (id >= ZX_TRACE_REGS || !zx_trace_expect(t, id, lua ? ZX_TABLE : ZX_TRACE_SIZED)) {
     return 0;
   }
   t->read[id] = 1;
@@ -833,6 +914,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         break;
       }
       if (inner) {
+        step->bits = 1; /* This branch has two in-loop successors. */
         t->forks++;
       }
       exit |= !inner;
@@ -1038,7 +1120,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     /* A captured container must stay bound to the same object throughout
        the batch. Only numeric values can cross a backedge under a new ID. */
     if (i >= regs && t->type[i] && t->type[i] != ZX_NUMBER &&
-        t->type[i] != ZX_BOOLEAN && t->type[i] != ZX_TRACE_INDEXABLE) {
+        t->type[i] != ZX_BOOLEAN && t->type[i] != ZX_TRACE_INDEXABLE &&
+        t->type[i] != ZX_TRACE_SIZED) {
       return 0;
     }
     if (t->read[i] && id != i) {
@@ -1054,6 +1137,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   if (list_count || f->result != ZX_RESULT_LUA) {
     zx_trace_prune_literals(t);
   }
+  zx_trace_hoist(t);
   return 1;
 }
 
@@ -1068,8 +1152,8 @@ static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *othe
       t->store || !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
       other->field_count || other->iterator || other->length_name || other->callee ||
-      other->append || other->store || other->carried != t->carried ||
-      memcmp(other->carry, t->carry, t->carried) ||
+      other->append || other->store || other->invariant != t->invariant ||
+      other->carried != t->carried || memcmp(other->carry, t->carry, t->carried) ||
       memcmp(other->type, t->type, f->registers) ||
       memcmp(other->read, t->read, f->registers) ||
       other->binding_count != t->binding_count ||
@@ -1084,8 +1168,9 @@ static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *othe
   for (unsigned i = 0; i < t->count && i < other->count; ++i) {
     const ZxTraceStep *a = &t->steps[i], *b = &other->steps[i];
     if (a->op != b->op) {
-      if (a->left == b->left && ((a->op == ZX_TRACE_TRUE && b->op == ZX_TRACE_FALSE) ||
-                                 (a->op == ZX_TRACE_FALSE && b->op == ZX_TRACE_TRUE))) {
+      if (i >= t->invariant && a->left == b->left &&
+          ((a->op == ZX_TRACE_TRUE && b->op == ZX_TRACE_FALSE) ||
+           (a->op == ZX_TRACE_FALSE && b->op == ZX_TRACE_TRUE))) {
         return i;
       }
       break;

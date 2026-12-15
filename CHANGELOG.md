@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep existing X11 window content visible during resize and acknowledge the
+  latest window size without requesting outdated dimensions during a drag.
+
 - Refresh measured TypeScript diagnostics from 281 to 256 mismatches with no
   new failures, retaining all 3,195 first-result comparisons and 16 declarations.
 

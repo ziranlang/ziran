@@ -696,13 +696,16 @@ int platform_open(const App *a) {
   }
 
   x11.background = a->bg;
+  /* Keep the overlapping pixels visible until the new scene is ready. */
+  swa.bit_gravity = NorthWestGravity;
   swa.background_pixel = get_pixel(a->bg);
   swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask |
                    ButtonReleaseMask | PointerMotionMask | LeaveWindowMask |
                    FocusChangeMask | PropertyChangeMask;
-  x11.win = XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0, (unsigned)a->w,
-                          (unsigned)a->h, 0, CopyFromParent, InputOutput,
-                          CopyFromParent, CWBackPixel | CWEventMask, &swa);
+  x11.win =
+      XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0, (unsigned)a->w, (unsigned)a->h,
+                    0, CopyFromParent, InputOutput, CopyFromParent,
+                    CWBackPixel | CWBitGravity | CWEventMask, &swa);
   x11.cursor = -1;
   x11.w = a->w;
   x11.h = a->h;
@@ -1981,6 +1984,25 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         if (e.xconfigure.window != x11.win) {
           continue;
         }
+        /* The server already applied these sizes. Acknowledge the newest
+         * contiguous resize before layout, so platform_apply cannot request
+         * a stale size and start a second resize loop during a drag. */
+        while (XPending(x11.d)) {
+          XEvent next;
+          XPeekEvent(x11.d, &next);
+          if (next.type == Expose && next.xexpose.window == x11.win) {
+            XNextEvent(x11.d, &next);
+            x11.frame.exposed = 1;
+            ev |= PlatformExpose;
+          } else if (next.type == ConfigureNotify &&
+                     next.xconfigure.window == x11.win) {
+            XNextEvent(x11.d, &e);
+          } else {
+            break;
+          }
+        }
+        x11.w = e.xconfigure.width;
+        x11.h = e.xconfigure.height;
         if (x) {
           *x = e.xconfigure.width;
         }

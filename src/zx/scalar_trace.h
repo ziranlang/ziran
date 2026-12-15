@@ -1258,7 +1258,11 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       return 0;
     }
     if (t->read[i] && id != i) {
-      if (id == 255 || t->type[i] != ZX_NUMBER || !zx_trace_expect(t, id, ZX_NUMBER)) {
+      /* A loop-carried value can be copied without ever being used by an
+         arithmetic operation in this iteration. Guard both ends of every
+         parallel copy, including intermediate slots in a rotation. */
+      if (id == 255 || !zx_trace_expect(t, i, ZX_NUMBER) ||
+          !zx_trace_expect(t, id, ZX_NUMBER)) {
         return 0;
       }
       t->carry[t->carried++] = i;

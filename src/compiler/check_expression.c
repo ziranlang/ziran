@@ -123,6 +123,15 @@ static Type *primitive(Check *c, int kind) {
 /* Structural comparisons in assignments, calls and type arguments share
  * the same missing-property diagnostics. The caller handles other errors. */
 int check_missing_properties(Node *node, Type *value, Type *expected) {
+  /* A structural object can be iterable without implementing the array
+   * interface. The missing array members are reported together. */
+  if (expected->kind == ZX_ARRAY && !expected->syntax && !expected->numeric_view &&
+      value->kind == ZX_OBJECT && !value->library_name && !value->number_index &&
+      !(value->syntax && value->syntax->kind == N_TYPE_PARAMETER)) {
+    source_diagnostic(node->source, node->start,
+                      "TS2740: The value is missing required array members.");
+    return 1;
+  }
   if ((expected->kind == ZX_OBJECT ||
        (expected->kind == ZX_ARRAY && value->kind == ZX_ARRAY && !expected->syntax)) &&
       !expected->library_name &&
@@ -1128,9 +1137,15 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
       continue;
     }
     Type *item;
-    Node suffix = {.kind = N_ARRAY, .items = element};
+    Node suffix = {
+        .kind = N_ARRAY, .items = element, .source = n->source, .start = part->start};
     if (part->flags & F_REST) {
       item = frontend_rest_type(c->frontend, t, n, index);
+      if (literal && part->a->kind == N_NAME) {
+        /* A literal tail preserves the individual positions of its values. */
+        Node target = {.kind = N_ARRAY};
+        item = binding_source(c, &target, &suffix, item);
+      }
       /* A nested array pattern consumes the remaining literal positions. */
       element = literal && part->a->kind == N_ARRAY ? &suffix : NULL;
     } else if (literal) {
@@ -1619,7 +1634,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
                !strcmp(expected->name, "WebIDL")) {
       value = t->parameters[i] = expected;
     } else if (!p->annotation && !p->b &&
-               (value->kind == TYPE_UNKNOWN ||
+               (p->a->kind != N_NAME || value->kind == TYPE_UNKNOWN ||
                 ((p->flags & F_OPTIONAL) && value->kind == TYPE_UNION &&
                  value->element->kind == TYPE_UNKNOWN))) {
       if (p->a->kind != N_NAME) {
@@ -1632,8 +1647,9 @@ static Type *function(Check *c, Node *n, Type *expected) {
             p->source, p->start,
             "TS7006: parameter requires a type or a contextual function type");
       }
-      /* Continue checking the body with the implicit type just diagnosed. */
-      value = t->parameters[i] = primitive(c, TYPE_ANY);
+      if (p->a->kind == N_NAME) {
+        value = t->parameters[i] = primitive(c, TYPE_ANY);
+      }
     }
     if (p->b) {
       Type *initial = check_expression(c, p->b, value);
@@ -1650,7 +1666,8 @@ static Type *function(Check *c, Node *n, Type *expected) {
       }
     }
     if (p->flags & F_REST) {
-      if (!p->annotation) {
+      if (!p->annotation &&
+          !(p->type && p->type->syntax && p->type->syntax->kind == N_TYPE_TUPLE)) {
         p->type = primitive(c, ZX_ARRAY);
         p->type->element = value;
       }

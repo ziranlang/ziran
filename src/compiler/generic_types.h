@@ -1401,6 +1401,24 @@ static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
 }
 
 Type *frontend_call_signatures(Frontend *f, Node *call, Type *target) {
+  /* A rest binding is one array in the function body. Its tuple positions
+   * become separate arguments only while checking calls to that function. */
+  if (target && target->kind == ZX_FUNCTION && target->rest && target->arity &&
+      target->syntax && target->syntax->kind == N_FUNCTION && !target->next &&
+      !target->syntax->type_parameters) {
+    Node *rest = target->syntax->items;
+    while (rest && rest->next) {
+      rest = rest->next;
+    }
+    if (rest && (rest->flags & F_REST) && rest->type && rest->type->syntax &&
+        rest->type->syntax->kind == N_TYPE_TUPLE) {
+      Type *signature = frontend_primitive(f, ZX_FUNCTION);
+      *signature = *target;
+      signature->syntax = NULL; /* Already expanded when instantiating this call. */
+      expand_tuple_parameters(f, signature, target->arity - 1, rest->type);
+      return signature;
+    }
+  }
   if (target && target->kind == TYPE_UNION && !(call->flags & F_CONSTRUCT)) {
     Type *combined = union_signature(f, target, 0);
     if (combined) {

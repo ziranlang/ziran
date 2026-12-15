@@ -8,6 +8,10 @@
 - Remove application submodules. Build independent owner checkouts beside Ziran,
   keep product plans with their apps and retire completed implementation plans.
 
+- Infer tuple positions and object defaults for TypeScript binding parameters.
+  Check tuple rest arguments at calls and report invalid rest targets in both
+  declarations and assignments.
+
 - Preserve generic `Pick<T, K>` indexed reads and filtered `keyof` projections.
   Check optional numeric properties against numeric index signatures and parse
   adjacent closing angles and equals signs in TypeScript declarations.

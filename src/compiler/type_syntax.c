@@ -993,8 +993,9 @@ Node *parse_pattern(Parser *p) {
                      "TS1186: A rest element cannot have an initializer.");
       }
       if (!token_is(l, end)) {
-        source_error(l->source, b->start,
-                     "TS2462: A rest element must be last in a destructuring pattern.");
+        source_diagnostic(
+            l->source, b->a->start,
+            "TS2462: A rest element must be last in a destructuring pattern.");
       }
     } else if (array) {
       b->a = parse_pattern(p);

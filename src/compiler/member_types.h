@@ -212,3 +212,63 @@ static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *bas
     }
   }
 }
+
+static int bindable_class_key(Node *key) {
+  return key->kind == N_NAME || key->kind == N_GET || key->kind == N_INDEX;
+}
+
+/* A class member named by a variable of broad key type creates an implicit
+ * index. Its value includes the other fields reachable through that key.
+ * Check non-bindable expressions against that index after collecting all
+ * valid declarations, independently of their order in the class. */
+static void infer_class_indexes(Frontend *f, Type *type) {
+  int strings = 0, numbers = 0;
+  for (Symbol *p = type->properties; p; p = p->next) {
+    Node *decl = p->declaration;
+    Node *key = decl ? decl->d : NULL;
+    if (!key || !bindable_class_key(key) || !key->type) {
+      continue;
+    }
+    strings |= key->type->kind == ZX_STRING;
+    numbers |= key->type->kind == ZX_NUMBER || key->type->kind == TYPE_ANY;
+  }
+  strings &= !type->element;
+  numbers &= !type->number_index;
+  if (!strings && !numbers) {
+    return;
+  }
+  for (Symbol *p = type->properties; p; p = p->next) {
+    Node *decl = p->declaration;
+    if (!decl || !p->type || (decl->flags & (F_PRIVATE | F_PROTECTED))) {
+      continue;
+    }
+    Node *key = decl->d;
+    if (key &&
+        (!bindable_class_key(key) || !key->type || key->type->kind == TYPE_SYMBOL)) {
+      continue;
+    }
+    int numeric =
+        key ? frontend_kind(key->type) == ZX_NUMBER || key->type->kind == TYPE_ANY
+            : numeric_member_name(p->name);
+    if (strings) {
+      type->element = frontend_union(f, type->element, p->type);
+    }
+    if (numbers && numeric) {
+      type->number_index = frontend_union(f, type->number_index, p->type);
+    }
+  }
+  for (Symbol *p = type->properties; p; p = p->next) {
+    Node *decl = p->declaration;
+    Node *key = decl ? decl->d : NULL;
+    if (!key || !key->type || !p->type || bindable_class_key(key) ||
+        key->type->kind == TYPE_SYMBOL) {
+      continue;
+    }
+    if (numbers && frontend_kind(key->type) == ZX_NUMBER) {
+      check_member_index(f, p, type->number_index, "number", decl);
+    }
+    if (strings) {
+      check_member_index(f, p, type->element, "string", decl);
+    }
+  }
+}

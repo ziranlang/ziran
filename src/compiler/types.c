@@ -2200,7 +2200,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           prop->c->items->annotation) {
         frontend_type(f, scope, prop->c->items->annotation);
       }
-      if (prop->d && prop->d->type && prop->d->type->kind == TYPE_ANY) {
+      if (!(n->flags & F_CLASS) && prop->d && prop->d->type &&
+          prop->d->type->kind == TYPE_ANY) {
         /* A dynamic computed name contributes a string index. It cannot
          * declare a particular well-known symbol. */
         t->element = t->element ? frontend_union(f, t->element, pt) : pt;
@@ -2221,6 +2222,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!n->a || n->a->kind == N_TYPE_FUNCTION) {
       Type *base = (n->flags & F_CLASS) && n->c ? n->c->type : NULL;
       check_member_indexes(f, n, t, base);
+      if (n->flags & F_CLASS) {
+        infer_class_indexes(f, t);
+      }
     }
     break;
   case N_TYPE_FUNCTION: {

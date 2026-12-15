@@ -126,6 +126,115 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
   }
 }
 
+/* Keep a runtime-sized numeric inner loop inside the generated outer loop.
+   One forward exit must follow the backedge immediately. Its predicate is
+   the only way to finish the row. All other exits replay the original row. */
+static int plan_trace_nest(ZxTraceNest *nest, const ZxProgram *p, const ZxFunction *f,
+                           unsigned top, unsigned tail) {
+  if (f->result == ZX_RESULT_LUA || f->registers > ZX_TRACE_REGS || top >= tail ||
+      tail - top > ZX_TRACE_STEPS) {
+    return 0;
+  }
+  for (unsigned pc = top + 1; pc < tail; ++pc) {
+    const ZxInstruction *ins = &f->code[pc];
+    if (ins->op == ZX_OP_JUMP && ins->args[0] > top && ins->args[0] < pc) {
+      nest->top = ins->args[0];
+      nest->tail = pc;
+      break;
+    }
+  }
+  ZxScalarTrace *body = &nest->body;
+  if (!nest->tail || !zx_trace_plan(body, p, f, nest->top, nest->tail, 0, NULL) ||
+      body->forks || body->cells || body->iterator || body->store || body->append ||
+      body->field_count || body->method_count || body->callee_count ||
+      body->binding_count || body->reads_array || body->missing || body->length_name) {
+    return 0;
+  }
+  for (unsigned i = 0; i < f->registers; ++i) {
+    if (body->type[i] && body->type[i] != ZX_NUMBER) {
+      return 0;
+    }
+  }
+  int exit = 0;
+  for (unsigned pc = nest->top; pc < nest->tail; ++pc) {
+    const ZxInstruction *ins = &f->code[pc];
+    if (ins->op == ZX_OP_LINE) {
+      continue;
+    }
+    if (ins->op == ZX_OP_BRANCH) {
+      if (exit || ins->args[1] != nest->tail + 1) {
+        return 0;
+      }
+      exit = 1;
+      continue;
+    }
+    /* The header executes again at exit. It may overwrite scratch slots,
+       but must leave all carried outputs untouched. */
+    switch (ins->op) {
+    case ZX_OP_MOVE:
+    case ZX_OP_GLOBAL_GET:
+    case ZX_OP_STRING:
+    case ZX_OP_NUMBER:
+    case ZX_OP_BOOLEAN:
+    case ZX_OP_BINARY:
+    case ZX_OP_UNARY:
+    case ZX_OP_GUARDED:
+      break;
+    default:
+      return 0;
+    }
+    unsigned dst = ins->args[0];
+    nest->written[dst] = 1;
+    for (unsigned j = 0; !exit && j < body->carried; ++j) {
+      if (body->carry[j] == dst) {
+        return 0;
+      }
+    }
+  }
+  for (unsigned i = body->invariant; exit && i < body->count; ++i) {
+    if (body->steps[i].op == ZX_TRACE_TRUE) {
+      nest->test = i;
+      body->commit = 1;
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void emit_trace_nest(FILE *out, const ZxTraceNest *nest) {
+  const ZxScalarTrace *body = &nest->body;
+  for (unsigned i = 0; i < body->slots; ++i) {
+    if (body->type[i]) {
+      fprintf(out, "      double in%u = t%u;\n", i, nest->input[i]);
+    }
+  }
+  for (unsigned j = 0; j < body->carried; ++j) {
+    fprintf(out, "      double row%u;\n", j);
+  }
+  fputs("      {\n      int finished = 0;\n", out);
+  for (unsigned i = 0; i < body->slots; ++i) {
+    if (body->type[i]) {
+      fprintf(out, "      double t%u = in%u;\n", i, i);
+    }
+  }
+  emit_trace_steps(out, body, 0, body->invariant);
+  fputs("      for (;;) {\n", out);
+  emit_trace_steps(out, body, body->invariant, nest->test);
+  fprintf(out, "      if (!t%u) { finished = 1; break; }\n",
+          body->steps[nest->test].left);
+  fputs("      if (!remaining) break;\n      --remaining;\n", out);
+  emit_trace_steps(out, body, nest->test + 1, body->count);
+  emit_trace_commit(out, body);
+  fputs("      }\n      if (!finished) break;\n", out);
+  for (unsigned j = 0; j < body->carried; ++j) {
+    fprintf(out, "      row%u = t%u;\n", j, body->carry[j]);
+  }
+  fputs("      }\n", out);
+  for (unsigned j = 0; j < body->carried; ++j) {
+    fprintf(out, "      double t%u = row%u;\n", ZX_TRACE_REGS + nest->start + j, j);
+  }
+}
+
 /* Only a changed binding needs another plan. Keep the usual compiled path
    free of counters. Pace unsuccessful attempts per activation, and let a
    successful batch immediately continue at the next backedge. */
@@ -155,7 +264,7 @@ static void emit_trace_miss(FILE *out, const ZxFunction *f, const Registers *reg
    compiler can propagate the selectors and keep carried values in registers. */
 static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
                            const Registers *regs, ZxScalarTrace *t, unsigned top,
-                           unsigned tail, unsigned reverse) {
+                           unsigned tail, unsigned reverse, const ZxTraceNest *nest) {
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, p, f, top, tail, reverse);
   fputs("  {\n", out);
@@ -292,8 +401,20 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fputs("    do {\n", out);
     emit_trace_steps(out, t, 0, t->invariant);
   }
-  fprintf(out, "    for (; batch < %u; ++batch) {\n", zx_trace_limit(t));
-  if (fork < t->count) {
+  if (nest) {
+    fprintf(
+        out,
+        "    for (unsigned remaining = %u; remaining; ++batch) {\n      --remaining;\n",
+        ZX_TRACE_BATCH);
+  } else {
+    fprintf(out, "    for (; batch < %u; ++batch) {\n", zx_trace_limit(t));
+  }
+  if (nest) {
+    emit_trace_steps(out, t, 0, nest->start);
+    emit_trace_nest(out, nest);
+    emit_trace_steps(out, t, nest->start + nest->body.carried, t->count);
+    emit_trace_commit(out, t);
+  } else if (fork < t->count) {
     emit_trace_steps(out, t, t->invariant, fork);
     fprintf(out, "      if (%st%u) {\n", t->steps[fork].op == ZX_TRACE_TRUE ? "" : "!",
             t->steps[fork].left);
@@ -338,17 +459,23 @@ static int emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f,
                              const Registers *regs, unsigned tail, int entry) {
   unsigned top = f->code[tail].args[0];
   ZxScalarTrace t;
-  if (zx_trace_plan(&t, p, f, top, tail, 0, NULL)) {
-    t.commit = zx_trace_can_commit(&t, f, top);
-    if (entry && !t.commit) {
+  ZxTraceNest nest, *nested = NULL;
+  if (!zx_trace_plan(&t, p, f, top, tail, 0, NULL)) {
+    memset(&nest, 0, sizeof nest);
+    if (!plan_trace_nest(&nest, p, f, top, tail) ||
+        !zx_trace_plan_body(&t, p, f, top, tail, 0, NULL, &nest)) {
       return 0;
     }
-    int joined = emit_trace_path(out, p, f, regs, &t, top, tail, 0);
-    if (!joined && t.forks && zx_trace_plan(&t, p, f, top, tail, ~0u, NULL)) {
-      emit_trace_path(out, p, f, regs, &t, top, tail, ~0u);
-    }
-    return 1;
+    nested = &nest;
   }
-  return 0;
+  t.commit = zx_trace_can_commit(&t, f, top);
+  if (entry && !t.commit) {
+    return 0;
+  }
+  int joined = emit_trace_path(out, p, f, regs, &t, top, tail, 0, nested);
+  if (!joined && t.forks && zx_trace_plan(&t, p, f, top, tail, ~0u, NULL)) {
+    emit_trace_path(out, p, f, regs, &t, top, tail, ~0u, NULL);
+  }
+  return 1;
 }
 #endif

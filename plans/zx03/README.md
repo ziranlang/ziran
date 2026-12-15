@@ -64,11 +64,19 @@ along with the carried values.
 
 The shared optimizer can unroll one short inner loop inside a numeric outer
 loop. It accepts up to 16 inner iterations within the 96-step plan limit.
-AOT uses constant bounds. Direct execution can also predict a bound from the
-current frame and checks every comparison, including the final exit. A changed
+AOT unrolls constant bounds. Direct execution can also predict a bound from
+the current frame and checks every comparison, including the final exit. A changed
 bound or a failed arithmetic guard leaves the incomplete outer iteration for
 ordinary execution. The batch limit includes inner backedges. The JIT profile
 counts completed outer iterations for a combined plan.
+
+For runtime bounds and larger bodies, AOT can emit both numeric loops in
+one batch. The inner loop must have one exit to the instruction after its
+backedge, with no externally visible writes. The compiler keeps the inner
+values private until that exit. The two loops share a budget of 4,096
+backedges. A failed guard or an exhausted budget inside a row discards the
+partial results and resumes at an outer header, preserving any required
+last-iteration replay.
 
 An iterator can also supply string or numeric keys for updates to one
 plain dictionary, or numeric indices for updates to another dense array.

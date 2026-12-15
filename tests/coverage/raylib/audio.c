@@ -198,8 +198,7 @@ static void start_capture(void) {
   AttachAudioMixedProcessor(receive);
 }
 
-static Levels measure(AudioStream stream, unsigned deviceRate) {
-  (void)stream;
+static void wait_for_capture(void) {
   /* Wait for the mixer to fill the observation buffer. Device startup and
    * callback scheduling can exceed one buffer duration under build load. */
   struct timespec deadline;
@@ -211,13 +210,17 @@ static Levels measure(AudioStream stream, unsigned deviceRate) {
   do {
     status = sem_timedwait(&capture_ready, &deadline);
   } while (status && errno == EINTR);
-  DetachAudioMixedProcessor(receive);
-  sem_destroy(&capture_ready);
   if (status) {
-    fprintf(stderr, "Incomplete reference audio capture: %d of %d frames\n", captured,
-            CAPTURE_FRAMES);
+    perror("Waiting for reference audio");
     abort();
   }
+}
+
+static Levels measure(AudioStream stream, unsigned deviceRate) {
+  (void)stream;
+  wait_for_capture();
+  DetachAudioMixedProcessor(receive);
+  sem_destroy(&capture_ready);
   int first = -1, last = -1, edges = 0, side = 0, n = 0;
   double left = 0, right = 0;
   for (int i = 0; i < captured; i++) {
@@ -346,6 +349,87 @@ static void levels(void) {
   SetAudioStreamBufferSizeDefault(0);
 }
 
+/* Measure the actual float stereo blocks after source conversion and each
+ * ordered processor chain. The reference mixer runs on a separate thread. */
+static int observed, left_sample, right_sample;
+
+static void generate_samples(void *data, unsigned frames) {
+  short *samples = data;
+  for (unsigned i = 0; i < frames; i++) {
+    samples[2 * i] = 8192;
+    samples[2 * i + 1] = -16384;
+  }
+}
+
+static void offset_samples(void *data, unsigned frames) {
+  float *samples = data;
+  for (unsigned i = 0; i < frames * 2; i++) {
+    samples[i] += 0.125f;
+  }
+}
+
+static void halve_samples(void *data, unsigned frames) {
+  float *samples = data;
+  for (unsigned i = 0; i < frames * 2; i++) {
+    samples[i] *= 0.5f;
+  }
+}
+
+static void observe_samples(void *data, unsigned frames) {
+  float *samples = data;
+  if (!observed && frames) {
+    left_sample = scaled(samples[2 * frames - 2]);
+    right_sample = scaled(samples[2 * frames - 1]);
+    observed = 1;
+#ifdef RAYLIB_REFERENCE
+    sem_post(&capture_ready);
+#endif
+  }
+}
+
+static void sample_chain(AudioStream stream, const char *name) {
+  observed = 0;
+#ifdef RAYLIB_REFERENCE
+  if (sem_init(&capture_ready, 0, 0)) {
+    abort();
+  }
+#endif
+  AttachAudioStreamProcessor(stream, observe_samples);
+  PlayAudioStream(stream);
+#ifdef RAYLIB_REFERENCE
+  wait_for_capture();
+#endif
+  StopAudioStream(stream);
+  DetachAudioStreamProcessor(stream, observe_samples);
+#ifdef RAYLIB_REFERENCE
+  sem_destroy(&capture_ready);
+#endif
+  if (!observed) {
+    abort();
+  }
+  printf("%s %d %d\n", name, left_sample, right_sample);
+}
+
+static void callback_cases(void) {
+  SetAudioStreamBufferSizeDefault(1024);
+  AudioStream stream = LoadAudioStream(48000, 16, 2);
+  if (!IsAudioStreamValid(stream)) {
+    abort();
+  }
+  SetAudioStreamCallback(stream, generate_samples);
+  sample_chain(stream, "SetAudioStreamCallback");
+  AttachAudioStreamProcessor(stream, offset_samples);
+  AttachAudioStreamProcessor(stream, halve_samples);
+  AttachAudioStreamProcessor(stream, offset_samples);
+  sample_chain(stream, "AttachAudioStreamProcessor");
+  DetachAudioStreamProcessor(stream, offset_samples);
+  sample_chain(stream, "DetachAudioStreamProcessor");
+  DetachAudioStreamProcessor(stream, halve_samples);
+  SetAudioStreamCallback(stream, NULL);
+  UnloadAudioStream(stream);
+  SetAudioStreamBufferSizeDefault(0);
+}
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   int before = IsAudioDeviceReady();
@@ -364,6 +448,7 @@ int main(void) {
   stream_cases();
   music_cases();
   levels();
+  callback_cases();
   FileRemove("sound-probe.wav");
   CloseAudioDevice();
   printf("CloseAudioDevice %d\n", IsAudioDeviceReady());

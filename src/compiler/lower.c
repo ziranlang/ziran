@@ -2388,9 +2388,11 @@ static uint32_t expression(Function *f, Node *n) {
     } else {
       callee = expression(f, method ? n->a->a : n->a);
     }
-    if (f->frontend->arena.zx03 && !method && !(n->flags & F_CONSTRUCT) &&
-        python_range_list(f->module, callee_symbol, n->items)) {
-      uint32_t range[6] = {ZX_GUARD_RANGE_LIST, callee, expression(f, n->items->a)};
+    int range_guard = f->frontend->arena.zx03 && !method && !(n->flags & F_CONSTRUCT)
+                          ? python_range_guard(f->module, callee_symbol, n->items)
+                          : 0;
+    if (range_guard) {
+      uint32_t range[6] = {range_guard, callee, expression(f, n->items->a)};
       unsigned count = 3;
       for (Node *arg = n->items->items; arg; arg = arg->next) {
         range[count++] = expression(f, arg);

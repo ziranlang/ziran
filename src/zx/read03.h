@@ -340,16 +340,18 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
                 v->type == (setter ? V3_VOID : V3_DYN),
             "intrinsic signature mismatch");
   switch (op) {
-  case ZX_OP_GUARDED:
-    require03(in,
-              a[1] <= ZX_GUARD_RANGE_LIST &&
-                  ((a[1] == ZX_GUARD_TRUTH || a[1] == ZX_GUARD_ITER_VALUE) ? n == 4
-                   : a[1] == ZX_GUARD_RANGE_LIST                           ? n == 7
-                   : a[1] == ZX_GUARD_INDEX                                ? n == 5
-                   : a[1] == ZX_GUARD_POSITIONAL                           ? n == 10
-                                                                           : n == 6),
+  case ZX_OP_GUARDED: {
+    /* Includes destination, selector and callee. */
+    static const unsigned char widths[] = {
+        [ZX_GUARD_TRUTH] = 4,      [ZX_GUARD_INDEX] = 5,  [ZX_GUARD_POSITIONAL] = 10,
+        [ZX_GUARD_STORE] = 6,      [ZX_GUARD_APPEND] = 6, [ZX_GUARD_ITER_VALUE] = 4,
+        [ZX_GUARD_RANGE_LIST] = 7, [ZX_GUARD_SUM] = 5,    [ZX_GUARD_MIN] = 4,
+        [ZX_GUARD_MAX] = 4,        [ZX_GUARD_LENGTH] = 4, [ZX_GUARD_RANGE_SUM] = 7,
+    };
+    require03(in, a[1] < sizeof widths && n == (a[1] <= ZX_GUARD_GE ? 6 : widths[a[1]]),
               "invalid guarded operation");
     break;
+  }
   case ZX_OP_BINARY:
     require03(in, a[1] <= 20, "invalid binary selector");
     break;

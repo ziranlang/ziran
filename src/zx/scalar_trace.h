@@ -157,6 +157,29 @@ static inline void zx_trace_prune_literals(ZxScalarTrace *t) {
   t->key = map[t->key];
 }
 
+static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *lists,
+                                       ZxTraceStep *step, unsigned *left, unsigned *op,
+                                       int lua) {
+  unsigned id = *left;
+  if (id >= ZX_TRACE_FIRST_LIST && id != 255) {
+    const ZxTraceList *list = lists + id - ZX_TRACE_FIRST_LIST;
+    if (list->lua != lua) {
+      return 0;
+    }
+    double n = list->count;
+    memcpy(&step->bits, &n, sizeof n);
+    *op = ZX_TRACE_CONSTANT;
+    *left = 0;
+    return 1;
+  }
+  if (id >= ZX_TRACE_REGS || !zx_trace_expect(t, id, lua ? ZX_TABLE : ZX_ARRAY)) {
+    return 0;
+  }
+  t->read[id] = 1;
+  *op = ZX_TRACE_LEN;
+  return 1;
+}
+
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
                                 unsigned reverse) {
@@ -304,22 +327,9 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       left = t->alias[a[2]];
-      if (left >= ZX_TRACE_FIRST_LIST && left != 255) {
-        ZxTraceList *list = lists + left - ZX_TRACE_FIRST_LIST;
-        if (!list->lua) {
-          return 0;
-        }
-        double n = list->count;
-        memcpy(&step->bits, &n, sizeof n);
-        op = ZX_TRACE_CONSTANT;
-        left = 0;
-        break;
-      }
-      if (left >= ZX_TRACE_REGS || !zx_trace_expect(t, left, ZX_TABLE)) {
+      if (!zx_trace_plan_length(t, lists, step, &left, &op, 1)) {
         return 0;
       }
-      t->read[left] = 1;
-      op = ZX_TRACE_LEN;
       break;
     case ZX_OP_LUA_TEST:
       if (a[1] >= regs || t->alias[a[1]] == 255 ||
@@ -536,6 +546,18 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         op += ZX_GUARD_EQ;
       }
       if (guard) {
+        if (op == ZX_GUARD_LENGTH) {
+          if (ins->count != 4 || a[3] >= regs || t->store) {
+            return 0;
+          }
+          left = t->alias[a[3]];
+          /* A deferred append through any alias would invalidate this read. */
+          reads_array = 1;
+          if (!zx_trace_plan_length(t, lists, step, &left, &op, 0)) {
+            return 0;
+          }
+          break;
+        }
         if (op == ZX_GUARD_APPEND) {
           if (f->result == ZX_RESULT_LUA || t->store || t->append || ins->count != 6 ||
               a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||

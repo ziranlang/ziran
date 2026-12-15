@@ -23,6 +23,7 @@
 #endif
 
 #include "image.h"
+#include "host_bindings.h"
 #include "runtime.h"
 #include "sha256.h"
 #include "json.h"
@@ -1197,8 +1198,9 @@ static ZxValue discover_apps(ZxRuntime *r, ZxValue contract, long version) {
 }
 
 ZxValue zx_apps_service(ZxRuntime *r, ZxValue name, ZxValue request) {
-  if (apps_depth || getenv("ZIRAN_APP_SERVICE_PROCESS") || !text_equals(name, "apps") ||
-      request.type != ZX_STRING || request.heap->length > APPS_MESSAGE_LIMIT) {
+  if (apps_depth || getenv("ZIRAN_APP_SERVICE_PROCESS") || name.type != ZX_STRING ||
+      !zx_apps_binding(name.heap) || request.type != ZX_STRING ||
+      request.heap->length > APPS_MESSAGE_LIMIT) {
     return zx_void();
   }
   ZxValue envelope = parse_object(r, request);

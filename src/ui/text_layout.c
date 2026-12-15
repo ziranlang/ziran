@@ -90,9 +90,9 @@ int text_layout_width(TextLayout *layout, size_t start, size_t end) {
   return width;
 }
 
-static void layout_lines(TextLayout *layout, int width, int multiline) {
+static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
   const char *text = layout->text;
-  if (!multiline) {
+  if (mode == TEXT_SINGLE_LINE) {
     line(layout, 0, layout->length, layout->length);
     return;
   }
@@ -100,6 +100,11 @@ static void layout_lines(TextLayout *layout, int width, int multiline) {
   for (;;) {
     size_t at = start, boundary = start;
     int wrapped = 0;
+    /* Preformatted rows are already broken by the producer. Avoid shaping
+     * growing prefixes to find wrap points that cannot be used. */
+    if (mode == TEXT_HARD_BREAKS) {
+      at += strcspn(text + at, "\r\n");
+    }
     while (at < layout->length && text[at] != '\n' && text[at] != '\r') {
       size_t end = next_point(text, at);
       if (at > start && text_layout_width(layout, start, end) > width) {
@@ -152,7 +157,7 @@ void text_layout_init_runs(TextLayout *layout, const char *text, int width,
                            int multiline, TextFont font, const TextRun *runs,
                            size_t run_count) {
   init_layout(layout, text, font, runs, run_count);
-  layout_lines(layout, width, multiline);
+  layout_lines(layout, width, multiline ? TEXT_WRAP : TEXT_SINGLE_LINE);
 }
 
 enum {
@@ -222,13 +227,13 @@ static void *wrap_copy(const void *source, size_t bytes) {
 }
 
 void text_layout_init_cached(TextLayout *layout, const char *text, int width,
-                             int multiline, TextFont font, const TextRun *runs,
+                             TextBreakMode mode, TextFont font, const TextRun *runs,
                              size_t run_count) {
   init_layout(layout, text, font, runs, run_count);
   size_t length = layout->length;
-  if (!multiline || length < 2 || length > WRAP_CACHE_BYTES ||
+  if (mode != TEXT_WRAP || length < 2 || length > WRAP_CACHE_BYTES ||
       run_count > WRAP_CACHE_RUNS) {
-    layout_lines(layout, width, multiline);
+    layout_lines(layout, width, mode);
     return;
   }
   /* Offsets depend on the original wrapping metrics and bytes, but not where
@@ -262,7 +267,7 @@ void text_layout_init_cached(TextLayout *layout, const char *text, int width,
       wrap = slot;
     }
   }
-  layout_lines(layout, width, multiline);
+  layout_lines(layout, width, mode);
   if (layout->count <= WRAP_CACHE_LINES) {
     wrap_dispose(wrap);
     *wrap = (CachedWrap){

@@ -43,6 +43,11 @@ export default (
       <div className="type center">HHHH</div>
       <div className="type spacing">HHHH</div>
       <div className="type wrap">HHHH HHHH</div>
+      <div className="type pre">
+        <span>{"HH  "}</span>
+        <span style="color:#002244">HHHH</span>
+        {"\r\nH"}
+      </div>
       <div className="type turn">HHHH</div>
       <div className="grow" />
       <div className="paused" />

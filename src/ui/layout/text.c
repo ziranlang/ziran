@@ -349,11 +349,16 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
       break;
     }
   }
-  int multiline = style->white_space != WHITE_SPACE_NOWRAP;
+  TextBreakMode mode = TEXT_WRAP;
+  if (style->white_space == WHITE_SPACE_PRE) {
+    mode = TEXT_HARD_BREAKS;
+  } else if (style->white_space == WHITE_SPACE_NOWRAP) {
+    mode = TEXT_SINGLE_LINE;
+  }
   if (style->white_space == WHITE_SPACE_PRE_LINE) {
     /* Pre-line collapses space runs but keeps hard line breaks. */
     collapse_spaces_keep_breaks(text, &runs);
-  } else if (normal || !multiline) {
+  } else if (normal || mode == TEXT_SINGLE_LINE) {
     collapse_spaces(text, &runs);
     if (!*text) {
       free(runs.items);
@@ -362,8 +367,7 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
     }
   }
   TextLayout layout;
-  text_layout_init_cached(&layout, text, width, multiline, font, runs.items,
-                          runs.count);
+  text_layout_init_cached(&layout, text, width, mode, font, runs.items, runs.count);
   int base_height = line_height(style, font);
   for (size_t i = 0; i < layout.count; i++) {
     TextLine line = layout.lines[i];

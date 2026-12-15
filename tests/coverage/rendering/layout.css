@@ -218,6 +218,14 @@ main > .wrap-row {
   width: 64px;
 }
 
+main > .pre {
+  top: 548px;
+  left: 124px;
+  width: 72px;
+  white-space: pre;
+  overflow: hidden;
+}
+
 main > .turn {
   left: 290px;
   top: 616px;

@@ -169,14 +169,25 @@ class Cases:
         steps = [b[0] - a[0] for a, b in zip(spans, spans[1:])]
         self.record('text-letter-spacing', steps == [16, 16, 16],
                     f'Glyph advances {steps} px. Expected a 12px mono advance plus 4px spacing.')
-        wrap = ink.crop((0, 530, self.width, 600))
+        wrap = ink.crop((0, 530, 100, 600))
         lines = runs(wrap.getprojection()[1])
-        words = [runs(wrap.crop((0, y1, self.width, y2)).getprojection()[0]) for y1, y2 in lines]
+        words = [runs(wrap.crop((0, y1, wrap.width, y2)).getprojection()[0]) for y1, y2 in lines]
         passed = (len(lines) == 2 and lines[1][0] - lines[0][0] == 28 and words[0] == words[1]
                   and len(words[0]) == 4 and 12 <= words[0][0][0] < 16 and words[0][-1][1] <= 76)
         self.record('text-wrap-line-height', passed,
                     f'Ink rows {lines} from y=530, glyph counts {[len(word) for word in words]}. '
                     'Expected two aligned four-glyph words, 28px apart, inside x=[12,76).')
+        # Six cells fit. Preserve two spaces between styled runs, clip the last
+        # two letters and advance only once at the explicit CRLF.
+        pre = ink.crop((124, 548, 244, 614))
+        lines = runs(pre.getprojection()[1])
+        letters = [runs(pre.crop((0, y1, pre.width, y2)).getprojection()[0]) for y1, y2 in lines]
+        passed = (len(lines) == 2 and lines[1][0] - lines[0][0] == 28
+                  and [len(row) for row in letters] == [4, 1] and letters[1][0] == letters[0][0]
+                  and abs(letters[0][2][0] - letters[0][0][0] - 48) <= 1
+                  and letters[0][-1][1] <= 72)
+        self.record('text-pre-inline-clip', passed,
+                    f'Ink rows {lines}, glyphs {letters}. Expected cells 0, 1, 4, 5 then cell 0.')
         # rotate(90deg) turns the 48 x 28 line at (290,616) about (314,630), so
         # the glyphs stack downwards and the ink keeps the line's measurements.
         turned = ink.crop((290, 596, 340, 664))

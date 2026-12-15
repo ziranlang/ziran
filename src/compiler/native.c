@@ -532,6 +532,7 @@ static void number_literal(FILE *out, const ZxProgram *p, const ZxFunction *f,
 }
 
 #include "numeric_leaf.h"
+#include "packed_leaf.h"
 #include "scalar_trace.h"
 
 static void function(FILE *out, const ZxProgram *p, uint32_t index) {
@@ -572,6 +573,7 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
           "(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {\n"
           "  ZX_NATIVE_COUNT(%u);\n",
           index);
+  emit_packed_leaf(out, p, f);
   emit_numeric_leaf(out, f, labels);
   fprintf(out,
           "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n"

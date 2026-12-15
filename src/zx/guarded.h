@@ -3,6 +3,13 @@
 #include "heap.h"
 #include "guard_ids.h"
 #include <math.h>
+#include <string.h>
+
+static inline double zx_scalar_constant(uint64_t bits) {
+  double number;
+  memcpy(&number, &bits, sizeof number);
+  return number;
+}
 
 /* Steps of a pure numeric loop and individual guarded operations share the
    same arithmetic, including the exact point at which integers widen. */
@@ -118,6 +125,32 @@ static inline int zx_exact_positional(const ZxValue *a) {
   return last.type == ZX_NUMBER || last.type == ZX_BOOLEAN || last.type == ZX_STRING ||
          last.type == ZX_NULL ||
          (last.type == ZX_ARRAY && !last.heap->data && !last.heap->array_prototype);
+}
+
+/* A scalar call may elide a frame only when no debug hook, argument check,
+   getter, collector or depth error could observe it. Captures used as binding
+   metadata must still be valid cells, even though their values are unused. */
+static inline int zx_numeric_pack(const ZxRuntime *r, ZxValue closure,
+                                  const ZxValue *args, size_t n, unsigned arity,
+                                  uint64_t captures) {
+  if (n != 1 || args[0].type != ZX_ARRAY || args[0].heap->length != arity ||
+      args[0].heap->data || args[0].heap->array_prototype || r->depth >= 512 ||
+      r->lua_debug_event || r->heap_count > r->next_collection ||
+      (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
+    return 0;
+  }
+  for (unsigned i = 0; captures; ++i, captures >>= 1) {
+    if ((captures & 1) && (i >= closure.heap->length ||
+                           closure.heap->items[i].type != ZX_CELL)) {
+      return 0;
+    }
+  }
+  for (unsigned i = 0; i < arity; ++i) {
+    if (args[0].heap->items[i].type != ZX_NUMBER) {
+      return 0;
+    }
+  }
+  return 1;
 }
 
 static inline int zx_append_name(ZxValue key) {

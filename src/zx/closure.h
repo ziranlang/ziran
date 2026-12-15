@@ -2,9 +2,9 @@
 #define ZIRAN_ZX_CLOSURE_H
 #include "runtime.h"
 
-/* Function properties in header.data are traced heap objects. Scalar Lua
- * memoization owns a separate allocation containing no GC references. Keep
- * that storage on closures rather than enlarging every heap allocation. */
+/* Function properties in header.data are traced heap objects. The result
+ * type selects a Lua scalar cache or a packed numeric plan. Neither owns GC
+ * references. Store them on closures to keep other heap headers small. */
 typedef struct {
   ZxHeap header;
   void *scalar_cache;

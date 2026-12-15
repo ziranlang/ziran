@@ -314,7 +314,8 @@ static int link_flag(const char *flag) {
 /* Windows has no pkg-config for prebuilt C libraries, so a Windows provider names
    their header and library folders, absolute or relative to the descriptor.
    Providers and executables are compiled and linked with them. The provider can
-   also add flags to the executable's link, such as -static. */
+   also add flags to the executable's link, such as -static, and mark it windowed
+   so it starts without a console. */
 void driver_link_options(Driver *d, const char *target, ZxValue provider,
                          const char *directory, const char *manifest) {
   static const char *const keys[] = {"includePaths", "libraryPaths", "linkFlags"};
@@ -347,6 +348,13 @@ void driver_link_options(Driver *d, const char *target, ZxValue provider,
         push(d, *lists[i], value);
       }
     }
+  }
+  ZxValue windowed = get(d, provider, "windowed");
+  if (windowed.type != ZX_VOID) {
+    if (strcmp(target, "windows") || windowed.type != ZX_BOOLEAN) {
+      zx_error("windowed must be a boolean in a windows provider in %s", manifest);
+    }
+    d->windowed |= zx_truth(windowed);
   }
 }
 

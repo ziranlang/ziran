@@ -22,6 +22,8 @@ typedef struct {
      link flags, from Windows providers. */
   ZxValue include_paths, library_paths, link_flags;
   int windows;
+  /* A Windows provider opens its own window: link for the GUI subsystem. */
+  int windowed;
   char **args;
   size_t count, capacity;
 } Driver;

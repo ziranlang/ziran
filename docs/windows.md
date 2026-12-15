@@ -51,7 +51,8 @@ descriptor. Providers and native executables compile and link with them:
     "includePaths": ["raylib/include"],
     "libraryPaths": ["raylib/lib"],
     "libraries": ["raylib", "opengl32", "gdi32", "winmm"],
-    "linkFlags": ["-static"]
+    "linkFlags": ["-static"],
+    "windowed": true
   }
 }
 ```
@@ -61,6 +62,12 @@ free of the toolchain's runtime DLLs, such as `libwinpthread-1.dll`; provider
 DLLs already link statically. The accepted flags are `-static`,
 `-static-libgcc`, `-static-libstdc++`, `-s` and `-Wl,` linker options; options
 that load plugins are rejected.
+
+`"windowed": true` marks a provider that opens its own window. A native
+executable that uses it links for the Windows GUI subsystem (`-mwindows`), so it
+starts without a console window. Its output still reaches pipes and files, but
+a console that starts it does not show the output. Other targets never read the
+`windows` block, so the key has no effect there.
 
 ## Local verification
 

@@ -13,12 +13,20 @@ file record the hash of their sorted public names. These hashes identify the
 inventory inputs; they are not archive checksums or binary compatibility scores.
 
 Each case compares observable output with the reference Python implementation.
-Python, TypeScript, JavaScript, Lua and C use the shared C99 modules. Java calls
+Most Python, TypeScript, JavaScript, Lua and C probes use shared C99 modules. Java calls
 the C99 comparison program through a named `Probe.run()` binding, so its result
 measures that language's access to the shared implementation, not Java's standard
 library. JavaScript fixtures are the TypeScript fixture with types stripped.
 The report lists the execution paths actually tested. Only Python also measures
-a compiled native executable in this suite. Tk runs on a private Xvfb display.
+a compiled native executable in this suite.
+
+The [Tkinter program](../tkinter/behavior.py) runs on CPython, the ZX interpreter
+and a native Linux executable. Each uses a fresh home directory and private Xvfb
+display. The Python adapter calls the system Tcl/Tk libraries, including real
+modal dialogs. The runner compares named observations and the callback error
+output. It exercises inherited methods on each selected class. Separate
+cross-language probes cover the portable C99 bindings. Only the Python runners
+receive credit for the full Tkinter program.
 
 For example:
 

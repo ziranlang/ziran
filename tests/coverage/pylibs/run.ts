@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import ts from "typescript";
 import { freeze } from "../freeze.ts";
+import { tkinterBehavior } from "../tkinter/run.ts";
 import { SUITE_CASES, type Probe } from "./cases.ts";
 
 type Result = {
@@ -462,6 +463,11 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
       ...(details.length ? { detail: details.join("\n") } : {})
     };
   });
+  if (name === "tkinter") {
+    const tk = tkinterBehavior(root, dir, env, featureSet, compile, runner, native);
+    results.push(...tk.results);
+    expectedLines.push(...tk.reference);
+  }
   return Object.assign(results, {
     measurement: {
       ...frozen.finish(expectedLines),

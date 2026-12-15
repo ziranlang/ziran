@@ -126,7 +126,11 @@ Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX03.
 
 For repeated launches, build once with `./ziran build counter.py -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
 
-Examples exercise classic and themed widgets, layout, text editing, variables, menus, images, fonts, events, timers and canvas drawing. Widget calls use Tcl object arguments, including lists and Unicode text. Python functions run as ZX callbacks. The interpreter also exposes `root.tk.call` and `root.tk.eval`. Tkinter’s Python-side behavior is incomplete. Check the examples for each export before relying on its option conversions, event fields, callback lifecycle or return types. Coverage includes examples for the public names in `tkinter.__all__` and `ttk.__all__`. It does not count all methods or submodules.
+The Linux Python adapter compiles to ZX03 and calls the system Tcl/Tk 8.6 libraries. Widget calls pass Tcl object arguments, including lists and Unicode text. Python callbacks execute in ZX. Programs can also use `root.tk.call` and `root.tk.eval`.
+
+The [Tkinter report](https://ziran-lang.org/coverage/tkinter) compares [the same Python program](../tests/coverage/tkinter/behavior.py) on CPython, the ZX interpreter and a native Linux executable. It exercises public exports of `tkinter`, `tkinter.ttk` and `tkinter.messagebox`, plus the public methods of 14 selected classes. Inherited methods run on each listed class. Dialog cases invoke real Tk buttons on a private display. The smaller cross-language examples exercise the portable C99 modules separately.
+
+A passing case covers its inputs. Other Tk submodules, option combinations and platform behavior can differ. `readprofile` loads Tcl profiles and reports an error for dynamic Python profiles. `report_callback_exception` writes the exception name and message without a Python traceback.
 
 ## Compare Python core performance
 

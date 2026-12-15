@@ -1371,12 +1371,12 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
         c: "out"
       },
       {
-        id: "tk-messagebox-consts",
-        feature: "tkinter.messagebox.showinfo",
-        py: "[tkinter.messagebox.OK, tkinter.messagebox.YES, tkinter.messagebox.NO]",
-        ts: "[mb.OK, mb.YES, mb.NO]",
-        lua: "table.array(mb.OK, mb.YES, mb.NO)",
-        c: "zx_list(mb(OK), mb(YES), mb(NO))"
+        id: "tk-end-and-messagebox-constants",
+        feature: "END",
+        py: "[tkinter.END, tkinter.messagebox.OK, tkinter.messagebox.YES, tkinter.messagebox.NO]",
+        ts: "[tk.END, mb.OK, mb.YES, mb.NO]",
+        lua: "table.array(tk.END, mb.OK, mb.YES, mb.NO)",
+        c: "zx_list(tk(END), mb(OK), mb(YES), mb(NO))"
       }
     ]
   }

@@ -493,7 +493,22 @@ static int arrow_ahead(Lexer from) {
     return 0;
   }
   unsigned depth = 0;
+  int bare_parameters = 1, binding_start = 1;
   do {
+    if (depth == 1 && bare_parameters) {
+      /* Parenthesized expressions cannot bind a parameter. Keep such a
+       * comma expression in the expression grammar, even before an arrow. */
+      if (binding_start && token_is(&l, "(")) {
+        return 0;
+      }
+      if (token_is(&l, ",")) {
+        binding_start = 1;
+      } else if (l.token.kind == TOK_NAME) {
+        binding_start = 0;
+      } else {
+        bare_parameters = 0;
+      }
+    }
     if (token_is(&l, "`")) {
       template_ahead(&l, 1);
       continue;

@@ -349,7 +349,7 @@ board traversal. The overruns and inlining limit time attribution.
 
 ### Consecutive array reads, 15 December 2026
 
-The [20:47 UTC batch](../../site/assets/shovey-benchmarks-linux.json) **missed**
+The [20:47 UTC batch](https://git.waozi.xyz/ziran/ziran/raw/commit/a6182f820e5db23897404217f5e9cc352ecab51a/site/assets/shovey-benchmarks-linux.json) **missed**
 the 2× target. ZX03 won all seven pairs and reached 2× in three. Medians were
 **1,179.929 ms** and **2,195.989 ms** (1.861×), leaving 81.935 ms to remove at
 this LÖVE median. All 14 runs matched the game state and checkpoint. The frozen
@@ -369,7 +369,7 @@ runner and provider, changing only generated code reduced median time from
 418.473 to 381.801 ms (8.8%, 12 wins). All boards matched LuaJIT.
 
 The campaign still favored LÖVE by 1.525× (628.023 vs 411.944 ms). In the
-[phase diagnostic](../../site/assets/shovey-phases-linux.json), playing the
+[phase diagnostic](https://git.waozi.xyz/ziran/ziran/raw/commit/a6182f820e5db23897404217f5e9cc352ecab51a/site/assets/shovey-phases-linux.json), playing the
 solutions accounted for the largest gap (217.586 vs 53.798 ms), followed by
 encoding (91.219 vs 14.914 ms) and setup (79.964 vs 18.215 ms). All 176 boards
 matched in both tests. Each of three campaign profiles showed 1,807,498 compiled
@@ -394,6 +394,63 @@ bucket hint and 425.269 ms with only a first-bucket identity check before
 calling `zx_table_get`. A separate 12-run comparison found little change with
 `-O2` (374.386 vs 374.229 ms at `-O1`). None of these changes shipped. Focus on
 eliminating repeated reads across proven effect-free regions.
+
+### Separate redraw regions, 15 December 2026
+
+The [21:37 UTC batch](../../site/assets/shovey-benchmarks-linux.json) **met**
+the 2× target at **1,430.581 ms** for ZX03 AOT and **2,956.929 ms** for stock
+LÖVE 11.5 with LuaJIT (2.067×). ZX03 won all seven pairs, four by at least 2×.
+All 14 runs matched on 51 moves, 176 frames, 75 result frames, final state and
+checkpoint bytes. The two players shared 76 game Lua files and 425 assets.
+All 176 Ziran frames also matched the previous renderer pixel for pixel.
+
+Both players took longer than at 20:47. ZX03 CPU time rose from 1,127.051 to
+1,169.202 ms and its p95 frame interval from 7.519 to 9.901 ms. LÖVE spent
+768.299 ms writing saves versus 15.648 ms for ZX03. Removing move writes within
+each run gave 1,404.528 vs 2,209.054 ms (1.573×). The higher overall ratio
+does not establish a repeatable 2× advantage. The first draw took 543.562 vs
+735.963 ms and the 120 intervals after winning took 352.009 vs 718.207 ms.
+The winning frame went the other way at 89.554 vs 56.719 ms.
+
+Five separate runs per engine on the 20:47 build spent roughly 30 ms each
+synchronizing files on the winning frame. Key handling took 87 vs 36 ms.
+In three additional ZX03 runs, converting the 22.05 kHz victory sound to
+48 kHz took a median 31 ms. A mono conversion lost one output frame, so the
+original conversion remains in use. The timers overlap.
+
+The [renderer change](https://git.waozi.xyz/ziran/love/commit/f45e2e462e537df7d313a5d419ec2d5a65f396d5)
+keeps two distant changes separate on preserved software surfaces. On the same
+wrapped image, replacing just the LÖVE provider reduced draw calls from 2,809
+to 2,203 and vertices from 188,571 to 161,487. All 176 frame hashes matched,
+as did 53 frames in a separate test covering alpha blending, clipping, texture
+changes and explicit flushes. Nine alternating pairs gave launch-to-exit medians
+of 1,571.38 vs 1,553.67 ms. Variation was larger than the observed change.
+
+The rendered profile recorded 514,471 compiled calls across 735 bodies. Of
+these, 427 were game and entry functions, 280 were packaged module functions
+and 28 belonged to the benchmark. No calls were interpreted. These counters
+cover root runtime closures. Native graphics, audio and other host work remain
+separate. Three additional campaign profiles each recorded 1,807,500 compiled
+calls and none interpreted. Of 467 CPU samples, 28 landed in `ShoveyLoadData`,
+16 in `ShoveyShootersStep` and 14 in `ShoveyTerrain`. There were 1,394 timer
+overruns. The counts identify profiling leads but cannot establish elapsed shares.
+
+The unrendered campaign favored LuaJIT (669.106 vs 459.500 ms). The
+[phase replay](../../site/assets/shovey-phases-linux.json) isolated the largest
+gap in the 25,792 actions (223.551 vs 54.312 ms). Setup took 87.724 vs 19.377 ms
+and encoding took 94.763 vs 14.973 ms. Both tests produced identical final
+boards for all 176 levels. Next, reduce repeated tile classification in the
+move loop and avoid decoding the original board again when encoding a save.
+Check every board and save digest after each change.
+
+The production build took 206.2 s. Both images used the frozen compiler
+`e6011248d46b` with local SDK changes. Compiler sources changed during the
+build. Shovey moved from `3166984` to `13ed19e` during packaging. The changed
+files were two scripts and two tests. The Linux player source, gameplay, assets
+and lock were identical. The first bridge compile lacked the LuaJIT include
+path. With the headers located, the harness resumed at the bridge before any
+game ran. The instrumented packaging estimate (196 s) spans the image and
+launcher file timestamps. Build times are outside the score.
 
 ## Implementation sequence and exit criteria
 

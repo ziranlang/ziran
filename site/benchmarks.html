@@ -303,6 +303,29 @@
                 <tbody id="stage-times"></tbody>
               </table>
             </div>
+            <details class="sample-numbers" id="render-diagnostics">
+              <summary>What slows down the winning frame?</summary>
+              <p>
+                In five extra runs per player using the 20:47 UTC build, the winning
+                key press took a median 87 ms in Ziran and 36 ms in LÖVE. Both spent
+                about 30 ms synchronizing files. The move’s save timer covers only
+                part of that work.
+              </p>
+              <p>
+                In three separate Ziran runs, converting the victory sound from
+                22.05 kHz to 48 kHz took a median 31 ms on that frame. These probes
+                overlap with key handling. The game score includes sound and saves.
+              </p>
+              <h3>What changed in the renderer?</h3>
+              <p>
+                When two sprites change far apart, Ziran can now redraw each area
+                separately. On the same replay, software OpenGL draw calls fell
+                from 2,809 to 2,203. All 176 frames matched pixel for pixel.
+                Across nine alternating pairs with only the graphics provider
+                replaced, median launch-to-exit time went from 1.571 s to 1.554 s.
+                Run times varied by more than that difference.
+              </p>
+            </details>
           </section>
           <h2 id="loading-title">Loading · medians</h2>
           <p class="muted">
@@ -363,8 +386,10 @@
             <p class="muted">
               Each batch uses seven pairs per test. Times are medians. A ratio
               above 1× favors Ziran. The earlier runs used Shovey 0.6.180 on 15 December 2026.
-              Select a time for the raw report. The last two batches used the same board
-              artwork and labels. Host load and disk latency can vary between runs.
+              Select a time for the raw report. Both players took longer at 21:37 than
+              at 20:47. LÖVE’s median time writing saves rose from 463 to 768 ms.
+              This helps explain why Ziran reached 2× despite taking longer itself.
+              Host load and disk latency can vary between runs.
               In a separate run, Ziran synchronized the checkpoint file to disk 6 times
               and LÖVE synchronized it 58 times. Both saved the same final bytes, but
               the timing of durable writes differs.
@@ -375,6 +400,7 @@
                   <tr>
                     <th scope="col">Time (UTC)</th>
                     <th scope="col">Latest · <a id="history-current" download></a></th>
+                    <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/a6182f820e5db23897404217f5e9cc352ecab51a/site/assets/shovey-benchmarks-linux.json">15 Dec 20:47</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/ba5be68bf1b172f06f333cd192fb3eb77883deb3/site/assets/shovey-benchmarks-linux.json">15 Dec 20:29</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/f93728fb25aa22313b810c073dd6b2b3646522cf/site/assets/shovey-benchmarks-linux.json">15 Dec 19:30</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/df03ddd66694d8e1e560cc607808e97b133aae67/site/assets/shovey-benchmarks-linux.json">15 Dec 19:13</a></th>
@@ -382,17 +408,18 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><th scope="row">Game · Ziran</th><td id="history-zx"></td><td>1.309 s</td><td>1.312 s</td><td>0.955 s</td><td>1.108 s</td></tr>
-                  <tr><th scope="row">Game · LÖVE</th><td id="history-love"></td><td>2.674 s</td><td>2.788 s</td><td>1.953 s</td><td>2.118 s</td></tr>
-                  <tr><th scope="row">LÖVE / Ziran</th><td id="history-ratio"></td><td>2.04×</td><td>2.12×</td><td>2.04×</td><td>1.91×</td></tr>
-                  <tr><th scope="row">Pairs at 2×</th><td id="history-pairs"></td><td>4 / 7</td><td>5 / 7</td><td>4 / 7</td><td>3 / 7</td></tr>
-                  <tr><th scope="row">Excluding writes</th><td id="history-excluding"></td><td>1.48×</td><td>1.61×</td><td>1.59×</td><td>1.49×</td></tr>
-                  <tr><th scope="row">176 levels · Ziran</th><td id="history-campaign-zx"></td><td>0.744 s</td><td>0.967 s</td><td>1.144 s</td><td>1.415 s</td></tr>
-                  <tr><th scope="row">176 levels · LÖVE</th><td id="history-campaign-love"></td><td>0.464 s</td><td>0.460 s</td><td>0.370 s</td><td>0.396 s</td></tr>
+                  <tr><th scope="row">Game · Ziran</th><td id="history-zx"></td><td>1.180 s</td><td>1.309 s</td><td>1.312 s</td><td>0.955 s</td><td>1.108 s</td></tr>
+                  <tr><th scope="row">Game · LÖVE</th><td id="history-love"></td><td>2.196 s</td><td>2.674 s</td><td>2.788 s</td><td>1.953 s</td><td>2.118 s</td></tr>
+                  <tr><th scope="row">LÖVE / Ziran</th><td id="history-ratio"></td><td>1.86×</td><td>2.04×</td><td>2.12×</td><td>2.04×</td><td>1.91×</td></tr>
+                  <tr><th scope="row">Pairs at 2×</th><td id="history-pairs"></td><td>3 / 7</td><td>4 / 7</td><td>5 / 7</td><td>4 / 7</td><td>3 / 7</td></tr>
+                  <tr><th scope="row">Excluding writes</th><td id="history-excluding"></td><td>1.49×</td><td>1.48×</td><td>1.61×</td><td>1.59×</td><td>1.49×</td></tr>
+                  <tr><th scope="row">176 levels · Ziran</th><td id="history-campaign-zx"></td><td>0.628 s</td><td>0.744 s</td><td>0.967 s</td><td>1.144 s</td><td>1.415 s</td></tr>
+                  <tr><th scope="row">176 levels · LÖVE</th><td id="history-campaign-love"></td><td>0.412 s</td><td>0.464 s</td><td>0.460 s</td><td>0.370 s</td><td>0.396 s</td></tr>
                 </tbody>
               </table>
             </div>
             <p class="muted">
+              <a href="https://git.waozi.xyz/ziran/ziran/raw/commit/a6182f820e5db23897404217f5e9cc352ecab51a/site/assets/shovey-phases-linux.json">Download the 20:47 campaign breakdown</a> ·
               <a href="https://git.waozi.xyz/ziran/ziran/raw/commit/ba5be68bf1b172f06f333cd192fb3eb77883deb3/site/assets/shovey-phases-linux.json">Download the 20:29 campaign breakdown</a>
             </p>
             <details class="sample-numbers" id="span-comparison">
@@ -858,6 +885,13 @@
             </div>
           </div>
           <div data-suite="shovey" hidden>
+            <p>
+              The 21:37 UTC run on 15 December used a fixed compiler with local SDK
+              changes. After locating the LuaJIT headers for the service bridge,
+              the benchmark continued with the original packages. No timed game had
+              started. The instrumented packaging time is an estimate from file
+              timestamps. The production build and all game runs used elapsed timers.
+            </p>
             <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --zx03-aot --cpu-profile --campaign --runs 7 --output /tmp/shovey-benchmarks-linux.json</code></pre>
             <div class="links">
               <a

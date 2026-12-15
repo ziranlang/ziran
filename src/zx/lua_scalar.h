@@ -9,10 +9,16 @@
 /* Small classifiers and decoders frequently see the same byte. Only cache
    leaf functions whose numeric inputs are all checked before reuse.
    Each entry contains a number or a boolean, never a GC reference. */
+enum { ZX_SCALAR_SLOTS = 32 };
+
+/* Each byte has its own predicate result. Zero means unseen, one means
+   false and two means true. Numbers share slots and use key + 1 as the
+   tag, keeping zero available for an empty slot even for input zero. */
 typedef struct {
-  double number;
-  unsigned char key, type;
-} ZxScalarEntry;
+  unsigned char truth[256];
+  uint16_t tags[ZX_SCALAR_SLOTS];
+  double values[ZX_SCALAR_SLOTS];
+} ZxScalarResults;
 
 typedef struct {
   uint32_t count, names[8];
@@ -22,7 +28,7 @@ typedef struct {
   ZxScalarFields fields;
   double numbers[8];
   size_t hints[8];
-  ZxScalarEntry entries[32];
+  ZxScalarResults results;
 } ZxScalarCache;
 
 /* Forward-only control flow lets us intersect the definitely numeric registers
@@ -202,7 +208,7 @@ static inline int zx_scalar_valid(ZxRuntime *r, ZxHeap *fn, ZxScalarCache *cache
       return 0;
     }
     if (memcmp(&field->number, &cache->numbers[i], sizeof(double))) {
-      memset(cache->entries, 0, sizeof cache->entries);
+      memset(&cache->results, 0, sizeof cache->results);
       cache->numbers[i] = field->number;
     }
   }

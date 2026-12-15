@@ -30,6 +30,7 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
   }
   r->frame = &frame;
   uint64_t declined_loops = 0;
+  uint8_t declined_edges = 0;
   uint64_t final_iterations = 0;
 #define R(i) (*zx_frame_register(&frame, (i)))
 #define S(i)                                                                           \
@@ -56,7 +57,15 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
       uint64_t bit = UINT64_C(1) << (pc & 63);
       if (final_iterations & bit) {
         final_iterations &= ~bit;
-      } else if (!(declined_loops & bit)) {
+      } else if (declined_loops & bit) {
+        /* A missing key, growing map or changed element type can stop a
+           batch early. Periodically reconsider hot paths after ordinary
+           execution has handled those operations, without planning on every
+           backedge of an unsupported loop. */
+        if (++declined_edges == 0) {
+          declined_loops = 0;
+        }
+      } else {
         if (zx_loop_batch(r, &frame, r->program.functions[index].code, a[0], pc)) {
           final_iterations |= bit;
         } else {

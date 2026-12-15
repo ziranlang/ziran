@@ -21,6 +21,8 @@ enum {
   ZX_TRACE_FIRST_LIST = ZX_TRACE_REGS + ZX_TRACE_STEPS,
   ZX_TRACE_LISTS = 8,
   ZX_TRACE_ITEMS = 8,
+  ZX_TRACE_FLEX_ITEM = 252,
+  ZX_TRACE_BOXED_KEY = 253,
   ZX_TRACE_INDEXABLE = 254
 };
 
@@ -39,7 +41,9 @@ enum {
   ZX_TRACE_NEXT,
   ZX_TRACE_JS_ITEM,
   ZX_TRACE_INDEX_LENGTH,
-  ZX_TRACE_NOT
+  ZX_TRACE_NOT,
+  ZX_TRACE_KEY_AT = 45,
+  ZX_TRACE_KEY_NEXT
 };
 
 typedef struct {
@@ -69,6 +73,11 @@ typedef struct {
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
+  /* A pull can serve as a text or numeric key until a consumer requires
+     arithmetic. Once specialized, every use must agree on the representation. */
+  if (t->type[id] == ZX_TRACE_FLEX_ITEM && type == ZX_NUMBER) {
+    t->type[id] = ZX_NUMBER;
+  }
   /* An independent length or JS array guard narrows a generic index. */
   if (id < ZX_TRACE_REGS && t->type[id] == ZX_ARRAY && type == ZX_TRACE_INDEXABLE) {
     return 1;
@@ -78,6 +87,29 @@ static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) 
     t->type[id] = type;
   }
   return t->type[id] == type;
+}
+
+static inline int zx_trace_boxed_key(const ZxScalarTrace *t, unsigned id) {
+  if (id < ZX_TRACE_REGS || id >= ZX_TRACE_REGS + t->count) {
+    return 0;
+  }
+  unsigned op = t->steps[id - ZX_TRACE_REGS].op;
+  return op == ZX_TRACE_KEY_AT || op == ZX_TRACE_KEY_NEXT;
+}
+
+static inline int zx_trace_plan_key(ZxScalarTrace *t, unsigned id) {
+  if (id == 255 || id >= ZX_TRACE_FIRST_LIST) {
+    return 0;
+  }
+  if (id < ZX_TRACE_REGS) {
+    t->read[id] = 1;
+  }
+  if (t->type[id] == ZX_TRACE_FLEX_ITEM) {
+    ZxTraceStep *s = t->steps + (id - ZX_TRACE_REGS);
+    s->op = s->op == ZX_TRACE_NEXT ? ZX_TRACE_KEY_NEXT : ZX_TRACE_KEY_AT;
+    t->type[id] = ZX_TRACE_BOXED_KEY;
+  }
+  return t->type[id] == ZX_TRACE_BOXED_KEY || zx_trace_expect(t, id, ZX_NUMBER);
 }
 
 static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf,
@@ -338,7 +370,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   unsigned char path[ZX_TRACE_REGS] = {0};
   ZxTraceList lists[ZX_TRACE_LISTS];
   unsigned list_count = 0;
-  int exit = 0, reads_array = 0;
+  int exit = 0, reads_array = 0, reads_map = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
     const ZxInstruction *ins = &f->code[pc];
     const uint32_t *a = ins->args;
@@ -469,7 +501,6 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       int optional = a[1] == ZX_GUARD_MAP_GET_DEFAULT;
       if (f->result == ZX_RESULT_LUA || ins->count != 6u + optional || a[3] >= regs ||
           a[4] >= regs || a[5] >= regs || path[a[4]] < STRING_AT ||
-          path[a[5]] < STRING_AT ||
           !zx_get_name(
               program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
         return 0;
@@ -483,6 +514,22 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
           return 0;
         }
         bits = t->steps[value - ZX_TRACE_REGS].bits;
+      }
+      if (path[a[5]] < STRING_AT) {
+        unsigned map = t->alias[a[3]], index = t->alias[a[5]];
+        if (t->store || map >= t->slots ||
+            !zx_trace_expect(t, map, ZX_TRACE_INDEXABLE) ||
+            !zx_trace_plan_key(t, index)) {
+          return 0;
+        }
+        reads_map = 1;
+        t->read[map] = 1;
+        *step = (ZxTraceStep){a[1], map, index, bits};
+        ++t->count;
+        path[dst] = 0;
+        t->alias[dst] = result;
+        t->type[result] = ZX_NUMBER;
+        continue;
       }
       unsigned key = f->code[top + path[a[5]] - STRING_AT].args[1];
       if (!zx_trace_plan_field(t, regs, t->alias[a[3]], key,
@@ -539,7 +586,9 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                item = t->alias[a[arg + 2]];
       if (array >= ZX_TRACE_REGS || key == 255 || item == 255 ||
           !zx_trace_expect(t, array, lua_store ? ZX_TABLE : ZX_TRACE_INDEXABLE) ||
-          !zx_trace_expect(t, key, ZX_NUMBER) || !zx_trace_expect(t, item, ZX_NUMBER)) {
+          !(lua_store ? zx_trace_expect(t, key, ZX_NUMBER)
+                      : zx_trace_plan_key(t, key)) ||
+          !zx_trace_expect(t, item, ZX_NUMBER)) {
         return 0;
       }
       t->read[array] = 1;
@@ -968,21 +1017,23 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     if (ins->op != ZX_OP_BRANCH) {
       path[dst] = 0;
       t->alias[dst] = result;
-      t->type[result] = kind;
+      t->type[result] =
+          (op == ZX_GUARD_INDEX || op == ZX_TRACE_NEXT) ? ZX_TRACE_FLEX_ITEM : kind;
     }
   }
-  if ((t->field_count &&
-       (t->iterator || t->store || t->append || (t->callee && !t->bound))) ||
+  if ((t->field_count && (reads_map || t->iterator || t->store || t->append ||
+                          (t->callee && !t->bound))) ||
       !exit || (t->append && reads_array) || (t->cells && !t->iterator) ||
-      (t->iterator && (t->append || t->store || t->callee || t->binding_count))) {
+      (t->iterator && (t->append || t->callee || t->binding_count ||
+                       (t->store && !zx_trace_boxed_key(t, t->key))))) {
     return 0;
   }
   for (unsigned i = 0; i < t->slots; ++i) {
     unsigned id = t->alias[i];
-    /* Only frame registers can hold a container in the reference executor.
-       A captured input is either dead or a scalar throughout this path. */
+    /* A captured container must stay bound to the same object throughout
+       the batch. Only numeric values can cross a backedge under a new ID. */
     if (i >= regs && t->type[i] && t->type[i] != ZX_NUMBER &&
-        t->type[i] != ZX_BOOLEAN) {
+        t->type[i] != ZX_BOOLEAN && t->type[i] != ZX_TRACE_INDEXABLE) {
       return 0;
     }
     if (t->read[i] && id != i) {
@@ -992,7 +1043,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->carry[t->carried++] = i;
     }
   }
-  if (!t->carried) {
+  if (!t->carried && !(t->iterator && t->store)) {
     return 0;
   }
   if (list_count || f->result != ZX_RESULT_LUA) {

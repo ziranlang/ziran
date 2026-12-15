@@ -70,6 +70,12 @@ Each iteration can read through aliases before its single write. It commits
 the write after all guards succeed. A dictionary can accept a new key when
 its current index and storage have room. Sequential integer keys use the
 insertion array directly until a different key requires a hash index.
+A dictionary lookup can use a computed number or a string or number pulled
+from a dense list. An explicit numeric default applies only to a missing key.
+A loop that counts items can update a numeric entry and advance the iterator
+in the same batch. The final update and cursor position are restored together
+before replay. An unseen string key goes through the ordinary insert. The
+interpreter periodically retries declined loops after the inputs change.
 No allocation or callback can intervene during the batch. The executor undoes
 only the last completed write before reconstructing that iteration, so an
 exception in the next iteration observes every earlier write exactly once.

@@ -22,6 +22,23 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
               dst, s->bits);
     } else if (s->op == ZX_TRACE_NOT) {
       fprintf(out, "      double t%u = !t%u;\n", dst, s->left);
+    } else if (s->op == ZX_TRACE_KEY_NEXT || s->op == ZX_TRACE_KEY_AT) {
+      fprintf(out, "      const ZxValue *t%u = zx_trace_key_at(", dst);
+      if (s->op == ZX_TRACE_KEY_NEXT) {
+        fputs("state[0].heap, cursor + batch", out);
+      } else {
+        fprintf(out, "t%u, t%u", s->left, s->right);
+      }
+      fprintf(out, ");\n      if (!t%u) break;\n", dst);
+    } else if (s->op == ZX_GUARD_MAP_GET || s->op == ZX_GUARD_MAP_GET_DEFAULT) {
+      fprintf(out, "      double t%u;\n      if (!zx_trace_get(t%u, ", dst, s->left);
+      if (zx_trace_boxed_key(t, s->right)) {
+        fprintf(out, "*t%u", s->right);
+      } else {
+        fprintf(out, "(ZxValue){ZX_NUMBER, .number=t%u}", s->right);
+      }
+      fprintf(out, ", %d, UINT64_C(0x%016" PRIx64 "), &t%u)) break;\n",
+              s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits, dst);
     } else if (s->op == ZX_TRACE_NEXT) {
       fprintf(out,
               "      double t%u;\n      if "
@@ -61,7 +78,10 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
 }
 
 static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
-  if (t->store) {
+  if (t->store && zx_trace_boxed_key(t, t->key)) {
+    fprintf(out, "      if (!zx_trace_key_store(t%u,*t%u,t%u,&undo)) break;\n",
+            t->store - 1, t->key, t->element);
+  } else if (t->store) {
     fprintf(out, "      if (!zx_trace_store(t%u,t%u,t%u,&undo)) break;\n", t->store - 1,
             t->key, t->element);
   }

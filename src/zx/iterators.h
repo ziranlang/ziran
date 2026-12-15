@@ -715,7 +715,7 @@ static ZxValue *array_values_state(ZxRuntime *r, ZxValue next, ZxValue iterator)
 }
 
 /* The batch keeps this cursor rooted through its iterator register. Only
-   numeric dense items are read, without allocation or guest calls. */
+   dense items are read, without allocation or guest calls. */
 ZxValue *zx_iterator_values(ZxRuntime *r, ZxValue next, ZxValue iterator) {
   ZxValue *state = array_values_state(r, next, iterator);
   if (!state || state[0].heap->data || state[0].heap->array_prototype ||

@@ -3,11 +3,18 @@
 #include "scalar_trace.h"
 #include "guarded.h"
 
+static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
+                                         unsigned id) {
+  return id < frame->nregisters ? frame->registers[id].heap
+                                : extra[id - frame->nregisters]->heap;
+}
+
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
                         const ZxFunction *fn, unsigned top, unsigned tail,
                         unsigned reverse) {
   const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
+  const ZxValue *keys[ZX_TRACE_STEPS];
   ZxValue *regs = frame->registers;
   ZxValue *extra[ZX_TRACE_EXTRA], defaults[ZX_TRACE_EXTRA];
   for (unsigned i = 0; i < t->field_count; ++i) {
@@ -93,6 +100,29 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       case ZX_TRACE_NOT:
         *out = !v[s->left];
         break;
+      case ZX_TRACE_KEY_AT:
+        keys[i] =
+            zx_trace_key_at(zx_trace_container(frame, extra, s->left), v[s->right]);
+        if (!keys[i]) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_KEY_NEXT:
+        if (!state || !(keys[i] = zx_trace_key_at(state[0].heap, cursor + iteration))) {
+          goto done;
+        }
+        break;
+      case ZX_GUARD_MAP_GET:
+      case ZX_GUARD_MAP_GET_DEFAULT: {
+        ZxValue key = zx_trace_boxed_key(t, s->right)
+                          ? *keys[s->right - ZX_TRACE_REGS]
+                          : (ZxValue){ZX_NUMBER, .number = v[s->right]};
+        if (!zx_trace_get(zx_trace_container(frame, extra, s->left), key,
+                          s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits, out)) {
+          goto done;
+        }
+        break;
+      }
       case ZX_TRACE_NEXT:
         if (!state || !zx_trace_next(state, cursor + iteration, out)) {
           goto done;
@@ -100,22 +130,25 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       case ZX_TRACE_JS_ITEM:
         if (v[s->right] < 0 ||
-            !zx_guard_numeric_element(regs[s->left].heap, v[s->right], out)) {
+            !zx_guard_numeric_element(zx_trace_container(frame, extra, s->left),
+                                      v[s->right], out)) {
           goto done;
         }
         break;
       case ZX_TRACE_LEN:
-        if (!zx_trace_length(regs[s->left].heap, out)) {
+        if (!zx_trace_length(zx_trace_container(frame, extra, s->left), out)) {
           goto done;
         }
         break;
       case ZX_TRACE_ITEM:
-        if (!zx_trace_item(regs[s->left].heap, v[s->right], out)) {
+        if (!zx_trace_item(zx_trace_container(frame, extra, s->left), v[s->right],
+                           out)) {
           goto done;
         }
         break;
       case ZX_TRACE_BYTE:
-        if (!zx_trace_byte(regs[s->left].heap, v[s->right], out)) {
+        if (!zx_trace_byte(zx_trace_container(frame, extra, s->left), v[s->right],
+                           out)) {
           goto done;
         }
         break;
@@ -128,12 +161,14 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         *out = floor(v[s->left]);
         break;
       case ZX_TRACE_INDEX_LENGTH:
-        if (!zx_index_length(regs[s->left].heap, v[s->right], out)) {
+        if (!zx_index_length(zx_trace_container(frame, extra, s->left), v[s->right],
+                             out)) {
           goto done;
         }
         break;
       case ZX_GUARD_INDEX:
-        if (!zx_guard_numeric_element(regs[s->left].heap, v[s->right], out)) {
+        if (!zx_guard_numeric_element(zx_trace_container(frame, extra, s->left),
+                                      v[s->right], out)) {
           goto done;
         }
         break;
@@ -147,9 +182,14 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
                                       iteration)) {
       break;
     }
-    if (t->store &&
-        !zx_trace_store(regs[t->store - 1].heap, v[t->key], v[t->element], &undo)) {
-      break;
+    if (t->store) {
+      ZxHeap *h = zx_trace_container(frame, extra, t->store - 1);
+      if (zx_trace_boxed_key(t, t->key)
+              ? !zx_trace_key_store(h, *keys[t->key - ZX_TRACE_REGS], v[t->element],
+                                    &undo)
+              : !zx_trace_store(h, v[t->key], v[t->element], &undo)) {
+        break;
+      }
     }
     /* Parallel copy. The previous state is exactly the restart point. */
     for (unsigned j = 0; j < t->carried; ++j) {

@@ -21,6 +21,7 @@ typedef struct {
   Tcl_Obj *(*Tcl_NewUnicodeObj)(const uint16_t *, int);
   uint16_t *(*Tcl_GetUnicodeFromObj)(Tcl_Obj *, int *);
   Tcl_Obj *(*Tcl_NewListObj)(int, Tcl_Obj *const *);
+  int (*Tcl_GetDoubleFromObj)(Tcl_Interp *, Tcl_Obj *, double *);
   int (*Tcl_ListObjGetElements)(Tcl_Interp *, Tcl_Obj *, int *, Tcl_Obj ***);
   int (*Tcl_EvalObjv)(Tcl_Interp *, int, Tcl_Obj *const *, int);
   Tcl_Obj *(*Tcl_GetObjResult)(Tcl_Interp *);
@@ -67,6 +68,7 @@ static void tk_load(ZxRuntime *r) {
   TK_LOAD(tcl, Tcl_NewUnicodeObj);
   TK_LOAD(tcl, Tcl_GetUnicodeFromObj);
   TK_LOAD(tcl, Tcl_NewListObj);
+  TK_LOAD(tcl, Tcl_GetDoubleFromObj);
   TK_LOAD(tcl, Tcl_ListObjGetElements);
   TK_LOAD(tcl, Tcl_EvalObjv);
   TK_LOAD(tcl, Tcl_GetObjResult);
@@ -175,6 +177,111 @@ static int tk_callback(void *data, Tcl_Interp *interp, int count,
   return 0;
 }
 
+/* Tcl evaluates an object vector. A bound command keeps its constant prefix
+ * in traced ZX captures and appends the call arguments without constructing
+ * intermediate ZX arrays. A nested callback gets its own word vector. */
+static int tk_eval(ZxRuntime *r, Tcl_Interp *interp, const ZxValue *prefix,
+                   size_t fixed, const ZxValue *args, size_t count, int expand) {
+  const ZxValue *tail = NULL;
+  size_t extra = 0;
+  if (expand && count > 1 && args[count - 1].type == ZX_ARRAY) {
+    const ZxHeap *array = args[--count].heap;
+    tail = array->items;
+    extra = array->length;
+  }
+  if (fixed > INT_MAX || count > INT_MAX - fixed || extra > INT_MAX - fixed - count) {
+    zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Too many Tcl arguments");
+  }
+  int n = (int)(fixed + count + extra);
+  Tcl_Obj *local[16];
+  Tcl_Obj **words =
+      (size_t)n <= sizeof local / sizeof *local ? local : calloc(n, sizeof *words);
+  if (!words) {
+    zx_error("out of memory");
+  }
+  for (int i = 0; i < n; i++) {
+    size_t at = (size_t)i;
+    ZxValue value = at < fixed           ? prefix[at]
+                    : at < fixed + count ? args[at - fixed]
+                                         : tail[at - fixed - count];
+    words[i] = tk_word(r, value, 0);
+    tk.Tcl_DbIncrRefCount(words[i], __FILE__, __LINE__);
+  }
+  int status = tk.Tcl_EvalObjv(interp, n, words, 0);
+  for (int i = 0; i < n; i++) {
+    tk.Tcl_DbDecrRefCount(words[i], __FILE__, __LINE__);
+  }
+  if (words != local) {
+    free(words);
+  }
+  return status;
+}
+
+static void tk_failure(ZxRuntime *r, TkContext *ctx, ZxValue error) {
+  ZxValue message = tk_text(r, tk.Tcl_GetObjResult(ctx->interp));
+  if (error.type == ZX_FUNCTION) {
+    message = zx_call_values(r, error, &message, 1);
+  }
+  zx_throw(r, message);
+}
+
+typedef enum { TK_TEXT, TK_OPTIONAL_TEXT, TK_LIST, TK_NUMBERS, TK_DISCARD } TkResult;
+
+static ZxValue tk_result(ZxRuntime *r, TkContext *ctx, int status, ZxValue error,
+                         TkResult format) {
+  Tcl_Interp *interp = ctx->interp;
+  if (ctx->failed) {
+    ctx->failed = 0;
+    zx_throw(r, ctx->exception);
+  }
+  if (status) {
+    tk_failure(r, ctx, error);
+  }
+  if (format == TK_DISCARD) {
+    return zx_null();
+  }
+  Tcl_Obj *result = tk.Tcl_GetObjResult(interp);
+  if (format == TK_TEXT || format == TK_OPTIONAL_TEXT) {
+    int length;
+    const uint16_t *text = tk.Tcl_GetUnicodeFromObj(result, &length);
+    return format == TK_OPTIONAL_TEXT && !length ? zx_null()
+                                                 : zx_string(r, text, length);
+  }
+  int size;
+  Tcl_Obj **items;
+  if (tk.Tcl_ListObjGetElements(interp, result, &size, &items)) {
+    tk_failure(r, ctx, error);
+  }
+  ZxValue values = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &values, 1};
+  r->roots = &roots;
+  for (int i = 0; i < size; i++) {
+    ZxValue item;
+    if (format == TK_NUMBERS) {
+      double number;
+      if (tk.Tcl_GetDoubleFromObj(interp, items[i], &number)) {
+        tk_failure(r, ctx, error);
+      }
+      item = zx_number(number);
+    } else {
+      item = tk_text(r, items[i]);
+    }
+    zx_set(r, values, zx_number(i), item);
+  }
+  r->roots = roots.parent;
+  return values;
+}
+
+static ZxValue tk_bound(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  const ZxValue *captures = fn.heap->items;
+  TkContext *ctx = zx_userdata_data(captures[0], &tk_class);
+  int numeric = zx_truth(captures[2]);
+  int status =
+      tk_eval(r, ctx->interp, captures + 3, fn.heap->length - 3, args, count, numeric);
+  return tk_result(r, ctx, status, captures[1],
+                   numeric ? TK_NUMBERS : TK_OPTIONAL_TEXT);
+}
+
 static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
   int op = (int)zx_check_number(args, count, 0, "platform.tk");
@@ -201,6 +308,14 @@ static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
   TkContext *ctx = zx_check_userdata(args, count, 1, &tk_class, "platform.tk");
   Tcl_Interp *interp = ctx->interp;
   int status = 0;
+  /* Bind (interpreter, error constructor, numeric vector flag, Tcl words...).
+   * Tcl commands such as canvas coords accept and return numeric vectors. */
+  if (op == 7) {
+    if (count < 5 || args[2].type != ZX_FUNCTION || args[3].type != ZX_BOOLEAN) {
+      zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Invalid Tcl command prefix");
+    }
+    return zx_native_closure(r, tk_bound, args + 1, count - 1);
+  }
   if (op == 4) {
     ctx->quit = 0;
     while (!ctx->quit && !ctx->failed && tk.Tk_MainWindow(interp)) {
@@ -215,48 +330,11 @@ static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
     if ((op != 2 && op != 3) || count < 3 || count > INT_MAX) {
       zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Invalid Tk command");
     }
-    int n = (int)count - 2;
-    Tcl_Obj *local[16];
-    Tcl_Obj **words =
-        (size_t)n <= sizeof local / sizeof *local ? local : calloc(n, sizeof *words);
-    if (!words) {
-      zx_error("out of memory");
-    }
-    for (int i = 0; i < n; i++) {
-      words[i] = tk_word(r, args[i + 2], 0);
-      tk.Tcl_DbIncrRefCount(words[i], __FILE__, __LINE__);
-    }
-    status = tk.Tcl_EvalObjv(interp, n, words, 0);
-    for (int i = 0; i < n; i++) {
-      tk.Tcl_DbDecrRefCount(words[i], __FILE__, __LINE__);
-    }
-    if (words != local) {
-      free(words);
-    }
+    status = tk_eval(r, interp, NULL, 0, args + 2, count - 2, 0);
   }
-  if (ctx->failed) {
-    ctx->failed = 0;
-    zx_throw(r, ctx->exception);
-  }
-  Tcl_Obj *result = tk.Tcl_GetObjResult(interp);
-  if (status) {
-    zx_throw(r, tk_text(r, result));
-  }
-  if (op == 3) {
-    int size;
-    Tcl_Obj **items;
-    if (tk.Tcl_ListObjGetElements(interp, result, &size, &items)) {
-      zx_throw(r, tk_text(r, tk.Tcl_GetObjResult(interp)));
-    }
-    ZxValue list = zx_array(r, NULL, 0);
-    ZxRoots roots = {r->roots, &list, 1};
-    r->roots = &roots;
-    for (int i = 0; i < size; i++) {
-      zx_set(r, list, zx_number(i), tk_text(r, items[i]));
-    }
-    r->roots = roots.parent;
-    return list;
-  }
-  return op >= 4 ? zx_null() : tk_text(r, result);
+  return tk_result(r, ctx, status, zx_void(),
+                   op == 3   ? TK_LIST
+                   : op == 2 ? TK_TEXT
+                             : TK_DISCARD);
 }
 #endif

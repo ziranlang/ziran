@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from functools import partial
 import hashlib
 from html import escape
 import json
@@ -188,7 +189,7 @@ def write_page(name, title, description, content, snapshot=None):
         header=site_header(path), assets='../assets' if name else 'assets',
         navigation='\n'.join(navigation), content=content, snapshot=data,
         heading='' if name else '<header class="coverage-intro"><h1>Compatibility coverage</h1>'
-        '<p>Language and API compatibility on shared C99 modules.</p></header>',
+        '<p>Percentages show the share of entries that passed in each test inventory.</p></header>',
         navigation_label='Coverage reports' if name else 'Coverage categories')
     page = SITE / (path[1:] + '.html')
     page.parent.mkdir(exist_ok=True)
@@ -231,26 +232,27 @@ def render(refresh_all=True, *, seed_history=False):
             write_suite(name, suite, measured)
     for key, label, report in site_compatibility.export_reports():
         cards[key] = export_card(key, label, report, heading=3)
-    for key, label, total, scope in site_compatibility.platform_inventories():
+    for key, label, total, scope, reference in site_compatibility.platform_inventories():
+        platform_card = partial(scorecard, reference=card_reference(label, *reference))
         if key == 'android':
             report = site_android.read_report()
             counts = (report['verified'], report['failed'], report['untested'])
-            cards[key] = scorecard(key, label, counts, scope=scope, url='/coverage/android', heading=3,
-                                   link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>')
+            cards[key] = platform_card(key, label, counts, scope=scope, url='/coverage/android', heading=3,
+                                        link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>')
             write_page(key, 'Android API coverage', 'Measured Android SDK constant access through Java and ZX.',
-                       site_android.content(report, scorecard, explorer),
+                       site_android.content(report, platform_card, explorer),
                        {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
         elif key == 'linux':
             report = site_linux.read_report()
             counts = (report['verified'], report['failed'], report['untested'])
-            cards[key] = scorecard(key, label, counts, scope='Syscall ABIs', url='/coverage/linux', heading=3,
-                                   link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>')
+            cards[key] = platform_card(key, label, counts, scope=scope, url='/coverage/linux', heading=3,
+                                        link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>')
             suite = site_linux.suite(report)
             write_page(key, 'Linux API coverage', 'Measured Linux syscall behavior through C99 and ZX.',
-                       site_linux.content(report, scorecard, explorer),
+                       site_linux.content(report, platform_card, explorer),
                        {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
         else:
-            cards[key] = scorecard(key, label, (0, 0, total), scope=scope, heading=3)
+            cards[key] = platform_card(key, label, (0, 0, total), scope=scope, heading=3)
 
     order = [key for _, names in GROUPS.values() for key in names]
     if set(order) != cards.keys() or len(order) != len(cards):
@@ -514,9 +516,7 @@ def capture(name):
     return {"suite": name, "commit": git("rev-parse", "HEAD"), "inputs": inputs}
 
 
-def reference_link(name, suite):
-    if name == "cui":
-        return f'<a class="baseline" href="{CUI_REFERENCE}" aria-label="CUI reference">CUI reference ↗</a>'
+def inventory_reference(name, suite):
     source = suite["sources"][0]
     url = source.get("definitions", source["url"])
     if name == "javascript":
@@ -524,6 +524,13 @@ def reference_link(name, suite):
     if name == "typescript":
         url += "/internal/bundled/libs"
     version = ("Webref " if name == "css" else "") + suite["inventory_version"]
+    return version, url
+
+
+def reference_link(name, suite):
+    if name == "cui":
+        return f'<a class="baseline" href="{CUI_REFERENCE}" aria-label="CUI reference">CUI reference ↗</a>'
+    version, url = inventory_reference(name, suite)
     label = SUITES[name][0]
     display = version[:12] if re.fullmatch(r"[a-f0-9]{40}", version) else version
     return (f'<a class="baseline" title="{escape(version)}" href="{escape(url)}" '
@@ -579,19 +586,35 @@ def coverage_ring(name, label, counts):
       </svg>'''
 
 
-def scorecard(name, label, counts, *, url=None, scope='', link=None, popover='', heading=2):
+def card_reference(label, version, url, *, display=None):
+    if label == 'JavaScript':
+        display = f'Test262 {version[:8]}'
+    elif label == 'HTML':
+        display = 'WHATWG ' + version.split(' / ')[-1][:8]
+    elif label == 'XML':
+        display = version.split(' (')[0]
+    elif label == 'Direct2D':
+        display = 'MinGW-w64 ' + version
+    title = escape(f'{label} reference, {version}')
+    return (f'<a class="card-reference" href="{escape(url)}" title="{title}" aria-label="{title}">'
+            f'{escape(display or version)}<span aria-hidden="true">↗</span></a>')
+
+
+def scorecard(name, label, counts, *, reference, url=None, scope='', link=None, popover='', heading=2):
     anchor = ' id="exports"' if name == 'react-native' and popover else ''
     title = escape(label)
-    actions = f'<small>{scope}</small>' if scope else ''
-    if url and name in FRAMEWORKS:
-        example = FRAMEWORKS[name][1]
-        actions = (f'<span class="card-actions">'
-                   f'<a class="card-details" href="{url}" aria-label="{title} details">Details</a>'
-                   f'<a class="card-link" href="{example}" aria-label="{title} live example">Live example</a></span>')
-    elif url:
-        title = f'<a class="card-link" href="{url}">{title}</a>'
+    actions = f'<small>{escape(scope)}</small>' if scope else ''
+    if url:
+        primary = 'card-details' if name in FRAMEWORKS else 'card-link'
+        actions += f'<a class="{primary}" href="{url}" aria-label="{title} details">Details</a>'
+        if name in FRAMEWORKS:
+            example = FRAMEWORKS[name][1]
+            actions += f'<a class="card-link" href="{example}" aria-label="{title} live example">Live example</a>'
     elif popover:
-        title = f'<button id="{name}" class="card-link" popovertarget="{name}-names">{title}</button>'
+        actions += (f'<button id="{name}" class="card-link" popovertarget="{name}-names" '
+                    f'aria-label="{title} export details">Details</button>')
+    if actions:
+        actions = f'<div class="card-actions">{actions}</div>'
     key = []
     for state, title_text, value in zip(('pass', 'fail', 'untested'), ('Passed', 'Failing', 'Untested'), counts):
         number = f'{value:,}'
@@ -599,15 +622,19 @@ def scorecard(name, label, counts, *, url=None, scope='', link=None, popover='',
             number = link(state, number)
         key.append(f'<li><i class="swatch {state}" aria-hidden="true"></i>{title_text}<strong>{number}</strong></li>')
     return f'''<article id="{name}-card" class="standard-card" aria-labelledby="{name}-card-title">
-      <div class="card-heading"{anchor}><h{heading} id="{name}-card-title">{title}</h{heading}>{actions}</div>
+      <div class="card-heading"{anchor}><h{heading} id="{name}-card-title">{title}</h{heading}>{reference}</div>
       {coverage_ring(name, label, counts)}
       <ul class="chart-key" aria-label="{label}">{''.join(key)}</ul>
-      {popover}</article>'''
+      {actions}{popover}</article>'''
 
 
 def profile_card(name, label, profile, url, scope='', *, heading=2):
-    counts = Counter(row['status'] for row in evidence_ui.profiles()[profile]['results'])
+    data = evidence_ui.profiles()[profile]
+    counts = Counter(row['status'] for row in data['results'])
+    pin = data['reference']
+    url_tests = f"https://github.com/{pin['repo']}/tree/{pin['revision']}/tests/cases/conformance"
     return scorecard(name, label, (counts['pass'], counts['fail'], counts['unresolved']),
+                     reference=card_reference(SUITES[name][0], pin['version'], url_tests),
                      url=url, scope=scope, heading=heading,
                      link=lambda state, text: site_behavior.link(profile, text, 'unresolved' if state == 'untested' else state))
 
@@ -622,7 +649,13 @@ def export_card(name, label, report, *, heading=2):
     popup = f'''<div popover id="{name}-names" class="export-names" aria-label="{label} exports">
       <button popovertarget="{name}-names" popovertargetaction="hide" aria-label="Close">×</button>
       <h2>{label} · {escape(report['version'])}</h2>{''.join(lists)}</div>'''
-    return scorecard(name, label, (len(report['exposed']), report['missing'], 0), popover=popup, heading=heading)
+    links = []
+    for entry in report['entries']:
+        url = f"https://cdn.jsdelivr.net/npm/{name}@{entry['version']}/{entry['file']}"
+        subpath = entry['name'].removeprefix(name).lstrip('/')
+        links.append(card_reference(entry['name'], entry['version'], url, display=subpath))
+    return scorecard(name, label, (len(report['exposed']), report['missing'], 0),
+                     reference=''.join(links), scope='Exports', popover=popup, heading=heading)
 
 
 def card(name, suite, *, detail=False, heading=2):
@@ -635,9 +668,11 @@ def card(name, suite, *, detail=False, heading=2):
     counts = (statuses['pass'], statuses['fail'], suite['summary']['untested_features'])
     if sum(counts) != suite['summary']['features']:
         raise ValueError(f'Incomplete inventory for {name}')
+    scope = {'c': 'Clauses 5–7', 'python': 'Syntax & APIs', 'javascript': 'Test262 files'}
     return scorecard(name, 'Inventory' if detail else label, counts,
+                     reference=card_reference(label, *inventory_reference(name, suite)),
                      url=None if detail else f'/coverage/{name}', heading=heading,
-                     scope='3.13 · syntax & APIs' if name == 'python' and not detail else '',
+                     scope='' if detail else scope.get(name, ''),
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 

@@ -58,7 +58,7 @@ def suite(report):
 
 def content(report, scorecard, explorer):
     counts = (report['verified'], report['failed'], report['untested'])
-    card = scorecard('android', 'Android', counts, scope='Java APIs · API 37.0')
+    card = scorecard('android', 'Android', counts, scope='Java APIs')
     rows = []
     for kind, label in KINDS.items():
         totals = Counter(row['status'] for row in report['results'] if row['kind'] == kind)

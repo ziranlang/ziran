@@ -50,10 +50,17 @@ descriptor. Providers and native executables compile and link with them:
     "sources": ["raylib_bind.c"],
     "includePaths": ["raylib/include"],
     "libraryPaths": ["raylib/lib"],
-    "libraries": ["raylib", "opengl32", "gdi32", "winmm"]
+    "libraries": ["raylib", "opengl32", "gdi32", "winmm"],
+    "linkFlags": ["-static"]
   }
 }
 ```
+
+`linkFlags` adds flags to the link of a native executable. `-static` keeps it
+free of the toolchain's runtime DLLs, such as `libwinpthread-1.dll`; provider
+DLLs already link statically. The accepted flags are `-static`,
+`-static-libgcc`, `-static-libstdc++`, `-s` and `-Wl,` linker options; options
+that load plugins are rejected.
 
 ## Local verification
 

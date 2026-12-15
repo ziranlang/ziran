@@ -83,7 +83,8 @@ void zx_linked_register(ZxRuntime *runtime, void *platform) {
 
 
 def run_link_option_tests(root, work, path, run, cc):
-    """A windows block names the folders of a prebuilt library without pkg-config."""
+    """A windows block names the folders of a prebuilt library without pkg-config
+    and the executable's link flags."""
     compiler = root / 'build' / 'ziran-compile.exe'
     module = work / 'link options' / 'linked'
     (module / 'include').mkdir(parents=True)
@@ -97,7 +98,8 @@ def run_link_option_tests(root, work, path, run, cc):
         path(work / 'answer.o'))
     # Relative folders resolve against the descriptor; absolute ones stay as given.
     windows = {'sources': ['linked.c'], 'includePaths': ['include'],
-               'libraryPaths': [path(prebuilt)], 'libraries': ['answer']}
+               'libraryPaths': [path(prebuilt)], 'libraries': ['answer'],
+               'linkFlags': ['-static']}
     descriptor = {'register': 'zx_linked_register', 'windows': windows}
     (module / 'native.json').write_text(json.dumps(descriptor), encoding='utf-8')
     source = module / 'main.ts'
@@ -108,8 +110,10 @@ def run_link_option_tests(root, work, path, run, cc):
     executable = work / 'linked.exe'
     run(compiler, 'build', path(source), '--target', 'native', '-o', path(executable))
     assert run(executable).strip() == '42'
-    windows['includePaths'] = 'include'
-    (module / 'native.json').write_text(json.dumps(descriptor), encoding='utf-8')
-    run(compiler, 'build', path(source), '--target', 'native', '-o', path(executable),
-        success=False)
-    print('Windows prebuilt library folders passed')
+    assert b'libwinpthread-1.dll' not in executable.read_bytes()
+    for key, value in (('includePaths', 'include'), ('linkFlags', ['-fplugin=x.dll'])):
+        (module / 'native.json').write_text(
+            json.dumps({**descriptor, 'windows': {**windows, key: value}}), encoding='utf-8')
+        run(compiler, 'build', path(source), '--target', 'native', '-o', path(executable),
+            success=False)
+    print('Windows prebuilt library folders and link flags passed')

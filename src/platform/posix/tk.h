@@ -17,6 +17,7 @@ typedef struct {
   void (*Tcl_FindExecutable)(const char *);
   int (*Tcl_Init)(Tcl_Interp *);
   int (*Tk_Init)(Tcl_Interp *);
+  Tcl_Obj *(*Tcl_NewIntObj)(int);
   Tcl_Obj *(*Tcl_NewUnicodeObj)(const uint16_t *, int);
   uint16_t *(*Tcl_GetUnicodeFromObj)(Tcl_Obj *, int *);
   Tcl_Obj *(*Tcl_NewListObj)(int, Tcl_Obj *const *);
@@ -62,6 +63,7 @@ static void tk_load(ZxRuntime *r) {
   TK_LOAD(tcl, Tcl_FindExecutable);
   TK_LOAD(tcl, Tcl_Init);
   TK_LOAD(lib, Tk_Init);
+  TK_LOAD(tcl, Tcl_NewIntObj);
   TK_LOAD(tcl, Tcl_NewUnicodeObj);
   TK_LOAD(tcl, Tcl_GetUnicodeFromObj);
   TK_LOAD(tcl, Tcl_NewListObj);
@@ -130,7 +132,11 @@ static Tcl_Obj *tk_word(ZxRuntime *r, ZxValue value, unsigned depth) {
     return tk.Tcl_NewUnicodeObj(NULL, 0);
   }
   if (value.type == ZX_BOOLEAN) {
-    value = zx_number(value.number != 0);
+    return tk.Tcl_NewIntObj(value.number != 0);
+  }
+  if (value.type == ZX_NUMBER && value.number >= INT_MIN && value.number <= INT_MAX &&
+      (int)value.number == value.number) {
+    return tk.Tcl_NewIntObj((int)value.number);
   }
   ZxValue text = value.type == ZX_STRING ? value : zx_text(r, value);
   if (text.heap->length > INT_MAX) {
@@ -210,7 +216,9 @@ static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
       zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Invalid Tk command");
     }
     int n = (int)count - 2;
-    Tcl_Obj **words = calloc(n, sizeof *words);
+    Tcl_Obj *local[16];
+    Tcl_Obj **words =
+        (size_t)n <= sizeof local / sizeof *local ? local : calloc(n, sizeof *words);
     if (!words) {
       zx_error("out of memory");
     }
@@ -222,7 +230,9 @@ static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
     for (int i = 0; i < n; i++) {
       tk.Tcl_DbDecrRefCount(words[i], __FILE__, __LINE__);
     }
-    free(words);
+    if (words != local) {
+      free(words);
+    }
   }
   if (ctx->failed) {
     ctx->failed = 0;
@@ -242,8 +252,7 @@ static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
     ZxRoots roots = {r->roots, &list, 1};
     r->roots = &roots;
     for (int i = 0; i < size; i++) {
-      ZxValue item = tk_text(r, items[i]);
-      zx_method(r, list, zx_utf8(r, "push"), &item, 1);
+      zx_set(r, list, zx_number(i), tk_text(r, items[i]));
     }
     r->roots = roots.parent;
     return list;

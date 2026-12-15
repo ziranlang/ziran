@@ -14,18 +14,108 @@ static Node *make(Parser *p, int kind) {
  * properties into bindings. Reject any that remained ordinary literals. */
 typedef struct CoverInitializer {
   Node *object;
+  int shorthand_default;
   struct CoverInitializer *next;
 } CoverInitializer;
 
+/* Check only source keys. Spreads and dynamic computed names can overwrite
+ * fields at run time. Keep embedded NULs in string keys significant. */
+static const char *literal_key(Node *prop, char number[48], size_t *length) {
+  if (prop->flags & F_SPREAD) {
+    return NULL;
+  }
+  if (!prop->b) {
+    *length = strlen(prop->text);
+    return prop->text;
+  }
+  if (prop->b->kind == N_STRING) {
+    *length = prop->b->text_length;
+    return prop->b->text;
+  }
+  if (prop->b->kind == N_NUMBER) {
+    zx_format_number(prop->b->number, number, 48);
+    *length = strlen(number);
+    return number;
+  }
+  return NULL;
+}
+
+static void check_literal_keys(Node *object) {
+  size_t count = 0, capacity = 16;
+  for (Node *p = object->items; p; p = p->next) {
+    count++;
+  }
+  while (capacity < 2 * count) {
+    capacity *= 2;
+  }
+  Node *small[16] = {0};
+  Node **keys = capacity == 16
+                    ? small
+                    : source_alloc(object->source->arena, capacity * sizeof *keys);
+  for (Node *prop = object->items; prop; prop = prop->next) {
+    char spelling[48];
+    size_t length;
+    const char *key = literal_key(prop, spelling, &length);
+    if (!key) {
+      continue;
+    }
+    size_t hash = 2166136261u;
+    for (size_t i = 0; i < length; i++) {
+      hash = (hash ^ (unsigned char)key[i]) * 16777619u;
+    }
+    for (size_t slot = hash & (capacity - 1);; slot = (slot + 1) & (capacity - 1)) {
+      Node *prior = keys[slot];
+      if (!prior) {
+        keys[slot] = prop;
+        break;
+      }
+      char other[48];
+      size_t size;
+      const char *name = literal_key(prior, other, &size);
+      if (!name || size != length || memcmp(key, name, length)) {
+        continue;
+      }
+      if (prior->c && prop->c) {
+        break;
+      }
+      int method = prop->flags & F_METHOD_NAME, previous = prior->flags & F_METHOD_NAME;
+      if (!method && !previous) {
+        source_diagnostic(prop->source, prop->name_start,
+                          "TS1117: An object literal cannot have multiple properties "
+                          "with the same name.");
+      } else {
+        if (method != previous) {
+          source_diagnostic(prop->source, prop->name_start,
+                            "TS1119: An object literal cannot have property and "
+                            "accessor with the same name.");
+        }
+        if (!prior->c && !prop->c) {
+          source_diagnostic(prior->source, prior->name_start,
+                            "TS2300: Duplicate identifier '%s'.", key);
+          source_diagnostic(prop->source, prop->name_start,
+                            "TS2300: Duplicate identifier '%s'.", key);
+        }
+      }
+      break;
+    }
+  }
+}
+
 static void check_initializers(Parser *p, CoverInitializer *outer) {
   while (p->cover_initializers != outer) {
-    Node *object = p->cover_initializers->object;
-    if (!object->items || object->items->kind != N_BIND) {
+    CoverInitializer *entry = p->cover_initializers;
+    p->cover_initializers = entry->next;
+    Node *object = entry->object;
+    /* Assignment patterns can read a key more than once. */
+    if (object->items && object->items->kind == N_BIND) {
+      continue;
+    }
+    if (entry->shorthand_default) {
       source_error(
           object->source, object->start,
           "TS1312: shorthand property initializers require an assignment pattern");
     }
-    p->cover_initializers = p->cover_initializers->next;
+    check_literal_keys(object);
   }
 }
 
@@ -1450,13 +1540,18 @@ static Node *primary(Parser *p) {
         token_expect(l, ",");
       }
     }
-    if (shorthand_default) {
+    int check_keys =
+        n->items && n->items->next && !frontend_javascript_source(l->source);
+    if (shorthand_default || (check_keys && !accessors)) {
       CoverInitializer *entry = source_alloc(l->source->arena, sizeof *entry);
+      entry->shorthand_default = shorthand_default;
       entry->object = n;
       entry->next = p->cover_initializers;
       p->cover_initializers = entry;
     }
     if (accessors && !frontend_javascript_source(l->source)) {
+      /* Accessor lowering splits the literal into descriptor calls. */
+      check_literal_keys(n);
       for (Node *prop = n->items; prop; prop = prop->next) {
         if (!prop->c) {
           continue;

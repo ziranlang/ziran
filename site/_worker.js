@@ -6,6 +6,25 @@ export default {
       url.hostname = "ziran-lang.org";
       return Response.redirect(url.toString(), 301);
     }
+    // Read only the gallery catalog and WebP assets from its public master branch.
+    if (/^\/showcase\/(apps\.json|images\/[a-z0-9-]+\.webp)$/.test(url.pathname)) {
+      const file = url.pathname.slice("/showcase/".length);
+      const catalog = file === "apps.json";
+      const origin = "https://git.waozi.xyz/ziran/showcase/raw/branch/master/";
+      const asset = await fetch(origin + file, {
+        cf: { cacheEverything: true, cacheTtl: 120 }
+      });
+      if (!asset.ok) {
+        return new Response(null, { status: asset.status });
+      }
+      return new Response(request.method === "HEAD" ? null : asset.body, {
+        headers: {
+          "Content-Type": catalog ? "application/json; charset=utf-8" : "image/webp",
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=120"
+        }
+      });
+    }
     // Individual pages from the removed catalog stay retired.
     if (
       (url.pathname.startsWith("/modules/") && url.pathname !== "/modules/") ||

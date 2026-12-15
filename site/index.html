@@ -25,6 +25,7 @@
     <script defer src="site.js?v=7cdaed1913aa"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
+    <link rel="stylesheet" href="assets/showcase-home.css?v=cbc99a30895a" />
   </head>
   <body class="home">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -54,9 +55,7 @@
           <a href="coverage.html">Coverage</a>
           <a href="modules.html">Modules</a>
           <a href="benchmarks.html">Benchmarks</a>
-          <a class="external" href="https://git.waozi.xyz/ziran/showcase"
-            >Showcase <span aria-hidden="true">↗</span></a
-          >
+          <a href="showcase.html">Showcase</a>
           <a class="external" href="https://git.waozi.xyz/ziran/ziran"
             >Gitea <span aria-hidden="true">↗</span></a
           >
@@ -344,30 +343,15 @@ export function main() {
         </div>
       </section>
 
-      <section class="use-section">
+      <section class="use-section" aria-labelledby="showcase-heading">
         <div class="section-heading">
           <p class="eyebrow">Showcase</p>
-          <h2>Built with Ziran.</h2>
+          <h2 id="showcase-heading">Built with Ziran.</h2>
         </div>
-        <div class="use-grid">
-          <article class="use-card">
-            <span>Kryon</span><strong>Desktop tools</strong>
-            <p>Explorer, Kanban, Terminal and Workbook</p>
-            <a href="https://git.waozi.xyz/ziran/showcase#user-content-kryon">Browse tools ↗</a>
-          </article>
-          <article class="use-card">
-            <span>Waozi</span><strong>Apps and games</strong>
-            <p>Shovey, Diary, Habits and more</p>
-            <a href="https://git.waozi.xyz/ziran/showcase#user-content-waozi">Browse apps ↗</a>
-          </article>
-          <article class="use-card">
-            <span>Community</span><strong>Add your app</strong>
-            <p>Submit a link and a short description by pull request.</p>
-            <a
-              href="https://git.waozi.xyz/ziran/showcase/src/branch/master/CONTRIBUTING.md"
-              >Submission guide ↗</a
-            >
-          </article>
+        <div class="showcase-strip">
+          <a href="showcase.html?app=shovey"><span class="app-preview shovey" aria-hidden="true"></span><strong>Shovey</strong><span>Waozi</span></a>
+          <a href="showcase.html?app=kanban"><span class="app-preview kanban" aria-hidden="true"></span><strong>Kanban</strong><span>Kryon</span></a>
+          <a href="showcase.html"><span class="browse-arrow" aria-hidden="true">→</span><strong>Explore the gallery</strong><span>All apps and games</span></a>
         </div>
       </section>
 
@@ -534,7 +518,7 @@ make
           <a href="get-started.html">Get started</a><a href="examples.html">Examples</a
           ><a href="ui.html">UI</a><a href="docs.html">Docs</a
           ><a href="coverage.html">Coverage</a><a href="index.html#support">Support</a
-          ><a href="https://git.waozi.xyz/ziran/showcase">Showcase ↗</a
+          ><a href="showcase.html">Showcase</a
           ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
         </nav>
       </div>

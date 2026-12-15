@@ -5,7 +5,10 @@ Pages project `ziran` from this directory.
 
 ## Pages
 
-The [showcase](https://git.waozi.xyz/ziran/showcase) accepts app listings by pull request.
+The [showcase](https://ziran-lang.org/showcase) reads `apps.json` and WebP previews from
+[the gallery repository](https://github.com/ziranlang/showcase) through `_worker.js`.
+Use the Pages worker for local gallery previews. Merged pull requests from either host
+reach the gallery after the five-minute mirror cycle and CDN cache interval.
 The primary navigation lives in `scripts/header.html`. The docs, coverage and
 UI gallery generators use `scripts/site_header.py` to mark the active section.
 `python3 scripts/site_assets.py` also synchronizes hand-written pages. Load

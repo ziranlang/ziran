@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ziran-lang.org/</loc></url>
   <url><loc>https://ziran-lang.org/get-started</loc></url>
+  <url><loc>https://ziran-lang.org/showcase</loc></url>
   <url><loc>https://ziran-lang.org/examples</loc></url>
   <url><loc>https://ziran-lang.org/examples/three</loc></url>
   <url><loc>https://ziran-lang.org/examples/react</loc></url>

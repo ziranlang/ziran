@@ -292,7 +292,7 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fputs("    do {\n", out);
     emit_trace_steps(out, t, 0, t->invariant);
   }
-  fprintf(out, "    for (; batch < %u; ++batch) {\n", ZX_TRACE_BATCH);
+  fprintf(out, "    for (; batch < %u; ++batch) {\n", zx_trace_limit(t));
   if (fork < t->count) {
     emit_trace_steps(out, t, t->invariant, fork);
     fprintf(out, "      if (%st%u) {\n", t->steps[fork].op == ZX_TRACE_TRUE ? "" : "!",

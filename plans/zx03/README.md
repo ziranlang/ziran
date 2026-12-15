@@ -62,6 +62,14 @@ loop checks the end pointer and item tag before each read. A rejected item
 remains available to the ordinary iterator, and replay restores the cursor
 along with the carried values.
 
+The shared optimizer can unroll one short inner loop inside a numeric outer
+loop. It accepts up to 16 inner iterations within the 96-step plan limit.
+AOT uses constant bounds. Direct execution can also predict a bound from the
+current frame and checks every comparison, including the final exit. A changed
+bound or a failed arithmetic guard leaves the incomplete outer iteration for
+ordinary execution. The batch limit includes inner backedges. The JIT profile
+counts completed outer iterations for a combined plan.
+
 An iterator can also supply string or numeric keys for updates to one
 plain dictionary, or numeric indices for updates to another dense array.
 Each batch reuses the append buffer for addresses of existing numeric slots.

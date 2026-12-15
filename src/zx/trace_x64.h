@@ -357,7 +357,7 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
     }
     loop_operand(b, 0x11, j + 2, t->carry[j]);
   }
-  uint32_t limit = ZX_TRACE_BATCH;
+  uint32_t limit = zx_trace_limit(t);
   ZX_EMIT(0xff, 0xc0, 0x3d); /* inc eax; cmp eax, limit */
   loop_bytes(b, &limit, 4);
   ZX_EMIT(0x0f, 0x82); /* jb header */

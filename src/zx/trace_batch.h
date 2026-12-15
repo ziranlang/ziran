@@ -199,7 +199,8 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   ZxValue pending = {ZX_VOID};
   double last[ZX_TRACE_EXTRA];
   unsigned iteration = 0;
-  for (; iteration < ZX_TRACE_BATCH; ++iteration) {
+  unsigned limit = zx_trace_limit(primary);
+  for (; iteration < limit; ++iteration) {
     t = primary;
     for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
       const ZxTraceStep *s = &t->steps[i];
@@ -410,8 +411,8 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     if (result) {
       return result;
     }
-    /* Only another branch or a changed callee can yield a different plan. */
-    if (!site->primary.forks && !site->primary.callee_count &&
+    /* The next call can have a different nested loop bound or callee. */
+    if (!site->primary.sampled && !site->primary.forks && !site->primary.callee_count &&
         !site->primary.method_count) {
       return 0;
     }

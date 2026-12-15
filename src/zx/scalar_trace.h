@@ -88,7 +88,7 @@ typedef struct {
   ZxTraceCallee callees[ZX_TRACE_CALLEES];
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
-  unsigned reads_array, commit, split;
+  unsigned reads_array, commit, split, unrolled, sampled;
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
@@ -569,6 +569,30 @@ static inline int zx_trace_method_name(ZxValue name, const char *word) {
   return 1;
 }
 
+/* Follow a small inner loop only when its condition can be evaluated
+   without calling user code. A live bound is a prediction. Every decision
+   on it, including the last false comparison, remains a guard in the plan. */
+static inline int zx_trace_sample(const ZxScalarTrace *t, unsigned id,
+                                  const ZxValue *live, unsigned regs, double *out) {
+  if (id < ZX_TRACE_REGS) {
+    if (!live || id >= regs || live[id].type != ZX_NUMBER) {
+      return 0;
+    }
+    *out = live[id].number;
+    return 1;
+  }
+  if (id >= ZX_TRACE_REGS + t->count ||
+      t->steps[id - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
+    return 0;
+  }
+  *out = zx_scalar_constant(t->steps[id - ZX_TRACE_REGS].bits);
+  return 1;
+}
+
+static inline unsigned zx_trace_limit(const ZxScalarTrace *t) {
+  return ZX_TRACE_BATCH / (1 + t->unrolled);
+}
+
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
                                 unsigned reverse, const ZxValue *live) {
@@ -591,6 +615,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   ZxTraceList lists[ZX_TRACE_LISTS];
   unsigned list_count = 0;
   int exit = 0, reads_map = 0;
+  unsigned inner_tail = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
     const ZxInstruction *ins = &f->code[pc];
     const uint32_t *a = ins->args;
@@ -602,6 +627,13 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       /* A continue and the final backedge can share the same header. */
       if (dst == top) {
         break;
+      }
+      if (pc == inner_tail && dst > top && dst < pc) {
+        if (++t->unrolled > 16) {
+          return 0;
+        }
+        pc = dst - 1;
+        continue;
       }
       if (dst <= pc || dst > tail) {
         return 0;
@@ -1089,6 +1121,28 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       if (left < ZX_TRACE_REGS) {
         t->read[left] = 1;
       }
+      if (a[1] <= tail && f->code[a[1] - 1].op == ZX_OP_JUMP &&
+          f->code[a[1] - 1].args[0] > top && f->code[a[1] - 1].args[0] <= pc &&
+          f->result != ZX_RESULT_LUA && left >= ZX_TRACE_REGS &&
+          left < ZX_TRACE_REGS + t->count) {
+        const ZxTraceStep *condition = &t->steps[left - ZX_TRACE_REGS];
+        double x, y, taken;
+        if ((inner_tail && inner_tail != a[1] - 1) || condition->op < ZX_GUARD_EQ ||
+            condition->op > ZX_GUARD_GE ||
+            !zx_trace_sample(t, condition->left, live, regs, &x) ||
+            !zx_trace_sample(t, condition->right, live, regs, &y) ||
+            !zx_guard_number(condition->op, x, y, &taken)) {
+          return 0;
+        }
+        t->sampled |=
+            condition->left < ZX_TRACE_REGS || condition->right < ZX_TRACE_REGS;
+        inner_tail = a[1] - 1;
+        op = taken ? ZX_TRACE_TRUE : ZX_TRACE_FALSE;
+        if (!taken) {
+          pc = inner_tail;
+        }
+        break;
+      }
       if (left >= ZX_TRACE_REGS &&
           t->steps[left - ZX_TRACE_REGS].op == ZX_TRACE_CONSTANT) {
         if (!t->steps[left - ZX_TRACE_REGS].bits) {
@@ -1308,16 +1362,49 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     default:
       return 0;
     }
-    step->op = op;
-    step->left = left;
-    step->right = right;
-    ++t->count;
+    if (inner_tail &&
+        (op <= ZX_GUARD_MUL || (op >= ZX_TRACE_PLAIN && op <= ZX_TRACE_PLAIN + 2))) {
+      /* Keep the induction variable constant across unrolled copies. Only
+         fold exact integer operations whose normal guard also succeeds. */
+      double x, y, n;
+      if (zx_trace_sample(t, left, NULL, regs, &x) &&
+          zx_trace_sample(t, right, NULL, regs, &y) && fabs(x) <= 9007199254740991.0 &&
+          fabs(y) <= 9007199254740991.0 && trunc(x) == x && trunc(y) == y &&
+          zx_guard_number(op, x, y, &n) && fabs(n) <= 9007199254740991.0) {
+        op = ZX_TRACE_CONSTANT;
+        left = right = 0;
+        memcpy(&step->bits, &n, sizeof n);
+      }
+    }
+    if (inner_tail && op == ZX_TRACE_CONSTANT) {
+      for (unsigned i = 0; i < t->count; ++i) {
+        if (t->steps[i].op == op && t->steps[i].bits == step->bits &&
+            t->type[ZX_TRACE_REGS + i] == kind) {
+          result = ZX_TRACE_REGS + i;
+          break;
+        }
+      }
+    }
+    if (result == ZX_TRACE_REGS + t->count) {
+      step->op = op;
+      step->left = left;
+      step->right = right;
+      ++t->count;
+    } else {
+      *step = (ZxTraceStep){0};
+    }
     if (ins->op != ZX_OP_BRANCH) {
       path[dst] = 0;
       t->alias[dst] = result;
       t->type[result] =
           (op == ZX_GUARD_INDEX || op == ZX_TRACE_NEXT) ? ZX_TRACE_FLEX_ITEM : kind;
     }
+  }
+  /* Only whole, side-effect-free rows can restart at the outer header.
+     No delayed write or partial iterator advance crosses the inner loop. */
+  if (inner_tail && (t->forks || t->iterator || t->append || t->store || t->cells ||
+                     t->field_count || t->method_count || t->callee_count)) {
+    return 0;
   }
   /* A global arithmetic body only sees its scalar inputs. It cannot observe
      a pending field write or change a method binding during the batch. */

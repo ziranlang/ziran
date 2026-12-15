@@ -60,8 +60,17 @@ A plain dense array iterator can supply one numeric item per iteration. The
 runner checks the iterator, backing array and output aliasing at entry. The
 loop checks the end pointer and item tag before each read. A rejected item
 remains available to the ordinary iterator, and replay restores the cursor
-along with the carried values. Indexed stores and string-key iteration stay
-in the reference executor. Include compilation time when reporting JIT runs.
+along with the carried values.
+
+An iterator can also supply string or numeric keys for updates to one
+plain dictionary, or numeric indices for updates to another dense array.
+Each batch reuses the append buffer for addresses of existing numeric slots.
+Reads of the same key see the latest value, including earlier writes in the
+batch. A missing key, an unsupported type or a custom lookup ends the prefix.
+The compiler excludes writes to the input array and reads from a different
+container. The loop saves the final overwritten number alongside the cursor
+for replay. Repeated arithmetic exits reduce how far the next batch looks
+ahead. Include compilation time when reporting JIT runs.
 
 ### Image and execution support
 

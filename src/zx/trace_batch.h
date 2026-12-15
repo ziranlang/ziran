@@ -18,6 +18,35 @@ static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
                                 : extra[id - frame->nregisters]->heap;
 }
 
+#ifdef ZX_TRACE_X64
+/* Resolve addresses only. Each iteration reads the latest value, even
+   after an aliased write. No call, insertion or collection can relocate
+   these slots. Never prefetch keys from an array the trace can modify. */
+static unsigned zx_loop_slots(const ZxLoopCode *code, ZxHeap *target,
+                              const ZxHeap *source, size_t cursor, ZxValue **slots) {
+  int map = target->type == ZX_USERDATA;
+  if (map ? target->items[2].type != ZX_VOID : code->map_only || target == source) {
+    return 0;
+  }
+  ZxTraceMapSlot seen[ZX_TRACE_MAP_SLOTS] = {0};
+  size_t available = source->length - cursor;
+  unsigned count = 0;
+  while (count < code->lookahead && count < available) {
+    ZxValue key = source->items[cursor + count];
+    if (key.type != ZX_NUMBER && !(map && key.type == ZX_STRING)) {
+      break;
+    }
+    ZxValue *value = map ? zx_trace_map_slot(target, key, seen)
+                         : zx_guard_element(target, key.number);
+    if (!value || value->type != ZX_NUMBER) {
+      break;
+    }
+    slots[count++] = value;
+  }
+  return count;
+}
+#endif
+
 enum { ZX_TRACE_COMMITTED = 2 };
 
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
@@ -97,7 +126,15 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   if (code && code->page) {
     double previous[6];
     ZxLoopOutput output = {.items = compiler->output};
-    if (state) {
+    if (t->store) {
+      output.slots = compiler->output;
+      ZxHeap *target = zx_trace_container(frame, extra, t->store - 1);
+      output.capacity =
+          zx_loop_slots(code, target, state[0].heap, cursor, output.slots);
+      if (!output.capacity) {
+        return 0;
+      }
+    } else if (state) {
       const ZxHeap *source = state[0].heap;
       output.input = source->items + cursor;
       output.end = source->items + source->length;
@@ -115,11 +152,24 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     unsigned completed = loop_entry(code)(v, previous, &output);
     compiler->entries++;
     compiler->iterations += completed;
+    if (t->store) {
+      /* Stop speculating far ahead of an arithmetic guard that keeps
+         failing. Grow back to a full batch after successful entries. */
+      if (completed < output.capacity) {
+        code->lookahead = completed < 16 ? 16 : completed;
+      } else if (completed == code->lookahead) {
+        code->lookahead =
+            completed < ZX_TRACE_BATCH / 2 ? completed * 2 : ZX_TRACE_BATCH;
+      }
+    }
     if (!completed) {
       return 0;
     }
     if (state) {
       state[1].number = cursor + completed - 1;
+    }
+    if (t->store) {
+      output.slots[completed - 1]->number = output.overwritten;
     }
     /* The shared plan excludes every read of the destination, so all
        retired appends are visible together before the next safepoint. */

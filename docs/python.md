@@ -31,6 +31,8 @@ Use `import helper` or `from helper import scale` for a sibling `helper.py`. Use
 
 CPython supplies the abstract syntax tree and validates the source without running the program. The [C frontend](../src/compiler/python/parser.c) translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.
 
+Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size and change time. Source with parser warnings or errors and unsaved edits stay out of the cache. Ziran still resolves imports, binds names and builds the requested target each time. Compilation still requires `python3` on `PATH`.
+
 ## Tk windows on Linux
 
 Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a native executable. Install the Tcl and Tk 8.6 shared libraries and provide an X display. The host opens the libraries when the first interpreter is created. Headless programs that do not use Tk need neither library. Browser, Android and Windows hosts do not provide this binding.

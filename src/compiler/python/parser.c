@@ -42,7 +42,14 @@ typedef struct Python {
  * literals cross the line boundary. Validate scope errors without executing
  * imports, decorators, defaults or any other part of the user program. */
 static const char grammar[] =
-    "import ast, json, sys\n"
+    "import ast, json, sys, warnings\n"
+    "warned = False\n"
+    "show = warnings.showwarning\n"
+    "def warning(*args, **kwargs):\n"
+    "    global warned\n"
+    "    warned = True\n"
+    "    show(*args, **kwargs)\n"
+    "warnings.showwarning = warning\n"
     "data = sys.stdin.buffer.read()\n"
     "tree = ast.parse(data, sys.argv[1])\n"
     "compile(tree, sys.argv[1], 'exec')\n"
@@ -70,7 +77,10 @@ static const char grammar[] =
     "            node = json.dumps(node)\n"
     "        print(field, kind, 0, node)\n"
     "    print()\n"
-    "record('root', tree)\n";
+    "record('root', tree)\n"
+    "if warned: print('warning')\n";
+
+#include "syntax_cache.h"
 
 static Tree *decode(Python *p, char **input, unsigned depth) {
   if (depth > 600) {
@@ -104,6 +114,11 @@ static Tree *decode(Python *p, char **input, unsigned depth) {
 
 static Tree *parse_tree(Python *p) {
   Source *s = p->source;
+  PythonSyntaxCache cache = {0};
+  char *input = python_syntax_read(s, &cache);
+  if (input) {
+    return decode(p, &input, 0);
+  }
   FILE *file = host_stream_input(s->text, s->length);
   if (!file) {
     source_error(s, 0, "cannot prepare Python input");
@@ -120,9 +135,14 @@ static Tree *parse_tree(Python *p) {
     free(result.output);
     source_error(s, 0, "Python parser rejected source");
   }
-  char *input = source_text(p->arena, result.output, result.length);
+  input = source_text(p->arena, result.output, result.length);
+  Tree *tree = decode(p, &input, 0);
+  /* Never suppress diagnostics on the next build. */
+  if (!*input) {
+    python_syntax_write(p->arena, &cache, result.output, result.length);
+  }
   free(result.output);
-  return decode(p, &input, 0);
+  return tree;
 }
 
 static int is(Tree *n, const char *kind) {

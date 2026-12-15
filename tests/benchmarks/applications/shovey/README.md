@@ -35,6 +35,15 @@ the production package. `artifacts.zx.bench_image.format` identifies the timed
 image. A false `performance.matches_production_format` means the result cannot
 qualify the shipping player. The harness keeps the production report separate.
 
+For the experimental Linux player with compiled application code, replace
+`--zx03` with `--zx03-aot` and choose a separate output file. This builds a
+ZX03 archive under the scratch directory. Both entries use one compiler
+binary, the same packaged runner, providers and assets. The wrapper changes
+function IDs and the image digest, so each image gets its own `program.so`.
+The harness records both code digests and rejects an interpreted or mixed
+execution profile. Matching the experimental archive format alone does not
+qualify the default shipping player.
+
 ## What runs
 
 The harness builds the current production player with `scripts/player.py linux`.

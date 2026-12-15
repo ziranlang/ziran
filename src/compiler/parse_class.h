@@ -151,6 +151,38 @@ static void class_accessor(Node *member, const char *kind, Node *method) {
   }
 }
 
+static void pair_accessor_types(Node *member, int is_static) {
+  /* A rejected async getter has a Promise result, not an accessor type. */
+  if (!member->c || (member->b && (member->b->flags & F_ASYNC))) {
+    return;
+  }
+  /* An annotated setter contextually types an unannotated getter, in
+   * either declaration order. The getter still owns its read type. */
+  if (member->annotation) {
+    if (member->b && !member->b->annotation) {
+      member->b->annotation = member->annotation;
+    }
+    return;
+  }
+  if (!member->b) {
+    if (!frontend_javascript_source(member->source)) {
+      member->flags |= F_OMITTED;
+    }
+    return;
+  }
+  for (Node *part = member->c->items; part; part = part->next) {
+    if (!strcmp(part->text, "set")) {
+      if (part->a->items) {
+        part->a->items->annotation = getter_type(member->b);
+      }
+      member->flags &= ~F_READONLY;
+    }
+  }
+  if (is_static) {
+    member->annotation = getter_type(member->b);
+  }
+}
+
 static void target_parameter(Node *factory, Node *name) {
   Node **end = &factory->items;
   while (*end) {
@@ -2384,34 +2416,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (member->flags & (F_PRIVATE | F_PROTECTED)) {
         member->declaring_class = shape;
       }
-      if (!member->c) {
-        continue;
-      }
-      /* An annotated setter contextually types an unannotated getter, in
-       * either declaration order. The getter still owns its read type. */
-      if (member->annotation) {
-        if (member->b && !member->b->annotation) {
-          member->b->annotation = member->annotation;
-        }
-        continue;
-      }
-      if (!member->b) {
-        if (!frontend_javascript_source(l->source)) {
-          member->flags |= F_OMITTED;
-        }
-        continue;
-      }
-      for (Node *part = member->c->items; part; part = part->next) {
-        if (!strcmp(part->text, "set")) {
-          if (part->a->items) {
-            part->a->items->annotation = getter_type(member->b);
-          }
-          member->flags &= ~F_READONLY;
-        }
-      }
-      if (is_static) {
-        member->annotation = getter_type(member->b);
-      }
+      pair_accessor_types(member, is_static);
     }
   }
   PrivateSlot *slots = p->private_slots;
@@ -2438,6 +2443,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           key->flags = slot->is_static ? F_CONSTRUCT : 0;
           Node *member = slot->member;
           member->declaring_class = shape;
+          pair_accessor_types(member, slot->is_static);
           if (!slot->is_static && !member->b && !member->c &&
               !(member->flags & (F_DEFINITE | F_OPTIONAL | F_AMBIENT | F_ABSTRACT))) {
             key->annotation = member->annotation;

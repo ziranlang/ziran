@@ -521,8 +521,12 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
     while (value->next) {
       value = value->next;
     }
+    /* In a type guard signature the candidate comes from the asserted
+     * type. Its runtime boolean result contains no generic information. */
+    int guard = pattern->a && pattern->a->kind == N_TYPE_PREDICATE;
     Type *candidate =
-        infer_argument_path(f, scope, pattern->a, param, value->result, path);
+        infer_argument_path(f, scope, guard ? pattern->a->a : pattern->a, param,
+                            guard ? value->predicate : value->result, path);
     size_t index = 0;
     for (Node *p = pattern->items; p && !candidate; p = p->next) {
       if (p->a && p->a->kind == N_NAME && !strcmp(p->a->text, "this")) {

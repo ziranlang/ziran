@@ -141,6 +141,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
 int zx_default_prepend(ZxRuntime *, ZxValue);
+int zx_wide_integer(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
@@ -619,6 +620,13 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
     return (ZxValue){zx_guard_comparison(op) ? ZX_BOOLEAN : ZX_NUMBER, .number = value};
   }
   zx_heap_safepoint(r);
+  if (n == 3 && (op <= ZX_GUARD_MUL || zx_guard_bits(op)) && r->depth < 504 &&
+      !r->lua_debug_event) {
+    ZxValue result;
+    if (zx_wide_integer(r, op, args[1], args[2], &result)) {
+      return result;
+    }
+  }
   return zx_call(r, fn, args, n);
 }
 #endif

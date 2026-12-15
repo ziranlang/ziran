@@ -23,7 +23,8 @@ Each `.lua` file is one ZX module. Its chunk runs as the module initializer,
 and the value it returns is the module's default export.
 
 - At build time, `require("x.y")` with a literal name looks for `x/y.lua`,
-  `x/y/init.lua`, `x/y.ts`, `x/y.tsx`, `x/y/index.ts` or `x/y.zx` beside the entry file, then
+  `x/y/init.lua`, `x/y.ts`, `x/y.tsx`, `x/y/index.ts`, `x/y.zx`, `x/y.c` or
+  `x/y/index.c` beside the entry file, then
   under `modules/`. `require("./x")` is relative to the requiring file.
   Found modules are compiled into the program and initialize before the
   requiring module.

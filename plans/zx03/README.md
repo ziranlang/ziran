@@ -1,13 +1,12 @@
 # ZX03 specification
 
-**Experimental draft 2 · 14 December 2026 · open work.** The shipping image is
-[ZX02](../../docs/bundle.md). This proposal defines the next portable program,
-the optimizing compiler that consumes it and the evidence needed to ship it.
-The format and implementation choices below are proposed engineering decisions.
-The CLI implements a subset. Keep the release target on ZX02 until the
-[acceptance gates](acceptance.md) are met.
+ZX03 is the default portable image for build, encode, run and package. The
+[wire format](image.md) describes typed blocks and their verifier. The compiler
+emits the supported instructions and rejects unsupported programs. Use
+`--target zx02` for [ZX02](../../docs/zx02.md) compatibility. The
+[performance criteria](acceptance.md) track optimization separately.
 
-Use `run --target zx03` before a source file or project directory for a
+Use `run` before a source file or project directory for a
 one-step direct run. It builds the same verified image in memory and runs
 it through the reference executor. On Linux, unchanged Python scripts and their
 local imports can reuse the linked image. Every imported file must be a
@@ -106,7 +105,7 @@ ahead. Include compilation time when reporting JIT runs.
 
 ### Image and execution support
 
-The experimental source target shares the frontend linker. It encodes reachable
+The default source target shares the frontend linker. It encodes reachable
 blocks, typed block parameters, local SSA definitions, mutable cells, resources,
 provider imports and signatures. It reopens and verifies the image before writing.
 The reader expands the graph into the shared execution IR. Inspection includes
@@ -307,8 +306,7 @@ launch. Rebuild earlier experimental libraries for the version 2 binder. Keep th
 just the native library for a compatible Linux runner and its providers, use
 `./ziran build /tmp/greetings.zx --target aot -o /tmp/program.so`. The runner
 still executes code constructed dynamically after startup through the language
-runtime. ZX02 packaging and other release defaults are unchanged. Keep the
-experimental measurement separate from the production benchmark.
+runtime. Measure reference interpreter runs separately from packaged AOT runs.
 
 ### Profile-guided Linux AOT
 

@@ -1,8 +1,9 @@
 # ZX03 image and instruction set
 
-Part of the [ZX03 design draft](README.md). This is the proposed revision 3
-wire contract for producers, linkers, verifiers, disassemblers and execution
-engines. The [current format](../../docs/bundle.md) remains in force for ZX02.
+ZX03 is the default portable image for Ziran programs and libraries. The
+[compiler and runtime](README.md) implement a subset of the instructions
+specified here. The verifier rejects unsupported instructions and required
+features. See [ZX02](../../docs/zx02.md) for earlier images.
 
 ## Encoding
 

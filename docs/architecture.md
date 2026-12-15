@@ -1,7 +1,7 @@
 # Ziran architecture
 
 Every source frontend produces a linked ZX program. The compiler can keep
-that program in memory or save it as a portable [ZX02 image](bundle.md).
+that program in memory or save it as a portable [ZX03 image](../plans/zx03/image.md).
 The same program can run on a ZX host or become a native executable.
 
 C has three roles here. Ziran itself is written in C. The C99 frontend accepts
@@ -43,9 +43,9 @@ Android packaging also uses Java tools to build the platform activity.
 
 ## ZX images
 
-- `ZX02` is one container for libraries, programs and UI entry points: a
-  dependency-ordered module table, named typed exports, UTF-16 strings,
-  functions, instructions and a separate MIME-typed resource table.
+- `ZX03` stores typed blocks, named exports, explicit imports and resources.
+  The loader verifies each image before execution. Use `--target zx02` for
+  readers that require the [legacy register format](zx02.md).
 - Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
   Argument tags and counts are checked at the runtime boundary.
 - A TypeScript library build writes `name.zx` + `name.zx.d.ts`; sources import the image

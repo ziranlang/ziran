@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the repository docs into the website.
 
-Each Markdown file under docs/ and the ZX03 draft become pages under site/docs/. Relative
+Each Markdown file under docs/ and the ZX03 specification become pages under site/docs/. Relative
 links to other repository files are rewritten to their Gitea blob URLs so the
 rendered pages never reference paths that do not exist on the site.
 
@@ -42,14 +42,14 @@ HEADER = '''<!doctype html>
 
 FOOTER = '''  </article></div>
 </main>
-<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="https://kryonlabs.com">Kryon ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="https://git.waozi.xyz/ziran/showcase">Showcase ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>
 '''
 
 DESCRIPTIONS = {
     'architecture': 'How the compiler, runtime, UI and modules are layered in one C codebase.',
-    'bundle': 'ZX02 is the default image format. Read the binary layout, instruction encoding and validation rules.',
-    'zx03': 'Experimental draft. The compiler and runtime implement a subset of this instruction set.',
+    'zx02': 'Legacy register format, binary layout and validation rules.',
+    'zx03': 'Default image format, typed blocks, instruction encoding and verification.',
     'c99': 'The portable C99 frontend: source modules, supported constructs and documented limits.',
     'java': 'The experimental Java source subset, module imports and execution on ZX.',
     'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
@@ -91,7 +91,7 @@ def rewrite_links(html: str, source: Path) -> str:
 def render() -> list[tuple[str, str, str]]:
     OUT.mkdir(parents=True, exist_ok=True)
     pages = []
-    for source in [*sorted(DOCS.glob('*.md')), ZX03]:
+    for source in [ZX03, *sorted(DOCS.glob('*.md'))]:
         name = 'zx03' if source == ZX03 else source.stem
         text = source.read_text(encoding='utf-8')
         heading_match = re.search(r'^#\s+(.+)$', text, re.MULTILINE)
@@ -109,7 +109,7 @@ def render() -> list[tuple[str, str, str]]:
         body = rewrite_links(body, source)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
         navigation = extra_styles = ''
-        if name in ('bundle', 'zx03'):
+        if name in ('zx02', 'zx03'):
             extra_styles = '<link rel="stylesheet" href="../assets/zx.css">'
             links = ''.join(
                 f'<a href="#{item["id"]}">{escape(item["name"])}</a>'

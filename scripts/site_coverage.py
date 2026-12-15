@@ -606,7 +606,7 @@ def tk_performance():
     return (f'<h2 id="tk-benchmark">Python and Tk performance</h2>'
             f'<p>Median of {runs} launches per runtime on Linux {escape(report["platform"])} with Tk {escape(report["tk"])} and Xvfb. '
             f'The same Python program ran under CPython {escape(report["python"])}, Cython {escape(report["cython"])} with embedded CPython, '
-            'the ZX interpreter with saved ZX02 and ZX03 images, and an experimental ahead-of-time (AOT) build of the same ZX03 image. '
+            'the ZX interpreter with saved ZX02 and ZX03 images, and an ahead-of-time (AOT) build of the same ZX03 image. '
             'Compilation is excluded. Lower times are faster.</p>'
             f'{table}<p>First window ends after the initial Tk update. Each button invocation changes the label, moves 20 rectangles '
             'and flushes idle drawing tasks. Separate validation runs compared final widget state and all 480 × 320 RGB pixels. '

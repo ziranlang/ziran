@@ -22,14 +22,14 @@ def version_assets():
     subprocess.run([root / 'node_modules/.bin/esbuild', 'scripts/site-syntax.js',
                     '--bundle', '--minify', '--outfile=site/assets/syntax.js',
                     f'--banner:js=/*! PrismJS\n{license_text}*/'], cwd=root, check=True)
-    pattern = re.compile(r'((?:href|src)=")([^"?#]+\.(?:css|js))(?:\?[^"#]*)?(#[^"]*)?"')
+    pattern = re.compile(r'((?:href|src|data-runtime)=")([^"?#]+\.(?:css|js))(?:\?[^"#]*)?(#[^"]*)?"')
     count = 0
     for page in sorted(SITE.rglob("*.html")):
         def replace(match):
             path = match[2]
             if path.startswith(("https://", "http://", "//")):
                 return match[0]
-            asset = (page.parent / path).resolve()
+            asset = (SITE / path[1:] if path.startswith('/') else page.parent / path).resolve()
             if not asset.is_relative_to(SITE) or not asset.is_file():
                 raise ValueError(f"Missing local asset in {page}: {path}")
             digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]

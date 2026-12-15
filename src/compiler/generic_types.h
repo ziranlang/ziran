@@ -1419,6 +1419,63 @@ static Type *inference_value(Frontend *f, Scope *scope, Node *argument) {
   return value;
 }
 
+/* Object literals in a common inference candidate keep their individual
+ * shapes. A property absent in one branch is optional and undefined there.
+ * Only the fresh copies made by inference_value are extended. */
+static void complete_literal(Frontend *f, Type *object, Type *other) {
+  for (Symbol *field = other->properties; field; field = field->next) {
+    Symbol *own = object->properties;
+    while (own && strcmp(own->name, field->name)) {
+      own = own->next;
+    }
+    if (!own) {
+      property(f, object, field->name, frontend_undefined(f), 1);
+    }
+  }
+}
+
+/* Repeated bare T parameters contribute to a single common type. Null and
+ * undefined are added after finding the non-nullish candidate. Unrelated
+ * primitive families still conflict at the first incompatible argument. */
+static Type *direct_candidates(Frontend *f, Scope *scope, Node *formal, Node *arg,
+                               Node *param, Type *first) {
+  Type *value = NULL, *nullish = NULL, *objects = NULL;
+  Type keys = {0};
+  for (; formal && arg; formal = formal->next, arg = arg->next) {
+    Node *pattern = formal->annotation;
+    if (!pattern || pattern->kind != N_TYPE_NAME || pattern->items ||
+        strcmp(pattern->text, param->text) || (arg->flags & F_SPREAD)) {
+      continue;
+    }
+    Type *item = first ? first : inference_value(f, scope, arg);
+    first = NULL;
+    if (item->kind == TYPE_ANY) {
+      return item;
+    }
+    if (item->kind == ZX_NULL || item->kind == ZX_VOID) {
+      nullish = check_union(f, nullish, item);
+    } else if (arg->kind == N_OBJECT && item->kind == ZX_OBJECT) {
+      complete_literal(f, &keys, item);
+      objects = frontend_union(f, objects, item);
+    } else if (!value || (!check_assignable(item, value, 0) &&
+                          check_assignable(value, item, 0))) {
+      value = item;
+    }
+  }
+  if (objects && !value) {
+    if (objects->kind == TYPE_UNION) {
+      for (Type *part = objects;; part = part->element) {
+        complete_literal(f, part->kind == TYPE_UNION ? part->result : part, &keys);
+        if (part->kind != TYPE_UNION) {
+          break;
+        }
+      }
+    }
+    value = objects;
+  }
+  return check_union(f, value, nullish);
+}
+
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                 Type *context) {
   fn = frontend_call_signatures(f, call, fn);
@@ -1511,6 +1568,11 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
         }
         value = infer_argument(f, decl->scope, p->annotation, param->text,
                                inference_value(f, scope, actual));
+        if (value && p->annotation && p->annotation->kind == N_TYPE_NAME &&
+            !p->annotation->items && !strcmp(p->annotation->text, param->text) &&
+            !(actual->flags & F_SPREAD) && p->next && actual->next) {
+          value = direct_candidates(f, scope, p, actual, param, value);
+        }
         if (value) {
           break;
         }
@@ -1519,8 +1581,15 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
         value = infer_argument(f, decl->scope, decl->items->annotation, param->text,
                                receiver);
       }
-      if (!value && context) {
-        value = contextual_argument(f, fn, param, context);
+      if (context && (!value || inference_primitive(value))) {
+        Type *expected = contextual_argument(f, fn, param, context);
+        if (!value) {
+          value = expected;
+        } else if (expected &&
+                   (expected->kind == TYPE_LITERAL || expected->kind == TYPE_UNION) &&
+                   primitive_constraint(expected, 0)) {
+          value = literal_candidates(f, scope, first, call->items, param, value);
+        }
       }
       if (!value) {
         value = infer_key_record(f, scope, first, call->items, param);

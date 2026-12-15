@@ -147,6 +147,13 @@ other values carried across branches, captures and debugger-visible bindings
 retain their cells. Lua source lines,
 function ranges, local bindings and upvalue names survive decoding.
 
+The writer keeps numeric literals and proven arithmetic results as `f64`
+when only typed operations use a temporary in the same block. It emits a
+`box` on the first dynamic read and reuses it on subsequent reads. Values
+that must survive a branch or enter a cell retain a dominating definition.
+This reduces the size of the portable graph. The current reference reader
+already represents a `box` as an alias of its input register.
+
 Direct image runs use the reference interpreter. Both execution tiers specialize
 numeric loops, including compatible conditional branches, and small numeric
 functions with exact positional arguments. When a numeric function cannot

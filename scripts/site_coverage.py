@@ -229,6 +229,9 @@ def capture(name):
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
     if name == "python":
+        paths.add("modules/csv/csv.c")
+        paths.update("modules/zip/" + source for source in (
+            "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/python").glob("*")
                      if p.suffix in {".c", ".h"})
     if name == "javascript":

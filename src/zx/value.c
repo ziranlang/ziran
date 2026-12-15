@@ -118,8 +118,27 @@ static unsigned byte_slot(const char *bytes, const uint16_t *text, size_t length
   return hash >> 26;
 }
 
+static int short_bytes_equal(ZxHeap *known, int builtin, const char *bytes, size_t n) {
+  if (!known || known->builtin != builtin || known->length != n) {
+    return 0;
+  }
+  for (size_t i = 0; i < n; i++) {
+    if (known->text[i] != (unsigned char)bytes[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
-  if (intern_length(length)) {
+  ZxHeap **slot = NULL;
+  if (length <= ZX_SHORT_TEXT_LIMIT) {
+    slot = zx_short_text_slot(r, bytes, NULL, length);
+    ZxHeap *known = *slot;
+    if (short_bytes_equal(known, ZX_HEAP_BYTES, bytes, length)) {
+      return (ZxValue){ZX_STRING, .heap = known};
+    }
+  } else if (intern_length(length)) {
     ZxHeap *known = r->interned_bytes[byte_slot(bytes, NULL, length)];
     if (known && known->length == length) {
       ZxValue value = {ZX_STRING, .heap = known};
@@ -143,6 +162,9 @@ ZxValue zx_lua_string(ZxRuntime *r, const char *bytes, size_t length) {
     out[i] = (unsigned char)bytes[i];
   }
   value.heap->builtin = ZX_HEAP_BYTES;
+  if (slot) {
+    *slot = value.heap;
+  }
   return value;
 }
 
@@ -277,29 +299,13 @@ static size_t decode_utf8(const char *s, size_t n, uint16_t *p) {
   return used;
 }
 
-enum { SHORT_TEXT_LIMIT = 32 };
-
-static ZxHeap **short_text_slot(ZxRuntime *r, const char *bytes, const uint16_t *units,
-                                size_t n) {
-  unsigned hash = (unsigned)n;
-  if (n) {
-    hash = hash * 31 + (bytes ? (unsigned char)bytes[0] : units[0]);
-    hash = hash * 31 + (bytes ? (unsigned char)bytes[n / 2] : units[n / 2]);
-    hash = hash * 31 + (bytes ? (unsigned char)bytes[n - 1] : units[n - 1]);
-  }
-  /* Mix the high bits too. Case changes can cancel in the low bits. */
-  uint32_t mixed = (uint32_t)hash * UINT32_C(2654435761);
-  size_t slots = sizeof r->short_ascii / sizeof *r->short_ascii;
-  return &r->short_ascii[((uint64_t)mixed * slots) >> 32];
-}
-
 /* Only immutable results may use this weak index. Keep zx_string available
    to callers that fill or repair a new buffer after allocation. */
 static ZxValue string_span(ZxRuntime *r, const uint16_t *text, size_t length) {
-  if (length > SHORT_TEXT_LIMIT) {
+  if (length > ZX_SHORT_TEXT_LIMIT) {
     return zx_string(r, text, length);
   }
-  ZxHeap **slot = short_text_slot(r, NULL, text, length);
+  ZxHeap **slot = zx_short_text_slot(r, NULL, text, length);
   ZxHeap *known = *slot;
   if (known && !known->builtin && known->length == length &&
       (!length || !memcmp(known->text, text, length * sizeof *text))) {
@@ -319,17 +325,11 @@ ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
   // Native calls and JSX repeatedly construct the same short property names.
   // This index is weak. Always compare the full input, including embedded NULs.
   ZxHeap **slot = NULL;
-  if (prefix == n && n <= SHORT_TEXT_LIMIT) {
-    slot = short_text_slot(r, s, NULL, n);
+  if (prefix == n && n <= ZX_SHORT_TEXT_LIMIT) {
+    slot = zx_short_text_slot(r, s, NULL, n);
     ZxHeap *known = *slot;
-    if (known && known->length == n && !known->builtin) {
-      size_t i = 0;
-      while (i < n && known->text[i] == (unsigned char)s[i]) {
-        i++;
-      }
-      if (i == n) {
-        return (ZxValue){ZX_STRING, .heap = known};
-      }
+    if (short_bytes_equal(known, 0, s, n)) {
+      return (ZxValue){ZX_STRING, .heap = known};
     }
   }
   size_t length = prefix;

@@ -157,8 +157,27 @@ static inline ZxValue zx_lua_relation(ZxRuntime *r, unsigned op, ZxValue a, ZxVa
   return zx_lua_compare(r, op, a, b);
 }
 
-/* Caller has proved a nonempty in-bounds span in a Lua byte string. No
-   conversion or collection can intervene before the last unit is copied. */
+/* Input units are validated Lua bytes. No conversion or collection can
+   intervene before the last unit is copied. */
+static inline ZxValue zx_lua_span(ZxRuntime *r, const uint16_t *text, size_t count) {
+  ZxHeap **slot = NULL;
+  if (count <= ZX_SHORT_TEXT_LIMIT) {
+    slot = zx_short_text_slot(r, NULL, text, count);
+    ZxHeap *known = *slot;
+    if (known && known->builtin == ZX_HEAP_BYTES && known->length == count &&
+        !memcmp(known->text, text, count * sizeof *text)) {
+      return (ZxValue){ZX_STRING, .heap = known};
+    }
+  }
+  ZxValue result = zx_heap_value(r, ZX_STRING, count);
+  result.heap->builtin = ZX_HEAP_BYTES;
+  memcpy(result.heap->text, text, count * sizeof *text);
+  if (slot) {
+    *slot = result.heap;
+  }
+  return result;
+}
+
 static inline ZxValue zx_lua_slice(ZxRuntime *r, ZxValue bytes, size_t offset,
                                    size_t count) {
   if (count == bytes.heap->length) {
@@ -181,10 +200,7 @@ static inline ZxValue zx_lua_slice(ZxRuntime *r, ZxValue bytes, size_t offset,
     *slot = result.heap;
     return result;
   }
-  ZxValue result = zx_heap_value(r, ZX_STRING, count);
-  result.heap->builtin = ZX_HEAP_BYTES;
-  memcpy(result.heap->text, bytes.heap->text + offset, count * sizeof(uint16_t));
-  return result;
+  return zx_lua_span(r, bytes.heap->text + offset, count);
 }
 
 /* ZX_VALUES has already taken a private snapshot. Root it through callbacks

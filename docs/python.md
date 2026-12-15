@@ -33,7 +33,7 @@ CPython supplies the abstract syntax tree and validates the source without runni
 
 Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires `python3` on `PATH`.
 
-On Linux, `./ziran run --target zx03 file.py` can also reuse a verified image for an unchanged standalone script. Ziran checks the source bytes and the identities of the compiler and Python interpreter. The runner verifies the image in a fresh process on every launch. Imports built into the compiler, such as `math`, `json` and `tkinter`, can reuse the image. Imports that load another file, project dependencies, native providers, separate UI hosts and embedded resources require a fresh link.
+On Linux, `./ziran run file.py` can also reuse a verified image for an unchanged standalone script. Ziran checks the source bytes and the identities of the compiler and Python interpreter. The runner verifies the image in a fresh process on every launch. Imports built into the compiler, such as `math`, `json` and `tkinter`, can reuse the image. Imports that load another file, project dependencies, native providers, separate UI hosts and embedded resources require a fresh link.
 
 ## Tk windows on Linux
 
@@ -57,7 +57,7 @@ root.mainloop()
 
 Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX03. For compatibility, `./ziran run --target zx02 counter.py` selects the previous format.
 
-For repeated launches, build once with `./ziran build counter.py --target zx03 -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
+For repeated launches, build once with `./ziran build counter.py -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
 
 Examples exercise classic and themed widgets, layout, text editing, variables, menus, images, fonts, events, timers and canvas drawing. Widget calls use Tcl object arguments, including lists and Unicode text. Python functions run as ZX callbacks. The interpreter also exposes `root.tk.call` and `root.tk.eval`. Tkinter’s Python-side behavior is incomplete. Check the examples for each export before relying on its option conversions, event fields, callback lifecycle or return types. Coverage includes examples for the public names in `tkinter.__all__` and `ttk.__all__`. It does not count all methods or submodules.
 
@@ -69,9 +69,9 @@ Build the Linux compiler and runner, then compare the [six programs](../tests/be
 python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 ```
 
-The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run --target zx03 file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX02**, **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
+The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX02**, **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
 
-On Linux x86-64 with SSE4.1, use `ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py` to enable native compilation of hot numeric loops. Use `ZIRAN_ZX03_JIT=profile` to see compiled loops, compilation time and native iteration counts on standard error. The **ZX03 JIT first** and **ZX03 JIT repeat** columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, **ZX03 JIT** opens the same saved image as **ZX03**. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit `--jit` to run the other comparisons on a Linux host without JIT support.
+On Linux x86-64 with SSE4.1, use `ZIRAN_ZX03_JIT=1 ./ziran run file.py` to enable native compilation of hot numeric loops. Use `ZIRAN_ZX03_JIT=profile` to see compiled loops, compilation time and native iteration counts on standard error. The **ZX03 JIT first** and **ZX03 JIT repeat** columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, **ZX03 JIT** opens the same saved image as **ZX03**. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit `--jit` to run the other comparisons on a Linux host without JIT support.
 
 Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
 

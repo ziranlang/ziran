@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 SUITES = {
     "json": ("JSON", "RFC 8259 grammar", "Every named RFC 8259 ABNF rule remains in the inventory. Cases compare accepted and rejected texts and generated values with Node JSON.parse and JSON.stringify. TypeScript, JavaScript, Lua, Python, Java and C call the same portable C99 parser API on the ZX interpreter, portable JavaScript runtime and compiled native runner. Lua uses its production native provider and C/Wasm web bridge. These grammar cases do not establish every prose requirement or each language's standard-library JSON API."),
-    "xml": ("XML", "XML 1.0 grammar", "Every numbered grammar production in XML 1.0 Fifth Edition remains in the inventory, including its six compatibility productions. TypeScript, JavaScript, Lua, Python, Java and C callers exercise the native DOM host's XML parser against Chromium DOMParser. Cases compare rejection or the root name, namespace, text and the a/b attributes used by these fixtures. Productions without comparisons remain Untested. This does not measure every prose requirement, DTD validation, schema language, transport encoding or other runners."),
+    "xml": ("XML", "XML 1.0 grammar", "The inventory covers all 85 XML 1.0 Fifth Edition grammar productions, including six historical character rules. TypeScript, JavaScript, Lua, Python, Java and C use the native DOM host. Document cases compare rejection, root name, namespace, text and selected attributes with Chromium DOMParser. Expat supplies the reference for DTD syntax and entity replacement. In-memory external subsets and parsed entities compare acceptance and rejection only. The suite does not load external URLs or measure DTD validity, schemas or other runtimes."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
@@ -58,7 +58,7 @@ SUITES = {
     "numpy": ("NumPy", "NumPy & linalg (C99)", "Pinned NumPy 2.2.4 core ndarray and numpy.linalg public exports implemented in portable C99 (numpy.c, numpy_linalg.c). Cases compare Python, TypeScript, Lua and C callers against upstream NumPy."),
     "itertools": ("itertools", "itertools & functools (C99)", "Pinned CPython 3.13 itertools and functools public exports implemented in portable C99 (itertools.c, functools.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
     "argparse": ("argparse", "argparse (C99)", "Pinned CPython 3.13 argparse CLI parser, subparsers and Namespace APIs implemented in portable C99 (argparse.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
-    "tkinter": ("tkinter", "tkinter & ttk (C99)", "Pinned CPython 3.13 tkinter, tkinter.ttk and tkinter.messagebox APIs. TypeScript, JavaScript, Lua and C callers run directly on pure C99 modules (tkinter.c, tkinter_ttk.c, tkinter_messagebox.c), compared with Python against CPython under private Xvfb."),
+    "tkinter": ("Tkinter", "Tkinter &amp; ttk", "The inventory counts public exports of tkinter, tkinter.ttk and tkinter.messagebox in CPython 3.13.5 and public members of 14 selected classes. Inherited methods run on each listed class. The ZX interpreter and a native Linux executable run the same Python program against Tcl/Tk 8.6. Each result is compared with CPython on a private display. Dialog cases invoke real Tk buttons. Other languages run ten separate C99 probes. The score covers the listed inputs and excludes other submodules, platforms and untested option combinations."),
 }
 
 PY_LIB_SUITES = {
@@ -66,7 +66,7 @@ PY_LIB_SUITES = {
     "random", "requests", "numpy", "itertools", "argparse", "tkinter",
 }
 
-for name in PY_LIB_SUITES:
+for name in PY_LIB_SUITES - {"tkinter"}:
     label, scope, _ = SUITES[name]
     SUITES[name] = (label, scope,
         "The pinned inventory counts public exports of the listed reference modules and public members of the classes selected in refresh.py. Untested names remain in the denominator. Python, TypeScript, JavaScript, Lua and C call the shared C99 modules; Java calls the C99 comparison program through a named binding. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. Tk runs on a private Linux Xvfb display. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
@@ -959,6 +959,8 @@ def section(name, suite, measured):
         freeze = measured["freeze"]
         frozen_inputs = ("the compiler, interpreter, Three module, probe image, reference observations, native runtime and headers"
                          if name == "three" else "the compiler, interpreters, reference bundles, native runtime and headers")
+        if name == "xml":
+            frozen_inputs = "the compiler and XML reference observations"
         sampling += ('<details><summary>Validated frozen execution artifacts</summary>'
                      f'<p>Source hashes matched before and after freezing {frozen_inputs}. '
                      'These artifacts remained unchanged through case execution.</p><ul>' +
@@ -972,6 +974,10 @@ def section(name, suite, measured):
         units = "named exports"
     if name in {"raylib", "raygui"}:
         units = "public functions"
+    if name in {"json", "xml"}:
+        units = "grammar productions"
+    if name in PY_LIB_SUITES:
+        units = "public names"
     if name == "direct2d":
         units = "interface methods and functions"
     if name == "libgdx":
@@ -1002,12 +1008,17 @@ def section(name, suite, measured):
         gallery += f'<a href="/{name}">Browse all {label} examples →</a>'
     if name in PY_LIB_SUITES:
         gallery += '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/python-libs">Multi-language C99 examples →</a>'
+    if name == "tkinter":
+        gallery += '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/tkinter/behavior.py">View the Tkinter program →</a>'
     examples_drilldown = ""
     if name in PY_LIB_EXAMPLES:
         py_ex, ts_ex, js_ex, lua_ex, c_ex = PY_LIB_EXAMPLES[name]
+        implementation = ("Compiled Python calls the system Tcl/Tk libraries. Other languages use the portable C99 bindings."
+                          if name == "tkinter" else
+                          "One portable C99 implementation in <code>modules/python/</code> powers all six languages.")
         examples_drilldown = (
             f'<details><summary>Use in Python, TypeScript, JavaScript, Lua, Java &amp; C</summary>'
-            f'<p>One portable C99 implementation in <code>modules/python/</code> powers all six languages. Java comparisons call the C99 probe through a named binding; they do not measure the Java standard library.</p>'
+            f'<p>{implementation} Java calls the C99 probe through a named binding. Its results cover that binding only.</p>'
             f'<p><strong>Python</strong></p><pre><code>{escape(py_ex)}</code></pre>'
             f'<p><strong>TypeScript</strong></p><pre><code>{escape(ts_ex)}</code></pre>'
             f'<p><strong>JavaScript</strong></p><pre><code>{escape(js_ex)}</code></pre>'

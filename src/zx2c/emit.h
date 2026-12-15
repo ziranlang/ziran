@@ -5,6 +5,7 @@
 /* compiled marks the functions to emit as C; NULL compiles every function. */
 void compiler_emit_native(FILE *, const ZxProgram *, int functions_only,
                           const unsigned char *compiled);
+void compiler_emit_group(FILE *, const ZxProgram *, uint32_t first, uint32_t end);
 unsigned char *compiler_native_selection(const ZxProgram *);
 void compiler_emit_native_counts(FILE *, const ZxProgram *);
 

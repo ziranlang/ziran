@@ -13,6 +13,8 @@ The CLI implements a subset. Keep the release target on ZX02 until the
 ./ziran run /tmp/greetings.zx
 ./ziran build /tmp/greetings.zx --target native -o /tmp/greetings
 /tmp/greetings
+./ziran package /tmp/greetings.zx -o /tmp/greetings-player
+/tmp/greetings-player/ziran-run --config /tmp/greetings-player/launch.json
 ```
 
 The experimental source target shares the frontend linker. It encodes reachable
@@ -28,9 +30,17 @@ linked translation units. Other calls use dynamic operations. The loader checks
 provider ABI records and delegates actual binding to the existing host. General
 block arguments, arbitrary direct calls, full location and Lua debug metadata,
 preflight matching of every provider, integer and pointer operations, adaptive
-compilation and the deployment gates remain open. The player still interprets
-images unless a native build is requested. Keep experimental results separate
-from the production benchmark.
+compilation and the deployment gates remain open. Direct image runs use the reference interpreter.
+
+On Linux, packaging a linked ZX03 image preserves its exact bytes and compiles
+all linked functions into `program.so`. The generated table carries the image
+SHA-256. The packaged runner checks that digest, the binding ABI version,
+function structure size and function count before registering providers or
+starting the application. A missing library or mismatched image fails the
+launch. Keep the runner, code, image and configuration together. The runner
+still executes code constructed dynamically after startup through the language
+runtime. ZX02 packaging and other release defaults are unchanged. Keep the
+experimental measurement separate from the production benchmark.
 
 | Read | Question it settles |
 | --- | --- |

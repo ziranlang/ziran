@@ -9,6 +9,7 @@ typedef struct {
   RunLibrary *libraries;
   size_t count;
   int needs_view;
+  void *aot;
 } RunProviders;
 
 typedef int (*RunView)(ZxRuntime *);

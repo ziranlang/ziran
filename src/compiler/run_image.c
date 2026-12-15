@@ -2,6 +2,8 @@
 #include "providers.h"
 #include "packages.h"
 #include "zx/run_config.h"
+#include "zx/sha256.h"
+#include "zx2c/emit.h"
 
 #include "platform/files.h"
 #include <errno.h>
@@ -765,11 +767,13 @@ static const char *image_filename(Driver *d, const char *input) {
 }
 
 static const char *write_launch(Driver *d, const char *directory, const char *root,
-                                const char *image, ZxValue libraries) {
+                                const char *image, ZxValue libraries, int aot) {
   ZxRuntime *r = d->runtime;
-  ZxValue keys[] = {zx_utf8(r, "root"), zx_utf8(r, "image"), zx_utf8(r, "libraries")};
-  ZxValue values[] = {zx_utf8(r, root), zx_utf8(r, image), libraries};
-  ZxValue json = zx_json_stringify(r, zx_object(r, keys, values, 3));
+  ZxValue keys[] = {zx_utf8(r, "root"), zx_utf8(r, "image"), zx_utf8(r, "libraries"),
+                    zx_utf8(r, "aot")};
+  ZxValue values[] = {zx_utf8(r, root), zx_utf8(r, image), libraries,
+                      zx_utf8(r, "program.so")};
+  ZxValue json = zx_json_stringify(r, zx_object(r, keys, values, aot ? 4 : 3));
   size_t length;
   char *bytes = zx_to_utf8_bytes(r, json, &length);
   const char *file = driver_path(d, directory, "launch.json");
@@ -799,7 +803,7 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
     zx_error("cannot resolve application root");
   }
   const char *config =
-      write_launch(d, scratch, d->app_root ? d->app_root : cwd, name, modules);
+      write_launch(d, scratch, d->app_root ? d->app_root : cwd, name, modules, 0);
   free(cwd);
   size_t size = sizeof(ZIRAN_RUN_CONFIG "=") + strlen(config);
   char *setting = source_alloc(&d->arena, size);
@@ -834,7 +838,77 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
 #endif
 }
 
-void driver_package_host(Driver *d, const char *input, const char *output) {
+#ifdef __linux__
+static void package_aot(Driver *d, const char *output, CompilerImage image) {
+  const ZxProgram *program = &d->runtime->program;
+  const char *scratch = driver_build_scratch(d);
+  const char *table = driver_path(d, scratch, "bindings.c");
+  FILE *index = host_fopen(table, "wb");
+  if (!index) {
+    zx_error("cannot create AOT binding table");
+  }
+  char digest[65];
+  zx_sha256_hex((const char *)image.data, image.length, digest);
+  fprintf(index,
+          "#include \"zx/runtime.h\"\n#include <string.h>\n"
+          "__attribute__((visibility(\"default\")))\n"
+          "int zx_bind_aot_v1(ZxRuntime *r, const char *digest, size_t stride) {\n"
+          "  if (stride != sizeof(ZxFunction) || strcmp(digest, \"%s\") ||\n"
+          "      r->program.function_count != %u) return 0;\n",
+          digest, program->function_count);
+  Driver cc = {0};
+  driver_argument(&cc, provider_compiler(d));
+  driver_argument(&cc, "-std=gnu11");
+  driver_argument(&cc, "-O1");
+  driver_argument(&cc, "-fPIC");
+  driver_argument(&cc, "-fvisibility=hidden");
+  driver_argument(&cc, "-shared");
+  driver_argument(&cc, "-I");
+  driver_argument(&cc, driver_path(d, d->root, "src"));
+  driver_argument(&cc, table);
+  for (uint32_t first = 0; first < program->function_count;) {
+    uint32_t end = first;
+    size_t ops = 0;
+    do {
+      ops += program->functions[end++].length;
+    } while (end < program->function_count && ops < 4096);
+    char name[48];
+    snprintf(name, sizeof name, "functions-%u.c", first);
+    const char *source = driver_path(d, scratch, name);
+    FILE *file = host_fopen(source, "wb");
+    if (!file) {
+      zx_error("cannot create AOT source");
+    }
+    compiler_emit_group(file, program, first, end);
+    if (ferror(file) || fclose(file)) {
+      zx_error("cannot finish AOT source");
+    }
+    driver_argument(&cc, source);
+    fprintf(index,
+            "  extern const ZxNative zx_group_%u[];\n"
+            "  for (uint32_t i = %u; i < %u; ++i)\n"
+            "    r->program.functions[i].native = zx_group_%u[i - %u];\n",
+            first, first, end, first, first);
+    first = end;
+  }
+  fputs("  return 1;\n}\n", index);
+  if (ferror(index) || fclose(index)) {
+    zx_error("cannot finish AOT binding table");
+  }
+  driver_argument(&cc, "-lm");
+  driver_argument(&cc, "-o");
+  driver_argument(&cc, driver_path(d, output, "program.so"));
+  int status = driver_run_status(&cc);
+  free(cc.args);
+  driver_remove_build(scratch);
+  if (status) {
+    zx_error("AOT compilation failed with status %d", status);
+  }
+}
+#endif
+
+void driver_package_host(Driver *d, const char *input, const char *output,
+                         CompilerImage image) {
   const char *runner = prepare_runner(d);
   if (host_mkdirs(driver_path(d, output, "providers"))) {
     zx_error("cannot create package directory %s: %s", output, strerror(errno));
@@ -845,7 +919,18 @@ void driver_package_host(Driver *d, const char *input, const char *output) {
     zx_error("cannot package runner %s: %s", runner, strerror(errno));
   }
   const char *name = image_filename(d, input);
-  driver_write_image(&d->runtime->program, driver_path(d, output, name));
-  write_launch(d, output, ".", name, libraries);
+  const char *file = driver_path(d, output, name);
+  int aot = image.length >= 4 && !memcmp(image.data, "ZX03", 4);
+  if (aot) {
+#ifdef __linux__
+    package_aot(d, output, image);
+    write_bytes(file, image.data, image.length);
+#else
+    zx_error("ZX03 AOT packaging requires Linux");
+#endif
+  } else {
+    driver_write_image(&d->runtime->program, file);
+  }
+  write_launch(d, output, ".", name, libraries, aot);
   puts(output);
 }

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Document the Windows UI milestone, from a portable ZX03 image to a native
+  executable, with host boundaries and on-device acceptance checks.
+
 - Implement live chained lookups, mutable collection wrappers, ordered mapping
   operations and lazy stable heap merging. Check all 77 pinned `collections`,
   `heapq` and `bisect` names against CPython, including key projections.

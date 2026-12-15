@@ -10,6 +10,7 @@ _Thread_local ZxExecutionProfile *zx_execution_profile;
 _Thread_local ZxHeapProfile *zx_heap_profile;
 #endif
 #include "heap.h"
+#include "i32.h"
 #include "small_heap.h"
 #include "json.h"
 #include "lua_ops.h"
@@ -1348,15 +1349,17 @@ void zx_object_delete(ZxRuntime *r, ZxValue v, ZxValue key) {
 }
 
 static uint32_t uint32(double value) {
-  if (!isfinite(value)) {
-    return 0;
+  /* The signed cast truncates toward zero and the unsigned cast wraps.
+     Use an exclusive upper bound since INT64_MAX rounds to 2^63 in double. */
+  if (value >= -0x1p63 && value < 0x1p63) {
+    return (uint32_t)(int64_t)value;
   }
-  double wrapped = fmod(trunc(value), 4294967296.0);
-  return (uint32_t)(wrapped < 0 ? wrapped + 4294967296.0 : wrapped);
+  /* All larger finite binary64 values are integral already. */
+  return isfinite(value) ? (uint32_t)(int64_t)fmod(value, 0x1p32) : 0;
 }
 
 static double signed32(uint32_t value) {
-  return value >= 0x80000000u ? (double)value - 4294967296.0 : (double)value;
+  return zx_i32_signed(value);
 }
 
 static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
@@ -1456,7 +1459,7 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   case 15:
     return zx_number(signed32(uint32(x) << (uint32(y) & 31)));
   case 16:
-    return zx_number(floor(ldexp(signed32(uint32(x)), -(int)(uint32(y) & 31))));
+    return zx_number(signed32(zx_i32_ashr(uint32(x), uint32(y))));
   case 17:
     return zx_number(uint32(x) >> (uint32(y) & 31));
   default:

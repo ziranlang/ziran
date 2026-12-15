@@ -530,11 +530,35 @@ static void transfer03(Decode03 *d, uint32_t *edge) {
 static void decode_op03(Decode03 *d, int last) {
   Reader *in = d->in;
   uint32_t op = word(in), type = word(in), n = vector03(in, 4);
+  /* vector03 has checked this entire span. Lua scope records can contain
+     hundreds of local names. Decode them directly into their final word
+     buffer, which input03 never grows while validating the references. */
+  const unsigned char *bytes = in->data + in->at;
+  in->at += (size_t)n * 4;
+  require03(in, (op >= V3_JUMP) == last, "misplaced terminator");
+  if (op == V3_LUA_SCOPE) {
+    require03(in,
+              !type && n >= 2 && !(n & 1) && d->fn->length &&
+                  d->fn->code[0].op == ZX_OP_LUA_DEBUG_INFO,
+              "invalid Lua scope");
+    uint32_t *scope = emit03(d, ZX_OP_LUA_DEBUG_SCOPE, n);
+    scope[0] = zx_image_word(bytes);
+    scope[1] = zx_image_word(bytes + 4);
+    for (uint32_t i = 2; i < n; i += 2) {
+      const unsigned char *pair = bytes + (size_t)i * 4;
+      uint32_t name = zx_image_word(pair);
+      Value03 cell = input03(d, zx_image_word(pair + 4), V3_CELL);
+      require03(in, name < d->text && !cell.capture && cell.slot <= UINT32_MAX / 2,
+                "invalid Lua debug local");
+      scope[i] = name;
+      scope[i + 1] = (cell.slot << 1) | 1;
+    }
+    return;
+  }
   uint32_t small[8], *a = n <= 8 ? small : alloc(n, sizeof *a);
   for (uint32_t i = 0; i < n; i++) {
-    a[i] = word(in);
+    a[i] = zx_image_word(bytes + (size_t)i * 4);
   }
-  require03(in, (op >= V3_JUMP) == last, "misplaced terminator");
   Value03 v = {.type = type};
   uint32_t *out;
 #define SHAPE(t, len)                                                                  \
@@ -565,19 +589,6 @@ static void decode_op03(Decode03 *d, int last) {
     d->environment = 1;
     v.capture = 1;
     v.slot = 0;
-    break;
-  case V3_LUA_SCOPE:
-    require03(in,
-              !type && n >= 2 && !(n & 1) && d->fn->length &&
-                  d->fn->code[0].op == ZX_OP_LUA_DEBUG_INFO,
-              "invalid Lua scope");
-    for (uint32_t i = 2; i < n; i += 2) {
-      Value03 cell = VALUE(i + 1, CELL);
-      require03(in, a[i] < d->text && !cell.capture && cell.slot <= UINT32_MAX / 2,
-                "invalid Lua debug local");
-      a[i + 1] = (cell.slot << 1) | 1;
-    }
-    memcpy(emit03(d, ZX_OP_LUA_DEBUG_SCOPE, n), a, n * sizeof *a);
     break;
   case V3_UNDEFINED:
   case V3_NULL:
@@ -1038,7 +1049,6 @@ static void body03(Decode03 *d) {
     free(d->cfg[i].types);
   }
   free(d->cfg);
-  free(d->values);
 }
 
 /* Compare names by their code units even when two different string ids
@@ -1235,6 +1245,10 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   p->function_count = vector03(in, 40);
   p->functions = alloc(p->function_count, sizeof *p->functions);
   Words03 operands = {0};
+  /* Only the scratch storage crosses function boundaries. Every SSA record
+     is assigned in full before use, including forward declarations. */
+  Value03 *values = NULL;
+  uint32_t capacity = 0;
   const Signature03 **signatures = alloc(p->function_count, sizeof *signatures);
   if (layout) {
     layout->function_offsets = alloc(p->function_count, sizeof(size_t));
@@ -1266,6 +1280,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     }
     Decode03 d = {.in = in,
                   .operands = &operands,
+                  .values = values,
+                  .capacity = capacity,
                   .initializer = initializer,
                   .runtime = r,
                   .imports = imports,
@@ -1276,6 +1292,8 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
                   .signature = s,
                   .text = text};
     body03(&d);
+    values = d.values;
+    capacity = d.capacity;
     if (d.environment) {
       f->captures = 1;
       f->result = ZX_RESULT_LUA;
@@ -1285,6 +1303,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       layout->values += d.count;
     }
   }
+  free(values);
   free(operands.words);
   for (uint32_t i = 0; i < p->module_count; i++) {
     uint32_t id = p->modules[i].init;

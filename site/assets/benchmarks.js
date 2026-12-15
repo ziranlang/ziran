@@ -5,11 +5,17 @@ const labels = {
   zx: ".zx",
   love: ".love",
   react: "React Native",
+  clever: "cleverWASM",
   wasm4: "WASM-4",
   cui: "Native CUI",
   mui: "React MUI"
 };
 const suites = {
+  cleverwasm: {
+    key: "clever",
+    title: "ZX03 AOT · cleverWASM JIT",
+    intro: "Same modules · Verified return values"
+  },
   cui: {
     key: "cui",
     title: "CUI surface rendering",
@@ -270,6 +276,14 @@ function compare(row, data, other, statistic) {
   const problems = [];
   for (const platform of ["zx", other]) {
     const batches = row[platform];
+    if (platform === "zx" && other === "clever" && row.build.error && !batches.length) {
+      const reason =
+        row.build.error === "Process exit -6"
+          ? "Aborted during validation"
+          : row.build.error;
+      problems.push(`ZX03 — ${reason}`);
+      continue;
+    }
     if (batches.length !== data.pairs) {
       throw new Error("Missing pairs");
     }
@@ -320,7 +334,19 @@ function measurementDate(value) {
 }
 
 function displayTime(value) {
-  return value === undefined ? "Failed" : `${value.toFixed(value < 1 ? 4 : 3)} ms`;
+  if (value !== undefined && value > 0 && value < 0.001) {
+    return `${Math.round(value * 1e6)} ns`;
+  }
+  return value === undefined ? "—" : `${value.toFixed(value < 1 ? 4 : 3)} ms`;
+}
+
+function winner(ratio, other) {
+  if (ratio === 1) {
+    return `ZX matches ${labels[other]}`;
+  }
+  const factor = Math.max(ratio, 1 / ratio);
+  const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
+  return `${ratio < 1 ? "ZX" : labels[other]} ${difference} faster`;
 }
 
 function workload(row, other, tail) {
@@ -352,21 +378,11 @@ function workload(row, other, tail) {
   const verdict = element("span", "", "verdict");
   if (row.problems) {
     verdict.append(
-      element("strong", "Check failed"),
+      element("strong", other === "clever" ? "Unpaired" : "Check failed"),
       element("small", "No comparison")
     );
-  } else if (row.result === "tie") {
-    verdict.append(element("strong", `ZX matches ${labels[other]}`));
   } else {
-    const factor = Math.max(row.ratio, 1 / row.ratio);
-    const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
-    verdict.append(
-      element(
-        "strong",
-        `ZX ${difference} ${row.ratio < 1 ? "faster" : "slower"} than ${labels[other]}`,
-        row.result
-      )
-    );
+    verdict.append(element("strong", winner(row.ratio, other), row.result));
   }
   if (row.mixed) {
     verdict.append(element("small", "Median lead changed across runs"));
@@ -376,8 +392,10 @@ function workload(row, other, tail) {
   for (const message of row.problems || []) {
     breakdown.append(element("p", message));
   }
-  const complete = ["zx", other].filter((key) =>
-    row[key].every((batch) => !batch.error && Array.isArray(batch.ms))
+  const complete = ["zx", other].filter(
+    (key) =>
+      row[key].length &&
+      row[key].every((batch) => !batch.error && Array.isArray(batch.ms))
   );
   if (complete.length) {
     breakdown.append(
@@ -438,14 +456,7 @@ function showScore(rows, other, tail, data) {
     if (ratio === null) {
       figure.append(element("strong", "No paired results"));
     } else {
-      const factor = Math.max(ratio, 1 / ratio);
-      const direction = ratio < 1 ? "faster" : "slower";
-      const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
-      const verdict =
-        ratio === 1
-          ? `ZX matches ${labels[other]}`
-          : `ZX ${difference} ${direction} than ${labels[other]}`;
-      figure.append(element("strong", verdict, ratio <= 1 ? "zx" : other));
+      figure.append(element("strong", winner(ratio, other), ratio <= 1 ? "zx" : other));
       for (const [key, value] of [
         ["zx", ratio],
         [other, 1]
@@ -483,11 +494,12 @@ function showScore(rows, other, tail, data) {
     samples.append(bar);
   }
   const checks = element("figure", "", "checks-chart");
-  checks.append(element("figcaption", "Validated"));
+  const excluded = other === "clever" ? "unpaired" : "failed";
+  checks.append(element("figcaption", other === "clever" ? "Matched" : "Validated"));
   const svg = svgNode("svg", {
     viewBox: "0 0 100 100",
     role: "img",
-    "aria-label": `${valid.length} of ${rows.length} workloads passed; ${rows.length - valid.length} failed`
+    "aria-label": `${valid.length} of ${rows.length} workloads passed; ${rows.length - valid.length} ${excluded}`
   });
   svg.append(svgNode("circle", { cx: 50, cy: 50, r: 39, class: "check-track" }));
   svg.append(
@@ -507,7 +519,10 @@ function showScore(rows, other, tail, data) {
       `${valid.length}/${rows.length}`
     )
   );
-  checks.append(svg, element("span", `${rows.length - valid.length} failed`, "muted"));
+  checks.append(
+    svg,
+    element("span", `${rows.length - valid.length} ${excluded}`, "muted")
+  );
   charts.append(samples, checks);
   const distribution = byId("ratio-distribution");
   distribution.replaceChildren(
@@ -570,7 +585,7 @@ function show(data, other) {
     !data.workloads.length ||
     data.pairs !== 4 ||
     data.samples !== 5 ||
-    data.warmups !== 2
+    data.warmups !== (other === "clever" ? 3 : 2)
   ) {
     throw new Error("Unexpected benchmark design");
   }
@@ -585,69 +600,77 @@ function show(data, other) {
   const revision = (repo) =>
     `${repo.base.slice(0, 12)}${repo.modified ? " + local changes" : ""}`;
   const machine =
-    other === "mui"
+    other === "clever"
       ? [
-          ["Host", `${data.cpu} · ${data.system}`],
-          [
-            "Browser",
-            `Chromium ${data.chromium} · ${data.viewport.width} × ${data.viewport.height}`
-          ],
-          [
-            "React MUI",
-            `React ${data.runtimes.react} · React DOM ${data.runtimes.reactDOM} · Material UI ${data.runtimes.material} · Emotion ${data.runtimes.emotion}`
-          ],
-          ["Build", `esbuild ${data.runtimes.esbuild} · Node ${data.runtimes.node}`],
-          ["Ziran", `${revision(data.ziran)} · Material UI ${revision(data.module)}`]
+          ["Host", `${data.cpu} · CPU ${data.affinity} · ${data.system}`],
+          ["ZX03 AOT", `${revision(data.ziran)} · wasm2c 1.0.39 → C99`],
+          ["cleverWASM JIT", data.clever.slice(0, 12)],
+          ["wasm.fyi", data.corpus.slice(0, 12)],
+          ["Time limit", `${data.timeout} s per process`]
         ]
-      : other === "react"
+      : other === "mui"
         ? [
-            ["Phone", `${data.device} · ${data.system} · ${data.abi}`],
+            ["Host", `${data.cpu} · ${data.system}`],
             [
-              "React Native",
-              `${data.runtimes["react-native"]} · React ${data.runtimes.react} · Hermes ${data.runtimes["hermes-compiler"]}`
+              "Browser",
+              `Chromium ${data.chromium} · ${data.viewport.width} × ${data.viewport.height}`
             ],
-            ["Ziran", revision(data.ziran)],
-            ["Grid SHA-256", data.sha256["grid.ts"]]
+            [
+              "React MUI",
+              `React ${data.runtimes.react} · React DOM ${data.runtimes.reactDOM} · Material UI ${data.runtimes.material} · Emotion ${data.runtimes.emotion}`
+            ],
+            ["Build", `esbuild ${data.runtimes.esbuild} · Node ${data.runtimes.node}`],
+            ["Ziran", `${revision(data.ziran)} · Material UI ${revision(data.module)}`]
           ]
-        : other === "wasm4"
+        : other === "react"
           ? [
-              ["Host", `${data.cpu} · ${data.system}`],
-              ["Browser", `Chromium ${data.chromium}`],
-              ["WASM-4", `${data.wasm4} · WebAssembly`],
+              ["Phone", `${data.device} · ${data.system} · ${data.abi}`],
               [
-                "Ziran",
-                `${revision(data.ziran)} · WASM-4 module ${revision(data.module)}`
+                "React Native",
+                `${data.runtimes["react-native"]} · React ${data.runtimes.react} · Hermes ${data.runtimes["hermes-compiler"]}`
               ],
-              ["C SHA-256", data.sha256["cart.c"]]
+              ["Ziran", revision(data.ziran)],
+              ["Grid SHA-256", data.sha256["grid.ts"]]
             ]
-          : other === "cui"
+          : other === "wasm4"
             ? [
                 ["Host", `${data.cpu} · ${data.system}`],
-                [
-                  "Renderer",
-                  `${data.renderer} · ${data.viewport.width} × ${data.viewport.height}`
-                ],
-                ["Native CUI", `Upstream ${data.upstream.slice(0, 12)} · ${data.cc}`],
+                ["Browser", `Chromium ${data.chromium}`],
+                ["WASM-4", `${data.wasm4} · WebAssembly`],
                 [
                   "Ziran",
-                  `${revision(data.ziran)} · CUI module ${revision(data.module)}`
+                  `${revision(data.ziran)} · WASM-4 module ${revision(data.module)}`
                 ],
-                ["ZX SHA-256", data.sha256["scenes.zx"]]
+                ["C SHA-256", data.sha256["cart.c"]]
               ]
-            : [
-                ["Host", `${data.cpu} · ${data.system}`],
-                [
-                  "Stock LÖVE",
-                  `${data.runtimes[other].version.slice(0, 3).join(".")} · ${data.runtimes[other].engine[0]} · ${data.runtimes[other].renderer.slice(0, 2).join(" ")}`
-                ],
-                [
-                  "Ziran",
-                  `${revision(data.ziran)} · LÖVE module ${revision(data.module)} · ${data.runtimes.zx.renderer[1]}`
-                ],
-                ["Renderer", data.runtimes.zx.renderer[3]],
-                ["Save volume", `${data.filesystem} · no explicit disk sync`],
-                ["Lua SHA-256", data.sha256["main.lua"]]
-              ];
+            : other === "cui"
+              ? [
+                  ["Host", `${data.cpu} · ${data.system}`],
+                  [
+                    "Renderer",
+                    `${data.renderer} · ${data.viewport.width} × ${data.viewport.height}`
+                  ],
+                  ["Native CUI", `Upstream ${data.upstream.slice(0, 12)} · ${data.cc}`],
+                  [
+                    "Ziran",
+                    `${revision(data.ziran)} · CUI module ${revision(data.module)}`
+                  ],
+                  ["ZX SHA-256", data.sha256["scenes.zx"]]
+                ]
+              : [
+                  ["Host", `${data.cpu} · ${data.system}`],
+                  [
+                    "Stock LÖVE",
+                    `${data.runtimes[other].version.slice(0, 3).join(".")} · ${data.runtimes[other].engine[0]} · ${data.runtimes[other].renderer.slice(0, 2).join(" ")}`
+                  ],
+                  [
+                    "Ziran",
+                    `${revision(data.ziran)} · LÖVE module ${revision(data.module)} · ${data.runtimes.zx.renderer[1]}`
+                  ],
+                  ["Renderer", data.runtimes.zx.renderer[3]],
+                  ["Save volume", `${data.filesystem} · no explicit disk sync`],
+                  ["Lua SHA-256", data.sha256["main.lua"]]
+                ];
   for (const [label, value] of machine) {
     byId("machine").append(element("dt", label), element("dd", value));
   }
@@ -662,6 +685,13 @@ function show(data, other) {
   function measure() {
     const tail = metric.value === "p95";
     rows = workloads.map((row) => compare(row, data, other, tail ? p95 : median));
+    if (other === "clever") {
+      const matched = rows.filter((row) => !row.problems);
+      const wins = (key) => matched.filter((row) => row.result === key).length;
+      byId("intro").textContent =
+        `${matched.length} matched · ZX03 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
+      rows.sort((a, b) => Number(!!a.problems) - Number(!!b.problems));
+    }
     showScore(rows, other, tail, data);
     filter();
   }
@@ -1085,6 +1115,8 @@ async function select(id, platform, kind) {
   byId("intro").textContent = intro;
   byId("opponent").textContent = labels[key];
   byId("opponent").className = key;
+  byId("result").querySelector('[value="error"]').textContent =
+    key === "clever" ? "Unpaired" : "Failed checks";
   byId("other-faster").value = key;
   byId("other-faster").textContent = `${labels[key]} faster`;
   byId("raw").hidden = true;

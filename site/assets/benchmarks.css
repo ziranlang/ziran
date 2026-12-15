@@ -13,12 +13,14 @@
 .cui,
 .react,
 .mui,
+.clever,
 .wasm4 {
   color: var(--other);
 }
 main {
   max-width: 1220px;
 }
+#comparison[data-comparison="cleverwasm"],
 #comparison[data-comparison="cui"],
 #comparison[data-comparison="mui"],
 #comparison[data-comparison="react-native"] {

@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=9928440d8627" />
-    <script defer src="assets/benchmarks.js?v=68bd4cd271f5"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=e0bffcb326b8" />
+    <script defer src="assets/benchmarks.js?v=c020312e4b5e"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -114,6 +114,7 @@
           >Compare<select id="framework">
             <option value="love">.zx / .love</option>
             <option value="react-native">.zx / React Native</option>
+            <option value="cleverwasm">ZX03 / cleverWASM</option>
             <option value="wasm4">.zx / WASM-4</option>
             <option value="mui">.zx / React MUI</option>
             <option value="cui">.zx / Native CUI</option>
@@ -141,14 +142,16 @@
             <p id="intro">Same Lua. Verified results.</p>
             <div id="game-result" hidden aria-live="polite"></div>
             <p class="links">
-              <a href="/coverage/python#python-benchmark">Python core</a>
-              <a href="/coverage/python#tk-benchmark">Tk</a>
               <a href="#method">Method</a>
               <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
               <a href="assets/love-benchmarks.json" id="raw" download>Samples ↓</a>
             </p>
           </div>
-          <section id="game-profile" aria-label="Seven paired game times" hidden></section>
+          <section
+            id="game-profile"
+            aria-label="Seven paired game times"
+            hidden
+          ></section>
           <div id="score" hidden>
             <p class="eyebrow" id="metric-title">Performance</p>
             <div id="aggregate-charts"></div>
@@ -220,8 +223,15 @@
         <section id="application-results" aria-label="Performance by metric" hidden>
           <div id="game-metrics" class="game-grid"></div>
           <h2 id="gameplay-title">Gameplay · medians</h2>
-          <div id="gameplay-metrics" class="game-grid" aria-labelledby="gameplay-title"></div>
-          <details id="game-details"><summary>All measurements</summary><div id="application-metrics"></div></details>
+          <div
+            id="gameplay-metrics"
+            class="game-grid"
+            aria-labelledby="gameplay-title"
+          ></div>
+          <details id="game-details">
+            <summary>All measurements</summary>
+            <div id="application-metrics"></div>
+          </details>
         </section>
         <details id="method">
           <summary id="method-title">Method &amp; environment</summary>
@@ -295,6 +305,29 @@
                 workloads measure grid updates on one device.
               </p>
             </div>
+          </div>
+          <div class="notes" data-suite="cleverwasm" hidden>
+            <p>
+              cleverWASM runs the Wasm module with its x86-64 JIT. ZX03 runs the same
+              input translated through WABT and compiled ahead of time. The charts
+              measure warm calls only.
+            </p>
+            <p>
+              Four alternating pairs on one CPU. Each process makes three warmup calls
+              and five timed calls. Every result must match. Expand an unpaired workload
+              to see the reason.
+            </p>
+            <p>
+              <a
+                href="https://github.com/cleverlang/clever-wasm/tree/cbfb4f91e87743de56dfb0b502912af7e0beee0c"
+                >10 core workloads</a
+              >
+              ·
+              <a
+                href="https://github.com/wasm-fyi/wasm.fyi/tree/3756a7903f2264a7c1895a33ae2d6ef412fa23b8/corpora"
+                >152 wasm.fyi modules</a
+              >
+            </p>
           </div>
           <div class="notes" data-suite="wasm4" hidden>
             <div>
@@ -496,6 +529,15 @@
                 >Source and measurement procedure ↗</a
               ><a href="https://shovey.xyz/">Play Shovey ↗</a>
             </div>
+          </div>
+          <div data-suite="cleverwasm" hidden>
+            <pre><code class="language-sh">work=$(mktemp -d)
+sh tests/benchmarks/cleverwasm/prepare.sh "$work"
+python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output /tmp/cleverwasm.json</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/cleverwasm"
+              >Benchmark source and setup</a
+            >
           </div>
           <div data-suite="wasm4" hidden>
             <pre><code class="language-sh">tests/benchmarks/wasm4/run --output /tmp/wasm4-benchmarks.json</code></pre>

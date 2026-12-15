@@ -144,6 +144,28 @@
           "reason": "The full Shovey application has not yet been measured in both runtimes on this platform."
         }
       }
+    },
+    "cleverwasm": {
+      "kind": "workloads",
+      "defaultPlatform": "linux",
+      "platforms": {
+        "linux": {
+          "status": "measured",
+          "report": "assets/cleverwasm-benchmarks-linux.json"
+        },
+        "windows": {
+          "status": "unsupported",
+          "reason": "The paired harness requires Linux x86-64."
+        },
+        "web": {
+          "status": "unsupported",
+          "reason": "The paired harness requires Linux x86-64."
+        },
+        "android": {
+          "status": "unsupported",
+          "reason": "The paired harness requires Linux x86-64."
+        }
+      }
     }
   }
 }

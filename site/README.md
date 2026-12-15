@@ -156,6 +156,7 @@ first paint. The site theme and exported Material UI theme are independent.
   `platform`, `execution`, `kind` and the selected metric.
   The workload runners document [LÖVE](../tests/benchmarks/love/README.md),
   [React Native](../tests/benchmarks/react-native/README.md),
+  [cleverWASM](../tests/benchmarks/cleverwasm/README.md),
   [WASM-4](../tests/benchmarks/wasm4/README.md),
   [Material UI](../tests/benchmarks/mui/README.md) and
   [CUI](../tests/benchmarks/cui/README.md). Replace a report only with a complete

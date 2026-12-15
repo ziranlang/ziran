@@ -3289,6 +3289,10 @@ function getProperty(obj, key) {
   ) {
     return value;
   }
+  return adaptProperty(obj, key, value);
+}
+
+function adaptProperty(obj, key, value) {
   const extension = iteratorExtension(obj, key, value);
   if (extension) {
     return extension;
@@ -3652,13 +3656,6 @@ function method(value, name, args) {
   if (typeof window !== "undefined" && value === window && timerNames.has(name)) {
     return callTimer(value[name], args);
   }
-  if (
-    typeof NodeList !== "undefined" &&
-    value instanceof NodeList &&
-    ["forEach", "entries", "keys", "values"].includes(name)
-  ) {
-    return Reflect.apply((value as any)[name], value, args);
-  }
   if (Array.isArray(value) && Object.hasOwn(value, name)) {
     return Reflect.apply(value[name], value, args);
   }
@@ -3674,6 +3671,13 @@ function method(value, name, args) {
       args[0] = (...values: unknown[]) => callback(...values.slice(0, callback.arity));
     }
     return Reflect.apply(value[name], value, args);
+  }
+  if (
+    typeof NodeList !== "undefined" &&
+    value instanceof NodeList &&
+    ["forEach", "entries", "keys", "values"].includes(name)
+  ) {
+    return Reflect.apply((value as any)[name], value, args);
   }
   if (typeof value === "number" && numberMethods.has(name)) {
     // Number receivers keep host dispatch; non-numbers reject per spec.

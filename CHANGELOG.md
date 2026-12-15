@@ -9,6 +9,9 @@
 - Support `droppedFiles()` in web apps. Browser providers can retrieve each dropped
   file once through `host.takeDroppedFile(path)` without exposing local file paths.
 
+- Compile larger web functions with independent branches, including terminal text
+  processing, by limiting actual nesting depth instead of counting every jump.
+
 - Expand portable C99 raylib drawing, images, text, files and automation on ZX.
   Add raygui controls and publish separate upstream comparison reports.
 - Measure Linux syscall dispatch across all three x86 ABIs and exercise

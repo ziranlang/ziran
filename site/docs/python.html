@@ -161,10 +161,18 @@ if __name__ == '__main__':
           <p>
             Repeated builds can reuse CPython’s syntax tree for each unchanged file in
             the project cache. The key covers the source bytes, grammar driver and
-            installed Python executable’s path, size and change time. Source with parser
-            warnings or errors and unsaved edits stay out of the cache. Ziran still
-            resolves imports, binds names and builds the requested target each time.
-            Compilation still requires <code>python3</code> on <code>PATH</code>.
+            installed Python executable’s path, size, change time and file identity on
+            POSIX. Source with parser warnings or errors and unsaved edits stay out of
+            the cache. Compilation still requires <code>python3</code> on
+            <code>PATH</code>.
+          </p>
+          <p>
+            On Linux, <code>./ziran run --target zx03 file.py</code> can also reuse a
+            verified image for an unchanged standalone script. Ziran checks the source
+            bytes and the identities of the compiler and Python interpreter. The runner
+            verifies the image in a fresh process on every launch. Imports, project
+            dependencies, native providers, UI hosts and embedded resources require a
+            fresh link.
           </p>
           <h2 id="tk-windows-on-linux">Tk windows on Linux</h2>
           <p>
@@ -238,11 +246,11 @@ root.mainloop()
             measure fresh processes from launch to exit.
             <strong>ZX03 first</strong> times
             <code>./ziran run --target zx03 file.py</code> with an empty compiler cache.
-            <strong>ZX03 repeat</strong> runs the same command with the Python syntax
-            already cached. Both include launcher checks, linking and compilation. The
-            <strong>ZX02</strong>, <strong>ZX03</strong> and
-            <strong>ZX03 AOT</strong> columns time prebuilt programs and exclude
-            compilation and packaging.
+            <strong>ZX03 repeat</strong> runs the same command with the verified image
+            cached. Both include launcher checks. The first run also includes
+            compilation and linking. The <strong>ZX02</strong>,
+            <strong>ZX03</strong> and <strong>ZX03 AOT</strong> columns time prebuilt
+            programs and exclude compilation and packaging.
           </p>
           <p>
             Each round rotates launch order and compares every program’s output with

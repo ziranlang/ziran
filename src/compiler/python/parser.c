@@ -126,7 +126,7 @@ static Tree *decode(Python *p, char **input, unsigned depth) {
 
 static Tree *parse_tree(Python *p) {
   Source *s = p->source;
-  PythonSyntaxCache cache = {0};
+  PythonCacheEntry cache = {0};
   char *input = python_syntax_read(s, &cache);
   if (input) {
     return decode(p, &input, 0);
@@ -151,7 +151,7 @@ static Tree *parse_tree(Python *p) {
   Tree *tree = decode(p, &input, 0);
   /* Never suppress diagnostics on the next build. */
   if (!*input) {
-    python_syntax_write(p->arena, &cache, result.output, result.length);
+    python_cache_write(p->arena, &cache, result.output, result.length);
   }
   free(result.output);
   return tree;

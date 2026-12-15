@@ -18,6 +18,14 @@ if [ "${1:-}" = icons ]; then
     make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-icons"
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
+# Check both executable dependencies in one Make invocation on normal runs.
+# The order-only mode repair is unnecessary when the compiler is executable.
+if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
+    [ -x "$BUILD_DIR/ziran-run" ] && make -srq -o ziran-compiler-mode \
+        -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile" "$BUILD_DIR/ziran-run"; then
+    export ZIRAN_RUNNER_CHECKED=$$
+    exec "$BUILD_DIR/ziran-compile" "$@"
+fi
 make -sr -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
 # Only native compilation needs the installed host library search paths.
 # In particular, don't scan /nix/store for every editor rebuild.

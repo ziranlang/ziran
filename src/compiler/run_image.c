@@ -714,7 +714,17 @@ static const char *prepare_runner(Driver *d, int *discover) {
   const char *name = "ziran-run.exe";
 #else
   const char *name = d->runtime->program.view >= 0 ? "ziran-ui" : "ziran-run";
-  int status = *discover ? make_runner(d, name, "-srq") : 1;
+  /* The checkout launcher execs us after a successful combined make -q.
+     A subprocess, an independent compiler invocation or a graphical runner
+     still needs its own dependency check. */
+  const char *checked = getenv("ZIRAN_RUNNER_CHECKED");
+  char pid[32];
+  snprintf(pid, sizeof pid, "%ld", (long)getpid());
+  int current = checked && !strcmp(checked, pid) && !strcmp(name, "ziran-run");
+  if (checked && unsetenv("ZIRAN_RUNNER_CHECKED")) {
+    zx_error("cannot clear runner build status");
+  }
+  int status = current ? 0 : *discover ? make_runner(d, name, "-srq") : 1;
   if (status == 1) {
     if (*discover) {
       native_environment(d);

@@ -70,13 +70,17 @@ def compare(name, work, runs):
 
     # Measure the checkout launcher as users call it, including its build checks.
     # Each first run gets a new cache. Repeated runs retain only compiler data,
-    # never a running process. Verify that the syntax entry actually gets reused.
+    # never a running process. Check both the syntax and the linked image.
     source_cmd = [ROOT / 'ziran', 'run', '--target', 'zx03', source]
     commands['ZX03 first'] = commands['ZX03 repeat'] = source_cmd
     warm = work.parent / (name + '-warm')
     measure(source_cmd, expected, cache=warm)
-    entry, = warm.glob('ziran/projects/*/compiler/python/*')
-    stamp = entry.stat().st_ctime_ns
+    syntax, = warm.glob('ziran/projects/*/compiler/python/*')
+    linked, = warm.glob('ziran/projects/*/compiler/zx03/*')
+    stamps = {path: path.stat().st_ctime_ns for path in (syntax, linked)}
+    saved = image.read_bytes()
+    if linked.read_bytes()[128:] != saved:
+        raise RuntimeError('Cached ZX03 image differs from the saved image')
 
     def launch(tier, index, profile=None):
         cache = None
@@ -87,9 +91,13 @@ def compare(name, work, runs):
         elif tier == 'ZX03 repeat':
             cache = warm
         elapsed = measure(commands[tier], expected, profile, cache)
-        if cache and (not (cache / entry.relative_to(warm)).is_file() or
-                      entry.stat().st_ctime_ns != stamp):
-            raise RuntimeError('Unexpected Python syntax cache state')
+        if cache:
+            for entry, stamp in stamps.items():
+                if (not (cache / entry.relative_to(warm)).is_file() or
+                        entry.stat().st_ctime_ns != stamp):
+                    raise RuntimeError('Unexpected Python compiler cache state')
+            if (cache / linked.relative_to(warm)).read_bytes()[128:] != saved:
+                raise RuntimeError('Source run cached a different ZX03 image')
         return elapsed
 
     before = hashes()

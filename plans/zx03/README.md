@@ -9,8 +9,10 @@ The CLI implements a subset. Keep the release target on ZX02 until the
 
 Use `run --target zx03` before a source file or project directory for a
 one-step direct run. It builds the same verified image in memory and runs
-it through the reference executor. Source compilation is part of this
-command's elapsed time. Use a saved image for repeated measurements.
+it through the reference executor. On Linux, unchanged standalone Python
+scripts without imports, providers or resources can reuse the verified image
+from the project cache. Measure empty-cache and repeat launches separately.
+Use a saved image to isolate execution from checkout and compiler startup.
 
 ```sh
 ./ziran run --target zx03 examples/greetings/main.ts

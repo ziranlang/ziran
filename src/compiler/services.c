@@ -901,6 +901,12 @@ void driver_services(Driver *d, const char *target, const char *output,
   services(d, target, output, append_sources, NULL);
 }
 
+int driver_standalone(Driver *d) {
+  const ZxProgram *p = &d->runtime->program;
+  return p->view < 0 && p->module_count == 1 && !p->resource_count &&
+         !service_names(d).heap->length && !driver_has_natives(d);
+}
+
 void driver_host_providers(Driver *d, HostProviders *providers) {
   services(d, d->windows ? "windows" : "native", NULL, 0, providers);
 }

@@ -14,6 +14,9 @@ typedef struct {
 
   uint64_t size;
   int64_t changed_ns;
+#ifndef _WIN32
+  uint64_t device, inode;
+#endif
 } HostFileInfo;
 
 char *host_realpath(const char *path);

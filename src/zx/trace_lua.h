@@ -1,6 +1,7 @@
 #ifndef ZIRAN_ZX_TRACE_LUA_H
 #define ZIRAN_ZX_TRACE_LUA_H
-#include "heap.h"
+#include "guarded.h"
+#include "lua_fast.h"
 #include "lua_ops.h"
 #include <math.h>
 
@@ -8,7 +9,76 @@
    without metatables. Neither a proxy nor a replacement function can run here. */
 enum { ZX_TRACE_CAP = 0, ZX_TRACE_TEXT = 255, ZX_TRACE_BINDINGS = 24 };
 
-enum { ZX_TRACE_BYTE = 40, ZX_TRACE_XOR, ZX_TRACE_FLOOR };
+enum { ZX_TRACE_BYTE = 40, ZX_TRACE_XOR, ZX_TRACE_FLOOR, ZX_TRACE_LEN, ZX_TRACE_ITEM };
+
+static inline int zx_trace_length(const ZxHeap *h, double *out) {
+  const ZxTable *t = h->data;
+  if (t->used || (h->length && h->items[h->length - 1].type == ZX_VOID)) {
+    return 0;
+  }
+  *out = (double)h->length;
+  return 1;
+}
+
+static inline int zx_trace_item(const ZxHeap *h, double key, double *out) {
+  if (!(key >= 1 && key <= h->length) || (size_t)key != key) {
+    return 0;
+  }
+  const ZxValue *slot = h->items + (size_t)key - 1;
+  if (slot->type != ZX_NUMBER) {
+    return 0;
+  }
+  *out = slot->number;
+  return 1;
+}
+
+/* One numeric store at the end of a pure iteration is visible to all
+   aliases on the next iteration. Restore just the final completed store
+   when the VM resumes at that iteration's inputs. No allocation, callback
+   or other observer can intervene while the undo record is live. */
+typedef struct {
+  ZxValue *slot;
+  double previous;
+  ZxHeap *appended;
+} ZxTraceWrite;
+
+static inline int zx_trace_store(ZxHeap *h, double key, double value,
+                                 ZxTraceWrite *undo) {
+  ZxValue *slot;
+  if (h->type == ZX_TABLE) {
+    const ZxTable *t = h->data;
+    if (t->used || t->metatable.type == ZX_TABLE || !(key >= 1 && key <= h->capacity) ||
+        (size_t)key != key) {
+      return 0;
+    }
+    if (key == (double)(h->length + 1)) {
+      h->items[h->length++] = (ZxValue){ZX_NUMBER, value, NULL};
+      *undo = (ZxTraceWrite){.appended = h};
+      return 1;
+    }
+    if (key > h->length) {
+      return 0;
+    }
+    slot = h->items + (size_t)key - 1;
+  } else {
+    slot = zx_guard_element(h, key);
+  }
+  if (!slot || slot->type != ZX_NUMBER) {
+    return 0;
+  }
+  *undo = (ZxTraceWrite){slot, slot->number, NULL};
+  slot->number = value;
+  return 1;
+}
+
+static inline void zx_trace_restore(ZxTraceWrite undo) {
+  if (undo.appended) {
+    ZxHeap *h = undo.appended;
+    h->items[--h->length] = (ZxValue){0};
+  } else if (undo.slot) {
+    undo.slot->number = undo.previous;
+  }
+}
 
 typedef struct {
   unsigned source, key, intrinsic;

@@ -11,6 +11,9 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
       fprintf(out,
               "      double t%u = zx_scalar_constant(UINT64_C(0x%016" PRIx64 "));\n",
               dst, s->bits);
+    } else if (s->op == ZX_TRACE_LEN) {
+      fprintf(out, "      double t%u;\n      if (!zx_trace_length(t%u, &t%u)) break;\n",
+              dst, s->left, dst);
     } else if (s->op == ZX_TRACE_FLOOR) {
       fprintf(out, "      double t%u = floor(t%u);\n", dst, s->left);
     } else if (s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE) {
@@ -22,6 +25,8 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
         fputs("zx_trace_byte(", out);
       } else if (s->op == ZX_TRACE_XOR) {
         fputs("zx_trace_xor(", out);
+      } else if (s->op == ZX_TRACE_ITEM) {
+        fputs("zx_trace_item(", out);
       } else if (s->op == ZX_GUARD_INDEX) {
         fputs("zx_guard_numeric_element(", out);
       } else {
@@ -34,6 +39,10 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
 
 static void emit_trace_commit(FILE *out, const ZxProgram *p, const ZxFunction *f,
                               const Registers *regs, const ZxScalarTrace *t) {
+  if (t->store) {
+    fprintf(out, "      if (!zx_trace_store(t%u,t%u,t%u,&undo)) break;\n", t->store - 1,
+            t->key, t->element);
+  }
   if (t->append) {
     fprintf(out, "      if (!zx_trace_append(t%u, &pending, t%u, batch)) break;\n",
             t->append - 1, t->element);
@@ -76,6 +85,7 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             t->type[i] == ZX_NUMBER    ? "ZX_NUMBER"
             : t->type[i] == ZX_BOOLEAN ? "ZX_BOOLEAN"
             : t->type[i] == ZX_STRING  ? "ZX_STRING"
+            : t->type[i] == ZX_TABLE   ? "ZX_TABLE"
                                        : "ZX_ARRAY");
   }
   if (t->callee) {
@@ -92,12 +102,15 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
     int num = t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN;
     fprintf(out, "    %s t%u = ",
-            num                  ? "double"
-            : t->append == i + 1 ? "ZxHeap *"
-                                 : "const ZxHeap *",
+            num                                         ? "double"
+            : (t->append == i + 1 || t->store == i + 1) ? "ZxHeap *"
+                                                        : "const ZxHeap *",
             i);
     reference(out, p, f, regs, 'R', i);
     fputs(num ? ".number;\n" : ".heap;\n", out);
+  }
+  if (t->store) {
+    fputs("    ZxTraceWrite undo = {0};\n", out);
   }
   if (t->append) {
     fputs("    double pending = 0;\n", out);
@@ -117,7 +130,11 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     emit_trace_steps(out, t, 0, t->count);
     emit_trace_commit(out, p, f, regs, t);
   }
-  fputs("    }\n  }\n  }\n", out);
+  fputs("    }\n", out);
+  if (t->store) {
+    fputs("    zx_trace_restore(undo);\n", out);
+  }
+  fputs("  }\n  }\n", out);
 }
 
 static void emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f,

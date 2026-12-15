@@ -12,6 +12,13 @@ enum { ZX_TRACE_CAP = 0, ZX_TRACE_TEXT = 255, ZX_TRACE_BINDINGS = 24 };
 enum { ZX_TRACE_BYTE = 40, ZX_TRACE_XOR, ZX_TRACE_FLOOR, ZX_TRACE_LEN, ZX_TRACE_ITEM };
 
 static inline int zx_trace_length(const ZxHeap *h, double *out) {
+  if (h->type == ZX_ARRAY) {
+    if (h->data || h->array_prototype) {
+      return 0;
+    }
+    *out = (double)h->length;
+    return 1;
+  }
   const ZxTable *t = h->data;
   if (t->used || (h->length && h->items[h->length - 1].type == ZX_VOID)) {
     return 0;

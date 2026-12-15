@@ -16,13 +16,13 @@ static int python_private_function(const SourceModule *module, const Symbol *sym
   return len >= 3 && !strcmp(module->path + len - 3, ".py");
 }
 
-/* Both compiler bindings must be private. A rebound list or range, a
+/* Both compiler bindings must be private. A rebound consumer or range, a
    starred call or a call through an alias keeps its original evaluation. */
-static int python_range_list(const SourceModule *module, const Symbol *outer,
-                             const Node *inner) {
+static int python_range_guard(const SourceModule *module, const Symbol *outer,
+                              const Node *inner) {
   if (!inner || inner->next || inner->kind != N_CALL || !inner->items ||
       (inner->flags & (F_SPREAD | F_CONSTRUCT)) || inner->a->kind != N_NAME ||
-      !python_private_function(module, outer) || strcmp(outer->name, "$list")) {
+      !python_private_function(module, outer)) {
     return 0;
   }
   const Symbol *range = frontend_resolve(inner->a->symbol);
@@ -35,13 +35,28 @@ static int python_range_list(const SourceModule *module, const Symbol *outer,
       return 0;
     }
   }
-  return 1;
+  if (!strcmp(outer->name, "$list")) {
+    return ZX_GUARD_RANGE_LIST;
+  }
+  return !strcmp(outer->name, "$sum") ? ZX_GUARD_RANGE_SUM : 0;
 }
 
 static int python_guard(const SourceModule *module, const Symbol *symbol,
                         const Node *first, size_t count) {
   if (!python_private_function(module, symbol)) {
     return -1;
+  }
+  if (count == 3 && !strcmp(symbol->name, "$sum")) {
+    return ZX_GUARD_SUM;
+  }
+  if (count == 2 && !strcmp(symbol->name, "$min")) {
+    return ZX_GUARD_MIN;
+  }
+  if (count == 2 && !strcmp(symbol->name, "$max")) {
+    return ZX_GUARD_MAX;
+  }
+  if (count == 2 && !strcmp(symbol->name, "$len")) {
+    return ZX_GUARD_LENGTH;
   }
   if (count == 2 && !strcmp(symbol->name, "$bool")) {
     return ZX_GUARD_TRUTH;

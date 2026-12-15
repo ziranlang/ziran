@@ -183,7 +183,7 @@ static inline int zx_trace_append(ZxHeap *list, double *pending, double value,
   return 1;
 }
 
-/* Materialize a half-open integer progression in a single allocation. All
+/* Consume a half-open integer progression without an iterator. All
    inputs are exact integers, so differences and the final increment fit
    int64_t even when crossing zero near the limits of binary64 precision. */
 static inline int zx_range_integer(ZxValue v) {
@@ -191,7 +191,8 @@ static inline int zx_range_integer(ZxValue v) {
          trunc(v.number) == v.number;
 }
 
-static inline ZxValue zx_range_list(ZxRuntime *r, ZxValue list, const ZxValue *args) {
+static inline ZxValue zx_range_consume(ZxRuntime *r, unsigned op, ZxValue consumer,
+                                       const ZxValue *args) {
   ZxValue begin = args[1], stop = args[2], step = args[3];
   if (stop.type == ZX_VOID) {
     stop = begin;
@@ -207,7 +208,20 @@ static inline ZxValue zx_range_list(ZxRuntime *r, ZxValue list, const ZxValue *a
     int64_t distance = stride > 0 ? end - x : x - end;
     uint64_t count =
         distance <= 0 ? 0 : 1 + (distance - 1) / (stride > 0 ? stride : -stride);
-    if (count <= UINT32_MAX && count <= SIZE_MAX / sizeof(ZxValue)) {
+    if (op == ZX_GUARD_RANGE_SUM) {
+      /* Bound every prefix, including a progression crossing zero. The end
+         terms and their sum fit int64_t. Divide the even factor first. */
+      if (!count) {
+        return zx_number(0);
+      }
+      int64_t last = x + (int64_t)(count - 1) * stride;
+      uint64_t first_abs = x < 0 ? -x : x, last_abs = last < 0 ? -last : last;
+      uint64_t bound = first_abs > last_abs ? first_abs : last_abs;
+      if (bound <= UINT64_C(9007199254740991) / count) {
+        int64_t pair = x + last, n = (int64_t)count;
+        return zx_number((double)((n & 1) ? n * (pair / 2) : (n / 2) * pair));
+      }
+    } else if (count <= UINT32_MAX && count <= SIZE_MAX / sizeof(ZxValue)) {
       zx_heap_safepoint(r);
       ZxValue result = zx_heap_value(r, ZX_ARRAY, (size_t)count);
       for (size_t i = 0; i < count; ++i, x += stride) {
@@ -219,9 +233,57 @@ static inline ZxValue zx_range_list(ZxRuntime *r, ZxValue list, const ZxValue *a
   ZxValue range = zx_call(r, args[0], args + 1, 3);
   ZxRoots roots = {r->roots, &range, 1};
   r->roots = &roots;
-  ZxValue result = zx_call(r, list, &range, 1);
+  ZxValue result = zx_call(r, consumer, &range, 1);
   r->roots = roots.parent;
   return result;
+}
+
+/* A dense, unmodified array cannot run user code during this scan. Reject a
+   hole, custom element, non-finite comparison or widening sum before any
+   visible effect. Keep the original reduction order and comparison ties. */
+static inline int zx_reduce_array(unsigned op, const ZxValue *args, ZxValue *result) {
+  const ZxHeap *list = args[0].heap;
+  if (list->data || list->array_prototype) {
+    return 0;
+  }
+  if (op == ZX_GUARD_LENGTH) {
+    *result = zx_number((double)list->length);
+    return 1;
+  }
+  size_t i = 0;
+  double acc = 0;
+  if (op == ZX_GUARD_SUM) {
+    if (args[1].type != ZX_VOID) {
+      if (args[1].type != ZX_NUMBER) {
+        return 0;
+      }
+      acc = args[1].number;
+    }
+  } else {
+    if (!list->length || list->items[0].type != ZX_NUMBER ||
+        !isfinite(list->items[0].number)) {
+      return 0;
+    }
+    acc = list->items[i++].number;
+  }
+  for (; i < list->length; ++i) {
+    const ZxValue *item = list->items + i;
+    if (item->type != ZX_NUMBER) {
+      return 0;
+    }
+    double x = item->number;
+    if (op == ZX_GUARD_SUM) {
+      if (!zx_guard_number(ZX_GUARD_ADD, acc, x, &acc)) {
+        return 0;
+      }
+    } else if (!isfinite(x)) {
+      return 0;
+    } else if (op == ZX_GUARD_MIN ? x <= acc : x >= acc) {
+      acc = x;
+    }
+  }
+  *result = zx_number(acc);
+  return 1;
 }
 
 /* Both execution engines use the same guard. The function and operands are
@@ -229,8 +291,16 @@ static inline ZxValue zx_range_list(ZxRuntime *r, ZxValue list, const ZxValue *a
    on those exact values, without repeating a read or a user callback. */
 static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
                                  const ZxValue *args, size_t n) {
-  if (op == ZX_GUARD_RANGE_LIST && n == 4) {
-    return zx_range_list(r, fn, args);
+  if ((op == ZX_GUARD_RANGE_LIST || op == ZX_GUARD_RANGE_SUM) && n == 4) {
+    return zx_range_consume(r, op, fn, args);
+  }
+  if (op >= ZX_GUARD_SUM && op <= ZX_GUARD_LENGTH &&
+      n == (op == ZX_GUARD_SUM ? 2 : 1) && args[0].type == ZX_ARRAY && r->depth < 504 &&
+      !r->lua_debug_event) {
+    ZxValue value;
+    if (zx_reduce_array(op, args, &value)) {
+      return value;
+    }
   }
   if (op == ZX_GUARD_ITER_VALUE && n == 1) {
     zx_heap_safepoint(r);

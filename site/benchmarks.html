@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=2542325f9198" />
-    <script defer src="assets/benchmarks.js?v=e64259b6502e"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=9a347402ae59" />
+    <script defer src="assets/benchmarks.js?v=33f7963a7509"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -145,6 +145,7 @@
               <a href="#game-details" id="game-link" hidden>All measurements</a>
               <a href="#game-timeline" id="timeline-link" hidden>Frames &amp; moves</a>
               <a href="#game-campaign" id="campaign-link" hidden>176 levels</a>
+              <a href="#game-history" id="history-link" hidden>Run history</a>
               <a href="#method">Method</a>
               <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
               <a href="assets/love-benchmarks-linux.json" id="raw" download
@@ -296,6 +297,74 @@
               Both players produced the same final board. Its SHA-256 is
               <samp id="campaign-hash"></samp>.
             </p>
+          </section>
+          <section id="game-history" aria-labelledby="history-heading">
+            <h2 id="history-heading">Run history · Linux</h2>
+            <p class="muted">
+              Each batch uses seven pairs per test. Times are medians. A ratio
+              above 1× favors Ziran. The earlier runs used Shovey 0.6.180 on 15 December 2026.
+              Select a time for the raw report. Host load and disk latency can vary
+              between runs.
+            </p>
+            <div class="statistics-table" role="region" aria-labelledby="history-heading" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Time (UTC)</th>
+                    <th scope="col">Latest · <a id="history-current" download></a></th>
+                    <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/df03ddd66694d8e1e560cc607808e97b133aae67/site/assets/shovey-benchmarks-linux.json">15 Dec 19:13</a></th>
+                    <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/0980827ce7e8d1443ba41fc5863c8b8ee689c1cd/site/assets/shovey-benchmarks-linux.json">15 Dec 18:55</a></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Game · Ziran</th><td id="history-zx"></td><td>0.955 s</td><td>1.108 s</td></tr>
+                  <tr><th scope="row">Game · LÖVE</th><td id="history-love"></td><td>1.953 s</td><td>2.118 s</td></tr>
+                  <tr><th scope="row">LÖVE / Ziran</th><td id="history-ratio"></td><td>2.04×</td><td>1.91×</td></tr>
+                  <tr><th scope="row">Pairs at 2×</th><td id="history-pairs"></td><td>4 / 7</td><td>3 / 7</td></tr>
+                  <tr><th scope="row">Excluding writes</th><td id="history-excluding"></td><td>1.59×</td><td>1.49×</td></tr>
+                  <tr><th scope="row">176 levels · Ziran</th><td id="history-campaign-zx"></td><td>1.144 s</td><td>1.415 s</td></tr>
+                  <tr><th scope="row">176 levels · LÖVE</th><td id="history-campaign-love"></td><td>0.370 s</td><td>0.396 s</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details class="sample-numbers" id="scan-comparison">
+              <summary>What changed in ZX03? · 176-level comparison</summary>
+              <p>
+                ZX03 can now check a tile rule once per scan and reuse cached answers
+                while the rule stays valid. In a separate test on 15 December 2026,
+                the new compiled library reduced median replay time by 27.7%.
+                Both builds used the same ZX03 image, runner, providers and assets.
+                All 176 final boards matched in every run.
+              </p>
+              <p class="muted">
+                Times in milliseconds. The earlier build went first in odd pairs.
+                This comparison measures two Ziran builds and excludes normal rendering
+                and progress writes.
+              </p>
+              <div class="statistics-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Pair</th>
+                      <th scope="col">Before</th>
+                      <th scope="col">After</th>
+                      <th scope="col">CPU before</th>
+                      <th scope="col">CPU after</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scan-pairs">
+                    <tr><th scope="row">1</th><td>1230.292</td><td>889.515</td><td>1238.176</td><td>904.044</td></tr>
+                    <tr><th scope="row">2</th><td>1217.184</td><td>852.825</td><td>1242.321</td><td>876.151</td></tr>
+                    <tr><th scope="row">3</th><td>1241.990</td><td>891.470</td><td>1252.611</td><td>909.365</td></tr>
+                    <tr><th scope="row">4</th><td>1234.766</td><td>898.081</td><td>1252.100</td><td>907.137</td></tr>
+                    <tr><th scope="row">5</th><td>1275.935</td><td>922.474</td><td>1290.735</td><td>924.704</td></tr>
+                    <tr><th scope="row">6</th><td>1204.978</td><td>881.466</td><td>1213.110</td><td>892.282</td></tr>
+                    <tr><th scope="row">7</th><td>1229.294</td><td>877.895</td><td>1236.144</td><td>892.297</td></tr>
+                    <tr><th scope="row">Median</th><td>1230.292</td><td>889.515</td><td>1242.321</td><td>904.044</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
           </section>
           <details id="game-details">
             <summary>All measurements and raw timings</summary>

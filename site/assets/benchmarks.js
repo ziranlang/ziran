@@ -1234,6 +1234,7 @@ function showCampaign(campaign, pairs) {
     );
     charts.append(card);
   }
+  return elapsed;
 }
 
 function showGameProfile(data) {
@@ -1269,7 +1270,7 @@ function showGameProfile(data) {
     }
   }
   const times = gameScore(data, metrics);
-  showCampaign(data.campaign_replay, pairs);
+  const campaignTimes = showCampaign(data.campaign_replay, pairs);
   const winner = times.zx === times.love ? null : times.zx < times.love ? "zx" : "love";
   const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
   const verdict = element(
@@ -1407,6 +1408,24 @@ function showGameProfile(data) {
       "muted"
     )
   );
+  const current = byId("history-current");
+  current.href = byId("raw").href;
+  current.textContent = new Date(data.measured).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC"
+  });
+  byId("history-zx").textContent = seconds(times.zx);
+  byId("history-love").textContent = seconds(times.love);
+  byId("history-ratio").textContent = `${(times.love / times.zx).toFixed(2)}×`;
+  byId("history-pairs").textContent = `${hits} / ${pairs}`;
+  byId("history-excluding").textContent =
+    `${(remaining[1] / remaining[0]).toFixed(2)}×`;
+  byId("history-campaign-zx").textContent = seconds(campaignTimes[0]);
+  byId("history-campaign-love").textContent = seconds(campaignTimes[1]);
   const zx = data.participants.zx;
   const { heap } = zx.execution;
   const artifact = data.artifacts.zx;
@@ -1534,6 +1553,7 @@ function showApplication(data) {
   byId("game-link").textContent = `All ${data.metrics.length} measurements`;
   byId("game-link").hidden = false;
   byId("timeline-link").hidden = false;
+  byId("history-link").hidden = false;
   byId("application-results").hidden = false;
   byId("status").hidden = true;
 }
@@ -1555,6 +1575,7 @@ async function select(id, platform, kind) {
   byId("game-details").open = false;
   byId("game-link").hidden = true;
   byId("timeline-link").hidden = true;
+  byId("history-link").hidden = true;
   byId("campaign-link").hidden = true;
   byId("workload-statistics").hidden = kind === "applications";
 
@@ -1647,7 +1668,7 @@ async function select(id, platform, kind) {
       section.scrollIntoView();
     } else if (
       kind === "applications" &&
-      ["#game-timeline", "#game-campaign"].includes(location.hash)
+      ["#game-timeline", "#game-campaign", "#game-history"].includes(location.hash)
     ) {
       byId(location.hash.slice(1)).scrollIntoView();
     }

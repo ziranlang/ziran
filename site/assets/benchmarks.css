@@ -648,6 +648,18 @@ dd {
   text-align: right;
   white-space: nowrap;
 }
+#game-history table {
+  font-variant-numeric: tabular-nums;
+}
+#game-history th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+}
+#game-history td:nth-child(2) {
+  font-weight: 650;
+}
+#game-history,
 #game-campaign,
 #game-timeline {
   scroll-margin-top: 5rem;

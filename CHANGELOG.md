@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Add `argparse` help formatting, option groups, defaults, typed options and
+  intermixed parsing. Compare all 36 pinned names with CPython in six languages.
+
+- Add independent `itertools.tee` readers, function and method dispatch,
+  decorator metadata, cached properties and ordering helpers. Compare all 34
+  pinned `itertools` and `functools` names with CPython.
+
 - Add regular expression scanners, capture metadata and cache control, and
   support ISO week dates, time zone conversion, date limits and fold values.
   Compare all 58 pinned `re` and 99 `datetime` names with CPython.

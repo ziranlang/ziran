@@ -235,10 +235,10 @@ root.mainloop()
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
               >six programs</a
             >
-            with CPython in isolated mode, direct ZX02 and ZX03 execution, and a
-            packaged ZX03 ahead-of-time build.
+            with CPython in isolated mode, direct ZX02 and ZX03 execution, the
+            experimental ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
           </p>
-          <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --runs 8 --output /tmp/python-benchmarks.json
+          <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 8 --output /tmp/python-benchmarks.json
 </code></pre>
           <p>
             The
@@ -253,6 +253,18 @@ root.mainloop()
             compilation and linking. The <strong>ZX02</strong>,
             <strong>ZX03</strong> and <strong>ZX03 AOT</strong> columns time prebuilt
             programs and exclude compilation and packaging.
+          </p>
+          <p>
+            On Linux x86-64 with SSE4.1, use
+            <code>ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py</code> to enable
+            native compilation of hot numeric loops. Use
+            <code>ZIRAN_ZX03_JIT=profile</code> to see compiled loops, compilation time
+            and native iteration counts on standard error. The
+            <strong>ZX03 JIT</strong> column starts with the same saved image as
+            <strong>ZX03</strong> and includes time spent compiling loops during
+            execution. A zero iteration count means that all work stayed in the
+            interpreter. Omit <code>--jit</code> to run the other comparisons on a Linux
+            host without JIT support.
           </p>
           <p>
             Each round rotates launch order and compares every program’s output with

@@ -586,7 +586,13 @@
         <p>
           <strong>Prebuilt</strong> · ZX02 and ZX03 open saved images in the
           interpreter. ZX03 AOT runs the same ZX03 image with packaged native code.
-          These three times exclude compilation and packaging.
+          These times exclude building the image and package.
+        </p>
+        <p>
+          <strong>ZX03 JIT</strong> · <code>ZIRAN_ZX03_JIT=1</code> enables native
+          compilation of hot numeric loops. Times include compilation during execution.
+          Workloads with native loop iterations included Nested loops, Generator sum,
+          Object methods.
         </p>
         <div class="table-wrap">
           <table class="inventory" aria-label="Headless Python medians">
@@ -598,63 +604,70 @@
                 <th scope="col">ZX03 repeat</th>
                 <th scope="col">ZX02</th>
                 <th scope="col">ZX03</th>
+                <th scope="col">ZX03 JIT</th>
                 <th scope="col">ZX03 AOT</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">Nested loops</th>
-                <td data-label="CPython">27.54 ms</td>
-                <td data-label="ZX03 first">33.08 ms</td>
-                <td data-label="ZX03 repeat">18.92 ms</td>
-                <td data-label="ZX02">1795.26 ms</td>
-                <td data-label="ZX03">14.94 ms</td>
-                <td data-label="ZX03 AOT">6.01 ms</td>
+                <td data-label="CPython">28.07 ms</td>
+                <td data-label="ZX03 first">35.01 ms</td>
+                <td data-label="ZX03 repeat">20.87 ms</td>
+                <td data-label="ZX02">1805.07 ms</td>
+                <td data-label="ZX03">16.06 ms</td>
+                <td data-label="ZX03 JIT">10.19 ms</td>
+                <td data-label="ZX03 AOT">5.94 ms</td>
               </tr>
               <tr>
                 <th scope="row">Filtered list</th>
-                <td data-label="CPython">15.04 ms</td>
-                <td data-label="ZX03 first">26.18 ms</td>
-                <td data-label="ZX03 repeat">9.34 ms</td>
-                <td data-label="ZX02">504.82 ms</td>
-                <td data-label="ZX03">4.89 ms</td>
-                <td data-label="ZX03 AOT">3.38 ms</td>
+                <td data-label="CPython">15.56 ms</td>
+                <td data-label="ZX03 first">25.99 ms</td>
+                <td data-label="ZX03 repeat">9.75 ms</td>
+                <td data-label="ZX02">520.66 ms</td>
+                <td data-label="ZX03">4.80 ms</td>
+                <td data-label="ZX03 JIT">4.77 ms</td>
+                <td data-label="ZX03 AOT">3.26 ms</td>
               </tr>
               <tr>
                 <th scope="row">Generator sum</th>
-                <td data-label="CPython">15.93 ms</td>
-                <td data-label="ZX03 first">23.25 ms</td>
-                <td data-label="ZX03 repeat">10.24 ms</td>
-                <td data-label="ZX02">1208.10 ms</td>
-                <td data-label="ZX03">5.51 ms</td>
-                <td data-label="ZX03 AOT">2.76 ms</td>
+                <td data-label="CPython">16.07 ms</td>
+                <td data-label="ZX03 first">23.98 ms</td>
+                <td data-label="ZX03 repeat">9.98 ms</td>
+                <td data-label="ZX02">1230.77 ms</td>
+                <td data-label="ZX03">5.43 ms</td>
+                <td data-label="ZX03 JIT">2.71 ms</td>
+                <td data-label="ZX03 AOT">2.55 ms</td>
               </tr>
               <tr>
                 <th scope="row">Word counts</th>
-                <td data-label="CPython">17.07 ms</td>
-                <td data-label="ZX03 first">26.81 ms</td>
-                <td data-label="ZX03 repeat">11.90 ms</td>
-                <td data-label="ZX02">928.17 ms</td>
-                <td data-label="ZX03">7.33 ms</td>
-                <td data-label="ZX03 AOT">6.31 ms</td>
+                <td data-label="CPython">17.29 ms</td>
+                <td data-label="ZX03 first">28.04 ms</td>
+                <td data-label="ZX03 repeat">11.91 ms</td>
+                <td data-label="ZX02">889.97 ms</td>
+                <td data-label="ZX03">7.51 ms</td>
+                <td data-label="ZX03 JIT">7.16 ms</td>
+                <td data-label="ZX03 AOT">6.29 ms</td>
               </tr>
               <tr>
                 <th scope="row">Text records</th>
-                <td data-label="CPython">12.43 ms</td>
-                <td data-label="ZX03 first">27.70 ms</td>
-                <td data-label="ZX03 repeat">12.17 ms</td>
-                <td data-label="ZX02">401.53 ms</td>
-                <td data-label="ZX03">7.29 ms</td>
-                <td data-label="ZX03 AOT">5.76 ms</td>
+                <td data-label="CPython">12.44 ms</td>
+                <td data-label="ZX03 first">28.76 ms</td>
+                <td data-label="ZX03 repeat">12.21 ms</td>
+                <td data-label="ZX02">394.39 ms</td>
+                <td data-label="ZX03">7.58 ms</td>
+                <td data-label="ZX03 JIT">7.19 ms</td>
+                <td data-label="ZX03 AOT">5.47 ms</td>
               </tr>
               <tr>
                 <th scope="row">Object methods</th>
-                <td data-label="CPython">25.54 ms</td>
-                <td data-label="ZX03 first">26.50 ms</td>
-                <td data-label="ZX03 repeat">9.52 ms</td>
-                <td data-label="ZX02">1665.41 ms</td>
-                <td data-label="ZX03">4.67 ms</td>
-                <td data-label="ZX03 AOT">3.07 ms</td>
+                <td data-label="CPython">25.80 ms</td>
+                <td data-label="ZX03 first">26.29 ms</td>
+                <td data-label="ZX03 repeat">9.57 ms</td>
+                <td data-label="ZX02">1734.01 ms</td>
+                <td data-label="ZX03">4.96 ms</td>
+                <td data-label="ZX03 JIT">3.37 ms</td>
+                <td data-label="ZX03 AOT">2.79 ms</td>
               </tr>
             </tbody>
           </table>

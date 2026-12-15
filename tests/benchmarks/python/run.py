@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import runpy
 import shutil
 import statistics
@@ -25,22 +26,33 @@ CASES = {'batches': 'Nested loops', 'selection': 'Filtered list',
          'methods': 'Object methods'}
 
 
-def measure(cmd, expected, profile=None, cache=None):
+def measure(cmd, expected, profile=None, cache=None, jit=False):
     env = os.environ.copy()
     if cache:
         env['XDG_CACHE_HOME'] = str(cache)
     if profile:
         env['ZIRAN_EXECUTION_PROFILE'] = str(profile)
         env['ZIRAN_HEAP_PROFILE'] = str(profile.with_suffix('.heap.json'))
+    if jit:
+        env['ZIRAN_ZX03_JIT'] = 'profile' if profile else '1'
     start = time.perf_counter_ns()
-    output = subprocess.check_output(cmd, env=env, timeout=90)
+    result = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, timeout=90, check=True,
+                            stderr=subprocess.PIPE if jit and profile else None)
     elapsed = time.perf_counter_ns() - start
+    output = result.stdout
+    if jit and profile:
+        match = re.fullmatch(rb'ZX03 JIT attempts=(\d+) compiled=(\d+) bytes=(\d+) '
+                             rb'compile_ns=(\d+) entries=(\d+) iterations=(\d+)\n', result.stderr)
+        if not match:
+            raise RuntimeError(f'Invalid JIT profile: {result.stderr[:180]!r}')
+        keys = ('attempts', 'compiled', 'bytes', 'compile_ns', 'entries', 'iterations')
+        profile.with_suffix('.jit.json').write_text(json.dumps(dict(zip(keys, map(int, match.groups())))))
     if output != expected:
         raise RuntimeError(f'{cmd} produced {output[:120]!r}, expected {expected[:120]!r}')
     return elapsed / 1_000_000
 
 
-def compare(name, work, runs):
+def compare(name, work, runs, jit):
     work.mkdir()
     source = Path(shutil.copy2(HERE / (name + '.py'), work))
     compiler, runner = work.parent / 'ziran-compile', work.parent / 'ziran-run'
@@ -56,6 +68,8 @@ def compare(name, work, runs):
             if stream.read(4) != tier.encode():
                 raise RuntimeError(f'Incorrect image format for {tier}')
         commands[tier] = [runner, image]
+    if jit:
+        commands['ZX03 JIT'] = commands['ZX03']
     image = work / 'ZX03.zx'
     package = work / 'native'
     subprocess.run([compiler, 'package', image, '-o', package],
@@ -90,7 +104,7 @@ def compare(name, work, runs):
                 raise RuntimeError('First-run cache already exists')
         elif tier == 'ZX03 repeat':
             cache = warm
-        elapsed = measure(commands[tier], expected, profile, cache)
+        elapsed = measure(commands[tier], expected, profile, cache, tier == 'ZX03 JIT')
         if cache:
             for entry, stamp in stamps.items():
                 if (not (cache / entry.relative_to(warm)).is_file() or
@@ -109,6 +123,8 @@ def compare(name, work, runs):
         launch(tier, "profile", profile)
         execution[tier] = execution_counts(profile, tier == 'ZX03 AOT')
         execution[tier]['heap'] = json.loads(profile.with_suffix('.heap.json').read_text())
+        if tier == 'ZX03 JIT':
+            execution[tier]['jit'] = json.loads(profile.with_suffix('.jit.json').read_text())
     samples = {tier: [] for tier in commands}
     order = list(commands)
     for index in range(runs):
@@ -126,6 +142,7 @@ def compare(name, work, runs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=int, default=8)
+    parser.add_argument('--jit', action='store_true', help='Measure the Linux x86-64 loop JIT')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.runs < 1:
@@ -133,7 +150,7 @@ def main():
     output = args.output.resolve()
     os.chdir(ROOT)
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
-                'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE', 'ZIRAN_HEAP_PROFILE'):
+                'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE', 'ZIRAN_HEAP_PROFILE', 'ZIRAN_ZX03_JIT'):
         os.environ.pop(key, None)
     os.environ.update(ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
     subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', 'build/zx2c'], check=True)
@@ -147,7 +164,7 @@ def main():
                        'tk/run.py': HERE.parent / 'tk/run.py',
                        **{name + '.py': HERE / (name + '.py') for name in CASES}})
         tools = {k: digest(p) for k, p in inputs.items()}
-        cases = {name: compare(name, work / name, args.runs) for name in CASES}
+        cases = {name: compare(name, work / name, args.runs, args.jit) for name in CASES}
         if (tools != {k: digest(p) for k, p in inputs.items()} or
                 any(digest(ROOT / 'build' / p.name) != tools[p.name] for p in binaries)):
             raise RuntimeError('Benchmark inputs or tools changed during measurement')

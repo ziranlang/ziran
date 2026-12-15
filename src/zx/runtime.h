@@ -410,6 +410,7 @@ struct ZxRuntime {
   ZxHeap *interned_bytes[64];
   ZxHeap *short_ascii[128];
   ZxValue empty_pack;
+  ZxValue direct_functions;
   ZxFrame *frame;
   ZxStackChunk *stack, *stack_base;
   ZxRoots *roots;
@@ -599,6 +600,7 @@ ZxValue zx_unary(ZxRuntime *, unsigned, ZxValue);
 int zx_truth(ZxValue);
 ZxValue zx_function_constructor(ZxRuntime *);
 ZxValue zx_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+ZxValue zx_call_direct(ZxRuntime *, uint32_t, const ZxValue *, size_t);
 ZxValue zx_call_values(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
 void zx_stack_dispose(ZxStackChunk *);

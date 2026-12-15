@@ -77,7 +77,8 @@ typedef struct {
   const ZxFunction *fn;
   uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
   uint32_t *numbers, *immutable, *dirty, *named;
-  uint32_t *live, *flow;
+  uint32_t *live, *flow, *uses;
+  const uint32_t *packs;
   size_t width;
   size_t instructions;
   int init, lua;
@@ -209,6 +210,8 @@ static void analyze(Lower *l) {
     uint32_t reg = (r);                                                                \
     if (reg >= f->registers)                                                           \
       zx_error("ZX03 invalid register");                                               \
+    if (l->uses[reg] < 2)                                                              \
+      l->uses[reg]++;                                                                  \
     if (seen[reg] != block) {                                                          \
       live[reg / 32] |= 1u << (reg % 32);                                              \
       l->spill[reg] = 0;                                                               \
@@ -433,6 +436,41 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
   g->words[count] = g->size - count - 1;
 }
 
+/* A closure consumed immediately and exactly once has no observable identity.
+ * Keep calls through cells, globals and packed wrappers dynamically bound. */
+static uint32_t direct_call(Lower *l, uint32_t i) {
+  const ZxFunction *f = l->fn;
+  const ZxInstruction *make = &f->code[i], *call = make + 1;
+  const ZxProgram *p = l->link->program;
+  uint32_t reg = make->args[0], id = make->args[1];
+  if (make->count != 2 || i + 1 >= f->length || l->blocks[i + 1] != NONE ||
+      l->named[reg] || l->uses[reg] != 1 || call->op != ZX_OP_CALL ||
+      call->args[1] != reg || id >= p->function_count || l->packs[id]) {
+    return NONE;
+  }
+  const ZxFunction *target = &p->functions[id];
+  if (target->captures || target->result == ZX_RESULT_ASYNC ||
+      p->modules[target->module].init == id || call->count != target->arity + 2) {
+    return NONE;
+  }
+  for (uint32_t k = 0; k < target->arity; k++) {
+    uint32_t type = parameter(target, k);
+    if (type != V3_DYN && (type != V3_F64 || !l->numbers[call->args[k + 2]])) {
+      return NONE;
+    }
+  }
+  uint32_t *args = slots(target->arity + 1);
+  args[0] = id;
+  for (uint32_t k = 0; k < target->arity; k++) {
+    uint32_t arg = call->args[k + 2];
+    args[k + 1] =
+        parameter(target, k) == V3_DYN ? read_value(l, arg) : l->numbers[arg] - 1;
+  }
+  uint32_t result = instruction(l, V3_CALL, V3_DYN, target->arity + 1, args);
+  free(args);
+  return result;
+}
+
 static void lower_function(Lower *l, const uint32_t *literals) {
   const ZxFunction *f = l->fn;
   if (f->locals < f->arity) {
@@ -449,6 +487,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   l->dirty = slots(f->registers);
   l->named = slots(f->registers);
   l->numbers = slots(f->registers);
+  l->uses = slots(f->registers);
   l->immutable = slots(f->locals);
   for (uint32_t i = 0; i < f->arity; i++) {
     l->immutable[i] = 1;
@@ -527,7 +566,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
           EMIT(SET, VOID, l->spill[reg], l->nil);
         }
         l->value[reg] = l->nil;
-        l->dirty[reg] = 0;
+        l->numbers[reg] = l->dirty[reg] = 0;
       }
       continue;
     case ZX_OP_LINE:
@@ -638,6 +677,12 @@ static void lower_function(Lower *l, const uint32_t *literals) {
            v);
       continue;
     case ZX_OP_CLOSURE: {
+      v = direct_call(l, i);
+      if (v != NONE) {
+        l->numbers[a[0]] = 0;
+        a = f->code[++i].args;
+        break;
+      }
       uint32_t *args = slots(op->count - 1);
       args[0] = a[1];
       for (uint32_t k = 2; k < op->count; k++) {
@@ -714,6 +759,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   free(l->live);
   free(l->flow);
   free(l->numbers);
+  free(l->uses);
   free(l->immutable);
   free(l->blocks);
   free(l->value);
@@ -1009,6 +1055,7 @@ void driver_write_zx03(Driver *d, const char *path) {
                    .link = &link,
                    .imports = imports,
                    .init = init,
+                   .packs = packs,
                    .lua = packs[i]};
     lower_function(&lower, literals);
   }

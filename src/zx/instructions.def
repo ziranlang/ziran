@@ -125,3 +125,8 @@ ZX_INSTRUCTION(GUARDED, 74, -4, {
   ZX_VALUES(values, R, 3, 1);
   R(a[0]) = zx_guarded(r, a[1], R(a[2]), values, ZX_COUNT(values));
 })
+/* Internal to the verified ZX03 execution graph. */
+ZX_INSTRUCTION(DIRECT, 75, -2, {
+  ZX_VALUES(values, R, 2, 1);
+  R(a[0]) = zx_call_direct(r, a[1], values, ZX_COUNT(values));
+})

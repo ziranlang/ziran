@@ -48,9 +48,14 @@ operations and changes of type still follow language semantics. Linux runners
 check provider layouts and resolve the native and service imports required on
 that platform before initialization.
 
-Direct calls currently cover owner accessors for linked translation units.
-General direct calls, references to dominating values outside the entry or
-current block, full file and column metadata, portable provider signatures,
+The loader verifies direct calls against the complete target signature, including
+forward references. Targets must be synchronous and have fixed arguments and
+no captures. The compiler emits direct calls for single-use closures called
+immediately with proven argument types. Linked getter and setter calls still
+reduce to a single access to the owning module’s global slot.
+
+References to dominating values outside the entry or current block,
+full file and column metadata, portable provider signatures,
 integer and pointer operations, adaptive compilation and the deployment gates
 remain open.
 

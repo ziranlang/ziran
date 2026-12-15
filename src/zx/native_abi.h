@@ -124,6 +124,7 @@ static const uint32_t zx_native_layout[] = {
     FIELD(ZxRuntime, interned_bytes),
     FIELD(ZxRuntime, short_ascii),
     FIELD(ZxRuntime, empty_pack),
+    FIELD(ZxRuntime, direct_functions),
     FIELD(ZxRuntime, frame),
     FIELD(ZxRuntime, stack),
     FIELD(ZxRuntime, stack_base),

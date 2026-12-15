@@ -217,7 +217,9 @@ lists. This list is exhaustive for revision 3.
 `0..11` take the original operation label followed by two operands. Numeric
 operands use add, subtract, multiply, divide, floor divide, floor modulo, equal,
 unequal, less, less-or-equal, greater and greater-or-equal respectively. The
-first three numeric operations require a result magnitude of at most `2^53 − 1`.
+first three operations keep a numeric result up to magnitude `2^53 − 1`.
+For exact integer operands they can widen into arbitrary-precision integers
+and narrow again whenever the result returns to that range.
 Division forms require a nonzero divisor. For two plain text values, selector `0`
 concatenates their UTF-16 units. For plain dense lists, `0` concatenates
 two lists and `2` repeats a list by a safe integer on either side. A nonpositive
@@ -311,8 +313,9 @@ Selectors `30..34` take the operator label and two operands in the same order
 as `0..11`. They compute integer AND, OR, XOR, left shift and arithmetic right
 shift with infinite sign extension. The numeric path requires exact integers in
 `[-(2^53-1), 2^53-1]` for both inputs and the output. It accepts shift counts
-from 0 through 52. Other inputs and wider results call the original callee
-with the evaluated arguments, preserving widening, overloads and exceptions.
+from 0 through 52. The same operations can widen and narrow exact integers
+as in `0..2`. Other inputs call the original callee with the evaluated
+arguments, preserving overloads, larger shifts and exceptions.
 
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the

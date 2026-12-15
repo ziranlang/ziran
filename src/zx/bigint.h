@@ -131,9 +131,23 @@ static ZxValue big_convert(ZxRuntime *r, ZxValue v) {
     return zx_bigint_i64(r, zx_truth(v));
   }
   if (v.type == ZX_NUMBER && isfinite(v.number) && trunc(v.number) == v.number) {
-    char digits[320];
-    snprintf(digits, sizeof digits, "%.0f", v.number);
-    v = zx_utf8(r, digits);
+    double magnitude = fabs(v.number);
+    if (magnitude < 0x1p64) {
+      return big_value(r, big_parts((uint64_t)magnitude, v.number < 0));
+    }
+    /* Integral binary64 already contains the exact significand. Split it
+       into base-2^32 limbs without a decimal string or a temporary heap value. */
+    int exponent;
+    frexp(magnitude, &exponent);
+    BigInt *result = big_new((exponent + 31) / 32);
+    result->negative = v.number < 0;
+    for (size_t i = result->n; i--;) {
+      int shift = 32 * (int)i;
+      uint32_t word = (uint32_t)ldexp(magnitude, -shift);
+      result->words[i] = word;
+      magnitude -= ldexp((double)word, shift);
+    }
+    return big_value(r, result);
   }
   if (v.type != ZX_STRING) {
     zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR,
@@ -396,6 +410,56 @@ static BigInt *big_power(ZxRuntime *r, const BigInt *a, const BigInt *b) {
   return result;
 }
 
+static BigInt *big_bits(unsigned op, const BigInt *a, const BigInt *b) {
+  size_t n = (a->n > b->n ? a->n : b->n) + 1;
+  BigInt *x = big_window(a, n), *y = big_window(b, n);
+  for (size_t i = 0; i < n; i++) {
+    uint32_t p = x->words[i], q = y->words[i];
+    x->words[i] = op == 12 ? p & q : op == 13 ? p | q : p ^ q;
+  }
+  free(y);
+  return big_decode(x, n * 32, 1);
+}
+
+/* Exact integer guards can cross the binary64 boundary. Borrow existing
+   magnitudes and publish only the result, narrowing it whenever possible.
+   Never enter this path for a conversion that could invoke user code. */
+int zx_wide_integer(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right,
+                    ZxValue *out) {
+  const BigInt *a = big_data(left), *b = big_data(right);
+  if ((!a && !zx_range_integer(left)) || (!b && !zx_range_integer(right)) ||
+      (op >= ZX_GUARD_LEFT_SHIFT && (b || right.number < 0 || right.number > 52))) {
+    return 0;
+  }
+  BigInt *x = NULL, *y = NULL;
+  if (!a) {
+    a = x = big_parts((uint64_t)fabs(left.number), left.number < 0);
+  }
+  if (!b) {
+    b = y = big_parts((uint64_t)fabs(right.number), right.number < 0);
+  }
+  BigInt *result;
+  if (op <= ZX_GUARD_SUB) {
+    result = big_sum(a, b, op == ZX_GUARD_SUB);
+  } else if (op == ZX_GUARD_MUL) {
+    result = big_product(a, b);
+  } else if (op <= ZX_GUARD_BIT_XOR) {
+    result = big_bits(12 + op - ZX_GUARD_BIT_AND, a, b);
+  } else {
+    result = big_shift(r, a, b, op == ZX_GUARD_RIGHT_SHIFT);
+  }
+  free(x);
+  free(y);
+  if (result->n < 2 || (result->n == 2 && result->words[1] < (1u << 21))) {
+    uint64_t bits = big_low64(result);
+    *out = zx_number(result->negative ? -(double)(0 - bits) : (double)bits);
+    free(result);
+  } else {
+    *out = big_value(r, result);
+  }
+  return 1;
+}
+
 static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right) {
   const BigInt *a = big_data(left), *b = big_data(right);
   if (op >= 8 && op <= 11) {
@@ -465,14 +529,7 @@ static ZxValue big_binary(ZxRuntime *r, unsigned op, ZxValue left, ZxValue right
   case 12:
   case 13:
   case 14: {
-    size_t n = (a->n > b->n ? a->n : b->n) + 1;
-    BigInt *x = big_window(a, n), *y = big_window(b, n);
-    for (size_t i = 0; i < n; i++) {
-      uint32_t p = x->words[i], q = y->words[i];
-      x->words[i] = op == 12 ? p & q : op == 13 ? p | q : p ^ q;
-    }
-    free(y);
-    return big_value(r, big_decode(x, n * 32, 1));
+    return big_value(r, big_bits(op, a, b));
   }
   case 15:
   case 16:

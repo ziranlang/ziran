@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add `ziran server` to compile web projects on localhost and reload browsers on save.
+
 - Expand portable C99 raylib drawing, images, text, files and automation on ZX.
   Add raygui controls and publish separate upstream comparison reports.
 - Measure Linux syscall dispatch across all three x86 ABIs and exercise

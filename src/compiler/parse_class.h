@@ -64,6 +64,10 @@ static Node *class_initializer(Node *member, Node *value) {
   Node *assign = statement->a = class_node(member, N_BINARY, "=");
   if (member->flags & F_METHOD_NAME) {
     assign->flags |= F_METHOD_INSTALL;
+  } else if (!member->d && !(member->flags & F_OPTIONAL)) {
+    /* A field initializer belongs to this declaration even if another field
+     * or accessor is subsequently declared under the same name. */
+    assign->annotation = member->annotation;
   }
   assign->a = class_node(member, member->d ? N_INDEX : N_GET, member->text);
   if (member->d) {
@@ -2388,6 +2392,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             continue;
           }
           Node *field = class_node(param, N_PROPERTY, param->a->text);
+          field->name_start = param->a->start;
+          for (Node *prior = shape->items; prior; prior = prior->next) {
+            if (!strcmp(prior->text, field->text)) {
+              source_diagnostic(prior->source, prior->name_start,
+                                "TS2300: Duplicate identifier '%s'.", prior->text);
+              source_diagnostic(field->source, field->name_start,
+                                "TS2300: Duplicate identifier '%s'.", field->text);
+              break;
+            }
+          }
           field->flags = param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE |
                                          F_PROTECTED | F_PARAMETER_PROPERTY);
           field->annotation = param->annotation;

@@ -53,6 +53,12 @@ cells, iterators and callees again. A collision replaces a plan only after a
 new batch succeeds. Browser preview clears these plans before recycling Lua
 function IDs. The cache is private to the runner and never serialized.
 
+A numeric loop can inline up to four distinct global functions. Repeated
+calls to the same slot share one identity check per batch. When several
+bodies have the same arity, the AOT compiler can follow a module assignment
+through its closure factory to choose a candidate. The live wrapper, body
+and captures must still match before the loop performs any work.
+
 A bound method with exact numeric arguments can keep one own numeric field
 in a scalar until its straight-line body succeeds. Both tiers check the live
 receiver capture, the argument array's prepend operation and the data property.

@@ -48,6 +48,22 @@ static ZxValue lua_remove(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   return removed;
 }
 
+/* Identical immutable fragments can share a single copy of their bytes.
+   Check a short candidate period against every item, including the tail. */
+static size_t concat_prefix(const ZxValue *items, size_t count) {
+  for (size_t period = 1; period <= 16 && period <= count / 2; ++period) {
+    if (items[period].heap == items[0].heap) {
+      for (size_t i = period + 1; i < count; ++i) {
+        if (items[i].heap != items[i - period].heap) {
+          return count;
+        }
+      }
+      return period;
+    }
+  }
+  return count;
+}
+
 static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue table = lua_check_table(args, n, 0, "concat");
@@ -90,7 +106,10 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
         result.heap->builtin = ZX_HEAP_BYTES;
         dest = result.heap->text;
       }
-      for (i = 0; i < count; i++) {
+      size_t prefix =
+          !separator_length && count >= 32 ? concat_prefix(items, count) : count;
+      uint16_t *start = dest;
+      for (i = 0; i < prefix; i++) {
         if (i) {
           for (size_t j = 0; j < separator_length; j++) {
             *dest++ = (unsigned char)separator[j];
@@ -99,6 +118,10 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
         const ZxHeap *part = items[i].heap;
         memcpy(dest, part->text, part->length * sizeof *dest);
         dest += part->length;
+      }
+      if (prefix < count) {
+        zx_lua_repeat_prefix(start, (size_t)(dest - start) * sizeof *start,
+                             total * sizeof *start);
       }
       free(separator);
       return total <= ZX_SHORT_TEXT_LIMIT ? zx_lua_span(r, units, total) : result;

@@ -98,12 +98,7 @@ static ZxValue lua_rep(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n
   if (gap) {
     memcpy(out + length, separator->text, gap * sizeof *out);
   }
-  /* Double the initialized prefix, omitting the final separator. */
-  for (size_t used = length + gap; used < total;) {
-    size_t chunk = used < total - used ? used : total - used;
-    memcpy(out + used, out, chunk * sizeof *out);
-    used += chunk;
-  }
+  zx_lua_repeat_prefix(out, (length + gap) * sizeof *out, total * sizeof *out);
   return result;
 }
 

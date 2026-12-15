@@ -128,7 +128,9 @@
   raylib 6.2. Present software frames in Linux windows and browser canvases,
   receive keyboard and pointer events and retain explicit offscreen builds.
   Compare window geometry, cursor changes and presented pixels on a private
-  X11 display and in packaged Chromium applications.
+  X11 display and in packaged Chromium applications. Restore keyboard focus
+  on Linux, support multiple window icons and compare icon replacement,
+  custom exit keys and pointer crossings with the same reference.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

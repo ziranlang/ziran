@@ -955,7 +955,19 @@ static CExpr *primary_expression(C99 *c) {
     }
     if (!strcmp(name, "__FILE__") || (c->function_name && !strcmp(name, "__func__"))) {
       CExpr *e = new_expr(c, CX_STRING);
-      const char *value = !strcmp(name, "__FILE__") ? location->file : c->function_name;
+      const char *value = c->function_name;
+      if (!strcmp(name, "__FILE__")) {
+        value = location->file;
+        /* Compiler headers travel with the SDK. Their physical install path
+         * must not become part of a portable program's string constants. */
+        const char *root = c->frontend->compiler_root;
+        size_t n = strlen(root);
+        const char headers[] = "/src/compiler/c99/include/";
+        if (!strncmp(value, root, n) &&
+            !strncmp(value + n, headers, sizeof(headers) - 1)) {
+          value += n + sizeof(headers) - 1;
+        }
+      }
       size_t length = strlen(value);
       char *text = node_memory(c, length);
       memcpy(text, value, length);

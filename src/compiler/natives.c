@@ -295,13 +295,30 @@ void driver_system_libraries(Driver *d, const char *target, ZxValue provider,
   }
 }
 
+/* Link flags change how an executable links, never which programs the build
+   runs, so options that load plugins or select other tools are rejected. */
+static int link_flag(const char *flag) {
+  static const char *const exact[] = {"-static", "-static-libgcc", "-static-libstdc++",
+                                      "-s", NULL};
+  for (size_t i = 0; exact[i]; i++) {
+    if (!strcmp(flag, exact[i])) {
+      return 1;
+    }
+  }
+  const char *options = flag + 4;
+  return !strncmp(flag, "-Wl,", 4) && *options && !strstr(options, "plugin") &&
+         strspn(options, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                         "0123456789-_=,.") == strlen(options);
+}
+
 /* Windows has no pkg-config for prebuilt C libraries, so a Windows provider names
    their header and library folders, absolute or relative to the descriptor.
-   Providers and executables are compiled and linked with them. */
+   Providers and executables are compiled and linked with them. The provider can
+   also add flags to the executable's link, such as -static. */
 void driver_link_options(Driver *d, const char *target, ZxValue provider,
                          const char *directory, const char *manifest) {
-  static const char *const keys[] = {"includePaths", "libraryPaths"};
-  ZxValue *lists[] = {&d->include_paths, &d->library_paths};
+  static const char *const keys[] = {"includePaths", "libraryPaths", "linkFlags"};
+  ZxValue *lists[] = {&d->include_paths, &d->library_paths, &d->link_flags};
   for (size_t i = 0; i < sizeof keys / sizeof *keys; i++) {
     ZxValue list = get(d, provider, keys[i]);
     if (list.type == ZX_VOID) {
@@ -317,11 +334,15 @@ void driver_link_options(Driver *d, const char *target, ZxValue provider,
       *lists[i] = zx_array(d->runtime, NULL, 0);
     }
     for (size_t k = 0; k < list.heap->length; k++) {
-      char *path = text(d, list.heap->items[k], keys[i]);
-      if (!*path) {
+      char *item = text(d, list.heap->items[k], keys[i]);
+      if (i == 2 && !link_flag(item)) {
+        zx_error("unsupported link flag %s in %s", item, manifest);
+      }
+      if (!*item) {
         zx_error("empty folder in %s of %s", keys[i], manifest);
       }
-      ZxValue value = zx_utf8(d->runtime, driver_path(d, directory, path));
+      ZxValue value =
+          zx_utf8(d->runtime, i == 2 ? item : driver_path(d, directory, item));
       if (!listed(*lists[i], value)) {
         push(d, *lists[i], value);
       }

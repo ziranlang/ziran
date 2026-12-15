@@ -191,8 +191,9 @@ Android C providers can declare NDK system libraries by name in the `android`
 block of a native or service descriptor. For example, `"libraries": ["z"]`
 links `libz.so` for each selected ABI. Providers with a nested `load` block
 can declare `libraries` there. Dependency names for `pkg-config` go in
-`packages`. Windows providers declare `libraries` the same way and name the
-folders of prebuilt libraries in `includePaths` and `libraryPaths`; see
+`packages`. Windows providers declare `libraries` the same way. They name the
+folders of prebuilt libraries in `includePaths` and `libraryPaths` and extra
+executable link flags in `linkFlags`; see
 [Windows compiler hosts](windows.md#prebuilt-c-libraries).
 
 ## App-owned host services

@@ -18,8 +18,9 @@ typedef struct {
   /* NDK system libraries an Android build links, as "name\tmodule" texts. */
   ZxValue android_libraries;
   ZxValue windows_libraries;
-  /* Header and library folders of prebuilt C libraries, from Windows providers. */
-  ZxValue include_paths, library_paths;
+  /* Header and library folders of prebuilt C libraries and extra executable
+     link flags, from Windows providers. */
+  ZxValue include_paths, library_paths, link_flags;
   int windows;
   char **args;
   size_t count, capacity;

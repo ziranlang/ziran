@@ -689,6 +689,12 @@ void driver_native(Driver *d, const char *target, const char *output) {
       const char *name = zx_to_utf8(d->runtime, libraries.heap->items[i]);
       driver_argument(d, suffix(d, "-l", name));
     }
+    libraries = d->link_flags;
+    for (size_t i = 0; libraries.type == ZX_ARRAY && i < libraries.heap->length; i++) {
+      char *flag = zx_to_utf8(d->runtime, libraries.heap->items[i]);
+      driver_argument(d, source_text(&d->arena, flag, strlen(flag)));
+      free(flag);
+    }
   }
   driver_argument(d, "-lm");
   driver_argument(d, "-o");

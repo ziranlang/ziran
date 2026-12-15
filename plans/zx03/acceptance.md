@@ -151,7 +151,7 @@ medians in milliseconds, with move writes summed within each run.
 | [Sixth](../../site/assets/shovey-zx03-aot-linux.json) | 1463 | 2646 | 15 | 646 | 1.808× | 1.392× |
 | [Default ZX03](https://git.waozi.xyz/ziran/ziran/src/commit/5ac50cec5e53bebca982a3e6a3f26a71cf88d8ea/site/assets/shovey-benchmarks-linux.json) | 1482 | 2436 | 19 | 575 | 1.643× | 1.269× |
 | [In-place frames](https://git.waozi.xyz/ziran/ziran/src/commit/e5ed9491eb8f16371b27b2ae9bfddc61428edfb8/site/assets/shovey-benchmarks-linux.json) | 1437 | 2479 | 15 | 577 | 1.725× | 1.326× |
-| [Mixed tables](../../site/assets/shovey-benchmarks-linux.json) | 1437 | 2663 | 16 | 679 | 1.854× | 1.429× |
+| [Mixed tables](https://git.waozi.xyz/ziran/ziran/src/commit/291360e03501d70fb952538564843a6e2bf743c2/site/assets/shovey-benchmarks-linux.json) | 1437 | 2663 | 16 | 679 | 1.854× | 1.429× |
 
 Only the first batch reached 2×. The latest Ziran median of 1,436.506 ms
 exceeded the 1,331.549 ms target by about 105 ms. Ziran gained less than
@@ -162,6 +162,23 @@ Ziran and 32 ms in LÖVE, including 61 ms and 7 ms respectively to reload
 the board. First draw completed at 525 ms in Ziran and 700 ms in LÖVE.
 Differences between these batches include changes to the shared checkout
 and host timing. They do not isolate the effect of a single optimization.
+
+### Classic 1 with one checkpoint encode per move
+
+[Shovey 0d300c4](https://git.waozi.xyz/waozi/shovey/commit/0d300c4a579ac316a2d862ed6665c56f0c538e04)
+retains the 0.6.179 version string. Both players now reuse checkpoint bytes
+across saves. Keep this comparison separate from the 103-encode series above.
+Require exactly one encode and a timed write on each of the same 51 moves,
+with the same keys, frame numbers, final state and save digest. All other
+participant, timing and validation requirements still apply.
+
+In the [15 December comparison](../../site/assets/shovey-benchmarks-linux.json),
+all 14 runs matched. ZX03 AOT with local changes took 1,382.003 ms against
+2,753.968 ms for LÖVE 11.5 with LuaJIT. The ratio was **1.992737×** and
+Ziran missed the 2× threshold by **5.019 ms**. The profiled replay counted
+565,480 compiled calls and zero interpreted calls. Timed move writes took
+12.722 ms and 680.413 ms respectively. Subtracting those writes within each
+run gives a diagnostic ratio of 1.509×. The score includes all writes.
 
 ## Implementation sequence and exit criteria
 

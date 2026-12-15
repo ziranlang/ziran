@@ -1853,8 +1853,7 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
    gives its signed increment. Prove this for each arm, including a filter
    that skips the update. Neither the old nor the new total may escape. */
 static inline int zx_trace_sum(const ZxScalarTrace *t, unsigned id, int allow_plain) {
-  if (t->field_count != t->globals || t->store || t->append || t->row || t->split ||
-      t->reads_array || t->method_count || t->callee_count) {
+  if (t->store || t->append || t->row || t->split || t->reads_array) {
     return 0;
   }
   unsigned result = t->alias[id];
@@ -1893,8 +1892,13 @@ static inline int zx_trace_sum(const ZxScalarTrace *t, unsigned id, int allow_pl
   return carried;
 }
 
-/* Only guarded integer arithmetic can widen into a two-word total. */
+/* Only guarded integer arithmetic can widen into a two-word total. Pure
+   inlined bodies and independent numeric fields are already checked at
+   entry. A field itself always holds a number, never a boxed total. */
 static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
+  if (t->field_count != t->globals && id >= t->slots - t->field_count) {
+    return 0;
+  }
   return zx_trace_sum(t, id, 0);
 }
 

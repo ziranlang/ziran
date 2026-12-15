@@ -277,6 +277,39 @@ static size_t decode_utf8(const char *s, size_t n, uint16_t *p) {
   return used;
 }
 
+enum { SHORT_TEXT_LIMIT = 32 };
+
+static ZxHeap **short_text_slot(ZxRuntime *r, const char *bytes, const uint16_t *units,
+                                size_t n) {
+  unsigned hash = (unsigned)n;
+  if (n) {
+    hash = hash * 31 + (bytes ? (unsigned char)bytes[0] : units[0]);
+    hash = hash * 31 + (bytes ? (unsigned char)bytes[n / 2] : units[n / 2]);
+    hash = hash * 31 + (bytes ? (unsigned char)bytes[n - 1] : units[n - 1]);
+  }
+  /* Mix the high bits too. Case changes can cancel in the low bits. */
+  uint32_t mixed = (uint32_t)hash * UINT32_C(2654435761);
+  size_t slots = sizeof r->short_ascii / sizeof *r->short_ascii;
+  return &r->short_ascii[((uint64_t)mixed * slots) >> 32];
+}
+
+/* Only immutable results may use this weak index. Keep zx_string available
+   to callers that fill or repair a new buffer after allocation. */
+static ZxValue string_span(ZxRuntime *r, const uint16_t *text, size_t length) {
+  if (length > SHORT_TEXT_LIMIT) {
+    return zx_string(r, text, length);
+  }
+  ZxHeap **slot = short_text_slot(r, NULL, text, length);
+  ZxHeap *known = *slot;
+  if (known && !known->builtin && known->length == length &&
+      (!length || !memcmp(known->text, text, length * sizeof *text))) {
+    return (ZxValue){ZX_STRING, .heap = known};
+  }
+  ZxValue v = zx_string(r, text, length);
+  *slot = v.heap;
+  return v;
+}
+
 ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
   /* Count only the multibyte suffix so long translations need no scratch copy. */
   size_t prefix = 0;
@@ -286,14 +319,8 @@ ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
   // Native calls and JSX repeatedly construct the same short property names.
   // This index is weak. Always compare the full input, including embedded NULs.
   ZxHeap **slot = NULL;
-  if (prefix == n && n <= 32) {
-    unsigned hash = (unsigned)n;
-    if (n) {
-      hash = hash * 31 + (unsigned char)s[0];
-      hash = hash * 31 + (unsigned char)s[n / 2];
-      hash = hash * 31 + (unsigned char)s[n - 1];
-    }
-    slot = &r->short_ascii[hash % (sizeof r->short_ascii / sizeof *r->short_ascii)];
+  if (prefix == n && n <= SHORT_TEXT_LIMIT) {
+    slot = short_text_slot(r, s, NULL, n);
     ZxHeap *known = *slot;
     if (known && known->length == n && !known->builtin) {
       size_t i = 0;
@@ -1115,7 +1142,7 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_STRING) {
     size_t i;
     if (array_key(key, &i)) {
-      return i < v.heap->length ? zx_string(r, v.heap->text + i, 1) : zx_void();
+      return i < v.heap->length ? string_span(r, v.heap->text + i, 1) : zx_void();
     }
   }
   if (v.type == ZX_BOOLEAN || v.type == ZX_STRING || v.type == ZX_NUMBER) {
@@ -2858,7 +2885,7 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
   if (v.type == ZX_STRING) {
     if (named(name, "charAt") && n <= 1) {
       long i = n && args[0].type != ZX_VOID ? integer(r, args[0]) : 0;
-      return i >= 0 && (size_t)i < v.heap->length ? zx_string(r, v.heap->text + i, 1)
+      return i >= 0 && (size_t)i < v.heap->length ? string_span(r, v.heap->text + i, 1)
                                                   : zx_utf8(r, "");
     }
     if (named(name, "charCodeAt") && n <= 1) {
@@ -2887,7 +2914,7 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       if (b > len) {
         b = len;
       }
-      return zx_string(r, v.heap->text + a, (size_t)(b - a));
+      return string_span(r, v.heap->text + a, (size_t)(b - a));
     }
     if (named(name, "indexOf") || named(name, "includes")) {
       if (named(name, "includes") && n && string_regexp(r, args[0])) {
@@ -3338,7 +3365,7 @@ static void spread_into(ZxRuntime *r, ZxValue *out, const ZxValue *entries,
       const ZxHeap *s = entries[i].heap;
       for (size_t j = 0; j < s->length;) {
         size_t width = pair_at(s->text, s->length, j) ? 2 : 1;
-        *out++ = zx_string(r, s->text + j, width);
+        *out++ = string_span(r, s->text + j, width);
         j += width;
       }
     } else if (zx_truth(entries[i + 1])) {

@@ -55,6 +55,7 @@ ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/native_ops.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_builder.h src/zx/byte_ops.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/zx/host_bindings.h
+ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h src/zx/unicode_lower.h src/zx/unicode_upper.h
 ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_lua.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/closure.h src/zx/ops03.h src/zx/read03.h

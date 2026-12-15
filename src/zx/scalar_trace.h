@@ -396,7 +396,7 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
       continue;
     }
     int pure = op <= ZX_GUARD_TRUTH ||
-               (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_CONSTANT) ||
+               (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4) ||
                op == ZX_TRACE_FLOOR || op == ZX_TRACE_XOR || op == ZX_TRACE_NOT;
     int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
                             op == ZX_TRACE_JS_ITEM || op == ZX_TRACE_INDEX_LENGTH ||

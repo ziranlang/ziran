@@ -218,7 +218,8 @@ lists. This list is exhaustive for revision 3.
 operands use add, subtract, multiply, divide, floor divide, floor modulo, equal,
 unequal, less, less-or-equal, greater and greater-or-equal respectively. The
 first three numeric operations require a result magnitude of at most `2^53 − 1`.
-Division forms require a nonzero divisor. For plain dense lists, `0` concatenates
+Division forms require a nonzero divisor. For two plain text values, selector `0`
+concatenates their UTF-16 units. For plain dense lists, `0` concatenates
 two lists and `2` repeats a list by a safe integer on either side. A nonpositive
 count gives an empty list. Both create a fresh outer list, preserve each element
 by reference and require a representable length and ordinary built-in behavior.
@@ -293,6 +294,11 @@ Selector `27` takes one value. Truncate a finite number toward zero or
 convert a signed or unsigned decimal string of at most 16 ASCII digits when
 its magnitude is at most `2^53 − 1`. On a miss call the original integer
 conversion once with that value.
+
+Selector `28` converts one value to text. Preserve plain text, format a safe
+integer in decimal or return `True`, `False` or `None` for Boolean and null
+values. Byte strings, objects, other numbers and user conversions call the
+original operation once with the evaluated argument.
 
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the

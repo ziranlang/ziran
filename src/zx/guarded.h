@@ -425,6 +425,12 @@ static inline int zx_plain_int(ZxValue value, double *number) {
    on those exact values, without repeating a read or a user callback. */
 static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
                                  const ZxValue *args, size_t n) {
+  if (op == ZX_GUARD_ADD && n == 3 && args[1].type == ZX_STRING &&
+      args[2].type == ZX_STRING && args[1].heap->builtin != ZX_HEAP_BYTES &&
+      args[2].heap->builtin != ZX_HEAP_BYTES && r->depth < 504 && !r->lua_debug_event) {
+    zx_heap_safepoint(r);
+    return zx_binary(r, 0, args[1], args[2]);
+  }
   if (n == 3 && (op == ZX_GUARD_MUL || op == ZX_GUARD_ADD) &&
       (args[1].type == ZX_ARRAY || args[2].type == ZX_ARRAY) && r->depth < 504 &&
       !r->lua_debug_event) {
@@ -442,6 +448,21 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
     ZxValue value;
     if (zx_reduce_array(op, args, &value)) {
       return value;
+    }
+  }
+  if (op == ZX_GUARD_TEXT && n == 1 && r->depth < 504 && !r->lua_debug_event) {
+    ZxValue v = args[0];
+    if (v.type == ZX_STRING && v.heap->builtin != ZX_HEAP_BYTES) {
+      return v;
+    }
+    if (v.type == ZX_NUMBER && fabs(v.number) <= 9007199254740991.0 &&
+        trunc(v.number) == v.number) {
+      zx_heap_safepoint(r);
+      return zx_text(r, v);
+    }
+    if (v.type == ZX_BOOLEAN || v.type == ZX_NULL) {
+      zx_heap_safepoint(r);
+      return zx_utf8(r, v.type == ZX_NULL ? "None" : v.number ? "True" : "False");
     }
   }
   if (op == ZX_GUARD_INT && n == 1 && r->depth < 504 && !r->lua_debug_event) {

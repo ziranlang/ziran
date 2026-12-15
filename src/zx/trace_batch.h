@@ -9,7 +9,15 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   ZxValue *regs = frame->registers;
-  if ((t->cells && !zx_trace_cells(frame, t->cells)) ||
+  ZxValue *extra[ZX_TRACE_EXTRA];
+  for (unsigned i = 0; i < t->field_count; ++i) {
+    const ZxTraceField *field = t->fields + i;
+    if (!zx_trace_field(extra, i, regs[field->object], r->program.strings[field->key],
+                        field->lua)) {
+      return 0;
+    }
+  }
+  if ((t->cells && !zx_trace_cells(frame, t->cells, extra)) ||
       (t->missing && regs[t->missing - 1].type != ZX_VOID) ||
       (t->length_name && !zx_trace_length_name(regs[t->length_name - 1]))) {
     return 0;
@@ -28,7 +36,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       continue;
     }
     const ZxValue *value =
-        i < frame->nregisters ? regs + i : zx_capture(frame, i - frame->nregisters);
+        i < frame->nregisters ? regs + i : extra[i - frame->nregisters];
     if (value->type != t->type[i]) {
       return 0;
     }
@@ -46,7 +54,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, &r->program, fn, top, tail, reverse);
   ZxTraceWrite undo = {0};
-  double pending = 0, last[16];
+  double pending = 0, last[ZX_TRACE_EXTRA];
   unsigned iteration = 0;
   for (; iteration < ZX_TRACE_BATCH; ++iteration) {
     t = primary;
@@ -146,11 +154,13 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 done:
   if (state && iteration) {
     state[1].number = cursor + iteration - 1;
+  }
+  if (iteration && (t->field_count || t->cells)) {
     for (unsigned j = 0; j < t->carried; ++j) {
       unsigned id = t->carry[j];
       if (id >= frame->nregisters) {
         unsigned cell = id - frame->nregisters;
-        zx_capture(frame, cell)->number = last[cell];
+        extra[cell]->number = last[cell];
       }
     }
   }

@@ -167,7 +167,8 @@ if __name__ == '__main__':
         args.output = args.output.resolve()
     os.chdir(ROOT)
     # Always create a new private display, including when invoked inside another X session.
-    for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
+    for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
+                'ZIRAN_ZX03_JIT', 'ZIRAN_ZX03_TRAIN', 'ZIRAN_ZX03_PROFILE'):
         os.environ.pop(key, None)
     os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
     os.environ['ZIRAN_ROOT'] = str(ROOT)

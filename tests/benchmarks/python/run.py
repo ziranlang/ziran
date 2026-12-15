@@ -87,6 +87,8 @@ def compare(name, work, runs, jit):
     # never a running process. Check both the syntax and the linked image.
     source_cmd = [ROOT / 'ziran', 'run', '--target', 'zx03', source]
     commands['ZX03 first'] = commands['ZX03 repeat'] = source_cmd
+    if jit:
+        commands['ZX03 JIT first'] = commands['ZX03 JIT repeat'] = source_cmd
     warm = work.parent / (name + '-warm')
     measure(source_cmd, expected, cache=warm)
     syntax, = warm.glob('ziran/projects/*/compiler/python/*')
@@ -98,13 +100,13 @@ def compare(name, work, runs, jit):
 
     def launch(tier, index, profile=None):
         cache = None
-        if tier == 'ZX03 first':
-            cache = work.parent / f'{name}-first-{index}'
+        if tier.endswith(' first'):
+            cache = work.parent / f'{name}-{tier}-{index}'
             if cache.exists():
                 raise RuntimeError('First-run cache already exists')
-        elif tier == 'ZX03 repeat':
+        elif tier.endswith(' repeat'):
             cache = warm
-        elapsed = measure(commands[tier], expected, profile, cache, tier == 'ZX03 JIT')
+        elapsed = measure(commands[tier], expected, profile, cache, tier.startswith('ZX03 JIT'))
         if cache:
             for entry, stamp in stamps.items():
                 if (not (cache / entry.relative_to(warm)).is_file() or
@@ -123,7 +125,7 @@ def compare(name, work, runs, jit):
         launch(tier, "profile", profile)
         execution[tier] = execution_counts(profile, tier == 'ZX03 AOT')
         execution[tier]['heap'] = json.loads(profile.with_suffix('.heap.json').read_text())
-        if tier == 'ZX03 JIT':
+        if tier.startswith('ZX03 JIT'):
             execution[tier]['jit'] = json.loads(profile.with_suffix('.jit.json').read_text())
     samples = {tier: [] for tier in commands}
     order = list(commands)
@@ -150,7 +152,8 @@ def main():
     output = args.output.resolve()
     os.chdir(ROOT)
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
-                'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE', 'ZIRAN_HEAP_PROFILE', 'ZIRAN_ZX03_JIT'):
+                'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE', 'ZIRAN_HEAP_PROFILE',
+                'ZIRAN_ZX03_JIT', 'ZIRAN_ZX03_TRAIN', 'ZIRAN_ZX03_PROFILE'):
         os.environ.pop(key, None)
     os.environ.update(ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
     subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', 'build/zx2c'], check=True)

@@ -572,36 +572,96 @@
         </div>
         <h2 id="python-benchmark">Python core performance</h2>
         <p>
-          Median time from launch to exit over 8 runs per workload and runtime on Linux
+          Median time from launch to exit over 9 runs per workload and runtime on Linux
           x86_64. Lower times are faster. CPython 3.13.5 runs the source in isolated
           mode.
         </p>
+        <h3>From Python source</h3>
         <p>
-          <strong>From source</strong> ·
-          <code>./ziran run --target zx03 file.py</code> includes launcher checks on
-          every run. ZX03 first compiles with an empty cache. ZX03 repeat reuses the
-          compiled image for these unchanged, standalone scripts. Each run starts a new
-          process and verifies the image.
-        </p>
-        <p>
-          <strong>Prebuilt</strong> · ZX02 and ZX03 open saved images in the
-          interpreter. ZX03 AOT runs the same ZX03 image with packaged native code.
-          These times exclude building the image and package.
-        </p>
-        <p>
-          <strong>ZX03 JIT</strong> · <code>ZIRAN_ZX03_JIT=1</code> enables native
-          compilation of hot numeric loops. Times include compilation during execution.
-          Workloads with native loop iterations included Nested loops, Filtered list,
-          Generator sum, Object methods.
+          <code>./ziran run --target zx03 file.py</code> checks the build on every
+          launch. First runs start with an empty compiler cache. Repeat runs reuse a
+          verified image of the unchanged script. Every launch starts a new process. The
+          JIT columns use
+          <code>ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py</code> and include
+          loop compilation.
         </p>
         <div class="table-wrap">
-          <table class="inventory" aria-label="Headless Python medians">
+          <table class="inventory" aria-label="Python source launch medians">
             <thead>
               <tr>
                 <th scope="col">Workload</th>
                 <th scope="col">CPython</th>
                 <th scope="col">ZX03 first</th>
                 <th scope="col">ZX03 repeat</th>
+                <th scope="col">ZX03 JIT first</th>
+                <th scope="col">ZX03 JIT repeat</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Nested loops</th>
+                <td data-label="CPython">27.09 ms</td>
+                <td data-label="ZX03 first">34.05 ms</td>
+                <td data-label="ZX03 repeat">19.18 ms</td>
+                <td data-label="ZX03 JIT first">27.95 ms</td>
+                <td data-label="ZX03 JIT repeat">14.26 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Filtered list</th>
+                <td data-label="CPython">15.37 ms</td>
+                <td data-label="ZX03 first">26.22 ms</td>
+                <td data-label="ZX03 repeat">9.55 ms</td>
+                <td data-label="ZX03 JIT first">24.10 ms</td>
+                <td data-label="ZX03 JIT repeat">7.68 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Generator sum</th>
+                <td data-label="CPython">15.29 ms</td>
+                <td data-label="ZX03 first">23.47 ms</td>
+                <td data-label="ZX03 repeat">9.87 ms</td>
+                <td data-label="ZX03 JIT first">20.79 ms</td>
+                <td data-label="ZX03 JIT repeat">7.40 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Word counts</th>
+                <td data-label="CPython">17.57 ms</td>
+                <td data-label="ZX03 first">27.40 ms</td>
+                <td data-label="ZX03 repeat">11.43 ms</td>
+                <td data-label="ZX03 JIT first">26.84 ms</td>
+                <td data-label="ZX03 JIT repeat">10.81 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Text records</th>
+                <td data-label="CPython">12.65 ms</td>
+                <td data-label="ZX03 first">28.34 ms</td>
+                <td data-label="ZX03 repeat">12.43 ms</td>
+                <td data-label="ZX03 JIT first">28.87 ms</td>
+                <td data-label="ZX03 JIT repeat">12.20 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Object methods</th>
+                <td data-label="CPython">25.88 ms</td>
+                <td data-label="ZX03 first">25.78 ms</td>
+                <td data-label="ZX03 repeat">9.41 ms</td>
+                <td data-label="ZX03 JIT first">24.08 ms</td>
+                <td data-label="ZX03 JIT repeat">7.69 ms</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Prebuilt ZX programs</h3>
+        <p>
+          ZX02 and ZX03 open saved images in the interpreter. ZX03 JIT opens the same
+          ZX03 image and compiles hot loops during the run. ZX03 AOT uses packaged
+          native code. These times exclude building the image or package. The CPython
+          column repeats the source measurement for comparison.
+        </p>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="Prebuilt ZX Python medians">
+            <thead>
+              <tr>
+                <th scope="col">Workload</th>
+                <th scope="col">CPython</th>
                 <th scope="col">ZX02</th>
                 <th scope="col">ZX03</th>
                 <th scope="col">ZX03 JIT</th>
@@ -611,67 +671,59 @@
             <tbody>
               <tr>
                 <th scope="row">Nested loops</th>
-                <td data-label="CPython">26.82 ms</td>
-                <td data-label="ZX03 first">32.90 ms</td>
-                <td data-label="ZX03 repeat">19.61 ms</td>
-                <td data-label="ZX02">1844.17 ms</td>
-                <td data-label="ZX03">15.00 ms</td>
-                <td data-label="ZX03 JIT">10.54 ms</td>
-                <td data-label="ZX03 AOT">5.71 ms</td>
+                <td data-label="CPython">27.09 ms</td>
+                <td data-label="ZX02">1792.88 ms</td>
+                <td data-label="ZX03">14.38 ms</td>
+                <td data-label="ZX03 JIT">9.11 ms</td>
+                <td data-label="ZX03 AOT">5.89 ms</td>
               </tr>
               <tr>
                 <th scope="row">Filtered list</th>
-                <td data-label="CPython">14.94 ms</td>
-                <td data-label="ZX03 first">25.67 ms</td>
-                <td data-label="ZX03 repeat">9.47 ms</td>
-                <td data-label="ZX02">499.14 ms</td>
-                <td data-label="ZX03">4.80 ms</td>
-                <td data-label="ZX03 JIT">3.27 ms</td>
-                <td data-label="ZX03 AOT">3.15 ms</td>
+                <td data-label="CPython">15.37 ms</td>
+                <td data-label="ZX02">496.28 ms</td>
+                <td data-label="ZX03">5.03 ms</td>
+                <td data-label="ZX03 JIT">3.05 ms</td>
+                <td data-label="ZX03 AOT">3.26 ms</td>
               </tr>
               <tr>
                 <th scope="row">Generator sum</th>
-                <td data-label="CPython">15.76 ms</td>
-                <td data-label="ZX03 first">24.15 ms</td>
-                <td data-label="ZX03 repeat">9.88 ms</td>
-                <td data-label="ZX02">1197.51 ms</td>
-                <td data-label="ZX03">5.21 ms</td>
-                <td data-label="ZX03 JIT">2.91 ms</td>
-                <td data-label="ZX03 AOT">2.39 ms</td>
+                <td data-label="CPython">15.29 ms</td>
+                <td data-label="ZX02">1224.03 ms</td>
+                <td data-label="ZX03">5.46 ms</td>
+                <td data-label="ZX03 JIT">2.58 ms</td>
+                <td data-label="ZX03 AOT">2.60 ms</td>
               </tr>
               <tr>
                 <th scope="row">Word counts</th>
-                <td data-label="CPython">17.18 ms</td>
-                <td data-label="ZX03 first">27.86 ms</td>
-                <td data-label="ZX03 repeat">11.05 ms</td>
-                <td data-label="ZX02">914.25 ms</td>
-                <td data-label="ZX03">6.09 ms</td>
-                <td data-label="ZX03 JIT">5.97 ms</td>
-                <td data-label="ZX03 AOT">4.34 ms</td>
+                <td data-label="CPython">17.57 ms</td>
+                <td data-label="ZX02">931.20 ms</td>
+                <td data-label="ZX03">6.00 ms</td>
+                <td data-label="ZX03 JIT">5.71 ms</td>
+                <td data-label="ZX03 AOT">4.19 ms</td>
               </tr>
               <tr>
                 <th scope="row">Text records</th>
-                <td data-label="CPython">12.24 ms</td>
-                <td data-label="ZX03 first">28.81 ms</td>
-                <td data-label="ZX03 repeat">12.39 ms</td>
-                <td data-label="ZX02">397.04 ms</td>
-                <td data-label="ZX03">7.33 ms</td>
-                <td data-label="ZX03 JIT">7.46 ms</td>
-                <td data-label="ZX03 AOT">5.52 ms</td>
+                <td data-label="CPython">12.65 ms</td>
+                <td data-label="ZX02">397.56 ms</td>
+                <td data-label="ZX03">7.46 ms</td>
+                <td data-label="ZX03 JIT">7.26 ms</td>
+                <td data-label="ZX03 AOT">5.46 ms</td>
               </tr>
               <tr>
                 <th scope="row">Object methods</th>
-                <td data-label="CPython">25.84 ms</td>
-                <td data-label="ZX03 first">26.34 ms</td>
-                <td data-label="ZX03 repeat">9.70 ms</td>
-                <td data-label="ZX02">1701.37 ms</td>
-                <td data-label="ZX03">4.88 ms</td>
-                <td data-label="ZX03 JIT">3.20 ms</td>
-                <td data-label="ZX03 AOT">2.71 ms</td>
+                <td data-label="CPython">25.88 ms</td>
+                <td data-label="ZX02">1661.98 ms</td>
+                <td data-label="ZX03">4.66 ms</td>
+                <td data-label="ZX03 JIT">3.12 ms</td>
+                <td data-label="ZX03 AOT">2.66 ms</td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p>
+          Workloads with native loop iterations included Nested loops, Filtered list,
+          Generator sum, Object methods.
+        </p>
         <p>
           Launch order rotates each round. Every run must match CPython’s output.
           Separate profiling runs verify which functions ran as native code. These
@@ -707,38 +759,38 @@
             <tbody>
               <tr>
                 <th scope="row">CPython</th>
-                <td data-label="First window">54.76 ms</td>
-                <td data-label="120 updates">10.61 ms</td>
-                <td data-label="Launch to exit">81.66 ms</td>
-                <td data-label="Process CPU">65.00 ms</td>
+                <td data-label="First window">55.84 ms</td>
+                <td data-label="120 updates">10.55 ms</td>
+                <td data-label="Launch to exit">76.88 ms</td>
+                <td data-label="Process CPU">65.17 ms</td>
               </tr>
               <tr>
                 <th scope="row">Cython</th>
-                <td data-label="First window">57.89 ms</td>
-                <td data-label="120 updates">10.35 ms</td>
-                <td data-label="Launch to exit">81.69 ms</td>
-                <td data-label="Process CPU">69.07 ms</td>
+                <td data-label="First window">58.68 ms</td>
+                <td data-label="120 updates">10.83 ms</td>
+                <td data-label="Launch to exit">77.95 ms</td>
+                <td data-label="Process CPU">66.85 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX02</th>
-                <td data-label="First window">49.46 ms</td>
-                <td data-label="120 updates">39.97 ms</td>
-                <td data-label="Launch to exit">94.16 ms</td>
-                <td data-label="Process CPU">76.00 ms</td>
+                <td data-label="First window">43.82 ms</td>
+                <td data-label="120 updates">37.46 ms</td>
+                <td data-label="Launch to exit">86.78 ms</td>
+                <td data-label="Process CPU">71.69 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03</th>
-                <td data-label="First window">44.65 ms</td>
-                <td data-label="120 updates">10.47 ms</td>
-                <td data-label="Launch to exit">60.93 ms</td>
-                <td data-label="Process CPU">53.15 ms</td>
+                <td data-label="First window">41.62 ms</td>
+                <td data-label="120 updates">11.82 ms</td>
+                <td data-label="Launch to exit">62.21 ms</td>
+                <td data-label="Process CPU">48.72 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03 AOT</th>
-                <td data-label="First window">45.62 ms</td>
-                <td data-label="120 updates">8.82 ms</td>
-                <td data-label="Launch to exit">62.05 ms</td>
-                <td data-label="Process CPU">52.82 ms</td>
+                <td data-label="First window">45.16 ms</td>
+                <td data-label="120 updates">9.51 ms</td>
+                <td data-label="Launch to exit">60.57 ms</td>
+                <td data-label="Process CPU">50.19 ms</td>
               </tr>
             </tbody>
           </table>
@@ -747,9 +799,9 @@
           First window ends after the initial Tk update. Each button invocation changes
           the label, moves 20 rectangles and flushes idle drawing tasks. Separate
           validation runs compared final widget state and all 480 × 320 RGB pixels. The
-          ZX03 AOT validation recorded 4,379 compiled calls and 0 interpreted calls. In
-          separate validation runs, ZX03 AOT allocated 11,774 VM objects and spent 0.67
-          ms in garbage collection. ZX02 allocated 93,280 objects and spent 3.89 ms in
+          ZX03 AOT validation recorded 4,012 compiled calls and 0 interpreted calls. In
+          separate validation runs, ZX03 AOT allocated 10,623 VM objects and spent 0.43
+          ms in garbage collection. ZX02 allocated 88,330 objects and spent 2.71 ms in
           collection. These counts exclude Tk’s own allocations. Process CPU includes
           user and system time over the whole launch, excluding the separate Xvfb
           server. Each column reports an independent median for this Tk application.

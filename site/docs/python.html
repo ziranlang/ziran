@@ -238,7 +238,7 @@ root.mainloop()
             with CPython in isolated mode, direct ZX02 and ZX03 execution, the
             experimental ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
           </p>
-          <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 8 --output /tmp/python-benchmarks.json
+          <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 </code></pre>
           <p>
             The
@@ -260,10 +260,12 @@ root.mainloop()
             native compilation of hot numeric loops. Use
             <code>ZIRAN_ZX03_JIT=profile</code> to see compiled loops, compilation time
             and native iteration counts on standard error. The
-            <strong>ZX03 JIT</strong> column starts with the same saved image as
-            <strong>ZX03</strong> and includes time spent compiling loops during
-            execution. A zero iteration count means that all work stayed in the
-            interpreter. Omit <code>--jit</code> to run the other comparisons on a Linux
+            <strong>ZX03 JIT first</strong> and <strong>ZX03 JIT repeat</strong> columns
+            include the same launcher and cache checks as the direct source runs. In the
+            prebuilt table, <strong>ZX03 JIT</strong> opens the same saved image as
+            <strong>ZX03</strong>. Every JIT measurement includes compiling loops in the
+            fresh process. A zero native iteration count means no iterations ran through
+            the JIT. Omit <code>--jit</code> to run the other comparisons on a Linux
             host without JIT support.
           </p>
           <p>

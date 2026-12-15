@@ -2181,11 +2181,20 @@ static size_t link_intrinsics(Python *p) {
     }
     emit(p, "import * as $buffers from '%s/modules/python/buffers.c';\n", root);
   }
-  int errors = strstr(body, "$errors.") != NULL;
+  int errors = strstr(body, "$errors.") != NULL, builtin_io = 0;
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
-    if (used[i] && strstr(intrinsics[i].body, "$errors.")) {
-      errors = 1;
+    if (used[i]) {
+      errors |= strstr(intrinsics[i].body, "$errors.") != NULL;
+      builtin_io |= strstr(intrinsics[i].body, "$builtin_io.") != NULL;
     }
+  }
+  if (builtin_io) {
+    const char *root =
+        p->compiler_root && *p->compiler_root ? p->compiler_root : getenv("ZIRAN_ROOT");
+    if (!root || !*root) {
+      source_error(p->source, 0, "Python stream operations require ZIRAN_ROOT");
+    }
+    emit(p, "import * as $builtin_io from '%s/modules/python/builtin_io.c';\n", root);
   }
   if (errors) {
     const char *root =

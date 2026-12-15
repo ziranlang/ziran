@@ -1436,8 +1436,12 @@ static Node *primary(Parser *p) {
           continue;
         }
         prop->a = parse_expression(p, 2);
+        if (prop->a->kind == N_FUNCTION && !prop->a->text) {
+          prop->a->name_start = prop->start;
+        }
       } else if (token_is(l, "(") || token_is(l, "<")) {
         Node *method = make(p, N_FUNCTION);
+        method->name_start = prop->start;
         if (async_method) {
           method->flags |= F_ASYNC;
         }
@@ -1529,6 +1533,7 @@ static Node *primary(Parser *p) {
         }
         prop->a = source_node(l->source, N_NAME, prop->start);
         prop->a->text = prop->text;
+        prop->a->flags |= F_SHORTHAND;
         if (token_take(l, "=")) {
           Node *assignment = class_node(prop, N_BINARY, "=");
           assignment->a = prop->a;
@@ -2865,6 +2870,10 @@ static Node *variables(Parser *p, int terminator) {
         p->for_head_depth = enclosing;
       }
       parse_infer_class_name(b->a, b->b);
+      if (b->a->kind == N_NAME && b->b->kind == N_FUNCTION && !b->b->text &&
+          !(b->b->flags & F_CLASS)) {
+        b->b->name_start = b->a->start;
+      }
       if (b->flags & F_DEFINITE) {
         source_error(b->source, b->start,
                      "TS1263: An initialized variable cannot have a definite "
@@ -2895,6 +2904,7 @@ static Node *variables(Parser *p, int terminator) {
       source_error(b->source, b->start,
                    "TS1155: 'const' declarations must be initialized.");
     }
+    b->end = l->token.start;
     parse_append(&n->items, &tail, b);
   } while (binding_separator(p, terminator));
   if (terminator) {

@@ -1137,7 +1137,8 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
   if (n->kind == N_NAME) {
     Symbol *symbol = frontend_resolve(n->symbol);
     if (!symbol) {
-      source_error(n->source, n->start, "TS2304: unknown binding %s", n->text);
+      frontend_infer(c->frontend, c->scope, n);
+      return;
     }
     check_strict_write(c, n);
     if (immutable_binding(n, symbol)) {
@@ -3650,9 +3651,49 @@ static int invalid_typeof_test(Node *operand, Node *literal) {
          strcmp(s, "symbol") && strcmp(s, "bigint");
 }
 
+/* A lexical binding is unavailable until its initializer finishes, even
+ * for a plain write. A var binding is visible but may still lack a value.
+ * Crossing a function boundary defers the access. */
+static int early_binding_access(Check *c, Node *n, Type *read) {
+  Symbol *symbol = n->symbol;
+  Node *decl = symbol ? symbol->declaration : NULL;
+  if (!decl || decl->kind != N_BIND || !decl->end || (decl->flags & F_AMBIENT) ||
+      decl->a->kind != N_NAME || decl->source != n->source || n->start >= decl->end ||
+      n->start == decl->a->start || frontend_javascript_source(n->source)) {
+    return 0;
+  }
+  int self = n->start > decl->start && decl->b;
+  if ((decl->flags & F_VAR) && (!self || !read || check_assigned(c, n))) {
+    return 0;
+  }
+  for (Scope *s = c->scope; s != symbol->scope; s = s->parent) {
+    if (!s || (s->owner && s->owner->kind == N_FUNCTION)) {
+      return 0;
+    }
+  }
+  if (!(decl->flags & F_VAR)) {
+    source_diagnostic(n->source, n->start,
+                      "TS2448: Block-scoped variable '%s' used before its declaration.",
+                      n->text);
+  }
+  if (self && !decl->annotation && decl->b->kind != N_CAST) {
+    source_diagnostic(
+        decl->source, decl->a->start,
+        "TS7022: %s is referenced in its own initializer and needs a type", n->text);
+  } else if (read && !check_assignable(frontend_undefined(c->frontend), read, 0)) {
+    source_diagnostic(n->source, n->start,
+                      "TS2454: variable %s is used before being assigned", n->text);
+    n->flags |= F_UNASSIGNED_READ;
+  }
+  return 1;
+}
+
 static Type *check_var_read(Check *c, Node *n, Type *type) {
   Symbol *symbol = n->symbol;
   Node *decl = symbol ? symbol->declaration : NULL;
+  if (early_binding_access(c, n, type)) {
+    return primitive(c, TYPE_ANY);
+  }
   /* Class declarations acquire their value at the declaration. A later
    * function execution may safely refer to a class below its definition. */
   if (decl && decl->kind == N_BIND && decl->b && (decl->b->flags & F_CLASS) &&
@@ -4636,6 +4677,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     Type *a = write_var ? frontend_symbol_type(c->frontend, n->a->symbol)
                         : check_expression(c, n->a, context);
     if (write_var) {
+      early_binding_access(c, n->a, NULL);
       n->a->type = a;
     }
     if (assign) {
@@ -5173,8 +5215,68 @@ static int enum_constant(Node *n) {
          (frontend_kind(n->type) == ZX_STRING || frontend_kind(n->type) == ZX_NUMBER);
 }
 
+/* A typeof query needs the binding's type now, including when it is a
+ * generic argument. Members and signatures establish an object identity
+ * first and can refer to that object recursively. */
+typedef struct QueryPath {
+  const struct QueryPath *outer;
+  Symbol *symbol;
+} QueryPath;
+
+static Node *binding_annotation(Node *decl) {
+  if (decl->annotation) {
+    return decl->annotation;
+  }
+  return decl->b && decl->b->kind == N_CAST ? decl->b->annotation : NULL;
+}
+
+static int circular_query(Node *type, Scope *scope, Symbol *root,
+                          const QueryPath *path) {
+  if (!type) {
+    return 0;
+  }
+  if (type->kind == N_TYPE_QUERY && !type->a) {
+    Symbol *s = frontend_find(scope, type->text, 0);
+    if (!s || !s->declaration || s->declaration->kind != N_BIND) {
+      return 0;
+    }
+    if (s == root) {
+      return 1;
+    }
+    for (const QueryPath *p = path; p; p = p->outer) {
+      if (s == p->symbol) {
+        return 0;
+      }
+    }
+    QueryPath next = {path, s};
+    return circular_query(binding_annotation(s->declaration), s->scope, root, &next);
+  }
+  if (type->kind == N_TYPE_ARRAY || type->kind == N_TYPE_UNION) {
+    return circular_query(type->a, scope, root, path) ||
+           circular_query(type->b, scope, root, path);
+  }
+  if (type->kind == N_TYPE_NAME || type->kind == N_TYPE_TUPLE) {
+    for (Node *item = type->items; item; item = item->next) {
+      if (circular_query(item, scope, root, path)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 void check_binding(Check *c, Node *n) {
   size_t before = c->frontend->arena.diagnostic_count;
+  if (n->a->kind == N_NAME && n->a->symbol && n->a->symbol->declaration == n &&
+      circular_query(binding_annotation(n), c->scope, n->a->symbol, NULL)) {
+    source_diagnostic(
+        n->source, n->a->start,
+        n->annotation
+            ? "TS2502: '%s' is referenced in its own type annotation."
+            : "TS7022: '%s' is referenced in its own initializer and needs a type.",
+        n->a->text);
+    binding_annotation(n)->type = n->a->symbol->type = primitive(c, TYPE_ANY);
+  }
   Type *declared =
            n->annotation ? frontend_type(c->frontend, c->scope, n->annotation) : NULL,
        *value = class_key_reference(n->a) ? check_member_name(c, n->b, declared)

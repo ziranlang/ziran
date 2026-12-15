@@ -195,6 +195,8 @@ enum {
   /* N_BIND for a computed enum member before reverse mapping. */
   F_ENUM_INITIALIZER = 1 << 20,
   F_CONST_ENUM_INITIALIZER = 1 << 21,
+  /* N_NAME used as the value of an object literal shorthand property. */
+  F_SHORTHAND = 1 << 23,
   /* N_NAME for a super reference already rejected by the class grammar. */
   F_INVALID_SUPER = 1 << 20,
   /* Synthetic N_CALL forwarding the implementation's parameters to its base. */
@@ -410,6 +412,7 @@ struct Frontend {
   int jsx_resolved;
   int checking; /* Only the semantic pass can recover before lowering. */
   struct GenericExpansion *expansions;
+  struct ReturnInference *inferring_returns;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
   SourceAsset *assets;

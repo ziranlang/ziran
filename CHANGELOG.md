@@ -8,6 +8,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Diagnose premature TypeScript reads and writes, unresolved shorthand names,
+  circular type queries and recursive return inference. Preserve deferred
+  closure access and annotated recursion.
+
 - Refresh measured TypeScript diagnostics from 281 to 256 mismatches with no
   new failures, retaining all 3,195 first-result comparisons and 16 declarations.
 

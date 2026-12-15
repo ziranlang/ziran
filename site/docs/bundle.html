@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="The ZX image format: the portable linking and execution boundary."
+      content="ZX02 is the default image format. Read the binary layout, instruction encoding and validation rules."
     />
     <title>ZX image format — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/bundle" />
@@ -18,6 +18,7 @@
     <meta property="og:title" content="ZX image format — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/zx.css?v=3f81e22ebf24" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -102,76 +103,127 @@
       <div class="article-head">
         <p class="eyebrow">Documentation</p>
         <h1 id="zx-image-format">ZX image format</h1>
-        <p>The ZX image format: the portable linking and execution boundary.</p>
+        <p>
+          ZX02 is the default image format. Read the binary layout, instruction encoding
+          and validation rules.
+        </p>
       </div>
       <div class="article-grid">
+        <nav class="page-toc" aria-label="Format specification">
+          <a href="../zx.html">← ZX formats</a><a href="#container">Container</a
+          ><a href="#instructions-and-types">Instructions and types</a
+          ><a href="#validation">Validation</a
+          ><a href="#compact-records-in-web-builds">Compact records in web builds</a
+          ><a href="#build-and-inspect">Build and inspect</a>
+        </nav>
         <article class="article-body">
           <p>
-            A ZX image is the portable linking and execution boundary. The image
-            contains module identity, typed export interfaces, instructions and binary
-            resources. The same format carries libraries, console programs, services and
-            UI entries.
+            A ZX02 image packages modules, typed exports, instructions and resources for
+            a library, console program, service or UI. For revision 3, see the
+            <a href="zx03.html">experimental ZX03 specification</a>.
           </p>
           <h2 id="container">Container</h2>
           <p>
-            A current compiler writes <code>ZX02</code> followed by the little-endian
-            32-bit version <code>2</code>. Unless specified otherwise, table counts,
-            indices and instruction operands are unsigned little-endian 32-bit words.
-            Table indices begin at zero.
+            The eight-byte header is <code>5a 58 30 32 02 00 00 00</code>. Bytes 0–3
+            spell <code>ZX02</code> in ASCII. Bytes 4–7 encode revision <code>2</code>.
+            The string count begins at byte 8.
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Section</th>
-                <th>Records</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Strings</td>
-                <td>
-                  Count, then a code-unit count and little-endian UTF-16 units per
-                  string.
-                </td>
-              </tr>
-              <tr>
-                <td>Modules</td>
-                <td>
-                  Count, then a string ID, initializer function index, global slot count
-                  and export count per module. Each export gives a name string, slot,
-                  signature string and value type.
-                </td>
-              </tr>
-              <tr>
-                <td>Functions</td>
-                <td>
-                  Count, then the name string, defining module, argument count and
-                  types, result type, capture/local/register counts, and instruction
-                  count per function. Each instruction gives an opcode, operand count
-                  and that many operands.
-                </td>
-              </tr>
-              <tr>
-                <td>Entry points</td>
-                <td>
-                  Root module index, then signed global slot indices for the program and
-                  UI view. A slot of <code>-1</code> means the corresponding entry is
-                  absent.
-                </td>
-              </tr>
-              <tr>
-                <td>Resources</td>
-                <td>
-                  Count, then a length-prefixed MIME type and length-prefixed opaque
-                  bytes per resource. Resource lengths count bytes.
-                </td>
-              </tr>
-            </tbody>
-          </table>
           <p>
-            The native loader validates records and consumes the complete image before
-            execution. Resources retain their bytes through compilation and linking. A
-            platform renderer decodes image resources when the UI requests them.
+            Unless specified otherwise, counts, indices and instruction operands are
+            unsigned little-endian 32-bit words. Indices begin at zero. Read the
+            sections below in order, with no padding between records. A word can begin
+            at an unaligned byte offset.
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Section</th>
+                  <th>Records</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Strings</td>
+                  <td>
+                    Count, then a code-unit count and little-endian UTF-16 units per
+                    string.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Modules</td>
+                  <td>
+                    Count, then a string ID, initializer function index, global slot
+                    count and export count per module. Each export gives a name string,
+                    slot, signature string and value type.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Functions</td>
+                  <td>
+                    Count, then the name string, defining module, argument count and
+                    types, result type, capture/local/register counts, and instruction
+                    count per function. Each instruction gives an opcode, operand count
+                    and that many operands.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Entry points</td>
+                  <td>
+                    Root module index, then signed global slot indices for the program
+                    and UI view. A slot of <code>-1</code> means the corresponding entry
+                    is absent.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Resources</td>
+                  <td>
+                    Count, then a length-prefixed MIME type and length-prefixed opaque
+                    bytes per resource. Resource lengths count bytes.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h2 id="instructions-and-types">Instructions and types</h2>
+          <p>
+            An ordinary instruction stores its numeric opcode, operand count and operand
+            words. For example, <code>12 00 00 00 01 00 00 00 03 00 00 00</code> encodes
+            <code>RETURN</code> (opcode 18) with one operand, register 3. In the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/instructions.def"
+              >instruction definitions</a
+            >, a negative operand count gives the negated minimum for a variable-length
+            list. Opcode zero and the internal <code>DIRECT</code> opcode are invalid in
+            an image.
+          </p>
+          <p>
+            Export, parameter and result type words use <code>0</code> through
+            <code>7</code> for void, number, boolean, string, array, object, function
+            and null, respectively. <code>255</code> is also accepted. Only results may
+            use <code>253</code> for async functions or <code>254</code> for Lua
+            functions. See the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/runtime.h"
+              >runtime declarations</a
+            >.
+          </p>
+          <h2 id="validation">Validation</h2>
+          <p>
+            Each module initializer must reference a function. An export slot must
+            belong to its module. Functions need a valid module, at least one
+            instruction and at least as many locals as parameters. Each present entry
+            slot must belong to the root module. Encode an absent slot as
+            <code>ff ff ff ff</code>.
+          </p>
+          <p>
+            MIME types have two nonempty parts separated by one slash. Each part uses
+            lowercase ASCII letters, digits, <code>.</code>, <code>+</code> or
+            <code>-</code>. The resource payload is opaque. The
+            <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/load.c"
+              >native loader</a
+            >
+            rejects truncated records and trailing bytes after the last section.
           </p>
           <h2 id="compact-records-in-web-builds">Compact records in web builds</h2>
           <p>

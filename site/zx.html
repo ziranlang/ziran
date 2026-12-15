@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Compare ZX02 and experimental ZX03 headers, binary layouts and instruction sets. Build and inspect both formats with Ziran."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/zx" />
+    <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
+    <title>ZX image formats · Ziran</title>
+    <script src="assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
+    <link rel="stylesheet" href="assets/zx.css?v=3f81e22ebf24" />
+    <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html" aria-label="Ziran home">
+          <img src="assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="get-started.html">Get started</a>
+          <a href="examples.html">Examples</a>
+          <a href="ui.html">UI</a>
+          <a href="docs.html">Docs</a>
+          <a href="coverage.html">Coverage</a>
+          <a href="modules.html">Modules</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a class="external" href="https://kryonlabs.com"
+            >Kryon <span aria-hidden="true">↗</span></a
+          >
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="coverage-intro">
+        <h1>ZX image formats</h1>
+        <p>
+          A <code>.zx</code> file holds a program or library. Read its first eight bytes
+          to identify the format.
+        </p>
+      </header>
+      <nav class="section-nav" aria-label="ZX reference">
+        <a href="#formats">Specifications</a>
+        <a href="#header">Header layout</a>
+        <a href="#inspect">Build and inspect</a>
+      </nav>
+      <div class="standards-grid">
+        <h2 class="coverage-category" id="formats">Specifications<span>2</span></h2>
+        <article class="standard-card zx-format">
+          <div class="card-heading">
+            <h3><a class="card-link" href="docs/bundle.html">ZX02</a></h3>
+            <span class="zx-status">Default</span>
+          </div>
+          <p>
+            Register instructions, module exports and embedded resources. Web builds can
+            use compact records.
+          </p>
+          <div class="zx-bytes"><code>5a 58 30 32</code><code>02 00 00 00</code></div>
+          <span class="zx-action">Read the ZX02 specification →</span>
+        </article>
+        <article class="standard-card zx-format">
+          <div class="card-heading">
+            <h3><a class="card-link" href="docs/zx03.html">ZX03</a></h3>
+            <span class="zx-status draft">Experimental</span>
+          </div>
+          <p>
+            Typed blocks, signatures and explicit imports. The compiler and runtime
+            implement part of this draft.
+          </p>
+          <div class="zx-bytes"><code>5a 58 30 33</code><code>03 00 00 00</code></div>
+          <span class="zx-action">Read the ZX03 draft →</span>
+        </article>
+      </div>
+      <section aria-labelledby="header">
+        <h2 class="coverage-category" id="header">Header layout</h2>
+        <p class="muted">
+          Offsets start at zero. Each field after the ASCII magic is an unsigned 32-bit
+          little-endian word.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Bytes</th>
+                <th scope="col">ZX02</th>
+                <th scope="col">ZX03</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">0–3</th>
+                <td>Magic <code>ZX02</code></td>
+                <td>Magic <code>ZX03</code></td>
+              </tr>
+              <tr>
+                <th scope="row">4–7</th>
+                <td>Revision <code>2</code></td>
+                <td>Revision <code>3</code></td>
+              </tr>
+              <tr>
+                <th scope="row">8–11</th>
+                <td rowspan="2">
+                  The <a href="docs/bundle.html#container">string table</a> starts at
+                  byte 8 with its count.
+                </td>
+                <td>Total file size in bytes</td>
+              </tr>
+              <tr>
+                <th scope="row">12–15</th>
+                <td>Required features, currently <code>0</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">
+          ZX03 starts its <a href="docs/zx03.html#encoding">text table</a> at byte 16. A
+          matching header alone does not establish that the rest of the image is valid.
+        </p>
+      </section>
+      <section aria-labelledby="inspect">
+        <h2 class="coverage-category" id="inspect">Build and inspect</h2>
+        <p>
+          Compile the same example twice from the repository root. Compare the module
+          offsets and function tables in the JSON output.
+        </p>
+        <pre><code class="language-sh">./ziran build examples/greetings/main.ts --target zx -o build/greetings.zx
+./ziran build examples/greetings/main.ts --target zx03 -o build/greetings03.zx
+./ziran inspect build/greetings.zx --details
+./ziran inspect build/greetings03.zx --details</code></pre>
+        <p>
+          For a decoder test, use the
+          <a href="docs/zx03.html#reference-vector">ZX03 reference vector</a>. For the
+          compact web encoding, see
+          <a href="docs/bundle.html#compact-records-in-web-builds"
+            >ZX02 compact records</a
+          >.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <nav aria-label="Related pages">
+        <a href="docs.html">Documentation</a><a href="coverage.html">Coverage</a
+        ><a href="#main">Back to top ↑</a>
+      </nav>
+    </footer>
+  </body>
+</html>

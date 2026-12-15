@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the repository docs into the website.
 
-Each Markdown file under docs/ becomes one page under site/docs/. Relative
+Each Markdown file under docs/ and the ZX03 draft become pages under site/docs/. Relative
 links to other repository files are rewritten to their Gitea blob URLs so the
 rendered pages never reference paths that do not exist on the site.
 
@@ -12,6 +12,7 @@ The guide list on site/docs.html is regenerated between its
 """
 import posixpath
 import re
+from html import escape
 from pathlib import Path
 from shutil import copyfile
 
@@ -23,6 +24,7 @@ from site_header import site_header
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
 OUT = ROOT / 'site' / 'docs'
+ZX03 = ROOT / 'plans' / 'zx03' / 'image.md'
 BLOB = 'https://git.waozi.xyz/ziran/ziran/src/branch/master'
 
 HEADER = '''<!doctype html>
@@ -31,11 +33,11 @@ HEADER = '''<!doctype html>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
   <meta name="description" content="{description}">
   <title>{title} — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/{name}"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js"></script><link rel="stylesheet" href="../assets/header.css"><link rel="stylesheet" href="../styles.css"><meta property="og:type" content="article"><meta property="og:title" content="{title} — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js"></script>
-</head>
+{extra_styles}</head>
 <body><a class="skip-link" href="#main">Skip to content</a>{header}
 <main id="main" class="article-layout">
   <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="{heading_id}">{heading}</h1><p>{description}</p></div>
-  <div class="article-grid"><article class="article-body">
+  <div class="article-grid">{navigation}<article class="article-body">
 '''
 
 FOOTER = '''  </article></div>
@@ -46,7 +48,8 @@ FOOTER = '''  </article></div>
 
 DESCRIPTIONS = {
     'architecture': 'How the compiler, runtime, UI and modules are layered in one C codebase.',
-    'bundle': 'The ZX image format: the portable linking and execution boundary.',
+    'bundle': 'ZX02 is the default image format. Read the binary layout, instruction encoding and validation rules.',
+    'zx03': 'Experimental draft. The compiler and runtime implement a subset of this instruction set.',
     'c99': 'The portable C99 frontend: source modules, supported constructs and documented limits.',
     'java': 'The experimental Java source subset, module imports and execution on ZX.',
     'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
@@ -59,7 +62,7 @@ DESCRIPTIONS = {
 }
 
 
-def rewrite_links(html: str, name: str) -> str:
+def rewrite_links(html: str, source: Path) -> str:
     """Keep rendered guides local and link repository files with their extension."""
     pattern = re.compile(r'href="([^"]+)"')
 
@@ -68,10 +71,13 @@ def rewrite_links(html: str, name: str) -> str:
         if href.startswith(('http://', 'https://', '#', 'mailto:')):
             return match.group(0)
         path, _, fragment = href.partition('#')
-        repo_path = posixpath.normpath(posixpath.join('docs', path))
+        directory = source.parent.relative_to(ROOT).as_posix()
+        repo_path = posixpath.normpath(posixpath.join(directory, path))
         if repo_path.startswith('..'):
             return match.group(0)
-        if repo_path.startswith('docs/') and (ROOT / repo_path).is_file() and repo_path.endswith('.md'):
+        if ROOT / repo_path == ZX03:
+            target = 'zx03.html'
+        elif repo_path.startswith('docs/') and (ROOT / repo_path).is_file() and repo_path.endswith('.md'):
             target = f'{Path(repo_path).stem}.html'
         else:
             target = f'{BLOB}/{repo_path}'
@@ -85,25 +91,39 @@ def rewrite_links(html: str, name: str) -> str:
 def render() -> list[tuple[str, str, str]]:
     OUT.mkdir(parents=True, exist_ok=True)
     pages = []
-    for source in sorted(DOCS.glob('*.md')):
-        name = source.stem
+    for source in [*sorted(DOCS.glob('*.md')), ZX03]:
+        name = 'zx03' if source == ZX03 else source.stem
         text = source.read_text(encoding='utf-8')
         heading_match = re.search(r'^#\s+(.+)$', text, re.MULTILINE)
         heading = heading_match.group(1).strip() if heading_match else name
         title = heading.split('—')[0].strip()
         description = DESCRIPTIONS.get(name, title)
-        body = markdown.markdown(
-            text,
+        converter = markdown.Markdown(
             extensions=['fenced_code', 'tables', 'sane_lists', 'toc'],
             output_format='html5',
         )
+        body = converter.convert(text)
         # Embedded diagrams need their original relative URLs on the site.
         for image in re.findall(r'<img\b[^>]*\bsrc="([\w.-]+\.svg)"', body):
-            copyfile(DOCS / image, OUT / image)
-        body = rewrite_links(body, name)
+            copyfile(source.parent / image, OUT / image)
+        body = rewrite_links(body, source)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
-        page = HEADER.format(header=site_header(f"docs/{name}"), title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),
-                             description=description) + body + FOOTER
+        navigation = extra_styles = ''
+        if name in ('bundle', 'zx03'):
+            extra_styles = '<link rel="stylesheet" href="../assets/zx.css">'
+            links = ''.join(
+                f'<a href="#{item["id"]}">{escape(item["name"])}</a>'
+                for section in converter.toc_tokens[0]['children']
+                for item in [section, *section['children']]
+            )
+            navigation = ('<nav class="page-toc" aria-label="Format specification">'
+                          '<a href="../zx.html">← ZX formats</a>' + links + '</nav>')
+            body = body.replace('<table>', '<div class="zx-table"><table>').replace('</table>', '</table></div>')
+        page = HEADER.format(
+            navigation=navigation, extra_styles=extra_styles, header=site_header(f'docs/{name}'),
+            title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),
+            description=description,
+        ) + body + FOOTER
         target = OUT / f'{name}.html'
         target.write_text(page, encoding='utf-8')
         pages.append((name, heading, description))

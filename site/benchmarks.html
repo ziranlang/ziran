@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=4b8b56f1365c" />
-    <script defer src="assets/benchmarks.js?v=d574a7cfdaac"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=2542325f9198" />
+    <script defer src="assets/benchmarks.js?v=c224cc28b162"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -143,6 +143,8 @@
             <div id="game-result" hidden aria-live="polite"></div>
             <p class="links">
               <a href="#game-details" id="game-link" hidden>All measurements</a>
+              <a href="#game-timeline" id="timeline-link" hidden>Frames &amp; moves</a>
+              <a href="#game-campaign" id="campaign-link" hidden>176 levels</a>
               <a href="#method">Method</a>
               <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
               <a href="assets/love-benchmarks-linux.json" id="raw" download
@@ -252,12 +254,40 @@
             class="game-grid"
             aria-labelledby="gameplay-title"
           ></div>
+          <section id="game-timeline" aria-labelledby="timeline-title">
+            <h2 id="timeline-title">Frames &amp; moves</h2>
+            <div class="timeline-controls">
+              <select id="timeline-pair" aria-label="Paired run"></select>
+              <select id="timeline-metric" aria-label="Timing to compare">
+                <option value="intervals_ms">Frame interval</option>
+                <option value="updates_ms">Update</option>
+                <option value="draws_ms">Draw</option>
+                <option value="total">Move handling</option>
+                <option value="write">Save writes</option>
+                <option value="encode">Checkpoint encoding</option>
+                <option value="reload">Board reload</option>
+              </select>
+              <span id="timeline-peak" class="muted"></span>
+            </div>
+            <div id="timeline-values" class="pair-note"></div>
+            <svg id="timeline-plot" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <input type="range" min="0" id="timeline-position" aria-label="Inspect sample" />
+            <div class="pair-note muted">
+              <span id="timeline-start"></span>
+              <span id="timeline-end"></span>
+            </div>
+          </section>
           <h2 id="loading-title">Loading · medians</h2>
           <p class="muted">
             Game loading includes the campaign and sprite atlas. Their JSON and image
             timings overlap with those totals.
           </p>
           <div id="loading-metrics" class="game-grid" aria-labelledby="loading-title"></div>
+          <section id="game-campaign" hidden aria-labelledby="campaign-title">
+            <h2 id="campaign-title">Campaign replay · 176 levels</h2>
+            <p class="muted" id="campaign-description"></p>
+            <div class="game-grid" id="campaign-charts"></div>
+          </section>
           <details id="game-details">
             <summary>All measurements and raw timings</summary>
             <div id="application-metrics"></div>
@@ -552,7 +582,7 @@
             </div>
           </div>
           <div data-suite="shovey" hidden>
-            <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --zx03-aot --cpu-profile --runs 7 --output /tmp/shovey-benchmarks-linux.json</code></pre>
+            <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --zx03-aot --cpu-profile --campaign --runs 7 --output /tmp/shovey-benchmarks-linux.json</code></pre>
             <div class="links">
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/applications"

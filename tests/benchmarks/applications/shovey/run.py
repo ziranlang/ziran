@@ -23,6 +23,7 @@ import os
 from pathlib import Path
 import platform as host_platform
 import queue
+import re
 from statistics import median
 import shutil
 import signal
@@ -41,7 +42,7 @@ DEFAULT_JSON = ROOT / "site" / "assets" / "shovey-benchmarks-linux.json"
 SCRUB_ENV = (
     "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
     "SESSION_MANAGER", "GDK_DISPLAY", "ZIRAN_EXECUTION_PROFILE", "ZIRAN_CPU_PROFILE",
-    "ZIRAN_HEAP_PROFILE",
+    "ZIRAN_HEAP_PROFILE", "SHOVEY_VERIFY_ROUTES",
 )
 ZX_TIMEOUT = 180
 LOVE_TIMEOUT = 30
@@ -315,7 +316,7 @@ def drain(stream, chunks):
     chunks.append(tail)
 
 
-def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=None):
+def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=None, campaign=False):
     """Run one participant under its private Xvfb display and report peak RSS
     from getrusage (ru_maxrss via os.wait4). Returns wall timing, exit code,
     peak RSS and captured output."""
@@ -327,6 +328,8 @@ def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=No
         LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2", vblank_mode="0",
         XDG_CONFIG_HOME=str(run_home / "config"), XDG_CACHE_HOME=str(run_home / "cache"),
         ARCADE_DATA=str(run_home / "arcade"))
+    if campaign:
+        environment["SHOVEY_VERIFY_ROUTES"] = "1"
     if profile is not None:
         environment["ZIRAN_EXECUTION_PROFILE"] = str(profile)
     if heap is not None:
@@ -373,7 +376,7 @@ def run_one(command, run_home, display, timeout, profile=None, cpu=None, heap=No
                 fields = line.split("\t")
                 if fields[1] == "FIRST_FRAME" and first_frame_ms is None:
                     first_frame_ms = (time.perf_counter() - started) * 1000
-            if len(stdout_tail) < 40:
+            if len(stdout_tail) < 40 or (campaign and line.startswith(("level ", "replayed "))):
                 stdout_tail.append(line.rstrip())
         try:
             while True:
@@ -698,6 +701,48 @@ def execution_profile(command, scratch, expected, compiler, sample_cpu=False):
     return report
 
 
+def campaign_replay(commands, scratch, pairs):
+    """Run the game's authored routes separately from its rendered benchmark."""
+    runs = {"zx": [], "love": []}
+    reference = None
+    levels = []
+    for index in range(1, pairs + 1):
+        order = ("zx", "love") if index % 2 else ("love", "zx")
+        for position, key in enumerate(order, 1):
+            home = scratch / "campaign" / f"{key}-{index}" / "home"
+            result = run_one(commands[key], home, 430 + index,
+                             ZX_TIMEOUT if key == "zx" else LOVE_TIMEOUT, campaign=True)
+            lines = result["stdout_tail"]
+            rows = [line for line in lines if line.startswith("level ")]
+            summary = [line for line in lines if line.startswith("replayed ")]
+            if (result["timed_out"] or result["exit_code"] != 0 or not result["peak_rss_bytes"]
+                    or len(rows) != 176 or summary != ["replayed 176 levels: 176 won, 0 failed"]):
+                raise SystemExit(f"{key} campaign {index} failed: {summary}, {len(rows)} levels, "
+                                 f"{result['stderr_tail'][-500:]}")
+            if reference is None:
+                reference = rows
+                for expected, row in zip([*range(1, 176), 1003], rows):
+                    match = re.fullmatch(r"level (\d+) won=true actions=(\d+) changed=(\d+) moves=(\d+) state=(.+)", row)
+                    if not match or int(match[1]) != expected:
+                        raise SystemExit(f"Invalid campaign level {expected}: {row[:120]}")
+                    actions, changed, moves = map(int, match.group(2, 3, 4))
+                    if not 0 < changed <= actions or moves < 1:
+                        raise SystemExit(f"Invalid campaign counters at level {expected}")
+                    levels.append({"level": expected, "actions": actions, "changed": changed,
+                                   "moves": moves, "state_sha256": hashlib.sha256(match[5].encode()).hexdigest()})
+            if rows != reference:
+                level = next(i for i, row in enumerate(rows) if row != reference[i])
+                raise SystemExit(f"{key} campaign {index} differs at level {levels[level]['level']}")
+            runs[key].append({"index": index, "position": position,
+                              "elapsed_us": round(result["seconds"] * 1000000),
+                              "cpu_us": round(result["cpu_ms"] * 1000),
+                              "peak_rss_bytes": result["peak_rss_bytes"],
+                              "rows_sha256": hashlib.sha256("\n".join(rows).encode()).hexdigest()})
+            print(f"{key} campaign {index}: {len(rows)} wins in {result['seconds']:.6f} s")
+    return {"harness_sha256": sha256(__file__), "levels": levels, "runs": runs,
+            "measured": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+
+
 def performance(runs):
     # The harness records whole microseconds. Compare integers before display rounding.
     times = {side: median(round(run["seconds"] * 1000000) for run in records)
@@ -724,6 +769,7 @@ def main():
                       help="measure the ZX03 reference interpreter without AOT")
     parser.add_argument("--cpu-profile", action="store_true",
                         help="sample the native player during the untimed diagnostic replay")
+    parser.add_argument("--campaign", action="store_true", help="also replay all stored campaign solutions")
     options = parser.parse_args()
     aot = not options.zx03
     if options.cpu_profile and not aot:
@@ -1056,6 +1102,8 @@ def benchmark(options, version, aot, scratch_root):
         ],
     }
 
+    if options.campaign:
+        document["campaign_replay"] = campaign_replay(commands, scratch_root, options.runs)
     options.json.parent.mkdir(parents=True, exist_ok=True)
     options.json.write_text(json.dumps(document, indent=1) + "\n")
     print(f"wrote {options.json} ({options.json.stat().st_size} bytes)")

@@ -23,15 +23,15 @@ work. Always rebuild both participants for the same comparison.
 
 Use the [application harness](../../tests/benchmarks/applications/shovey/README.md)
 and the [application comparison](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey).
-The following command requests seven pairs instead of the harness default of
-five and writes a candidate report outside the site. Keep the same scratch
+The following command runs seven pairs for each scenario and writes a
+candidate report outside the site. Keep the same scratch
 filesystem between comparisons.
 
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
   HARMONY_DESKTOP_RECOVERY=0 TMPDIR=/mnt/storage/Projects/tmp \
   tests/benchmarks/applications/run --app shovey --platform linux --runs 7 \
-  --output /tmp/shovey-candidate.json
+  --zx03-aot --cpu-profile --campaign --output /tmp/shovey-candidate.json
 ```
 
 ### Participants and workload
@@ -165,7 +165,7 @@ the headline ratio sensitive to host load. Checkpoint encoding still took
 
 ### Shovey 0.6.180 on Linux, 15 December 2026
 
-The [full report](../../site/assets/shovey-benchmarks-linux.json) compares
+The [previous report](https://git.waozi.xyz/ziran/ziran/src/commit/ef7373bba4d7ad2b18e2483995571564a45b12c5/site/assets/shovey-benchmarks-linux.json) compares
 [Shovey 4ffa423](https://git.waozi.xyz/waozi/shovey/commit/4ffa423c756ea957de2c7b4cb0e4eb514c356693)
 under ZX03 AOT and stock LÖVE 11.5 with LuaJIT. All 14 runs matched the
 51-move keys, frame numbers, one encode and one timed write per move, cell
@@ -186,6 +186,35 @@ First draw took 571.491 ms versus 722.324 ms. Loading took 192.137 ms versus
 atlas JSON (35.591 ms versus 6.967 ms) before optimizing save encoding
 (3.543 ms versus 0.858 ms across all moves). These timers overlap with
 other phases. The payload was also larger at 47,502,452 versus 28,467,910 bytes.
+
+### Rendered game and campaign replay, 15 December 2026
+
+The [current report](../../site/assets/shovey-benchmarks-linux.json) uses
+[Shovey 4155a7b](https://git.waozi.xyz/waozi/shovey/commit/4155a7b085c8c224f45c8682aa70172ca3082c68)
+with the same version number, a newer game revision, the local SDK and
+Entity `e2659ef`. The frozen compiler produced both ZX03 AOT images. The
+rendered replay recorded 540,180 compiled root calls and zero interpreted
+calls. All seven pairs matched moves, frames and checkpoint bytes.
+
+Ziran won every rendered pair and reached 2× in three. The medians were
+**1,107.570 ms versus 2,118.196 ms**, or **1.912×**. Ziran missed the 2×
+target by 48.472 ms. Median total writes were 9.386 ms and 487.417 ms.
+Subtracting writes per run gives 1,097.463 ms and 1,630.779 ms, or 1.486×.
+Both players ran faster than in the preceding batch. Changes to the game,
+host load and storage times prevent assigning that change to the compiler.
+First draw took 461.782 ms versus 637.362 ms. Campaign loading (38.760 ms
+versus 16.894 ms) and atlas JSON (29.617 ms versus 7.312 ms) still favor
+LuaJIT. Median update and draw also favor LuaJIT, while their p95s favor ZX.
+
+The campaign series reused those exact packages for seven additional pairs.
+Every process won 176 levels over 25,792 actions with matching final states.
+This mode exits before the normal rendering and save loop. Its medians were
+**1,415.308 ms versus 396.071 ms**, a **3.573×** advantage for LÖVE. Three
+separate diagnostic replays sampled the launch thread 1,020 times. Of those,
+211 landed in `ShoveyShootersStep` and 163 in `ShoveyShadowAdvance`. Both
+scan board arrays. The instrumented entry recorded 2,139,110 compiled root
+calls, zero interpreted calls and 17 collections per replay. Profile these
+loops separately from startup, drawing and persistent writes.
 
 ## Implementation sequence and exit criteria
 

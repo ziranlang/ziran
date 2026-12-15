@@ -648,6 +648,77 @@ dd {
   text-align: right;
   white-space: nowrap;
 }
+#game-campaign,
+#game-timeline {
+  scroll-margin-top: 5rem;
+}
+#campaign-charts > div {
+  min-width: 0;
+}
+.timeline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.timeline-controls select {
+  max-width: 100%;
+}
+#timeline-peak {
+  margin-inline-start: auto;
+}
+#timeline-plot {
+  display: block;
+  width: 100%;
+  height: clamp(8rem, 16vw, 13rem);
+  margin-top: 0.9rem;
+  touch-action: pan-y;
+  cursor: crosshair;
+  overflow: visible;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25%);
+}
+#timeline-plot .love {
+  stroke-dasharray: 5 3;
+}
+#timeline-position {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  margin: 0;
+  height: 2rem;
+  accent-color: var(--zx);
+}
+#timeline-values > span {
+  flex: 1 0 12rem;
+}
+#timeline-values strong {
+  text-align: right;
+  min-width: 9rem;
+}
+#timeline-values strong::before {
+  content: "";
+  display: inline-block;
+  width: 1.2rem;
+  border-top: 2px solid currentColor;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+}
+#timeline-values .love::before {
+  border-top-style: dashed;
+}
+@media (max-width: 560px) {
+  #timeline-values > span {
+    flex-basis: 100%;
+  }
+  #timeline-values strong {
+    min-width: 0;
+    text-align: left;
+  }
+}
 #game-details {
   margin: 1.4rem 0;
 }

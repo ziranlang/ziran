@@ -850,32 +850,81 @@ function metricValue(value, unit) {
   return displayTime(value);
 }
 
-// Never reuse another build’s reference. Compute the verdict in the harness’s
-// integer microseconds before rounding anything for display.
-function validateMoveWrites(run) {
+// Recompute every per-run chart value from the same raw events used by the
+// timeline. The harness rounds measurements to four decimal places.
+function validateGameSeries(run, reference, metrics, side, index) {
+  const { frames, moves_ms: moves, startup } = run;
+  const valid = (value) => Number.isFinite(value) && value >= 0;
   if (
-    run.moves_ms?.length !== run.game.moves ||
+    ![frames.intervals_ms, frames.updates_ms, frames.draws_ms].every((series) =>
+      series.every(valid)
+    ) ||
+    moves?.length !== run.game.moves ||
     run.game.keys?.length !== run.game.moves ||
-    !run.moves_ms.every(
+    !moves.every(
       (move, i) =>
         move.key === run.game.keys[i] &&
-        Number.isFinite(move.write) &&
+        Number.isInteger(move.frame) &&
+        move.frame > (i ? moves[i - 1].frame : 1) &&
+        move.frame <= frames.total &&
+        move.frame === reference[i].frame &&
+        [move.total, move.encode, move.reload, move.write].every(valid) &&
         move.write > 0 &&
         move.encodes === 1
     )
   ) {
-    throw new Error("Invalid Shovey checkpoint count or write timing");
+    throw new Error("Invalid Shovey frame or move samples");
   }
-  const ms = run.moves_ms.reduce((sum, move) => sum + move.write, 0);
+  const ms = moves.reduce((sum, move) => sum + move.write, 0);
   if (ms >= run.seconds * 1000 || ms > run.solve_ms) {
     throw new Error("Impossible Shovey move write total");
   }
+  const check = (id, value, unit = "ms") => {
+    const metric = metrics.get(id);
+    if (
+      !valid(value) ||
+      metric?.unit !== unit ||
+      metric.lowerIsBetter !== true ||
+      Math.abs(metric[side][index] - value) > 0.000050001
+    ) {
+      throw new Error(`Inconsistent Shovey measurement for ${id}`);
+    }
+  };
+  check("cpu_ms", run.cpu_ms);
+  check("startup_first_draw_completed_ms", startup.process_to_first_draw_completed_ms);
+  check("entry_evaluation_ms", startup.entry_evaluation_ms);
+  check("load_ms", startup.love_load_ms);
+  for (const key of ["campaign", "json", "atlas", "atlasJson", "images"]) {
+    check(`load_${key}_ms`, startup.parts_ms[key]);
+  }
+  check("solve_ms", run.solve_ms);
+  for (const key of ["total", "encode", "reload", "write"]) {
+    check(`move_${key}_ms`, median(moves.map((move) => move[key])));
+  }
+  check("move_draw_ms", median(moves.map((move) => frames.draws_ms[move.frame - 1])));
+  check(
+    "move_frame_ms",
+    median(moves.map((move) => frames.intervals_ms[move.frame - 2]))
+  );
+  for (const [key, values] of [
+    ["frame_interval", frames.intervals_ms],
+    ["draw", frames.draws_ms],
+    ["update", frames.updates_ms]
+  ]) {
+    check(`${key}_median_ms`, median(values));
+    check(`${key}_p95_ms`, p95(values));
+  }
+  const slow = frames.intervals_ms.filter((t) => t > 33.333).length;
+  check("jank_percent", (100 * slow) / frames.intervals_ms.length, "percent");
+  check("peak_process_rss_bytes", run.memory.peak_rss_bytes, "bytes");
 }
 
-function gameScore(data) {
+// Never reuse another build’s reference. Compute the verdict in the harness’s
+// integer microseconds before rounding anything for display.
+function gameScore(data, metrics) {
   const checks = data.validation?.checks;
   const runs = data.scenarios?.[0]?.runs;
-  const metric = data.metrics?.find((item) => item.id === "process_ms");
+  const metric = metrics.get("process_ms");
   const profile = data.participants?.zx?.execution;
   const score = data.performance;
   const artifacts = data.artifacts?.zx;
@@ -957,7 +1006,7 @@ function gameScore(data) {
         ) {
           throw new Error("Invalid Shovey timing or game state");
         }
-        validateMoveWrites(run);
+        validateGameSeries(run, runs.zx[0].moves_ms, metrics, side, i);
         return us;
       })
     );
@@ -1004,63 +1053,188 @@ function raceBars(title, values, format, showWinner = true) {
   return chart;
 }
 
+// Both players follow the same authored input on the same frames. Plot each
+// original sample at its ordinal position, including the result screen.
+function gameTimeline(runs, selectPair) {
+  const pair = byId("timeline-pair");
+  const metric = byId("timeline-metric");
+  const scrub = byId("timeline-position");
+  const plot = byId("timeline-plot");
+  const caption = byId("timeline-values");
+  const engines = Object.keys(gameNames);
+  pair.replaceChildren(
+    ...runs.zx.map((run) => new Option(`Run ${run.run}`, run.run - 1))
+  );
+  pair.onchange = () => selectPair(pair.selectedIndex);
+  metric.onchange = () => draw(pair.selectedIndex);
+  let frame = runs.zx[0].moves_ms[0].frame;
+  function draw(index) {
+    pair.selectedIndex = index;
+    const key = metric.value;
+    const { frames, moves_ms: moves } = runs.zx[index];
+    const byFrame = Array.isArray(frames[key]);
+    const start = key === "intervals_ms" ? 2 : 1;
+    const samples = engines.map((engine) => {
+      const run = runs[engine][index];
+      return byFrame ? run.frames[key] : run.moves_ms.map((move) => move[key]);
+    });
+    const count = samples[0].length;
+    const maximum = Math.max(...samples.flat());
+    const x = (i) => (1000 * i) / (count - 1);
+    const y = (time) => 100 - (100 * time) / (maximum || 1);
+    const cursor = svgNode("line", {
+      y1: 0,
+      y2: 100,
+      stroke: "currentColor",
+      "vector-effect": "non-scaling-stroke"
+    });
+    plot.replaceChildren(
+      ...samples.map((values, i) =>
+        svgNode("polyline", {
+          class: engines[i],
+          points: values.map((time, j) => `${x(j)},${y(time)}`).join(" "),
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": 2,
+          "vector-effect": "non-scaling-stroke"
+        })
+      ),
+      cursor
+    );
+    byId("timeline-peak").textContent = `Peak ${displayTime(maximum)}`;
+    byId("timeline-start").textContent = byFrame ? `Frame ${start}` : "Move 1";
+    byId("timeline-end").textContent = byFrame
+      ? `Frame ${frames.total}`
+      : `Move ${count}`;
+    scrub.max = count - 1;
+    function inspect(i) {
+      scrub.value = i;
+      cursor.setAttribute("x1", x(i));
+      cursor.setAttribute("x2", x(i));
+      frame = byFrame ? i + start : moves[i].frame;
+      const move = moves.findIndex((m) => m.frame === frame);
+      const title =
+        move < 0
+          ? `Frame ${frame}`
+          : `Frame ${frame} · Move ${move + 1} · ${moves[move].key}`;
+      const labels = samples.map(
+        (series, j) => `${gameNames[engines[j]]} ${displayTime(series[i])}`
+      );
+      caption.replaceChildren(
+        element("span", title),
+        ...labels.map((label, j) => element("strong", label, engines[j]))
+      );
+      scrub.setAttribute("aria-valuetext", [title, ...labels].join(", "));
+    }
+    scrub.oninput = () => inspect(scrub.valueAsNumber);
+    const locate = (event) => {
+      const box = plot.getBoundingClientRect();
+      inspect(
+        Math.round(
+          Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * (count - 1)
+        )
+      );
+    };
+    plot.onpointerdown = locate;
+    plot.onpointermove = locate;
+    const next = moves.findIndex((move) => move.frame >= frame);
+    inspect(byFrame ? Math.max(0, frame - start) : next < 0 ? count - 1 : next);
+  }
+  return draw;
+}
+
+function showCampaign(campaign, pairs) {
+  const section = byId("game-campaign");
+  section.hidden = byId("campaign-link").hidden = !campaign;
+  if (!campaign) {
+    return;
+  }
+  const { levels, runs } = campaign;
+  const digest = runs?.zx?.[0]?.rows_sha256;
+  const positive = (n) => Number.isSafeInteger(n) && n > 0;
+  const sha = (s) => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
+  if (
+    !sha(digest) ||
+    !sha(campaign.harness_sha256) ||
+    levels?.length !== 176 ||
+    !levels.every(
+      (row, i) =>
+        row.level === (i === 175 ? 1003 : i + 1) &&
+        positive(row.actions) &&
+        positive(row.moves) &&
+        positive(row.changed) &&
+        row.changed <= row.actions &&
+        sha(row.state_sha256)
+    )
+  ) {
+    throw new Error("Invalid Shovey campaign results");
+  }
+  const engines = Object.keys(gameNames);
+  for (const key of engines) {
+    if (
+      runs[key]?.length !== pairs ||
+      !runs[key].every(
+        (run, i) =>
+          run.index === i + 1 &&
+          run.position === ((i % 2 === 0) === (key === "zx") ? 1 : 2) &&
+          positive(run.elapsed_us) &&
+          positive(run.cpu_us) &&
+          positive(run.peak_rss_bytes) &&
+          run.rows_sha256 === digest
+      )
+    ) {
+      throw new Error("Mismatched Shovey campaign replay");
+    }
+  }
+  const elapsed = engines.map((key) => median(runs[key].map((row) => row.elapsed_us)));
+  const winner = elapsed[0] < elapsed[1] ? "Ziran" : "LÖVE";
+  const verdict =
+    elapsed[0] === elapsed[1]
+      ? "Both players took the same time."
+      : `${winner} was ${(Math.max(...elapsed) / Math.min(...elapsed)).toFixed(2)}× faster.`;
+  const actions = levels.reduce((sum, row) => sum + row.actions, 0);
+  byId("campaign-description").textContent =
+    `${verdict} Both players won all 175 Classic levels and the chest level. All ${2 * pairs} runs replayed ${actions.toLocaleString("en-US")} actions and matched every final board. This separate test includes startup and exits before normal rendering and save writes.`;
+  const charts = byId("campaign-charts");
+  charts.replaceChildren();
+  for (const [field, title, unit] of [
+    ["elapsed_us", "Campaign replay", "ms"],
+    ["cpu_us", "CPU time", "ms"],
+    ["peak_rss_bytes", "Peak memory", "bytes"]
+  ]) {
+    const series = Object.fromEntries(
+      engines.map((key) => [
+        key,
+        runs[key].map((run) => run[field] / (unit === "ms" ? 1000 : 1))
+      ])
+    );
+    const values = Object.fromEntries(engines.map((key) => [key, median(series[key])]));
+    const card = element("div");
+    card.append(
+      raceBars(title, values, (value) => metricValue(value, unit)),
+      sampleDetails(series, unit)
+    );
+    charts.append(card);
+  }
+}
+
 function showGameProfile(data) {
-  const times = gameScore(data);
   const runs = data.scenarios[0].runs;
   const pairs = runs.zx.length;
   const game = data.validation.checks.end_state;
-  const engines = ["zx", "love"];
-  if (
-    !pairs ||
-    !engines.every(
-      (key) =>
-        runs[key].length === pairs &&
-        runs[key].every(
-          (run) =>
-            run.validation.passed &&
-            run.game.checkpoint_sha256 === game.checkpoint_sha256
-        )
-    )
-  ) {
-    throw new Error("Incomplete Shovey run pairs");
-  }
+  const engines = Object.keys(gameNames);
   const metrics = new Map(data.metrics.map((metric) => [metric.id, metric]));
   if (metrics.size !== data.metrics.length) {
     throw new Error("Duplicate Shovey measurements");
   }
-  // The summary charts cover only part of the full-game report. Require
-  // the remaining phases as well, even when their details are collapsed.
-  for (const id of [
-    "process_ms",
-    "cpu_ms",
-    "startup_first_draw_completed_ms",
-    "entry_evaluation_ms",
-    "load_ms",
-    "load_campaign_ms",
-    "load_json_ms",
-    "load_atlas_ms",
-    "load_atlasJson_ms",
-    "load_images_ms",
-    "solve_ms",
-    "move_frame_ms",
-    "move_total_ms",
-    "move_encode_ms",
-    "move_reload_ms",
-    "move_write_ms",
-    "move_draw_ms",
-    "frame_interval_median_ms",
-    "frame_interval_p95_ms",
-    "update_median_ms",
-    "update_p95_ms",
-    "draw_median_ms",
-    "draw_p95_ms",
-    "jank_percent",
-    "peak_process_rss_bytes",
-    "payload_bytes"
-  ]) {
-    if (!metrics.has(id)) {
-      throw new Error(`Missing Shovey measurement for ${id}`);
-    }
+  const payload = metrics.get("payload_bytes");
+  if (
+    payload?.unit !== "bytes" ||
+    !engines.every(
+      (key) => Number.isSafeInteger(payload[key]?.[0]) && payload[key][0] > 0
+    )
+  ) {
+    throw new Error("Missing Shovey benchmark footprint");
   }
   for (const metric of metrics.values()) {
     const count = metric.id === "payload_bytes" ? 1 : pairs;
@@ -1076,6 +1250,8 @@ function showGameProfile(data) {
       throw new Error(`Missing verified measurements for ${metric.name}`);
     }
   }
+  const times = gameScore(data, metrics);
+  showCampaign(data.campaign_replay, pairs);
   const winner = times.zx === times.love ? null : times.zx < times.love ? "zx" : "love";
   const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
   const verdict = element(
@@ -1103,6 +1279,7 @@ function showGameProfile(data) {
   const bars = element("div", "", "pairs");
   const note = element("output", "", "pair-note");
   const selectPair = (i) => {
+    drawTimeline(i);
     for (const button of bars.children) {
       button.setAttribute("aria-pressed", String(button === bars.children[i]));
     }
@@ -1138,6 +1315,7 @@ function showGameProfile(data) {
   const heading = element("h2", "Paired runs");
   heading.append(element("small", `Wins · Ziran ${wins} · LÖVE ${losses}`));
   graph.replaceChildren(heading, bars, note);
+  const drawTimeline = gameTimeline(runs, selectPair);
   selectPair(0);
   const charts = byId("game-metrics");
   charts.replaceChildren();
@@ -1333,6 +1511,7 @@ function showApplication(data) {
   }
   byId("game-link").textContent = `All ${data.metrics.length} measurements`;
   byId("game-link").hidden = false;
+  byId("timeline-link").hidden = false;
   byId("application-results").hidden = false;
   byId("status").hidden = true;
 }
@@ -1353,6 +1532,8 @@ async function select(id, platform, kind) {
   byId("game-result").hidden = true;
   byId("game-details").open = false;
   byId("game-link").hidden = true;
+  byId("timeline-link").hidden = true;
+  byId("campaign-link").hidden = true;
   byId("workload-statistics").hidden = kind === "applications";
 
   const execution = platform === "windows" ? "wine" : "native";
@@ -1442,6 +1623,11 @@ async function select(id, platform, kind) {
       const section = byId(location.hash.slice(1));
       section.open = true;
       section.scrollIntoView();
+    } else if (
+      kind === "applications" &&
+      ["#game-timeline", "#game-campaign"].includes(location.hash)
+    ) {
+      byId(location.hash.slice(1)).scrollIntoView();
     }
   } catch (error) {
     if (!signal.aborted) {

@@ -91,8 +91,13 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
             t->key, t->element);
   }
   if (t->append) {
-    fprintf(out, "      if (!zx_trace_append(t%u, &pending, t%u, batch)) break;\n",
-            t->append - 1, t->element);
+    fprintf(out, "      if (!zx_trace_append(t%u, &pending, ", t->append - 1);
+    if (t->element == 255) {
+      fputs("zx_void()", out);
+    } else {
+      fprintf(out, "(ZxValue){ZX_NUMBER,.number=t%u}", t->element);
+    }
+    fputs(")) break;\n", out);
   }
   for (unsigned j = 0; j < t->carried; ++j) {
     unsigned id = t->carry[j];
@@ -107,7 +112,7 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
 /* Emit the same trace as the interpreter, using named C scalars. The host
    compiler can propagate the selectors and keep carried values in registers. */
 static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
-                            const Registers *regs, const ZxScalarTrace *t, unsigned top,
+                            const Registers *regs, ZxScalarTrace *t, unsigned top,
                             unsigned tail, unsigned reverse) {
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, p, f, top, tail, reverse);
@@ -220,7 +225,7 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fputs("    ZxTraceWrite undo = {0};\n", out);
   }
   if (t->append) {
-    fputs("    double pending = 0;\n", out);
+    fputs("    ZxValue pending = {ZX_VOID};\n", out);
   }
   for (unsigned j = 0; j < t->carried; ++j) {
     fprintf(out, "    double last%u = t%u;\n", t->carry[j], t->carry[j]);

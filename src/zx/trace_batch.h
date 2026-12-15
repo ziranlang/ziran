@@ -76,7 +76,8 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     return 0;
   }
   ZxTraceWrite undo = {0};
-  double pending = 0, last[ZX_TRACE_EXTRA];
+  ZxValue pending = {ZX_VOID};
+  double last[ZX_TRACE_EXTRA];
   unsigned iteration = 0;
   for (; iteration < ZX_TRACE_BATCH; ++iteration) {
     t = primary;
@@ -179,9 +180,12 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         }
       }
     }
-    if (t->append && !zx_trace_append(regs[t->append - 1].heap, &pending, v[t->element],
-                                      iteration)) {
-      break;
+    if (t->append) {
+      ZxValue item =
+          t->element == 255 ? zx_void() : (ZxValue){ZX_NUMBER, .number = v[t->element]};
+      if (!zx_trace_append(regs[t->append - 1].heap, &pending, item)) {
+        break;
+      }
     }
     if (t->store) {
       ZxHeap *h = zx_trace_container(frame, extra, t->store - 1);

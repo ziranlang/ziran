@@ -81,6 +81,11 @@ Both tiers move invariant arithmetic, constants and fixed branch decisions to
 batch entry. In a read-only loop this also includes validated lengths and
 subscripts whose inputs stay fixed. A possible store through any alias keeps
 those reads in the loop. Only the selected arm of a changing branch executes.
+A conditional update can preserve the previous accumulator on the skipped
+arm. A filtered append defers the last item until the next iteration passes
+its guards. Either arm can commit that item. The planner checks both arms
+for reads through aliases and proves that one-sided scratch assignments are
+dead along every path from the next loop header, including exits.
 A failed entry check resumes with the original inputs. Python lengths count
 Unicode code points, while JavaScript retains UTF-16 length and Lua byte
 strings retain their byte lengths.

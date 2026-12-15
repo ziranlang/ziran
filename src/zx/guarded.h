@@ -60,6 +60,9 @@ static inline int zx_guard_number(unsigned op, double x, double y, double *value
   case ZX_GUARD_GE:
     *value = x >= y;
     return 1;
+  case ZX_GUARD_TRUTH:
+    *value = x != 0 && !isnan(x);
+    return 1;
   case ZX_TRACE_PLAIN + 0:
     *value = x + y;
     return 1;
@@ -259,14 +262,13 @@ static inline int zx_append_name(ZxValue key) {
 /* A batch exits before allocation. Delay its last store until the following
    iteration has passed all guards. On exit ordinary execution reconstructs
    that last iteration, including its single store, from the saved registers. */
-static inline int zx_trace_append(ZxHeap *list, double *pending, double value,
-                                  unsigned iteration) {
+static inline int zx_trace_append(ZxHeap *list, ZxValue *pending, ZxValue value) {
   if (list->data || list->array_prototype || list->length >= list->capacity ||
       list->length >= UINT32_MAX) {
     return 0;
   }
-  if (iteration) {
-    list->items[list->length++] = (ZxValue){ZX_NUMBER, .number = *pending};
+  if (pending->type == ZX_NUMBER) {
+    list->items[list->length++] = *pending;
   }
   *pending = value;
   return 1;

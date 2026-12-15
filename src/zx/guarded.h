@@ -109,6 +109,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
 int zx_default_prepend(ZxRuntime *, ZxValue);
+int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
@@ -389,6 +390,15 @@ static inline int zx_reduce_array(unsigned op, const ZxValue *args, ZxValue *res
    on those exact values, without repeating a read or a user callback. */
 static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
                                  const ZxValue *args, size_t n) {
+  if (n == 3 && (op == ZX_GUARD_MUL || op == ZX_GUARD_ADD) &&
+      (args[1].type == ZX_ARRAY || args[2].type == ZX_ARRAY) && r->depth < 504 &&
+      !r->lua_debug_event) {
+    zx_heap_safepoint(r);
+    ZxValue list;
+    if (zx_list_binary(r, op, args[1], args[2], &list)) {
+      return list;
+    }
+  }
   if ((op == ZX_GUARD_RANGE_LIST || op == ZX_GUARD_RANGE_SUM) && n == 4) {
     return zx_range_consume(r, op, fn, args);
   }

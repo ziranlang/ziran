@@ -55,6 +55,11 @@ and class marker. A replaced method or a method borrowed from another object
 uses normal dispatch. A failed arithmetic guard leaves the field unchanged
 until ordinary execution reaches the corresponding write.
 
+Both tiers concatenate and repeat plain dense lists with a single allocation.
+They copy references, so a repeated nested list keeps its identity. Repetition
+doubles the filled prefix until the requested length is reached. Sparse lists,
+tuples, custom methods and inherited hooks retain ordinary dispatch.
+
 Within a numeric loop both tiers can keep the elements of short, temporary
 lists in scalar values. Constant, in-bounds reads and local aliases use those
 values directly. The final iteration reconstructs the live lists and their

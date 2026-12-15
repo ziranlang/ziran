@@ -215,11 +215,14 @@ int check_statement(Check *c, Node *n) {
     while (function && (!function->owner || function->owner->kind != N_FUNCTION)) {
       function = function->parent;
     }
+    /* Contextual block returns contribute to the inferred signature. Only a
+     * declared result is checked at each return statement. */
     int constructor = function && (function->owner->flags & F_CLASS);
     if (expected && fn && fn->kind == N_FUNCTION && (fn->flags & F_GENERATOR) &&
         fn->annotation && before == c->frontend->arena.diagnostic_count) {
       check_generator_return(c->frontend, fn, returned, expected);
-    } else if (expected && expected->kind != ZX_VOID && !(constructor && !n->a) &&
+    } else if (expected && function && (constructor || function->owner->annotation) &&
+               expected->kind != ZX_VOID && !(constructor && !n->a) &&
                before == c->frontend->arena.diagnostic_count &&
                !check_assignable(returned, expected, 0)) {
       if (n->a && n->a->kind == N_CONDITIONAL && !c->in_async) {

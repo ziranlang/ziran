@@ -625,7 +625,7 @@ static int private_use_static(Node *access, Node *static_uses) {
 static Node *private_call_signature(Node *fn) {
   Node *signature = class_node(fn, N_TYPE_FUNCTION, NULL), *tail = NULL;
   signature->type_parameters = fn->type_parameters;
-  signature->a = fn->annotation ? fn->annotation : class_node(fn, N_TYPE_NAME, "any");
+  signature->a = getter_type(fn);
   for (Node *param = fn->items; param; param = param->next) {
     Node *copy = class_node(param, N_PARAM, NULL);
     copy->a = param->a;
@@ -807,15 +807,21 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
       read->items = receiver;
       access->a = read;
       access->text = "value";
-      if (annotation || (member->flags & F_READONLY)) {
+      if (annotation || member->b || (member->flags & F_READONLY)) {
         Node *typed = access->a = class_node(access, N_CAST, "as");
         typed->a = read;
         typed->annotation = class_node(access, N_TYPE_OBJECT, NULL);
         Node *field = typed->annotation->items =
             class_node(access, N_PROPERTY, "value");
         field->flags = member->flags & F_READONLY;
-        field->annotation =
-            annotation ? annotation : class_node(member, N_TYPE_NAME, "any");
+        if (!annotation && member->b) {
+          /* As with a public field, infer once from the initializer. */
+          field->flags |= F_PRIVATE_RECEIVER;
+          field->b = member->b;
+        } else {
+          field->annotation =
+              annotation ? annotation : class_node(member, N_TYPE_NAME, "any");
+        }
       }
     }
   }

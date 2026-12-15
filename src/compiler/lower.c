@@ -174,6 +174,14 @@ static int receiver_method_owner(Type *owner) {
          zx_buffer_or_data_view(owner->numeric_view);
 }
 
+/* Generic alternatives retain their own signature until call inference. */
+static int method_receiver(Type *method) {
+  if (method->kind == TYPE_UNION) {
+    return method_receiver(method->element) || method_receiver(method->result);
+  }
+  return method->receiver || method->implicit_receiver || method->kind == TYPE_ANY;
+}
+
 /* A dynamic JavaScript property can be a host method or a function using
  * `this`, even when its inferred type has no receiver. Evaluate the object
  * and key once, then the arguments, keeping `this` out of the argument list. */
@@ -184,8 +192,7 @@ static int needs_receiver(Function *f, Node *call) {
   Type *method = frontend_infer(f->frontend, call->scope, call->a);
   Type *owner = frontend_infer(f->frontend, call->scope, call->a->a);
   method = frontend_call_signatures(f->frontend, call, method);
-  return method->receiver || method->implicit_receiver || method->kind == TYPE_ANY ||
-         receiver_method_owner(owner);
+  return method_receiver(method) || receiver_method_owner(owner);
 }
 
 /* SuperProperty retains the method's receiver independently of the object
@@ -1218,6 +1225,15 @@ static uint32_t generator_instance(Function *f, Node *at, uint32_t instance) {
   return TEMP(f, CALL, set, instance, prototype);
 }
 
+/* A value passed as {} can have any non-nullish runtime tag. */
+static int signature_kind(Type *type) {
+  if (type && type->kind == TYPE_UNION) {
+    int a = signature_kind(type->element), b = signature_kind(type->result);
+    return a == b ? a : TYPE_UNKNOWN;
+  }
+  return frontend_empty_structure(type) ? TYPE_UNKNOWN : frontend_kind(type);
+}
+
 static uint32_t closure(Function *f, Node *node, const char *name) {
   Function child;
   /* Generators get a prototype explicitly in generator_function, but like
@@ -1253,7 +1269,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   ZxFunction *fn = output(&child);
   fn->arity = arity;
   fn->parameters = resize(NULL, arity ? arity : 1, 1);
-  fn->result = node->flags & F_ASYNC ? ZX_RESULT_ASYNC : frontend_kind(type->result);
+  fn->result = node->flags & F_ASYNC ? ZX_RESULT_ASYNC : signature_kind(type->result);
   Node *allocation = parse_class_receiver(node);
   if (allocation) {
     allocate_pattern(&child, allocation->items->a, 0);
@@ -1268,7 +1284,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
                 (!i && type->receiver)
             ? 255
         : parameter->numeric_view ? ZX_OBJECT
-                                  : frontend_kind(parameter);
+                                  : signature_kind(parameter);
     uint32_t value = TEMP(&child, LOCAL_GET, i);
     if ((p->flags & F_REST) && !direct_rest) {
       /* The wrapper places the original argument list in its final slot.

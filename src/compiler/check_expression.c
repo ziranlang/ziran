@@ -205,12 +205,71 @@ static int excess_field(Type *context, Type *field) {
          !context->library_name;
 }
 
+/* An explicit parameter or result type makes the signature itself the
+ * location of an assignment error, even for a concise arrow. */
+static int inferred_arrow(Node *expr) {
+  if (!expr || expr->kind != N_FUNCTION || expr->annotation || expr->type_parameters ||
+      !expr->a || expr->a->kind == N_BLOCK) {
+    return 0;
+  }
+  for (Node *p = expr->items; p; p = p->next) {
+    if (p->annotation) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static Type *contextual_function(Check *c, Type *expected) {
+  expected = check_without(c->frontend, check_without(c->frontend, expected, ZX_VOID),
+                           ZX_NULL);
+  /* A union with a single callable alternative still supplies a signature. */
+  if (expected && expected->kind == TYPE_UNION &&
+      ((expected->element->kind == ZX_FUNCTION) !=
+       (expected->result->kind == ZX_FUNCTION))) {
+    expected =
+        expected->element->kind == ZX_FUNCTION ? expected->element : expected->result;
+  }
+  if (expected && expected->kind == TYPE_UNION &&
+      expected->element->kind == ZX_FUNCTION && expected->result->kind == ZX_FUNCTION) {
+    Type *a = expected->element, *b = expected->result;
+    int compatible = a->arity == b->arity && a->rest == b->rest;
+    for (size_t i = 0; compatible && i < a->arity; i++) {
+      compatible = check_assignable(a->parameters[i], b->parameters[i], 0) &&
+                   check_assignable(b->parameters[i], a->parameters[i], 0);
+    }
+    if (compatible) {
+      Type *combined = primitive(c, ZX_FUNCTION);
+      *combined = *a;
+      combined->result = check_union(c->frontend, a->result, b->result);
+      expected = combined;
+    }
+  }
+  return expected;
+}
+
 /* A contextual literal is checked one field at a time. If a surviving
  * initializer already fails its field type, that field is the assignment
  * error. The enclosing check still covers missing fields and spreads. */
 static void require_initializer(Check *c, Node *at, Node *expr, Type *value,
                                 Type *target) {
-  if (expr && expr->kind == N_OBJECT && target && target->kind == ZX_OBJECT && value &&
+  /* A concise arrow reports an incompatible result on its expression. Use
+   * the binding for an incompatible parameter or for a block-bodied arrow. */
+  if (at->kind != N_CAST && inferred_arrow(expr) && value &&
+      value->kind == ZX_FUNCTION && target &&
+      (target->kind == ZX_FUNCTION || target->kind == TYPE_UNION) &&
+      !check_assignable(value, target, 0)) {
+    Type signature = *value;
+    signature.result = frontend_primitive(c->frontend, TYPE_NEVER);
+    Type *context = contextual_function(c, target);
+    if (context && context->kind == ZX_FUNCTION && context->result &&
+        !check_assignable(value->result, context->result, 0) &&
+        check_assignable(&signature, target, 0)) {
+      at = expr->a;
+    }
+  }
+  if (expr && expr->kind == N_OBJECT && target &&
+      (target->kind == ZX_OBJECT || target->kind == TYPE_UNION) && value &&
       value->kind == ZX_OBJECT) {
     for (Node *p = expr->items; p; p = p->next) {
       if ((p->flags & F_SPREAD) || (p->b && p->b->kind != N_STRING) || !p->text ||
@@ -1493,30 +1552,7 @@ void frontend_implicit_bindings(Node *pattern) {
 }
 
 static Type *function(Check *c, Node *n, Type *expected) {
-  expected = check_without(c->frontend, check_without(c->frontend, expected, ZX_VOID),
-                           ZX_NULL);
-  /* A union with a single callable alternative still supplies a signature. */
-  if (expected && expected->kind == TYPE_UNION &&
-      ((expected->element->kind == ZX_FUNCTION) !=
-       (expected->result->kind == ZX_FUNCTION))) {
-    expected =
-        expected->element->kind == ZX_FUNCTION ? expected->element : expected->result;
-  }
-  if (expected && expected->kind == TYPE_UNION &&
-      expected->element->kind == ZX_FUNCTION && expected->result->kind == ZX_FUNCTION) {
-    Type *a = expected->element, *b = expected->result;
-    int compatible = a->arity == b->arity && a->rest == b->rest;
-    for (size_t i = 0; compatible && i < a->arity; i++) {
-      compatible = check_assignable(a->parameters[i], b->parameters[i], 0) &&
-                   check_assignable(b->parameters[i], a->parameters[i], 0);
-    }
-    if (compatible) {
-      Type *combined = primitive(c, ZX_FUNCTION);
-      *combined = *a;
-      combined->result = check_union(c->frontend, a->result, b->result);
-      expected = combined;
-    }
-  }
+  expected = contextual_function(c, expected);
   if ((n->flags & F_CLASS) && !(n->flags & F_CHECKED)) {
     /* Check definite assignment in declaration order. A later recursive
      * field type should not preempt an earlier uninitialized field. */
@@ -1568,10 +1604,16 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   for (Node *p = first; p; p = p->next, i++) {
     Type *value = t->parameters[i];
-    if (!p->annotation && !p->b && expected && expected != t &&
+    /* A default supplies a value on omission. A contextual parameter type
+     * still governs both the initializer and subsequent uses in the body. */
+    if (!p->annotation && expected && (!p->b || expected->result) && expected != t &&
         expected->kind == ZX_FUNCTION && (i < expected->arity || expected->rest)) {
       value = t->parameters[i] =
           expected->parameters[i < expected->arity ? i : expected->arity - 1];
+      if (p->b) {
+        /* Contextual defaults widen literal parameters in the body. */
+        value = t->parameters[i] = widen(value);
+      }
     } else if (value->kind == TYPE_UNKNOWN && !p->annotation && expected &&
                expected->kind == TYPE_ANY && expected->name &&
                !strcmp(expected->name, "WebIDL")) {
@@ -1700,7 +1742,8 @@ static Type *function(Check *c, Node *n, Type *expected) {
     if (child.in_async) {
       value = frontend_awaited(c->frontend, value);
     }
-    if (!child.expected_result || child.expected_result->kind != ZX_VOID) {
+    if (child.expected_result && child.expected_result->kind != ZX_VOID &&
+        (n->annotation || inferred_arrow(n))) {
       require_type(n->a, value, child.expected_result);
     }
     if (!n->annotation) {
@@ -4371,9 +4414,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     Type *value = check_expression(c, n->a, context);
     c->const_context = previous_const;
     /* The helper's slot annotation describes a statically known receiver.
-     * Private lookup on any remains dynamic, including assignment and update. */
+     * Lookup on any stays dynamic. Unknown and never already report the
+     * receiver error at the access itself. */
     if (n->a->kind == N_CALL && (n->a->flags & F_PRIVATE_RECEIVER) && n->a->items &&
-        n->a->items->type && n->a->items->type->kind == TYPE_ANY) {
+        n->a->items->type &&
+        (n->a->items->type->kind == TYPE_ANY ||
+         n->a->items->type->kind == TYPE_UNKNOWN ||
+         n->a->items->type->kind == TYPE_NEVER)) {
       t = primitive(c, TYPE_ANY);
       break;
     }

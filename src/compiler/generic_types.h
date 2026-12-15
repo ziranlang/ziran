@@ -1482,9 +1482,46 @@ static Type *direct_candidates(Frontend *f, Scope *scope, Node *formal, Node *ar
   return check_union(f, value, nullish);
 }
 
+/* A generic union has a common type argument list only when all of the
+ * binders agree on arity and constraints. Their local names may differ. */
+static int compatible_binders(Type *a, Type *b) {
+  if (a->kind != ZX_FUNCTION || b->kind != ZX_FUNCTION || a->next || b->next ||
+      a->constructor || b->constructor || !a->syntax || !b->syntax ||
+      !a->syntax->type_parameters || !b->syntax->type_parameters ||
+      (a->syntax->kind != N_FUNCTION && a->syntax->kind != N_TYPE_FUNCTION) ||
+      (b->syntax->kind != N_FUNCTION && b->syntax->kind != N_TYPE_FUNCTION)) {
+    return 0;
+  }
+  Node *left = a->syntax->type_parameters, *right = b->syntax->type_parameters;
+  for (; left && right; left = left->next, right = right->next) {
+    if (!!left->annotation != !!right->annotation || !!left->a != !!right->a ||
+        (left->annotation &&
+         !same_input(left->annotation->type, right->annotation->type))) {
+      return 0;
+    }
+  }
+  return !left && !right;
+}
+
+static Type *instantiate_signature(Frontend *, Scope *, Node *, Type *, Type *, Type *,
+                                   int);
+
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                 Type *context) {
   fn = frontend_call_signatures(f, call, fn);
+  if (fn && fn->kind == TYPE_UNION && !(call->flags & F_CONSTRUCT) &&
+      compatible_binders(fn->element, fn->result)) {
+    /* Infer in each declaration's own scope before intersecting the
+     * required value parameters and joining the possible results. */
+    Type *a = instantiate_signature(f, scope, call, fn->element, context, NULL, 1);
+    if (a->kind != ZX_FUNCTION) {
+      return a;
+    }
+    /* The shared explicit argument list has already been checked against
+     * these constraints under the first declaration's parameter names. */
+    Type *b = instantiate_signature(f, scope, call, fn->result, context, NULL, 0);
+    return b->kind == ZX_FUNCTION ? combine_signatures(f, a, b) : b;
+  }
   Type *failure_result = NULL;
   /* Try viable signatures in declaration order. For an invalid call, use
    * the last candidate with matching arity for the argument error. When no
@@ -1568,6 +1605,12 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
     }
     return fn;
   }
+  return instantiate_signature(f, scope, call, fn, context, failure_result, 1);
+}
+
+static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *fn,
+                                   Type *context, Type *failure_result,
+                                   int check_bounds) {
   Node *decl = fn->syntax;
   Scope *local = frontend_scope(f, decl->scope, decl);
   Type *receiver = frontend_call_receiver(f, scope, call);
@@ -1651,7 +1694,9 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
     bind_type_argument(f, local, param, value);
   }
   if (call->a->annotation) {
-    check_type_arguments(f, local, decl->type_parameters, call->a->annotation);
+    if (check_bounds) {
+      check_type_arguments(f, local, decl->type_parameters, call->a->annotation);
+    }
   } else {
     /* Infer all arguments before checking self and forward references in
      * their constraints. An invalid candidate is checked against the bound

@@ -566,6 +566,12 @@ def python_performance():
     compiled = [escape(case["label"]) for case in report["cases"].values()
                 if case["execution"]["ZX03 JIT"]["jit"]["iterations"]]
     active = ", ".join(compiled) or "none"
+    medians = [case["medians_ms"] for case in report["cases"].values()]
+
+    def faster(tier):
+        return sum(row[tier] < row["CPython"] for row in medians)
+
+    twice = sum(2 * row["ZX03 JIT repeat"] <= row["CPython"] for row in medians)
 
     def timings(caption, tiers):
         rows = [(case["label"], [f'{case["medians_ms"][tier]:.2f} ms' for tier in tiers])
@@ -580,10 +586,15 @@ def python_performance():
             f'{escape(report["system"])} {escape(report["machine"])}. Lower times are faster. '
             f'CPython {escape(report["python"])} runs the source in isolated mode.</p>'
             '<h3>From Python source</h3>'
-            '<p><code>./ziran run --target zx03 file.py</code> checks the build on every launch. '
-            'First runs start with an empty compiler cache. Repeat runs reuse a verified image of the unchanged script. '
-            'Every launch starts a new process. The JIT columns use '
-            '<code>ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py</code> and include loop compilation.</p>'
+            f'<p>With default settings, ZX03 finished faster than CPython on '
+            f'<strong>{faster("ZX03 first")} of {len(medians)}</strong> workloads on the first run and '
+            f'<strong>{faster("ZX03 repeat")} of {len(medians)}</strong> on repeat runs. '
+            f'With the loop JIT enabled, repeat runs took half the CPython time or less on '
+            f'<strong>{twice} of {len(medians)}</strong> workloads.</p>'
+            '<p><code>./ziran run file.py</code> checks the build on every launch. '
+            'With an empty cache, the compiler starts CPython to parse the source, then builds the ZX03 image. '
+            'Repeat runs reuse a verified image of the unchanged script. Every launch starts a new process. '
+            'The JIT columns use <code>ZIRAN_ZX03_JIT=1 ./ziran run file.py</code> and include loop compilation.</p>'
             f'{source}<h3>Prebuilt ZX programs</h3>'
             '<p>ZX02 and ZX03 open saved images in the interpreter. ZX03 JIT opens the same ZX03 image '
             'and compiles hot loops during the run. ZX03 AOT uses packaged native code. These times exclude '

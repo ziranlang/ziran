@@ -285,11 +285,17 @@ int main(void) {
   SetExitKey(KEY_A);
   SetWindowTitle("Await escape");
   double deadline = GetTime() + 8;
-  int escaped = 0;
+  /* The driver types the ephemeral loopback port before Escape. */
+  int escaped = 0, port = 0;
   while (GetTime() < deadline) {
     PollInputEvents();
-    if (GetKeyPressed() == KEY_ESCAPE) {
-      escaped = 1;
+    int key;
+    while ((key = GetKeyPressed()) != 0) {
+      if (key == KEY_ESCAPE) {
+        escaped = 1;
+      } else if (key >= KEY_ZERO && key <= KEY_NINE && port <= 6553) {
+        port = port * 10 + key - KEY_ZERO;
+      }
     }
     if (escaped && !IsWindowFocused() && IsCursorOnScreen()) {
       break;
@@ -350,6 +356,11 @@ int main(void) {
          WindowShouldClose());
   printf("SetWindowFocused %d %d\n", blurred, focused);
   printf("IsCursorOnScreen %d %d\n", inside, IsCursorOnScreen());
+  if (port < 1024 || port > 65535) {
+    return 1;
+  }
+  /* The driver reports the target actually requested by the browser. */
+  OpenURL(TextFormat("http://127.0.0.1:%d%s", port, "/open?one=a%20b&two=2"));
   CloseWindow();
   return 0;
 }

@@ -16,9 +16,17 @@ let release!: () => void;
 let requested!: () => void;
 const activation = new Promise<void>((resolve) => (release = resolve));
 const pending = new Promise<void>((resolve) => (requested = resolve));
+const opened: string[] = [];
 const server = http.createServer(async (request, response) => {
   try {
     const name = new URL(request.url!, "http://localhost").pathname.slice(1);
+    if (name === "open") {
+      opened.push(request.url!);
+      response
+        .writeHead(200, { "Content-Type": "text/html" })
+        .end("<title>Opened</title>");
+      return;
+    }
     if (name === "favicon.ico") {
       response.writeHead(204).end();
       return;
@@ -90,6 +98,10 @@ try {
           }
           node.dispatchEvent(new DragEvent("drop", { dataTransfer, cancelable: true }));
           node.dispatchEvent(new MouseEvent("mouseenter"));
+          for (const digit of location.port) {
+            node.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit" + digit }));
+            node.dispatchEvent(new KeyboardEvent("keyup", { code: "Digit" + digit }));
+          }
           node.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
           node.dispatchEvent(new KeyboardEvent("keyup", { code: "Escape" }));
           node.blur();
@@ -128,8 +140,20 @@ try {
   ]);
   await page.keyboard.press("Space");
   assert.equal(await page.evaluate(() => navigator.userActivation.hasBeenActive), true);
+  const navigation = names.has("OpenURL")
+    ? page.context().waitForEvent("page", { timeout: 15000 })
+    : undefined;
   release();
   await page.waitForLoadState("load");
+  if (navigation) {
+    const target = await navigation;
+    await target.waitForLoadState("load");
+    assert.equal(await target.title(), "Opened");
+    assert.equal(await target.evaluate(() => window.opener === null), true);
+    assert.equal(opened.length, 1);
+    assert.equal(target.url(), `http://127.0.0.1:${address.port}${opened[0]}`);
+    output += `OpenURL ${opened[0]}\n`;
+  }
   const deadline = Date.now() + 60000;
   const complete = () =>
     output.endsWith("\n") && output.trimEnd().split("\n").length >= names.size;

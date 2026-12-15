@@ -150,6 +150,11 @@ For file drops, `drop.c` sends a URI list over Xdnd to the private X11 window.
 Chromium dispatches a synthetic drop with two `File` objects. Compare ordered
 basenames, including a space and a non-ASCII character, list identity, all
 three frees and the empty state after unload. Browsers expose no local paths.
+For `OpenURL`, the driver types a temporary loopback port before Escape.
+The reference and Linux programs use `xdg-open` with a private headless Chromium
+profile and an isolated D-Bus session. The browser program opens a new page
+without an opener. Compare the path and encoded query received by the local
+HTTP server and check the loaded page title. No external site is contacted.
 Window cases report `browser` alongside ZX and native. The runner records hashes
 of the window provider, image and packaged web files.
 

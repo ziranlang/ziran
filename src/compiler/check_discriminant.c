@@ -28,6 +28,19 @@ static Type *select_tag(Frontend *f, Type *type, const char *name, Type *literal
   if (!type) {
     return NULL;
   }
+  /* A branch may refine the constraint without losing T. In particular
+   * the original argument can still be returned from a function returning T. */
+  if (type->syntax && type->syntax->kind == N_TYPE_PARAMETER && type->element &&
+      type->element->kind == TYPE_UNION) {
+    Type *bound = select_tag(f, type->element, name, literal, equal);
+    if (!bound) {
+      return NULL;
+    }
+    Type *refined = frontend_primitive(f, type->kind);
+    *refined = *type;
+    refined->element = bound;
+    return refined;
+  }
   if (type->kind == TYPE_UNION) {
     return check_union(f, select_tag(f, type->element, name, literal, equal),
                        select_tag(f, type->result, name, literal, equal));

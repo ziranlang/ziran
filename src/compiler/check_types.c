@@ -302,6 +302,9 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     if (from == to || from->kind == TYPE_ANY) {
       return 1;
     }
+    if (from->syntax == to->syntax && depth < 64) {
+      return assignable(from->element, to->element, depth + 1, path);
+    }
     return depth < 64 && from->syntax && from->syntax->kind == N_TYPE_PARAMETER &&
            from->element && assignable(from->element, to, depth + 1, path);
   }

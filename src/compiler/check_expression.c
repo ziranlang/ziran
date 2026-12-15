@@ -450,6 +450,11 @@ static int operands_overlap(Type *a, Type *b, int equality, const Comparison *pa
     if (!param->syntax->annotation) {
       return equality || frontend_kind(other) != ZX_NUMBER;
     }
+    if (equality && param->element &&
+        (other->kind == TYPE_LITERAL || other->kind == ZX_STRING ||
+         other->kind == ZX_NUMBER || other->kind == ZX_BOOLEAN)) {
+      return operands_overlap(param->element, other, equality, &pair);
+    }
   }
   if (!equality) {
     if (a->kind == TYPE_LITERAL) {
@@ -2801,7 +2806,11 @@ static Type *call(Check *c, Node *n, Type *context) {
     if (!receiver) {
       return check_invalid_call(c, n);
     }
+    Type *bound = signature_bound(receiver);
     int kind = frontend_kind(receiver);
+    if (frontend_kind(bound) == ZX_STRING || frontend_kind(bound) == ZX_NUMBER) {
+      kind = frontend_kind(bound);
+    }
     const char *method = member->text;
     if (receiver->kind == TYPE_PROMISE && !member->annotation &&
         (!strcmp(method, "then") || !strcmp(method, "catch") ||

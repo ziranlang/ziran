@@ -245,6 +245,7 @@ int main(int argc, char **argv) {
 #ifdef ZX_TRACE_X64
   if (zx_loop_compiler) {
     zx_loop_compiler = NULL;
+    free(compiler.output);
     if (report_jit) {
       fprintf(stderr,
               "ZX03 JIT attempts=%u compiled=%u bytes=%u compile_ns=%" PRIu64

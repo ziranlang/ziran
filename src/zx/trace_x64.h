@@ -3,12 +3,21 @@
 #include "trace_compiler.h"
 #ifdef ZX_TRACE_X64
 #include "execution_profile.h"
+#include <stddef.h>
+#include <stdlib.h>
+
+/* A batch can append one number per iteration. Keep only values preceding
+   the last completed iteration when resuming for replay. */
+typedef struct {
+  double *items;
+  uint32_t capacity, count, previous;
+} ZxLoopOutput;
 
 /* SysV leaf function. RDI points to the unboxed trace slots, RSI to the
    previous iteration's carried values. EAX counts complete iterations.
    No program pointer, VM address or external jump is encoded in the page.
    Every guard exits before any carried value of this iteration is written. */
-typedef unsigned (*ZxLoopEntry)(double *, double *);
+typedef unsigned (*ZxLoopEntry)(double *, double *, ZxLoopOutput *);
 
 /* Keep the aligned entry inside the page. An instrumented caller can read
    the type metadata prefix before an indirect function address. */
@@ -20,7 +29,7 @@ static inline ZxLoopEntry loop_entry(const ZxLoopCode *code) {
 
 typedef struct {
   unsigned char data[ZX_JIT_BYTES];
-  unsigned used, exits, fixups[4 * ZX_TRACE_STEPS];
+  unsigned used, exits, fixups[4 * ZX_TRACE_STEPS + 2];
 } ZxLoopBuffer;
 
 static void loop_bytes(ZxLoopBuffer *b, const void *data, unsigned n) {
@@ -140,7 +149,8 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
 static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
                      unsigned *header, unsigned fork, unsigned *alternate) {
   if (!t->carried || t->carried > 6 || t->count > ZX_TRACE_STEPS ||
-      t->invariant >= t->count || t->iterator || t->store || t->append) {
+      t->invariant >= t->count || t->iterator || t->store ||
+      (t->append && (t->commit || t->reads_array))) {
     return 0;
   }
   for (unsigned i = first; i < t->count; i++) {
@@ -159,6 +169,22 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
       /* Redirect this one guard to the second path, leaving all other
          failures as exits to the same unmodified iteration. */
       *alternate = b->fixups[--b->exits];
+    }
+  }
+  if (t->append) {
+    /* ECX = output->count. Record this boundary even on a filtered arm,
+       so replay cannot lose a value produced by the preceding iteration. */
+    ZX_EMIT(0x41, 0x8b, 0x48, offsetof(ZxLoopOutput, count));
+    ZX_EMIT(0x41, 0x3b, 0x48, offsetof(ZxLoopOutput, capacity));
+    loop_exit(b, 0x83); /* jae */
+    ZX_EMIT(0x41, 0x89, 0x48, offsetof(ZxLoopOutput, previous));
+    if (t->element != 255) {
+      if (t->element >= ZX_TRACE_REGS + t->count) {
+        return 0;
+      }
+      loop_memory(b, 0x10, 0, t->element);
+      ZX_EMIT(0xf2, 0x41, 0x0f, 0x11, 0x04, 0xc9); /* movsd [r9 + rcx*8], xmm0 */
+      ZX_EMIT(0xff, 0xc1, 0x41, 0x89, 0x48, offsetof(ZxLoopOutput, count));
     }
   }
   /* Load every outgoing value before the first store, including swaps. */
@@ -189,14 +215,18 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
 static int loop_emit(ZxLoopBuffer *b, const ZxScalarTrace *t,
                      const ZxScalarTrace *other, unsigned fork) {
   ZX_EMIT(0xf3, 0x0f, 0x1e, 0xfa, 0x31, 0xc0); /* endbr64; xor eax, eax */
+  if (t->append) {
+    ZX_EMIT(0x49, 0x89, 0xd0, 0x4d, 0x8b, 0x08); /* r8 = output, r9 = output->items */
+  }
   unsigned header = 0, alternate = 0;
   if (!loop_path(b, t, 0, &header, fork, &alternate)) {
     return 0;
   }
   if (fork < ZX_TRACE_STEPS) {
-    if (!alternate || fork < t->invariant || fork >= other->count ||
-        other->invariant != t->invariant || other->commit != t->commit ||
-        other->carried != t->carried || memcmp(t->carry, other->carry, t->carried)) {
+    if (!alternate || other->append != t->append || fork < t->invariant ||
+        fork >= other->count || other->invariant != t->invariant ||
+        other->commit != t->commit || other->carried != t->carried ||
+        memcmp(t->carry, other->carry, t->carried)) {
       return 0;
     }
     uint32_t displacement = b->used - alternate - 4;
@@ -222,6 +252,12 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
   compiler->attempts++;
   ZxLoopBuffer buffer = {.used = ZX_JIT_PREFIX};
   if (loop_emit(&buffer, t, other, fork)) {
+    if (t->append && !compiler->output) {
+      compiler->output = malloc(ZX_TRACE_BATCH * sizeof(double));
+      if (!compiler->output) {
+        zx_error("cannot allocate ZX03 loop output");
+      }
+    }
     void *page = mmap(NULL, ZX_JIT_BYTES, PROT_READ | PROT_WRITE,
                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (page == MAP_FAILED) {

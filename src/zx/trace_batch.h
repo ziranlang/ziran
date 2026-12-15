@@ -96,11 +96,28 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
                          : NULL;
   if (code && code->page) {
     double previous[6];
-    unsigned completed = loop_entry(code)(v, previous);
+    ZxLoopOutput output = {.items = compiler->output};
+    if (destination) {
+      size_t limit =
+          destination->capacity < UINT32_MAX ? destination->capacity : UINT32_MAX;
+      if (destination->data || destination->array_prototype ||
+          destination->length >= limit) {
+        return 0;
+      }
+      size_t room = limit - destination->length;
+      output.capacity = room < ZX_TRACE_BATCH ? (uint32_t)room : ZX_TRACE_BATCH;
+    }
+    unsigned completed = loop_entry(code)(v, previous, &output);
     compiler->entries++;
     compiler->iterations += completed;
     if (!completed) {
       return 0;
+    }
+    /* The shared plan excludes every read of the destination, so all
+       retired appends are visible together before the next safepoint. */
+    for (unsigned i = 0; i < output.previous; i++) {
+      destination->items[destination->length++] =
+          (ZxValue){ZX_NUMBER, .number = output.items[i]};
     }
     for (unsigned j = 0; j < t->carried; j++) {
       unsigned id = t->carry[j];

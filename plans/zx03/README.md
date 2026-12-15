@@ -50,8 +50,10 @@ carry up to six numeric values. Existing type, method and field guards run
 on each entry. Both arms commit simultaneous assignments only after their
 last guard. An exit restores either the current header or the inputs of the
 last complete iteration for replay, as specified by the shared plan.
-Unsupported operations, including iterator pulls and container writes, stay
-in the reference executor. Include compilation time when reporting JIT runs.
+A single numeric append can use a private 32 KiB buffer shared by the runtime's
+loops. Each batch checks available list capacity and records how many elements
+precede its final iteration, even when a filter skips that iteration's write.
+Iterator pulls and indexed stores stay in the reference executor. Include compilation time when reporting JIT runs.
 
 ### Image and execution support
 

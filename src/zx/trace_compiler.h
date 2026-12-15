@@ -26,6 +26,7 @@ typedef struct {
 typedef struct {
   ZxRuntime *runtime;
   ZxLoopCode slots[ZX_JIT_SLOTS];
+  double *output;
   unsigned attempts, compiled, bytes;
   uint64_t compile_ns, entries, iterations;
 } ZxLoopCompiler;

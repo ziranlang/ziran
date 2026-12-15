@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Pack and unpack half-precision floats with the Python `struct` format `e`.
+  Use the same byte-order and rounding code as NumPy.
+
 - Compare 564 of 605 tracked NumPy names across seven execution paths.
   Allow more time to compile the native comparison program and keep the
   two-minute limit for running it.

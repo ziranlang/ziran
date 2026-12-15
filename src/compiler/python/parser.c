@@ -511,29 +511,122 @@ static void call(Python *p, Tree *n) {
   emit(p, run ? "))" : ")");
 }
 
+/* A direct use of the builtin with fixed arity needs only its induction
+   values. Keep evaluation left to right, including for empty ranges. */
+static int range_call(Python *p, Tree *iter) {
+  if (!p->arena->zx03 || !is(iter, "Call") || field(iter, "keywords")) {
+    return 0;
+  }
+  Tree *fn = field(iter, "func");
+  return is(fn, "Name") && !strcmp(text(fn, "id"), "range") && !name_bound(p, "range");
+}
+
+static int range_arity(Tree *args) {
+  int n = 0;
+  for (Tree *arg = args; arg; arg = more(arg)) {
+    if (is(arg, "Starred") || ++n > 3) {
+      return 0;
+    }
+  }
+  return n;
+}
+
+static const char *range_arg(int n, int i) {
+  return n == 1 || i == 1 ? "stop" : i == 0 ? "start" : "step";
+}
+
+static void range_loop(Python *p, Tree *args, int n, unsigned id, int parameters) {
+  if (!parameters) {
+    int i = 0;
+    for (Tree *arg = args; arg; arg = more(arg)) {
+      emit(p, "let $%s%u=", range_arg(n, i++), id);
+      expr(p, arg);
+      emit(p, ";");
+    }
+  }
+  /* Preserve constructor coercions and exceptions for dynamic operands. */
+  int guards = 0, i = 0;
+  for (Tree *arg = args; arg; arg = more(arg), i++) {
+    Tree *v = field(arg, "value");
+    if (is(arg, "Constant") && is(v, "int") &&
+        strtoull(v->text, NULL, 10) <= 9007199254740991ULL) {
+      continue;
+    }
+    emit(p, "%stypeof $%s%u!=='number'", guards++ ? "||" : "if(", range_arg(n, i), id);
+  }
+  if (n == 3) {
+    emit(p, "%s$step%u===0", guards++ ? "||" : "if(", id);
+  }
+  if (guards) {
+    emit(p, "){const $r%u=$range(", id);
+    for (i = 0; i < n; i++) {
+      emit(p, "%s$%s%u", i ? "," : "", range_arg(n, i), id);
+    }
+    emit(p, ");");
+    for (i = 0; i < n; i++) {
+      const char *name = range_arg(n, i);
+      emit(p, "$%s%u=$r%u.%s;", name, id, id, name);
+    }
+    emit(p, "}");
+  }
+  emit(p, "for(let $tmp%u=", id);
+  if (n == 1) {
+    emit(p, "0;");
+  } else {
+    emit(p, "$start%u;", id);
+  }
+  if (n == 3) {
+    emit(p, "$step%u>0?$tmp%u<$stop%u:$tmp%u>$stop%u;$tmp%u+=$step%u){", id, id, id, id,
+         id, id, id);
+  } else {
+    emit(p, "$tmp%u<$stop%u;$tmp%u+=1){", id, id, id);
+  }
+}
+
 static void comp(Python *p, Tree *n) {
   int generator = is(n, "GeneratorExp"), dict = is(n, "DictComp"),
       set = is(n, "SetComp");
-  emit(p, generator ? "(function*($outer){" : "(($outer)=>{let $out=");
+  Tree *first = field(n, "generators"), *outer = field(first, "iter");
+  /* Evaluate the first iterable in the enclosing scope. A generator must
+     also validate its outer range before the first next() call. */
+  int bounds =
+      !generator && range_call(p, outer) ? range_arity(field(outer, "args")) : 0;
+  unsigned outer_id = bounds ? ++p->serial : 0;
+  emit(p, generator ? "(function*(" : "((");
+  if (bounds) {
+    for (int i = 0; i < bounds; i++) {
+      emit(p, "%s$%s%u", i ? "," : "", range_arg(bounds, i), outer_id);
+    }
+  } else {
+    emit(p, "$outer");
+  }
+  emit(p, generator ? "){" : ")=>{let $out=");
   if (!generator) {
     emit(p, dict ? "new Map();" : set ? "new Set();" : "[];");
   }
-  Tree *first = field(n, "generators");
   ScopePy local = {.parent = p->scope};
   p->scope = &local;
   for (Tree *g = first; g; g = more(g)) {
     if (strcmp(text(g, "is_async"), "0")) {
       unsupported(p, g, "async comprehension");
     }
-    emit(p, "for(const $item of $iter(");
-    if (g == first) {
-      emit(p, "$outer");
+    Tree *iter = field(g, "iter"), *args = field(iter, "args");
+    int arity = g == first ? bounds : range_call(p, iter) ? range_arity(args) : 0;
+    unsigned id = g == first && bounds ? outer_id : ++p->serial;
+    if (arity) {
+      range_loop(p, args, arity, id, g == first);
     } else {
-      expr(p, field(g, "iter"));
+      emit(p, "for(const $tmp%u of $iter(", id);
+      if (g == first) {
+        emit(p, "$outer");
+      } else {
+        expr(p, iter);
+      }
+      emit(p, ")){");
     }
-    emit(p, ")){let ");
+    emit(p, "let ");
     target(p, field(g, "target"));
-    emit(p, "=$item;");
+    emit(p, "=$tmp%u;", id);
     collect(p, field(g, "target"));
     for (Tree *test = field(g, "ifs"); test; test = more(test)) {
       emit(p, "if(!$bool(");
@@ -547,7 +640,10 @@ static void comp(Python *p, Tree *n) {
     emit(p, ",");
     expr(p, field(n, "value"));
   } else {
-    emit(p, generator ? "yield (" : set ? "$out.add(" : "$out.push(");
+    emit(p, generator        ? "yield ("
+            : set            ? "$out.add("
+            : p->arena->zx03 ? "$method($out,'append',"
+                             : "$out.push(");
     expr(p, field(n, "elt"));
   }
   emit(p, ");");
@@ -556,7 +652,11 @@ static void comp(Python *p, Tree *n) {
   }
   p->scope = local.parent;
   emit(p, generator ? "})(" : "return $out;})(");
-  expr(p, field(first, "iter"));
+  if (bounds) {
+    list(p, field(outer, "args"));
+  } else {
+    expr(p, outer);
+  }
   emit(p, ")");
 }
 
@@ -828,20 +928,16 @@ static void assign(Python *p, Tree *t, unsigned id) {
   }
 }
 
-/* A direct call to the unshadowed range constructor has a known iterator.
-   Construct it once to keep argument evaluation and step validation intact.
-   The loop variable assigned by Python is separate from the induction value. */
 static int counted_range(Python *p, Tree *n, unsigned id) {
-  if (!p->arena->zx03 || !is(n, "For")) {
-    return 0;
-  }
   Tree *iter = field(n, "iter");
-  if (!is(iter, "Call") || field(iter, "keywords")) {
+  if (!is(n, "For") || !range_call(p, iter)) {
     return 0;
   }
-  Tree *fn = field(iter, "func");
-  if (!is(fn, "Name") || strcmp(text(fn, "id"), "range") || name_bound(p, "range")) {
-    return 0;
+  Tree *args = field(iter, "args");
+  int arity = range_arity(args);
+  if (arity) {
+    range_loop(p, args, arity, id, 0);
+    return 1;
   }
   emit(p, "const $r%u=", id);
   expr(p, iter);

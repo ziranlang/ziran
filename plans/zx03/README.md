@@ -55,6 +55,13 @@ and class marker. A replaced method or a method borrowed from another object
 uses normal dispatch. A failed arithmetic guard leaves the field unchanged
 until ordinary execution reaches the corresponding write.
 
+For direct uses of Python's built-in `range`, the frontend evaluates fixed
+positional bounds once in order. Numeric loops and eager comprehensions use
+these values directly, with a separate induction variable. The outermost
+iterable of a generator expression still validates immediately. Shadowed
+names, spread arguments and ordinary range values retain normal call semantics.
+List comprehensions use the same guarded append as explicit list loops.
+
 Both tiers concatenate and repeat plain dense lists with a single allocation.
 They copy references, so a repeated nested list keeps its identity. Repetition
 doubles the filled prefix until the requested length is reached. Sparse lists,

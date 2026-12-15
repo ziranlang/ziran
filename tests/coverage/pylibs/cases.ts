@@ -1,3 +1,4 @@
+import { randomCases } from "./random.ts";
 import { collectionsCases } from "./collections.ts";
 import { pathlibCases } from "./pathlib.ts";
 import { posixpathCases } from "./posixpath.ts";
@@ -550,9 +551,10 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   random: {
-    pyImports: ["import random, statistics"],
-    mods: { rnd: "random.c", stat: "statistics.c" },
+    pyImports: ["import random, statistics, struct"],
+    mods: { rnd: "random.c", stat: "statistics.c", st: "struct.c", fn: "functools.c" },
     probes: [
+      ...randomCases,
       {
         id: "seed-repeat",
         feature: "seed",

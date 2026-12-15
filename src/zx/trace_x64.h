@@ -31,7 +31,8 @@ static inline ZxLoopEntry loop_entry(const ZxLoopCode *code) {
 typedef struct {
   unsigned char data[ZX_JIT_BYTES];
   unsigned used, exits, fixups[4 * ZX_TRACE_STEPS + 4];
-  unsigned char location[ZX_TRACE_FIRST_LIST];
+  unsigned char location[ZX_TRACE_FIRST_LIST], last[ZX_TRACE_FIRST_LIST];
+  int checked;
 } ZxLoopBuffer;
 
 static void loop_bytes(ZxLoopBuffer *b, const void *data, unsigned n) {
@@ -52,19 +53,22 @@ static void loop_bytes(ZxLoopBuffer *b, const void *data, unsigned n) {
 static void loop_immediate(ZxLoopBuffer *b, unsigned reg, uint64_t bits) {
   ZX_EMIT(0x48, 0xba); /* movabs rdx, bits */
   loop_bytes(b, &bits, 8);
-  ZX_EMIT(0x66, 0x48, 0x0f, 0x6e, 0xc2 + reg * 8); /* movq xmm, rdx */
+  ZX_EMIT(0x66, reg >= 8 ? 0x4c : 0x48, 0x0f, 0x6e,
+          0xc2 + (reg & 7) * 8); /* movq xmm, rdx */
 }
 
 /* XMM0 and XMM1 are scratch. XMM2 onward stage the simultaneous
    assignments, and XMM8 onward hold the last completed iteration. Allocate
    the remaining registers to non-overlapping scalar temporaries. Both arms
    share a layout so their common prefix is valid on either successor. */
-static int loop_lifetimes(const ZxScalarTrace *t, unsigned *last) {
+static int loop_lifetimes(ZxLoopBuffer *b, const ZxScalarTrace *t) {
+  unsigned char *last = b->last;
   if (t->count > ZX_TRACE_STEPS || t->carried > 6) {
     return 0;
   }
   for (unsigned i = 0; i < t->count; ++i) {
     const ZxTraceStep *s = t->steps + i;
+    b->checked |= s->op < ZX_GUARD_DIV;
     unsigned limit = ZX_TRACE_REGS + i;
     if (s->left >= limit || s->right >= limit) {
       return 0;
@@ -94,9 +98,16 @@ static int loop_lifetimes(const ZxScalarTrace *t, unsigned *last) {
 
 static int loop_allocate(ZxLoopBuffer *b, const ZxScalarTrace *t,
                          const ZxScalarTrace *other) {
-  unsigned last[ZX_TRACE_FIRST_LIST] = {0}, until[16] = {0};
-  if (!loop_lifetimes(t, last) || (other && !loop_lifetimes(other, last))) {
+  unsigned until[16] = {0};
+  const unsigned char *last = b->last;
+  if (!loop_lifetimes(b, t) || (other && !loop_lifetimes(b, other))) {
     return 0;
+  }
+  if (b->checked) {
+    /* Keep the magnitude mask and maximum exact integer outside the loop. */
+    loop_immediate(b, 14, UINT64_C(0x7fffffffffffffff));
+    loop_immediate(b, 15, UINT64_C(0x433fffffffffffff));
+    until[14] = until[15] = ZX_TRACE_STEPS + 1;
   }
   unsigned n = other && other->count > t->count ? other->count : t->count;
   for (unsigned i = 0; i < n; ++i) {
@@ -161,6 +172,14 @@ static void loop_boolean(ZxLoopBuffer *b) {
   ZX_EMIT(0x66, 0x0f, 0x54, 0xc1); /* andpd mask, 1.0 */
 }
 
+static void loop_compare(ZxLoopBuffer *b, const ZxTraceStep *s) {
+  static const unsigned char predicates[] = {0, 4, 1, 2, 1, 2};
+  int swap = s->op == ZX_GUARD_GT || s->op == ZX_GUARD_GE;
+  loop_operand(b, 0x10, 0, swap ? s->right : s->left);
+  loop_operand(b, 0xc2, 0, swap ? s->left : s->right);
+  ZX_EMIT(predicates[s->op - ZX_GUARD_EQ]);
+}
+
 static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
   unsigned op = s->op, x = s->left, y = s->right;
   if (op == ZX_TRACE_CONSTANT) {
@@ -178,11 +197,7 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
     loop_zero_guard(b, x, op == ZX_TRACE_TRUE);
     return 1;
   } else if (op >= ZX_GUARD_EQ && op <= ZX_GUARD_GE) {
-    static const unsigned char predicates[] = {0, 4, 1, 2, 1, 2};
-    int swap = op == ZX_GUARD_GT || op == ZX_GUARD_GE;
-    loop_operand(b, 0x10, 0, swap ? y : x);
-    loop_operand(b, 0xc2, 0, swap ? x : y);
-    ZX_EMIT(predicates[op - ZX_GUARD_EQ]);
+    loop_compare(b, s);
     loop_boolean(b);
   } else if (op == ZX_TRACE_NOT || op == ZX_GUARD_TRUTH) {
     loop_operand(b, 0x10, 0, x);
@@ -221,11 +236,9 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
     if (op < ZX_GUARD_DIV) {
       /* Both endpoints of the exact integer range are allowed. Reject
          unordered results on the same edge as overflow. */
-      loop_immediate(b, 1, UINT64_C(0x433fffffffffffff));
-      ZX_EMIT(0x66, 0x0f, 0x2e, 0xc8);
-      loop_exit(b, 0x82);
-      loop_immediate(b, 1, UINT64_C(0xc33fffffffffffff));
-      ZX_EMIT(0x66, 0x0f, 0x2e, 0xc1);
+      ZX_EMIT(0x66, 0x0f, 0x28, 0xc8);       /* movapd xmm1,xmm0 */
+      ZX_EMIT(0x66, 0x41, 0x0f, 0x54, 0xce); /* andpd xmm1,xmm14 */
+      ZX_EMIT(0x66, 0x44, 0x0f, 0x2e, 0xf9); /* ucomisd xmm15,xmm1 */
       loop_exit(b, 0x82);
     }
   } else {
@@ -257,7 +270,17 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
       pulled = 1;
     }
     unsigned result = ZX_TRACE_REGS + i;
-    if (!loop_step(b, s, result)) {
+    /* A comparison consumed only by its following guard can branch
+       directly on the low predicate bit. Never fuse across the header. */
+    if (s->op >= ZX_GUARD_EQ && s->op <= ZX_GUARD_GE && i >= t->invariant &&
+        i + 1 < t->count && b->last[result] == i + 2 && s[1].left == result &&
+        (s[1].op == ZX_TRACE_TRUE || s[1].op == ZX_TRACE_FALSE)) {
+      loop_compare(b, s);
+      ++s;
+      ++i;
+      ZX_EMIT(0x66, 0x0f, 0x50, 0xc8, 0xf6, 0xc1, 1);
+      loop_exit(b, s->op == ZX_TRACE_TRUE ? 0x84 : 0x85);
+    } else if (!loop_step(b, s, result)) {
       return 0;
     }
     if (i == fork) {

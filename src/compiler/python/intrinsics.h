@@ -127,6 +127,7 @@ static const struct {
     {"$genericAlias", alias_source},
     {"$typeOr", union_source},
     {"$typeLabel", type_label_source},
+    {"$lib_copy", copy_source},
     {"$lib_json", json_source},
     {"$lib_string", string_source},
     {"$error", "function $error(kind) {\n"
@@ -393,6 +394,7 @@ static const struct {
                "  const length = Math.max(0, Math.ceil((b - a) / step));\n"
                "  return {\n"
                "    length,\n"
+               "    $isRange: true,\n"
                "    start: a,\n"
                "    stop: b,\n"
                "    step,\n"

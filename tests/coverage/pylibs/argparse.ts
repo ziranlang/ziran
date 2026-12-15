@@ -188,6 +188,44 @@ export const argparseCases = [
     ),
     spec("--jobs", kwargs({ type: "integer" }))
   ]),
+  probe(
+    "ArgumentParser.parse_args",
+    array(
+      field(variable("flags"), "verbose"),
+      field(variable("flags"), "number"),
+      field(variable("flags"), "files"),
+      field(variable("flags"), "pair")
+    ),
+    [
+      parser,
+      spec("-v", "--verbose", kwargs({ action: "count" })),
+      spec(
+        "-n",
+        "--number",
+        kwargs({ type: expr("int", "Number", "tonumber", '"int"') })
+      ),
+      spec("--files", kwargs({ action: "extend", nargs: "+" })),
+      spec("--pair", kwargs({ action: "append", nargs: 2 })),
+      assign(
+        "flags",
+        parse(
+          "-vvn42",
+          "--fil",
+          "a",
+          "b",
+          "--pair",
+          "red",
+          "green",
+          "--files",
+          "c",
+          "--pair",
+          "blue",
+          "grey"
+        )
+      )
+    ],
+    "parse-grouped-options"
+  ),
   exitProbe("error", "bad input"),
   exitProbe("exit", 7)
 ];

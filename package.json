@@ -39,6 +39,7 @@
     "coverage:libgdx": "python3 tests/coverage/libgdx/run.py",
     "coverage:raygui": "node tests/coverage/run.ts raygui",
     "coverage:raylib": "node tests/coverage/run.ts raylib",
+    "coverage:direct2d": "node tests/coverage/run.ts direct2d",
     "coverage:love": "node tests/coverage/love/run.ts",
     "coverage:lua": "node tests/coverage/run.ts lua",
     "coverage:python": "node tests/coverage/run.ts python",

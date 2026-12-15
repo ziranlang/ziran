@@ -27,6 +27,7 @@ import { javascript } from "./javascript/run.ts";
 import { python } from "./python/run.ts";
 import { java } from "./java/run.ts";
 import { c } from "./c/run.ts";
+import { direct2d } from "./direct2d/run.ts";
 import { raylib } from "./raylib/run.ts";
 import { love } from "./love/run.ts";
 import { three } from "./three/run.ts";
@@ -103,6 +104,7 @@ const suiteNames = [
   "libgdx",
   "raylib",
   "raygui",
+  "direct2d",
   "three",
   "marked",
   "xterm",
@@ -1114,6 +1116,7 @@ try {
     java: () => java(root, scratch, env),
     raylib: () => raylib(root, scratch, env),
     raygui: () => raylib(root, scratch, env, "raygui"),
+    direct2d: () => direct2d(root, scratch, env),
     love,
     three: (reference) => three(reference, scratch, env),
     marked: async (reference) => {

@@ -25,6 +25,7 @@ npm run coverage:three
 npm run coverage:libgdx
 npm run coverage:raylib
 npm run coverage:raygui
+npm run coverage:direct2d
 npm run coverage:marked -- --require-complete
 npm run coverage:xterm -- --require-complete
 npm run coverage:mui
@@ -126,6 +127,26 @@ entries. `npm run coverage:raygui` uses the same comparison runner with the pinn
 raygui 5.0 header and all 61 public declarations. Set `RAYGUI_HEADER` for an
 offline run. Use `--suite raygui --refresh` on the reference command to refresh
 the raygui inventory after reviewing a version change.
+
+## Direct2D and DirectWrite
+
+`npm run coverage:direct2d` compares one C99 program with Direct2D 1.0 and
+DirectWrite 1.0 on Windows. The [inventory](direct2d/inventory.json) counts
+every method each C interface declares, plus the exported functions, in the
+MinGW-w64 14.0.0 `d2d1.h` and `dwrite.h`. The reference is recorded: the same
+`cases.c` built against the system libraries on Windows wrote
+[reference.txt](direct2d/reference.txt), whose SHA-256 the inventory pins, so
+measurement needs no Windows host. Each case must produce the same observation
+on ZX, portable JavaScript and the emitted native executable, using the
+`ziran/direct2d` module. Numbers are rounded to thousandths. Drawings into WIC
+bitmaps use the raylib comparison: bounds and centroid within one pixel,
+coverage within 10% or two pixels, mean RGB within five levels. Text layout,
+fonts and windows are not measured.
+
+To record new observations on Windows, with MinGW-w64 GCC on PATH, run
+`python tests/coverage/direct2d/reference.py --record`. To rebuild the
+inventory after reviewing a header change, run
+`python3 tests/coverage/direct2d/reference.py --refresh /path/to/mingw/include`.
 
 ## libGDX
 

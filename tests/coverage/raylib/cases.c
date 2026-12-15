@@ -850,6 +850,226 @@ static void observe(const char *name) {
   UnloadImage(im);
 }
 
+static void models(void) {
+  Camera camera = {{0, 0, 6}, {0, 0, 0}, {0, 1, 0}, 6, CAMERA_ORTHOGRAPHIC};
+  Vector3 center = {0};
+  Matrix identity = {0};
+  identity.m0 = identity.m5 = identity.m10 = identity.m15 = 1;
+  Mesh mesh = {0};
+  mesh.vertexCount = 3;
+  mesh.triangleCount = 1;
+  float points[] = {-2, -1, 0, 2, -1, 0, 0, 2, 0};
+  mesh.vertices = MemAlloc(sizeof(points));
+  memcpy(mesh.vertices, points, sizeof(points));
+  mesh.texcoords = MemAlloc(6 * sizeof(float));
+  memset(mesh.texcoords, 0, 6 * sizeof(float));
+  UploadMesh(&mesh, true);
+  Material mat = LoadMaterialDefault();
+  printf("LoadMaterialDefault %d %d %d %d\n", mat.maps[MATERIAL_MAP_ALBEDO].color.r,
+         mat.maps[MATERIAL_MAP_ALBEDO].texture.width,
+         mat.maps[MATERIAL_MAP_SPECULAR].color.g,
+         mat.maps[MATERIAL_MAP_NORMAL].texture.id == 0);
+  printf("IsMaterialValid %d %d\n", IsMaterialValid(mat),
+         IsMaterialValid((Material){0}));
+  mat.maps[MATERIAL_MAP_ALBEDO].color = ORANGE;
+  target = LoadRenderTexture(24, 24);
+  begin();
+  BeginMode3D(camera);
+  mesh.vertices[0] = 3;
+  DrawMesh(mesh, mat, identity);
+  EndMode3D();
+  observe("UploadMesh");
+  float apex[] = {1, 0, 0};
+  UpdateMeshBuffer(mesh, 0, apex, sizeof(apex), 6 * sizeof(float));
+  begin();
+  BeginMode3D(camera);
+  DrawMesh(mesh, mat, identity);
+  EndMode3D();
+  observe("UpdateMeshBuffer");
+  UpdateMeshBuffer(mesh, 0, points, sizeof(points), 0);
+  mesh.vertices[0] = -2;
+  Matrix shift = identity;
+  shift.m12 = -0.5f;
+  begin();
+  BeginMode3D(camera);
+  DrawMesh(mesh, mat, shift);
+  EndMode3D();
+  observe("DrawMesh");
+  Image blue = GenImageColor(2, 2, BLUE);
+  Texture2D texture = LoadTextureFromImage(blue);
+  UnloadImage(blue);
+  SetMaterialTexture(&mat, MATERIAL_MAP_DIFFUSE, texture);
+  mat.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
+  begin();
+  BeginMode3D(camera);
+  DrawMesh(mesh, mat, identity);
+  EndMode3D();
+  observe("SetMaterialTexture");
+  UnloadMaterial(mat);
+  Model model = LoadModelFromMesh(mesh);
+  printf("LoadModelFromMesh %d %d %d %d\n", model.meshCount, model.materialCount,
+         model.meshes[0].vertexCount, scaled(model.transform.m15));
+  printf("IsModelValid %d %d\n", IsModelValid(model), IsModelValid((Model){0}));
+  model.transform.m12 = 3;
+  BoundingBox box = GetModelBoundingBox(model);
+  printf("GetModelBoundingBox %d %d %d %d\n", scaled(box.min.x), scaled(box.max.x),
+         scaled(box.min.y), scaled(box.max.y));
+  model.transform = identity;
+  model.materials = MemRealloc(model.materials, 2 * sizeof(Material));
+  model.materialCount = 2;
+  model.materials[1] = LoadMaterialDefault();
+  model.materials[1].maps[MATERIAL_MAP_DIFFUSE].color = GREEN;
+  SetModelMeshMaterial(&model, 0, 1);
+  begin();
+  BeginMode3D(camera);
+  DrawModel(model, center, 1, WHITE);
+  EndMode3D();
+  observe("SetModelMeshMaterial");
+  SetModelMeshMaterial(&model, 0, 0);
+  begin();
+  BeginMode3D(camera);
+  DrawModel(model, (Vector3){0.5f, 0, 0}, 0.75f, RED);
+  EndMode3D();
+  observe("DrawModel");
+  begin();
+  BeginMode3D(camera);
+  DrawModelEx(model, center, (Vector3){0, 0, 1}, 25, (Vector3){1, 0.75f, 1}, YELLOW);
+  EndMode3D();
+  observe("DrawModelEx");
+  begin();
+  BeginMode3D(camera);
+  DrawModelWires(model, center, 1, BLUE);
+  EndMode3D();
+  observe("DrawModelWires");
+  begin();
+  BeginMode3D(camera);
+  DrawModelWiresEx(model, center, (Vector3){0, 0, 1}, 15, (Vector3){1, 0.75f, 1}, RED);
+  EndMode3D();
+  observe("DrawModelWiresEx");
+  UnloadModel(model);
+  UnloadRenderTexture(target);
+}
+
+static void animation(void) {
+  BoneInfo bone = {"root", -1};
+  Transform rest = {{1, 0, 0}, {0, 0, 0, 1}, {1, 1, 1}}, current = {0};
+  Transform end = {{5, 2, 1}, {0, 0, 1, 0}, {2, 1, 1}};
+  Matrix matrices[1] = {0};
+  Model model = {0};
+  model.currentPose = &current;
+  model.skeleton = (ModelSkeleton){1, &bone, &rest};
+  model.boneMatrices = matrices;
+  ModelAnimPose frames[] = {&rest, &end};
+  ModelAnimation anim = {"turn", 1, 2, frames};
+  printf("IsModelAnimationValid %d %d\n", IsModelAnimationValid(model, anim),
+         IsModelAnimationValid(model, (ModelAnimation){0}));
+  UpdateModelAnimation(model, anim, 0.5f);
+  printf("UpdateModelAnimation %d %d %d %d %d\n", scaled(current.translation.x),
+         scaled(current.rotation.z), scaled(current.scale.x), scaled(matrices[0].m1),
+         scaled(matrices[0].m12));
+  ModelAnimPose second[] = {&rest};
+  ModelAnimation idle = {"idle", 1, 1, second};
+  UpdateModelAnimationEx(model, anim, 0.5f, idle, 0, 0.25f);
+  printf("UpdateModelAnimationEx %d %d %d %d %d\n", scaled(current.translation.x),
+         scaled(current.rotation.z), scaled(current.scale.x), scaled(matrices[0].m1),
+         scaled(matrices[0].m12));
+}
+
+static void obj_cases(void) {
+  SaveFileText("paint.mtl", "newmtl amber\nKd 1.0 0.5 0.2\nKs 0.0 0.7 1.0\nNs "
+                            "17.0\nnewmtl sky\nKd 0.2 0.5 0.8\n");
+  int n = 0;
+  Material *materials = LoadMaterials("paint.mtl", &n);
+  printf("LoadMaterials %d %d %d %d %d\n", n,
+         n > 1 ? materials[0].maps[MATERIAL_MAP_DIFFUSE].color.g : -1,
+         n > 1 ? materials[0].maps[MATERIAL_MAP_SPECULAR].color.b : -1,
+         n > 1 ? (int)materials[0].maps[MATERIAL_MAP_NORMAL].value : -1,
+         n > 1 ? materials[1].maps[MATERIAL_MAP_DIFFUSE].color.b : -1);
+  for (int i = 0; i < n; i++) {
+    UnloadMaterial(materials[i]);
+  }
+  MemFree(materials);
+  SaveFileText("tri.obj",
+               "mtllib paint.mtl\no tri\nv -2 -1 0\nv 2 -1 0\nv 0 1.5 0\nvt 0 0\nvt 1 "
+               "0\nvt 0.5 0.75\nvn 0 0 1\nusemtl sky\nf 1/1/1 2/2/1 3/3/1\n");
+  Model m = LoadModel("tri.obj");
+  printf("LoadModel %d %d %d %d %d %d %d\n", m.meshCount, m.materialCount,
+         m.meshMaterial[0], m.meshes[0].vertexCount, scaled(m.meshes[0].vertices[7]),
+         scaled(m.meshes[0].texcoords[5]), scaled(m.meshes[0].normals[2]));
+  UnloadModel(m);
+  FileRemove("tri.obj");
+  FileRemove("paint.mtl");
+}
+
+static void form(const char *name, Mesh mesh) {
+  BoundingBox b = GetMeshBoundingBox(mesh);
+  int end = mesh.vertexCount - 1;
+  printf("%s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", name, mesh.vertexCount,
+         mesh.triangleCount, scaled(b.min.x), scaled(b.max.y), scaled(b.max.z),
+         scaled(mesh.vertices[0]), scaled(mesh.vertices[1]), scaled(mesh.vertices[2]),
+         scaled(mesh.texcoords[0]), scaled(mesh.texcoords[3]), scaled(mesh.normals[0]),
+         scaled(mesh.normals[1]), scaled(mesh.normals[2]),
+         scaled(mesh.vertices[end * 3]), scaled(mesh.vertices[end * 3 + 2]),
+         scaled(mesh.texcoords[end * 2 + 1]));
+  UnloadMesh(mesh);
+}
+
+static void mesh_forms(void) {
+  form("GenMeshSphere", GenMeshSphere(1.5f, 5, 8));
+  form("GenMeshHemiSphere", GenMeshHemiSphere(1.25f, 6, 7));
+  form("GenMeshCylinder", GenMeshCylinder(1.5f, 4, 10));
+  form("GenMeshCone", GenMeshCone(2, 3, 10));
+  form("GenMeshTorus", GenMeshTorus(0.4f, 4, 6, 9));
+  form("GenMeshKnot", GenMeshKnot(1, 3, 8, 18));
+  Image cells = GenImageColor(3, 2, WHITE);
+  ImageDrawPixel(&cells, 1, 0, BLACK);
+  ImageDrawPixel(&cells, 2, 1, RED);
+  form("GenMeshCubicmap", GenMeshCubicmap(cells, (Vector3){2, 3, 4}));
+  UnloadImage(cells);
+}
+
+static void animation_file(void) {
+  /* Two IQM poses. The parent moves along X. The child translates along Y. */
+  unsigned char data[456] = {0};
+  memcpy(data, "INTERQUAKEMODEL", 16);
+  unsigned header[] = {2, sizeof(data), 0, 32,  124, 0, 0,   0, 0, 0, 0, 0, 0, 2, 156,
+                       2, 252,          1, 428, 2,   2, 448, 0, 0, 0, 0, 0};
+  memcpy(data + 16, header, sizeof(header));
+  memcpy(data + 124, "walk", 5);
+  int parent = -1;
+  unsigned channels[] = {0x3f800000, 0,          0,          0,          0,
+                         0,          0x3f800000, 0x3f800000, 0x3f800000, 0x3f800000};
+  for (int i = 0; i < 2; i++) {
+    int pose = 252 + i * 88, joint = 156 + i * 48;
+    memcpy(data + joint + 4, &parent, 4);
+    memcpy(data + joint + 8, channels, 40);
+    memcpy(data + pose, &parent, 4);
+    memcpy(data + pose + 8, channels, 40);
+    data[pose + 4] = 1 << i;
+    data[pose + 48 + i * 4 + 3] = 0x3f; /* 0.5 as little-endian float32 */
+    parent = 0;
+  }
+  data[436] = 2;
+  data[442] = 0xc0;
+  data[443] = 0x41; /* 24 frames per second */
+  data[448] = 2;
+  data[450] = 4;
+  data[452] = 8;
+  data[454] = 6;
+  SaveFileData("walk.iqm", data, sizeof(data));
+  int count = 0;
+  ModelAnimation *a = LoadModelAnimations("walk.iqm", &count);
+  if (a && count) {
+    printf("LoadModelAnimations %d %s %d %d %d %d %d\n", count, a->name,
+           (int)a->boneCount, a->keyframeCount,
+           scaled(a->keyframePoses[0][0].translation.x),
+           scaled(a->keyframePoses[1][1].translation.x),
+           scaled(a->keyframePoses[1][1].translation.y));
+  }
+  UnloadModelAnimations(a, count);
+  FileRemove("walk.iqm");
+}
+
 static void drawing(void) {
   Image stamp = GenImageChecked(4, 4, 2, 2, RED, BLUE);
   bool wrote = ExportImageAsCode(stamp, "tiles.h");
@@ -1402,6 +1622,11 @@ int main(void) {
   input_cases();
   recording();
   drawing();
+  models();
+  animation();
+  obj_cases();
+  mesh_forms();
+  animation_file();
   PollInputEvents();
   event(7, 14, 26, 0);
   Camera camera = {{0, 0, 5}, {0, 0, 0}, {0, 1, 0}, 60, CAMERA_PERSPECTIVE};

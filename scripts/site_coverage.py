@@ -380,8 +380,7 @@ def capture(name):
         paths.update({"modules/raster/encode.h", "modules/raster/gif.h", "modules/raster/truetype.h"})
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
-    if name == "raylib":
-        directories += ["modules/audio", "modules/files", "tools/runner", "tools/web"]
+        directories += ["tools/runner", "tools/web"]
         paths.add("tools/native-env")
         # The frozen browser worker uses the installed Playwright driver to
         # control a private Chromium process, including real user activation.
@@ -389,8 +388,11 @@ def capture(name):
                      (ROOT / "node_modules/playwright-core/lib").rglob("*") if p.is_file())
         paths.add("node_modules/playwright-core/package.json")
         paths.add("node_modules/playwright-core/index.js")
+    if name == "raylib":
+        directories += ["modules/audio", "modules/files"]
     if name == "raygui":
-        paths.update({"tests/coverage/raylib/run.ts", "tests/coverage/raylib/reference.py"})
+        paths.update({"tests/coverage/raylib/run.ts", "tests/coverage/raylib/reference.py",
+                      "tests/coverage/raylib/browser.ts"})
     if name == "direct2d":
         directories.append("modules/direct2d")
     if name == "python":
@@ -1223,6 +1225,10 @@ def validated_capture(suite):
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
+    if suite["name"] == "raygui" and any(
+            "browser" in result.get("backends", {}) for result in suite["results"]):
+        expected_artifacts |= {"browser_worker", "controls_image", "controls_web_html",
+                               "controls_web_js", "controls_web_image"}
     if suite["name"] == "raylib" and any(
             "browser" in result.get("backends", {}) for result in suite["results"]):
         expected_artifacts |= {

@@ -73,42 +73,56 @@ def boundary_checks(temporary):
     return results
 
 
-def measure(inventory):
+def measure(inventory, guest=False):
     if platform.system() != "Linux" or platform.machine() != "x86_64" or struct.calcsize('P') != 8:
         raise RuntimeError("The current Linux behavior fixtures require the x86_64 LP64 ABI")
-    expected = set(re.findall(r'CHECK\(\s*"(\w+)"', SOURCE.read_text()))
-    if not expected:
-        raise ValueError("Empty Linux behavior suite")
     entries = inventory['symbols']
-    native_names = {entry.split(':', 1)[1].split('=', 1)[0] for entry in entries if entry.startswith('64:')}
-    if not expected <= native_names:
-        raise ValueError(f"Unpinned Linux behavior cases: {expected - native_names}")
+    expanded = command(['cc', '-E', '-P', '-nostdinc', '-Isrc/compiler/c99/include', SOURCE])
+    expected = set(re.findall(r'record\(\s*"(\w+)"', expanded))
+    if not expected:
+        raise ValueError('Empty Linux behavior suite')
     sources = [SOURCE, HERE / 'linux-boundary.c', HERE / 'linux_behavior.py', HERE / 'native.py',
                ROOT / 'src/platform/posix/linux.h', ROOT / 'src/platform/posix/linux_syscalls.h',
                ROOT / 'src/compiler/c99/include/ziran_linux.h',
                ROOT / 'src/compiler/c99/include/ziran_value.h',
                ROOT / 'src/compiler/c99/lower.c', ROOT / 'src/compiler/natives.c',
                ROOT / 'src/platform/posix/host.c']
+    if guest:
+        from linux_guest import measure_guest, sources as guest_sources
+        sources.extend([HERE / 'linux_guest.py', ROOT / 'Makefile', ROOT / 'src/zx/main.c',
+                        ROOT / 'src/zx/launch.c', *(ROOT / unit for unit in guest_sources())])
     before = {path: sha256(path.read_bytes()).hexdigest() for path in sources}
     # Build once per executor, run sequentially, and leave no files/processes.
     command(["make", "-s", "build/ziran-run"])
     runs = {}
+    host, metadata = platform.release(), {}
     with tempfile.TemporaryDirectory(prefix="ziran-linux-") as temporary:
         temporary = Path(temporary)
-        for target in ("zx", "native"):
-            output = temporary / ("cases.zx" if target == 'zx' else "cases")
-            command([ROOT / 'ziran', 'build', SOURCE, '--target', target, '-o', output])
-            working = temporary / target
-            working.mkdir()
-            executable = [ROOT / 'build/ziran-run', output] if target == 'zx' else [output]
-            runs[target] = execute(executable, working, expected)
+        if guest:
+            runs, host, metadata = measure_guest(command, temporary, SOURCE)
+        else:
+            runs['64'] = {}
+            for target in ("zx", "native"):
+                output = temporary / ("cases.zx" if target == 'zx' else "cases")
+                command([ROOT / 'ziran', 'build', SOURCE, '--target', target, '-o', output])
+                working = temporary / target
+                working.mkdir()
+                executable = [ROOT / 'build/ziran-run', output] if target == 'zx' else [output]
+                runs['64'][target] = execute(executable, working, expected)
         boundaries = boundary_checks(temporary)
+    for abi, targets in runs.items():
+        pinned = {entry.split(':')[1].split('=')[0] for entry in entries if entry.startswith(abi + ':')}
+        measured = {row['name'] for rows in targets.values() for row in rows}
+        if not measured <= pinned:
+            raise ValueError(f'Unpinned {abi} cases: {measured - pinned}')
     results = []
     for entry in entries:
         abi, symbol = entry.split(':', 1)
         name, number = symbol.split('=', 1)
         cases = {target: [row for row in rows if row['name'] == name]
-                 for target, rows in runs.items()} if abi == '64' and name in expected else {}
+                 for target, rows in runs.get(abi, {}).items()}
+        if cases and not any(cases.values()):
+            cases = {}
         status = ('pass' if all(row['passed'] for rows in cases.values() for row in rows) else 'fail') if cases else 'untested'
         results.append(dict(id=entry, abi=abi, name=name, number=number, status=status, cases=cases))
     if any(sha256(path.read_bytes()).hexdigest() != digest for path, digest in before.items()):
@@ -117,7 +131,7 @@ def measure(inventory):
               for status in ('pass', 'fail', 'untested')}
     return {key: item for key, item in inventory.items() if key != 'symbols'} | dict(
         verified=counts['pass'], failed=counts['fail'], untested=counts['untested'],
-        missing=counts['fail'] + counts['untested'], host=platform.release(),
-        abi='x86_64 LP64', executors=['zx', 'native'], boundary_checks=boundaries,
+        missing=counts['fail'] + counts['untested'], host=host, guest=metadata,
+        abi='x86_64 LP64, i386, x32' if guest else 'x86_64 LP64', executors=['zx', 'native'], boundary_checks=boundaries,
         sources=[dict(path=str(path.relative_to(ROOT)), sha256=before[path])
                  for path in sources], results=results)

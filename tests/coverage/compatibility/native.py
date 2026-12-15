@@ -128,6 +128,7 @@ if __name__ == "__main__":
     parser.add_argument("--refresh-pin", action="store_true")
     parser.add_argument("--inventory-only", action="store_true")
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--linux-guest", action="store_true", help="Run all x86 ABIs in a diskless KVM guest")
     parser.add_argument("--generate-linux-table", action="store_true")
     args = parser.parse_args()
     result = inventory(args.suite, args.refresh_pin, args.symbols or args.suite == 'linux')
@@ -143,7 +144,7 @@ if __name__ == "__main__":
         target.write_text('\n'.join(lines) + '\n')
     elif args.suite == 'linux' and not args.inventory_only and not args.refresh_pin:
         from linux_behavior import measure
-        result = measure(result)
+        result = measure(result, guest=args.linux_guest)
     if args.symbols:
         result['symbols'] = inventory_symbols
     else:

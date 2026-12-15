@@ -685,12 +685,12 @@ Computed keyframe fixtures inspect production frame offsets and merged opacity/w
 
 The upstream references are React Native’s public name inventory and both React DOM production entries. Ziran builds the C99 entries registered in `modules/react/zx-package.json` and counts only the root exports in each compiled ZX image. Editor declarations do not affect the result. Run `node tests/coverage/compatibility/refresh.ts /absolute/path/to/node_modules/react-native` with the [Android reference dependencies](../benchmarks/react-native/werkzeug/README.md) to regenerate them. The inventory records exclusions and file hashes. Exposed names count only matching entry points. They do not establish prop, event, platform or lifecycle behavior. Missing counts absent names for these two inventories and unverified entries for behavior inventories.
 
-The native inventories are scoped to the installed SDK and toolchains. Android uses the public and protected SDK declarations. The NDK count covers defined external symbols per system library for the four Android ABIs at API 35. Linux covers syscall numbers in the x86-64, x86 and x32 UAPI headers. Windows covers import symbols per x86-64 MinGW-w64 archive. These are different units and cannot be added into an overall percentage. NDK and Windows behavior counts start at zero until runtime cases exercise the entries. Linux runs `compatibility/linux-cases.c` through the production interpreter and native compiler. A syscall ABI entry passes only when every registered case passes in both paths. The current behavior fixtures use x86-64 LP64; x86 and x32 entries stay untested. Successful cases cover their specific assertions, not every flag or privileged operation.
+The native inventories are scoped to the installed SDK and toolchains. Android uses the public and protected SDK declarations. The NDK count covers defined external symbols per system library for the four Android ABIs at API 35. Linux covers syscall numbers in the x86-64, x86 and x32 UAPI headers. Windows covers import symbols per x86-64 MinGW-w64 archive. These are different units and cannot be added into an overall percentage. NDK and Windows behavior counts start at zero until runtime cases exercise the entries. Linux runs `compatibility/linux-cases.c` through the production interpreter and native compiler. A syscall ABI entry passes only when every registered case passes in both paths. The host run measures x86-64 LP64. Use `--linux-guest` for x86-64, i386 and x32. Successful cases cover their specific assertions, not every flag or privileged operation.
 
 Use `ANDROID_HOME` for the Android SDK, `LINUX_UAPI` for the Linux include directory and the `x86_64-w64-mingw32-gcc` and `x86_64-w64-mingw32-nm` tools on PATH. The NDK runner uses the Linux x86-64 toolchain. For the NDK, Windows and Linux commands, pass `-- --symbols` for the complete list. Use `-- --refresh-pin` only when reviewing a toolchain change.
 
 
-`npm run coverage:linux -- --report site/assets/linux-coverage.json` refreshes
+`npm run coverage:linux -- --linux-guest --report site/assets/linux-coverage.json` refreshes
 Linux behavior evidence for the site; `python3 scripts/site_coverage.py render`
 updates its card and searchable drill-down. The report preserves all pinned
 ABI entries, per-executor assertions, source hashes, boundary checks and the
@@ -698,3 +698,13 @@ running kernel version. Malformed pointer descriptors and inexact integer
 arguments must fail before reaching the kernel. `--inventory-only` enumerates
 symbols without executing behavior. `--generate-linux-table` regenerates the
 native name lookup from the reviewed Linux pin without running cases.
+
+The three-ABI measurement requires KVM, `qemu-system-x86_64`, `cpio`, a static
+BusyBox (`LINUX_BUSYBOX`), GCC multilib with i386 and x32 development libraries,
+and a kernel with IA32 emulation and x32 support (`LINUX_KERNEL`, defaulting to
+`/boot/vmlinuz-$(uname -r)`). `LINUX_CFLAGS_32`, `LINUX_CFLAGS_x32` and
+`LINUX_CFLAGS_64` may specify the toolchain's include and library paths.
+The diskless guest boots with `syscall.x32=y` and uses loopback and tmpfs.
+Only the guest runs the namespace, mount, hostname and chroot cases. Each
+architecture runs both a static headless ZX interpreter and an executable
+compiled from the same image. The malformed argument checks run on the host.

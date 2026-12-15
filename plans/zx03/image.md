@@ -317,6 +317,12 @@ from 0 through 52. The same operations can widen and narrow exact integers
 as in `0..2`. Other inputs call the original callee with the evaluated
 arguments, preserving overloads, larger shifts and exceptions.
 
+Selectors `35` and `36` take one number or Boolean. Convert to binary64 or
+compute the absolute value respectively. Boolean false and true convert to
+zero and one, including for selector `27`. Absolute value clears the sign of
+negative zero. Other values call the supplied operation once, preserving
+object methods and conversions of arbitrary precision integers.
+
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the
 strict arguments object. Mode `0` omits that private parameter.

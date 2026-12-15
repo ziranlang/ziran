@@ -73,7 +73,7 @@ static int loop_lifetimes(ZxLoopBuffer *b, const ZxScalarTrace *t) {
   }
   for (unsigned i = 0; i < t->count; ++i) {
     const ZxTraceStep *s = t->steps + i;
-    b->checked |= s->op < ZX_GUARD_DIV || zx_guard_bits(s->op);
+    b->checked |= s->op < ZX_GUARD_DIV || zx_guard_bits(s->op) || s->op == ZX_GUARD_ABS;
     unsigned limit = ZX_TRACE_REGS + i;
     if (s->left >= limit || s->right >= limit) {
       return 0;
@@ -273,6 +273,19 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
   } else if (op >= ZX_GUARD_EQ && op <= ZX_GUARD_GE) {
     loop_compare(b, s);
     loop_boolean(b);
+  } else if (zx_guard_unary(op)) {
+    loop_operand(b, 0x10, 0, x);
+    if (op == ZX_GUARD_ABS) {
+      ZX_EMIT(0x66, 0x41, 0x0f, 0x54, 0xc6); /* andpd xmm0,xmm14 */
+    } else if (op == ZX_GUARD_INT) {
+      /* An all-ones exponent must raise through the original conversion. */
+      ZX_EMIT(0x66, 0x48, 0x0f, 0x7e, 0xc1); /* movq rcx,xmm0 */
+      ZX_EMIT(0x48, 0xc1, 0xe9, 52);         /* shr rcx,52 */
+      ZX_EMIT(0x81, 0xe1, 0xff, 7, 0, 0);    /* and ecx,2047 */
+      ZX_EMIT(0x81, 0xf9, 0xff, 7, 0, 0);    /* cmp ecx,2047 */
+      loop_exit(b, 0x84);
+      ZX_EMIT(0x66, 0x0f, 0x3a, 0x0b, 0xc0, 3); /* roundsd toward zero */
+    }
   } else if (op == ZX_TRACE_NOT || op == ZX_GUARD_TRUTH) {
     loop_operand(b, 0x10, 0, x);
     ZX_EMIT(0x66, 0x0f, 0x57, 0xc9);

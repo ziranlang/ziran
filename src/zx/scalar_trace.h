@@ -166,9 +166,13 @@ static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf
     const ZxPackStep *s = leaf->steps + i;
     unsigned dst = ZX_TRACE_REGS + t->count;
     map[ZX_PACK_INPUTS + i] = dst;
+    /* Constants have no operands. Mapping their padding through argument
+       zero would create a forward reference after hoisting the constant
+       above a computed argument. */
     t->steps[t->count++] =
-        (ZxTraceStep){s->op == ZX_PACK_CONST ? ZX_TRACE_CONSTANT : s->op, map[s->left],
-                      map[s->right], s->bits};
+        s->op == ZX_PACK_CONST
+            ? (ZxTraceStep){ZX_TRACE_CONSTANT, 0, 0, s->bits}
+            : (ZxTraceStep){s->op, map[s->left], map[s->right], s->bits};
     t->type[dst] = zx_guard_comparison(s->op) ? ZX_BOOLEAN : ZX_NUMBER;
   }
   for (unsigned i = 0; i < leaf->fields; ++i) {
@@ -452,7 +456,8 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
       }
       continue;
     }
-    int pure = op <= ZX_GUARD_TRUTH || zx_guard_bits(op) || op == ZX_TRACE_REMAINDER ||
+    int pure = op <= ZX_GUARD_TRUTH || zx_guard_bits(op) || zx_guard_unary(op) ||
+               op == ZX_TRACE_REMAINDER ||
                (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4) ||
                op == ZX_TRACE_FLOOR || op == ZX_TRACE_XOR || op == ZX_TRACE_NOT;
     int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
@@ -1297,16 +1302,31 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           exit = 1;
           break;
         }
-        if (op == ZX_GUARD_INT) {
-          if (ins->count != 4 || a[3] >= regs || t->store) {
+        if (zx_guard_unary(op)) {
+          if (ins->count != 4 || a[2] >= regs || a[3] >= regs) {
             return 0;
           }
           left = t->alias[a[3]];
-          if (left < ZX_TRACE_REGS || !zx_trace_plan_key(t, left) ||
-              !zx_trace_boxed_key(t, left)) {
+          if (left >= ZX_TRACE_FIRST_LIST) {
             return 0;
           }
-          op = ZX_TRACE_INT;
+          /* Keep integer conversion of text pulls on the boxed path. Numeric
+             intermediates and comparison results stay in scalar registers. */
+          if (op == ZX_GUARD_INT &&
+              (t->type[left] == ZX_TRACE_FLEX_ITEM || zx_trace_boxed_key(t, left))) {
+            if (t->store || !zx_trace_plan_key(t, left)) {
+              return 0;
+            }
+            op = ZX_TRACE_INT;
+            break;
+          }
+          if (left < ZX_TRACE_REGS) {
+            t->read[left] = 1;
+          }
+          if (t->type[left] != ZX_BOOLEAN && !zx_trace_expect(t, left, ZX_NUMBER)) {
+            return 0;
+          }
+          right = left;
           break;
         }
         if (op == ZX_GUARD_LENGTH) {

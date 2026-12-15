@@ -18,21 +18,35 @@ The CLI implements a subset. Keep the release target on ZX02 until the
 ```
 
 The experimental source target shares the frontend linker. It encodes reachable
-blocks, typed entry parameters, block-local SSA, explicit mutable cells, resources,
+blocks, typed block parameters, local SSA definitions, mutable cells, resources,
 provider imports and signatures. It reopens and verifies the image before writing.
 The reader expands the graph into the shared execution IR. Inspection includes
 the image digest, block count, value count and resource offsets. Byte offsets
 refer to the portable image. Instruction counts refer to decoded operations.
 
-The current implementation accepts entry and block-local definitions, with
-cross-block state in cells. Scope exits release temporary roots. Lua source
-lines, function ranges, local bindings and upvalue names survive decoding.
-The interpreter and generated code expose the same cells to debug hooks. Direct calls currently cover owner accessors for
-linked translation units. Other calls use dynamic operations. Linux runners validate each provider’s C layout and resolve all declared
-natives and both service contracts before module initialization. General
-block arguments, arbitrary direct calls, full file and column metadata,
-portable provider signatures, integer and pointer operations, adaptive
-compilation and the deployment gates remain open. Direct image runs use the reference interpreter.
+The loader checks both sides of each branch and every loop backedge against
+its target’s parameter count and types. Jump arguments move simultaneously,
+including swaps. Scope exits keep outgoing arguments and clear the remaining
+temporary roots. The compiler sends short-lived temporary values as `dyn`
+arguments and keeps longer-lived values in frame slots. Captured bindings and
+variables visible to a debugger retain their shared cells. Lua source lines,
+function ranges, local bindings and upvalue names survive decoding.
+
+Direct image runs use the reference interpreter. Both execution tiers specialize
+numeric loops, including compatible conditional branches, and small numeric
+functions with exact positional arguments. They check live operand types,
+array layouts and relevant Lua library identities before eliding work. The
+[guard selectors](image.md) cover arithmetic, comparisons, truth, list and map
+access, assignment, append and positional binding. Dynamic calls, user-defined
+operations and changes of type still follow language semantics. Linux runners
+check provider layouts and resolve the native and service imports required on
+that platform before initialization.
+
+Direct calls currently cover owner accessors for linked translation units.
+General direct calls, references to dominating values outside the entry or
+current block, full file and column metadata, portable provider signatures,
+integer and pointer operations, adaptive compilation and the deployment gates
+remain open.
 
 On Linux, packaging a linked ZX03 image preserves its exact bytes and compiles
 all linked functions into `program.so`. The generated table carries the image

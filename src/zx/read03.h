@@ -16,7 +16,8 @@ typedef struct {
 
 typedef struct {
   uint32_t start, edges[2], count;
-  int seen;
+  int seen, signature;
+  uint32_t params, *types;
 } Block03;
 
 typedef struct {
@@ -76,6 +77,7 @@ typedef struct {
   Signature03 signature;
   Value03 *values;
   uint32_t count, capacity, block, blocks, text, reg, code_capacity;
+  uint32_t base;
   int initializer, environment;
   Block03 *cfg;
 } Decode03;
@@ -134,8 +136,7 @@ static Value03 input03(Decode03 *d, uint32_t i, uint32_t type) {
   require03(d->in, i < d->count, "undefined SSA input");
   Value03 v = d->values[i];
   require03(d->in, v.slot != UINT32_MAX, "argument pack requires projection");
-  /* Initial graph profile uses entry definitions and block-local SSA.
-   * Cross-block mutable values travel through explicit shared cells. */
+  /* Values outside the entry block cross edges as explicit arguments. */
   require03(d->in, !v.block || v.block == d->block, "non-dominating SSA input");
   require03(d->in, v.type == type, "wrong operand type");
   return v;
@@ -240,10 +241,73 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
   }
 }
 
-static void edge03(Decode03 *d, uint32_t target) {
+/* The first incoming edge can precede the target declaration. Record its
+   signature, then check every predecessor and the declaration against it. */
+static void signature03(Decode03 *d, Block03 *block, uint32_t n) {
+  if (block->signature) {
+    require03(d->in, n == block->params, "block parameter mismatch");
+  } else {
+    block->signature = 1;
+    block->params = n;
+    if (n) {
+      block->types = alloc(n, sizeof *block->types);
+    }
+  }
+}
+
+static void parameter_type03(Decode03 *d, Block03 *b, unsigned i, uint32_t type) {
+  require03(d->in,
+            type == V3_BOOL || type == V3_F64 || type == V3_DYN || type == V3_TEXT ||
+                type == V3_BYTES || type == V3_FN || type == V3_ARRAY ||
+                type == V3_OBJECT || type == V3_NULL_VALUE,
+            "unsupported block parameter type");
+  require03(d->in, !b->types[i] || b->types[i] == type, "edge argument type mismatch");
+  b->types[i] = type;
+}
+
+static void edge03(Decode03 *d, uint32_t *edge) {
+  uint32_t target = edge[0];
   require03(d->in, target && target < d->blocks, "invalid branch target");
-  Block03 *block = &d->cfg[d->block];
+  Block03 *block = &d->cfg[d->block], *dest = &d->cfg[target];
   block->edges[block->count++] = target;
+  signature03(d, dest, edge[1]);
+  for (unsigned i = 0; i < edge[1]; i++) {
+    uint32_t id = edge[2 + i];
+    require03(d->in, id < d->count, "undefined edge argument");
+    Value03 value = input03(d, id, d->values[id].type);
+    parameter_type03(d, dest, i, value.type);
+    edge[2 + i] = value.slot;
+  }
+}
+
+static void move03(Decode03 *d, uint32_t to, uint32_t from) {
+  if (from != to) {
+    uint32_t *args = emit03(d, ZX_OP_MOVE, 2);
+    args[0] = to;
+    args[1] = from;
+  }
+}
+
+/* All non-entry blocks reuse the same temporary slots. Snapshot sources
+   that would have been overwritten by earlier destinations, including on
+   self edges and cycles. The other moves need no intermediate storage. */
+static void transfer03(Decode03 *d, uint32_t *edge) {
+  uint32_t n = edge[1], *src = edge + 2, base = d->block ? d->base : d->reg;
+  require03(d->in, n <= UINT32_MAX - base, "edge register limit");
+  uint32_t temp = d->reg > base + n ? d->reg : base + n;
+  for (unsigned i = 0; i < n; i++) {
+    if (src[i] >= base && src[i] < base + i) {
+      require03(d->in, temp < UINT32_MAX, "edge register limit");
+      move03(d, temp, src[i]);
+      src[i] = temp++;
+    }
+  }
+  if (temp > d->fn->registers) {
+    d->fn->registers = temp;
+  }
+  for (unsigned i = 0; i < n; i++) {
+    move03(d, base + i, src[i]);
+  }
 }
 
 static void decode_op03(Decode03 *d, int last) {
@@ -497,41 +561,50 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_INTRINSIC:
     primitive03(d, a, n, &v);
     break;
-  case V3_BRANCH:
-    SHAPE(VOID, 5);
-    require03(in, !a[2] && !a[4], "unsupported edge arguments");
-    edge03(d, a[1]);
-    edge03(d, a[3]);
-    {
-      uint32_t condition = VALUE(0, BOOL).slot, yes = a[1], no = a[3];
-      if (d->fn->length > d->cfg[d->block].start && d->block) {
-        ZxInstruction *prev = &d->fn->code[d->fn->length - 1];
-        if (prev->op == ZX_OP_UNARY && !prev->args[1] && prev->args[0] == condition) {
-          /* The temporary has no uses beyond this terminator. */
-          condition = prev->args[2];
-          free(prev->args);
-          d->fn->length--;
-          yes = a[3];
-          no = a[1];
-        }
+  case V3_BRANCH: {
+    require03(in, !type && n >= 5 && a[2] <= n - 5 && a[4 + a[2]] == n - 5 - a[2],
+              "invalid branch argument vectors");
+    uint32_t condition = VALUE(0, BOOL).slot, *yes = a + 1, *no = a + 3 + a[2];
+    edge03(d, yes);
+    edge03(d, no);
+    if (d->fn->length > d->cfg[d->block].start && d->block && !yes[1] && !no[1]) {
+      ZxInstruction *prev = &d->fn->code[d->fn->length - 1];
+      if (prev->op == ZX_OP_UNARY && !prev->args[1] && prev->args[0] == condition) {
+        condition = prev->args[2];
+        free(prev->args);
+        d->fn->length--;
+        yes = a + 3;
+        no = a + 1;
       }
-      out = emit03(d, ZX_OP_BRANCH, 2);
-      out[0] = condition;
-      out[1] = no;
-      if (yes != d->block + 1) {
-        emit03(d, ZX_OP_JUMP, 1)[0] = yes;
+    }
+    out = emit03(d, ZX_OP_BRANCH, 2);
+    out[0] = condition;
+    out[1] = no[0];
+    transfer03(d, yes);
+    if (no[1] || yes[0] != d->block + 1) {
+      emit03(d, ZX_OP_JUMP, 1)[0] = yes[0];
+    }
+    if (no[1]) {
+      /* An internal destination is an instruction offset above the range of
+         block ids. Branch argument transfers run only on the chosen edge. */
+      require03(in, d->fn->length <= UINT32_MAX - d->blocks, "edge offset limit");
+      out[1] = d->blocks + d->fn->length;
+      transfer03(d, no);
+      if (no[0] != d->block + 1) {
+        emit03(d, ZX_OP_JUMP, 1)[0] = no[0];
       }
     }
     break;
+  }
   case V3_SCOPE_EXIT:
   case V3_JUMP:
-    SHAPE(VOID, 2);
+    require03(in, !type && n >= 2 && a[1] == n - 2, "invalid jump arguments");
+    edge03(d, a);
+    transfer03(d, a);
     if (op == V3_SCOPE_EXIT) {
       require03(in, d->block != 0, "scope exit from entry");
-      emit03(d, ZX_OP_CLEAR, 2);
+      emit03(d, ZX_OP_CLEAR, 2)[0] = a[1];
     }
-    require03(in, !a[1], "unsupported edge arguments");
-    edge03(d, a[0]);
     if (a[0] != d->block + 1) {
       emit03(d, ZX_OP_JUMP, 1)[0] = a[0];
     }
@@ -631,10 +704,18 @@ static void body03(Decode03 *d) {
     d->reg = base;
     d->cfg[d->block].start = fn->length;
     uint32_t params = vector03(in, 4);
-    require03(in, params == (d->block ? 0 : d->signature.arity),
-              "block parameter mismatch");
+    if (d->block) {
+      signature03(d, &d->cfg[d->block], params);
+    } else {
+      require03(in, params == d->signature.arity, "block parameter mismatch");
+    }
     for (uint32_t i = 0; i < params; i++) {
       uint32_t type = word(in);
+      if (d->block) {
+        parameter_type03(d, &d->cfg[d->block], i, type);
+        define03(d, (Value03){.type = type, .slot = reg03(d)});
+        continue;
+      }
       require03(in, type == zx_image_word(d->signature.types + 4 * i),
                 "incorrect argument type");
       /* Argument projections read the incoming vector directly. Creating a
@@ -654,7 +735,7 @@ static void body03(Decode03 *d) {
       decode_op03(d, i + 1 == ops);
     }
     if (!d->block) {
-      base = d->reg;
+      d->base = base = d->reg;
     }
   }
   uint32_t *work = alloc(d->blocks, sizeof *work), end = 1;
@@ -676,16 +757,19 @@ static void body03(Decode03 *d) {
        range, including stale slots from a longer predecessor. Entry values
        and promoted cells are outside the range. */
     if (op->op == ZX_OP_CLEAR) {
-      op->args[0] = base;
-      op->args[1] = fn->registers - base;
+      op->args[0] += base;
+      op->args[1] = fn->registers - op->args[0];
     }
     if (op->op == ZX_OP_JUMP || op->op == ZX_OP_BRANCH) {
       uint32_t *dest = &op->args[op->op == ZX_OP_BRANCH];
-      *dest = d->cfg[*dest].start;
+      *dest = *dest < d->blocks ? d->cfg[*dest].start : *dest - d->blocks;
     }
   }
   promote03(fn);
   free(work);
+  for (uint32_t i = 1; i < d->blocks; i++) {
+    free(d->cfg[i].types);
+  }
   free(d->cfg);
   free(d->values);
 }

@@ -170,9 +170,11 @@ if __name__ == '__main__':
             On Linux, <code>./ziran run --target zx03 file.py</code> can also reuse a
             verified image for an unchanged standalone script. Ziran checks the source
             bytes and the identities of the compiler and Python interpreter. The runner
-            verifies the image in a fresh process on every launch. Imports, project
-            dependencies, native providers, UI hosts and embedded resources require a
-            fresh link.
+            verifies the image in a fresh process on every launch. Imports built into
+            the compiler, such as <code>math</code>, <code>json</code> and
+            <code>tkinter</code>, can reuse the image. Imports that load another file,
+            project dependencies, native providers, separate UI hosts and embedded
+            resources require a fresh link.
           </p>
           <h2 id="tk-windows-on-linux">Tk windows on Linux</h2>
           <p>

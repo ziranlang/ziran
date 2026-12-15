@@ -121,14 +121,11 @@ static void python_cache_write(Arena *arena, const PythonCacheEntry *cache,
   }
 }
 
-/* Only a validated, warning-free syntax entry is eligible. Every import node
-   has its exact kind between spaces in the preorder protocol. A match inside
-   a quoted literal is conservative and only prevents reuse. Never cache a
-   dependency graph on the strength of the entry file alone. */
+/* The driver only stores images built from one source. Require a matching
+   warning-free parse and the compiler that provided the builtins. */
 static int script_entry(Source *source, PythonCacheEntry *cache) {
   PythonCacheEntry syntax = {0};
-  const char *records = python_syntax_read(source, &syntax);
-  if (!records || strstr(records, " Import ") || strstr(records, " ImportFrom ")) {
+  if (!python_syntax_read(source, &syntax)) {
     return 0;
   }
   HostFileInfo compiler;

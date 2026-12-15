@@ -1670,9 +1670,9 @@ static Scope *core(Frontend *f) {
   return scope;
 }
 
-void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
-                     FILE *declarations, FILE *bindings, SourceOverlay *overlays,
-                     int external_packages) {
+int compiler_source(ZxRuntime *runtime, const char *input, const char *compiler_root,
+                    FILE *declarations, FILE *bindings, SourceOverlay *overlays,
+                    int external_packages) {
   char *resolved = host_realpath(input);
   if (!resolved) {
     zx_error("source does not exist: %s", input);
@@ -1806,7 +1806,11 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
     }
     c99_function_declarations(c, bindings);
   }
+  /* Inspect the source graph, including imports removed by the linker. */
+  int single_source = f.modules == f.entry && !f.entry->next && !f.assets &&
+                      !f.website && !f.bindings && !f.package_sources;
   frontend_link(&f, external_packages);
   free(f.string_table);
   source_free(&f.arena);
+  return single_source;
 }

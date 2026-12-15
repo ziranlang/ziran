@@ -404,9 +404,8 @@ char *frontend_read_source(Frontend *, const char *path, size_t *length);
 
 enum { LINK_EXTERNAL_PACKAGES = 1, LINK_KEEP_INTERFACES = 2 };
 
-/* True if only the requested source contributed to the program, before
-   dead modules were removed. Builtins are part of the compiler itself. */
-int compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
-                    FILE *declarations, FILE *bindings, SourceOverlay *overlays,
-                    int external_packages);
+struct PythonScript;
+void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,
+                     FILE *declarations, FILE *bindings, SourceOverlay *overlays,
+                     int external_packages, struct PythonScript *script);
 #endif

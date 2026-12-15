@@ -402,10 +402,10 @@ int main(int argc, char **argv) {
   }
   free(cwd);
   CompilerImage image = {0};
-  Source script = {0};
+  PythonScript script = {0};
   SourceOverlay snapshot = {0};
 #ifdef __linux__
-  /* Cache only direct runs of standalone Python sources. The linker must
+  /* Cache direct runs of self-contained Python programs. The linker must
      see the exact bytes used for the key, even during concurrent edits. */
   if (!strcmp(command, "run") && !strcmp(target, "zx03") && !overlay && !sdk_from &&
       !d.sdk_lock && ends(input, ".py")) {
@@ -413,8 +413,8 @@ int main(int argc, char **argv) {
     if (path && ends(path, ".py")) {
       snapshot.path = source_text(&d.arena, path, strlen(path));
       snapshot.text = driver_read(&d, path, &snapshot.length);
-      script = (Source){snapshot.path, snapshot.text, snapshot.length, &d.arena};
-      image = python_read_script(&script);
+      script.source = (Source){snapshot.path, snapshot.text, snapshot.length, &d.arena};
+      image = python_read_script(&script.source);
     }
     free(path);
   }
@@ -437,16 +437,13 @@ int main(int argc, char **argv) {
       }
     }
     SourceOverlay *buffers = overlay ? read_overlays(&d.arena) : NULL;
-    if (script.path) {
+    if (script.source.path) {
       buffers = &snapshot;
     }
-    int single_source = compiler_source(
-        &runtime, script.path ? script.path : input, d.root, declarations,
-        bindings ? stdout : NULL, buffers,
-        !strcmp(target, "zx03") ? LINK_KEEP_INTERFACES : external_packages);
-    if (!single_source) {
-      script.path = NULL;
-    }
+    compiler_source(&runtime, script.source.path ? script.source.path : input, d.root,
+                    declarations, bindings ? stdout : NULL, buffers,
+                    !strcmp(target, "zx03") ? LINK_KEEP_INTERFACES : external_packages,
+                    script.source.path ? &script : NULL);
     if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
       zx_error("cannot finish public type declarations");
     }
@@ -479,7 +476,7 @@ int main(int argc, char **argv) {
   } else if (!strcmp(command, "run")) {
     if (!strcmp(target, "zx03") && !image.data) {
       image = driver_encode_zx03(&d);
-      if (script.path && driver_standalone(&d)) {
+      if (script.source.path && driver_standalone(&d)) {
         python_write_script(&script, image);
       }
     }

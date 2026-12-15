@@ -69,7 +69,8 @@ export function raylib(
       cwd: root,
       env,
       encoding: "utf8",
-      timeout: 600000
+      // The optimized native translation unit includes the entire API suite.
+      timeout: args.some((arg) => arg.endsWith("/program.c")) ? 1800000 : 600000
     });
   }
   const { compiler, runner, worker, native, capture, finish } = freeze(
@@ -91,7 +92,7 @@ export function raylib(
   // The C frontend reads the module headers while compiling this program.
   for (const item of capture.inputs) {
     if (
-      /^(modules\/ray(lib|gui)\/|tests\/coverage\/ray(lib|gui)\/|src\/compiler\/c99\/include\/)/.test(
+      /^(modules\/(ray(lib|gui)|zip|raster)\/|tests\/coverage\/ray(lib|gui)\/|src\/compiler\/c99\/include\/)/.test(
         item.path
       )
     ) {

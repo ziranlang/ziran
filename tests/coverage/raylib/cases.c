@@ -107,6 +107,11 @@ static void images(void) {
   Image noise = GenImageWhiteNoise(8, 6, 0.45f);
   image("GenImageWhiteNoise", noise);
   UnloadImage(noise);
+  noise = GenImageCellular(9, 8, 3);
+  image("GenImageCellular", noise);
+  ImageDither(&noise, 5, 6, 5, 0);
+  image("ImageDither", noise);
+  UnloadImage(noise);
   unsigned char raw[] = {90, 88, 10, 20, 30, 255, 45, 62, 250, 85};
   SaveFileData("sample.raw", raw, sizeof(raw));
   Image pixels = LoadImageRaw("sample.raw", 2, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 2);
@@ -128,6 +133,13 @@ static void images(void) {
   printf("GetPixelDataSize %d %d\n",
          GetPixelDataSize(7, 5, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8),
          GetPixelDataSize(8, 4, PIXELFORMAT_UNCOMPRESSED_R5G6B5));
+  Image levels = GenImageColor(8, 4, (Color){41, 87, 150, 255});
+  ImageResize(&levels, 5, 3);
+  image("ImageResize", levels);
+  ImageMipmaps(&levels);
+  Color *last = (Color *)levels.data + 5 * 3 + 2;
+  printf("ImageMipmaps %d %d %d %d\n", levels.mipmaps, last->r, last->g, last->b);
+  UnloadImage(levels);
   Image im = GenImageColor(9, 8, WHITE);
   image("GenImageColor", im);
   printf("IsImageValid %d %d\n", IsImageValid(im), IsImageValid((Image){0}));
@@ -354,6 +366,19 @@ static void data_cases(void) {
   printf("IsFileNameValid %d %d\n", IsFileNameValid(file), IsFileNameValid("x*y"));
   printf("GetDirectoryPath %s\n", GetDirectoryPath("/tmp/dir/name.txt"));
   printf("GetPrevDirectoryPath %s\n", GetPrevDirectoryPath("/tmp/dir/sub"));
+  const unsigned char phrase[] = "abcabcabcabcabcabcabcabcabcabcabcabcabcabcabcabc";
+  int compressedSize = 0;
+  unsigned char *compressed = CompressData(phrase, sizeof(phrase), &compressedSize);
+  unsigned char *plain = DecompressData(compressed, compressedSize, &n);
+  printf("CompressData %d %d %d\n",
+         compressedSize > 0 && compressedSize < (int)sizeof(phrase), n,
+         plain && n == sizeof(phrase) && !memcmp(phrase, plain, n));
+  MemFree(plain);
+  MemFree(compressed);
+  const unsigned char stream[] = {0x4b, 0x4c, 0x4a, 0x06, 0x00};
+  plain = DecompressData(stream, sizeof(stream), &n);
+  printf("DecompressData %d %d %d %d\n", n, plain[0], plain[1], plain[2]);
+  MemFree(plain);
   char *encoded = EncodeDataBase64(blob, 5, &n);
   printf("EncodeDataBase64 %d %s\n", n, encoded);
   bytes = DecodeDataBase64(encoded, &n);
@@ -364,6 +389,14 @@ static void data_cases(void) {
   digest("ComputeMD5", ComputeMD5(blob, 5), 4);
   digest("ComputeSHA1", ComputeSHA1(blob, 5), 5);
   digest("ComputeSHA256", ComputeSHA256(blob, 5), 8);
+  bool wrote = ExportDataAsCode(blob, 5, "test-blob.h");
+  char *header = LoadFileText("test-blob.h");
+  printf("ExportDataAsCode %d %d %d %d\n", wrote,
+         header && strstr(header, "#define TEST_BLOB_DATA_SIZE     5") != NULL,
+         header && strstr(header, "TEST_BLOB_DATA[TEST_BLOB_DATA_SIZE]") != NULL,
+         header && strstr(header, "0xff, 0x4 };") != NULL);
+  UnloadFileText(header);
+  FileRemove("test-blob.h");
   short pcm[] = {-32768, -16384, 8192, 16384, 30000};
   Wave wave = {5, 22050, 16, 1, pcm};
   printf("IsWaveValid %d %d\n", IsWaveValid(wave), IsWaveValid((Wave){0}));
@@ -380,6 +413,14 @@ static void data_cases(void) {
          ((short *)clip.data)[4]);
   UnloadWave(clip);
   FileRemove("clip.wav");
+  wrote = ExportWaveAsCode(wave, "samples.h");
+  header = LoadFileText("samples.h");
+  printf("ExportWaveAsCode %d %d %d %d\n", wrote,
+         header && strstr(header, "SAMPLES_SAMPLE_RATE      22050") != NULL,
+         header && strstr(header, "SAMPLES_DATA[10]") != NULL,
+         header && strstr(header, "0x30, 0x75 };") != NULL);
+  UnloadFileText(header);
+  FileRemove("samples.h");
   Wave copy = WaveCopy(wave);
   pcm[2] = 0;
   printf("WaveCopy %d %d\n", (int)copy.frameCount, ((short *)copy.data)[2]);
@@ -388,6 +429,9 @@ static void data_cases(void) {
   float *samples = LoadWaveSamples(copy);
   printf("LoadWaveSamples %d %d\n", scaled(samples[0]), scaled(samples[2]));
   UnloadWaveSamples(samples);
+  WaveFormat(&copy, 22050, 32, 2);
+  printf("WaveFormat %u %u %u %d %d\n", copy.frameCount, copy.channels, copy.sampleSize,
+         scaled(((float *)copy.data)[1]), scaled(((float *)copy.data)[4]));
   UnloadWave(copy);
 }
 
@@ -398,6 +442,18 @@ static void hit(const char *name, RayCollision h) {
 
 static void camera_cases(void) {
   Camera camera = {{0, 0, 5}, {0, 0, 0}, {0, 1, 0}, 60, CAMERA_PERSPECTIVE};
+  Camera moved = camera;
+  UpdateCameraPro(&moved, (Vector3){2, -1, 3}, (Vector3){35, 10, 6}, -1);
+  printf("UpdateCameraPro %d %d %d %d %d\n", scaled(moved.position.x),
+         scaled(moved.position.y), scaled(moved.position.z), scaled(moved.target.z),
+         scaled(moved.up.x));
+  VrDeviceInfo headset = {2160,        1200,   0.133f, 0.074f,
+                          0.041f,      0.064f, 0.065f, {1, 0.22f, 0.24f, 0},
+                          {1, 0, 1, 0}};
+  VrStereoConfig stereo = LoadVrStereoConfig(headset);
+  printf("LoadVrStereoConfig %d %d %d %d %d\n", scaled(stereo.leftLensCenter[0]),
+         scaled(stereo.rightLensCenter[0]), scaled(stereo.projection[1].m0),
+         scaled(stereo.viewOffset[0].m12), scaled(stereo.scale[1]));
   Matrix m = GetCameraMatrix(camera);
   printf("GetCameraMatrix %d %d\n", scaled(m.m0), scaled(m.m14));
   Camera2D cam = {{10, 20}, {2, 3}, 0, 2};
@@ -417,6 +473,13 @@ static void camera_cases(void) {
       GetRayCollisionBox(ray, (BoundingBox){{-1, -1, -1}, {1, 1, 1}}));
   hit("GetRayCollisionTriangle", GetRayCollisionTriangle(ray, a, b, c));
   hit("GetRayCollisionQuad", GetRayCollisionQuad(ray, a, b, c, d));
+  Image terrain = GenImageChecked(3, 2, 1, 1, BLUE, WHITE);
+  Mesh relief = GenMeshHeightmap(terrain, (Vector3){6, 4, 3});
+  printf("GenMeshHeightmap %d %d %d %d %d %d\n", relief.vertexCount,
+         relief.triangleCount, scaled(relief.vertices[1]), scaled(relief.vertices[33]),
+         scaled(relief.normals[1]), scaled(relief.texcoords[13]));
+  UnloadMesh(relief);
+  UnloadImage(terrain);
   Mesh cube = GenMeshCube(2, 4, 6);
   printf("GenMeshCube %d %d %d %d %d\n", cube.vertexCount, cube.triangleCount,
          scaled(cube.vertices[2]), scaled(cube.normals[2]), cube.indices[35]);
@@ -431,6 +494,26 @@ static void camera_cases(void) {
   Mesh plane = GenMeshPlane(8, 6, 3, 2);
   printf("GenMeshPlane %d %d %d %d %d\n", plane.vertexCount, plane.triangleCount,
          scaled(plane.vertices[2]), scaled(plane.texcoords[2]), plane.indices[7]);
+  GenMeshTangents(&plane);
+  printf("GenMeshTangents %d %d %d %d\n", scaled(plane.tangents[0]),
+         scaled(plane.tangents[1]), scaled(plane.tangents[2]),
+         scaled(plane.tangents[3]));
+  bool wrote = ExportMesh(plane, "floor.obj");
+  char *obj = LoadFileText("floor.obj");
+  printf("ExportMesh %d %d %d %d\n", wrote,
+         obj && strstr(obj, "v -4.000000 0.000000 -3.000000") != NULL,
+         obj && strstr(obj, "vn 0.0000 1.0000 0.0000") != NULL,
+         obj && strstr(obj, "f 5/5/5 2/2/2 1/1/1") != NULL);
+  UnloadFileText(obj);
+  FileRemove("floor.obj");
+  wrote = ExportMeshAsCode(plane, "floor.h");
+  obj = LoadFileText("floor.h");
+  printf("ExportMeshAsCode %d %d %d %d\n", wrote,
+         obj && strstr(obj, "FLOOR_VERTEX_DATA[36]") != NULL,
+         obj && strstr(obj, "FLOOR_INDEX_DATA[36]") != NULL,
+         obj && strstr(obj, "-4.000f") != NULL);
+  UnloadFileText(obj);
+  FileRemove("floor.h");
   UnloadMesh(plane);
   Mesh polygon = GenMeshPoly(6, 3);
   printf("GenMeshPoly %d %d %d %d\n", polygon.vertexCount, polygon.triangleCount,
@@ -592,6 +675,11 @@ static void recording(void) {
   ClearBackground(ORANGE);
   Image screen = LoadImageFromScreen();
   color("BeginDrawing", GetImageColor(screen, 12, 11));
+  TakeScreenshot("capture.png");
+  Image captured = LoadImage("capture.png");
+  color("TakeScreenshot", GetImageColor(captured, 4, 5));
+  UnloadImage(captured);
+  FileRemove("capture.png");
   UnloadImage(screen);
   EndDrawing();
   printf("EndDrawing %d %d\n", IsKeyPressed(KEY_C), IsKeyDown(KEY_C));
@@ -764,12 +852,42 @@ static void observe(const char *name) {
 
 static void drawing(void) {
   Image stamp = GenImageChecked(4, 4, 2, 2, RED, BLUE);
+  bool wrote = ExportImageAsCode(stamp, "tiles.h");
+  char *header = LoadFileText("tiles.h");
+  printf("ExportImageAsCode %d %d %d %d\n", wrote,
+         header && strstr(header, "TILES_WIDTH    4") != NULL,
+         header && strstr(header, "TILES_DATA[64]") != NULL,
+         header && strstr(header, "0x29, 0x37, 0xff") != NULL);
+  UnloadFileText(header);
+  FileRemove("tiles.h");
+  int byteCount = 0;
+  unsigned char *png = ExportImageToMemory(stamp, ".png", &byteCount);
+  printf("ExportImageToMemory %d %d %d %d\n", byteCount > 40, png[0], png[19], png[23]);
+  Image decoded = LoadImageFromMemory(".png", png, byteCount);
+  image("LoadImageFromMemory", decoded);
+  UnloadImage(decoded);
+  MemFree(png);
+  bool exported = ExportImage(stamp, "tile.png");
+  printf("ExportImage %d %d\n", exported, GetFileLength("tile.png") > 40);
+  decoded = LoadImage("tile.png");
+  image("LoadImage", decoded);
+  UnloadImage(decoded);
+  Texture2D loaded = LoadTexture("tile.png");
+  decoded = LoadImageFromTexture(loaded);
+  image("LoadTexture", decoded);
+  UnloadImage(decoded);
+  UnloadTexture(loaded);
+  FileRemove("tile.png");
   Texture2D tex = LoadTextureFromImage(stamp);
   printf("LoadTextureFromImage %d %d %d\n", tex.width, tex.height, tex.format);
   printf("IsTextureValid %d %d\n", IsTextureValid(tex), IsTextureValid((Texture2D){0}));
   Image read = LoadImageFromTexture(tex);
   image("LoadImageFromTexture", read);
   UnloadImage(read);
+  Texture2D filtered = LoadTextureFromImage(stamp);
+  GenTextureMipmaps(&filtered);
+  printf("GenTextureMipmaps %d %d %d\n", filtered.mipmaps, filtered.width,
+         filtered.height);
   ImageClearBackground(&stamp, WHITE);
   UpdateTexture(tex, stamp.data);
   read = LoadImageFromTexture(tex);
@@ -796,6 +914,37 @@ static void drawing(void) {
   printf("LoadRenderTexture %d %d\n", target.texture.width, target.texture.height);
   printf("IsRenderTextureValid %d %d\n", IsRenderTextureValid(target),
          IsRenderTextureValid((RenderTexture2D){0}));
+  SetTextureFilter(filtered, TEXTURE_FILTER_BILINEAR);
+  begin();
+  DrawTextureEx(filtered, (Vector2){3, 3}, 0, 4, WHITE);
+  EndTextureMode();
+  read = LoadImageFromTexture(target.texture);
+  Color left = GetImageColor(read, 9, 17), right = GetImageColor(read, 11, 17);
+  printf("SetTextureFilter %d %d %d %d %d %d\n", left.r, left.g, left.b, right.r,
+         right.g, right.b);
+  UnloadImage(read);
+  SetTextureFilter(filtered, TEXTURE_FILTER_POINT);
+  SetTextureWrap(filtered, TEXTURE_WRAP_MIRROR_REPEAT);
+  begin();
+  DrawTextureRec(filtered, (Rectangle){3, 0, 7, 2}, (Vector2){3, 4}, WHITE);
+  EndTextureMode();
+  read = LoadImageFromTexture(target.texture);
+  printf("SetTextureWrap %d %d %d %d\n", GetImageColor(read, 4, 19).r,
+         GetImageColor(read, 5, 19).r, GetImageColor(read, 6, 19).r,
+         GetImageColor(read, 8, 19).r);
+  UnloadImage(read);
+  UnloadTexture(filtered);
+  begin();
+  ClearBackground((Color){30, 20, 10, 255});
+  BeginBlendMode(BLEND_ADDITIVE);
+  DrawRectangle(0, 0, 12, 12, (Color){80, 20, 90, 255});
+  EndBlendMode();
+  DrawRectangle(12, 12, 8, 8, RED);
+  EndTextureMode();
+  read = LoadImageFromTexture(target.texture);
+  color("BeginBlendMode", GetImageColor(read, 4, 19));
+  color("EndBlendMode", GetImageColor(read, 15, 8));
+  UnloadImage(read);
   BeginDrawing();
   ClearBackground(GREEN);
   BeginTextureMode(target);
@@ -1042,10 +1191,37 @@ static void drawing(void) {
                     zero, 0, WHITE);
   observe("DrawTextureNPatch");
   begin();
+  Image sheet = GenImageColor(9, 6, MAGENTA);
+  ImageDrawRectangle(&sheet, 1, 1, 2, 4, RED);
+  ImageDrawRectangle(&sheet, 4, 1, 4, 4, WHITE);
+  Font bitmap = LoadFontFromImage(sheet, MAGENTA, 65);
+  printf("LoadFontFromImage %d %d %d %d %d\n", bitmap.glyphCount, bitmap.baseSize,
+         bitmap.glyphs[1].value, (int)bitmap.recs[1].width,
+         GetImageColor(bitmap.glyphs[0].image, 0, 1).r);
+  UnloadFont(bitmap);
+  ExportImage(sheet, "letters.png");
+  bitmap = LoadFont("letters.png");
+  printf("LoadFont %d %d %d %d\n", bitmap.glyphCount, bitmap.baseSize,
+         bitmap.glyphs[0].value, (int)bitmap.recs[1].x);
+  UnloadFont(bitmap);
+  FileRemove("letters.png");
+  UnloadImage(sheet);
   Font builtin = GetFontDefault();
   printf("GetFontDefault %d %d %d %d\n", builtin.glyphCount, builtin.baseSize,
          builtin.glyphs[33].value, (int)builtin.recs[33].width);
   printf("MeasureText %d %d\n", MeasureText("Hello", 10), MeasureText("ABC", 20));
+  Image words = ImageText("A7", 10, BLUE);
+  image("ImageText", words);
+  UnloadImage(words);
+  words = ImageTextEx(builtin, "AZ", 20, 2, RED);
+  image("ImageTextEx", words);
+  UnloadImage(words);
+  words = GenImageColor(24, 18, BLACK);
+  ImageDrawText(&words, "Ab", 2, 3, 10, GREEN);
+  image("ImageDrawText", words);
+  ImageDrawTextEx(&words, builtin, "Z", (Vector2){10, 1}, 10, 1, RED);
+  image("ImageDrawTextEx", words);
+  UnloadImage(words);
   DrawText("AZ", 2, 3, 10, RED);
   observe("DrawText");
   begin();
@@ -1063,6 +1239,34 @@ static void drawing(void) {
   Camera3D camera = {{3, 4, 7}, {0, 0, 0}, {0, 1, 0}, 6, CAMERA_ORTHOGRAPHIC};
   Vector3 center = {0}, side = {2, 2, 2}, from = {0, -1, 0}, to = {0, 1, 0},
           verts[] = {{-2, -1, 0}, {1, -1, 0}, {0, 2, 0}, {2, 2, 0}};
+  begin();
+  BeginMode3D(camera);
+  DrawBillboard(camera, tex, center, 2, RED);
+  EndMode3D();
+  observe("DrawBillboard");
+  begin();
+  BeginMode3D(camera);
+  DrawBillboardRec(camera, tex, (Rectangle){0, 0, 3, 3}, center, (Vector2){3, 2},
+                   GREEN);
+  EndMode3D();
+  observe("DrawBillboardRec");
+  begin();
+  BeginMode3D(camera);
+  DrawBillboardPro(camera, tex, (Rectangle){0, 0, 4, 4}, center, (Vector3){0, 1, 0},
+                   (Vector2){3, 2}, (Vector2){1, 1}, 26, BLUE);
+  EndMode3D();
+  observe("DrawBillboardPro");
+  begin();
+  BeginMode3D(camera);
+  DrawRay((Ray){{-1, 0, 0}, {1, 0, 0}}, YELLOW);
+  EndMode3D();
+  observe("DrawRay");
+  begin();
+  Camera3D detail = {{2, 0, 0}, {0, 0, 0}, {0, 1, 0}, 0.6f, CAMERA_ORTHOGRAPHIC};
+  BeginMode3D(detail);
+  DrawPoint3D((Vector3){0, 0.06f, -0.08f}, RED);
+  EndMode3D();
+  observe("DrawPoint3D");
   begin();
   BeginMode3D(camera);
   DrawLine3D(verts[0], verts[2], RED);
@@ -1189,10 +1393,38 @@ int main(void) {
   paint();
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
   InitWindow(40, 32, "ZX");
+  target = LoadRenderTexture(80, 24);
+  begin();
+  DrawFPS(2, 2);
+  observe("DrawFPS");
+  UnloadRenderTexture(target);
   camera_cases();
   input_cases();
   recording();
   drawing();
+  PollInputEvents();
+  event(7, 14, 26, 0);
+  Camera camera = {{0, 0, 5}, {0, 0, 0}, {0, 1, 0}, 60, CAMERA_PERSPECTIVE};
+  UpdateCamera(&camera, CAMERA_FIRST_PERSON);
+  printf("UpdateCamera %d %d %d\n", scaled(camera.target.x), scaled(camera.target.y),
+         scaled(camera.target.z));
+  SetWindowSize(52, 44);
+  PollInputEvents();
+  printf("SetWindowSize %d %d\n", GetScreenWidth(), GetScreenHeight());
+  BeginDrawing();
+  EndDrawing();
+  double start = GetTime();
+  WaitTime(0.012);
+  double elapsed = GetTime() - start;
+  printf("WaitTime %d\n", elapsed >= 0.011);
+  printf("GetTime %d %d\n", start > 0, GetTime() > start);
+  SetTargetFPS(25);
+  BeginDrawing();
+  EndDrawing();
+  printf("SetTargetFPS %d\n", GetTime() - start >= 0.039);
+  printf("GetFrameTime %d\n", GetFrameTime() >= 0.039f);
+  printf("GetFPS %d %d\n", GetFPS() > 0, GetFPS() <= 26);
+  SetTargetFPS(0);
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());
   return 0;

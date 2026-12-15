@@ -1,6 +1,18 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "class-base-value",
+    "syntax/HeritageClause",
+    "let calls=0; class Base { static category='base'; constructor(public value:number){} read(){return this.value;} } function choose(){calls++;return {Base};} class Derived extends (choose()).Base { read(){return super.read()+1;} } const Alias=Base; class Offset extends Alias { constructor(n:number){super(n+3);} } export function main(){const a=new Derived(2);const b=new Derived(9);const c=new Offset(4);print(calls,a.read(),b.read(),Derived.category,c.read());}",
+    "1 3 10 base 7"
+  ],
+  [
+    "class-mixin-constructor",
+    "syntax/HeritageClause",
+    "type Constructor = new (...args:any[]) => {}; class Person {static group='people';constructor(public id:number){} } function Tagged<T extends Constructor>(Base:T){return class extends Base {tag='hello';read(){return this.tag;}};} const WithTag=Tagged(Person); function Marked<T extends Constructor>(Base:T){return class extends Base {static mark=5; value=4;};} const Both=Marked(WithTag); export function main(){const x=new Both(7); print(x.id,x.read(),x.value,Both.group,Both.mark);}",
+    "7 hello 4 people 5"
+  ],
+  [
     "array-element-flow",
     "syntax/ArrayLiteralExpression",
     "export function main(){const items=[];items[0]=7;items[1]='ok';const word:string=items[1];const data=[];for(let i=0;i<3;i++)data.push(i*i);data['push'](5);const num:number=data[2];print(word,num,data.join('-'));}",
@@ -473,6 +485,36 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "class-circular-base",
+    "syntax/HeritageClause",
+    "class A<T> extends B<T>{}class B<T> extends C<T>{}class C<T> extends A<T>{}export function main(){}",
+    "TS2506"
+  ],
+  [
+    "class-forward-index",
+    "syntax/HeritageClause",
+    "class A extends B{[Symbol.toStringTag](){return 1;}}class B{[k:symbol]:()=>string;}export function main(){}",
+    "TS2411"
+  ],
+  [
+    "class-base-function",
+    "syntax/HeritageClause",
+    "function make(){}class C extends make{}export function main(){}",
+    "TS2507"
+  ],
+  [
+    "class-forward-arguments",
+    "syntax/HeritageClause",
+    "class A{constructor(public n:number){}}const B=A;class C extends B{}class D extends C{}export function main(){print(new D('wrong').n);}",
+    "TS2345"
+  ],
+  [
+    "class-mixin-member",
+    "syntax/HeritageClause",
+    "type C=new(...args:any[])=>{};function mix<T extends C>(Base:T){return class extends Base{ok=true;};}class A{n=1;}const B=mix(A);export function main(){const s:string=new B().n;print(s);}",
+    "TS2322"
+  ],
   [
     "array-before-inference",
     "syntax/ArrayLiteralExpression",

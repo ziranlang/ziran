@@ -212,6 +212,23 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   if (p->class_depth) {
     function->flags |= F_STRICT_BODY;
   }
+  /* A function parameter can shadow a class in the outer scope. Keep
+   * the value binding visible even inside nested class expressions. */
+  Node *outer_classes = p->local_classes;
+  for (Node *param = function->items; outer_classes && param; param = param->next) {
+    if (!param->a || param->a->kind != N_NAME) {
+      continue;
+    }
+    for (Node *local = outer_classes; local; local = local->next) {
+      if (!strcmp(local->text, param->a->text)) {
+        Node *shadow = source_node(param->source, N_NAME, param->start);
+        shadow->text = local->text;
+        shadow->next = p->local_classes;
+        p->local_classes = shadow;
+        break;
+      }
+    }
+  }
   Node *outer_generator = p->generator;
   int outer_yield_scope = p->yield_scope;
   p->yield_scope = YIELD_BODY;
@@ -249,6 +266,7 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   p->statement_depth--;
   p->jump_depth--;
   p->function_depth--;
+  p->local_classes = outer_classes;
   p->generator = outer_generator;
   p->yield_scope = outer_yield_scope;
   p->async_body = outer_async;
@@ -3346,7 +3364,7 @@ static Node *parse_statement_body(Parser *p) {
       }
     }
     n = parse_statement(p);
-    n->flags |= F_EXPORT;
+    class_declaration_binding(n)->flags |= F_EXPORT;
     return n;
   }
   if (token_is(l, "@") && frontend_javascript_source(l->source) &&
@@ -4190,6 +4208,7 @@ Node *source_parse(Source *s, int website) {
   lex_next(&p.lex);
   Node *root = source_node(s, N_BLOCK, 0), *tail = NULL;
   size_t length = strlen(s->path);
+  p.module_body = root;
   if (length >= 5 && !strcmp(s->path + length - 5, ".json")) {
     /* load_module validates the entire input as JSON before parsing the
      * literal, which lets type inference retain its actual object shape. */

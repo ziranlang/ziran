@@ -29,7 +29,7 @@ typedef struct {
   enum { YIELD_BODY, YIELD_PARAMETER, YIELD_FIELD } yield_scope;
 
   Node *local_classes, *constructor, *home;
-  Node *synthetic_imports;
+  Node *module_body, *synthetic_imports;
   struct PrivateSlot *private_slots;
   /* Early-error context: module strictness, the statement stack for
    * top-level-only declarations, single-statement bodies and static

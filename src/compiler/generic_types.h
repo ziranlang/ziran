@@ -963,6 +963,45 @@ static Type *substitute_result(Frontend *f, Scope *local, Type *result, unsigned
       tail = &(*tail)->next;
     }
   }
+  /* A mixin class checked against a constructor constraint acquires the
+   * actual base's instance and static members at each application. */
+  Node *factory = result->constructor ? result->syntax : NULL;
+  Node *shape = factory && factory->kind == N_FUNCTION ? factory->annotation : NULL;
+  Node *heritage = shape && shape->kind == N_TYPE_OBJECT ? shape->c : NULL;
+  if (heritage && heritage->kind == N_TYPE_INITIALIZER &&
+      (heritage->flags & F_CONSTRUCT)) {
+    Type *parameter = heritage->a->type;
+    if (parameter && parameter->syntax && parameter->syntax->kind == N_TYPE_PARAMETER) {
+      Type *actual = substitute_result(f, local, parameter, depth + 1, bindings);
+      if (actual != parameter && actual->constructor && actual->result &&
+          copy->result) {
+        Type *instance = frontend_primitive(f, ZX_OBJECT);
+        *instance = *copy->result;
+        copy->result = instance;
+        for (int side = 0; side < 2; side++) {
+          Type *source = side ? actual : actual->result;
+          Type *dest = side ? copy : instance;
+          for (Symbol *member = source->properties; member; member = member->next) {
+            Symbol *own = dest->properties;
+            while (own && strcmp(own->name, member->name)) {
+              own = own->next;
+            }
+            if (!own) {
+              property(f, dest, member->name, member->type, member->optional)
+                  ->declaration = member->declaration;
+            }
+          }
+        }
+        if (copy->rest && copy->arity == 1 && copy->parameters[0]->kind == TYPE_ANY) {
+          copy->parameters = actual->parameters;
+          copy->arity = actual->arity;
+          copy->required = actual->required;
+          copy->rest = actual->rest;
+        }
+        changed = 1;
+      }
+    }
+  }
   return entry->applied = changed ? copy : result;
 }
 
@@ -1401,6 +1440,34 @@ static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
 }
 
 Type *frontend_call_signatures(Frontend *f, Node *call, Type *target) {
+  /* An implicit derived constructor forwards a rest array at runtime. Its
+   * callers see the public signatures of the captured superclass, each
+   * returning the derived instance. Keep the allocation function unchanged. */
+  Node *decl = target && target->constructor ? target->syntax : NULL;
+  Node *shape = decl && decl->kind == N_FUNCTION ? decl->annotation : NULL;
+  Node *heritage = shape && shape->kind == N_TYPE_OBJECT ? shape->c : NULL;
+  if (heritage && (heritage->flags & F_FORWARD_CONSTRUCTOR)) {
+    Type *base = heritage->a->type;
+    if (base && base->constructor) {
+      if (base->next && base->syntax && base->syntax->kind == N_FUNCTION &&
+          base->syntax->c) {
+        base = base->next;
+      }
+      Type *signatures = NULL, **tail = &signatures;
+      for (; base; base = base->next) {
+        Type *signature = frontend_primitive(f, ZX_FUNCTION);
+        *signature = *target;
+        signature->syntax = NULL;
+        signature->parameters = base->parameters;
+        signature->arity = base->arity;
+        signature->required = base->required;
+        signature->rest = base->rest;
+        *tail = signature;
+        tail = &signature->next;
+      }
+      return signatures;
+    }
+  }
   /* A rest binding is one array in the function body. Its tuple positions
    * become separate arguments only while checking calls to that function. */
   if (target && target->kind == ZX_FUNCTION && target->rest && target->arity &&

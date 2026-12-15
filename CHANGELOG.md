@@ -24,6 +24,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Resolve TypeScript class bases from constructor values, preserve inherited
+  signatures and mixin members, and diagnose circular generic inheritance
+  before expanding type arguments.
+
 - Support Python `copy.copy`, `copy.deepcopy` and `copy.replace` on containers
   and user classes, preserving shared references, cycles and custom hooks.
 

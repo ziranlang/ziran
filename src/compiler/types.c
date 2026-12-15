@@ -1494,6 +1494,56 @@ static void record_keys(Frontend *f, Type *object, Type *key, Type *value) {
   }
 }
 
+/* Follow declaration identities before instantiating a generic base. A
+ * cyclic heritage chain otherwise expands fresh argument lists forever. */
+static Node *class_parent_shape(Node *shape) {
+  Node *base = shape ? shape->c : NULL;
+  if (!base || !shape->symbol || !base->text ||
+      (base->kind != N_TYPE_NAME && base->kind != N_TYPE_INITIALIZER)) {
+    return NULL;
+  }
+  Symbol *value = frontend_find(shape->symbol->scope, base->text, 0);
+  Node *decl = value ? value->declaration : NULL;
+  if (base->kind == N_TYPE_INITIALIZER && decl && decl->kind == N_BIND) {
+    Node *captured = decl->b;
+    if (captured && captured->kind == N_GET && captured->a->kind == N_NAME) {
+      size_t length = strlen(captured->a->text) + strlen(captured->text) + 2;
+      char *qualified = source_alloc(shape->source->arena, length);
+      snprintf(qualified, length, "%s.%s", captured->a->text, captured->text);
+      Symbol *type = frontend_find(shape->symbol->scope, qualified, 1);
+      Node *member = type ? type->declaration : NULL;
+      if (member && member->annotation && (member->annotation->flags & F_CLASS)) {
+        return member->annotation;
+      }
+    }
+    value = captured && captured->kind == N_NAME ? captured->symbol : NULL;
+    decl = value ? value->declaration : NULL;
+  }
+  Node *factory = decl && decl->kind == N_BIND ? decl->b : NULL;
+  return factory && factory->kind == N_FUNCTION && (factory->flags & F_CLASS)
+             ? factory->annotation
+             : NULL;
+}
+
+static int circular_heritage(Node *shape) {
+  Node *slow = shape, *fast = shape;
+  do {
+    slow = class_parent_shape(slow);
+    fast = class_parent_shape(class_parent_shape(fast));
+  } while (slow && fast && slow != fast);
+  if (!slow || slow != shape) {
+    return 0;
+  }
+  do {
+    source_diagnostic(
+        slow->source, slow->name_start,
+        "TS2506: '%s' is referenced directly or indirectly in its own base expression.",
+        slow->text);
+    slow = class_parent_shape(slow);
+  } while (slow != shape);
+  return 1;
+}
+
 static Node *class_member_named(Node *shape, const char *name) {
   for (Node *prop = shape ? shape->items : NULL; prop; prop = prop->next) {
     if (prop->text && !strcmp(prop->text, name)) {
@@ -1875,6 +1925,50 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     return n->type = frontend_symbol_type(f, s);
   }
   case N_TYPE_INITIALIZER:
+    if (n->flags & F_CONSTRUCT) {
+      Symbol *capture = frontend_find(scope, n->text, 0);
+      Node *binding = capture ? capture->declaration : NULL;
+      Node *expression = binding && binding->kind == N_BIND ? binding->b : NULL;
+      Node *at = expression && expression->kind == N_GET ? expression->a : expression;
+      if (expression && expression->kind == N_GET && at->kind == N_NAME) {
+        Node *parent = class_parent_shape(n->declaring_class);
+        if (parent && parent->source == expression->source &&
+            expression->start < parent->name_start && at->symbol &&
+            at->symbol->scope == capture->scope) {
+          source_diagnostic(expression->source, expression->start,
+                            "TS2449: Class '%s' used before its declaration.",
+                            expression->text);
+        }
+      }
+      if (circular_heritage(n->declaring_class)) {
+        t = frontend_primitive(f, ZX_OBJECT);
+        break;
+      }
+      /* A heritage query denotes the instance side of the captured value. */
+      t = frontend_type(f, scope, n->a);
+      if (t && t->constructor && (n->flags & F_FORWARD_CONSTRUCTOR)) {
+        Node call = {.kind = N_CALL,
+                     .flags = F_CONSTRUCT,
+                     .a = n->a,
+                     .source = n->source,
+                     .start = n->start};
+        t = n->a->type = frontend_call_signatures(f, &call, t);
+      }
+      if (at && t && t->constructor && t->syntax && t->syntax->type_parameters &&
+          !n->a->items) {
+        Node use = {.kind = N_TYPE_NAME,
+                    .source = at->source,
+                    .start = at->start,
+                    .text = expression->text ? expression->text : "base"};
+        check_type_arity(t->syntax, &use, NULL);
+      }
+      while (t && t->syntax && t->syntax->kind == N_TYPE_PARAMETER) {
+        t = t->element;
+      }
+      t = t && t->constructor && t->result ? t->result
+                                           : frontend_primitive(f, TYPE_ANY);
+      break;
+    }
     /* A hoisted generator binding retains the type of the initializer
      * assigned later by its resume function. */
     t = frontend_infer(f, scope, n->a);
@@ -1965,7 +2059,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                      .annotation = n->items};
       Node call = {
           .kind = N_CALL, .source = n->source, .start = n->start, .a = &target};
-      if (array_constructor && !n->items->next) {
+      if (t->kind == TYPE_ANY && (n->flags & F_CONSTRUCT)) {
+        for (Node *arg = n->items; arg; arg = arg->next) {
+          frontend_type(f, scope, arg);
+        }
+      } else if (array_constructor && !n->items->next) {
         Type *item = frontend_type(f, scope, n->items);
         Type *result = array(f, item);
         t = library_function(f, result, 0, frontend_primitive(f, ZX_NUMBER), NULL,
@@ -2857,7 +2955,8 @@ static Type *function_type(Frontend *f, Node *n) {
     check_member_indexes(f, n->b, t, NULL);
   }
   Node *shape = t->constructor ? n->annotation : NULL;
-  if (shape && shape->c && shape->c->kind == N_TYPE_NAME && shape->c->text) {
+  if (shape && shape->c && shape->c->text &&
+      (shape->c->kind == N_TYPE_NAME || shape->c->kind == N_TYPE_INITIALIZER)) {
     Symbol *parent = frontend_find(n->scope->parent, shape->c->text, 0);
     Type *base = parent && !parent->checking ? frontend_symbol_type(f, parent) : NULL;
     /* A derived constructor inherits named statics, but a static index

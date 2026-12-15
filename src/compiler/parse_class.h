@@ -1436,6 +1436,30 @@ static Node *inherited_parameter(Node *base, Node *param, size_t index,
   return copy;
 }
 
+/* Native component libraries export host objects with extend(initializer).
+ * A local value, including a later declaration, uses the ordinary constructor
+ * protocol. A host library can also be imported by a relative path. */
+static int imported_class_adapter(Parser *p, Node *base) {
+  while (base->kind == N_GET) {
+    base = base->a;
+  }
+  if (base->kind != N_NAME || !p->module_body) {
+    return 0;
+  }
+  for (Node *item = p->module_body->items; item; item = item->next) {
+    if (item->kind != N_IMPORT || !item->text || (item->flags & F_TYPE_ONLY)) {
+      continue;
+    }
+    for (Node *binding = item->items; binding; binding = binding->next) {
+      if (!(binding->flags & F_TYPE_ONLY) && binding->a && binding->a->text &&
+          !strcmp(binding->a->text, base->text)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                               Node **allocation) {
   Lexer *l = &p->lex;
@@ -1543,13 +1567,19 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         break;
       }
     }
-    if (token_take(l, "<")) {
-      Node *tail = NULL;
-      do {
-        parse_append(&base->annotation, &tail, parse_type(p));
-      } while (token_take(l, ","));
-      token_expect(l, ">");
-    }
+  }
+  /* A parent that forwards an unknown argument list has no source-level
+   * parameters to copy. Capture its constructor and inherit its signatures. */
+  if (parent && !inline_base && parent->annotation && parent->annotation->c &&
+      (parent->annotation->c->flags & F_FORWARD_CONSTRUCTOR)) {
+    parent = NULL;
+  }
+  if (base && (base->kind == N_NAME || base->kind == N_GET) && token_take(l, "<")) {
+    Node *tail = NULL;
+    do {
+      parse_append(&base->annotation, &tail, parse_type(p));
+    } while (token_take(l, ","));
+    token_expect(l, ">");
   }
   if (!js_class && name && base && base->kind == N_NAME &&
       !strcmp(name->text, base->text)) {
@@ -1575,6 +1605,21 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
    * own members on it, as a source base does, instead of a host adapter. */
   int error_base = base && !source_base && !js_class && base->kind == N_NAME &&
                    error_constructor(base->text);
+  /* Capture the value before any computed keys or static initializers.
+   * Its constructor type, rather than a same-named type, determines the
+   * inherited members and the implicit constructor signature. */
+  int value_base = base && !source_base && !js_class && !null_base && !error_base &&
+                   !element && !p->ambient && !web_script(l->source) &&
+                   !imported_class_adapter(p, base);
+  if (value_base) {
+    char *key = source_alloc(l->source->arena, 48);
+    snprintf(key, 48, "[[Base%zu]]", factory->start);
+    inline_base = base;
+    base = class_node(inline_base, N_NAME, key);
+    base->annotation = inline_base->annotation;
+    inline_base->annotation = NULL;
+    source_base = 1;
+  }
   Node *shape = make(p, N_TYPE_OBJECT), *properties = NULL;
   shape->name_start = name ? name->start : factory->start;
   shape->text = name ? name->text : NULL;
@@ -1606,7 +1651,14 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     } while (heritage_comma(l));
   }
   shape->d = interfaces;
-  if (inline_base) {
+  if (value_base) {
+    shape->c = class_node(base, N_TYPE_INITIALIZER, base->text);
+    shape->c->flags = F_CONSTRUCT;
+    shape->c->declaring_class = shape;
+    shape->c->a = class_node(base, N_TYPE_QUERY, base->text);
+    shape->c->a->flags = F_CONSTRUCT;
+    shape->c->a->items = base->annotation;
+  } else if (inline_base) {
     shape->c = parent->annotation;
   } else if (source_base || error_base || (p->ambient && base && !null_base)) {
     shape->c = class_node(base, N_TYPE_NAME, base->text);
@@ -1622,7 +1674,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   Node *outer_home = p->home, *instance_home = class_node(factory, N_NAME, NULL);
   Node *static_home = class_node(shape, N_NAME, NULL);
-  if (!js_class && parent && base && base->kind == N_NAME) {
+  if (!js_class && (parent || value_base) && base && base->kind == N_NAME) {
     static_home->annotation = class_node(base, N_TYPE_QUERY, "super");
   }
   Node *static_body = make(p, N_BLOCK), *static_tail = NULL;
@@ -2732,6 +2784,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_append(&factory->c, &last, member);
     }
   }
+  if (value_base && !constructor) {
+    factory->items = base_parameters(factory);
+    base_arguments = class_node(base, N_EMPTY, NULL);
+    base_arguments->flags = F_SPREAD;
+    base_arguments->a = class_node(base, N_NAME, "[[BaseArguments]]");
+    shape->c->flags |= F_FORWARD_CONSTRUCTOR;
+  }
   if (error_base && !constructor) {
     error_base_parameters(factory, base, &base_arguments);
   }
@@ -2836,6 +2895,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
        * private state against that result, including host-owned objects. */
       receiver->a = class_node(base, N_CALL, NULL);
       receiver->a->flags = F_CONSTRUCT;
+      receiver->a->declaring_class = shape;
       if (!constructor && parent && parent->c && !java_base) {
         receiver->a->flags |= F_FORWARD_CONSTRUCTOR;
       }
@@ -2943,7 +3003,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
     }
   }
-  if (parent && !js_class && base && base->kind == N_NAME) {
+  if ((parent || value_base) && !js_class && base && base->kind == N_NAME) {
     /* Static lookup follows the live base constructor. Install the link
      * before running initializers, which can read inherited values. */
     Node *link = class_node(name, N_EXPR, NULL);
@@ -3016,9 +3076,20 @@ static Node *parse_class(Parser *p, int declaration, int abstract) {
   return parse_class_impl(p, declaration, abstract, NULL);
 }
 
+/* A capture precedes the declaration, but exports and decorators belong to
+ * the declared class itself. */
+static Node *class_declaration_binding(Node *statement) {
+  Node *binding = statement->kind == N_VARIABLES ? statement->items : NULL;
+  return binding && binding->a && binding->a->kind == N_NAME &&
+                 !strncmp(binding->a->text, "[[Base", 6) && statement->next
+             ? statement->next
+             : statement;
+}
+
 /* Apply a class decorator once, keeping the original constructor when the
  * decorator returns void. The checker validates replacements before lowering. */
-static Node *decorate_class(Node *binding, Node *decorator) {
+static Node *decorate_class(Node *statement, Node *decorator) {
+  Node *binding = class_declaration_binding(statement);
   Node *name = binding->items->a;
   Node *call = class_node(decorator, N_CALL, NULL);
   call->flags = F_DECORATOR;
@@ -3040,5 +3111,5 @@ static Node *decorate_class(Node *binding, Node *decorator) {
   binding->flags &= ~F_CONST;
   test->next = binding->next;
   binding->next = result;
-  return binding;
+  return statement;
 }

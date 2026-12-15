@@ -9,6 +9,18 @@ import { freezeNativeRuntime, nativeLinker } from "./native.ts";
 type Run = (command: string, args: string[]) => string;
 const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 const digest = (file: string) => hash(fs.readFileSync(file));
+const liveInputs = (
+  suite: string,
+  snapshot: { inputs: { path: string; sha256: string }[] }
+) =>
+  snapshot.inputs
+    .filter(
+      (item) =>
+        item.path.startsWith("modules/") ||
+        item.path.startsWith("src/compiler/c99/include/") ||
+        item.path.startsWith(`tests/coverage/${suite}/`)
+    )
+    .map((item) => [item.path, item.sha256]);
 
 // Include the verifier in the worker digest. A later compiler rebuild must not
 // change how a frozen suite decodes its images or require Make in a child.
@@ -51,6 +63,9 @@ export function freezeCompiler(suite: "xml", root: string, dir: string, run: Run
       if (digest(compiler) !== compilerHash) {
         throw Error(`${suite} compiler changed during measurement`);
       }
+      if (!isDeepStrictEqual(liveInputs(suite, before), liveInputs(suite, capture()))) {
+        throw Error(`${suite} imported sources changed during measurement`);
+      }
       return {
         capture: before,
         capture_sha256: hash(JSON.stringify(before)),
@@ -59,7 +74,8 @@ export function freezeCompiler(suite: "xml", root: string, dir: string, run: Run
           reference: hash(JSON.stringify(reference))
         },
         validated_before_and_after_freeze: true,
-        artifacts_stable: true
+        artifacts_stable: true,
+        imports_stable: true
       };
     }
   };
@@ -221,12 +237,16 @@ export function freeze(
       if (!isDeepStrictEqual(artifacts, fingerprint())) {
         throw Error(`${suite} execution artifacts changed during measurement`);
       }
+      if (!isDeepStrictEqual(liveInputs(suite, before), liveInputs(suite, capture()))) {
+        throw Error(`${suite} imported sources changed during measurement`);
+      }
       return {
         capture: before,
         capture_sha256: hash(JSON.stringify(before)),
         artifacts: { ...artifacts, reference: hash(JSON.stringify(reference)) },
         validated_before_and_after_freeze: true,
-        artifacts_stable: true
+        artifacts_stable: true,
+        imports_stable: true
       };
     }
   };

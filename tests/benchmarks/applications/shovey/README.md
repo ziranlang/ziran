@@ -56,6 +56,28 @@ are independent of the Classic 1 target. The main harness and campaign
 runner have separate source digests so an existing batch can be extended
 using its retained packages without changing its measurements.
 
+## Where the campaign spends its time
+
+Keep the seven-pair AOT benchmark with `--campaign --keep` and use the
+printed scratch path and the same `XDG_CACHE_HOME` for the diagnostic.
+
+```sh
+python3 -B tests/benchmarks/applications/shovey/phases.py \
+  /tmp/shovey-candidate.json "$SCRATCH" --output /tmp/shovey-phases.json
+```
+
+This builds a separate instrumented image and LÖVE archive. It verifies the
+retained game sources, compiler, launcher, runtime, providers, bridge and
+stock LÖVE against the first report. Both players time setup, actions,
+encoding and printing with the same five calls to `love.timer.getTime` per
+level. Encoding includes the original board read. Other time is process
+elapsed time minus these four spans in each run. It includes startup,
+campaign parsing, time between levels and shutdown. Each column has its
+own median. Ziran runs first in odd pairs and LÖVE runs first in even pairs.
+Every run must reproduce all 176 level lines from the scored packages.
+The output includes the source report's SHA-256 and the individual samples.
+Keep these timings separate from the launch-to-exit score.
+
 ## What runs
 
 The harness builds the current production player with `scripts/player.py linux`.

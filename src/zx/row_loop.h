@@ -27,6 +27,7 @@ typedef struct {
 
 typedef struct {
   ZxRowSlot slots[64];
+  uint64_t readonly;
   uint32_t first, end, invariant_limit, counter, start, count;
   ZxRowSlot checks[ZX_ROW_FIELDS];
   unsigned tests, calls;
@@ -70,7 +71,9 @@ static int row_trace(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
       op++;
       continue;
     }
-    if (!op->count || a[0] < plan->first || a[0] >= plan->end) {
+    if (!op->count || a[0] < plan->first || a[0] >= plan->end ||
+        (op->op != ZX_OP_BRANCH &&
+         (plan->readonly & (UINT64_C(1) << (a[0] - plan->first))))) {
       return 0;
     }
     ZxRowSlot out = {0};
@@ -303,6 +306,57 @@ static int row_matches(const ZxRowPlan *plan, ZxValue pack, uint32_t i) {
 
 /* A generic-for loop assigns the first non-nil result to the control, then
  * binds the other columns. Keep the last iteration and exhaustion in the VM. */
+static int iterator_rows(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
+                         const ZxInstruction *body, const ZxInstruction *store,
+                         uint32_t fn, uint32_t control, ZxRowPlan *rows) {
+  uint32_t dest = rows->counter;
+  const ZxNativeEntry *entry = series_native(r, frame->registers[fn]);
+  ZxValue count = frame->registers[dest];
+  if (!entry || !entry->iterator || count.type != ZX_NUMBER ||
+      !loop_integer(count.number)) {
+    return 0;
+  }
+  const ZxValue *packs = NULL;
+  size_t available = entry->iterator(r, &packs, 0);
+  if (available < 3 || !packs) {
+    return 0;
+  }
+  uint32_t span = available > 4097 ? 4096 : (uint32_t)available - 1;
+  if (count.number + span > INT32_MAX) {
+    return 0;
+  }
+  rows->start = (uint32_t)count.number;
+  rows->count = span;
+  if (rows->readonly) {
+    rows->slots[dest] = (ZxRowSlot){
+        .kind = ROW_INPUT, .input.series = {rows->start, 1, 0, ZX_SERIES_LINEAR, 0}};
+  }
+  if (!row_trace(r, frame, code, body, store, rows)) {
+    return 0;
+  }
+  ZxSeries next = row_get(rows, frame, store->args[1]).input.series;
+  if (next.operation != ZX_SERIES_LINEAR || next.modulus ||
+      next.start != rows->start + 1 || next.step != 1) {
+    return 0;
+  }
+  uint32_t done = 0;
+  while (done < span) {
+    ZxValue first = zx_lua_select(packs[done], 0);
+    if (first.type == ZX_VOID || first.type == ZX_NULL ||
+        !row_matches(rows, packs[done], done)) {
+      break;
+    }
+    done++;
+  }
+  if (!done) {
+    return 0;
+  }
+  frame->registers[control] = zx_lua_select(packs[done - 1], 0);
+  frame->registers[dest].number += done;
+  entry->iterator(r, NULL, done);
+  return 1;
+}
+
 static int loop_iterator(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
                          uint32_t top, uint32_t tail) {
   if (tail - top < 11) {
@@ -326,52 +380,77 @@ static int loop_iterator(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
       h[5].args[1] != tail + 1 || h[6].args[0] != control || h[6].args[1] != base + 1) {
     return 0;
   }
-  const ZxNativeEntry *entry = series_native(r, frame->registers[fn]);
-  ZxValue count = frame->registers[dest];
-  if (!entry || !entry->iterator || count.type != ZX_NUMBER ||
-      !loop_integer(count.number)) {
-    return 0;
-  }
-  const ZxValue *packs = NULL;
-  size_t available = entry->iterator(r, &packs, 0);
-  if (available < 3 || !packs) {
-    return 0;
-  }
-  uint32_t span = available > 4097 ? 4096 : (uint32_t)available - 1;
-  if (count.number + span > INT32_MAX) {
-    return 0;
-  }
   ZxRowPlan plan = {.first = base,
                     .end = clear[0] + clear[1],
                     .counter = dest,
-                    .invariant_limit = fn,
-                    .start = (uint32_t)count.number,
-                    .count = span};
+                    .invariant_limit = fn};
   plan.slots[0].kind = ROW_RESULT_PACK;
   plan.slots[1].kind = ROW_FIELD;
-  if (!row_trace(r, frame, code, h + 7, end - 2, &plan)) {
+  return iterator_rows(r, frame, code, h + 7, end - 2, fn, control, &plan);
+}
+
+/* A block image copies the iterator inputs into scratch registers, then
+ * passes the pack and its first field across the non-nil branch. Only
+ * registers killed on the backedge may be reused by the traced body. */
+static int block_iterator(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
+                          uint32_t top, uint32_t tail) {
+  const ZxInstruction *h = code + top, *clear = code + tail - 1;
+  if (tail - top < 16 || frame->nregisters > 64 || clear->op != ZX_OP_CLEAR ||
+      h[1].op != ZX_OP_MOVE || h[2].op != ZX_OP_MOVE || h[3].op != ZX_OP_MOVE ||
+      h[4].op != ZX_OP_LUA_CALL || h[4].count != 5 || h[5].op != ZX_OP_LUA_SELECT ||
+      h[6].op != ZX_OP_LUA_COMPARE || h[7].op != ZX_OP_UNARY ||
+      h[8].op != ZX_OP_BRANCH || h[9].op != ZX_OP_JUMP || h[10].op != ZX_OP_MOVE ||
+      h[11].op != ZX_OP_MOVE || h[12].op != ZX_OP_MOVE) {
     return 0;
   }
-  ZxSeries next = row_get(&plan, frame, end[-2].args[1]).input.series;
-  if (next.operation != ZX_SERIES_LINEAR || next.modulus ||
-      next.start != plan.start + 1 || next.step != 1) {
+  uint32_t n = frame->nregisters, base = clear->args[0], width = clear->args[1];
+  uint32_t fn = h[1].args[1], state = h[2].args[1], control = h[3].args[1];
+  const uint32_t *call = h[4].args, *select = h[5].args, *cmp = h[6].args;
+  if (!base || base >= n || width < 7 || width > n - base ||
+      frame->registers[0].type != ZX_VOID || call[1] != ZX_LUA_KEEP ||
+      call[0] != base + 3 || select[0] != base + 4 || select[1] != call[0] ||
+      select[2] || cmp[0] != base + 5 || cmp[1] != ZX_LUA_NE || cmp[2] != select[0] ||
+      cmp[3] || h[7].args[0] != base + 6 || h[7].args[1] || h[7].args[2] != cmp[0] ||
+      h[8].args[0] != h[7].args[0] || h[8].args[1] != top + 10 ||
+      h[9].args[0] != tail + 1 || h[10].args[0] != base || h[10].args[1] != call[0] ||
+      h[11].args[0] != base + 1 || h[11].args[1] != select[0] ||
+      h[12].args[0] != control || h[12].args[1] != base + 1) {
     return 0;
   }
-  uint32_t done = 0;
-  while (done < span) {
-    ZxValue first = zx_lua_select(packs[done], 0);
-    if (first.type == ZX_VOID || first.type == ZX_NULL ||
-        !row_matches(&plan, packs[done], done)) {
-      break;
+  for (unsigned i = 0; i < 3; i++) {
+    if (h[i + 1].args[0] != base + i || call[i + 2] != base + i) {
+      return 0;
     }
-    done++;
   }
-  if (!done) {
+  uint64_t scratch = ((UINT64_C(1) << width) - 1) << base;
+  const ZxInstruction *end = clear;
+  while (end > h + 13 && end[-1].op == ZX_OP_MOVE && !end[-1].args[1]) {
+    uint32_t reg = (--end)->args[0];
+    if (!reg || reg >= n) {
+      return 0;
+    }
+    scratch |= UINT64_C(1) << reg;
+  }
+  if (end <= h + 13 || end[-1].op != ZX_OP_MOVE) {
     return 0;
   }
-  frame->registers[control] = zx_lua_select(packs[done - 1], 0);
-  frame->registers[dest].number += done;
-  entry->iterator(r, NULL, done);
-  return 1;
+  uint32_t dest = end[-1].args[0];
+  uint32_t live[] = {fn, state, control, dest};
+  uint64_t used = scratch | 1;
+  for (unsigned i = 0; i < 4; i++) {
+    if (live[i] >= n || (used & (UINT64_C(1) << live[i]))) {
+      return 0;
+    }
+    used |= UINT64_C(1) << live[i];
+  }
+  ZxRowPlan plan = {.end = n, .counter = dest, .readonly = ~scratch};
+  for (uint32_t i = 0; i < n; i++) {
+    if (!(used & (UINT64_C(1) << i))) {
+      plan.slots[i] = row_constant(frame->registers[i]);
+    }
+  }
+  plan.slots[base].kind = ROW_RESULT_PACK;
+  plan.slots[base + 1].kind = plan.slots[control].kind = ROW_FIELD;
+  return iterator_rows(r, frame, code, h + 13, end - 1, fn, control, &plan);
 }
 #endif

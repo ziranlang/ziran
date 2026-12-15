@@ -374,6 +374,10 @@ static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
   if (code[top].op == ZX_OP_LUA_DEBUG_SCOPE && code[top + 1].op == ZX_OP_LUA_CALL) {
     return loop_iterator(r, frame, code, top, tail);
   }
+  if (code[top].op == ZX_OP_LUA_DEBUG_SCOPE && code[top + 1].op == ZX_OP_MOVE &&
+      block_iterator(r, frame, code, top, tail)) {
+    return 1;
+  }
   if (code[0].op == ZX_OP_LUA_DEBUG_INFO && block_loop(r, frame, code, top, tail)) {
     return 1;
   }

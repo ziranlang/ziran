@@ -63,6 +63,13 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       v[i] = value->number;
     }
   }
+  /* The delayed append must never hide a new element from the iterator.
+     The source and destination remain fixed until the batch retires. */
+  ZxHeap *destination =
+      t->append ? zx_trace_container(frame, extra, t->append - 1) : NULL;
+  if (state && destination == state[0].heap) {
+    return 0;
+  }
   if (t->bound) {
     if (!zx_bound_binding(r, regs[t->bound - 1], t->marker, t->name, t->callees[0].id,
                           t->callees[0].captures, t->receiver, t->prepend)) {
@@ -187,7 +194,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     if (t->append) {
       ZxValue item =
           t->element == 255 ? zx_void() : (ZxValue){ZX_NUMBER, .number = v[t->element]};
-      if (!zx_trace_append(regs[t->append - 1].heap, &pending, item)) {
+      if (!zx_trace_append(destination, &pending, item)) {
         break;
       }
     }

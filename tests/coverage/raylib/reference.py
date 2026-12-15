@@ -47,6 +47,22 @@ def inventory(header):
     }
 
 
+def extract(directory):
+    if 'RAYLIB_ARCHIVE' in os.environ:
+        archive = Path(os.environ['RAYLIB_ARCHIVE'])
+    else:
+        archive = directory / 'raylib.tar.gz'
+        subprocess.run(['curl', '-fsSL', ARCHIVE, '-o', archive], check=True)
+    verify(archive, ARCHIVE_SHA)
+    with tarfile.open(archive, 'r:gz') as release:
+        for member in ['include/raylib.h', 'lib/libraylib.a']:
+            with release.extractfile(f'{BASE}/{member}') as source:
+                (directory / Path(member).name).write_bytes(source.read())
+    header = directory / 'raylib.h'
+    verify(header, HEADER_SHA)
+    return header
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
@@ -62,18 +78,7 @@ def main():
         parser.error('Device and window cases require raylib')
     directory = args.directory.resolve()
     directory.mkdir(parents=True, exist_ok=True)
-    if 'RAYLIB_ARCHIVE' in os.environ:
-        archive = Path(os.environ['RAYLIB_ARCHIVE'])
-    else:
-        archive = directory / 'raylib.tar.gz'
-        subprocess.run(['curl', '-fsSL', ARCHIVE, '-o', archive], check=True)
-    verify(archive, ARCHIVE_SHA)
-    with tarfile.open(archive, 'r:gz') as release:
-        for member in ['include/raylib.h', 'lib/libraylib.a']:
-            with release.extractfile(f'{BASE}/{member}') as source:
-                (directory / Path(member).name).write_bytes(source.read())
-    header = directory / 'raylib.h'
-    verify(header, HEADER_SHA)
+    header = extract(directory)
     expected = inventory(header)
     suite = HERE.parent / args.suite
     if args.suite == 'raygui':

@@ -159,6 +159,15 @@ C99 controller mapper. Compare replacement and filtering, button transitions,
 inversion, half axes and invalid bindings. This exercises mapping logic without
 requiring a physical controller or measuring vibration.
 
+For a separate SDL vibration check, run `node tests/coverage/raylib/vibration.ts`
+on Linux with SDL 2.24 or later and no attached controllers. The script verifies
+`rcore_desktop_sdl.c` from raylib 6.2 and compiles its vibration function in
+isolation. Set `RAYLIB_SDL_SOURCE` to that source file to run offline. Compare
+SDL virtual joystick callbacks against ZX and native output, including motor
+order, clamping, ignored requests and stop events. This cannot establish
+physical vibration or a browser actuator result. The pinned Linux binary uses
+GLFW, so this check stays outside the compatibility score.
+
 For `SetClipboardText`, `xclip` reads the private X11 clipboard while the
 application still owns the selection. Chromium uses a separate context with
 clipboard read and write permissions. Compare the bytes read back, including
@@ -170,6 +179,15 @@ without an opener. Compare the path and encoded query received by the local
 HTTP server and check the loaded page title. No external site is contacted.
 Window cases report `browser` alongside ZX and native. The runner records hashes
 of the window provider, image and packaged web files.
+
+Run `python3 tests/coverage/raylib/x11.py` from the SDK root to check five
+Linux-only behaviors outside the cross-platform score. The script uses the
+same verified release, `xclip` and `xdotool` on private Xvfb displays. It
+checks the X11 window ID across resize and presentation, two independently
+owned clipboard images including alpha, and external and replaced UTF-8 text.
+A delayed key press wakes a waiting frame. After disabling event waiting,
+eight more frames must finish without additional input. The reference, ZX
+and native programs must all pass. The two Ziran runs use the same ZX image.
 
 `managed.c` and `borderless.c` use `xfwm4`, `xprop` and `dbus-run-session` on
 private 480 × 320 Xvfb displays. Check mapping and flags after minimization,
@@ -194,6 +212,21 @@ execution use a forwarding header observer. Both still perform the real frees,
 and unrelated releases do not count. Texture and framebuffer cleanup compares
 the resource registries before and after release, including attachments.
 A call without a measured result earns no credit.
+
+The 619 declarations include functions without equivalent observations on all
+runners. In addition to the five X11 cases and vibration above, the following
+remain unscored.
+
+- `GetMonitorPhysicalWidth`, `GetMonitorPhysicalHeight` and `GetMonitorRefreshRate`
+  have no matching browser metadata. On a 480 × 320 Xvfb screen, XRandR reported
+  127 × 85 mm while the pinned GLFW backend returned 127 × 84 mm. A virtual
+  screen reporting zero Hz cannot establish a physical refresh rate.
+- `UnloadVrStereoConfig` only logs that it is unimplemented in raylib 6.2.
+  `ImageDrawTextPro` has an empty body in that release. Neither provides a
+  resource release or a rendered result to compare.
+- `AttachAudioMixedProcessor` and `DetachAudioMixedProcessor` need an application
+  callback on the final stereo mix. The stream processor tests observe individual
+  streams before mixing and cannot establish this behavior.
 
 To regenerate the inventory after updating the pinned release, use
 `python3 tests/coverage/raylib/reference.py /tmp/raylib-reference --refresh`.

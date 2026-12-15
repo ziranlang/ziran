@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Round C99 float stores to the nearest binary32 value, including subnormal
+  values. Resolve halfway cases using the even significand.
+
 - Resolve TypeScript instance fields and their `typeof` annotations in the
   class definition’s scope. Keep parameter properties bound to constructor
   arguments and suggest missing receivers for unqualified member names.

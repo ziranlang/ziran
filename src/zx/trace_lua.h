@@ -237,17 +237,28 @@ typedef struct {
   double number;
 } ZxTraceRow;
 
-enum { ZX_TRACE_ROWS = 16 };
+/* A direct-mapped cache repeatedly evicts both keys of a colliding pair.
+   Keep the first few identities in each set for this batch and reuse the
+   last entry for new inputs. Empty entries always follow occupied ones. */
+enum { ZX_TRACE_WAYS = 4, ZX_TRACE_ROWS = 16, ZX_TRACE_MAP_SLOTS = 32 };
+
+static inline unsigned zx_trace_set(uintptr_t id, unsigned shift, unsigned slots) {
+  return ZX_TRACE_WAYS * (((id >> 4) ^ (id >> shift)) & (slots / ZX_TRACE_WAYS - 1));
+}
 
 static inline const ZxTraceRow *zx_trace_row(ZxTraceRow *rows, ZxTraceProjection p,
                                              ZxValue input, ZxHeap *target) {
   if (input.type != ZX_STRING) {
     return NULL;
   }
-  uintptr_t id = (uintptr_t)input.heap;
-  ZxTraceRow *row = rows + (((id >> 4) ^ (id >> 9)) & (ZX_TRACE_ROWS - 1));
-  if (row->input == input.heap) {
-    return row;
+  ZxTraceRow *row = rows + zx_trace_set((uintptr_t)input.heap, 9, ZX_TRACE_ROWS);
+  for (unsigned i = 0;; ++i, ++row) {
+    if (row->input == input.heap) {
+      return row;
+    }
+    if (!row->input || i + 1 == ZX_TRACE_WAYS) {
+      break;
+    }
   }
   ZxTraceWords words;
   if (!zx_trace_words(&words, input, p.change)) {
@@ -281,18 +292,21 @@ typedef struct {
   ZxValue *slot;
 } ZxTraceMapSlot;
 
-enum { ZX_TRACE_MAP_SLOTS = 8 };
-
 static inline ZxValue *zx_trace_map_slot(const ZxHeap *h, ZxValue key,
                                          ZxTraceMapSlot *slots) {
   ZxValue map = {ZX_USERDATA, .heap = (ZxHeap *)h};
   if (!slots || key.type != ZX_STRING) {
     return zx_map_slot(map, key);
   }
-  uintptr_t k = (uintptr_t)key.heap;
-  ZxTraceMapSlot *entry = slots + (((k >> 4) ^ (k >> 8)) & (ZX_TRACE_MAP_SLOTS - 1));
-  if (entry->map == h && entry->key == key.heap) {
-    return entry->slot;
+  ZxTraceMapSlot *entry =
+      slots + zx_trace_set((uintptr_t)key.heap, 8, ZX_TRACE_MAP_SLOTS);
+  for (unsigned i = 0;; ++i, ++entry) {
+    if (entry->key == key.heap && entry->map == h) {
+      return entry->slot;
+    }
+    if (!entry->key || i + 1 == ZX_TRACE_WAYS) {
+      break;
+    }
   }
   ZxValue *slot = zx_map_slot(map, key);
   if (slot) {

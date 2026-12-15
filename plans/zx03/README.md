@@ -295,8 +295,10 @@ literals need no dynamic method lookup and retain the sign of floating zero.
 A loop that reads a fixed decimal field and optionally updates a dictionary
 by another fixed field can combine those reads with the iterator step.
 The reference executor, AOT and JIT reuse parsed values for identical input
-strings within one batch. They retain only the address of an existing map
-entry and read its current value on every iteration. The JIT prepares a
+strings within one batch. The batch can remember 16 parsed rows and 32
+map lookups in groups of four. Colliding inputs can share a group. Each
+lookup checks both map and key identity, retains only the entry address
+and reads the current value on every iteration. The JIT prepares a
 bounded prefix in C and performs the numeric loop and writes in native code.
 A missing key or invalid field stops the prefix before that row. The ordinary
 loop then performs the insertion or raises the exception in source order.

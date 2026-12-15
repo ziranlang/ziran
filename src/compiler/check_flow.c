@@ -320,6 +320,16 @@ static Type *select_instance(Frontend *f, Type *t, Type *instance, Type *candida
   return NULL;
 }
 
+/* Strict equality keeps just the constituents which can occur on both
+ * sides. Use each operand's original type for the opposite side. */
+static Type *equal_parts(Frontend *f, Type *value, Type *other) {
+  if (value->kind == TYPE_UNION) {
+    return check_union(f, equal_parts(f, value->element, other),
+                       equal_parts(f, value->result, other));
+  }
+  return check_equality_overlap(value, other) ? value : NULL;
+}
+
 void check_narrow(Check *c, Node *n, int truth) {
   if (!n) {
     return;
@@ -463,6 +473,20 @@ void check_narrow(Check *c, Node *n, int truth) {
         for (int side = 0; side < 2; side++) {
           Node *member = side ? n->a : n->b;
           Type *other = (side ? n->b : n->a)->type;
+          if (other && member->kind == N_NAME && member->type &&
+              member->type->kind == TYPE_UNION &&
+              (side ? n->b : n->a)->kind == N_NAME && other->kind != TYPE_ANY &&
+              other->kind != TYPE_UNKNOWN) {
+            Type *selected = equal_parts(f, member->type, other);
+            if (!selected) {
+              selected = frontend_primitive(f, TYPE_NEVER);
+            }
+            if (check_assignable(frontend_undefined(f), other, 0)) {
+              check_remember(c, member, selected);
+            } else {
+              check_assign(c, member, selected);
+            }
+          }
           if (other && (member->kind == N_GET || member->kind == N_INDEX) &&
               (member->flags & F_OPTIONAL) &&
               !check_assignable(frontend_undefined(f), other, 0)) {

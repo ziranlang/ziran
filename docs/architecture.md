@@ -37,7 +37,7 @@ Android packaging also uses Java tools to build the platform activity.
 | `src/platform/` | X11/Android rendering and the browser execution/DOM host |
 | `tools/web/` | optional browser host packaging; app sources are already ZX |
 | `modules/` | pinned generic SDK modules with their own Git history |
-| `apps/<owner>/` | products: `apps/waozi/`, generic `apps/kryon/`, Harmony builds in `apps/harmony/` |
+| `../<owner>/<app>/` | Separate product repositories alongside the Ziran checkout |
 | `examples/<name>/` | self-contained development examples |
 | `build/` | final tools, images, packages and executables |
 

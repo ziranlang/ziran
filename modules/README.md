@@ -170,5 +170,4 @@ own their save, navigation and frame behavior. An absent reply differs from an
 empty command reply. See Habits' `host/protocol.ts` for its use in an embedded app.
 
 These modules are generic building blocks available to any application.
-Product-specific behavior and releases live under `apps/<owner>/`, including
-[Waozi applications](../apps/waozi/README.md).
+Application repositories under `Projects/<owner>/<app>` own product behavior and releases.

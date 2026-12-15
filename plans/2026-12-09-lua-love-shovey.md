@@ -10,7 +10,7 @@ The owner wants:
 - Lua as a first-class frontend next to `.ts`/`.tsx`, compiled to ZX;
 - a LÖVE-style `love` module written in C, for easy vibe coding (Ziran's own module, not LÖVE itself);
 - modules written in C so that every frontend can use them;
-- Shovey ported as a 1:1 remake of the legacy Ziran/Kryon game (`legacy/waozixyz/games/shovey`, about 33.6k lines), written in Lua against the love API, living at `tao/apps/waozi/shovey`;
+- Shovey ported as a 1:1 remake of the legacy Ziran/Kryon game (`legacy/waozixyz/games/shovey`, about 33.6k lines), written in Lua against the love API, living at `Projects/waozi/shovey`;
 - Entity and Dew rewritten in C, including their screens, because many apps use them.
 
 ## Owner decisions (2026-12-09)
@@ -92,7 +92,7 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 **Documentation.** `modules/love/README.md` lists the implemented API and where it differs from LÖVE 11.5.
 
-## Phase 5: Shovey on Linux (`apps/waozi/shovey`, Lua)
+## Phase 5: Shovey on Linux (`../waozi/shovey`, Lua)
 
 - Port the legacy solver's goal-chain search and check the spare-crate fixture for automatic editor proofs.
 - Match the remaining legacy layouts, typography and screen animations.

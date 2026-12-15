@@ -38,7 +38,7 @@
   <text x="935" y="174" fill="#9aa0a6" text-anchor="middle" font-size="11">lock must not change</text>
 
   <rect x="40" y="240" width="460" height="100" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-  <text x="60" y="266" fill="#e8eaed" font-weight="700">apps/kryon/terminal ziran.lock — verified digests</text>
+  <text x="60" y="266" fill="#e8eaed" font-weight="700">../kryon/terminal ziran.lock — verified digests</text>
   <text x="60" y="290" fill="#9aa0a6" font-size="12" font-family="ui-monospace,Menlo,monospace">ziran/terminal = 471d8d1e (locked · update pending compiler WIP)</text>
   <text x="60" y="310" fill="#9aa0a6" font-size="12" font-family="ui-monospace,Menlo,monospace">ziran/desktop = 4c776f7c · mui · process · ui</text>
   <text x="60" y="330" fill="#9aa0a6" font-size="12" font-family="ui-monospace,Menlo,monospace">local staged package matches lock byte-for-byte ✓</text>
@@ -46,7 +46,7 @@
   <path d="M500 290 L540 290" stroke="#3ecfb2" fill="none" marker-end="url(#ar)"/>
 
   <rect x="540" y="240" width="500" height="100" rx="10" fill="#172a26" stroke="#3ecfb2"/>
-  <text x="560" y="266" fill="#3ecfb2" font-weight="700">apps/kryon/terminal — git 644df71</text>
+  <text x="560" y="266" fill="#3ecfb2" font-weight="700">../kryon/terminal — git 644df71</text>
   <text x="560" y="290" fill="#e8eaed" font-size="12" font-family="ui-monospace,Menlo,monospace">make → build/terminal (native GTK)</text>
   <text x="560" y="310" fill="#e8eaed" font-size="12" font-family="ui-monospace,Menlo,monospace">make zx → build/terminal.zx (portable)</text>
   <text x="560" y="330" fill="#e8eaed" font-size="12" font-family="ui-monospace,Menlo,monospace">make check → tsc + ziran check ✓</text>

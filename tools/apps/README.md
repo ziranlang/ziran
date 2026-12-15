@@ -66,7 +66,7 @@ matches the record and whose mapping contains the requested version.
 
 ## Installed browser apps with a window
 
-Build a browser installation with `tools/install-app --web apps/waozi/diary`.
+Build a browser installation with `tools/install-app --web ../waozi/diary`.
 The output directory contains the web application and an `install.json` for
 its exact `index-web.zx`. Serve that directory and the installer on one secure
 origin. Enter `/diary/` on the installer page, install, and follow the link
@@ -118,7 +118,7 @@ exercises. Type checking: `node_modules/.bin/tsc -p tools/apps/tsconfig.json`.
   share nothing, exactly like separate native registry roots.
 - The web compiler resolves the reserved `apps` binding automatically. Other
   service bindings use the consumer's own descriptors.
-- `make -f apps/waozi/dew/Makefile web-service` builds Dew's install record from
+- `make -f ../waozi/dew/Makefile web-service` builds Dew's install record from
   its shared `ziran.toml` revision and real browser service. Supply the record's
   `metadata`, `artifact` and `service` fields to `window.zxApps.install` on the
   origin that serves its consumers.

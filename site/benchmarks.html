@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=76d264999cf4" />
-    <script defer src="assets/benchmarks.js?v=a69d8c6f7d35"></script>
+    <script defer src="assets/benchmarks.js?v=a40d8359dfee"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -145,7 +145,7 @@
               <a href="#game-details" id="game-link" hidden>All measurements</a>
               <a href="#method">Method</a>
               <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
-              <a href="assets/love-benchmarks.json" id="raw" download>Samples ↓</a>
+              <a href="assets/love-benchmarks-linux.json" id="raw" download>Samples ↓</a>
             </p>
           </div>
           <section
@@ -524,10 +524,12 @@
             <pre><code id="love-command" class="language-sh">tests/benchmarks/love/run --platform linux --output /tmp/love-benchmarks-linux.json</code></pre>
             <div class="links">
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/655fa04f/tests/benchmarks/love"
+                id="love-source"
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/love"
                 >Source and prerequisites ↗</a
               ><a
-                href="https://git.waozi.xyz/ziran/love/src/commit/cf6821c5fa25a71e75136e70492991fcae074031"
+                id="love-module"
+                href="https://git.waozi.xyz/ziran/love"
                 >LÖVE module source ↗</a
               ><a href="/coverage/love">LÖVE API coverage</a>
             </div>

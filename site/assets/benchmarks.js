@@ -661,6 +661,21 @@ function show(data, other) {
     throw new Error("Unexpected benchmark design");
   }
   const workloads = [...data.workloads];
+  if (other === "love") {
+    const names = new Set(workloads.map((row) => row.name?.trim()));
+    if (
+      workloads.length !== 24 ||
+      names.size !== workloads.length ||
+      names.has("") ||
+      names.has(undefined)
+    ) {
+      throw new Error("Expected 24 distinct LÖVE workloads");
+    }
+    byId("love-source").href =
+      `https://git.waozi.xyz/ziran/ziran/src/commit/${data.ziran.base}/tests/benchmarks/love`;
+    byId("love-module").href =
+      `https://git.waozi.xyz/ziran/love/src/commit/${data.module.base}`;
+  }
   if (
     other === "clever" &&
     (workloads.length !== 162 ||
@@ -763,6 +778,12 @@ function show(data, other) {
   function measure() {
     const tail = metric.value === "p95";
     rows = workloads.map((row) => compare(row, data, other, tail ? p95 : median));
+    if (other === "love") {
+      const matched = rows.filter((row) => !row.problems).length;
+      const samples = matched * data.pairs * data.samples * 2;
+      byId("intro").textContent =
+        `Same Lua · ${matched} of ${rows.length} workloads verified · ${samples} timed samples across both runtimes`;
+    }
     if (other === "clever") {
       const matched = rows.filter((row) => !row.problems);
       const wins = (key) => matched.filter((row) => row.result === key).length;
@@ -834,8 +855,13 @@ function metricValue(value, unit) {
 function validateMoveWrites(run) {
   if (
     run.moves_ms?.length !== run.game.moves ||
+    run.game.keys?.length !== run.game.moves ||
     !run.moves_ms.every(
-      (move) => Number.isFinite(move.write) && move.write > 0 && move.encodes === 1
+      (move, i) =>
+        move.key === run.game.keys[i] &&
+        Number.isFinite(move.write) &&
+        move.write > 0 &&
+        move.encodes === 1
     )
   ) {
     throw new Error("Invalid Shovey checkpoint count or write timing");
@@ -870,8 +896,16 @@ function gameScore(data) {
     !Number.isFinite(Date.parse(data.measured)) ||
     !checks.end_state?.checkpoint_sha256 ||
     score?.configuration !== "zx03-aot" ||
-    artifacts?.bench_image?.format !== "ZX03" ||
-    !artifacts.aot?.bench_sha256 ||
+    score.metric !== "process_ms" ||
+    score.matches_production_format !== true ||
+    artifacts?.image?.format !== "ZX03" ||
+    artifacts.bench_image?.format !== "ZX03" ||
+    !/^[0-9a-f]{64}$/.test(artifacts.aot?.bench_sha256) ||
+    artifacts.runtime_files?.["program.so"]?.sha256 !== artifacts.aot.bench_sha256 ||
+    profile?.cpu?.program_sha256 !== artifacts.aot.bench_sha256 ||
+    !data.participants.zx.revisions?.shovey?.commit ||
+    data.participants.zx.revisions.shovey.commit !==
+      data.participants.love?.revisions?.shovey?.commit ||
     profile?.tier !== "compiled" ||
     !(profile.compiled > 0) ||
     profile.interpreted !== 0
@@ -896,6 +930,10 @@ function gameScore(data) {
           !run.validation.checks?.length ||
           !run.validation.checks.every((c) => c.ok === true) ||
           JSON.stringify(run.game) !== JSON.stringify(checks.end_state) ||
+          run.frames?.total !== run.game.frames ||
+          run.frames.intervals_ms?.length !== run.game.frames - 1 ||
+          run.frames.updates_ms?.length !== run.game.frames ||
+          run.frames.draws_ms?.length !== run.game.frames ||
           (side === "love" &&
             (!run.lua_jit?.startsWith("LuaJIT ") || run.jit_enabled !== true)) ||
           !Number.isSafeInteger(us) ||
@@ -1115,23 +1153,33 @@ function showGameProfile(data) {
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =
     `${measurementDate(data.measured)} · Linux · ZX03 AOT vs ${version} + LuaJIT`;
-  const writes = engines.map((key) =>
-    median(
-      runs[key].map((run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0))
-    )
+  const totalWrites = (run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0);
+  const writes = engines.map((key) => median(runs[key].map(totalWrites)));
+  const remaining = engines.map((key) =>
+    median(runs[key].map((run) => 1000 * run.seconds - totalWrites(run)))
   );
+  const zx = data.participants.zx;
+  const build = zx.revisions.ziran.dirty ? " · local SDK changes" : "";
   for (const [label, value] of [
     ["Game", `Shovey ${data.application.version} · Classic ${game.level}`],
     [
       "Validation",
       `${2 * pairs} matching runs · ${game.moves} moves · ${game.result_frames} result frames · identical save bytes`
     ],
-    ["Ziran", "ZX03 with ahead-of-time compilation"],
+    ["Ziran", `ZX03 with ahead-of-time compilation${build}`],
+    [
+      "Untimed replay",
+      `${zx.execution.compiled.toLocaleString("en-US")} compiled calls · ${zx.execution.interpreted} interpreted calls`
+    ],
     ["Stock player", `${version} · ${data.host.stock_lua}`],
     ["Shared services", stock.instrumentation],
     [
       "Save writes per run",
       `Ziran ${displayTime(writes[0])} · LÖVE ${displayTime(writes[1])} · median total across ${game.moves} moves`
+    ],
+    [
+      "Time excluding move writes",
+      `Ziran ${displayTime(remaining[0])} · LÖVE ${displayTime(remaining[1])} · each run’s write time subtracted before taking the median. The full game time includes these writes.`
     ],
     [
       "Machine",

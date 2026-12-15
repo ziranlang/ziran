@@ -613,7 +613,7 @@ static void reopen_exports(Node *prior, Node *body, Node *receiver) {
 
 /* A reopened namespace adds own properties to the existing value. Keep
  * a separate function scope for private declarations in each body. */
-static void merge_namespace(Scope *scope, Node *n) {
+static void merge_namespace(Scope *scope, Node *list, Node *n) {
   Node *binding = n->items;
   Symbol *previous = frontend_find(scope, binding->a->text, 0);
   if (!previous || previous->scope != scope) {
@@ -628,7 +628,28 @@ static void merge_namespace(Scope *scope, Node *n) {
   if (decl->flags & F_NAMESPACE) {
     Node *receiver = source_node(n->source, N_NAME, n->start);
     receiver->text = binding->a->text;
-    reopen_exports(decl->b->a->a, binding->b->a->a, receiver);
+    Node *body = binding->b->a->a;
+    reopen_exports(decl->b->a->a, body, receiver);
+    /* Reopenings are lowered to Object.assign calls as we walk the block.
+     * Each earlier factory contributes its own set of public declarations. */
+    for (Node *prior = list; prior != n; prior = prior->next) {
+      if (prior->kind != N_EXPR || !(prior->flags & F_NAMESPACE)) {
+        continue;
+      }
+      Node *target = prior->a->items;
+      if (!target || target->kind != N_NAME || strcmp(target->text, receiver->text)) {
+        continue;
+      }
+      Node *call = target->next;
+      if (!call || call->kind != N_CALL || !call->a || call->a->kind != N_FUNCTION) {
+        continue;
+      }
+      Node *link = source_node(n->source, N_GET, n->start);
+      link->a = namespace_receiver(receiver);
+      link->b = call->a->a;
+      link->next = body->d;
+      body->d = link;
+    }
   }
   decl->flags |= n->flags & F_EXPORT;
   n->kind = N_EXPR;
@@ -641,7 +662,7 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
   for (Node *n = list; n; n = n->next) {
     n->scope = scope;
     if (n->kind == N_VARIABLES && (n->flags & F_NAMESPACE)) {
-      merge_namespace(scope, n);
+      merge_namespace(scope, list, n);
     }
     if (n->kind == N_VARIABLES && !(n->flags & F_VAR)) {
       Node *single = n->items;
@@ -742,10 +763,13 @@ static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int gl
     hoist_variables(f, m, scope, node, global);
   }
   predeclare(f, m, scope, node->items, global);
-  if ((node->flags & F_NAMESPACE) && node->d && node->d->b && node->d->b->scope) {
+  while ((node->flags & F_NAMESPACE) && node->d) {
     Node *receiver = node->d->a, *body = node->d->b;
+    node->d = node->d->next;
+    if (!body || !body->scope) {
+      continue;
+    }
     Scope *prior = body->scope;
-    node->d = NULL;
     /* The namespace factory returns exactly its public value bindings.
      * Resolve an unqualified use to the live member, including writes from
      * nested functions. A local declaration takes lexical precedence. */

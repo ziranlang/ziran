@@ -95,6 +95,14 @@ backedges. A failed guard or an exhausted budget inside a row discards the
 partial results and resumes at an outer header, preserving any required
 last-iteration replay.
 
+For repeated Lua table traversals, the direct executor checks the inner
+bounds in private registers. They must be independent of the outer counter.
+The inner loop can only add numeric fields into distinct destination fields
+of each row. No destination can supply an increment. Validate all rows and
+fields before the first write, preserve each addition even for shared rows,
+and leave the last outer iteration for ordinary execution. Changed bounds,
+metatables or overlapping updates prevent grouping the traversals.
+
 An iterator can also supply string or numeric keys for updates to one
 plain dictionary, or numeric indices for updates to another dense array.
 Each batch reuses the append buffer for addresses of existing numeric slots.

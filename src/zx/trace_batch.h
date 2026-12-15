@@ -1,0 +1,82 @@
+#ifndef ZIRAN_ZX_TRACE_BATCH_H
+#define ZIRAN_ZX_TRACE_BATCH_H
+#include "scalar_trace.h"
+#include "guarded.h"
+
+static int zx_trace_run(const ZxScalarTrace *t, ZxFrame *frame) {
+  double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
+  ZxValue *regs = frame->registers;
+  for (unsigned i = 0; i < frame->nregisters; ++i) {
+    if (!t->type[i]) {
+      continue;
+    }
+    if (regs[i].type != t->type[i]) {
+      return 0;
+    }
+    if (t->type[i] == ZX_NUMBER) {
+      v[i] = regs[i].number;
+    }
+  }
+  unsigned iteration = 0;
+  for (; iteration < ZX_TRACE_BATCH; ++iteration) {
+    for (unsigned i = 0; i < t->count; ++i) {
+      const ZxTraceStep *s = &t->steps[i];
+      double *out = &v[ZX_TRACE_REGS + i];
+      switch (s->op) {
+      case ZX_TRACE_CONSTANT:
+        memcpy(out, &s->bits, sizeof *out);
+        break;
+      case ZX_TRACE_TRUE:
+        if (!v[s->left]) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_FALSE:
+        if (v[s->left]) {
+          goto done;
+        }
+        break;
+      case ZX_GUARD_INDEX:
+        if (!zx_guard_numeric_element(regs[s->left].heap, v[s->right], out)) {
+          goto done;
+        }
+        break;
+      default:
+        if (!zx_guard_number(s->op, v[s->left], v[s->right], out)) {
+          goto done;
+        }
+      }
+    }
+    /* Parallel copy. The previous state is exactly the restart point. */
+    for (unsigned j = 0; j < t->carried; ++j) {
+      unsigned id = t->carry[j];
+      next[j] = v[t->alias[id]];
+      regs[id].number = v[id];
+    }
+    for (unsigned j = 0; j < t->carried; ++j) {
+      v[t->carry[j]] = next[j];
+    }
+  }
+done:
+  return iteration > 1;
+}
+
+static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail) {
+  const ZxFunction *fn = &r->program.functions[frame->closure.heap->function];
+  if (fn->registers != frame->nregisters || fn->registers > ZX_TRACE_REGS ||
+      tail - top > ZX_TRACE_STEPS) {
+    return 0;
+  }
+  ZxScalarTrace t;
+  if (zx_trace_plan(&t, &r->program, fn, top, tail, 0)) {
+    if (zx_trace_run(&t, frame)) {
+      return 1;
+    }
+    if (t.forks) {
+      return zx_trace_plan(&t, &r->program, fn, top, tail, 1) &&
+             zx_trace_run(&t, frame);
+    }
+  }
+  return 0;
+}
+#endif

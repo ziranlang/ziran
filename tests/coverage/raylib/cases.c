@@ -93,6 +93,161 @@ static void image(const char *name, Image im) {
   printf("%s %d %d %d %d\n", name, im.width, im.height, im.format, sum);
 }
 
+static void font_atlas_cases(void) {
+  unsigned char alpha[] = {0,   32,  64,  96,  128, 160, 192, 224,
+                           255, 220, 180, 140, 100, 60,  20,  0};
+  GlyphInfo glyphs[4] = {0};
+  for (int i = 0; i < 4; i++) {
+    glyphs[i].value = 65 + i;
+    glyphs[i].advanceX = 5 - i;
+    glyphs[i].image =
+        (Image){alpha, 4 - i, 4 - i, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE};
+  }
+  printf("GenImageFontAtlas");
+  for (int method = 0; method < 2; method++) {
+    Rectangle *rects = NULL;
+    Image atlas = GenImageFontAtlas(glyphs, &rects, 4, 5, 1, method);
+    int sum = 0;
+    if (rects && atlas.data) {
+      for (int i = 0; i < atlas.width * atlas.height * 2; i++) {
+        sum = (sum * 31 + ((unsigned char *)atlas.data)[i]) % 1000003;
+      }
+      printf(" %d %d %d %d %d %d %d", atlas.width, atlas.height, atlas.format,
+             (int)rects[1].x, (int)rects[2].y, (int)rects[3].x, sum);
+    }
+    MemFree(rects);
+    UnloadImage(atlas);
+  }
+  printf("\n");
+  Image sheet = GenImageColor(9, 6, MAGENTA);
+  ImageDrawRectangle(&sheet, 1, 1, 2, 4, RED);
+  ImageDrawRectangle(&sheet, 4, 1, 4, 4, WHITE);
+  Font font = LoadFontFromImage(sheet, MAGENTA, 65);
+  bool ok = ExportFontAsCode(font, "tiny_type.h");
+  char *text = LoadFileText("tiny_type.h");
+  printf("ExportFontAsCode %d %d %d %d %d %d\n", ok,
+         text &&
+             strstr(text, "fontData_TinyType[COMPRESSED_DATA_SIZE_FONT_TINYTYPE]") !=
+                 NULL,
+         text && strstr(text, "fontRecs_TinyType[2]") != NULL,
+         text && strstr(text, "fontGlyphs_TinyType[2]") != NULL,
+         text && strstr(text, "LoadFont_TinyType(void)") != NULL,
+         text && strstr(text, "font.baseSize = 4;") != NULL);
+  UnloadFileText(text);
+  FileRemove("tiny_type.h");
+  UnloadFont(font);
+  UnloadImage(sheet);
+}
+
+/* A small SFNT with a space and a triangular outline. Build the big-endian
+ * tables here to keep the fixture independent of installed fonts. */
+static void font_word(unsigned char *p, int value) {
+  p[0] = (value >> 8) & 255;
+  p[1] = value & 255;
+}
+
+static void font_table(unsigned char *p, const char *name, int offset, int size) {
+  memcpy(p, name, 4);
+  font_word(p + 10, offset);
+  font_word(p + 14, size);
+}
+
+static void font_outline_cases(void) {
+  unsigned char data[352] = {0};
+  font_word(data, 1);
+  font_word(data + 4, 7);
+  font_table(data + 12, "head", 124, 54);
+  font_table(data + 28, "hhea", 180, 36);
+  font_table(data + 44, "hmtx", 216, 12);
+  font_table(data + 60, "maxp", 228, 6);
+  font_table(data + 76, "loca", 236, 8);
+  font_table(data + 92, "glyf", 244, 26);
+  font_table(data + 108, "cmap", 272, 52);
+  font_word(data + 142, 1000);
+  font_word(data + 184, 800);
+  font_word(data + 186, -200);
+  font_word(data + 214, 3);
+  font_word(data + 216, 500);
+  font_word(data + 220, 300);
+  font_word(data + 224, 700);
+  font_word(data + 232, 3);
+  font_word(data + 242, 13);
+  unsigned char *g = data + 244;
+  font_word(g, 1);
+  font_word(g + 2, 50);
+  font_word(g + 6, 650);
+  font_word(g + 8, 700);
+  font_word(g + 10, 2);
+  g[14] = 51;
+  g[15] = 1;
+  g[16] = 1;
+  g[17] = 50;
+  font_word(g + 18, 300);
+  font_word(g + 20, 300);
+  font_word(g + 22, 700);
+  font_word(g + 24, -700);
+  /* The closing edge returns to the baseline. */
+  unsigned char *map = data + 272;
+  font_word(map + 2, 1);
+  font_word(map + 4, 3);
+  font_word(map + 6, 10);
+  font_word(map + 10, 12);
+  font_word(map + 12, 12);
+  font_word(map + 18, 40);
+  font_word(map + 26, 2);
+  font_word(map + 30, 32);
+  font_word(map + 34, 32);
+  font_word(map + 38, 1);
+  font_word(map + 42, 65);
+  font_word(map + 46, 65);
+  font_word(map + 50, 2);
+  int codes[] = {65, 42, 32};
+  printf("LoadFontData");
+  for (int type = FONT_DEFAULT; type <= FONT_SDF; type++) {
+    int n = 0;
+    GlyphInfo *glyphs = LoadFontData(data, sizeof(data), 20, codes, 3, type, &n);
+    if (glyphs && n == 2) {
+      GlyphInfo a = glyphs[0];
+      Image im = a.image;
+      int sum = 0, hash = 0;
+      /* Half-covered edge pixels can round to 127 or 128. Hash coverage
+       * to 1/16 of a pixel, keeping bitmap and distance bytes exact. */
+      for (int j = 0; j < im.width * im.height; j++) {
+        int v = ((unsigned char *)im.data)[j];
+        if (type == FONT_DEFAULT) {
+          v = (v * 16 + 127) / 255;
+        }
+        sum += v;
+        hash = (hash * 31 + v) % 1000003;
+      }
+      printf(" %d %d %d %d %d %d %d %d %d %d", n, a.value, a.offsetX, a.offsetY,
+             a.advanceX, im.width, im.height, glyphs[1].advanceX, hash, sum);
+    }
+    UnloadFontData(glyphs, n);
+  }
+  printf("\n");
+  Font font = LoadFontFromMemory(".ttf", data, sizeof(data), 20, codes, 3);
+  if (IsFontValid(font)) {
+    printf("LoadFontFromMemory %d %d %d %d %d %d %d %d\n", font.baseSize,
+           font.glyphCount, font.glyphPadding, font.texture.width, font.texture.height,
+           (int)font.recs[0].x, font.glyphs[0].image.format,
+           GetImageColor(font.glyphs[0].image, 5, 9).a);
+  }
+  UnloadFont(font);
+  SaveFileData("triangle.ttf", data, sizeof(data));
+  font = LoadFontEx("triangle.ttf", 30, codes, 3);
+  Font standard = LoadFont("triangle.ttf");
+  FileRemove("triangle.ttf");
+  if (IsFontValid(font) && font.glyphCount == 2) {
+    printf("LoadFontEx %d %d %d %d %d %d %d %d %d\n", font.baseSize, font.glyphCount,
+           font.glyphs[0].advanceX, font.glyphs[1].value, font.glyphs[1].advanceX,
+           (int)font.recs[0].width, (int)MeasureTextEx(font, "A A", 30, 1).x,
+           standard.baseSize, standard.glyphCount);
+  }
+  UnloadFont(standard);
+  UnloadFont(font);
+}
+
 static void cubemaps(void) {
   const int w[] = {2, 18, 12, 20, 5}, h[] = {12, 3, 16, 15, 5};
   printf("LoadTextureCubemap");
@@ -808,6 +963,68 @@ static void recording(void) {
   UnloadAutomationEventList(recorded);
 }
 
+/* raylib 6.2 exposes the normalized touch event entry points from rgestures.h
+ * in the Linux archive. Automation IDs by themselves contain no coordinates. */
+#ifndef ZIRAN_RAYLIB_H
+typedef enum {
+  TOUCH_ACTION_UP,
+  TOUCH_ACTION_DOWN,
+  TOUCH_ACTION_MOVE,
+  TOUCH_ACTION_CANCEL
+} TouchAction;
+
+typedef struct GestureEvent {
+  int touchAction, pointCount;
+  int pointId[8];
+  Vector2 position[8];
+} GestureEvent;
+
+void ProcessGestureEvent(GestureEvent event);
+void UpdateGestures(void);
+#endif
+static void gesture_cases(void) {
+  SetGesturesEnabled(0xffffffffu);
+  GestureEvent touch = {0};
+  touch.touchAction = TOUCH_ACTION_DOWN;
+  touch.pointCount = 1;
+  touch.position[0] = (Vector2){0.25f, 0.75f};
+  ProcessGestureEvent(touch);
+  UpdateGestures();
+  WaitTime(0.004);
+  int held = GetGestureHoldDuration() > 0;
+  touch.touchAction = TOUCH_ACTION_MOVE;
+  touch.position[0] = (Vector2){0.75f, 0.25f};
+  ProcessGestureEvent(touch);
+  vector("GetGestureDragVector", GetGestureDragVector());
+  touch.touchAction = TOUCH_ACTION_UP;
+  ProcessGestureEvent(touch);
+  printf("GetGestureDragAngle %d %d\n", scaled(GetGestureDragAngle()),
+         GetGestureDetected());
+  printf("GetGestureHoldDuration %d %d\n", held, GetGestureHoldDuration() == 0);
+  UpdateGestures();
+  touch.pointCount = 2;
+  touch.touchAction = TOUCH_ACTION_DOWN;
+  touch.pointId[1] = 1;
+  touch.position[0] = (Vector2){0.25f, 0.25f};
+  touch.position[1] = (Vector2){0.75f, 0.75f};
+  ProcessGestureEvent(touch);
+  touch.touchAction = TOUCH_ACTION_MOVE;
+  touch.position[1] = (Vector2){0.5f, 0.5f};
+  ProcessGestureEvent(touch);
+  Vector2 inward = GetGesturePinchVector();
+  int first = GetGestureDetected();
+  int angle = scaled(GetGesturePinchAngle());
+  touch.position[1] = (Vector2){1, 0};
+  ProcessGestureEvent(touch);
+  Vector2 outward = GetGesturePinchVector();
+  printf("GetGesturePinchVector %d %d %d %d %d %d\n", scaled(inward.x),
+         scaled(inward.y), first, scaled(outward.x), scaled(outward.y),
+         GetGestureDetected());
+  printf("GetGesturePinchAngle %d %d\n", angle, scaled(GetGesturePinchAngle()));
+  touch.touchAction = TOUCH_ACTION_UP;
+  ProcessGestureEvent(touch);
+}
+
 static void input_cases(void) {
   printf("InitWindow %d %d\n", GetScreenWidth(), GetScreenHeight());
   printf("IsWindowFullscreen %d\n", IsWindowFullscreen());
@@ -982,6 +1199,25 @@ static void models(void) {
   printf("IsMaterialValid %d %d\n", IsMaterialValid(mat),
          IsMaterialValid((Material){0}));
   mat.maps[MATERIAL_MAP_ALBEDO].color = ORANGE;
+  target = LoadRenderTexture(96, 48);
+  VrDeviceInfo device = {2160,        1200,   0.133f, 0.074f,
+                         0.041f,      0.064f, 0.065f, {1, 0.22f, 0.24f, 0},
+                         {1, 0, 1, 0}};
+  VrStereoConfig config = LoadVrStereoConfig(device);
+  begin();
+  BeginVrStereoMode(config);
+  BeginMode3D(camera);
+  DrawTriangle3D((Vector3){-2, -1, 0}, (Vector3){2, -1, 0}, (Vector3){0, 2, 0}, ORANGE);
+  DrawTriangle3D((Vector3){-1, 0, 0}, (Vector3){1, 0, 0}, (Vector3){0, 2, 7}, SKYBLUE);
+  EndMode3D();
+  EndVrStereoMode();
+  observe("BeginVrStereoMode");
+  begin();
+  BeginMode3D(camera);
+  DrawTriangle3D((Vector3){-2, -1, 0}, (Vector3){2, -1, 0}, (Vector3){0, 2, 0}, ORANGE);
+  EndMode3D();
+  observe("EndVrStereoMode");
+  UnloadRenderTexture(target);
   target = LoadRenderTexture(24, 24);
   begin();
   BeginMode3D(camera);
@@ -1005,6 +1241,18 @@ static void models(void) {
   DrawMesh(mesh, mat, shift);
   EndMode3D();
   observe("DrawMesh");
+  /* The default shader has no per-instance matrix attribute. Two overlapping
+   * translucent copies make the instance count observable in the blended RGB. */
+  Matrix copies[] = {identity, identity};
+  float overlay[] = {2, 2, 0, 2, 18, 0, 18, 2, 0};
+  UpdateMeshBuffer(mesh, 0, overlay, sizeof(overlay), 0);
+  mat.maps[MATERIAL_MAP_ALBEDO].color = (Color){240, 100, 64, 128};
+  begin();
+  DrawMeshInstanced(mesh, mat, copies, 2);
+  observe("DrawMeshInstanced");
+  UpdateMeshBuffer(mesh, 0, points, sizeof(points), 0);
+  mat.maps[MATERIAL_MAP_ALBEDO].color = ORANGE;
+
   Image blue = GenImageColor(2, 2, BLUE);
   Texture2D texture = LoadTextureFromImage(blue);
   UnloadImage(blue);
@@ -1726,6 +1974,8 @@ int main(void) {
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
   InitWindow(40, 32, "ZX");
   cubemaps();
+  font_atlas_cases();
+  font_outline_cases();
   target = LoadRenderTexture(80, 24);
   begin();
   DrawFPS(2, 2);
@@ -1733,6 +1983,7 @@ int main(void) {
   UnloadRenderTexture(target);
   camera_cases();
   input_cases();
+  gesture_cases();
   recording();
   drawing();
   models();

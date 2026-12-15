@@ -15,6 +15,7 @@
 #include "trace_compiler.h"
 #include <inttypes.h>
 #include "cpu_profile.h"
+#include <unistd.h>
 #ifdef __linux__
 #include "aot_profile.h"
 
@@ -35,6 +36,55 @@ static void write_training(const char *path, const ZxExecutionProfile *profile,
   }
 }
 #endif
+
+/* Record identifiers only. Never serialize arguments, source, or results. */
+static void profile_name(FILE *out, ZxRuntime *runtime, uint32_t id) {
+  char *name = zx_to_utf8(runtime, runtime->program.strings[id]);
+  for (unsigned char *p = (unsigned char *)name; *p; ++p) {
+    fputc(*p < 32 || *p == 127 ? '_' : *p, out);
+  }
+  free(name);
+}
+
+static void write_module_profile(const char *path, ZxExecutionProfile *profile) {
+  ZxModuleTrace *trace = profile->trace;
+  ZxRuntime *r = profile->runtime;
+  FILE *out = fopen(path, "w");
+  if (!out) {
+    zx_error("cannot create ZX module profile: %s", path);
+  }
+  fputs("trace\tpid\ttid\tstart_ns\twall_ns\tcpu_ns\tself_ns\tself_cpu_"
+        "ns\tallocations\tbytes\tcopied\tmodule\toperation\ttier\n",
+        out);
+  uint32_t incomplete = 0;
+  long pid = (long)getpid();
+  for (uint32_t i = 1; i <= trace->used; ++i) {
+    ZxModuleSpan *span = trace->spans + i;
+    if (!span->complete) {
+      ++incomplete;
+      continue;
+    }
+    fprintf(out,
+            "1\t%ld\t%ld\t%" PRIu64 "\t%" PRIu64 "\t%" PRIu64 "\t%" PRIu64 "\t%" PRIu64
+            "\t%" PRIu64 "\t%" PRIu64 "\t-\t",
+            pid, pid, span->start, span->total.wall, span->total.cpu, span->self.wall,
+            span->self.cpu, span->self.objects, span->self.bytes);
+    if (span->function < profile->count) {
+      ZxFunction *f = r->program.functions + span->function;
+      profile_name(out, r, r->program.modules[f->module].id);
+      fputc('\t', out);
+      profile_name(out, r, f->name);
+    } else {
+      fputs("loaded\tfn", out);
+    }
+    fprintf(out, "#%u\t%s\n", span->function, span->tier);
+  }
+  fprintf(out, "# dropped=%" PRIu64 " incomplete=%u\n", trace->dropped, incomplete);
+  if (ferror(out) || fclose(out)) {
+    zx_error("cannot finish ZX module profile: %s", path);
+  }
+  free(trace);
+}
 
 static void write_heap_profile(const char *path, ZxHeapProfile *profile) {
   zx_profile_allocations(profile, profile->runtime);
@@ -155,7 +205,9 @@ int main(int argc, char **argv) {
 #ifdef ZIRAN_POSIX_RUNNER
   const char *heap_path = getenv("ZIRAN_HEAP_PROFILE");
   ZxHeapProfile heap_profile = {.runtime = &runtime};
-  if (heap_path && *heap_path) {
+  const char *module_path = getenv("ZIRAN_MODULE_PROFILE");
+  int modules = module_path && *module_path;
+  if (modules || (heap_path && *heap_path)) {
     zx_heap_profile = &heap_profile;
   }
   const char *cpu_path = getenv("ZIRAN_CPU_PROFILE");
@@ -209,7 +261,22 @@ int main(int argc, char **argv) {
     collect_entries = 1;
   }
 #endif
-  if (collect_entries) {
+  if (modules) {
+    if ((profile_path && !strcmp(module_path, profile_path)) ||
+        (heap_path && !strcmp(module_path, heap_path)) ||
+        (cpu_path && !strcmp(module_path, cpu_path))
+#ifdef __linux__
+        || (training && !strcmp(module_path, training))
+#endif
+    ) {
+      zx_error("use a separate path for the ZX module profile");
+    }
+    profile.trace = calloc(1, sizeof *profile.trace);
+    if (!profile.trace) {
+      zx_error("cannot allocate ZX module profile");
+    }
+  }
+  if (collect_entries || modules) {
     profile.entries =
         calloc(profile.count ? profile.count : 1, sizeof *profile.entries);
     if (!profile.entries) {
@@ -265,7 +332,9 @@ int main(int argc, char **argv) {
   }
   if (zx_heap_profile) {
     zx_heap_profile = NULL;
-    write_heap_profile(heap_path, &heap_profile);
+    if (heap_path && *heap_path) {
+      write_heap_profile(heap_path, &heap_profile);
+    }
   }
   if (zx_execution_profile) {
     zx_execution_profile = NULL;
@@ -277,6 +346,9 @@ int main(int argc, char **argv) {
       write_training(training, &profile, providers.aot_digest);
     }
 #endif
+    if (modules) {
+      write_module_profile(module_path, &profile);
+    }
     free(profile.entries);
   }
 #endif

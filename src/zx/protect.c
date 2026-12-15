@@ -1,4 +1,7 @@
 #include "heap.h"
+#ifdef ZIRAN_POSIX_RUNNER
+#include "execution_profile.h"
+#endif
 #include "lua_ops.h"
 #include <setjmp.h>
 #include <stdio.h>
@@ -189,6 +192,9 @@ static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   int saved_receiver = zx_native_has_receiver();
   current = r;
   protection = &frame;
+#ifdef ZIRAN_POSIX_RUNNER
+  uint32_t saved_span = zx_module_trace(r) ? zx_module_trace(r)->active : 0;
+#endif
   if (!setjmp(frame.jump)) {
     *result = body ? zx_closure_body_call(r, fn, args, count)
                    : zx_lua_call(r, ZX_LUA_KEEP, fn, args, count);
@@ -196,6 +202,9 @@ static int protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     return 1;
   }
   protection = frame.parent;
+#ifdef ZIRAN_POSIX_RUNNER
+  zx_module_unwind(zx_module_trace(r), saved_span);
+#endif
   r->frame = saved_frame;
   r->depth = saved_depth;
   r->stack = saved_stack;
@@ -234,6 +243,9 @@ int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
   ZxRuntime *saved_current = current;
   current = r;
   protection = &frame;
+#ifdef ZIRAN_POSIX_RUNNER
+  uint32_t saved_span = zx_module_trace(r) ? zx_module_trace(r)->active : 0;
+#endif
   if (!setjmp(frame.jump)) {
     zx_load(r, bytes, size);
     protection = frame.parent;
@@ -241,6 +253,9 @@ int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
     return 1;
   }
   protection = frame.parent;
+#ifdef ZIRAN_POSIX_RUNNER
+  zx_module_unwind(zx_module_trace(r), saved_span);
+#endif
   current = saved_current;
   if (message_size) {
     snprintf(message, message_size, "%s", pending.message ? pending.message : "error");

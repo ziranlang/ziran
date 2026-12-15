@@ -26,6 +26,7 @@ typedef struct {
   ZxStackChunk *stack, *base;
   ZxRoots *roots;
   unsigned depth;
+  uint32_t profile_span;
   ZxThreadCall *thread_call;
 } ZxFiber;
 

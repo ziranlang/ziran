@@ -37,14 +37,18 @@ typedef struct {
   uint64_t interpreted, compiled;
 } ZxEntryCounts;
 
+typedef struct ZxModuleTrace ZxModuleTrace;
+
 typedef struct {
   ZxRuntime *runtime;
+  ZxModuleTrace *trace;
   ZxEntryCounts *entries;
   uint32_t count;
   ZxEntryCounts loaded;
 } ZxExecutionProfile;
 
 extern _Thread_local ZxExecutionProfile *zx_execution_profile;
+#include "module_profile.h"
 
 static inline void zx_count_entry(ZxRuntime *r, uint32_t index, int compiled) {
   ZxExecutionProfile *profile = zx_execution_profile;

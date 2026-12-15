@@ -123,6 +123,9 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
   if (l->named[reg]) {
     return EMIT(GET, DYN, l->spill[reg]);
   }
+  if (l->value[reg] == NONE && l->numbers[reg]) {
+    l->value[reg] = EMIT(BOX, DYN, l->numbers[reg] - 1);
+  }
   if (l->value[reg] == NONE) {
     if (l->spill[reg] == NONE) {
       zx_error("ZX03 missing incoming value");
@@ -132,7 +135,13 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
   return l->value[reg];
 }
 
+/* A proved f64 needs a dynamic alias only at a dynamic use. For registers
+   that escape the block, create it at the definition so it dominates every
+   successor. This also keeps cells and debug hooks fully materialized. */
 static void write_value(Lower *l, uint32_t reg, uint32_t id) {
+  if (id == NONE && (l->spill[reg] != NONE || l->flow[reg])) {
+    id = EMIT(BOX, DYN, l->numbers[reg] - 1);
+  }
   if (l->named[reg]) {
     l->numbers[reg] = 0;
     EMIT(SET, VOID, l->spill[reg], id);
@@ -624,9 +633,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV};
       uint32_t inputs[] = {l->numbers[a[2]] - 1, l->numbers[a[3]] - 1};
       raw = instruction(l, ops[a[1]], V3_F64, 2, inputs);
-      v = EMIT(BOX, DYN, raw);
       l->numbers[a[0]] = raw + 1;
-      write_value(l, a[0], v);
+      write_value(l, a[0], NONE);
       continue;
     }
     switch (code) {
@@ -664,7 +672,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     case ZX_OP_NUMBER:
       raw = EMIT(CONST, F64, a[1], a[2]);
       number = raw + 1;
-      v = EMIT(BOX, DYN, raw);
+      v = NONE;
       break;
     case ZX_OP_BOOLEAN:
       raw = EMIT(CONST, BOOL, a[1]);

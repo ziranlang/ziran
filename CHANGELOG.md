@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Document the [ZX04 proposal](plans/zx04/README.md) and the criteria for
+  changing the portable format, choosing native backends and retiring ZX03 code.
+
 - Share URI splitting and path resolution through `text`. Add named URL
   results, byte conversions and fragment removal to Python `urllib.parse`.
 

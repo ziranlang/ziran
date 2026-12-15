@@ -52,8 +52,13 @@ lists in scalar values. Constant, in-bounds reads and local aliases use those
 values directly. The final iteration reconstructs the live lists and their
 shared identities. Escaping lists and unproven indices keep ordinary access.
 Simple list iteration skips intermediate result objects. A single numeric
-append can run in a batch
-when the loop cannot read back array contents. Both tiers check live operand types,
+append can run in a batch when the loop cannot read back array contents.
+For numeric updates to a plain list or a dense Lua table, each iteration can
+read through aliases before its single write. It commits the write after all
+guards succeed. No allocation or callback can intervene. The executor undoes
+only the last completed write before reconstructing that iteration, so an
+exception in the next iteration observes every earlier write exactly once.
+Both tiers check live operand types,
 array layouts and relevant Lua library identities before eliding work. The
 [guard selectors](image.md) cover arithmetic, comparisons, truth, list and map
 access, assignment, append and positional binding. Dynamic calls, user-defined

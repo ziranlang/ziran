@@ -575,10 +575,12 @@ static Node *namespace_receiver(Node *path) {
  * and nested namespaces. Merge each shared export before the new body
  * reads it, while leaving private bindings in their own lexical scopes. */
 static void reopen_exports(Node *prior, Node *body, Node *receiver) {
-  /* Remember the preceding namespace body until both lexical scopes have
-   * been created. Only its public type names are visible without a prefix. */
+  /* Keep both the public declarations and their runtime receiver until
+   * the two namespace scopes have been created. */
   body->flags |= F_NAMESPACE;
-  body->d = prior;
+  body->d = source_node(body->source, N_GET, body->start);
+  body->d->a = namespace_receiver(receiver);
+  body->d->b = prior;
   for (Node *item = body->items; item; item = item->next) {
     if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) ||
         (!(item->flags & F_NAMESPACE) && !is_enum_binding(item->items) &&
@@ -740,9 +742,35 @@ static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int gl
     hoist_variables(f, m, scope, node, global);
   }
   predeclare(f, m, scope, node->items, global);
-  if ((node->flags & F_NAMESPACE) && node->d && node->d->scope) {
-    Scope *prior = node->d->scope;
+  if ((node->flags & F_NAMESPACE) && node->d && node->d->b && node->d->b->scope) {
+    Node *receiver = node->d->a, *body = node->d->b;
+    Scope *prior = body->scope;
     node->d = NULL;
+    /* The namespace factory returns exactly its public value bindings.
+     * Resolve an unqualified use to the live member, including writes from
+     * nested functions. A local declaration takes lexical precedence. */
+    Node *exports = body->items;
+    while (exports && exports->next) {
+      exports = exports->next;
+    }
+    if (exports && exports->kind == N_RETURN && exports->a &&
+        exports->a->kind == N_OBJECT) {
+      bind_node(f, m, scope->parent, receiver);
+      for (Node *field = exports->a->items; field; field = field->next) {
+        if (!field->text) {
+          continue;
+        }
+        Symbol *local = frontend_find(scope, field->text, 0);
+        if (local && local->scope == scope) {
+          continue;
+        }
+        Node *member = source_node(field->source, N_GET, field->start);
+        member->flags = F_NAMESPACE;
+        member->text = field->text;
+        member->a = receiver;
+        frontend_declare(f, scope, member->text, member, 0);
+      }
+    }
     for (Symbol *s = prior->symbols; s; s = s->next) {
       if (s->is_type != 1 || !s->declaration || !(s->declaration->flags & F_EXPORT)) {
         continue;
@@ -1105,6 +1133,20 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       return;
     }
     n->symbol = frontend_find(scope, n->text, 0);
+    if (n->symbol && n->symbol->declaration && n->symbol->declaration->kind == N_GET &&
+        (n->symbol->declaration->flags & F_NAMESPACE)) {
+      Node *receiver = n->symbol->declaration->a;
+      n->kind = N_GET;
+      n->name_start = n->start;
+      n->symbol = NULL;
+      n->a = namespace_receiver(receiver);
+      for (Node *part = n->a; part; part = part->a, receiver = receiver->a) {
+        part->symbol = receiver->symbol;
+        part->scope = scope;
+        part->start = n->start;
+      }
+      return;
+    }
     if (!strcmp(n->text, "this") && frontend_javascript(m)) {
       // Arrows retain the nearest ordinary function's hidden receiver.
       for (Scope *owner = scope; owner; owner = owner->parent) {

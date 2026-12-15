@@ -216,8 +216,11 @@ can therefore use the same numeric loop as a function-local sum.
 
 The portable executor can evaluate a short arithmetic expression over 32
 range or list items at a time. It dispatches each independent operation
-once per group, then applies the selected additions or subtractions in
-source order. A filter may skip an update but must advance the same input.
+once per group, then applies additions, subtractions or list appends in
+source order. Up to four stable numeric inputs can supply a stride, factor,
+bound or filter. The executor checks the stride direction at entry. A filter
+may skip an update but must advance the same input. List writes use existing
+capacity and leave the final item for replay, including at a resize.
 A failed expression guard discards the uncommitted group. A failed reduction
 stops at the first term that cannot be applied, preserving the loop variable
 and the preceding total for replay. No executable memory is required.

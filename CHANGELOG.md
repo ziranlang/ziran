@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Update a single row of styled text in the native renderer when xterm confirms
+  a change. Reuse the mounted controls and preserve normal layout on resize.
+
 - Redraw distant changes separately on preserved software-rendered LÖVE windows
   so moving sprites can leave the background between them untouched.
 

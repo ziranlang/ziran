@@ -353,7 +353,7 @@ int zx_ui_frame(double time) {
     zx_ui_update_frame(time, 1);
     return ZX_UI_CHANGED;
   }
-  if (zx_ui_motion_sample(time)) {
+  if (zx_ui_motion_sample(time) || changed == ZX_FRAME_LAYOUT) {
     zx_ui_update_frame(time, 0);
     return ZX_UI_CHANGED;
   }

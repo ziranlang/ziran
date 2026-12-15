@@ -114,6 +114,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int index);
 
 /* Reactive tree lifetime. */
 void zx_ui_tree_clear(void);
+int zx_ui_text_frame(int index, ZxValue result);
 void zx_ui_tree_refresh(void);
 
 typedef enum { ZX_RESTYLE_REBUILD, ZX_RESTYLE_SAME, ZX_RESTYLE_CHANGED } ZxRestyle;

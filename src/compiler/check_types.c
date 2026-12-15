@@ -3,6 +3,24 @@
 #include <string.h>
 #include "template_types.h"
 
+/* Type instantiation can copy a class shape. Its declaration still has a
+ * single identity, even through inherited and merged interface properties. */
+int check_same_class(Node *shape, Node *other) {
+  return shape && other && shape->source == other->source &&
+         shape->start == other->start;
+}
+
+int check_derives_from(Node *shape, Node *base) {
+  for (unsigned depth = 0; shape && (shape->flags & F_CLASS) && depth < 64; depth++) {
+    if (check_same_class(shape, base)) {
+      return 1;
+    }
+    Type *parent = shape->c ? shape->c->type : NULL;
+    shape = parent ? parent->syntax : NULL;
+  }
+  return 0;
+}
+
 Type *check_union(Frontend *f, Type *a, Type *b) {
   if (!a || (b && a->kind == TYPE_NEVER)) {
     return b;
@@ -640,10 +658,24 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
           break;
         }
       }
-      if (q && q->declaration != p->declaration &&
-          ((p->declaration && (p->declaration->flags & F_PRIVATE)) ||
-           (q->declaration && (q->declaration->flags & F_PRIVATE)))) {
-        return 0;
+      if (q && q->declaration != p->declaration) {
+        Node *expected = p->declaration, *actual = q->declaration;
+        if ((expected && (expected->flags & F_PRIVATE)) ||
+            (actual && (actual->flags & F_PRIVATE))) {
+          return 0;
+        }
+        /* An interface extending a class inherits the origin of its protected
+         * members. A subclass can widen access, but an unrelated declaration
+         * cannot provide that member, even if it is public. */
+        if (expected && (expected->flags & F_PROTECTED)) {
+          Node *owner = actual && actual->declaring_class ? actual->declaring_class
+                                                          : from->syntax;
+          if (!check_derives_from(owner, expected->declaring_class)) {
+            return 0;
+          }
+        } else if (actual && (actual->flags & F_PROTECTED)) {
+          return 0;
+        }
       }
       if (q && q->optional && !p->optional) {
         return 0;

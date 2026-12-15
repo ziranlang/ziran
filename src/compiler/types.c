@@ -1654,6 +1654,22 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                         "member of a class or interface.");
       return n->type = frontend_primitive(f, TYPE_ANY);
     }
+    /* A static member sees its own generic parameters, but a class parameter
+     * still hides an outer type with the same name. */
+    Symbol *binding = frontend_find(scope, name, 1);
+    for (Scope *s = scope; s && (!binding || s != binding->scope); s = s->parent) {
+      Node *owner = s->owner;
+      if (owner && owner->kind == N_BLOCK && !(owner->flags & F_NULL_BASE)) {
+        for (Node *param = owner->type_parameters; param; param = param->next) {
+          if (!strcmp(name, param->text)) {
+            source_diagnostic(
+                n->source, n->start,
+                "TS2302: Static members cannot reference class type parameters.");
+            return n->type = frontend_primitive(f, TYPE_ANY);
+          }
+        }
+      }
+    }
     static const char *const primitives[] = {"void", "number", "boolean", "string",
                                              NULL};
     for (int i = 0; primitives[i]; i++) {
@@ -1725,7 +1741,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     /* A locally declared Promise has its own then signatures. The intrinsic
      * reaction checker only applies to the global promise types. */
-    Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
+    Symbol *s = frontend_resolve(binding);
     if ((!strcmp(name, "Promise") || !strcmp(name, "PromiseLike")) &&
         (!s || s->scope == f->library || s->scope == f->builtins ||
          (!s->scope->owner && s->declaration && s->declaration->kind == N_INTERFACE &&
@@ -1885,18 +1901,6 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       t = frontend_library_type(f, scope, n);
       if (t) {
         return n->type = t;
-      }
-      for (Scope *s = scope; s; s = s->parent) {
-        Node *owner = s->owner;
-        if (owner && owner->kind == N_BLOCK) {
-          for (Node *param = owner->type_parameters; param; param = param->next) {
-            if (!strcmp(name, param->text)) {
-              source_error(
-                  n->source, n->start,
-                  "TS2302: Static members cannot reference class type parameters.");
-            }
-          }
-        }
       }
       if (frontend_find(scope, name, SYMBOL_NAMESPACE)) {
         source_error(n->source, n->start,
@@ -2379,6 +2383,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
      * its type is resolved separately for each application. */
     Node *origin = NULL;
     Scope *field_scope = scope;
+    if (n->declaring_class && n->a && (n->a->flags & F_CONSTRUCT) &&
+        n->a->type_parameters) {
+      /* Ambient classes have a construct signature but no executable static block. */
+      Node *owner = source_node(n->source, N_BLOCK, n->start);
+      owner->type_parameters = n->a->type_parameters;
+      field_scope = frontend_scope(f, scope, owner);
+    }
     if (n->flags & F_CLASS) {
       if (scope->owner && scope->owner->kind == N_FUNCTION &&
           (scope->owner->flags & F_CLASS)) {

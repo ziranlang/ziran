@@ -39,6 +39,11 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Check TypeScript protected member origins and static type parameter scope.
+  Evaluate computed accessor names independently and check class references
+  in those names. Preserve regular expression delimiters during Unicode
+  escape recovery and report reversed ranges at the first endpoint.
+
 - Pass Python exception classes to context managers. Support generator-based
   managers, closing, null contexts, selective exception group suppression
   and synchronous and asynchronous exit stacks in `contextlib`.

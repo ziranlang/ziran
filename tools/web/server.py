@@ -1,6 +1,7 @@
 """Compile a Ziran web target and reload local browsers after edits."""
 import argparse
 import html
+import importlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
@@ -15,6 +16,7 @@ import tempfile
 import threading
 import time
 import tomllib
+from types import GeneratorType
 from urllib.parse import unquote, urlsplit
 
 
@@ -77,6 +79,15 @@ def entry(path):
     raise ValueError(f'No Ziran entry found in {path}')
 
 
+def local_modules(api):
+    # Include local helpers imported by the API, even outside the web root.
+    for name, module in sys.modules.copy().items():
+        source = getattr(module, '__file__', None)
+        if (isinstance(source, str) and source.endswith('.py') and source != __file__
+                and Path(source).is_relative_to(api.parent)):
+            yield name, Path(source)
+
+
 def snapshot(root, api):
     files = {}
     for directory, folders, names in os.walk(root):
@@ -90,8 +101,10 @@ def snapshot(root, api):
                 files[file] = file.stat().st_mtime_ns
             except FileNotFoundError:
                 pass
-    if api and api.is_file():
-        files[api] = api.stat().st_mtime_ns
+    if api:
+        for file in (api, *(path for _, path in local_modules(api))):
+            if file.is_file():
+                files[file] = file.stat().st_mtime_ns
     return files
 
 
@@ -105,12 +118,45 @@ class Preview:
         self.lock = threading.Lock()
         self.error = ''
         self.handle = None
+        self.api_error = None
+        self.dependencies = {api} if api else set()
         self.css = False
         if api:
             sys.path.insert(0, str(api.parent))
 
     def build(self, changed):
         with self.lock:
+            if self.api and (not self.output.exists() or changed & self.dependencies):
+                try:
+                    # In-flight requests keep their existing function and module objects.
+                    modules = dict(local_modules(self.api))
+                    stale = {name for name, path in modules.items() if path in changed}
+                    while stale:
+                        name = stale.pop()
+                        if name not in modules:
+                            continue
+                        path = modules.pop(name)
+                        module = sys.modules.pop(name)
+                        Path(importlib.util.cache_from_source(str(path))).unlink(missing_ok=True)
+                        for parent in modules:
+                            if any(obj is module or getattr(obj, '__module__', None) == name
+                                   for obj in vars(sys.modules[parent]).values()):
+                                stale.add(parent)
+                    importlib.invalidate_caches()
+                    self.handle = runpy.run_path(str(self.api))['handle']
+                    self.dependencies = {self.api, *(path for _, path in local_modules(self.api))}
+                    self.api_error = None
+                except Exception as exc:
+                    self.api_error = str(exc) or type(exc).__name__
+                    # An import which failed on first load is absent from sys.modules.
+                    if isinstance(exc, SyntaxError) and exc.filename:
+                        failed = Path(exc.filename)
+                        if failed.is_relative_to(self.api.parent):
+                            self.dependencies.add(failed)
+                    self.dependencies.update(path for _, path in local_modules(self.api))
+                    print(self.api_error, file=sys.stderr, flush=True)
+                if self.output.exists() and changed <= self.dependencies:
+                    return
             try:
                 shutil.rmtree(self.output, ignore_errors=True)
                 self.output.mkdir()
@@ -123,8 +169,6 @@ class Preview:
                     raise ValueError(result.stdout[-12000:] or 'Ziran build failed')
                 if not (self.output / 'index.html').is_file():
                     raise ValueError('The web target produced no index.html')
-                if self.api:
-                    self.handle = runpy.run_path(str(self.api))['handle']
                 self.css = (not self.error and bool(changed) and source.suffix in ('.html', '.htm')
                             and all(file.suffix == '.css' for file in changed))
                 self.error = ''
@@ -138,10 +182,16 @@ class Preview:
     def watch(self, previous):
         while True:
             current = snapshot(self.root, self.api)
+            for path in self.dependencies - current.keys():
+                if path.is_file():
+                    current[path] = path.stat().st_mtime_ns
             if current != previous:
                 changed = {path for path, _ in current.items() ^ previous.items()}
                 previous = current
                 self.build(changed)
+                for path in self.dependencies - previous.keys():
+                    if path.is_file():
+                        previous[path] = path.stat().st_mtime_ns
             time.sleep(0.35)
 
 
@@ -166,6 +216,22 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(content)
 
+    def events(self, status, stream):
+        self.send_response(status)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        try:
+            if self.command == 'HEAD':
+                return
+            for event in stream:
+                frame = b': keepalive' if event is None else b'data: ' + json.dumps(event).encode()
+                self.wfile.write(frame + b'\n\n')
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            stream.close()
+
     def serve(self):
         preview = self.server.preview
         path = unquote(urlsplit(self.path).path)
@@ -180,6 +246,8 @@ class Handler(BaseHTTPRequestHandler):
                 page = '<!doctype html><title>Ziran build failed</title><h1>Build failed</h1><pre>'
                 data = (page + html.escape(preview.error) + '</pre>').encode()
                 status, kind = 503, 'text/html'
+            elif preview.api_error and path.startswith('/api/'):
+                return self.send(503, {'error': preview.api_error})
             elif preview.handle and path.startswith('/api/'):
                 handle = preview.handle
                 data = None
@@ -198,15 +266,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get('Content-Length', 0))
-                if not 0 <= size <= 1024 * 1024:
+                binary = self.headers.get_content_type() == 'application/octet-stream'
+                if not 0 <= size <= (50 if binary else 1) * 1024 * 1024:
                     return self.send_error(413)
-                body = json.loads(self.rfile.read(size)) if size else None
+                raw = self.rfile.read(size)
+                body = raw if binary else json.loads(raw) if size else None
                 status, result = handle(self.command, path[4:], body)
-                return self.send(status, result)
             except ValueError as error:
                 return self.send(400, {'error': str(error)})
             except Exception as error:
                 return self.send(500, {'error': str(error)})
+            # Once the stream has sent its headers, a second HTTP response is invalid.
+            if isinstance(result, GeneratorType):
+                return self.events(status, result)
+            if isinstance(result, bytes):
+                return self.send(status, result, 'application/octet-stream')
+            return self.send(status, result)
         if kind == 'text/html':
             data += RELOAD.replace(b'REVISION', str(revision).encode())
             kind += '; charset=utf-8'
@@ -231,8 +306,8 @@ def main():
             preview = Preview(args.project.resolve(), args.api and args.api.resolve(), Path(output).resolve() / 'web')
             server.preview = preview
             print(f'http://127.0.0.1:{server.server_port}/', flush=True)
+            preview.build(set(snapshot(preview.root, preview.api)))
             previous = snapshot(preview.root, preview.api)
-            preview.build(set(previous))
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 preview.watch(previous)

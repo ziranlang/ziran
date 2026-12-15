@@ -1076,6 +1076,11 @@ static void guest_pages(void) {
 #endif
   zx_value address = zx_list(zx_get(mapping, "low"), zx_get(mapping, "high"));
   CHECK("mbind", success(mapping) && success(RUN("mbind", address, 8192, 4, 0, 0, 0)));
+  zx_value nodes = bytes(8);
+  put(nodes, 0, 1);
+  CHECK("set_mempolicy_home_node",
+        success(RUN("mbind", address, 8192, 2, nodes, 2, 0)) &&
+            success(RUN("set_mempolicy_home_node", address, 8192, 0, 0)));
   int key = value(RUN("pkey_alloc", 0, 0));
   CHECK("pkey_alloc", key > 0);
   CHECK("pkey_mprotect", success(RUN("pkey_mprotect", address, 8192, 3, key)) &&
@@ -1157,7 +1162,126 @@ static void guest_system(void) {
 #endif
 }
 
+/* The accounting file and all process state belong to the disposable guest. */
+static void guest_accounting(void) {
+  int file = value(RUN("open", "accounting", 578, 384));
+  int enabled = file >= 0 && success(RUN("acct", "accounting"));
+  int child = value(RUN0("fork"));
+  if (child == 0) {
+    RUN("exit", 19);
+  }
+  zx_value status = bytes(4);
+  int reaped = child > 0 && value(RUN("wait4", child, status, 0, 0)) == child;
+  int disabled = success(RUN("acct", 0));
+  CHECK("acct", enabled && reaped && disabled && word(status, 0) == (19 << 8) &&
+                    value(RUN("read", file, bytes(64), 64)) == 64);
+  RUN("close", file);
+#if defined(CASE_I386)
+  zx_value info = bytes(64);
+  int fd = value(RUN("open", "legacy-file", 578, 384));
+  RUN("ftruncate", fd, 23);
+  CHECK("oldfstat", success(RUN("oldfstat", fd, info)) && word(info, 16) == 23);
+  RUN("close", fd);
+  CHECK("oldstat",
+        success(RUN("oldstat", "legacy-file", info)) && word(info, 16) == 23);
+  RUN("symlink", "legacy-file", "legacy-link");
+  CHECK("oldlstat",
+        success(RUN("oldlstat", "legacy-link", info)) && word(info, 16) == 11);
+  fd = value(RUN("open", ".", 65536));
+  CHECK("readdir", value(RUN("readdir", fd, info, 1)) == 1 && word(info, 0) &&
+                       (word(info, 8) & 65535) == 1 && (word(info, 10) & 255) == '.');
+  RUN("close", fd);
+  zx_value instant = bytes(4);
+  CHECK("stime", success(RUN("time", instant)) && success(RUN("stime", instant)));
+  CHECK("signal", value(RUN("signal", 10, 1)) == 0 && value(RUN("signal", 10, 0)) == 1);
+#endif
+}
+
+/* A timer terminates the child while blocked. Returning early from the syscall
+ * takes the exit path, which produces a different wait status. */
+static int interrupted_wait(int mode) {
+  zx_value mask = bytes(8), timer = bytes(4 * TIME_WORD), status = bytes(4);
+  put(timer, 3 * TIME_WORD, 50000);
+  int child = value(RUN0("fork"));
+  if (child == 0) {
+    RUN("rt_sigprocmask", 2, mask, 0, 8);
+    if (!success(RUN("setitimer", 0, timer, 0))) {
+      RUN("exit", 1);
+    }
+    if (mode == 0) {
+      RUN0("pause");
+    } else if (mode == 1) {
+      RUN("rt_sigsuspend", mask, 8);
+    }
+#if defined(CASE_I386)
+    else {
+      RUN("sigsuspend", 0, 0, 0);
+    }
+#endif
+    RUN("exit", 2);
+  }
+  return child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+         word(status, 0) == 14;
+}
+
+static void guest_remap(void) {
+  int fd = value(RUN("open", "map-data", 578, 384));
+  RUN("ftruncate", fd, 8192);
+  zx_value marker = bytes(4), out = bytes(4);
+  put(marker, 0, 123456);
+  RUN("lseek", fd, 4096, 0);
+  RUN("write", fd, marker, 4);
+#if defined(CASE_I386)
+  zx_value mapping = RUN("mmap2", 0, 8192, 3, 1, fd, 0);
+#else
+  zx_value mapping = RUN("mmap", 0, 8192, 3, 1, fd, 0);
+#endif
+  zx_value address = zx_list(zx_get(mapping, "low"), zx_get(mapping, "high"));
+  zx_value pipe = bytes(8);
+  RUN("pipe", pipe);
+  int reader = word(pipe, 0), writer = word(pipe, 4);
+  CHECK("remap_file_pages",
+        success(mapping) && success(RUN("remap_file_pages", address, 4096, 0, 1, 0)) &&
+            value(RUN("write", writer, address, 4)) == 4 &&
+            value(RUN("read", reader, out, 4)) == 4 && word(out, 0) == 123456);
+  RUN("close", reader);
+  RUN("close", writer);
+  RUN("close", fd);
+  RUN("munmap", address, 8192);
+}
+
+static void guest_signals(void) {
+  CHECK("pause", interrupted_wait(0));
+  CHECK("rt_sigsuspend", interrupted_wait(1));
+#if defined(CASE_I386)
+  CHECK("sigsuspend", interrupted_wait(2));
+#endif
+}
+
+static int guest_root_change(void) {
+  int child = value(RUN0("fork"));
+  if (child == 0) {
+    /* Place both roots on temporary mounts in a new mount namespace. The
+       original initramfs itself cannot be used as the old root. */
+    int ok =
+        success(RUN("unshare", 0x20000)) && success(RUN("mkdir", "initial", 448)) &&
+        success(RUN("mount", "tmpfs", "initial", "tmpfs", 0, 0)) &&
+        success(RUN("chdir", "initial")) && success(RUN("chroot", ".")) &&
+        success(RUN("mkdir", "marker", 448)) && success(RUN("mkdir", "next", 448)) &&
+        success(RUN("mount", "tmpfs", "next", "tmpfs", 0, 0)) &&
+        success(RUN("mkdir", "next/old", 448)) &&
+        success(RUN("pivot_root", "next", "next/old")) &&
+        success(RUN("access", "/old/marker", 0)) &&
+        error(RUN("access", "/marker", 0)) == 2;
+    RUN("exit", ok ? 0 : 1);
+  }
+  zx_value status = bytes(4);
+  return child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+         word(status, 0) == 0;
+}
+
 static void guest_resources(void) {
+  CHECK("pivot_root", guest_root_change());
   zx_value name = bytes(390);
   CHECK("sethostname", success(RUN("sethostname", "zxvm", 4)) &&
                            success(RUN("uname", name)) && word(name, 65) == 0x6d76787a);
@@ -1167,6 +1291,18 @@ static void guest_resources(void) {
   CHECK("setgroups",
         success(RUN("setgroups", 0, 0)) && value(RUN("getgroups", 0, 0)) == 0);
 #if defined(CASE_I386)
+  /* Allocate an unused i386 TLS descriptor and verify it independently of
+     the descriptor used by libc on the current thread. */
+  zx_value descriptor = bytes(16), observed = bytes(16);
+  put(descriptor, 0, 0xffffffffU);
+  put(descriptor, 4, 4096);
+  put(descriptor, 8, 4095);
+  put(descriptor, 12, 65);
+  CHECK("set_thread_area", success(RUN("set_thread_area", descriptor)) &&
+                               word(descriptor, 0) != 0xffffffffU);
+  put(observed, 0, word(descriptor, 0));
+  CHECK("get_thread_area", success(RUN("get_thread_area", observed)) &&
+                               word(observed, 4) == 4096 && word(observed, 8) == 4095);
   CHECK("setgroups32",
         success(RUN("setgroups32", 0, 0)) && value(RUN("getgroups32", 0, 0)) == 0);
 #endif
@@ -1205,6 +1341,9 @@ int main(void) {
   guest_pages();
   guest_waits();
   guest_system();
+  guest_accounting();
+  guest_remap();
+  guest_signals();
   guest_resources();
 #endif
   return 0;

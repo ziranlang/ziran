@@ -4,10 +4,10 @@
   "groups": 3,
   "total": 1223,
   "sha256": "3dda85514a4585c08f1466be897e1126738bec5e2081eb05d67f45f0eaf65606",
-  "verified": 1036,
-  "missing": 187,
+  "verified": 1063,
+  "missing": 160,
   "failed": 0,
-  "untested": 187,
+  "untested": 160,
   "host": "7.2.12+deb13-amd64",
   "guest": {
     "kernel_sha256": "7db931d8d737d88f098fbc7af05556da8bcddb83a8cd15c05a419074b428a344",
@@ -67,7 +67,7 @@
   "sources": [
     {
       "path": "tests/coverage/compatibility/linux-cases.c",
-      "sha256": "cf123cb3608f97d61ec00ce127cba6724a40f2a15882061fe2088af21dbd9885"
+      "sha256": "f81458810c4079ddf5e0edb896f8e9e1450e44d92549a1a4b27ae1e0f5da7df1"
     },
     {
       "path": "tests/coverage/compatibility/linux-boundary.c",
@@ -302,8 +302,23 @@
       "abi": "32",
       "name": "acct",
       "number": "51",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "acct",
+            "passed": 1,
+            "detail": "enabled && reaped && disabled && word(status, 0) == (19 << 8) && value(RUN(\"read\", file, bytes(64), 64)) == 64"
+          }
+        ],
+        "native": [
+          {
+            "name": "acct",
+            "passed": 1,
+            "detail": "enabled && reaped && disabled && word(status, 0) == (19 << 8) && value(RUN(\"read\", file, bytes(64), 64)) == 64"
+          }
+        ]
+      }
     },
     {
       "id": "32:add_key=286",
@@ -2491,8 +2506,23 @@
       "abi": "32",
       "name": "get_thread_area",
       "number": "244",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "get_thread_area",
+            "passed": 1,
+            "detail": "success(RUN(\"get_thread_area\", observed)) && word(observed, 4) == 4096 && word(observed, 8) == 4095"
+          }
+        ],
+        "native": [
+          {
+            "name": "get_thread_area",
+            "passed": 1,
+            "detail": "success(RUN(\"get_thread_area\", observed)) && word(observed, 4) == 4096 && word(observed, 8) == 4095"
+          }
+        ]
+      }
     },
     {
       "id": "32:getcpu=318",
@@ -5228,16 +5258,46 @@
       "abi": "32",
       "name": "oldfstat",
       "number": "28",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "oldfstat",
+            "passed": 1,
+            "detail": "success(RUN(\"oldfstat\", fd, info)) && word(info, 16) == 23"
+          }
+        ],
+        "native": [
+          {
+            "name": "oldfstat",
+            "passed": 1,
+            "detail": "success(RUN(\"oldfstat\", fd, info)) && word(info, 16) == 23"
+          }
+        ]
+      }
     },
     {
       "id": "32:oldlstat=84",
       "abi": "32",
       "name": "oldlstat",
       "number": "84",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "oldlstat",
+            "passed": 1,
+            "detail": "success(RUN(\"oldlstat\", \"legacy-link\", info)) && word(info, 16) == 11"
+          }
+        ],
+        "native": [
+          {
+            "name": "oldlstat",
+            "passed": 1,
+            "detail": "success(RUN(\"oldlstat\", \"legacy-link\", info)) && word(info, 16) == 11"
+          }
+        ]
+      }
     },
     {
       "id": "32:oldolduname=59",
@@ -5267,8 +5327,23 @@
       "abi": "32",
       "name": "oldstat",
       "number": "18",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "oldstat",
+            "passed": 1,
+            "detail": "success(RUN(\"oldstat\", \"legacy-file\", info)) && word(info, 16) == 23"
+          }
+        ],
+        "native": [
+          {
+            "name": "oldstat",
+            "passed": 1,
+            "detail": "success(RUN(\"oldstat\", \"legacy-file\", info)) && word(info, 16) == 23"
+          }
+        ]
+      }
     },
     {
       "id": "32:olduname=109",
@@ -5446,8 +5521,23 @@
       "abi": "32",
       "name": "pause",
       "number": "29",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "pause",
+            "passed": 1,
+            "detail": "interrupted_wait(0)"
+          }
+        ],
+        "native": [
+          {
+            "name": "pause",
+            "passed": 1,
+            "detail": "interrupted_wait(0)"
+          }
+        ]
+      }
     },
     {
       "id": "32:perf_event_open=336",
@@ -5615,8 +5705,23 @@
       "abi": "32",
       "name": "pivot_root",
       "number": "217",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "pivot_root",
+            "passed": 1,
+            "detail": "guest_root_change()"
+          }
+        ],
+        "native": [
+          {
+            "name": "pivot_root",
+            "passed": 1,
+            "detail": "guest_root_change()"
+          }
+        ]
+      }
     },
     {
       "id": "32:pkey_alloc=381",
@@ -6210,8 +6315,23 @@
       "abi": "32",
       "name": "readdir",
       "number": "89",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "readdir",
+            "passed": 1,
+            "detail": "value(RUN(\"readdir\", fd, info, 1)) == 1 && word(info, 0) && (word(info, 8) & 65535) == 1 && (word(info, 10) & 255) == '.'"
+          }
+        ],
+        "native": [
+          {
+            "name": "readdir",
+            "passed": 1,
+            "detail": "value(RUN(\"readdir\", fd, info, 1)) == 1 && word(info, 0) && (word(info, 8) & 65535) == 1 && (word(info, 10) & 255) == '.'"
+          }
+        ]
+      }
     },
     {
       "id": "32:readlink=85",
@@ -6387,8 +6507,23 @@
       "abi": "32",
       "name": "remap_file_pages",
       "number": "257",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "remap_file_pages",
+            "passed": 1,
+            "detail": "success(mapping) && success(RUN(\"remap_file_pages\", address, 4096, 0, 1, 0)) && value(RUN(\"write\", writer, address, 4)) == 4 && value(RUN(\"read\", reader, out, 4)) == 4 && word(out, 0) == 123456"
+          }
+        ],
+        "native": [
+          {
+            "name": "remap_file_pages",
+            "passed": 1,
+            "detail": "success(mapping) && success(RUN(\"remap_file_pages\", address, 4096, 0, 1, 0)) && value(RUN(\"write\", writer, address, 4)) == 4 && value(RUN(\"read\", reader, out, 4)) == 4 && word(out, 0) == 123456"
+          }
+        ]
+      }
     },
     {
       "id": "32:removexattr=235",
@@ -6665,8 +6800,23 @@
       "abi": "32",
       "name": "rt_sigsuspend",
       "number": "179",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "rt_sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(1)"
+          }
+        ],
+        "native": [
+          {
+            "name": "rt_sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(1)"
+          }
+        ]
+      }
     },
     {
       "id": "32:rt_sigtimedwait=177",
@@ -7294,8 +7444,23 @@
       "abi": "32",
       "name": "set_mempolicy_home_node",
       "number": "450",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "set_mempolicy_home_node",
+            "passed": 1,
+            "detail": "success(RUN(\"mbind\", address, 8192, 2, nodes, 2, 0)) && success(RUN(\"set_mempolicy_home_node\", address, 8192, 0, 0))"
+          }
+        ],
+        "native": [
+          {
+            "name": "set_mempolicy_home_node",
+            "passed": 1,
+            "detail": "success(RUN(\"mbind\", address, 8192, 2, nodes, 2, 0)) && success(RUN(\"set_mempolicy_home_node\", address, 8192, 0, 0))"
+          }
+        ]
+      }
     },
     {
       "id": "32:set_robust_list=311",
@@ -7325,8 +7490,23 @@
       "abi": "32",
       "name": "set_thread_area",
       "number": "243",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "set_thread_area",
+            "passed": 1,
+            "detail": "success(RUN(\"set_thread_area\", descriptor)) && word(descriptor, 0) != 0xffffffffU"
+          }
+        ],
+        "native": [
+          {
+            "name": "set_thread_area",
+            "passed": 1,
+            "detail": "success(RUN(\"set_thread_area\", descriptor)) && word(descriptor, 0) != 0xffffffffU"
+          }
+        ]
+      }
     },
     {
       "id": "32:set_tid_address=258",
@@ -8230,8 +8410,23 @@
       "abi": "32",
       "name": "signal",
       "number": "48",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "signal",
+            "passed": 1,
+            "detail": "value(RUN(\"signal\", 10, 1)) == 0 && value(RUN(\"signal\", 10, 0)) == 1"
+          }
+        ],
+        "native": [
+          {
+            "name": "signal",
+            "passed": 1,
+            "detail": "value(RUN(\"signal\", 10, 1)) == 0 && value(RUN(\"signal\", 10, 0)) == 1"
+          }
+        ]
+      }
     },
     {
       "id": "32:signalfd4=327",
@@ -8338,8 +8533,23 @@
       "abi": "32",
       "name": "sigsuspend",
       "number": "72",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(2)"
+          }
+        ],
+        "native": [
+          {
+            "name": "sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(2)"
+          }
+        ]
+      }
     },
     {
       "id": "32:socket=359",
@@ -8599,8 +8809,23 @@
       "abi": "32",
       "name": "stime",
       "number": "25",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "stime",
+            "passed": 1,
+            "detail": "success(RUN(\"time\", instant)) && success(RUN(\"stime\", instant))"
+          }
+        ],
+        "native": [
+          {
+            "name": "stime",
+            "passed": 1,
+            "detail": "success(RUN(\"time\", instant)) && success(RUN(\"stime\", instant))"
+          }
+        ]
+      }
     },
     {
       "id": "32:stty=31",
@@ -9835,8 +10060,23 @@
       "abi": "64",
       "name": "acct",
       "number": "163",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "acct",
+            "passed": 1,
+            "detail": "enabled && reaped && disabled && word(status, 0) == (19 << 8) && value(RUN(\"read\", file, bytes(64), 64)) == 64"
+          }
+        ],
+        "native": [
+          {
+            "name": "acct",
+            "passed": 1,
+            "detail": "enabled && reaped && disabled && word(status, 0) == (19 << 8) && value(RUN(\"read\", file, bytes(64), 64)) == 64"
+          }
+        ]
+      }
     },
     {
       "id": "64:add_key=248",
@@ -14258,8 +14498,23 @@
       "abi": "64",
       "name": "pause",
       "number": "34",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "pause",
+            "passed": 1,
+            "detail": "interrupted_wait(0)"
+          }
+        ],
+        "native": [
+          {
+            "name": "pause",
+            "passed": 1,
+            "detail": "interrupted_wait(0)"
+          }
+        ]
+      }
     },
     {
       "id": "64:perf_event_open=298",
@@ -14427,8 +14682,23 @@
       "abi": "64",
       "name": "pivot_root",
       "number": "155",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "pivot_root",
+            "passed": 1,
+            "detail": "guest_root_change()"
+          }
+        ],
+        "native": [
+          {
+            "name": "pivot_root",
+            "passed": 1,
+            "detail": "guest_root_change()"
+          }
+        ]
+      }
     },
     {
       "id": "64:pkey_alloc=330",
@@ -15106,8 +15376,23 @@
       "abi": "64",
       "name": "remap_file_pages",
       "number": "216",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "remap_file_pages",
+            "passed": 1,
+            "detail": "success(mapping) && success(RUN(\"remap_file_pages\", address, 4096, 0, 1, 0)) && value(RUN(\"write\", writer, address, 4)) == 4 && value(RUN(\"read\", reader, out, 4)) == 4 && word(out, 0) == 123456"
+          }
+        ],
+        "native": [
+          {
+            "name": "remap_file_pages",
+            "passed": 1,
+            "detail": "success(mapping) && success(RUN(\"remap_file_pages\", address, 4096, 0, 1, 0)) && value(RUN(\"write\", writer, address, 4)) == 4 && value(RUN(\"read\", reader, out, 4)) == 4 && word(out, 0) == 123456"
+          }
+        ]
+      }
     },
     {
       "id": "64:removexattr=197",
@@ -15384,8 +15669,23 @@
       "abi": "64",
       "name": "rt_sigsuspend",
       "number": "130",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "rt_sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(1)"
+          }
+        ],
+        "native": [
+          {
+            "name": "rt_sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(1)"
+          }
+        ]
+      }
     },
     {
       "id": "64:rt_sigtimedwait=128",
@@ -15975,8 +16275,23 @@
       "abi": "64",
       "name": "set_mempolicy_home_node",
       "number": "450",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "set_mempolicy_home_node",
+            "passed": 1,
+            "detail": "success(RUN(\"mbind\", address, 8192, 2, nodes, 2, 0)) && success(RUN(\"set_mempolicy_home_node\", address, 8192, 0, 0))"
+          }
+        ],
+        "native": [
+          {
+            "name": "set_mempolicy_home_node",
+            "passed": 1,
+            "detail": "success(RUN(\"mbind\", address, 8192, 2, nodes, 2, 0)) && success(RUN(\"set_mempolicy_home_node\", address, 8192, 0, 0))"
+          }
+        ]
+      }
     },
     {
       "id": "64:set_robust_list=273",
@@ -17870,8 +18185,23 @@
       "abi": "x32",
       "name": "acct",
       "number": "(__X32_SYSCALL_BIT + 163)",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "acct",
+            "passed": 1,
+            "detail": "enabled && reaped && disabled && word(status, 0) == (19 << 8) && value(RUN(\"read\", file, bytes(64), 64)) == 64"
+          }
+        ],
+        "native": [
+          {
+            "name": "acct",
+            "passed": 1,
+            "detail": "enabled && reaped && disabled && word(status, 0) == (19 << 8) && value(RUN(\"read\", file, bytes(64), 64)) == 64"
+          }
+        ]
+      }
     },
     {
       "id": "x32:add_key=(__X32_SYSCALL_BIT + 248)",
@@ -22235,8 +22565,23 @@
       "abi": "x32",
       "name": "pause",
       "number": "(__X32_SYSCALL_BIT + 34)",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "pause",
+            "passed": 1,
+            "detail": "interrupted_wait(0)"
+          }
+        ],
+        "native": [
+          {
+            "name": "pause",
+            "passed": 1,
+            "detail": "interrupted_wait(0)"
+          }
+        ]
+      }
     },
     {
       "id": "x32:perf_event_open=(__X32_SYSCALL_BIT + 298)",
@@ -22404,8 +22749,23 @@
       "abi": "x32",
       "name": "pivot_root",
       "number": "(__X32_SYSCALL_BIT + 155)",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "pivot_root",
+            "passed": 1,
+            "detail": "guest_root_change()"
+          }
+        ],
+        "native": [
+          {
+            "name": "pivot_root",
+            "passed": 1,
+            "detail": "guest_root_change()"
+          }
+        ]
+      }
     },
     {
       "id": "x32:pkey_alloc=(__X32_SYSCALL_BIT + 330)",
@@ -23075,8 +23435,23 @@
       "abi": "x32",
       "name": "remap_file_pages",
       "number": "(__X32_SYSCALL_BIT + 216)",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "remap_file_pages",
+            "passed": 1,
+            "detail": "success(mapping) && success(RUN(\"remap_file_pages\", address, 4096, 0, 1, 0)) && value(RUN(\"write\", writer, address, 4)) == 4 && value(RUN(\"read\", reader, out, 4)) == 4 && word(out, 0) == 123456"
+          }
+        ],
+        "native": [
+          {
+            "name": "remap_file_pages",
+            "passed": 1,
+            "detail": "success(mapping) && success(RUN(\"remap_file_pages\", address, 4096, 0, 1, 0)) && value(RUN(\"write\", writer, address, 4)) == 4 && value(RUN(\"read\", reader, out, 4)) == 4 && word(out, 0) == 123456"
+          }
+        ]
+      }
     },
     {
       "id": "x32:removexattr=(__X32_SYSCALL_BIT + 197)",
@@ -23353,8 +23728,23 @@
       "abi": "x32",
       "name": "rt_sigsuspend",
       "number": "(__X32_SYSCALL_BIT + 130)",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "rt_sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(1)"
+          }
+        ],
+        "native": [
+          {
+            "name": "rt_sigsuspend",
+            "passed": 1,
+            "detail": "interrupted_wait(1)"
+          }
+        ]
+      }
     },
     {
       "id": "x32:rt_sigtimedwait=(__X32_SYSCALL_BIT + 523)",
@@ -23944,8 +24334,23 @@
       "abi": "x32",
       "name": "set_mempolicy_home_node",
       "number": "(__X32_SYSCALL_BIT + 450)",
-      "status": "untested",
-      "cases": {}
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "set_mempolicy_home_node",
+            "passed": 1,
+            "detail": "success(RUN(\"mbind\", address, 8192, 2, nodes, 2, 0)) && success(RUN(\"set_mempolicy_home_node\", address, 8192, 0, 0))"
+          }
+        ],
+        "native": [
+          {
+            "name": "set_mempolicy_home_node",
+            "passed": 1,
+            "detail": "success(RUN(\"mbind\", address, 8192, 2, nodes, 2, 0)) && success(RUN(\"set_mempolicy_home_node\", address, 8192, 0, 0))"
+          }
+        ]
+      }
     },
     {
       "id": "x32:set_robust_list=(__X32_SYSCALL_BIT + 530)",

@@ -35,7 +35,7 @@ static inline ZxLoopEntry loop_entry(const ZxLoopCode *code) {
 
 typedef struct {
   unsigned char data[ZX_JIT_BYTES];
-  unsigned used, exits, fixups[6 * ZX_TRACE_STEPS + 4];
+  unsigned used, exits, fixups[ZX_JIT_BYTES / 6 + 2];
   unsigned char location[ZX_TRACE_FIRST_LIST], last[ZX_TRACE_FIRST_LIST];
   int checked;
 } ZxLoopBuffer;
@@ -73,7 +73,7 @@ static int loop_lifetimes(ZxLoopBuffer *b, const ZxScalarTrace *t) {
   }
   for (unsigned i = 0; i < t->count; ++i) {
     const ZxTraceStep *s = t->steps + i;
-    b->checked |= s->op < ZX_GUARD_DIV;
+    b->checked |= s->op < ZX_GUARD_DIV || zx_guard_bits(s->op);
     unsigned limit = ZX_TRACE_REGS + i;
     if (s->left >= limit || s->right >= limit) {
       return 0;
@@ -157,6 +157,11 @@ static void loop_operand(ZxLoopBuffer *b, unsigned op, unsigned reg, unsigned sl
 }
 
 static void loop_exit(ZxLoopBuffer *b, unsigned condition) {
+  /* Each conditional fixup consumes six bytes. Stop recording exits if
+     an oversized plan has filled the page and will be rejected. */
+  if (b->used >= ZX_JIT_BYTES) {
+    return;
+  }
   ZX_EMIT(0x0f, condition);
   b->fixups[b->exits++] = b->used;
   ZX_EMIT(0, 0, 0, 0);
@@ -188,6 +193,52 @@ static void loop_integer_operand(ZxLoopBuffer *b, unsigned slot, int divisor) {
   ZX_EMIT(0xf2, 0x0f, 0xc2, 0xc8, 0); /* cmpeqsd xmm1,xmm0 */
   ZX_EMIT(0x66, 0x0f, 0x50, 0xc9, 0xf6, 0xc1, 1);
   loop_exit(b, 0x84);
+}
+
+static void loop_exact_range(ZxLoopBuffer *b) {
+  /* Both endpoints of the exact integer range are allowed. Reject
+     unordered results on the same edge as overflow. */
+  ZX_EMIT(0x66, 0x0f, 0x28, 0xc8);       /* movapd xmm1,xmm0 */
+  ZX_EMIT(0x66, 0x41, 0x0f, 0x54, 0xce); /* andpd xmm1,xmm14 */
+  ZX_EMIT(0x66, 0x44, 0x0f, 0x2e, 0xf9); /* ucomisd xmm15,xmm1 */
+  loop_exit(b, 0x82);
+}
+
+/* Preserve both operands until all guards have passed. The range check
+   excludes unordered values so the round trip only needs a single JNE. */
+static void loop_exact_operand(ZxLoopBuffer *b, unsigned slot) {
+  loop_operand(b, 0x10, 0, slot);
+  loop_exact_range(b);
+  ZX_EMIT(0xf2, 0x48, 0x0f, 0x2c, 0xc8); /* cvttsd2si rcx,xmm0 */
+  ZX_EMIT(0xf2, 0x48, 0x0f, 0x2a, 0xc9); /* cvtsi2sd xmm1,rcx */
+  ZX_EMIT(0x66, 0x0f, 0x2e, 0xc1);       /* ucomisd xmm0,xmm1 */
+  loop_exit(b, 0x85);
+}
+
+static void loop_bits(ZxLoopBuffer *b, unsigned op, unsigned x, unsigned y) {
+  loop_exact_operand(b, x);
+  ZX_EMIT(0x48, 0x89, 0xca); /* mov rdx,rcx */
+  loop_exact_operand(b, y);
+  if (op <= ZX_GUARD_BIT_XOR) {
+    static const unsigned char bits[] = {0x21, 0x09, 0x31};
+    ZX_EMIT(0x48, bits[op - ZX_GUARD_BIT_AND], 0xca);
+  } else {
+    ZX_EMIT(0x48, 0x83, 0xf9, 52); /* cmp rcx,52 */
+    loop_exit(b, 0x87);            /* unsigned comparison rejects negative counts */
+    ZX_EMIT(0x48, 0xd3, op == ZX_GUARD_LEFT_SHIFT ? 0xe2 : 0xfa);
+  }
+  ZX_EMIT(0xf2, 0x48, 0x0f, 0x2a, 0xc2); /* cvtsi2sd xmm0,rdx */
+  if (op == ZX_GUARD_LEFT_SHIFT) {
+    /* A wrapped machine shift can look like a small valid result. Check
+       reversibility before accepting the magnitude of the output. */
+    ZX_EMIT(0x48, 0xd3, 0xfa);             /* sar rdx,cl */
+    ZX_EMIT(0xf2, 0x48, 0x0f, 0x2a, 0xca); /* cvtsi2sd xmm1,rdx */
+    loop_operand(b, 0xc2, 1, x);
+    ZX_EMIT(0); /* cmpeqsd */
+    ZX_EMIT(0x66, 0x0f, 0x50, 0xc9, 0xf6, 0xc1, 1);
+    loop_exit(b, 0x84);
+  }
+  loop_exact_range(b);
 }
 
 static void loop_boolean(ZxLoopBuffer *b) {
@@ -234,6 +285,8 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
       ZX_EMIT(0xf2, 0x0f, 0xc2, 0xc1, 0);
     }
     loop_boolean(b);
+  } else if (zx_guard_bits(op)) {
+    loop_bits(b, op, x, y);
   } else if (op == ZX_TRACE_REMAINDER) {
     loop_integer_operand(b, y, 1);
     loop_integer_operand(b, x, 0);
@@ -269,12 +322,7 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
     loop_operand(b, 0x10, 0, x);
     loop_operand(b, arithmetic[op >= ZX_TRACE_PLAIN ? op - ZX_TRACE_PLAIN : op], 0, y);
     if (op < ZX_GUARD_DIV) {
-      /* Both endpoints of the exact integer range are allowed. Reject
-         unordered results on the same edge as overflow. */
-      ZX_EMIT(0x66, 0x0f, 0x28, 0xc8);       /* movapd xmm1,xmm0 */
-      ZX_EMIT(0x66, 0x41, 0x0f, 0x54, 0xce); /* andpd xmm1,xmm14 */
-      ZX_EMIT(0x66, 0x44, 0x0f, 0x2e, 0xf9); /* ucomisd xmm15,xmm1 */
-      loop_exit(b, 0x82);
+      loop_exact_range(b);
     }
   } else {
     return 0;
@@ -341,6 +389,9 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
       ZX_EMIT(0x66, 0x0f, 0x50, 0xc8, 0xf6, 0xc1, 1);
       loop_exit(b, s->op == ZX_TRACE_TRUE ? 0x84 : 0x85);
     } else if (!loop_step(b, s, result)) {
+      return 0;
+    }
+    if (b->used >= ZX_JIT_BYTES) {
       return 0;
     }
     if (i == fork) {

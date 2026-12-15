@@ -217,6 +217,12 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
       } else if (a[1] == ZX_GUARD_TRUTH && instr->count == 4 &&
                  v[a[3]].kind == ZX_BOOLEAN) {
         out = v[a[3]];
+      } else if (zx_guard_unary(a[1]) && instr->count == 4 &&
+                 (zx_pack_numeric(v[a[3]]) || v[a[3]].kind == ZX_BOOLEAN) &&
+                 leaf->count < ZX_PACK_STEPS) {
+        unsigned input = v[a[3]].id;
+        out = (ZxPackValue){ZX_NUMBER, ZX_PACK_INPUTS + leaf->count};
+        leaf->steps[leaf->count++] = (ZxPackStep){0, a[1], input, input};
       } else if ((a[1] <= ZX_GUARD_GE || zx_guard_bits(a[1])) && instr->count == 6 &&
                  zx_pack_numeric(v[a[4]]) && zx_pack_numeric(v[a[5]]) &&
                  leaf->count < ZX_PACK_STEPS) {

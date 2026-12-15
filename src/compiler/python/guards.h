@@ -84,6 +84,12 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 2 && !strcmp(symbol->name, "$int")) {
     return ZX_GUARD_INT;
   }
+  if (count == 2 && !strcmp(symbol->name, "$float")) {
+    return ZX_GUARD_FLOAT;
+  }
+  if (count == 2 && !strcmp(symbol->name, "$abs")) {
+    return ZX_GUARD_ABS;
+  }
   if (count == 2 && !strcmp(symbol->name, "$len")) {
     return ZX_GUARD_LENGTH;
   }

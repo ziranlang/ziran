@@ -2,6 +2,14 @@
 #define ZIRAN_ZX_TRACE_BATCH_H
 #include "scalar_trace.h"
 #include "guarded.h"
+#include <stdlib.h>
+
+/* Save only the instruction plan. Every entry still validates this frame's
+   registers, callable identities, fields, iterators and captured cells. */
+typedef struct ZxTraceSite {
+  uint32_t function, top, tail, fork;
+  ZxScalarTrace primary, other;
+} ZxTraceSite;
 
 static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
                                          unsigned id) {
@@ -10,8 +18,7 @@ static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
 }
 
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
-                        const ZxFunction *fn, unsigned top, unsigned tail,
-                        unsigned reverse) {
+                        const ZxScalarTrace *other, unsigned fork) {
   const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   const ZxValue *keys[ZX_TRACE_STEPS];
@@ -68,8 +75,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
   }
-  ZxScalarTrace other;
-  unsigned fork = zx_trace_fork(t, &other, &r->program, fn, top, tail, reverse);
   ZxTraceWrite undo = {0};
   double pending = 0, last[ZX_TRACE_EXTRA];
   unsigned iteration = 0;
@@ -79,7 +84,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       const ZxTraceStep *s = &t->steps[i];
       if (i == fork) {
         if ((v[s->left] != 0) != (s->op == ZX_TRACE_TRUE)) {
-          t = &other;
+          t = other;
         }
         continue;
       }
@@ -224,16 +229,47 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       tail - top > ZX_TRACE_STEPS) {
     return 0;
   }
-  ZxScalarTrace t;
-  if (zx_trace_plan(&t, &r->program, fn, top, tail, 0, frame->registers)) {
-    if (zx_trace_run(r, &t, frame, fn, top, tail, 0)) {
+  unsigned function = frame->closure.heap->function;
+  size_t slots = sizeof r->trace_sites / sizeof *r->trace_sites;
+  size_t slot = (function * 31u + tail) % slots;
+  ZxTraceSite *site = r->trace_sites[slot];
+  if (site && site->function == function && site->top == top && site->tail == tail) {
+    if (zx_trace_run(r, &site->primary, frame, &site->other, site->fork)) {
       return 1;
     }
-    if (t.forks) {
-      return zx_trace_plan(&t, &r->program, fn, top, tail, ~0u, frame->registers) &&
-             zx_trace_run(r, &t, frame, fn, top, tail, ~0u);
+    /* Only another branch or a changed callee can yield a different plan. */
+    if (!site->primary.forks && !site->primary.callee) {
+      return 0;
     }
   }
-  return 0;
+  ZxScalarTrace t, other;
+  for (unsigned reverse = 0;; reverse = ~0u) {
+    if (!zx_trace_plan(&t, &r->program, fn, top, tail, reverse, frame->registers)) {
+      return 0;
+    }
+    unsigned fork = zx_trace_fork(&t, &other, &r->program, fn, top, tail, reverse);
+    if (zx_trace_run(r, &t, frame, &other, fork)) {
+      if (!site) {
+        site = malloc(sizeof *site);
+        if (!site) {
+          zx_error("out of memory");
+        }
+        r->allocation_bytes += sizeof *site;
+        r->trace_sites[slot] = site;
+      }
+      site->function = function;
+      site->top = top;
+      site->tail = tail;
+      site->primary = t;
+      site->fork = fork;
+      if (fork < ZX_TRACE_STEPS) {
+        site->other = other;
+      }
+      return 1;
+    }
+    if (reverse || !t.forks) {
+      return 0;
+    }
+  }
 }
 #endif

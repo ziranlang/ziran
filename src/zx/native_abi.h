@@ -196,6 +196,7 @@ static const uint32_t zx_native_layout[] = {
     FIELD(ZxRuntime, lua_debug_event),
     FIELD(ZxRuntime, lua_debug_running),
     FIELD(ZxRuntime, async),
+    FIELD(ZxRuntime, trace_sites),
     FIELD(ZxRuntime, locale),
 #undef FIELD
 };

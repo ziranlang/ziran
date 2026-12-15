@@ -125,6 +125,8 @@ static int same_loader(ZxRuntime *r, ZxValue before, ZxValue after) {
    can still use any earlier chunk. Only recycle preview chunks whose entire
    closure tree is unreachable. No live function or module number changes. */
 static void reuse_chunk(ZxRuntime *r, ZxValue chunks, ZxValue chunk) {
+  /* Recycled IDs can describe new instructions and inlined callees. */
+  zx_clear_trace_sites(r);
   ZxProgram *p = &r->program;
   uint32_t module = lua_body(r, chunk)->module;
   uint32_t start = p->modules[module].init, count = p->function_count - start;

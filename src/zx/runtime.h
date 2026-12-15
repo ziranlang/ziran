@@ -484,6 +484,8 @@ struct ZxRuntime {
   void (*lua_debug_event)(ZxRuntime *, unsigned event, uint32_t line);
   int lua_debug_running;
   void *async;
+  /* Bounded per-runtime plans. Entries contain no heap references. */
+  struct ZxTraceSite *trace_sites[8];
   /* Raw platform locale, owned by the host for this runtime's lifetime.
      A NULL value selects the process locale environment on native hosts. */
   const char *locale;
@@ -665,6 +667,7 @@ void zx_collect(ZxRuntime *);
 void zx_safepoint(ZxRuntime *);
 void zx_release_operands(ZxFunction *, uint32_t first, uint32_t end);
 void zx_dispose_function(ZxFunction *);
+void zx_clear_trace_sites(ZxRuntime *);
 void zx_dispose(ZxRuntime *);
 ZxValue zx_interpret(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 

@@ -47,6 +47,12 @@ remaining VM stack depth. A guard miss enters ordinary binding with the
 original values. Profiling counts entries from the VM into this region once,
 including when the generated arithmetic recurses internally.
 
+Direct execution keeps up to eight successful loop plans per runtime. A plan
+contains instruction and binding IDs. Each entry checks the current arguments,
+cells, iterators and callees again. A collision replaces a plan only after a
+new batch succeeds. Browser preview clears these plans before recycling Lua
+function IDs. The cache is private to the runner and never serialized.
+
 A bound method with exact numeric arguments can keep one own numeric field
 in a scalar until its straight-line body succeeds. Both tiers check the live
 receiver capture, the argument array's prepend operation and the data property.

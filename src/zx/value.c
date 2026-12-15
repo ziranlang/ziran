@@ -3186,6 +3186,13 @@ void zx_dispose_function(ZxFunction *f) {
   free(f->parameters);
 }
 
+void zx_clear_trace_sites(ZxRuntime *r) {
+  for (size_t i = 0; i < sizeof r->trace_sites / sizeof *r->trace_sites; i++) {
+    free(r->trace_sites[i]);
+    r->trace_sites[i] = NULL;
+  }
+}
+
 void zx_dispose(ZxRuntime *r) {
 #ifndef ZX_NO_ASYNC
   zx_async_dispose(r);
@@ -3202,6 +3209,7 @@ void zx_dispose(ZxRuntime *r) {
     zx_apps_dispose(r);
   }
 #endif
+  zx_clear_trace_sites(r);
   for (uint32_t i = 0; i < r->program.function_count; i++) {
     zx_dispose_function(&r->program.functions[i]);
   }

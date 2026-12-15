@@ -15,6 +15,14 @@ Type *check_union(Frontend *f, Type *a, Type *b) {
   if (a->kind == TYPE_ANY && b->kind == TYPE_ANY && !a->syntax && !b->syntax) {
     return a;
   }
+  /* Different writes to the same evolving literal widen its element type. */
+  if (a->kind == ZX_ARRAY && b->kind == ZX_ARRAY && a->syntax &&
+      a->syntax == b->syntax && a->syntax->kind == N_ARRAY) {
+    Type *result = frontend_primitive(f, ZX_ARRAY);
+    result->syntax = a->syntax;
+    result->element = check_union(f, a->element, b->element);
+    return result;
+  }
   if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT) {
     if (a->element && !b->element && !b->properties) {
       return a;

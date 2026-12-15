@@ -1,6 +1,12 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "array-element-flow",
+    "syntax/ArrayLiteralExpression",
+    "export function main(){const items=[];items[0]=7;items[1]='ok';const word:string=items[1];const data=[];for(let i=0;i<3;i++)data.push(i*i);data['push'](5);const num:number=data[2];print(word,num,data.join('-'));}",
+    "ok 4 0-1-4-5"
+  ],
+  [
     "deferred-binding",
     "syntax/ArrowFunction",
     "export function main(){const read=()=>({later});const later=7;const sum=(n:number):number=>n? n+sum(n-1):0;print(read().later,sum(4));}",
@@ -467,6 +473,30 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "array-before-inference",
+    "syntax/ArrayLiteralExpression",
+    "export function main(){const data=[];print([...data]);}",
+    "TS7034"
+  ],
+  [
+    "array-branch-union",
+    "syntax/IfStatement",
+    "function mixed(flag:boolean){const a=[];if(flag)a.push(1);else a.unshift('x');const n:number=a[0];return n;}export function main(){print(mixed(true));}",
+    "TS2322"
+  ],
+  [
+    "array-indexed-write",
+    "syntax/ElementAccessExpression",
+    "export function main(){const a=[];a[0]=true;const wrong:string=a[0];print(wrong);}",
+    "TS2322"
+  ],
+  [
+    "array-invalid-index-type",
+    "syntax/ElementAccessExpression",
+    "export function main(){const items=[1];print(items[undefined]);}",
+    "TS2538"
+  ],
   [
     "missing-shorthand",
     "syntax/ShorthandPropertyAssignment",

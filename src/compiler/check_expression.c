@@ -952,7 +952,13 @@ static int class_key_reference(Node *n) {
 static Type *writable_member(Check *c, Node *member, Type *current) {
   // A remembered access can skip its children. Resolve the receiver
   // before looking up the writable field, rather than using its cache.
+  Node *saved = c->array_target;
+  if ((member->kind == N_INDEX && member->b->kind != N_STRING) ||
+      (member->kind == N_GET && !strcmp(member->text, "length"))) {
+    c->array_target = member->a;
+  }
   Type *object = check_expression(c, member->a, NULL);
+  c->array_target = saved;
   object = declared_read(c, member->a, object);
   if (!check_field_write(member, object)) {
     return NULL;
@@ -1894,6 +1900,59 @@ static Type *string_call(Check *c, Node *node, const char *name, size_t count) {
   return frontend_string_result(f, method);
 }
 
+/* An unannotated [] starts without element evidence. Store an independent
+ * array per flow point, linked to the original literal. Reads snapshot its
+ * elements, so an alias does not keep evolving with subsequent writes. */
+static Type *array_flow(Check *c, Node *origin, Type *element) {
+  Type *array = primitive(c, ZX_ARRAY);
+  array->syntax = origin;
+  array->element = element ? element : primitive(c, TYPE_NEVER);
+  return array;
+}
+
+static void add_array_element(Check *c, Node *name, Type *element) {
+  Node *origin = check_evolving_literal(name);
+  Type *prior = origin ? check_known(c, name) : NULL;
+  if (prior && prior->kind == ZX_ARRAY && prior->syntax == origin) {
+    Type *items = check_union(c->frontend, prior->element, widen(element));
+    check_assign(c, name, array_flow(c, origin, items));
+  }
+}
+
+static Type *array_read(Check *c, Node *name, Type *flow, Type *declared) {
+  Node *origin = check_evolving_literal(name);
+  if (!origin || (flow && (flow->kind != ZX_ARRAY || flow->syntax != origin))) {
+    return flow ? flow : declared;
+  }
+  if (c->array_target == name) {
+    return declared;
+  }
+  int captured = 0;
+  for (Scope *s = c->scope; s && s != name->symbol->scope; s = s->parent) {
+    if (s->owner && s->owner->kind == N_FUNCTION) {
+      captured = 1;
+      break;
+    }
+  }
+  if (!captured && !flow) {
+    return declared;
+  }
+  if (captured || flow->element->kind == TYPE_NEVER) {
+    Node *binding = name->symbol->declaration->a;
+    source_diagnostic(binding->source, binding->start,
+                      "TS7034: Variable '%s' implicitly has type 'any[]' in some "
+                      "locations where its type cannot be determined.",
+                      name->text);
+    source_diagnostic(name->source, name->start,
+                      "TS7005: Variable '%s' implicitly has an 'any[]' type.",
+                      name->text);
+    return declared;
+  }
+  Type *value = primitive(c, ZX_ARRAY);
+  value->element = flow->element;
+  return value;
+}
+
 static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *method,
                         size_t count, Type *context) {
   Frontend *f = c->frontend;
@@ -1986,6 +2045,9 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
         }
       } else {
         element = check_expression(c, arg, item);
+      }
+      if (kind == ARRAY_ITEMS && n->a->kind == N_GET) {
+        add_array_element(c, n->a->a, element);
       }
       /* Report the first incompatible argument per call, then continue
        * checking the remaining expressions and subsequent statements. */
@@ -2941,12 +3003,25 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     return value;
   }
-  /* A literal bracket call on a string uses the same library signature
-   * as a named call. Other keys still go through normal index checking. */
+  /* A literal bracket call uses the library signature, but unlike a
+   * named push/unshift it is a read of the array's current element type. */
   if (n->a->kind == N_INDEX && n->a->b->kind == N_STRING &&
-      frontend_string_method(n->a->b->text)) {
+      (frontend_string_method(n->a->b->text) || frontend_array_method(n->a->b->text))) {
     Type *receiver = check_part(c, n->a->a, NULL);
-    if (frontend_kind(receiver) == ZX_STRING) {
+    const ArrayMethod *method = frontend_array_method(n->a->b->text);
+    if (method && frontend_kind(receiver) == ZX_ARRAY && !receiver->numeric_view &&
+        !frontend_declared_method(f, c->scope, receiver, method->name)) {
+      Type *result =
+          array_call(c, n, receiver, method, argument_count(n->items), context);
+      n->a->kind = N_GET;
+      n->a->text = method->name;
+      n->a->name_start = n->a->b->start;
+      n->a->b = NULL;
+      n->a->type = primitive(c, ZX_FUNCTION);
+      n->a->type->result = result;
+      return result;
+    }
+    if (frontend_kind(receiver) == ZX_STRING && frontend_string_method(n->a->b->text)) {
       Type *result = string_call(c, n, n->a->b->text, argument_count(n->items));
       n->a->type = primitive(c, ZX_FUNCTION);
       n->a->type->result = result;
@@ -2955,7 +3030,12 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   if (n->a->kind == N_GET) {
     Node *member = n->a;
+    Node *saved = c->array_target;
+    if (!strcmp(member->text, "push") || !strcmp(member->text, "unshift")) {
+      c->array_target = member->a;
+    }
     Type *receiver = check_part(c, member->a, NULL);
+    c->array_target = saved;
     if (member->flags & F_OPTIONAL) {
       receiver = strip_nullish(f, receiver);
     } else if (nullish_parts(receiver)) {
@@ -4044,7 +4124,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   Type *t = check_known(c, n);
   if (t) {
     if (n->kind == N_NAME && n->symbol) {
-      check_var_read(c, n, frontend_symbol_type(c->frontend, n->symbol));
+      Type *declared =
+          check_var_read(c, n, frontend_symbol_type(c->frontend, n->symbol));
+      t = array_read(c, n, t, declared);
     }
     n->type = t;
     c->scope = previous;
@@ -4090,6 +4172,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     t = frontend_infer(c->frontend, c->scope, n);
     t = check_var_read(c, n, t);
+    t = array_read(c, n, NULL, t);
     break;
   case N_FUNCTION:
     t = function(c, n, expected);
@@ -4345,7 +4428,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     if (t) {
       break;
     }
+    Node *saved = c->array_target;
+    if (!strcmp(n->text, "length")) {
+      c->array_target = n->a;
+    }
     Type *object = check_part(c, n->a, NULL);
+    c->array_target = saved;
     /* Synthetic lookups added while lowering a class have no source member. */
     int missing_global = n->name_start ? unknown_global(c, n->a, n->text) : 0;
     if (missing_global) {
@@ -4413,8 +4501,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       }
       if (index->kind != N_NUMBER && !numeric_loop_key(index) &&
           !check_assignable(widen(key), primitive(c, ZX_NUMBER), 0)) {
-        source_diagnostic(n->source, n->b->start,
-                          "TS7015: index expression is not of type number");
+        if (!frontend_property_key(key)) {
+          source_diagnostic(n->source, n->b->start,
+                            "TS2538: This type cannot be used as an index type.");
+        } else {
+          source_diagnostic(n->source, n->b->start,
+                            "TS7015: index expression is not of type number");
+        }
         t = primitive(c, TYPE_ANY);
         break;
       }
@@ -4674,8 +4767,20 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       check_truthiness(n->a, n->start);
     }
     Type *context = !strcmp(op, "||") || !strcmp(op, "??") ? expected : NULL;
+    int write_index = !strcmp(op, "=") && n->a->kind == N_INDEX &&
+                      n->a->b->kind != N_STRING && check_evolving_literal(n->a->a);
+    Node *saved_target = c->array_target;
+    if (write_index) {
+      c->array_target = n->a->a;
+    }
     Type *a = write_var ? frontend_symbol_type(c->frontend, n->a->symbol)
                         : check_expression(c, n->a, context);
+    c->array_target = saved_target;
+    if (write_index && n->a->b->type && frontend_kind(n->a->b->type) != ZX_NUMBER) {
+      /* A nonnumeric key does not contribute an element to the array. */
+      Node *name = n->a->a;
+      array_read(c, name, check_known(c, name), name->type);
+    }
     if (write_var) {
       early_binding_access(c, n->a, NULL);
       n->a->type = a;
@@ -4755,7 +4860,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       if ((n->flags & F_METHOD_INSTALL) && n->b->kind == N_FUNCTION) {
         a = frontend_infer(c->frontend, c->scope, n->b);
       }
-      t = check_expression(c, n->b, a);
+      Node *empty = write_var ? check_evolving_literal(n->a) : NULL;
+      t = check_expression(c, n->b, empty ? NULL : a);
+      if (write_index &&
+          (n->a->b->kind == N_NUMBER ||
+           (n->a->b->type && frontend_kind(n->a->b->type) == ZX_NUMBER))) {
+        add_array_element(c, n->a->a, t);
+      }
       if ((n->flags & F_FOR_IN_WRITE) && a && !check_assignable(t, a, 0)) {
         source_diagnostic(n->source, n->a->start,
                           "TS2405: The left-hand side of a 'for...in' statement must "
@@ -4800,6 +4911,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         known = a;
       } else if (a && a->kind == TYPE_UNION) {
         known = assigned_union(c->frontend, a, t);
+      }
+      if (empty && t->kind == ZX_ARRAY) {
+        known = n->b->kind == N_ARRAY && !n->b->items ? array_flow(c, empty, NULL) : t;
       }
       if ((n->a->kind != N_GET || (n->a->a->type && n->a->a->type->kind != TYPE_ANY)) &&
           ((n->a->kind != N_GET && n->a->kind != N_INDEX) ||
@@ -5429,6 +5543,9 @@ void check_binding(Check *c, Node *n) {
     value = binding_source(c, n->a, n->b, (n->flags & F_CONST) ? value : widen(value));
   }
   pattern(c, n->a, declared ? declared : value, declared != NULL);
+  if (n->b && n->b == check_evolving_literal(n->a)) {
+    check_assign(c, n->a, array_flow(c, n->b, NULL));
+  }
   if (declared && declared->kind == TYPE_UNION && n->b && value->kind == ZX_ARRAY &&
       n->a->kind == N_NAME && check_assignable(value, declared, 0)) {
     check_remember(c, n->a, assigned_union(c->frontend, declared, value));

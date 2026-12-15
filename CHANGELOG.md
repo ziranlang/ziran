@@ -11,6 +11,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Infer TypeScript array elements from indexed writes, `push` and `unshift`
+  across branches and loops. Report unresolved element types on reads and
+  resolve literal bracket calls through the array method signatures.
+
 - Diagnose premature TypeScript reads and writes, unresolved shorthand names,
   circular type queries and recursive return inference. Preserve deferred
   closure access and annotated recursion.

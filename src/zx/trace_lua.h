@@ -88,7 +88,7 @@ static inline int zx_trace_length(const ZxHeap *h, double *out) {
   return 1;
 }
 
-static inline int zx_trace_item(const ZxHeap *h, double key, double *out) {
+ZX_TRACE_INLINE int zx_trace_item(const ZxHeap *h, double key, double *out) {
   if (!(key >= 1 && key <= h->length) || (size_t)key != key) {
     return 0;
   }
@@ -440,8 +440,8 @@ static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
 
 /* The ordinary call fills this closure's scalar cache. A read-only batch
    can reuse boolean hits until a miss returns control to that call. */
-static inline int zx_trace_predicate(const ZxScalarCache *cache, double input,
-                                     double *out) {
+ZX_TRACE_INLINE int zx_trace_predicate(const ZxScalarCache *cache, double input,
+                                       double *out) {
   if (!(input >= 0 && input < 256) || signbit(input) || input != (unsigned)input) {
     return 0;
   }

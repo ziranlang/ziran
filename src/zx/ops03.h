@@ -7,58 +7,66 @@
 
 /* The shared execution IR has explicit destinations, while the portable
  * graph numbers each non-void result implicitly in definition order. */
-enum {
-  V3_VOID = 0,
-  V3_BOOL = 1,
-  V3_I32 = 4,
-  V3_F64 = 7,
-  V3_DYN = 8,
-  V3_TEXT = 9,
-  V3_BYTES = 10,
-  V3_FN = 11,
-  V3_CELL = 12,
-  V3_ARRAY = 15,
-  V3_OBJECT = 16,
-  V3_NULL_VALUE = 17
-};
+/* Keep the wire ids used by lowering, verification and inspection together.
+   The mnemonic is the spelling in the portable image specification. */
+#define ZX03_TYPES(X)                                                                  \
+  X(VOID, 0, "void")                                                                   \
+  X(BOOL, 1, "bool")                                                                   \
+  X(I32, 4, "i32")                                                                     \
+  X(F64, 7, "f64")                                                                     \
+  X(DYN, 8, "dyn")                                                                     \
+  X(TEXT, 9, "text")                                                                   \
+  X(BYTES, 10, "bytes")                                                                \
+  X(FN, 11, "fn")                                                                      \
+  X(CELL, 12, "cell")                                                                  \
+  X(ARRAY, 15, "array")                                                                \
+  X(OBJECT, 16, "object")                                                              \
+  X(NULL_VALUE, 17, "null")
 
-enum {
-  V3_CONST = 1,
-  V3_STRING = 2,
-  V3_LITERAL = 3,
-  V3_UNDEFINED = 4,
-  V3_NULL = 5,
-  V3_BOX = 6,
-  V3_UNBOX = 7,
-  V3_ADD = 12,
-  V3_SUB = 13,
-  V3_MUL = 14,
-  V3_DIV = 19,
-  V3_GLOBAL_GET = 30,
-  V3_GLOBAL_SET = 31,
-  V3_NEW = 32,
-  V3_GET = 33,
-  V3_SET = 34,
-  V3_CAPTURE = 35,
-  V3_CLOSURE = 36,
-  V3_CALL = 37,
-  V3_RESOURCE = 40,
-  V3_INTRINSIC = 41,
-  V3_HOST_BIND = 52,
-  V3_ARGUMENT = 54,
-  V3_REST = 55,
-  V3_RENEW = 56,
-  V3_LINE = 61,
-  V3_LUA_INFO = 62,
-  V3_LUA_SCOPE = 63,
-  V3_LUA_ENV = 64,
-  V3_JUMP = 80,
-  V3_BRANCH = 81,
-  V3_RETURN = 82,
-  V3_THROW = 83,
-  V3_LUA_TAIL = 86,
-  V3_SCOPE_EXIT = 87
-};
+#define ZX03_OPERATIONS(X)                                                             \
+  X(CONST, 1, "const")                                                                 \
+  X(STRING, 2, "text.const")                                                           \
+  X(LITERAL, 3, "bytes.const")                                                         \
+  X(UNDEFINED, 4, "undefined")                                                         \
+  X(NULL, 5, "null")                                                                   \
+  X(BOX, 6, "box")                                                                     \
+  X(UNBOX, 7, "unbox")                                                                 \
+  X(ADD, 12, "add")                                                                    \
+  X(SUB, 13, "sub")                                                                    \
+  X(MUL, 14, "mul")                                                                    \
+  X(DIV, 19, "fdiv")                                                                   \
+  X(GLOBAL_GET, 30, "global.get")                                                      \
+  X(GLOBAL_SET, 31, "global.set")                                                      \
+  X(NEW, 32, "cell.new")                                                               \
+  X(GET, 33, "cell.get")                                                               \
+  X(SET, 34, "cell.set")                                                               \
+  X(CAPTURE, 35, "capture")                                                            \
+  X(CLOSURE, 36, "closure")                                                            \
+  X(CALL, 37, "call")                                                                  \
+  X(RESOURCE, 40, "resource")                                                          \
+  X(INTRINSIC, 41, "intrinsic")                                                        \
+  X(HOST_BIND, 52, "host.bind")                                                        \
+  X(ARGUMENT, 54, "argument.get")                                                      \
+  X(REST, 55, "argument.rest")                                                         \
+  X(RENEW, 56, "cell.renew")                                                           \
+  X(LINE, 61, "line")                                                                  \
+  X(LUA_INFO, 62, "lua.info")                                                          \
+  X(LUA_SCOPE, 63, "lua.scope")                                                        \
+  X(LUA_ENV, 64, "lua.env")                                                            \
+  X(JUMP, 80, "jump")                                                                  \
+  X(BRANCH, 81, "branch")                                                              \
+  X(RETURN, 82, "return")                                                              \
+  X(THROW, 83, "throw")                                                                \
+  X(LUA_TAIL, 86, "lua.tail")                                                          \
+  X(SCOPE_EXIT, 87, "scope.exit")
+
+#define ZX03_ID(symbol, id, mnemonic) V3_##symbol = id,
+
+enum { ZX03_TYPES(ZX03_ID) };
+
+enum { ZX03_OPERATIONS(ZX03_ID) };
+
+#undef ZX03_ID
 
 static const char *const zx03_interfaces[] = {"zx.native", "zx.service",
                                               "zx.value-service"};

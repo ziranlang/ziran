@@ -41,20 +41,13 @@ static SourceOverlay *read_overlays(Arena *arena) {
   return head;
 }
 
-static void load(Driver *d, const char *input, ZxImageLayout *layout) {
-  if (strcmp(input, "-")) {
-    if (layout) {
-      size_t length;
-      const unsigned char *data = (unsigned char *)driver_read(d, input, &length);
-      zx_load_with_layout(d->runtime, data, length, layout);
-    } else {
-      zx_load_file(d->runtime, input);
-    }
-    return;
+static CompilerImage read_image(Driver *d, const char *input) {
+  if (!strcmp(input, "-")) {
+    return zx_read_stdin("ZX");
   }
-  CompilerImage bytes = zx_read_stdin("ZX");
-  zx_load_with_layout(d->runtime, bytes.data, bytes.length, layout);
-  free(bytes.data);
+  CompilerImage bytes = {0};
+  bytes.data = (unsigned char *)driver_read(d, input, &bytes.length);
+  return bytes;
 }
 
 static int ends(const char *s, const char *suffix) {
@@ -83,7 +76,7 @@ static void usage(void) {
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
        "       ziran emit-native SOURCE|IMAGE.zx|- [-o FILE.c]\n"
        "         [--functions-only [--metadata-out NATIVE.zx]]\n"
-       "       ziran inspect IMAGE.zx|- [--details]\n"
+       "       ziran inspect IMAGE.zx|- [--details] [--graph]\n"
        "       ziran inspect-html DOCUMENT.html|-");
 }
 
@@ -279,6 +272,7 @@ int main(int argc, char **argv) {
   const char *sdk_from = NULL, *metadata_output = NULL;
   int external_packages = 0;
   int functions_only = 0, native_metadata = 0, overlay = 0;
+  int graph = 0;
   ZxImageLayout layout = {0}, *details = NULL;
   int program_first = argc;
   for (int i = run_here ? entry : entry + 1; i < argc; i++) {
@@ -296,10 +290,11 @@ int main(int argc, char **argv) {
       sdk_from = argv[++i];
     } else if (!strcmp(argv[i], "--overlay-stdin")) {
       overlay = 1;
-    } else if (!strcmp(argv[i], "--details")) {
+    } else if (!strcmp(argv[i], "--details") || !strcmp(argv[i], "--graph")) {
       if (strcmp(command, "inspect") || (strcmp(input, "-") && !ends(input, ".zx"))) {
-        zx_error("--details requires inspect with a ZX image");
+        zx_error("%s requires inspect with a ZX image", argv[i]);
       }
+      graph |= !strcmp(argv[i], "--graph");
       details = &layout;
     } else if (!strcmp(argv[i], "--functions-only")) {
       functions_only = 1;
@@ -480,18 +475,25 @@ int main(int argc, char **argv) {
              (!strcmp(command, "build") &&
               (image_target(target) || !strcmp(target, "web"))) ||
              (!strcmp(command, "encode") && !native_metadata)) {
-    if (!strcmp(input, "-")) {
-      image = zx_read_stdin("ZX");
-    } else {
-      image.data = (unsigned char *)driver_read(&d, input, &image.length);
-    }
+    image = read_image(&d, input);
     zx_load(&runtime, image.data, image.length);
     if ((!strcmp(target, "zx03") && memcmp(image.data, "ZX03", 4)) ||
         (!strcmp(target, "zx02") && memcmp(image.data, "ZX02", 4))) {
       zx_error("input image does not match --target %s", target);
     }
+  } else if (details || !strcmp(input, "-")) {
+    CompilerImage bytes = read_image(&d, input);
+    zx_load_with_layout(&runtime, bytes.data, bytes.length, details);
+    if (graph) {
+      if (layout.revision != 3) {
+        zx_error("--graph requires a ZX03 image");
+      }
+      image = bytes;
+    } else if (!strcmp(input, "-")) {
+      free(bytes.data);
+    }
   } else {
-    load(&d, input, details);
+    zx_load_file(&runtime, input);
   }
   if (bindings) {
     if (fflush(stdout) || ferror(stdout)) {
@@ -500,7 +502,10 @@ int main(int argc, char **argv) {
   } else if (!strcmp(command, "check")) {
     printf("%s: types and supported constructs verified\n", input);
   } else if (!strcmp(command, "inspect")) {
-    driver_inspect(&d, details);
+    driver_inspect(&d, details, graph ? image.data : NULL);
+    if (graph && !strcmp(input, "-")) {
+      free(image.data);
+    }
     free(layout.module_offsets);
     free(layout.function_offsets);
     free(layout.resource_payloads);
@@ -572,7 +577,7 @@ int main(int argc, char **argv) {
       }
       const char *inspect = driver_environment(&d, "ZIRAN_PREVIEW_INSPECT");
       if (inspect && !strcmp(inspect, "1")) {
-        driver_inspect(&d, NULL);
+        driver_inspect(&d, NULL, NULL);
       } else {
         puts(output);
       }

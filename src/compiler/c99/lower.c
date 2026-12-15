@@ -314,7 +314,6 @@ static uint32_t truth_of(Emit *e, uint32_t v, CType *type);
 static uint32_t branch_select(Emit *e, uint32_t condition);
 static uint32_t null_pointer(Emit *e);
 static uint32_t function_value(Emit *e, CVar *var);
-static uint32_t static_address(Emit *e, CVar *var);
 static void init_aggregate(Emit *e, uint32_t base, CType *type, CExpr *init);
 
 /* Blocks and labels, mirroring the Lua lowering. */
@@ -1070,6 +1069,8 @@ static uint32_t pack_address(Emit *e, CAddress addr) {
 }
 
 static CAddress lvalue_address(Emit *e, CExpr *expr);
+static CAddress static_address(Emit *e, CVar *var);
+static int function_pointer(CType *type);
 
 static uint32_t address_of(Emit *e, CExpr *expr) {
   switch (expr->kind) {
@@ -1079,7 +1080,7 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
       return function_value(e, var);
     }
     if (var->storage == 1 || (var->storage == 2 && var->is_global)) {
-      return static_address(e, var);
+      return pack_address(e, static_address(e, var));
     }
     if (var->storage == 0) {
       return var->reg;
@@ -1126,7 +1127,48 @@ static CAddress read_pointer(Emit *e, CAddress addr) {
 /* Subscripts and -> can follow a pointer stored in another object. Array
  * decay changes the expression type, so consult the declared storage to
  * distinguish an inline array from a pointer that needs to be read. */
+static CAddress pointer_address(Emit *e, CExpr *expr);
+
+/* Both p[i] and *(p + i) can consume the offset directly. Scale before
+ * applying an enclosing pointer cast, which may change the element size. */
+static CAddress indexed_address(Emit *e, CExpr *pointer, CExpr *index, int subtract) {
+  CAddress base = pointer_address(e, pointer);
+  uint32_t delta = expression(e, index);
+  if (c99_is_wide_integer(index->type)) {
+    delta = wide_to_double(e, wide_words(e, delta), index->type->is_unsigned);
+  }
+  size_t stride = c99_sizeof(e->m->c, pointer->type->base);
+  if (stride != 1) {
+    delta = TEMP(e, BINARY, BIN_MUL, delta, number(e, (double)stride));
+  }
+  base.offset = TEMP(e, BINARY, subtract ? BIN_SUB : BIN_ADD, base.offset, delta);
+  return base;
+}
+
 static CAddress pointer_address(Emit *e, CExpr *expr) {
+  if (expr->kind == CX_CAST && expr->cast->kind == C_POINTER &&
+      expr->a->type->kind == C_POINTER && !function_pointer(expr->cast) &&
+      !function_pointer(expr->a->type)) {
+    return pointer_address(e, expr->a);
+  }
+  if (expr->kind == CX_BINARY && expr->type->kind == C_POINTER &&
+      (expr->op == '+' || expr->op == '-')) {
+    if (expr->a->type->kind == C_POINTER) {
+      return indexed_address(e, expr->a, expr->b, expr->op == '-');
+    }
+    return indexed_address(e, expr->b, expr->a, 0);
+  }
+  if (expr->kind == CX_NAME) {
+    CVar *var = (CVar *)expr->cast;
+    if (var->storage == 1 || (var->storage == 2 && var->is_global)) {
+      if (var->type->kind == C_ARRAY) {
+        return static_address(e, var);
+      }
+      if (var->type->kind == C_POINTER && !function_pointer(var->type)) {
+        return read_pointer(e, static_address(e, var));
+      }
+    }
+  }
   if (expr->kind == CX_MEMBER || expr->kind == CX_INDEX) {
     CType *storage =
         expr->kind == CX_MEMBER ? ((CMember *)expr->b)->type : expr->a->type->base;
@@ -1138,18 +1180,10 @@ static CAddress pointer_address(Emit *e, CExpr *expr) {
 
 static CAddress lvalue_address(Emit *e, CExpr *expr) {
   if (expr->kind == CX_INDEX) {
-    CAddress base = pointer_address(e, expr->a);
-    uint32_t index = expression(e, expr->b);
-    CType *index_type = expr->b->type;
-    if (c99_is_wide_integer(index_type)) {
-      index = wide_to_double(e, wide_words(e, index), index_type->is_unsigned);
-    }
-    size_t stride = c99_sizeof(e->m->c, expr->a->type->base);
-    if (stride != 1) {
-      index = TEMP(e, BINARY, BIN_MUL, index, number(e, (double)stride));
-    }
-    base.offset = TEMP(e, BINARY, BIN_ADD, base.offset, index);
-    return base;
+    return indexed_address(e, expr->a, expr->b, 0);
+  }
+  if (expr->kind == CX_UNARY && expr->op == '*') {
+    return pointer_address(e, expr->a);
   }
   if (expr->kind == CX_MEMBER) {
     CExpr *parent = expr->a;
@@ -1576,7 +1610,7 @@ static uint32_t pointer_offset_adjust(Emit *e, uint32_t p, uint32_t index,
 /* ---------- variables ---------- */
 
 /* Static storage address for a file-scope variable or static local. */
-static uint32_t static_address(Emit *e, CVar *var) {
+static CAddress static_address(Emit *e, CVar *var) {
   CVar *def = var->definition ? var->definition : var;
   if (def->slot < 0) {
     c99_error(e->m->c, var->line, var->file,
@@ -1593,7 +1627,7 @@ static uint32_t static_address(Emit *e, CVar *var) {
   }
   uint32_t block = def->unit && def->unit != e->m->c ? ensure_static_block(e, def->unit)
                                                      : static_block(e);
-  return make_object(e, block, const32(e, (double)def->slot));
+  return (CAddress){block, const32(e, (double)def->slot)};
 }
 
 /* Memory-resident variables live in blocks so pointer writes stay coherent;
@@ -1605,7 +1639,7 @@ static int variable_memory(CVar *var) {
 
 static uint32_t load_var(Emit *e, CVar *var) {
   if (var->storage == 1 || (var->storage == 2 && var->is_global)) {
-    return load_value(e, static_address(e, var), var->type);
+    return load_at(e, static_address(e, var), var->type);
   }
   if (var->storage == 0) {
     if (!variable_memory(var)) {
@@ -1620,7 +1654,7 @@ static uint32_t load_var(Emit *e, CVar *var) {
 
 static void store_var(Emit *e, CVar *var, uint32_t v) {
   if (var->storage == 1 || (var->storage == 2 && var->is_global)) {
-    store_value(e, static_address(e, var), v, var->type);
+    store_at(e, static_address(e, var), v, var->type);
     return;
   }
   if (var->storage == 0) {
@@ -2650,7 +2684,7 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       if (function_pointer(expr->a->type)) {
         return expression(e, expr->a);
       }
-      return load_value(e, expression(e, expr->a), expr->a->type->base);
+      return load_at(e, pointer_address(e, expr->a), expr->a->type->base);
     case '!': {
       uint32_t v = truth_of(e, expression(e, expr->a), expr->a->type);
       uint32_t eq = TEMP(e, BINARY, BIN_EQ, v, const32(e, 0.0));

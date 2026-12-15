@@ -659,6 +659,33 @@ static ZxValue array_from(ZxRuntime *r, const ZxValue *args, size_t n) {
   return array_from_constructor(r, zx_void(), args, n);
 }
 
+static int plain_array_chain(ZxRuntime *r);
+
+/* A large new Array(n) starts with just a logical length. A full fill
+ * materializes every element, so reserve the dense slots once instead of
+ * allocating a property name and descriptor lookup for every index. */
+static int fill_new_sparse_array(ZxRuntime *r, ZxValue obj, size_t length,
+                                 ZxValue value) {
+  if (obj.type != ZX_ARRAY || obj.heap->length || !obj.heap->data ||
+      obj.heap->builtin || obj.heap->array_prototype || !length ||
+      length > SIZE_MAX / sizeof(ZxValue)) {
+    return 0;
+  }
+  ZxHeap *fields = obj.heap->data;
+  if (fields->length != 1 || fields->data || !named(fields->keys[0], "length") ||
+      fields->items[0].type != ZX_NUMBER || fields->items[0].number != (double)length ||
+      !plain_array_chain(r)) {
+    return 0;
+  }
+  zx_reserve_values(r, obj.heap, length);
+  for (size_t i = 0; i < length; ++i) {
+    obj.heap->items[i] = value;
+  }
+  obj.heap->length = length;
+  obj.heap->data = NULL;
+  return 1;
+}
+
 static ZxValue array_range_method(ZxRuntime *r, ZxValue obj, ZxValue name,
                                   const ZxValue *args, size_t n) {
   size_t length = array_like_length(r, obj);
@@ -670,8 +697,12 @@ static ZxValue array_range_method(ZxRuntime *r, ZxValue obj, ZxValue name,
                    ? array_bound(integer(r, args[offset + 1]), length)
                    : length;
   if (fill) {
+    ZxValue value = n ? args[0] : zx_void();
+    if (start == 0 && end == length && fill_new_sparse_array(r, obj, length, value)) {
+      return obj;
+    }
     for (size_t i = start; i < end; i++) {
-      zx_set(r, obj, zx_number(i), n ? args[0] : zx_void());
+      zx_set(r, obj, zx_number(i), value);
     }
     return obj;
   }

@@ -209,6 +209,22 @@ lists. This list is exhaustive for revision 3.
 | 66, 67 | `TRY, AWAIT` | `v v v` for body, catch and finally, or `v` for awaited value |
 | 70, 71 | `SPREAD_ARRAY, SPREAD_OBJECT` | Repeated `v v` or `v v v` groups using the base spread markers |
 | 72, 73 | `CALL_SPREAD, METHOD_SPREAD` | `v` or `v s` followed by repeated `v v` groups |
+| 74 | `GUARDED` | `selector callee arg…` where the callee and each argument are `dyn` values |
+
+`GUARDED` evaluates the callee and arguments once, in source order. Selectors
+`0..11` take the original operation label followed by two operands. Numeric
+operands use add, subtract, multiply, divide, floor divide, floor modulo, equal,
+unequal, less, less-or-equal, greater and greater-or-equal respectively. The
+first three operations require a result magnitude of at most `2^53 − 1`. All
+division forms require a nonzero divisor. Selector `12` tests a single number
+or Boolean for truth. Selector `13` reads a present dense array element at an
+integer index, counting negative indices from the end. If any guard fails,
+call the supplied language operation with all original arguments. This call
+can throw, allocate or reenter. No user-visible effect may precede that call.
+
+For the function wrapper builtin, argument mode `2` supplies a fresh array
+of only the rest arguments as the last private parameter. Mode `1` keeps the
+strict arguments object. Mode `0` omits that private parameter.
 
 For `BINARY`, selectors `0..5` are add, subtract, multiply, divide, remainder
 and power. `6..11` are strict equal, strict unequal, less, less-or-equal,

@@ -828,6 +828,31 @@ static void assign(Python *p, Tree *t, unsigned id) {
   }
 }
 
+/* A direct call to the unshadowed range constructor has a known iterator.
+   Construct it once to keep argument evaluation and step validation intact.
+   The loop variable assigned by Python is separate from the induction value. */
+static int counted_range(Python *p, Tree *n, unsigned id) {
+  if (!p->arena->zx03 || !is(n, "For")) {
+    return 0;
+  }
+  Tree *iter = field(n, "iter");
+  if (!is(iter, "Call") || field(iter, "keywords")) {
+    return 0;
+  }
+  Tree *fn = field(iter, "func");
+  if (!is(fn, "Name") || strcmp(text(fn, "id"), "range") || name_bound(p, "range")) {
+    return 0;
+  }
+  emit(p, "const $r%u=", id);
+  expr(p, iter);
+  emit(p, ";const $stop%u=$r%u.stop,$step%u=$r%u.step;", id, id, id, id);
+  emit(p,
+       "for(let "
+       "$tmp%u=$r%u.start;$step%u>0?$tmp%u<$stop%u:$tmp%u>$stop%u;$tmp%u+=$step%u){",
+       id, id, id, id, id, id, id, id, id);
+  return 1;
+}
+
 static void loop_statement(Python *p, Tree *n, unsigned id) {
   unsigned saved = p->loop;
   p->loop = id;
@@ -845,7 +870,7 @@ static void loop_statement(Python *p, Tree *n, unsigned id) {
            "$ait%u.__anext__();}catch($err){if($err.kind==='StopAsyncIteration')break;"
            "throw $err;}",
            id, id, id);
-    } else {
+    } else if (!counted_range(p, n, id)) {
       emit(p, "for(const $tmp%u of $iter(", id);
       expr(p, field(n, "iter"));
       emit(p, ")){");

@@ -28,6 +28,7 @@ typedef struct {
   SourcePosition *positions;
   struct SourceDiagnostic *diagnostics;
   size_t diagnostic_count;
+  int zx03; /* Source lowering may emit guarded operations for this target. */
 } Arena;
 
 void *source_alloc(Arena *, size_t);

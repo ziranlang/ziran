@@ -38,7 +38,7 @@ char zx_app_root[PATH_MAX];
 struct RunLibrary {
   char *path, *name, *entry;
   void *library, *registration;
-  int string_service, ui, built_in, runtime_only;
+  int string_service, ui, built_in, runtime_only, zx03_only;
 };
 
 static ZxValue property(ZxRuntime *r, ZxValue object, const char *name) {
@@ -216,6 +216,10 @@ static const RunLibrary standard[] = {
                        .entry = "zx_timed_clipboard_prepare",
                        .path = "$ORIGIN/zx-clipboard.so"},
     {.name = "desktop", .entry = "zx_desktop_prepare", .path = "$ORIGIN/zx-desktop.so"},
+    {.name = "http",
+     .entry = "zx_http_prepare",
+     .path = "$ORIGIN/zx-http.so",
+     .zx03_only = 1},
     {.name = "namespace",
      .entry = "zx_namespace_prepare",
      .path = "$ORIGIN/zx-namespace.so"},
@@ -272,6 +276,9 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
   } else {
     const ZxHeap *name = r->program.strings[id].heap;
     for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {
+      if (standard[k].zx03_only && !providers->zx03) {
+        continue;
+      }
       const char *key = standard[k].name;
       size_t i = 0;
       while (i < name->length && key[i] && name->text[i] == (unsigned char)key[i]) {

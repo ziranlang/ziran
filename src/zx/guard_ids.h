@@ -1,0 +1,24 @@
+#ifndef ZIRAN_GUARD_IDS_H
+#define ZIRAN_GUARD_IDS_H
+
+/* Function wrapper mode 0 omits arguments, 1 materializes strict arguments. */
+enum { ZX_WRAP_REST = 2 };
+
+/* The selector is part of the portable intrinsic, independent of helper names. */
+enum {
+  ZX_GUARD_ADD,
+  ZX_GUARD_SUB,
+  ZX_GUARD_MUL,
+  ZX_GUARD_DIV,
+  ZX_GUARD_FLOOR_DIV,
+  ZX_GUARD_FLOOR_MOD,
+  ZX_GUARD_EQ,
+  ZX_GUARD_NE,
+  ZX_GUARD_LT,
+  ZX_GUARD_LE,
+  ZX_GUARD_GT,
+  ZX_GUARD_GE,
+  ZX_GUARD_TRUTH,
+  ZX_GUARD_INDEX
+};
+#endif

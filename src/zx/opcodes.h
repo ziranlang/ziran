@@ -1,5 +1,6 @@
 #ifndef ZIRAN_ZX_OPCODES_H
 #define ZIRAN_ZX_OPCODES_H
+#include "guard_ids.h"
 
 enum {
 

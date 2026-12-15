@@ -2,6 +2,7 @@
 #include "../zx/heap.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
+#include "python/guards.h"
 #include "parser.h"
 #include <math.h>
 #include <stdlib.h>
@@ -1180,6 +1181,9 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     }
     arity++;
   }
+  /* An unobserved arguments object need never exist. The wrapper copies the
+     rest suffix directly to the final formal parameter, including for methods. */
+  int direct_rest = f->frontend->arena.zx03 && type->rest && !type->takes_arguments;
   if (type->takes_arguments) {
     local(&child, frontend_find(node->scope, "arguments", 0));
     arity++;
@@ -1204,7 +1208,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
         : parameter->numeric_view ? ZX_OBJECT
                                   : frontend_kind(parameter);
     uint32_t value = TEMP(&child, LOCAL_GET, i);
-    if (p->flags & F_REST) {
+    if ((p->flags & F_REST) && !direct_rest) {
       /* The wrapper places the original argument list in its final slot.
        * Keep it intact for explicit uses of arguments in the same function. */
       uint32_t supplied =
@@ -1245,7 +1249,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
     }
   }
   if (type->takes_arguments || type->rest) {
-    output(&child)->parameters[arity - 1] = ZX_OBJECT;
+    output(&child)->parameters[arity - 1] = direct_rest ? ZX_ARRAY : ZX_OBJECT;
   }
   if (node->a->kind == N_BLOCK) {
     /* Allocate each hoisted cell before creating any nested closures. A
@@ -1284,7 +1288,8 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
            receiver = number(f, (node->flags & F_NEW_TARGET) && type->receiver
                                     ? 2
                                     : !!type->receiver),
-           arguments = number(f, type->takes_arguments || type->rest),
+           arguments = number(f, direct_rest ? ZX_WRAP_REST
+                                             : type->takes_arguments || type->rest),
            size = number(f, length);
   uint32_t wrapped = TEMP(f, CALL, wrapper, raw, receiver, arguments, size);
   if ((node->flags & F_CLASS) && frontend_javascript(f->module)) {
@@ -2401,8 +2406,19 @@ static uint32_t expression(Function *f, Node *n) {
         push(&args, undefined(f));
       }
     }
-    uint32_t result =
-        temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
+    int guard = !method && f->frontend->arena.zx03
+                    ? python_guard(f->module, callee_symbol, n->items, args.count)
+                    : -1;
+    if (guard >= 0) {
+      push(&args, 0);
+      memmove(args.data + 1, args.data, (args.count - 1) * sizeof *args.data);
+      args.data[0] = guard;
+    }
+    uint32_t result = temporary(f,
+                                guard >= 0 ? ZX_OP_GUARDED
+                                : method   ? ZX_OP_METHOD
+                                           : ZX_OP_CALL,
+                                args.data, args.count);
     free(args.data);
     if ((n->flags & F_CONSTRUCT) &&
         (id == ZX_BUILTIN_BOOLEAN || id == ZX_BUILTIN_NUMBER || id == 2)) {

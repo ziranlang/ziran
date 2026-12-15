@@ -78,6 +78,8 @@ static inline int zx03_interface(uint32_t op) {
  * the previous group. v is a value, s text, n optional text, i immediate. */
 static inline const char *zx03_roles(uint32_t op) {
   switch (op) {
+  case ZX_OP_GUARDED:
+    return "ivv*";
   case ZX_OP_BINARY:
   case ZX_OP_LUA_COMPARE:
     return "ivv";

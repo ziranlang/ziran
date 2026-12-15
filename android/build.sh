@@ -111,7 +111,7 @@ mkdir -p "$BUILD/assets"
 IMAGE=$BUILD/app-portable.zx
 case "$APP" in
     *.zx) cp "$APP" "$IMAGE" ;;
-    *.ts|*.tsx|*.lua) ./ziran build "$APP" -o "$IMAGE" ;;
+    *.ts|*.tsx|*.lua) ./ziran build "$APP" --target "${ZIRAN_ANDROID_IMAGE_TARGET:-zx}" -o "$IMAGE" ;;
     *) echo "expected a TypeScript or Lua source or a .zx image: $APP" >&2; exit 1 ;;
 esac
 
@@ -139,10 +139,13 @@ cat >"$BUILD/android-exports.map" <<'EOF'
 { global: Java_*; JNI_OnLoad*; ANativeActivity_onCreate*; local: *; };
 EOF
 LDFLAGS=""
-if [ "$(head -c 4 "$IMAGE")" != ZX02 ]; then
-    echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
-    exit 1
-fi
+image_format=$(head -c 4 "$IMAGE")
+case "$image_format" in
+    ZX03|ZX02) ;;
+    *)
+        echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
+        exit 1 ;;
+esac
 USES_THREE=0
 make -s "$COMPILER_BUILD/ziran-compile"
 if [ "$RUNNER" = 1 ]; then
@@ -152,8 +155,15 @@ if [ "$RUNNER" = 1 ]; then
 else
     APP_SOURCE=$BUILD/app.c
     CFLAGS="$CFLAGS -DZIRAN_NATIVE"
-    "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only \
-        -o "$BUILD/app.c" --metadata-out "$BUILD/assets/app.zx"
+    # The stripped native metadata encoder writes ZX02. Keep the original
+    # ZX03 module graph alongside native bindings from that same image.
+    if [ "$image_format" = ZX03 ]; then
+        "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.c"
+        cp "$IMAGE" "$BUILD/assets/app.zx"
+    else
+        "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only \
+            -o "$BUILD/app.c" --metadata-out "$BUILD/assets/app.zx"
+    fi
 fi
 if [ -n "${ZIRAN_ANDROID_RECEIPT:-}" ]; then
     node --input-type=module - "$BUILD/assets" "$ZIRAN_ANDROID_RECEIPT" <<'JS'
@@ -519,6 +529,11 @@ fi
 if [ "$EDITION" = fdroid ]; then
     sh android/align-fdroid.sh "$BUILD/ziran-unsigned.apk" "$BUILD/ziran-aligned.apk" "$PROJECT_CACHE/dependencies"
     "$BT/zipalign" -c -P 16 4 "$BUILD/ziran-aligned.apk"
+    # Both offline editions have the same manifest and payload. Apply the
+    # standard alignment separately to the original, unaligned archive.
+    if [ "$SIGNING" = unsigned ] && [ -n "${ZIRAN_ANDROID_STANDARD_APK:-}" ]; then
+        "$BT/zipalign" -f 4 "$BUILD/ziran-unsigned.apk" "$ZIRAN_ANDROID_STANDARD_APK"
+    fi
 else
     "$BT/zipalign" -f 4 "$BUILD/ziran-unsigned.apk" "$BUILD/ziran-aligned.apk"
 fi

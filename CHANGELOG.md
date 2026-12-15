@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh TypeScript inventory coverage to 2,067 passing cases: 1,294
+  programs on ZX, portable JavaScript and native execution, plus 704 checker
+  contracts and 69 matching rejections. Preserve all 2,021 previous results
+  and the same 1,966-feature inventory.
+
 - Refresh the full TypeScript diagnostic measurement to 221 exact mismatches,
   down from 256 with no new regressions. Keep all 3,195 corpus inputs, report
   2,172 matching rejection comparisons and preserve 16 passing declaration

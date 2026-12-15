@@ -1,3 +1,4 @@
+import { datetimeCases } from "./datetime.ts";
 import { reCases } from "./re.ts";
 import { structCases } from "./struct.ts";
 
@@ -376,8 +377,9 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   datetime: {
     pyImports: ["import datetime"],
-    mods: { dt: "datetime.c" },
+    mods: { dt: "datetime.c", op: "operator.c" },
     probes: [
+      ...datetimeCases,
       {
         id: "date-iso",
         feature: "date",

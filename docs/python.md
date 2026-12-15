@@ -33,7 +33,7 @@ CPython supplies the abstract syntax tree and validates the source without runni
 
 Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires `python3` on `PATH`.
 
-On Linux, `./ziran run file.py` can also reuse a verified image for an unchanged standalone script. Ziran checks the source bytes and the identities of the compiler and Python interpreter. The runner verifies the image in a fresh process on every launch. Imports built into the compiler, such as `math`, `json` and `tkinter`, can reuse the image. Imports that load another file, project dependencies, native providers, separate UI hosts and embedded resources require a fresh link.
+On Linux, `./ziran run file.py` can also reuse a verified image for an unchanged standalone script. This includes direct imports of sibling Python files and standard library modules linked from fixed C99 paths in the SDK. Ziran checks the compiler, Python interpreter and SDK location, then compares the contents of the script, imported files and included headers. The runner verifies the image in a fresh process on every launch. Imports that require a package search, native providers, separate UI hosts and embedded resources require a fresh link.
 
 ## Portable library imports
 

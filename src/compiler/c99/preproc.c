@@ -850,6 +850,25 @@ static char *read_file(C99 *c, const char *path) {
   size_t read = fread(text, 1, (size_t)size, file);
   fclose(file);
   text[read] = 0;
+  if (read != (size_t)size) {
+    c->frontend->include_inputs = NULL;
+  }
+  SourceOverlay **inputs = c->frontend->include_inputs;
+  if (inputs) {
+    /* Headers can occur repeatedly, even within a single translation unit.
+       Never publish an image built from two versions of the same path. */
+    for (SourceOverlay *h = *inputs; h; h = h->next) {
+      if (!strcmp(h->path, path)) {
+        if (read != h->length || memcmp(text, h->text, read)) {
+          c->frontend->include_inputs = NULL;
+        }
+        return text;
+      }
+    }
+    SourceOverlay *h = source_alloc(&c->frontend->arena, sizeof *h);
+    *h = (SourceOverlay){path, text, read, *inputs};
+    *inputs = h;
+  }
   return text;
 }
 
@@ -873,6 +892,8 @@ static char *include_source(C99 *c, const char *spelling, size_t line, const cha
       *resolved = relative;
       return text;
     }
+    /* A new relative file could shadow a compiler header on the next run. */
+    c->frontend->include_inputs = NULL;
   }
   const char *prefix = "ziran/dependencies/";
   size_t prefix_size = strlen(prefix);

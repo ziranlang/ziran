@@ -382,6 +382,9 @@ struct Frontend {
   ZxValue package_snapshot;
   struct Website *website;
   SourceOverlay *overlays;
+  /* When requested, retain the actual bytes consumed by C preprocessing.
+     A search depending on a missing file clears the tracking pointer. */
+  SourceOverlay **include_inputs;
   Arena arena;
   ZxRuntime *runtime;
   const char *compiler_root;

@@ -1676,6 +1676,10 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   }
   Frontend f = {
       .runtime = runtime, .compiler_root = compiler_root, .overlays = overlays};
+  SourceOverlay *headers = NULL;
+  if (script) {
+    f.include_inputs = &headers;
+  }
   f.arena.zx03 = !!(external_packages & LINK_KEEP_INTERFACES);
   char *directory = source_text(&f.arena, resolved, strlen(resolved));
   host_parent(directory);

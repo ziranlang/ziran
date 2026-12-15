@@ -46,8 +46,9 @@ counts still describe the enclosing functions. Leave the variable unset or
 set it to `0` for the reference executor. The POSIX runner rejects a JIT request
 for ZX02 or an AOT package. AOT requires no permission to generate code at runtime.
 
-The JIT consumes the same scalar plans as AOT. After a plan is installed,
-1,024 successful iterations in cached batches qualify it for compilation.
+The JIT consumes the same scalar plans as AOT. It counts completed iterations
+from the first successful batch, excluding iterations that must be replayed.
+After 1,024 iterations the next entry can compile the plan.
 Each runtime has eight slots, one version per slot, a maximum of 32 attempts
 and one 4 KiB page per compiled slot. A page is written privately and changed
 to read and execute before the owning thread can enter it. Replacing a plan,
@@ -234,6 +235,15 @@ that iteration, so the dictionary cannot cache them across rows. A live list
 is reconstructed on replay. An escaping list, an invalid index or a conversion
 requiring general Python semantics keeps the ordinary operation. Signed numeric
 literals need no dynamic method lookup and retain the sign of floating zero.
+
+A loop that reads a fixed decimal field and optionally updates a dictionary
+by another fixed field can combine those reads with the iterator step.
+The reference executor, AOT and JIT reuse parsed values for identical input
+strings within one batch. They retain only the address of an existing map
+entry and read its current value on every iteration. The JIT prepares a
+bounded prefix in C and performs the numeric loop and writes in native code.
+A missing key or invalid field stops the prefix before that row. The ordinary
+loop then performs the insertion or raises the exception in source order.
 
 Numeric indices can address a plain list, a dictionary or a dense Lua table.
 Each iteration can read through aliases before its single write. It commits

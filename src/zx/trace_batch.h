@@ -19,6 +19,27 @@ static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
 }
 
 #ifdef ZX_TRACE_X64
+/* Parsing a prefix has no visible effects. Unsupported input ends it before
+   any later row is observed. Numeric values in map slots stay live. */
+static unsigned zx_loop_rows(const ZxLoopCode *code, ZxTraceProjection projection,
+                             ZxHeap *target, const ZxHeap *source, size_t cursor,
+                             ZxValue **slots) {
+  ZxTraceRow rows[ZX_TRACE_ROWS] = {0};
+  double *numbers = (double *)(slots + ZX_TRACE_BATCH);
+  size_t available = source->length - cursor;
+  unsigned count = 0;
+  while (count < code->lookahead && count < available) {
+    const ZxTraceRow *row =
+        zx_trace_row(rows, projection, source->items[cursor + count], target);
+    if (!row) {
+      break;
+    }
+    slots[count] = row->slot;
+    numbers[count++] = row->number;
+  }
+  return count;
+}
+
 /* Resolve addresses only. Each iteration reads the latest value, even
    after an aliased write. No call, insertion or collection can relocate
    these slots. Never prefetch keys from an array the trace can modify. */
@@ -50,7 +71,8 @@ static unsigned zx_loop_slots(const ZxLoopCode *code, ZxHeap *target,
 enum { ZX_TRACE_COMMITTED = 2 };
 
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
-                        const ZxScalarTrace *other, unsigned fork, size_t slot) {
+                        const ZxScalarTrace *other, unsigned fork, size_t slot,
+                        unsigned *initial) {
   const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   const ZxValue *keys[ZX_TRACE_STEPS];
@@ -123,14 +145,23 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   ZxLoopCode *code = compiler && compiler->runtime == r && slot < ZX_JIT_SLOTS
                          ? compiler->slots + slot
                          : NULL;
+  /* Wait for another entry before spending a compilation attempt. This also
+     avoids compiling a long trace whose final batch exhausted the loop. */
+  if (code && code->heat >= ZX_JIT_THRESHOLD && !code->attempted &&
+      compiler->attempts < ZX_JIT_BUDGET) {
+    code->attempted = 1;
+    zx_jit_compile(compiler, code, primary, other, fork);
+  }
   if (code && code->page && code->heat >= ZX_JIT_THRESHOLD) {
     double previous[6];
     ZxLoopOutput output = {.items = compiler->output};
-    if (t->store) {
+    if (t->store || t->row) {
       output.slots = compiler->output;
-      ZxHeap *target = zx_trace_container(frame, extra, t->store - 1);
+      ZxHeap *target = t->store ? zx_trace_container(frame, extra, t->store - 1) : NULL;
       output.capacity =
-          zx_loop_slots(code, target, state[0].heap, cursor, output.slots);
+          t->row ? zx_loop_rows(code, t->projection, target, state[0].heap, cursor,
+                                output.slots)
+                 : zx_loop_slots(code, target, state[0].heap, cursor, output.slots);
       if (!output.capacity) {
         return 0;
       }
@@ -152,7 +183,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     unsigned completed = loop_entry(code)(v, previous, &output);
     compiler->entries++;
     compiler->iterations += completed;
-    if (t->store) {
+    if (t->store || t->row) {
       /* Stop speculating far ahead of an arithmetic guard that keeps
          failing. Grow back to a full batch after successful entries. */
       if (completed < output.capacity) {
@@ -193,10 +224,20 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
 #else
   (void)slot;
+  (void)initial;
 #endif
   ZxTraceMapSlot slots[ZX_TRACE_MAP_SLOTS];
   ZxTraceMapSlot *cache = NULL;
   ZxTraceWords words;
+  ZxTraceRow rows[ZX_TRACE_ROWS];
+  const ZxTraceRow *row = NULL;
+  ZxHeap *row_target = NULL;
+  if (t->row) {
+    memset(rows, 0, sizeof rows);
+    if (t->store) {
+      row_target = zx_trace_container(frame, extra, t->store - 1);
+    }
+  }
   if (!t->split && t->store && zx_trace_boxed_key(t, t->key)) {
     memset(slots, 0, sizeof slots);
     cache = slots;
@@ -206,6 +247,14 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   double last[ZX_TRACE_EXTRA];
   unsigned iteration = 0;
   unsigned limit = zx_trace_limit(primary);
+#ifdef ZX_TRACE_X64
+  /* Count the trial that installs the plan. Keep the old code alive until
+     this candidate succeeds, and leave one iteration for required replay. */
+  if (initial && compiler && compiler->runtime == r &&
+      compiler->attempts < ZX_JIT_BUDGET && limit > ZX_JIT_THRESHOLD) {
+    limit = ZX_JIT_THRESHOLD + !primary->commit;
+  }
+#endif
   for (; iteration < limit; ++iteration) {
     t = primary;
     for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
@@ -233,6 +282,18 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       case ZX_TRACE_NOT:
         *out = !v[s->left];
+        break;
+      case ZX_TRACE_ROW:
+        if (!state || cursor + iteration >= state[0].heap->length ||
+            !(row =
+                  zx_trace_row(rows, t->projection,
+                               state[0].heap->items[cursor + iteration], row_target))) {
+          goto done;
+        }
+        *out = row->number;
+        break;
+      case ZX_TRACE_ROW_GET:
+        *out = row->slot->number;
         break;
       case ZX_TRACE_SPLIT:
         if (!zx_trace_words(&words, *keys[s->left - ZX_TRACE_REGS], s->bits)) {
@@ -329,7 +390,10 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       }
     }
-    if (t->store) {
+    if (row_target) {
+      undo = (ZxTraceWrite){row->slot, row->slot->number, NULL};
+      row->slot->number = v[t->element];
+    } else if (t->store) {
       ZxHeap *h = zx_trace_container(frame, extra, t->store - 1);
       if (zx_trace_boxed_key(t, t->key)
               ? !zx_trace_key_store(h, *keys[t->key - ZX_TRACE_REGS], v[t->element],
@@ -357,11 +421,12 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
 done:
 #ifdef ZX_TRACE_X64
-  if (code && code->heat < ZX_JIT_THRESHOLD &&
-      (code->page || compiler->attempts < ZX_JIT_BUDGET)) {
-    code->heat += iteration;
-    if (!code->page && code->heat >= ZX_JIT_THRESHOLD) {
-      zx_jit_compile(compiler, code, primary, other, fork);
+  if (iteration) {
+    unsigned retired = iteration - !primary->commit;
+    if (initial) {
+      *initial = retired;
+    } else if (code && code->heat < ZX_JIT_THRESHOLD) {
+      code->heat += retired;
     }
   }
 #endif
@@ -400,7 +465,7 @@ static inline int zx_trace_enter(ZxRuntime *r, ZxFrame *frame, unsigned function
       !site->primary.commit || r->lua_debug_event) {
     return 0;
   }
-  zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot);
+  zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot, NULL);
   return 1;
 }
 
@@ -414,7 +479,8 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
   size_t slot = zx_trace_slot(r, function, tail);
   ZxTraceSite *site = r->trace_sites[slot];
   if (site && site->function == function && site->top == top && site->tail == tail) {
-    int result = zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot);
+    int result =
+        zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot, NULL);
     if (result) {
       return result;
     }
@@ -431,7 +497,8 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     }
     unsigned fork = zx_trace_fork(&t, &other, &r->program, fn, top, tail, reverse);
     t.commit = zx_trace_can_commit(&t, fn, top);
-    int result = zx_trace_run(r, &t, frame, &other, fork, SIZE_MAX);
+    unsigned initial = 0;
+    int result = zx_trace_run(r, &t, frame, &other, fork, SIZE_MAX, &initial);
     if (result) {
       if (!site) {
         site = malloc(sizeof *site);
@@ -443,6 +510,9 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       }
 #ifdef ZX_TRACE_X64
       zx_jit_retire(r, slot);
+      if (zx_loop_compiler && zx_loop_compiler->runtime == r) {
+        zx_loop_compiler->slots[slot].heat = initial;
+      }
 #endif
       site->function = function;
       site->top = top;

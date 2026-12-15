@@ -50,7 +50,9 @@ enum {
   ZX_TRACE_NEXT,
   ZX_TRACE_JS_ITEM,
   ZX_TRACE_INDEX_LENGTH,
-  ZX_TRACE_NOT
+  ZX_TRACE_NOT,
+  ZX_TRACE_ROW,
+  ZX_TRACE_ROW_GET
 };
 
 typedef struct {
@@ -89,6 +91,8 @@ typedef struct {
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
   unsigned reads_array, commit, split, unrolled, sampled;
+  unsigned row;
+  ZxTraceProjection projection;
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
@@ -385,8 +389,90 @@ static inline void zx_trace_fold_shifts(ZxScalarTrace *t, unsigned *uses) {
   }
 }
 
+/* Fuse a private split with constant field reads and integer conversion.
+   Account for every use before discarding any operation, including unused
+   field reads that could raise. A miss replays the original iteration. */
+static inline void zx_trace_project(ZxScalarTrace *t, unsigned *used) {
+  if (t->append || t->unrolled || !t->iterator) {
+    return;
+  }
+  unsigned pull = 0, split = 0, number = 0, reads = 0, fields = 0;
+  ZxTraceProjection p = {0};
+  for (unsigned i = 0; i < t->count; ++i) {
+    ZxTraceStep s = t->steps[i];
+    unsigned id = ZX_TRACE_REGS + i;
+    switch (s.op) {
+    case ZX_TRACE_KEY_NEXT:
+      if (pull || used[id] != 1) {
+        return;
+      }
+      pull = id;
+      break;
+    case ZX_TRACE_SPLIT:
+      if (!pull || s.left != pull || split) {
+        return;
+      }
+      split = id;
+      p.change = (int)s.bits;
+      break;
+    case ZX_TRACE_WORD: {
+      if (!split || s.left != split || s.right < ZX_TRACE_REGS ||
+          t->steps[s.right - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
+        return;
+      }
+      double column = zx_scalar_constant(t->steps[s.right - ZX_TRACE_REGS].bits);
+      if (!(column >= -ZX_TRACE_COLUMNS && column < ZX_TRACE_COLUMNS &&
+            column == (int)column)) {
+        return;
+      }
+      ++fields;
+      if (t->store && t->key == id) {
+        p.key = (int)column;
+      } else {
+        if (number || used[id] != 1) {
+          return;
+        }
+        number = id;
+        p.number = (int)column;
+      }
+      break;
+    }
+    case ZX_TRACE_INT:
+      if (!number || s.left != number) {
+        return;
+      }
+      ++reads;
+      break;
+    case ZX_GUARD_INDEX:
+    case ZX_GUARD_MAP_GET:
+    case ZX_GUARD_MAP_GET_DEFAULT:
+      if (!t->store || s.left + 1u != t->store || s.right != t->key) {
+        return;
+      }
+      break;
+    case ZX_TRACE_KEY_AT:
+    case ZX_TRACE_INDEX_LENGTH:
+    case ZX_TRACE_NEXT:
+      return;
+    }
+  }
+  if (reads != 1 || fields != 1 + !!t->store || used[split] != fields) {
+    return;
+  }
+  /* The projection now owns the field indices. Remove constants that
+     have no other consumers, without changing a shared literal. */
+  for (unsigned i = 0; i < t->count; ++i) {
+    if (t->steps[i].op == ZX_TRACE_WORD) {
+      --used[t->steps[i].right];
+    }
+  }
+  t->projection = p;
+  t->row = pull;
+}
+
 /* Folding an index or a type check may leave a literal with no consumers.
-   Drop only constants. Even an unused calculation can raise an exception. */
+   Apart from operations guarded by a fused pull, drop only constants.
+   Even an unused calculation can raise an exception. */
 static inline void zx_trace_prune_literals(ZxScalarTrace *t) {
   unsigned used[ZX_TRACE_FIRST_LIST] = {0};
   unsigned char map[ZX_TRACE_FIRST_LIST];
@@ -404,11 +490,26 @@ static inline void zx_trace_prune_literals(ZxScalarTrace *t) {
   ++used[t->key];
   if (!t->forks) {
     zx_trace_fold_shifts(t, used);
+    if (t->split) {
+      zx_trace_project(t, used);
+    }
   }
   unsigned count = 0;
   for (unsigned i = 0; i < t->count; ++i) {
     unsigned id = ZX_TRACE_REGS + i;
     ZxTraceStep step = t->steps[i];
+    if (t->row) {
+      if (id == t->row) {
+        step = (ZxTraceStep){.op = ZX_TRACE_ROW};
+      } else if (step.op == ZX_TRACE_SPLIT || step.op == ZX_TRACE_WORD ||
+                 step.op == ZX_TRACE_INT) {
+        map[id] = map[t->row];
+        continue;
+      } else if (step.op == ZX_GUARD_INDEX || step.op == ZX_GUARD_MAP_GET ||
+                 step.op == ZX_GUARD_MAP_GET_DEFAULT) {
+        step = (ZxTraceStep){.op = ZX_TRACE_ROW_GET};
+      }
+    }
     if (step.op == ZX_TRACE_CONSTANT && !used[id]) {
       continue;
     }

@@ -11,6 +11,7 @@
 typedef struct {
   double *items;
   uint32_t capacity, count, previous;
+  const ZxValue *input, *end;
 } ZxLoopOutput;
 
 /* SysV leaf function. RDI points to the unboxed trace slots, RSI to the
@@ -85,6 +86,15 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
   unsigned op = s->op, x = s->left, y = s->right;
   if (op == ZX_TRACE_CONSTANT) {
     loop_immediate(b, 0, s->bits);
+  } else if (op == ZX_TRACE_NEXT) {
+    /* R10 advances privately. The caller commits the cursor only for
+       retired iterations, even when a later guard rejects this item. */
+    ZX_EMIT(0x4d, 0x39, 0xda); /* cmp r10, r11 */
+    loop_exit(b, 0x83);
+    ZX_EMIT(0x41, 0x83, 0x7a, offsetof(ZxValue, type), ZX_NUMBER);
+    loop_exit(b, 0x85);
+    ZX_EMIT(0xf2, 0x41, 0x0f, 0x10, 0x42, offsetof(ZxValue, number));
+    ZX_EMIT(0x49, 0x83, 0xc2, sizeof(ZxValue));
   } else if (op == ZX_TRACE_TRUE || op == ZX_TRACE_FALSE) {
     loop_zero_guard(b, x, op == ZX_TRACE_TRUE);
     return 1;
@@ -148,16 +158,25 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
 
 static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
                      unsigned *header, unsigned fork, unsigned *alternate) {
-  if (!t->carried || t->carried > 6 || t->count > ZX_TRACE_STEPS ||
-      t->invariant >= t->count || t->iterator || t->store ||
+  if ((!t->carried && !t->iterator) || t->carried > 6 || t->count > ZX_TRACE_STEPS ||
+      t->invariant >= t->count || (t->iterator && t->commit) || t->store ||
       (t->append && (t->commit || t->reads_array))) {
     return 0;
   }
+  /* A fork consumes the same item in its common prefix. Never hoist
+     a pull or issue another one after choosing an arm. */
+  int pulled = first && t->iterator;
   for (unsigned i = first; i < t->count; i++) {
     if (i == t->invariant) {
       *header = b->used;
     }
     const ZxTraceStep *s = t->steps + i;
+    if (s->op == ZX_TRACE_NEXT) {
+      if (!t->iterator || pulled || i < t->invariant || i >= fork) {
+        return 0;
+      }
+      pulled = 1;
+    }
     unsigned result = ZX_TRACE_REGS + i;
     if (s->left >= result || s->right >= result || !loop_step(b, s, result)) {
       return 0;
@@ -170,6 +189,9 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
          failures as exits to the same unmodified iteration. */
       *alternate = b->fixups[--b->exits];
     }
+  }
+  if (t->iterator && !pulled) {
+    return 0;
   }
   if (t->append) {
     /* ECX = output->count. Record this boundary even on a filtered arm,
@@ -218,15 +240,19 @@ static int loop_emit(ZxLoopBuffer *b, const ZxScalarTrace *t,
   if (t->append) {
     ZX_EMIT(0x49, 0x89, 0xd0, 0x4d, 0x8b, 0x08); /* r8 = output, r9 = output->items */
   }
+  if (t->iterator) {
+    ZX_EMIT(0x4c, 0x8b, 0x52, offsetof(ZxLoopOutput, input));
+    ZX_EMIT(0x4c, 0x8b, 0x5a, offsetof(ZxLoopOutput, end));
+  }
   unsigned header = 0, alternate = 0;
   if (!loop_path(b, t, 0, &header, fork, &alternate)) {
     return 0;
   }
   if (fork < ZX_TRACE_STEPS) {
-    if (!alternate || other->append != t->append || fork < t->invariant ||
-        fork >= other->count || other->invariant != t->invariant ||
-        other->commit != t->commit || other->carried != t->carried ||
-        memcmp(t->carry, other->carry, t->carried)) {
+    if (!alternate || other->iterator != t->iterator || other->append != t->append ||
+        fork < t->invariant || fork >= other->count ||
+        other->invariant != t->invariant || other->commit != t->commit ||
+        other->carried != t->carried || memcmp(t->carry, other->carry, t->carried)) {
       return 0;
     }
     uint32_t displacement = b->used - alternate - 4;

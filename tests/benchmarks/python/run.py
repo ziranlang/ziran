@@ -21,7 +21,8 @@ shared = runpy.run_path(str(HERE.parent / 'tk/run.py'))
 digest = shared['digest']
 execution_counts = shared['execution_counts']
 CASES = {'batches': 'Nested loops', 'selection': 'Filtered list',
-         'reduction': 'Generator sum', 'frequencies': 'Word counts', 'text': 'Text records'}
+         'reduction': 'Generator sum', 'frequencies': 'Word counts', 'text': 'Text records',
+         'methods': 'Object methods'}
 
 
 def measure(cmd, expected, profile=None):

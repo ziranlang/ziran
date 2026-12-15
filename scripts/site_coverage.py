@@ -573,7 +573,7 @@ def python_performance():
             'with native code. Compilation and packaging are excluded.</p>'
             f'{table}<p>Launch order rotates each round. Every run must match CPython’s output. '
             'Separate profiling runs verify which functions ran as native code. These programs exercise loops, '
-            'lists, generators, dictionaries and strings. The Tk comparison below includes window creation and drawing.</p>'
+            'lists, generators, dictionaries, strings and object methods. The Tk comparison below includes window creation and drawing.</p>'
             '<p><a href="/assets/python-benchmarks.json">Samples, profiles and hashes</a> · '
             '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python">Benchmark source</a></p>')
 

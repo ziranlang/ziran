@@ -57,13 +57,13 @@ Examples exercise classic and themed widgets, layout, text editing, variables, m
 
 ## Compare Python core performance
 
-Build the Linux compiler and runner, then compare the [five programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, and a packaged ZX03 ahead-of-time build.
+Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, and a packaged ZX03 ahead-of-time build.
 
 ```sh
 python3 tests/benchmarks/python/run.py --runs 8 --output /tmp/python-benchmarks.json
 ```
 
-The [results](https://ziran-lang.org/coverage/python#python-benchmark) include process startup and exclude compilation and packaging. Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
+The [results](https://ziran-lang.org/coverage/python#python-benchmark) include process startup and exclude compilation and packaging. Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
 
 ## Compare Tk performance
 

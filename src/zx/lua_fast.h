@@ -20,6 +20,13 @@ typedef struct {
   ZxValue metatable;
 } ZxTable;
 
+/* String fields and nonpositive keys cannot collide with a sequence append.
+   Migration consumes every live numeric hash key up through heap->length.
+   A deletion or a rehash can leave the bound conservatively high. */
+static inline int zx_table_dense_end(const ZxHeap *heap) {
+  return heap->table_sparse_end != UINT32_MAX && heap->table_sparse_end <= heap->length;
+}
+
 static inline ZxValue zx_lua_fetch(ZxRuntime *r, ZxValue object, ZxValue key,
                                    uint32_t name) {
   if (object.type == ZX_TABLE) {
@@ -80,7 +87,7 @@ static inline void zx_lua_store(ZxRuntime *r, ZxValue object, ZxValue key,
         return;
       }
     } else if (heap->length < heap->capacity &&
-               key.number == (double)(heap->length + 1) && !table->used &&
+               key.number == (double)(heap->length + 1) && zx_table_dense_end(heap) &&
                table->metatable.type != ZX_TABLE && value.type != ZX_VOID &&
                value.type != ZX_NULL) {
       heap->items[heap->length++] = value;
@@ -106,7 +113,7 @@ static inline ZxValue zx_lua_prefix(ZxRuntime *r, unsigned op, ZxValue value) {
   }
   if (op == ZX_LUA_LEN && value.type == ZX_TABLE) {
     ZxHeap *heap = value.heap;
-    if (!((ZxTable *)heap->data)->used &&
+    if (zx_table_dense_end(heap) &&
         (!heap->length || heap->items[heap->length - 1].type != ZX_VOID)) {
       return (ZxValue){ZX_NUMBER, .number = (double)heap->length};
     }

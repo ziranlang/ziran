@@ -321,6 +321,9 @@ struct ZxHeap {
     uint32_t function;
     /* Immutable strings reuse the function slot for indexed property lookup. */
     uint32_t property_hash;
+    /* Largest positive integer key ever stored in a table's hash part.
+       UINT32_MAX means the bound saturated. No extra per-table storage. */
+    uint32_t table_sparse_end;
   };
 
   size_t length, capacity;

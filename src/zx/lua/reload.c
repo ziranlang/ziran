@@ -149,11 +149,7 @@ static void reuse_chunk(ZxRuntime *r, ZxValue chunks, ZxValue chunk) {
     uint32_t first = p->modules[index].init;
     for (uint32_t i = 0; i < (uint32_t)slots.number; i++) {
       ZxFunction *fn = &p->functions[first + i];
-      for (uint32_t j = 0; j < fn->length; j++) {
-        free(fn->code[j].args);
-      }
-      free(fn->code);
-      free(fn->parameters);
+      zx_dispose_function(fn);
       *fn = (ZxFunction){0};
     }
     if (slots.number >= count && target == module) {

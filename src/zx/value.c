@@ -3175,6 +3175,9 @@ void zx_safepoint(ZxRuntime *r) {
 }
 
 void zx_release_operands(ZxFunction *f, uint32_t first, uint32_t end) {
+  if (f->packed_operands) {
+    return;
+  }
   for (uint32_t j = first; j < end; j++) {
     free(f->code[j].args);
   }

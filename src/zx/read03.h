@@ -66,7 +66,17 @@ static unsigned char parameter03(uint32_t type) {
   return 255;
 }
 
+/* Reuse scratch space across functions. Decoding can expand a branch into
+   several parallel moves, so its final instruction count is not known until
+   both the control flow and the live shared definitions have been checked. */
 typedef struct {
+  uint32_t *words;
+  size_t capacity;
+} Words03;
+
+typedef struct {
+  Words03 *operands;
+  size_t used;
   Reader *in;
   ZxRuntime *runtime;
   Binding03 *imports;
@@ -121,9 +131,23 @@ static uint32_t *emit03(Decode03 *d, uint32_t op, uint32_t n) {
   if (f->length == d->code_capacity) {
     f->code = grow03(f->code, &d->code_capacity, sizeof *f->code);
   }
-  ZxInstruction *at = &f->code[f->length++];
-  *at = (ZxInstruction){op, n, alloc(n, sizeof(uint32_t))};
-  return at->args;
+  Words03 *pool = d->operands;
+  size_t limit = SIZE_MAX / sizeof(uint32_t);
+  require03(d->in, n <= limit - d->used, "operand limit");
+  size_t end = d->used + n;
+  if (end > pool->capacity) {
+    size_t size = end <= limit / 2 ? end * 2 : end;
+    uint32_t *words = realloc(pool->words, size * sizeof *words);
+    if (!words) {
+      zx_error("out of memory");
+    }
+    pool->capacity = size;
+    pool->words = words;
+  }
+  f->code[f->length++] = (ZxInstruction){op, n, NULL};
+  d->used = end;
+  /* The result is valid only until the next emit. */
+  return pool->words + (end - n);
 }
 
 /* Only graphs with direct references across non-entry blocks need the
@@ -759,9 +783,10 @@ static void decode_op03(Decode03 *d, int last) {
     edge03(d, no);
     if (d->fn->length > d->cfg[d->block].start && d->block && !yes[1] && !no[1]) {
       ZxInstruction *prev = &d->fn->code[d->fn->length - 1];
-      if (prev->op == ZX_OP_UNARY && !prev->args[1] && prev->args[0] == condition) {
-        condition = prev->args[2];
-        free(prev->args);
+      uint32_t *args = d->operands->words + (d->used - prev->count);
+      if (prev->op == ZX_OP_UNARY && !args[1] && args[0] == condition) {
+        condition = args[2];
+        d->used -= prev->count;
         d->fn->length--;
         yes = a + 3;
         no = a + 1;
@@ -770,6 +795,7 @@ static void decode_op03(Decode03 *d, int last) {
     out = emit03(d, ZX_OP_BRANCH, 2);
     out[0] = condition;
     out[1] = no[0];
+    size_t destination = d->used - 1;
     transfer03(d, yes);
     if (no[1] || yes[0] != d->block + 1) {
       emit03(d, ZX_OP_JUMP, 1)[0] = yes[0];
@@ -778,7 +804,7 @@ static void decode_op03(Decode03 *d, int last) {
       /* An internal destination is an instruction offset above the range of
          block ids. Branch argument transfers run only on the chosen edge. */
       require03(in, d->fn->length <= UINT32_MAX - d->blocks, "edge offset limit");
-      out[1] = d->blocks + d->fn->length;
+      d->operands->words[destination] = d->blocks + d->fn->length;
       transfer03(d, no);
       if (no[0] != d->block + 1) {
         emit03(d, ZX_OP_JUMP, 1)[0] = no[0];
@@ -961,9 +987,7 @@ static void body03(Decode03 *d) {
         d->values[i].saved = ++fn->registers;
       }
     }
-    for (uint32_t i = 0; i < fn->length; ++i) {
-      free(fn->code[i].args);
-    }
+    d->used = 0;
     for (uint32_t i = 0; i < d->blocks; ++i) {
       d->cfg[i].count = 0;
     }
@@ -975,8 +999,22 @@ static void body03(Decode03 *d) {
     blocks03(d);
     free(d->dom);
   }
+  /* Keep writable operands next to the final instructions. Resolve pointers
+     only now, when neither the code nor the word buffer can move again. */
+  size_t bytes = d->used * sizeof(uint32_t);
+  require03(in, fn->length <= (SIZE_MAX - bytes) / sizeof *fn->code, "code limit");
+  ZxInstruction *code = realloc(fn->code, fn->length * sizeof *code + bytes);
+  if (!code) {
+    zx_error("out of memory");
+  }
+  fn->code = code;
+  fn->packed_operands = 1;
+  uint32_t *operands = (uint32_t *)(code + fn->length);
+  memcpy(operands, d->operands->words, bytes);
   for (uint32_t i = 0; i < fn->length; i++) {
     ZxInstruction *op = &fn->code[i];
+    op->args = operands;
+    operands += op->count;
     /* Block temporaries share one range. A scope exit releases the entire
        range, including stale slots from a longer predecessor. Entry values
        and promoted cells are outside the range. */
@@ -1191,6 +1229,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   }
   p->function_count = vector03(in, 40);
   p->functions = alloc(p->function_count, sizeof *p->functions);
+  Words03 operands = {0};
   const Signature03 **signatures = alloc(p->function_count, sizeof *signatures);
   if (layout) {
     layout->function_offsets = alloc(p->function_count, sizeof(size_t));
@@ -1221,6 +1260,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
                 "initializer must be () -> void");
     }
     Decode03 d = {.in = in,
+                  .operands = &operands,
                   .initializer = initializer,
                   .runtime = r,
                   .imports = imports,
@@ -1240,6 +1280,7 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
       layout->values += d.count;
     }
   }
+  free(operands.words);
   for (uint32_t i = 0; i < p->module_count; i++) {
     uint32_t id = p->modules[i].init;
     require03(in, id < p->function_count, "invalid initializer");

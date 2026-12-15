@@ -360,7 +360,10 @@ typedef struct {
 struct ZxFunction {
   uint32_t name, module, arity, captures, locals, registers, length;
   uint32_t source_line;
-  unsigned char result, *parameters;
+  unsigned char result;
+  /* Decoded operands may share the allocation that owns code. */
+  unsigned char packed_operands;
+  unsigned char *parameters;
   ZxInstruction *code;
   ZxNative native;
   /* Optional pure numeric entry using positional arguments directly. */

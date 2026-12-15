@@ -74,6 +74,7 @@ static void usage(void) {
        "[-o "
        "PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
+       "       ziran encode SOURCE [--overlay-stdin] [-o IMAGE.zx]\n"
        "       ziran emit-native SOURCE|IMAGE.zx|- [-o FILE.c]\n"
        "         [--functions-only]\n"
        "       ziran inspect IMAGE.zx|- [--details] [--graph]\n"
@@ -288,10 +289,11 @@ int main(int argc, char **argv) {
       zx_error("unknown compiler option %s", argv[i]);
     }
   }
-  if (overlay &&
-      (strcmp(command, "build") || !strcmp(input, "-") || ends(input, ".zx") ||
-       (!image_target(target) && strcmp(target, "web")))) {
-    zx_error("--overlay-stdin requires a source file and a ZX or web build");
+  int overlay_target =
+      !strcmp(command, "encode") ||
+      (!strcmp(command, "build") && (image_target(target) || !strcmp(target, "web")));
+  if (overlay && (!overlay_target || !strcmp(input, "-") || ends(input, ".zx"))) {
+    zx_error("--overlay-stdin requires a source file and encode or a ZX or web build");
   }
   if (external_packages && (strcmp(command, "build") || !image_target(target) ||
                             !strcmp(input, "-") || ends(input, ".zx"))) {

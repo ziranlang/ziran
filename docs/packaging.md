@@ -291,7 +291,9 @@ Build a single source entry with `--overlay-stdin` to preview unsaved buffers.
 For `--target zx` and `--target web`, stdin is a JSON object mapping absolute
 paths of existing files to their replacement text. Imports, includes, resource
 paths and diagnostics still refer to the original files. The compiler leaves
-them untouched.
+them untouched. During live edits, `ziran encode SOURCE --overlay-stdin`
+accepts the same input and writes the portable ZX image directly to stdout.
+It skips generating declaration files and intermediate image files.
 
 `ZIRAN_WEB_PREVIEW=1` enables live updates in an editor web build. The preview
 can replace Lua entry callbacks in the running game or load a new ZX image in

@@ -430,6 +430,134 @@ static void callback_cases(void) {
   SetAudioStreamBufferSizeDefault(0);
 }
 
+/* Require both panned sounds in the same block before inspecting the chain.
+ * The master volume stays at zero. A per-stream callback would see only one
+ * channel, and a callback after master gain would see silence.
+ * Transform the observed stereo frame. Keep the callback bounded even on
+ * the interpreter, where the entire chain shares one device deadline. */
+static void offset_pair(void *data, unsigned frames) {
+  if (frames) {
+    offset_samples((float *)data + 2 * (frames - 1), 1);
+  }
+}
+
+static void halve_pair(void *data, unsigned frames) {
+  if (frames) {
+    halve_samples((float *)data + 2 * (frames - 1), 1);
+  }
+}
+
+static int mixed_input, mixed_step, mixed_values[6];
+
+static void check_mix(void *data, unsigned frames) {
+  float *p = data;
+  mixed_input = frames && fabs(p[2 * frames - 2] - 0.25f) < 0.001 &&
+                fabs(p[2 * frames - 1] + 0.5f) < 0.001;
+}
+
+static void print_mix(void) {
+  printf("AttachAudioMixedProcessor %d %d\n", mixed_values[0], mixed_values[1]);
+  printf("DetachAudioMixedProcessor %d %d %d %d\n", mixed_values[2], mixed_values[3],
+         mixed_values[4], mixed_values[5]);
+}
+
+static void observe_mix(void *data, unsigned frames) {
+  if (!mixed_input || mixed_step >= 3) {
+    return;
+  }
+#ifdef RAYLIB_REFERENCE
+  if (observed) {
+    return;
+  }
+#endif
+  float *p = data;
+  mixed_values[2 * mixed_step] = (int)round(p[2 * frames - 2] * 10000);
+  mixed_values[2 * mixed_step + 1] = (int)round(p[2 * frames - 1] * 10000);
+#ifdef RAYLIB_REFERENCE
+  observed = 1;
+  sem_post(&capture_ready);
+#else
+  /* This final observer runs on the application thread, including in a
+   * browser after the entry point yields. Change the chain for the next block. */
+  mixed_step++;
+  if (mixed_step == 1) {
+    DetachAudioMixedProcessor(offset_pair);
+  } else if (mixed_step == 2) {
+    DetachAudioMixedProcessor(halve_pair);
+  } else {
+    print_mix();
+    DetachAudioMixedProcessor(check_mix);
+    DetachAudioMixedProcessor(observe_mix);
+  }
+#endif
+}
+
+static void mixed_cases(void) {
+  InitAudioDevice();
+  if (!IsAudioDeviceReady()) {
+    abort();
+  }
+  SetMasterVolume(0);
+  Wave wave = {24000, 48000, 32, 2, MemAlloc(24000 * 2 * sizeof(float))};
+  if (!wave.data) {
+    abort();
+  }
+  float *pcm = wave.data;
+  for (unsigned i = 0; i < wave.frameCount; i++) {
+    pcm[2 * i] = 0.25f;
+    pcm[2 * i + 1] = -0.5f;
+  }
+  Sound left = LoadSoundFromWave(wave), right = LoadSoundFromWave(wave);
+  UnloadWave(wave);
+  if (!IsSoundValid(left) || !IsSoundValid(right)) {
+    abort();
+  }
+  SetSoundPan(left, -1);
+  SetSoundPan(right, 1);
+  AttachAudioMixedProcessor(check_mix);
+  AttachAudioMixedProcessor(offset_pair);
+  AttachAudioMixedProcessor(halve_pair);
+  AttachAudioMixedProcessor(offset_pair);
+  PlaySound(left);
+  PlaySound(right);
+#ifdef RAYLIB_REFERENCE
+  /* Upstream calls the chain while holding its mixer lock. Change it only
+   * after the callback signals and the API releases that lock. */
+  if (sem_init(&capture_ready, 0, 0)) {
+    abort();
+  }
+  for (mixed_step = 0; mixed_step < 3; mixed_step++) {
+    observed = 0;
+    AttachAudioMixedProcessor(observe_mix);
+    wait_for_capture();
+    DetachAudioMixedProcessor(observe_mix);
+    if (mixed_step == 0) {
+      DetachAudioMixedProcessor(offset_pair);
+    } else if (mixed_step == 1) {
+      DetachAudioMixedProcessor(halve_pair);
+    }
+  }
+  sem_destroy(&capture_ready);
+  DetachAudioMixedProcessor(check_mix);
+  print_mix();
+#else
+  AttachAudioMixedProcessor(observe_mix);
+  if (zx_audio_mix_mode == ZX_AUDIO_MIX_EVENT) {
+    return;
+  }
+  double deadline = GetTime() + 3;
+  while (mixed_step < 3 && GetTime() < deadline) {
+    WaitTime(0.005);
+  }
+  if (mixed_step != 3) {
+    abort();
+  }
+#endif
+  UnloadSound(left);
+  UnloadSound(right);
+  CloseAudioDevice();
+}
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   int before = IsAudioDeviceReady();
@@ -453,5 +581,6 @@ int main(void) {
   CloseAudioDevice();
   printf("CloseAudioDevice %d\n", IsAudioDeviceReady());
   printf("IsAudioDeviceReady %d %d %d\n", before, ready, IsAudioDeviceReady());
+  mixed_cases();
   return 0;
 }

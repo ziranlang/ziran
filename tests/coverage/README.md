@@ -134,6 +134,14 @@ the real AudioContext. These checks compare API observations. They do not record
 physical speaker output. The runner captures hashes of the provider, browser
 application, Wasm module and worker alongside the compiler and source inputs.
 
+For `AttachAudioMixedProcessor` and `DetachAudioMixedProcessor`, pan two sounds
+entirely to opposite channels and mute the master. Inspect a block containing
+both voices. In the last stereo frame, add an offset, halve both samples and
+add the same offset again.
+Compare both channels with upstream, then detach the offset once and verify
+that both registrations disappeared. Removing the halving callback must restore
+the original pair. This tests the final mix before master volume.
+
 `window.c` runs on a private 1280 × 1024 X11 display and a packaged Chromium
 canvas at the same screen size and scale. The Linux ZX and native builds need
 SDL2, X11 and XRandR development files. The reference reads title, size hints,
@@ -224,9 +232,6 @@ remain unscored.
 - `UnloadVrStereoConfig` only logs that it is unimplemented in raylib 6.2.
   `ImageDrawTextPro` has an empty body in that release. Neither provides a
   resource release or a rendered result to compare.
-- `AttachAudioMixedProcessor` and `DetachAudioMixedProcessor` need an application
-  callback on the final stereo mix. The stream processor tests observe individual
-  streams before mixing and cannot establish this behavior.
 
 To regenerate the inventory after updating the pinned release, use
 `python3 tests/coverage/raylib/reference.py /tmp/raylib-reference --refresh`.

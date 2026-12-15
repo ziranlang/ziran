@@ -143,7 +143,7 @@ function checkProgram(
   }
   function checkOp(length: number, op: number, n: number, a: number, b: number) {
     const count = operandCounts[op];
-    if (!count || (op === OP.DIRECT && !verifiedGraph)) {
+    if (!count || (op >= OP.DIRECT && !verifiedGraph)) {
       throw Error(`invalid instruction ${op}`);
     }
     if (count > 0 ? n !== count : n < -count) {

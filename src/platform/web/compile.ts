@@ -386,6 +386,12 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
         }
         break;
       }
+      case OP.I32_ARGUMENT:
+        expression = `vm.i32Argument(arguments[${b}])`;
+        break;
+      case OP.I32:
+        expression = `vm.i32(${b},${c},${reg(d)},${reg(instruction[5])})`;
+        break;
       case OP.ARGUMENT:
         expression = `arguments[${b}]`;
         break;

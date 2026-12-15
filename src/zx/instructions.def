@@ -130,3 +130,6 @@ ZX_INSTRUCTION(DIRECT, 75, -2, {
   ZX_VALUES(values, R, 2, 1);
   R(a[0]) = zx_call_direct(r, a[1], values, ZX_COUNT(values));
 })
+ZX_INSTRUCTION(I32, 76, 5, R(a[0]) = zx_i32(a[1], a[2], R(a[3]), R(a[4]));)
+ZX_INSTRUCTION(I32_ARGUMENT, 77, 2,
+               R(a[0]) = zx_i32_argument(a[1] < argc ? args[a[1]] : zx_void());)

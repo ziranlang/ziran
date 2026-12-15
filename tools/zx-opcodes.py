@@ -23,6 +23,12 @@ if not guards or len(set(guards)) != len(guards):
     raise SystemExit('Unrecognized ZX guard definition')
 text += ('\nexport const GUARD = {\n' +
          ',\n'.join(f'  {name}: {i}' for i, name in enumerate(guards)) + '\n} as const;\n')
+operations = (zx / 'ops03.h').read_text().split('#define ZX03_OPERATIONS(X)')[1].split('#define ZX03_ID')[0]
+wire = re.findall(r'X\((\w+), (\d+),', operations)
+if not wire or len(set(key for key, _ in wire)) != len(wire):
+    raise SystemExit('Unrecognized ZX03 operations')
+text += ('\nexport const V3 = {\n' +
+         ',\n'.join(f'  {key}: {value}' for key, value in wire) + '\n} as const;\n')
 if '--check' in sys.argv:
     if output.read_text() != text:
         raise SystemExit('Update browser opcodes with python3 tools/zx-opcodes.py')

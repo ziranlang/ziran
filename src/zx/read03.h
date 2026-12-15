@@ -52,6 +52,7 @@ static unsigned char parameter03(uint32_t type) {
     return ZX_STRING;
   case V3_FN:
     return ZX_FUNCTION;
+  case V3_I32:
   case V3_F64:
     return ZX_NUMBER;
   case V3_ARRAY:
@@ -478,9 +479,9 @@ static void signature03(Decode03 *d, Block03 *block, uint32_t n) {
 
 static void parameter_type03(Decode03 *d, Block03 *b, unsigned i, uint32_t type) {
   require03(d->in,
-            type == V3_BOOL || type == V3_F64 || type == V3_DYN || type == V3_TEXT ||
-                type == V3_BYTES || type == V3_FN || type == V3_ARRAY ||
-                type == V3_OBJECT || type == V3_NULL_VALUE,
+            type == V3_BOOL || type == V3_I32 || type == V3_F64 || type == V3_DYN ||
+                type == V3_TEXT || type == V3_BYTES || type == V3_FN ||
+                type == V3_ARRAY || type == V3_OBJECT || type == V3_NULL_VALUE,
             "unsupported block parameter type");
   require03(d->in, !b->types[i] || b->types[i] == type, "edge argument type mismatch");
   b->types[i] = type;
@@ -601,6 +602,17 @@ static void decode_op03(Decode03 *d, int last) {
     emit03(d, op == V3_NULL ? ZX_OP_NULL : ZX_OP_UNDEFINED, 1)[0] = v.slot = reg03(d);
     break;
   case V3_CONST:
+    if (type == V3_I32) {
+      SHAPE(I32, 1);
+      double value = a[0];
+      uint64_t bits;
+      memcpy(&bits, &value, sizeof bits);
+      out = emit03(d, ZX_OP_NUMBER, 3);
+      out[0] = v.slot = reg03(d);
+      out[1] = (uint32_t)bits;
+      out[2] = (uint32_t)(bits >> 32);
+      break;
+    }
     if (type == V3_BOOL) {
       SHAPE(BOOL, 1);
       require03(in, a[0] < 2, "invalid Boolean");
@@ -696,13 +708,55 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_SUB:
   case V3_MUL:
   case V3_DIV:
-    SHAPE(F64, 2);
-    out = emit03(d, ZX_OP_BINARY, 4);
+    if (op == V3_DIV || type == V3_F64) {
+      SHAPE(F64, 2);
+      out = emit03(d, ZX_OP_BINARY, 4);
+      out[0] = v.slot = reg03(d);
+      out[1] = op == V3_DIV ? 3 : op - V3_ADD;
+      out[2] = VALUE(0, F64).slot;
+      out[3] = VALUE(1, F64).slot;
+      break;
+    }
+    /* fall through */
+  case V3_SDIV:
+  case V3_UDIV:
+  case V3_SREM:
+  case V3_UREM:
+  case V3_BAND:
+  case V3_BOR:
+  case V3_XOR:
+  case V3_SHL:
+  case V3_LSHR:
+  case V3_ASHR:
+  case V3_NEG:
+  case V3_COMPARE:
+  case V3_CONVERT: {
+    uint32_t x, y, mode = 0;
+    if (op == V3_CONVERT) {
+      require03(
+          in, n == 2 && a[0] >= 3 && a[0] <= 6 && type == (a[0] <= 4 ? V3_F64 : V3_I32),
+          "invalid i32 conversion");
+      mode = a[0];
+      x = y = input03(d, a[1], mode <= 4 ? V3_I32 : V3_F64).slot;
+    } else if (op == V3_COMPARE) {
+      SHAPE(BOOL, 3);
+      require03(in, a[0] < 10, "invalid i32 predicate");
+      mode = a[0];
+      x = VALUE(1, I32).slot;
+      y = VALUE(2, I32).slot;
+    } else {
+      SHAPE(I32, op == V3_NEG ? 1u : 2u);
+      x = VALUE(0, I32).slot;
+      y = op == V3_NEG ? x : VALUE(1, I32).slot;
+    }
+    out = emit03(d, ZX_OP_I32, 5);
     out[0] = v.slot = reg03(d);
-    out[1] = op == V3_DIV ? 3 : op - V3_ADD;
-    out[2] = VALUE(0, F64).slot;
-    out[3] = VALUE(1, F64).slot;
+    out[1] = op;
+    out[2] = mode;
+    out[3] = x;
+    out[4] = y;
     break;
+  }
   case V3_GLOBAL_GET:
   case V3_GLOBAL_SET: {
     int set = op == V3_GLOBAL_SET;
@@ -958,7 +1012,8 @@ static void blocks03(Decode03 *d) {
         define03(d, (Value03){.type = V3_DYN, .slot = UINT32_MAX});
         continue;
       }
-      uint32_t *arg = emit03(d, ZX_OP_ARGUMENT, 2);
+      uint32_t *arg =
+          emit03(d, type == V3_I32 ? ZX_OP_I32_ARGUMENT : ZX_OP_ARGUMENT, 2);
       arg[0] = reg03(d);
       arg[1] = i;
       define03(d, (Value03){.type = type, .slot = arg[0]});

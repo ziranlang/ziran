@@ -1,5 +1,6 @@
 #include "heap.h"
 #include "guarded.h"
+#include "i32.h"
 #include "lua_fast.h"
 #include "loops.h"
 #include "byte_builder.h"

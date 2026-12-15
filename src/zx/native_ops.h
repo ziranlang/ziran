@@ -3,6 +3,7 @@
 
 #include "heap.h"
 #include "guarded.h"
+#include "i32.h"
 #include "trace_lua.h"
 #include "lua_fast.h"
 #include "byte_ops.h"

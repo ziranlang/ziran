@@ -1,9 +1,8 @@
 # ZX03 specification
 
-ZX03 is the default portable image for build, encode, run and package. The
+ZX03 is the only portable image format for build, encode, run and package. The
 [wire format](image.md) describes typed blocks and their verifier. The compiler
-emits the supported instructions and rejects unsupported programs. Use
-`--target zx02` for [ZX02](../../docs/zx02.md) compatibility. The
+emits the supported instructions and rejects unsupported programs. The
 [performance criteria](acceptance.md) track optimization separately.
 
 Use `run` before a source file or project directory for a
@@ -45,7 +44,7 @@ attempts, completed compilations, emitted bytes, compilation time in nanoseconds
 native loop entries and completed iterations to standard error. Function entry
 counts still describe the enclosing functions. Leave the variable unset or
 set it to `0` for the reference executor. The POSIX runner rejects a JIT request
-for ZX02 or an AOT package. AOT requires no permission to generate code at runtime.
+for an AOT package. AOT requires no permission to generate code at runtime.
 
 The JIT consumes the same scalar plans as AOT. It counts completed iterations
 from the first successful batch, excluding iterations that must be replayed.
@@ -108,7 +107,7 @@ ahead. Include compilation time when reporting JIT runs.
 
 ### Image and execution support
 
-The default source target shares the frontend linker. It encodes reachable
+The ZX03 writer uses the shared frontend linker. It encodes reachable
 blocks, typed block parameters, local SSA definitions, mutable cells, resources,
 provider imports and signatures. It reopens and verifies the image before writing.
 The reader expands the graph into the shared execution IR. Inspection includes
@@ -117,7 +116,7 @@ refer to the portable image. Instruction counts refer to decoded operations.
 
 `ziran inspect IMAGE.zx --graph` includes `--details` and adds the verified
 portable graph before runtime lowering. Use `-` to read the image from stdin.
-The command rejects ZX02, corrupt images and source files. It does not execute
+The command rejects corrupt images and source files. It does not execute
 initializers or load providers. The `graph` object uses zero-based array indices
 for the text and byte pools, signatures, imports, modules, resources, functions,
 blocks and instructions. Byte entries give payload offsets and lengths. Each
@@ -393,11 +392,11 @@ profile-guided AOT, wider JIT coverage and the deployment gates remain open.
 The native runtime shares one payload slot between a double and a heap
 pointer. The tag identifies the active member, including boxed locals and
 internal scalar sentinels. A value occupies 16 bytes on Linux x86-64. This
-layout is private to the host. Both ZX02 and ZX03 keep their portable bytes.
+layout is private to the host and does not affect the portable image.
 Rebuild native providers, the graphical host and generated code together
 with the runner. Linux validates the layout before passing runtime values to
-any of these libraries. ZX02 services that only exchange UTF-8 buffers keep
-their existing interface.
+any of these libraries. Services that exchange only UTF-8 buffers keep their
+existing interface.
 
 On Linux, packaging a linked ZX03 image preserves its exact bytes and compiles
 all linked functions into `program.so`. The generated table carries the image
@@ -448,27 +447,14 @@ Report code size, build cost and measured run time separately for both modes.
 4. **Observable behavior survives optimization.** Preserve results, identities, errors, callbacks, suspension, I/O order, resource contents and released data formats. A failed assumption continues at the exact semantic operation in the same ZX execution. No hidden change of program, engine or target.
 5. **Two independent verdicts.** Prove the implementation conforms. Separately measure the production player running Shovey against stock LÖVE with LuaJIT from launch to exit. The target is `2 × median(Ziran milliseconds) ≤ median(LÖVE milliseconds)` on equivalent runs. A compiler milestone cannot close the performance goal.
 
-## What ZX02 already did and what was missing
+## Measuring compiled code
 
-The [original module work](https://git.waozi.xyz/ziran/ziran/commit/0e19be0abf34936390f514fc6421b0574ab33714)
-introduced portable execution and native C generation together. The
-[current architecture](../../docs/architecture.md) supports both interpreting
-an image and translating its functions to C through `zx2c`. ZX02 records
-signatures and virtual registers. Its [instruction definitions](../../src/zx/instructions.def)
-include operations such as `LUA_ARITH`, `LUA_INDEX` and `CALL`. A single such
-instruction can check tags, probe a table, convert values or invoke user code.
-The [existing fast paths](../../src/zx/lua_fast.h) already eliminate some work.
-A native build can still perform these checks on each iteration. Compiling the
-runner itself also leaves the cost of dispatching the image's instructions.
-
-The [module rules](../../docs/vision.md) correctly separate portable code from
-host capabilities. They leave three questions open. Which facts about values
-survive linking and reopening an image? Which operations become direct machine
-instructions in the shipped player? Which measurement decides success? ZX03
-makes all three observable. Many optimizations could also be implemented over
-ZX02. The reason for a new format is to make typed data flow and effects a
-portable, verifiable contract across producers and consumers. Changing the
-magic bytes alone buys no speed.
+The [runtime](../../docs/architecture.md) can interpret a verified image or
+translate its functions to C through `zx2c`. A compiled host may still dispatch
+interpreted instructions. Even a compiled function may need to check tags,
+probe tables or call user code on each iteration. Use execution profiles to
+identify which application and module functions ran as native code, then
+measure the complete application against its reference.
 
 ## Ownership and execution
 

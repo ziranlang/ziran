@@ -41,9 +41,9 @@ export default {
       });
     }
     const redirects = {
-      "/docs/bundle": "/docs/zx02",
-      "/docs/bundle.html": "/docs/zx02",
-      "/docs/bundle/": "/docs/zx02",
+      "/docs/bundle": "/docs/zx03",
+      "/docs/bundle.html": "/docs/zx03",
+      "/docs/bundle/": "/docs/zx03",
       "/api": "/docs",
       "/api.html": "/docs",
       "/language": "/docs",

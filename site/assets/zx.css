@@ -1,11 +1,3 @@
-.standards-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 680px) {
-  .standards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 .table-wrap table {
   table-layout: fixed;
 }
@@ -14,57 +6,6 @@
 }
 .table-wrap td {
   overflow-wrap: anywhere;
-}
-.zx-format {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  grid-template-rows: auto 1fr auto auto;
-  gap: 1rem;
-  padding: clamp(1rem, 2vw, 1.5rem);
-}
-.zx-format .card-heading h3 {
-  font-size: 1.55rem;
-  letter-spacing: -0.025em;
-}
-.zx-format p {
-  margin: 0;
-  color: var(--muted);
-}
-.zx-status {
-  padding: 0.2rem 0.65rem;
-  border-radius: 2rem;
-  font-size: 0.76rem;
-  font-weight: 650;
-  color: var(--good);
-  background: var(--good-bg);
-}
-.zx-status.legacy {
-  color: var(--warn);
-  background: var(--warn-bg);
-}
-.zx-bytes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  font-size: clamp(0.8rem, 1.5vw, 1rem);
-}
-.zx-bytes code {
-  background: var(--site-soft);
-  padding: 0.4rem 0.65rem;
-  border-radius: 6px;
-  white-space: nowrap;
-}
-.zx-bytes code:first-child,
-.zx-action {
-  color: var(--accent);
-  font-weight: 650;
-}
-.zx-action {
-  font-size: 0.88rem;
-}
-.zx-format:has(a:hover, a:focus-visible) .zx-action {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 .zx-table {
   border: 1px solid var(--line);

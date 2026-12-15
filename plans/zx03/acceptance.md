@@ -13,36 +13,11 @@ backend can be correct while the production application misses its target.
 
 ## Why the entire process matters
 
-The [seven-pair Linux report](https://git.waozi.xyz/ziran/ziran/src/commit/d4478f06300502181663b7903552d35cc0492bb1/site/assets/shovey-benchmarks-linux.json)
-for Shovey 0.6.179 illustrates the decision. It records dirty Ziran source paths.
-Use it for diagnosis and to check the score calculation. Rebuild both participants
-for every candidate comparison. Never compare a new candidate to this historical
-denominator.
-
-| Median milliseconds | Ziran ZX02 | Stock LÖVE 11.5 with LuaJIT |
-| --- | ---: | ---: |
-| Launch through exit | 2039.142 | 2144.611 |
-| Process CPU across threads | 2455.189 | 1897.248 |
-| Solve | 666.709 | 768.500 |
-| Solve excluding timed writes | 643.576 | 427.730 |
-| Timed checkpoint writes | 23.133 | 321.852 |
-| Checkpoint encoding | 167.466 | 37.098 |
-| Board reload inside encoding | 88.079 | 8.345 |
-| Campaign and atlas JSON during startup | 130.042 | 18.248 |
-| Wall time outside the solve interval | 1372.433 | 1392.456 |
-
-Compute each derived quantity within a run before taking its median. Sum move
-costs within that run. Encoding includes reload. CPU spans threads. Timers
-nest, so adding rows would double-count work. Faster file writes hide slower
-work elsewhere in the solve. These observations locate costs but do not
-attribute all of them to the VM.
-
-The ratio is **1.051722×**. At that reference speed the allowed Ziran median
-would be **1072.3055 ms**. Even removing every millisecond of the solve from
-each recorded Ziran run leaves a median of **1372.433 ms**. That is still over
-budget. Profile startup, asset loading, draw submission, rendering, result
-frames and shutdown alongside game logic. No amount of faster board arithmetic
-alone can meet this example's target with the other intervals unchanged.
+Profile startup, asset loading, draw submission, rendering, result frames
+and shutdown alongside game logic. Compute each derived quantity within a
+run before taking its median. Sum move costs within that run. Encoding can
+include reload and CPU spans threads. Adding nested timers double-counts
+work. Always rebuild both participants for the same comparison.
 
 ## Linux Shovey performance contract
 
@@ -74,8 +49,8 @@ failed process makes the result **invalid**. Retain all pairs, including slow
 ones. Use the fourth sorted launch-to-exit sample on each side. Do not round
 before comparison. A valid result below 2× is **missed**, even if a formatted
 ratio displays `2.00`. A valid result at or above 2× is **met** for the named
-production configuration. A suite average, a solve time, a CPU ratio, a speedup
-over an older ZX or the best single pair cannot substitute for this decision.
+production configuration. A suite average, a solve time, a CPU ratio
+or the best single pair cannot substitute for this decision.
 
 This executable example checks schema-1 sample integrity and computes the
 numerical verdict. Run it with `python3 - REPORT.json` and the block on stdin.
@@ -219,8 +194,8 @@ fields for implementation. Keep the existing CLI truthful until supported.
 
 Run the relevant [existing suites](../../tests/coverage/README.md), including
 [behavior](../../tests/coverage/behavior/README.md) and
-[conformance](../../tests/coverage/conformance/README.md), first on the current
-baseline and then on each supported ZX03 mode. Record unsupported combinations
+[conformance](../../tests/coverage/conformance/README.md), on each supported
+ZX03 mode. Record unsupported combinations
 as untested. Compare reopened images with the in-memory path. Use independent
 language references where available to detect shared frontend mistakes.
 
@@ -233,22 +208,16 @@ language references where available to detect shared frontend mistakes.
 | Lifetime | Force minor and major collection during callbacks, handle retention, finalization and code retirement. Compare reachable identities, resource release and peak live data |
 | Modules and hosts | Use the same C99 export from every supported frontend. Compare native and browser values, effects, released wire bytes, saved identities, errors and provider calls. Verify rendering and event parity separately from timing |
 
-### Migration and completion
+### Compatibility and completion
 
-Keep ZX02 explicitly versioned while ZX03 is under development. Select the
-reader by exact header. A ZX03 request must fail if the producer, target or
-provider lacks support. Never relabel ZX02 bytes, infer lost types as facts,
-substitute another runtime or convert installed applications implicitly.
-Rebuild from original source and locks. Keep existing released file formats,
-protocol identifiers, save data and module identities intact. Treat a binary-only
-ZX02 dependency as an explicit migration dependency.
+Accept only verified ZX03 images. Reject mismatched headers, unsupported
+features and unavailable providers before initialization. Rebuild applications
+and dependencies from source and locks. Preserve protocol identifiers, save
+data and module identities.
 
-Before changing the default, inventory the CLI, embedder, desktop and mobile
-players, browser loader, package builder, updates, module registry and cached
-artifacts. Require an explicit compatibility result for each supported consumer.
-Ship matching loader and image versions together. Reverting a release selects a
-known matching package as an explicit deployment action. A failed load must
-never cause automatic execution of an older package.
+Check the CLI, embedder, desktop and mobile players, browser loader, package
+builder, updates, module registry and caches. Ship the matching loader and
+image together. A failed load must never start another package automatically.
 
 For every milestone report the changed layer, exact revision and artifact,
 actual tier, local tests, uncovered cases, measurements and remaining work.

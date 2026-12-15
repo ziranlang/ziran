@@ -173,9 +173,8 @@ first paint. The site theme and exported Material UI theme are independent.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
   An unavailable reference retains its real error and computes no gains.
-- `zx.html` compares the ZX02 and ZX03 headers. The docs generator renders
-  `plans/zx03/image.md` and `docs/zx02.md` as the two
-  linked specifications.
+- `zx.html` explains the ZX03 header and shows how to inspect a saved image.
+  The docs generator renders `plans/zx03/image.md` as `docs/zx03.html`.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.

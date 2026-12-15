@@ -157,8 +157,7 @@ Android packaging also uses Java tools to build the platform activity.</p>
 <h2 id="zx-images">ZX images</h2>
 <ul>
 <li><code>ZX03</code> stores typed blocks, named exports, explicit imports and resources.
-  The loader verifies each image before execution. Use <code>--target zx02</code> for
-  readers that require the <a href="zx02.html">legacy register format</a>.</li>
+  The loader accepts only ZX03 and verifies each image before execution.</li>
 <li>Numbers are IEEE-754 doubles; strings keep TypeScript's UTF-16 indexing.
   Argument tags and counts are checked at the runtime boundary.</li>
 <li>A TypeScript library build writes <code>name.zx</code> + <code>name.zx.d.ts</code>; sources import the image

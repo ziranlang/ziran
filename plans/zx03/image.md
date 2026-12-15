@@ -1,9 +1,9 @@
 # ZX03 image and instruction set
 
-ZX03 is the default portable image for Ziran programs and libraries. The
+ZX03 is the portable image format for Ziran programs and libraries. The
 [compiler and runtime](README.md) implement a subset of the instructions
 specified here. The verifier rejects unsupported instructions and required
-features. See [ZX02](../../docs/zx02.md) for earlier images.
+features.
 
 ## Encoding
 
@@ -185,8 +185,8 @@ operand selectors and observable behavior against the
 [base operation definitions](https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/instructions.def),
 [Lua selectors](https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/lua_ops.h)
 and [runtime IDs](https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/runtime.h).
-This imports semantic definitions only. There is no embedded ZX02 stream,
-second interpreter, arbitrary symbol lookup or escape into a host library.
+These references define semantics only. The verifier rejects arbitrary symbol
+lookups and calls outside the declared interfaces.
 
 Each `v` is a `dyn` SSA input. `v…` denotes zero or more of them. `s` is a text
 index, `name?` a text index or `none`. Each result is `dyn` except the two

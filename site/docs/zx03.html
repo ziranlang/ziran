@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Default image format, typed blocks, instruction encoding and verification.">
+  <meta name="description" content="Portable image layout, typed blocks, instruction encoding and verification.">
   <title>ZX03 image and instruction set — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/zx03"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="ZX03 image and instruction set — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
-<link rel="stylesheet" href="../assets/zx.css?v=143f5626c07d"><link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<link rel="stylesheet" href="../assets/zx.css?v=e3ae130ad5ce"><link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
@@ -54,12 +54,12 @@
   </div>
 </header>
 <main id="main" class="article-layout">
-  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="zx03-image-and-instruction-set">ZX03 image and instruction set</h1><p>Default image format, typed blocks, instruction encoding and verification.</p></div>
-  <div class="article-grid"><nav class="page-toc" aria-label="Format specification"><a href="../zx.html">← ZX formats</a><a href="#encoding">Encoding</a><a href="#types-storage-and-control-flow">Types, storage and control flow</a><a href="#core-operations">Core operations</a><a href="#terminators">Terminators</a><a href="#numeric-and-memory-rules">Numeric and memory rules</a><a href="#effects-and-code-motion">Effects and code motion</a><a href="#closed-semantic-operations">Closed semantic operations</a><a href="#verification-and-errors">Verification and errors</a><a href="#reference-vector">Reference vector</a></nav><article class="article-body">
-<p>ZX03 is the default portable image for Ziran programs and libraries. The
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="zx03-image-and-instruction-set">ZX03 image and instruction set</h1><p>Portable image layout, typed blocks, instruction encoding and verification.</p></div>
+  <div class="article-grid"><nav class="page-toc" aria-label="Format specification"><a href="../zx.html">← ZX03 overview</a><a href="#encoding">Encoding</a><a href="#types-storage-and-control-flow">Types, storage and control flow</a><a href="#core-operations">Core operations</a><a href="#terminators">Terminators</a><a href="#numeric-and-memory-rules">Numeric and memory rules</a><a href="#effects-and-code-motion">Effects and code motion</a><a href="#closed-semantic-operations">Closed semantic operations</a><a href="#verification-and-errors">Verification and errors</a><a href="#reference-vector">Reference vector</a></nav><article class="article-body">
+<p>ZX03 is the portable image format for Ziran programs and libraries. The
 <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx03/README.md">compiler and runtime</a> implement a subset of the instructions
 specified here. The verifier rejects unsupported instructions and required
-features. See <a href="zx02.html">ZX02</a> for earlier images.</p>
+features.</p>
 <h2 id="encoding">Encoding</h2>
 <p>All words are unsigned little-endian 32-bit integers. <code>u64</code> is low word then
 high word. Every index is zero-based in its indicated table. <code>none</code> is
@@ -655,8 +655,8 @@ operand selectors and observable behavior against the
 <a href="https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/instructions.def">base operation definitions</a>,
 <a href="https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/lua_ops.h">Lua selectors</a>
 and <a href="https://git.waozi.xyz/ziran/ziran/src/commit/ad46fe5524a28bc1b9d9f8ddc1d057576e951293/src/zx/runtime.h">runtime IDs</a>.
-This imports semantic definitions only. There is no embedded ZX02 stream,
-second interpreter, arbitrary symbol lookup or escape into a host library.</p>
+These references define semantics only. The verifier rejects arbitrary symbol
+lookups and calls outside the declared interfaces.</p>
 <p>Each <code>v</code> is a <code>dyn</code> SSA input. <code>v…</code> denotes zero or more of them. <code>s</code> is a text
 index, <code>name?</code> a text index or <code>none</code>. Each result is <code>dyn</code> except the two
 setters, which are <code>void</code>. Evaluate inputs in source order before the operation.

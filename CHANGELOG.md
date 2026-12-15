@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh the full TypeScript diagnostic measurement to 195 exact mismatches,
+  down from 203 with no new regressions. Keep all 3,195 corpus inputs,
+  report 2,198 matching rejection comparisons and 3,118 matching first
+  diagnostics or acceptances, and preserve 16 passing declaration checks.
+
 - Refresh Raylib coverage to 608 of 619 APIs passing on ZX, native execution
   and packaged Chromium, adding final-mix processor attachment and removal.
   Preserve all 606 previous results and 513 portable JavaScript cases;

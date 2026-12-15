@@ -34,6 +34,7 @@
 
 - Process the final raylib stereo mix before master volume on Linux and in
   browsers. Compare callback order and duplicate removal with raylib 6.2.
+  Check frame pacing over three frames, including time spent polling input.
 
 - Refresh Python coverage to 507 passing ZX and native cases, including 347
   portable JavaScript cases. Exercise 454 of 686 tracked features and keep

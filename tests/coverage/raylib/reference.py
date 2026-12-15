@@ -103,7 +103,7 @@ def main():
     binary = directory / ('window-reference' if args.window else 'audio-reference' if args.audio else 'reference')
     observe = ['-DRAYLIB_REFERENCE', '-Wl,--wrap=free'] if args.suite == 'raylib' else []
     if args.window:
-        observe = ["-DRAYLIB_REFERENCE"]
+        observe = ["-DRAYLIB_REFERENCE", "-lXfixes"]
     subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source, *observe,
                     directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
                     '-o', binary], check=True)

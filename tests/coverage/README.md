@@ -140,7 +140,9 @@ opacity and presented pixels directly from X11. Compare these with the host
 window or canvas after changing state, including a manual buffer swap. Monitor
 selection covers centering on a single display. Check icon replacement and
 ordered dimensions through X11 properties and favicon links. Input cases use
-`xdotool` and `xwininfo` on private X11. Chromium dispatches synthetic DOM key
+`xdotool` and `xwininfo` on private X11. The reference needs XFixes development
+files to inspect active cursor names. Compare four cursor shapes with SDL's
+active cursor and the browser's computed CSS. Chromium dispatches synthetic DOM key
 and pointer events during real focus changes. Compare exit key remapping,
 focus recovery, cursor visibility, pointer crossings and recentering. These
 checks do not establish that asynchronous pointer lock was granted.

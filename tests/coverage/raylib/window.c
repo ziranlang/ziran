@@ -9,6 +9,7 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
+#include <X11/extensions/Xfixes.h>
 #undef Font
 static Display *display;
 
@@ -33,6 +34,29 @@ static Window find_window(const char *title) {
 
 static int titled(const char *title) {
   return find_window(title) != 0;
+}
+
+/* Normalize the X11 cursor theme's names to the host's system cursor IDs. */
+static int active_cursor(void) {
+  XFixesCursorImage *shape = XFixesGetCursorImage(display);
+  if (!shape || !shape->name) {
+    abort();
+  }
+  int id = -1;
+  if (!strcmp(shape->name, "left_ptr")) {
+    id = 0;
+  } else if (!strcmp(shape->name, "xterm")) {
+    id = 1;
+  } else if (!strcmp(shape->name, "crosshair")) {
+    id = 3;
+  } else if (!strcmp(shape->name, "hand2")) {
+    id = 11;
+  }
+  XFree(shape);
+  if (id < 0) {
+    abort();
+  }
+  return id;
 }
 
 static Vector2 limits(int maximum) {
@@ -104,6 +128,11 @@ static int pixel(int x, int y) {
   return rgb;
 }
 #else
+static int active_cursor(void) {
+  zx_value shape = zr_window_query("getCursor", 0, 0);
+  return zxv_is_number(shape) ? (int)zx_number(shape) : -1;
+}
+
 static Vector2 icon_size(int index) {
   return zr_window_vector(zr_window_query("iconSize", index, 0));
 }
@@ -212,6 +241,17 @@ int main(void) {
   PollInputEvents();
   printf("SetWindowOpacity %d %d\n", dim, opacity());
   SetWindowOpacity(1);
+  SetMousePosition(19, 15);
+  PollInputEvents();
+  int shapes[] = {MOUSE_CURSOR_IBEAM, MOUSE_CURSOR_CROSSHAIR,
+                  MOUSE_CURSOR_POINTING_HAND, MOUSE_CURSOR_ARROW};
+  int active[4];
+  for (int i = 0; i < 4; ++i) {
+    SetMouseCursor(shapes[i]);
+    PollInputEvents();
+    active[i] = active_cursor();
+  }
+  printf("SetMouseCursor %d %d %d %d\n", active[0], active[1], active[2], active[3]);
   int start = IsCursorHidden();
   HideCursor();
   int hidden = IsCursorHidden();

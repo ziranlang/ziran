@@ -15,7 +15,8 @@
 - Add raylib directory operations, animated GIF frames, Perlin noise and cubemap
   layouts, backed by portable C99 file and directory state and a reusable raster
   GIF decoder. Support TrueType glyphs, font atlases and C header export,
-  normalized touch gestures and offscreen stereo rendering.
+  normalized touch gestures, offscreen stereo rendering and shader location
+  queries for the default software material.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

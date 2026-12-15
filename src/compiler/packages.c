@@ -608,15 +608,17 @@ char *package_snapshot_directory(Arena *arena, const char *root, const char *sta
       stamp);
 }
 
-char *package_directory(Arena *arena, const char *lock, const char *name) {
-  package_slug(name);
+char *package_snapshot_root(Arena *arena, const char *lock) {
   size_t length;
   const char *bytes = package_read(arena, lock, &length);
   char stamp[65];
   package_install_stamp(arena, bytes, length, stamp);
-  return package_path(
-      arena, package_snapshot_directory(arena, package_lock_root(arena, lock), stamp),
-      name);
+  return package_snapshot_directory(arena, package_lock_root(arena, lock), stamp);
+}
+
+char *package_directory(Arena *arena, const char *lock, const char *name) {
+  package_slug(name);
+  return package_path(arena, package_snapshot_root(arena, lock), name);
 }
 
 /* The installed-tree stamp: the lock digest under the current modules/ layout,

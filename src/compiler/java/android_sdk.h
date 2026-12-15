@@ -2,11 +2,16 @@
  * calls. Keep their declared Java type for promotion, overloads and casts. */
 #include "android_constants.h"
 
+static const char *android_name(size_t index) {
+  size_t offset = android_constants[index], width = sizeof android_constant_text[0];
+  return android_constant_text[offset / width] + offset % width;
+}
+
 static size_t android_lower_bound(const char *name) {
   size_t low = 0, high = sizeof android_constants / sizeof *android_constants;
   while (low < high) {
     size_t middle = low + (high - low) / 2;
-    if (strcmp(android_constants[middle].name, name) < 0) {
+    if (strcmp(android_name(middle), name) < 0) {
       low = middle + 1;
     } else {
       high = middle;
@@ -19,16 +24,15 @@ static int android_class(Java *j, const char *name) {
   const char *prefix = format(j, "%s#", name);
   size_t index = android_lower_bound(prefix);
   return index < sizeof android_constants / sizeof *android_constants &&
-         !strncmp(android_constants[index].name, prefix, strlen(prefix));
+         !strncmp(android_name(index), prefix, strlen(prefix));
 }
 
-static const AndroidConstant *android_field(Java *j, const char *owner,
-                                            const char *field) {
+static const char *android_field(Java *j, const char *owner, const char *field) {
   const char *key = format(j, "%s#%s", owner, field);
   size_t index = android_lower_bound(key);
   return index < sizeof android_constants / sizeof *android_constants &&
-                 !strcmp(android_constants[index].name, key)
-             ? &android_constants[index]
+                 !strcmp(android_name(index), key)
+             ? android_name(index) + strlen(key) + 1
              : NULL;
 }
 
@@ -40,7 +44,7 @@ static const char *android_expression(Java *j) {
   const char *first = j->l.token.text;
   Name *import = lookup(j->declared_types, first);
   const char *owner = import ? import->type : first;
-  const AndroidConstant *constant = NULL;
+  const char *constant = NULL;
   Lexer look = j->l;
   lex_next(&look);
   size_t end = look.token.start;
@@ -56,7 +60,7 @@ static const char *android_expression(Java *j) {
     constant = android_field(j, owner, field);
     if (!constant && !import) {
       for (Name *package = j->imports; package; package = package->next) {
-        const AndroidConstant *candidate =
+        const char *candidate =
             android_field(j, format(j, "%s.%s", package->name, owner), field);
         if (candidate) {
           if (constant) {
@@ -77,7 +81,8 @@ static const char *android_expression(Java *j) {
     next(j);
   }
   write_word(j, "(");
-  write_word(j, constant->literal);
+  /* The declared type is immediately followed by the Java literal. */
+  write_word(j, constant + strlen(constant) + 1);
   write_word(j, ")");
-  return constant->type;
+  return constant;
 }

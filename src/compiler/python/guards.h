@@ -23,6 +23,17 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 3 && !strcmp(symbol->name, "$get")) {
     return ZX_GUARD_INDEX;
   }
+  if (count == 8 && !strcmp(symbol->name, "$bind")) {
+    return ZX_GUARD_POSITIONAL;
+  }
+  if (count == 4 && !strcmp(symbol->name, "$put")) {
+    return ZX_GUARD_STORE;
+  }
+  if (count == 4 && !strcmp(symbol->name, "$method") && first && first->next &&
+      first->next->kind == N_STRING && first->next->text_length == 6 &&
+      !memcmp(first->next->text, "append", 6)) {
+    return ZX_GUARD_APPEND;
+  }
   if (count != 4 || !first || first->kind != N_STRING) {
     return -1;
   }

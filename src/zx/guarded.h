@@ -71,7 +71,7 @@ static inline int zx_guard_number(unsigned op, double x, double y, double *value
   return fabs(*value) <= 9007199254740991.0;
 }
 
-static inline const ZxValue *zx_guard_element(const ZxHeap *h, double x) {
+static inline ZxValue *zx_guard_element(const ZxHeap *h, double x) {
   if (x < 0) {
     x += h->length;
   }
@@ -91,6 +91,41 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
   return 1;
 }
 
+int zx_map_read(ZxValue, ZxValue, ZxValue *);
+
+/* The wrapper has already made a private argument vector. When its elements
+   match the fixed slots, the binder can give that vector directly to the
+   function body. Objects in the final slot may have a keyword accessor. */
+static inline int zx_exact_positional(const ZxValue *a) {
+  if (a[0].type != ZX_ARRAY || a[0].heap->data || a[0].heap->array_prototype ||
+      a[1].type != ZX_ARRAY || a[3].type != ZX_NUMBER || a[5].type != ZX_NUMBER ||
+      a[5].number || a[6].type != ZX_NUMBER || a[6].number) {
+    return 0;
+  }
+  const ZxHeap *v = a[0].heap;
+  if (v->length != a[1].heap->length || v->length != a[3].number) {
+    return 0;
+  }
+  for (size_t i = 0; i < v->length; ++i) {
+    if (v->items[i].type == ZX_VOID) {
+      return 0;
+    }
+  }
+  if (!v->length) {
+    return 1;
+  }
+  ZxValue last = v->items[v->length - 1];
+  return last.type == ZX_NUMBER || last.type == ZX_BOOLEAN || last.type == ZX_STRING ||
+         last.type == ZX_NULL ||
+         (last.type == ZX_ARRAY && !last.heap->data && !last.heap->array_prototype);
+}
+
+static inline int zx_append_name(ZxValue key) {
+  static const uint16_t name[] = {'a', 'p', 'p', 'e', 'n', 'd'};
+  return key.type == ZX_STRING && key.heap->length == 6 &&
+         !memcmp(key.heap->text, name, sizeof name);
+}
+
 /* Both execution engines use the same guard. The function and operands are
    already evaluated in source order. A miss runs the full language operation
    on those exact values, without repeating a read or a user callback. */
@@ -106,6 +141,37 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
     const ZxValue *v = zx_guard_element(args[0].heap, args[1].number);
     if (v) {
       return *v;
+    }
+  }
+  if (op == ZX_GUARD_POSITIONAL && n == 7 && zx_exact_positional(args)) {
+    return args[0];
+  }
+  if (op == ZX_GUARD_INDEX && n == 2 && args[0].type == ZX_USERDATA) {
+    ZxValue item;
+    if (zx_map_read(args[0], args[1], &item)) {
+      return item;
+    }
+  }
+  if (op == ZX_GUARD_STORE && n == 3) {
+    if (args[0].type == ZX_ARRAY && args[1].type == ZX_NUMBER) {
+      ZxValue *slot = zx_guard_element(args[0].heap, args[1].number);
+      if (slot) {
+        *slot = args[2];
+        return zx_void();
+      }
+    } else if (zx_collection_kind(args[0]) == ZX_BUILTIN_MAP) {
+      zx_collection_insert(args[0], args[1], args[2]);
+      return zx_void();
+    }
+  }
+  if (op == ZX_GUARD_APPEND && n == 3 && args[0].type == ZX_ARRAY &&
+      zx_append_name(args[1])) {
+    ZxHeap *list = args[0].heap;
+    if (!list->data && !list->array_prototype && list->length < UINT32_MAX) {
+      ZxValue value = args[2];
+      zx_reserve_values(r, list, list->length + 1);
+      list->items[list->length++] = value;
+      return zx_null();
     }
   }
   double value;

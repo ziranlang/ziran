@@ -106,6 +106,20 @@ static CollectionEntry *collection_find(Collection *c, ZxValue key) {
   return NULL;
 }
 
+/* Return presence separately. A missing key still has to raise the language's
+   own exception and a present undefined value is a successful lookup. */
+int zx_map_read(ZxValue receiver, ZxValue key, ZxValue *out) {
+  if (zx_collection_kind(receiver) != ZX_BUILTIN_MAP) {
+    return 0;
+  }
+  CollectionEntry *entry = collection_find(receiver.heap->data, key);
+  if (!entry) {
+    return 0;
+  }
+  *out = entry->value;
+  return 1;
+}
+
 static void collection_delete(Collection *c, CollectionEntry *e) {
   e->live = 0;
   e->key = e->value = e->token = zx_void();

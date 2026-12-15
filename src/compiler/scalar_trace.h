@@ -48,6 +48,8 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
         fputs("zx_trace_xor(", out);
       } else if (s->op == ZX_TRACE_ITEM) {
         fputs("zx_trace_item(", out);
+      } else if (s->op == ZX_TRACE_INDEX_LENGTH) {
+        fputs("zx_index_length(", out);
       } else if (s->op == ZX_GUARD_INDEX) {
         fputs("zx_guard_numeric_element(", out);
       } else {
@@ -99,12 +101,25 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->cells || t->field_count) {
     fputs("  ZxValue *extra[ZX_TRACE_EXTRA];\n", out);
   }
+  for (unsigned i = 0; i < t->field_count; ++i) {
+    const ZxTraceField *field = t->fields + i;
+    if (field->kind == ZX_FIELD_DEFAULT) {
+      fprintf(out,
+              "  ZxValue default%u = zx_literal_number(UINT64_C(0x%016" PRIx64 "));\n",
+              i, field->bits);
+    }
+  }
   fputs("  if (!r->lua_debug_event", out);
   for (unsigned i = 0; i < t->field_count; ++i) {
     const ZxTraceField *field = t->fields + i;
     fprintf(out, " && zx_trace_field(extra,%u,", i);
     reference(out, p, f, regs, 'R', field->object);
-    fprintf(out, ",r->program.strings[%u],%u)", field->key, field->lua);
+    fprintf(out, ",r->program.strings[%u],%u,", field->key, field->kind);
+    if (field->kind == ZX_FIELD_DEFAULT) {
+      fprintf(out, "&default%u)", i);
+    } else {
+      fputs("NULL)", out);
+    }
   }
   if (t->cells) {
     fprintf(out, " && zx_trace_cells(&frame,%u,extra)", t->cells);

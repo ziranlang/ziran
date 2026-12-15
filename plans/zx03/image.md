@@ -247,18 +247,28 @@ and a representable array length permit one allocation and a counted fill.
 Otherwise invoke the inner operation on the original three arguments and
 pass its result to the outer operation. Preserve exceptions and argument order.
 
-Selectors `19..22` consume a plain array with no custom properties or
+Selectors `19..21` consume a plain array with no custom properties or
 prototype. `19` takes an array and numeric initial value (undefined means
 zero). Add numeric elements in order, with the same widening check as `0`.
 `20` and `21` take one nonempty array of finite numbers and select the minimum
 and maximum respectively. Equal values select the later operand. `22` takes
-one array and returns its length. An invalid element, widening result or
-unproven layout calls the original operation once with its original arguments.
+one value and returns the length of a plain array, the Unicode code point
+count of a string, or the live entry count of a plain Map or Set. Count a
+paired UTF-16 surrogate once and an unpaired unit once. An invalid element,
+widening result or unproven layout calls the original operation once with its
+original arguments.
 
 Selector `23` uses the four argument slots and evaluation order of `18`, with
 sum as the outer callee. A half-open integer progression can be summed without
 iteration when every prefix fits the safe integer range. An empty range yields
 zero. Otherwise invoke the range and sum operations in order as for `18`.
+
+Selectors `24` and `25` take a Map, the string `get` and a key. `25` also
+takes a default evaluated before the lookup. For a plain Map, return the
+stored value when the key exists, including a stored null. On absence `24`
+returns null and `25` returns the supplied default. Neither operation inserts
+an entry. Call the supplied operation with the original arguments on a guard
+miss, including a user-defined receiver or another method name.
 
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the

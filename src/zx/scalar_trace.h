@@ -38,6 +38,7 @@ enum {
   ZX_TRACE_FALSE,
   ZX_TRACE_NEXT,
   ZX_TRACE_JS_ITEM,
+  ZX_TRACE_INDEX_LENGTH,
   ZX_TRACE_NOT
 };
 
@@ -47,7 +48,8 @@ typedef struct {
 } ZxTraceStep;
 
 typedef struct {
-  unsigned object, key, lua;
+  unsigned object, key, kind;
+  uint64_t bits;
 } ZxTraceField;
 
 typedef struct {
@@ -204,14 +206,15 @@ static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *list
    The value flows through reads, writes, aliases and backedge copies exactly
    like a local. It is published only at a verified restart point. */
 static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned obj,
-                                      unsigned key, unsigned lua, int store,
-                                      unsigned reg) {
+                                      unsigned key, unsigned kind, int store,
+                                      unsigned reg, uint64_t bits) {
   if (obj >= regs || t->cells || t->store || t->append) {
     return 0;
   }
   unsigned i = 0;
-  while (i < t->field_count && (t->fields[i].object != obj || t->fields[i].key != key ||
-                                t->fields[i].lua != lua)) {
+  while (i < t->field_count &&
+         (t->fields[i].object != obj || t->fields[i].key != key ||
+          t->fields[i].kind != kind || t->fields[i].bits != bits)) {
     ++i;
   }
   unsigned slot = regs + i;
@@ -219,7 +222,7 @@ static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned 
     if (i == ZX_TRACE_EXTRA || slot >= ZX_TRACE_REGS) {
       return 0;
     }
-    t->fields[i] = (ZxTraceField){obj, key, lua};
+    t->fields[i] = (ZxTraceField){obj, key, kind, bits};
     t->field_count++;
     t->slots++;
     t->read[obj] = t->read[slot] = 1;
@@ -374,13 +377,44 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         continue;
       }
     }
+    if (ins->op == ZX_OP_GUARDED &&
+        (a[1] == ZX_GUARD_MAP_GET || a[1] == ZX_GUARD_MAP_GET_DEFAULT)) {
+      int optional = a[1] == ZX_GUARD_MAP_GET_DEFAULT;
+      if (f->result == ZX_RESULT_LUA || ins->count != 6u + optional || a[3] >= regs ||
+          a[4] >= regs || a[5] >= regs || path[a[4]] < STRING_AT ||
+          path[a[5]] < STRING_AT ||
+          !zx_get_name(
+              program->strings[f->code[top + path[a[4]] - STRING_AT].args[1]])) {
+        return 0;
+      }
+      uint64_t bits = 0;
+      if (optional) {
+        unsigned value = a[6] < regs ? t->alias[a[6]] : 255;
+        if (value < ZX_TRACE_REGS || value >= ZX_TRACE_FIRST_LIST ||
+            t->type[value] != ZX_NUMBER ||
+            t->steps[value - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
+          return 0;
+        }
+        bits = t->steps[value - ZX_TRACE_REGS].bits;
+      }
+      unsigned key = f->code[top + path[a[5]] - STRING_AT].args[1];
+      if (!zx_trace_plan_field(t, regs, t->alias[a[3]], key,
+                               optional ? ZX_FIELD_DEFAULT : ZX_FIELD_GET, 0, dst,
+                               bits)) {
+        return 0;
+      }
+      path[dst] = 0;
+      continue;
+    }
     int lua_store = ins->op == ZX_OP_LUA_SET_INDEX;
     int store = lua_store || (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_STORE);
     int lua_field = lua_store || ins->op == ZX_OP_LUA_INDEX;
-    if (lua_field || indexed || store) {
-      unsigned start = lua_field ? (store ? 0 : 1) : 3;
-      if (ins->count < start + 2 + store || a[start] >= regs || a[start + 1] >= regs ||
-          (store && a[start + 2] >= regs)) {
+    int property = ins->op == ZX_OP_GET || ins->op == ZX_OP_SET;
+    if (lua_field || indexed || store || property) {
+      int write = store || ins->op == ZX_OP_SET;
+      unsigned start = lua_field || property ? (write ? 0 : 1) : 3;
+      if (ins->count < start + 2 + write || a[start] >= regs || a[start + 1] >= regs ||
+          (write && a[start + 2] >= regs)) {
         return 0;
       }
       unsigned object = t->alias[a[start]], name = path[a[start + 1]], key = UINT32_MAX;
@@ -392,11 +426,14 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         key = f->code[top + name - STRING_AT].args[1];
       }
       if (object < regs && key < program->string_count) {
-        if (!zx_trace_plan_field(t, regs, object, key, lua_field, store,
-                                 store ? a[start + 2] : dst)) {
+        unsigned access = property    ? ZX_FIELD_OBJECT
+                          : lua_field ? ZX_FIELD_LUA
+                                      : ZX_FIELD_MAP;
+        if (!zx_trace_plan_field(t, regs, object, key, access, write,
+                                 write ? a[start + 2] : dst, 0)) {
           return 0;
         }
-        if (!lua_store) {
+        if (!lua_store && ins->op != ZX_OP_SET) {
           path[dst] = 0;
           if (store) {
             t->alias[dst] = 255;
@@ -805,6 +842,19 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         if (t->store || left >= ZX_TRACE_REGS ||
             !zx_trace_expect(t, left, ZX_TRACE_INDEXABLE)) {
           return 0;
+        }
+        /* A length immediately consuming this item needs no boxed result.
+           Mark the original register unavailable so any later use of the
+           item itself disqualifies this path. */
+        const ZxInstruction *next = &f->code[pc + 1];
+        if (next->op == ZX_OP_GUARDED && next->count == 4 &&
+            next->args[1] == ZX_GUARD_LENGTH && next->args[3] == dst &&
+            next->args[0] < regs) {
+          path[dst] = 0;
+          t->alias[dst] = 255;
+          dst = next->args[0];
+          op = ZX_TRACE_INDEX_LENGTH;
+          ++pc;
         }
       } else {
         if (!zx_trace_expect(t, left, ZX_NUMBER)) {

@@ -106,6 +106,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
   return 1;
 }
 
+int zx_collection_size(ZxValue, double *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
@@ -210,6 +211,42 @@ static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
   return 1;
 }
 
+/* Count Unicode scalar positions without allocating an array of strings.
+   A valid surrogate pair contributes one position. Lone units also count. */
+static inline size_t zx_codepoints(const ZxHeap *s) {
+  size_t count = s->length;
+  for (size_t i = 1; i < s->length; ++i) {
+    if ((s->text[i] & 0xfc00) == 0xdc00 && (s->text[i - 1] & 0xfc00) == 0xd800) {
+      --count;
+    }
+  }
+  return count;
+}
+
+static inline int zx_plain_length(ZxValue v, double *out) {
+  if (v.type == ZX_STRING) {
+    *out = (double)zx_codepoints(v.heap);
+    return 1;
+  }
+  if (v.type == ZX_ARRAY && !v.heap->data && !v.heap->array_prototype) {
+    *out = (double)v.heap->length;
+    return 1;
+  }
+  return v.type == ZX_USERDATA && zx_collection_size(v, out);
+}
+
+static inline int zx_index_length(const ZxHeap *h, double x, double *out) {
+  const ZxValue *item =
+      h->type == ZX_USERDATA ? zx_map_number(h, x, NULL) : zx_guard_element(h, x);
+  return item && zx_plain_length(*item, out);
+}
+
+static inline int zx_get_name(ZxValue key) {
+  static const uint16_t name[] = {'g', 'e', 't'};
+  return key.type == ZX_STRING && key.heap->length == 3 &&
+         !memcmp(key.heap->text, name, sizeof name);
+}
+
 static inline int zx_append_name(ZxValue key) {
   static const uint16_t name[] = {'a', 'p', 'p', 'e', 'n', 'd'};
   return key.type == ZX_STRING && key.heap->length == 6 &&
@@ -295,10 +332,6 @@ static inline int zx_reduce_array(unsigned op, const ZxValue *args, ZxValue *res
   if (list->data || list->array_prototype) {
     return 0;
   }
-  if (op == ZX_GUARD_LENGTH) {
-    *result = zx_number((double)list->length);
-    return 1;
-  }
   size_t i = 0;
   double acc = 0;
   if (op == ZX_GUARD_SUM) {
@@ -343,13 +376,25 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   if ((op == ZX_GUARD_RANGE_LIST || op == ZX_GUARD_RANGE_SUM) && n == 4) {
     return zx_range_consume(r, op, fn, args);
   }
-  if (op >= ZX_GUARD_SUM && op <= ZX_GUARD_LENGTH &&
-      n == (op == ZX_GUARD_SUM ? 2 : 1) && args[0].type == ZX_ARRAY && r->depth < 504 &&
-      !r->lua_debug_event) {
+  if (op >= ZX_GUARD_SUM && op <= ZX_GUARD_MAX && n == (op == ZX_GUARD_SUM ? 2 : 1) &&
+      args[0].type == ZX_ARRAY && r->depth < 504 && !r->lua_debug_event) {
     ZxValue value;
     if (zx_reduce_array(op, args, &value)) {
       return value;
     }
+  }
+  if (op == ZX_GUARD_LENGTH && n == 1 && r->depth < 504 && !r->lua_debug_event) {
+    double size;
+    if (zx_plain_length(args[0], &size)) {
+      return (ZxValue){ZX_NUMBER, size, NULL};
+    }
+  }
+  if (((op == ZX_GUARD_MAP_GET && n == 3) ||
+       (op == ZX_GUARD_MAP_GET_DEFAULT && n == 4)) &&
+      zx_get_name(args[1]) && zx_collection_kind(args[0]) == ZX_BUILTIN_MAP &&
+      args[0].heap->items[2].type == ZX_VOID && r->depth < 504 && !r->lua_debug_event) {
+    ZxValue *slot = zx_map_slot(args[0], args[2]);
+    return slot ? *slot : n == 4 ? args[3] : zx_null();
   }
   if (op == ZX_GUARD_ITER_VALUE && n == 1) {
     zx_heap_safepoint(r);

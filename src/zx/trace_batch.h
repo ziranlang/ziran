@@ -9,11 +9,14 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   ZxValue *regs = frame->registers;
-  ZxValue *extra[ZX_TRACE_EXTRA];
+  ZxValue *extra[ZX_TRACE_EXTRA], defaults[ZX_TRACE_EXTRA];
   for (unsigned i = 0; i < t->field_count; ++i) {
     const ZxTraceField *field = t->fields + i;
+    if (field->kind == ZX_FIELD_DEFAULT) {
+      defaults[i] = zx_literal_number(field->bits);
+    }
     if (!zx_trace_field(extra, i, regs[field->object], r->program.strings[field->key],
-                        field->lua)) {
+                        field->kind, defaults + i)) {
       return 0;
     }
   }
@@ -118,6 +121,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       case ZX_TRACE_FLOOR:
         *out = floor(v[s->left]);
+        break;
+      case ZX_TRACE_INDEX_LENGTH:
+        if (!zx_index_length(regs[s->left].heap, v[s->right], out)) {
+          goto done;
+        }
         break;
       case ZX_GUARD_INDEX:
         if (!zx_guard_numeric_element(regs[s->left].heap, v[s->right], out)) {

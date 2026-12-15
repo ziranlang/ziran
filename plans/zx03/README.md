@@ -65,10 +65,13 @@ insertion array directly until a different key requires a hash index.
 No allocation or callback can intervene during the batch. The executor undoes
 only the last completed write before reconstructing that iteration, so an
 exception in the next iteration observes every earlier write exactly once.
-Loops over existing numeric dictionary or Lua table fields can keep several
-fields in scalars across iterations. The executor resolves literal keys at
-batch entry. Missing fields, metatables or two distinct paths to the same
-slot keep ordinary lookup and assignment. Both tiers check live operand types,
+Loops can keep numeric values from dictionaries, ordinary object properties
+and Lua tables in scalars. Literal keys are resolved at batch entry. A Map
+lookup with an explicit numeric default can use a private scalar for a missing
+key without inserting it. Other missing fields, property descriptors, Lua
+metatables or two paths to one slot keep ordinary lookup and assignment.
+An indexed length can consume its element directly when its type and layout
+are known. Both tiers check live operand types,
 array layouts and relevant Lua library identities before eliding work. The
 [guard selectors](image.md) cover arithmetic, comparisons, truth, list and map
 access, assignment, append and positional binding. Dynamic calls, user-defined

@@ -70,10 +70,15 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (count == 4 && !strcmp(symbol->name, "$put")) {
     return ZX_GUARD_STORE;
   }
-  if (count == 4 && !strcmp(symbol->name, "$method") && first && first->next &&
-      first->next->kind == N_STRING && first->next->text_length == 6 &&
-      !memcmp(first->next->text, "append", 6)) {
-    return ZX_GUARD_APPEND;
+  if ((count == 4 || count == 5) && !strcmp(symbol->name, "$method") && first &&
+      first->next && first->next->kind == N_STRING) {
+    const Node *name = first->next;
+    if (count == 4 && name->text_length == 6 && !memcmp(name->text, "append", 6)) {
+      return ZX_GUARD_APPEND;
+    }
+    if (name->text_length == 3 && !memcmp(name->text, "get", 3)) {
+      return count == 4 ? ZX_GUARD_MAP_GET : ZX_GUARD_MAP_GET_DEFAULT;
+    }
   }
   if (count != 4 || !first || first->kind != N_STRING) {
     return -1;

@@ -531,6 +531,8 @@ static void number_literal(FILE *out, const ZxProgram *p, const ZxFunction *f,
   }
 }
 
+#include "numeric_leaf.h"
+
 static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   const ZxFunction *f = &p->functions[index];
   Registers registers = register_slots(f);
@@ -567,10 +569,13 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   function_name(out, p, index);
   fprintf(out,
           "(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {\n"
-          "  ZX_NATIVE_COUNT(%u);\n"
+          "  ZX_NATIVE_COUNT(%u);\n",
+          index);
+  emit_numeric_leaf(out, f, labels);
+  fprintf(out,
           "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n"
           "  r->frame = &frame;\n",
-          index, registers.count);
+          registers.count);
   for (uint32_t i = 0; i < f->registers; i++) {
     if (registers.slots[i] == UINT32_MAX) {
       fprintf(out, "  ZxValue v%u = {0};\n", i);

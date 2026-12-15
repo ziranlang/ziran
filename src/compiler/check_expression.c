@@ -1491,11 +1491,9 @@ static int field_paths(Node *n, const char *key) {
 /* A method name is checked in its declaration context, outside the flow
  * of its body. Its key still needs normal lookup and type checking. */
 static Type *check_member_name(Check *c, Node *key, Type *expected) {
-  int outer = c->in_member_name;
-  c->in_member_name = 1;
-  Type *type = check_expression(c, key, expected);
-  c->in_member_name = outer;
-  return type;
+  Check name = *c;
+  name.in_member_name = 1;
+  return check_expression(&name, key, expected);
 }
 
 static void check_class_key(Check *c, Node *key, Node *factory, int nested) {
@@ -3596,11 +3594,14 @@ static Type *call(Check *c, Node *n, Type *context) {
         at == n && (n->a->kind == N_GET || private_access(n->a)) && n->a->name_start
             ? n->a->name_start
             : at->start;
-    source_diagnostic(at->source, position,
-                      overload_gap ? "TS2575: No overload expects this number of "
-                                     "arguments."
-                      : fn->rest   ? "TS2555: Expected more arguments."
-                                   : "TS2554: invalid argument count");
+    /* An excess argument diagnostic spans the expression. A diagnostic
+     * on the leading identifier sorts before the whole argument. */
+    size_t end = at != n && at->kind == N_BINARY ? at->name_start : position;
+    source_range_diagnostic(at->source, position, end,
+                            overload_gap ? "TS2575: No overload expects this number of "
+                                           "arguments."
+                            : fn->rest   ? "TS2555: Expected more arguments."
+                                         : "TS2554: invalid argument count");
   }
   /* An unbound call supplies void. A method call must satisfy the receiver
    * contract of every alternative that might be selected at runtime. */
@@ -4042,27 +4043,20 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
       decl->a->kind == N_NAME && !frontend_javascript_source(n->source)) {
     return frontend_undefined(c->frontend);
   }
-  int catch_shadow = decl->kind == N_BIND && decl->a->kind == N_NAME &&
-                     decl->a->symbol && decl->a->symbol != symbol &&
-                     decl->a->symbol->declaration->kind == N_TRY;
-  int early = catch_shadow || (decl->b && n->start < decl->start) ||
-              (!decl->b && decl->annotation);
+  /* A hoisted var may be read after its declaration on a path that
+   * bypassed the initializer, including an exception entering catch. */
+  int early =
+      decl->kind == N_BIND && decl->a->kind == N_NAME && (decl->b || decl->annotation);
   if ((iteration && type->kind != TYPE_ANY && type->kind != ZX_VOID) ||
       (early && !check_assignable(frontend_undefined(c->frontend), type, 0))) {
     source_diagnostic(n->source, n->start,
                       "TS2454: variable %s is used before being assigned", n->text);
     n->flags |= F_UNASSIGNED_READ;
-    /* The error recovery type any would make a never value incompatible
-     * with its own declared type and introduce a second assignment error. */
-    if (type->kind == TYPE_NEVER) {
-      return type;
+    /* A use before assignment retains its declared type for contextual
+     * inference and independent member and assignment diagnostics. */
+    if (frontend_kind(type) == ZX_FUNCTION) {
+      return primitive(c, TYPE_ANY);
     }
-    /* Keep a union's alternatives available for independent assignment
-     * and member diagnostics. An uninitialized callable has no signature
-     * to invoke, so avoid a second call error during recovery. */
-    return type->kind == TYPE_UNION && frontend_kind(type) != ZX_FUNCTION
-               ? type
-               : primitive(c, TYPE_ANY);
   }
   return type;
 }
@@ -4448,7 +4442,19 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         element && expected->syntax && expected->syntax->kind == N_TYPE_TUPLE;
     Node *position = contextual_tuple ? expected->syntax->items : NULL;
     int invalid_position = 0;
-    Node *tuple = contextual_tuple || c->const_context
+    /* A structural target declaring position zero also provides a tuple
+     * context. Sparse later properties supply only their own element type. */
+    int positional = 0;
+    if (expected && expected->kind == ZX_OBJECT) {
+      for (Symbol *p = expected->properties; p; p = p->next) {
+        if (!strcmp(p->name, "0")) {
+          positional = 1;
+          break;
+        }
+      }
+    }
+    size_t offset = 0;
+    Node *tuple = contextual_tuple || positional || c->const_context
                       ? source_node(n->source, N_TYPE_TUPLE, n->start)
                       : NULL;
     if (tuple && c->const_context) {
@@ -4471,6 +4477,11 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       Type *target = position                    ? position->type
                      : tuple && contextual_tuple ? expected->result
                                                  : element;
+      if (tuple && positional) {
+        char key[32];
+        snprintf(key, sizeof key, "%zu", offset++);
+        target = check_context_property(c->frontend, expected, key);
+      }
       /* Indexing a union containing a fixed tuple gives undefined beyond
        * its end. Diagnose incompatible extras at the element itself. */
       int excess = union_context && tuple && contextual_tuple && !target;
@@ -5176,8 +5187,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                           !check_assignable(t, a, 0))
                         ? a
                         : t;
-      if (a &&
-          (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION)) {
+      if (a && (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY || a->kind == ZX_FUNCTION ||
+                a->kind == TYPE_PROMISE)) {
         known = a;
       } else if (a && a->kind == TYPE_UNION) {
         known = assigned_union(c->frontend, a, t);
@@ -5185,7 +5196,15 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       if (empty && t->kind == ZX_ARRAY) {
         known = n->b->kind == N_ARRAY && !n->b->items ? array_flow(c, empty, NULL) : t;
       }
-      if ((n->a->kind != N_GET || (n->a->a->type && n->a->a->type->kind != TYPE_ANY)) &&
+      /* A write through an unassigned receiver cannot establish a known
+       * property value for subsequent reads of that receiver. */
+      Node *base = n->a;
+      while (base->kind == N_GET || base->kind == N_INDEX) {
+        base = base->a;
+      }
+      if (!(base != n->a && base->kind == N_NAME &&
+            (base->flags & F_UNASSIGNED_READ)) &&
+          (n->a->kind != N_GET || (n->a->a->type && n->a->a->type->kind != TYPE_ANY)) &&
           ((n->a->kind != N_GET && n->a->kind != N_INDEX) ||
            !setter_parameter(n->a, n->a->a->type))) {
         check_assign(c, n->a, known);
@@ -5823,6 +5842,9 @@ void check_binding(Check *c, Node *n) {
                            (n->flags & F_CONST) ? value : widen(value), 0);
   }
   pattern(c, n->a, declared ? declared : value, declared != NULL);
+  if (n->b && (n->flags & F_VAR) && n->a->kind == N_NAME) {
+    check_assign(c, n->a, declared ? declared : value);
+  }
   if (n->b && n->b == check_evolving_literal(n->a)) {
     check_assign(c, n->a, array_flow(c, n->b, NULL));
   }

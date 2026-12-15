@@ -703,9 +703,19 @@ Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
     receiver = receiver->element;
   }
   int kind = frontend_kind(receiver);
-  const char *wrapper = kind == ZX_NUMBER    ? "Number"
-                        : kind == ZX_BOOLEAN ? "Boolean"
-                        : kind == ZX_STRING  ? "String"
+  if (receiver && receiver->kind == ZX_OBJECT && receiver->name) {
+    if (!strcmp(receiver->name, "Number")) {
+      kind = ZX_NUMBER;
+    } else if (!strcmp(receiver->name, "String")) {
+      kind = ZX_STRING;
+    } else if (!strcmp(receiver->name, "Boolean")) {
+      kind = ZX_BOOLEAN;
+    }
+  }
+  const char *wrapper = receiver && receiver->kind == TYPE_SYMBOL ? "Symbol"
+                        : kind == ZX_NUMBER                       ? "Number"
+                        : kind == ZX_BOOLEAN                      ? "Boolean"
+                        : kind == ZX_STRING                       ? "String"
                         : kind == ZX_ARRAY
                             ? receiver->readonly_array ? "ReadonlyArray" : "Array"
                             : NULL;
@@ -2550,6 +2560,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       frontend_declare_type_parameters(f, scope, n);
     }
     t->constructor = !!(n->flags & F_CONSTRUCT);
+    t->method_signature = !!(n->flags & F_METHOD_NAME);
     t->abstract_constructor = !!(n->flags & F_ABSTRACT);
     n->type = t;
     Node *first = n->items;
@@ -3028,6 +3039,7 @@ static Type *function_type(Frontend *f, Node *n) {
   }
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   t->constructor = !!(n->flags & F_CLASS);
+  t->method_signature = !!(n->flags & F_METHOD_NAME);
   t->abstract_constructor =
       t->constructor && n->annotation && (n->annotation->flags & F_ABSTRACT);
   n->type = t;

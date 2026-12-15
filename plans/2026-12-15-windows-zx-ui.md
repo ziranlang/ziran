@@ -44,6 +44,20 @@ if ($LASTEXITCODE -eq 0) { .\build\counter.exe }
 `windows` selects the Windows target for cross-compilation. Record the image
 SHA-256 on both machines to confirm that both builds consumed the same bytes.
 
+## Keep the Windows host independent of code generation
+
+Continue M2 with the current `zx2c` build. Keep its integration limited to
+binding compiled functions and starting the shared runtime. Make only the
+changes required to build and launch the Windows executable. Defer new C
+emitter optimizations and backend redesign to the
+[ZX04 implementation and migration plan](zx04/README.md).
+
+Keep Win32 events, DPI, Direct2D, DirectWrite and resource ownership behind
+`src/platform.h`. The host must receive runtime events and drawing commands
+through shared interfaces. It must have no dependency on generated C symbols,
+`zx2c` headers or compiler internals. A future native backend should be able to
+replace the code generator without changing the Windows host or UI tests.
+
 ## Where to implement M2
 
 The counter image has a view and no app-specific native imports. In the
@@ -85,6 +99,9 @@ the native executable. Keep one application image for both.
 
 ## Acceptance checks
 
+- [ ] Verify that the Windows host compiles without generated application
+      sources or `zx2c` headers. Link it into the current native executable.
+      Record any necessary emitter changes separately from host changes.
 - [ ] Extend `tests/windows/` with an image-first build and a bounded GUI test.
       Launch the GUI executable from a clean directory without the TSX source,
       a sibling `.zx`, or a separate runner. Verify the GUI subsystem and exit code.

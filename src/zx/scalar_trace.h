@@ -70,7 +70,8 @@ typedef struct {
   unsigned callee, module, slot; /* one plus the guarded function ID */
   uint64_t captures;
   unsigned store, key;      /* one plus the container register, numeric index */
-  unsigned append, element; /* one plus the array register, numeric value */
+  unsigned append, element; /* one plus the array register, 255 skips this append */
+  unsigned reads_array;
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
@@ -283,7 +284,8 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
       }
       continue;
     }
-    int pure = op <= ZX_GUARD_GE || (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_CONSTANT) ||
+    int pure = op <= ZX_GUARD_TRUTH ||
+               (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_CONSTANT) ||
                op == ZX_TRACE_FLOOR || op == ZX_TRACE_XOR || op == ZX_TRACE_NOT;
     int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
                             op == ZX_TRACE_JS_ITEM || op == ZX_TRACE_INDEX_LENGTH ||
@@ -451,7 +453,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   unsigned char path[ZX_TRACE_REGS] = {0};
   ZxTraceList lists[ZX_TRACE_LISTS];
   unsigned list_count = 0;
-  int exit = 0, reads_array = 0, reads_map = 0;
+  int exit = 0, reads_map = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
     const ZxInstruction *ins = &f->code[pc];
     const uint32_t *a = ins->args;
@@ -698,7 +700,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       if (left >= regs || right == 255 || !zx_trace_expect(t, left, ZX_ARRAY)) {
         return 0;
       }
-      reads_array = 1;
+      t->reads_array = 1;
       t->read[left] = 1;
       if (right < ZX_TRACE_REGS) {
         t->read[right] = 1;
@@ -963,7 +965,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
           }
           left = t->alias[a[3]];
           /* A deferred append through any alias would invalidate this read. */
-          reads_array = 1;
+          t->reads_array = 1;
           if (!zx_trace_plan_length(t, lists, step, &left, &op, 0)) {
             return 0;
           }
@@ -1044,12 +1046,17 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         break;
       }
       if (op == ZX_GUARD_TRUTH) {
-        if (t->type[left] != ZX_BOOLEAN) {
+        if (t->type[left] == ZX_BOOLEAN) {
+          path[dst] = 0;
+          t->alias[dst] = left;
+          continue;
+        }
+        if (!zx_trace_expect(t, left, ZX_NUMBER)) {
           return 0;
         }
-        path[dst] = 0;
-        t->alias[dst] = left;
-        continue;
+        kind = ZX_BOOLEAN;
+        right = left;
+        break;
       }
       right = t->alias[a[first + 1]];
       if (right == 255 ||
@@ -1058,7 +1065,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       if (op == ZX_GUARD_INDEX) {
-        reads_array = 1;
+        t->reads_array = 1;
         /* A borrowed string can name the same entry as a delayed literal
            field. The batch must never observe the old backing value. */
         reads_map |= zx_trace_boxed_key(t, right);
@@ -1110,7 +1117,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   }
   if ((t->field_count && (reads_map || t->iterator || t->store || t->append ||
                           (t->callee && !t->bound))) ||
-      !exit || (t->append && reads_array) || (t->cells && !t->iterator) ||
+      !exit || (t->append && t->reads_array) || (t->cells && !t->iterator) ||
       (t->iterator && (t->append || t->callee || t->binding_count ||
                        (t->store && !zx_trace_boxed_key(t, t->key))))) {
     return 0;
@@ -1141,27 +1148,110 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   return 1;
 }
 
-/* Join the two arms of a pure conditional at the loop backedge. Both must
+/* One arm can use extra scratch registers. Before dropping an assignment,
+   prove that every path from the next header overwrites it before any read,
+   including paths that leave the loop. Unknown operations end the proof. */
+static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg) {
+  unsigned char reachable[ZX_TRACE_STEPS + 1] = {1};
+  for (unsigned i = 0; i < ZX_TRACE_STEPS; ++i) {
+    if (!reachable[i]) {
+      continue;
+    }
+    if (i >= f->length - top) {
+      return 0;
+    }
+    const ZxInstruction *ins = &f->code[top + i];
+    const uint32_t *a = ins->args;
+    unsigned op = ins->op;
+    if (op == ZX_OP_BRANCH || op == ZX_OP_JUMP) {
+      unsigned target = a[op == ZX_OP_BRANCH];
+      if (target != top) {
+        if (target <= top + i || target - top >= ZX_TRACE_STEPS) {
+          return 0;
+        }
+        reachable[target - top] = 1;
+      }
+      if (op == ZX_OP_JUMP) {
+        continue;
+      }
+      if (a[0] == reg) {
+        return 0;
+      }
+    } else if (op == ZX_OP_RETURN) {
+      if (a[0] == reg) {
+        return 0;
+      }
+      continue;
+    } else {
+      unsigned first;
+      switch (op) {
+      case ZX_OP_MOVE:
+        first = 1;
+        break;
+      case ZX_OP_BINARY:
+      case ZX_OP_UNARY:
+      case ZX_OP_GUARDED:
+        first = 2;
+        break;
+      case ZX_OP_GLOBAL_GET:
+      case ZX_OP_BOOLEAN:
+      case ZX_OP_NUMBER:
+      case ZX_OP_STRING:
+      case ZX_OP_UNDEFINED:
+      case ZX_OP_NULL:
+        first = ins->count;
+        break;
+      default:
+        return 0;
+      }
+      for (unsigned j = first; j < ins->count; ++j) {
+        if (a[j] == reg) {
+          return 0;
+        }
+      }
+      if (a[0] == reg) {
+        continue;
+      }
+    }
+    reachable[i + 1] = 1;
+  }
+  return !reachable[ZX_TRACE_STEPS];
+}
+
+/* Join the two arms of a guarded conditional at the loop backedge. Both must
    agree on incoming values, live numeric outputs and invariant lookups. The
    shared prefix ends at the branch itself. Only the selected arm may run,
    including all its bounds, overflow and division guards. */
-static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *other,
+static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->field_count || t->iterator || t->length_name || t->callee || t->append ||
-      t->store || !t->forks || t->forks > 8 ||
+  if (t->field_count || t->iterator || t->length_name || t->callee || t->store ||
+      !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
       other->field_count || other->iterator || other->length_name || other->callee ||
-      other->append || other->store || other->invariant != t->invariant ||
-      other->carried != t->carried || memcmp(other->carry, t->carry, t->carried) ||
-      memcmp(other->type, t->type, f->registers) ||
-      memcmp(other->read, t->read, f->registers) ||
-      other->binding_count != t->binding_count ||
+      other->store || other->invariant != t->invariant ||
+      (t->append && other->append && t->append != other->append) ||
+      ((t->append || other->append) && (t->reads_array || other->reads_array)) ||
+      other->cells || t->cells || other->binding_count != t->binding_count ||
       memcmp(other->bindings, t->bindings, t->binding_count * sizeof *t->bindings)) {
     return ZX_TRACE_STEPS;
   }
   for (unsigned i = 0; i < f->registers; ++i) {
-    if ((t->alias[i] == i) != (other->alias[i] == i)) {
+    if (!t->read[i] && !other->read[i] && !t->type[i] && !other->type[i] &&
+        (t->alias[i] == i) != (other->alias[i] == i) && zx_trace_dead(f, top, i)) {
+      continue;
+    }
+    if (t->read[i] == other->read[i] && t->type[i] == other->type[i] &&
+        (t->alias[i] == i) == (other->alias[i] == i)) {
+      continue;
+    }
+    /* A conditional reduction can leave its accumulator completely untouched
+       on one arm. No load or assignment may have used that slot there, even
+       as a temporary. This also prevents hoisting a changing input. */
+    const ZxScalarTrace *idle = t->read[i] ? other : t;
+    const ZxScalarTrace *active = t->read[i] ? t : other;
+    if (idle->type[i] || idle->read[i] || idle->alias[i] != i || !active->read[i] ||
+        (active->type[i] != ZX_NUMBER && active->append != i + 1)) {
       return ZX_TRACE_STEPS;
     }
   }
@@ -1171,6 +1261,26 @@ static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *othe
       if (i >= t->invariant && a->left == b->left &&
           ((a->op == ZX_TRACE_TRUE && b->op == ZX_TRACE_FALSE) ||
            (a->op == ZX_TRACE_FALSE && b->op == ZX_TRACE_TRUE))) {
+        /* Write back the same slots on both paths. An identity copy on
+           the skipped arm also advances its precise restart state. */
+        /* Both arms retire the previous pending append, even when the
+           current item is filtered out. Neither may observe array data. */
+        if (t->append != other->append) {
+          ZxScalarTrace *skip = t->append ? other : t;
+          skip->append = t->append ? t->append : other->append;
+          skip->element = 255;
+        }
+        t->carried = other->carried = 0;
+        for (unsigned j = 0; j < f->registers; ++j) {
+          if (t->read[j] != other->read[j]) {
+            t->type[j] = other->type[j] = t->append == j + 1 ? ZX_ARRAY : ZX_NUMBER;
+            t->read[j] = other->read[j] = 1;
+          }
+          if (t->read[j] && (t->alias[j] != j || other->alias[j] != j)) {
+            t->carry[t->carried++] = j;
+            other->carry[other->carried++] = j;
+          }
+        }
         return i;
       }
       break;

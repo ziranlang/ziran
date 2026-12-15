@@ -7,7 +7,34 @@
    edge must prove the types used at its destination, including backedges.
    There are no calls, allocations or externally visible stores here.
    Keep the ordinary generated body for every other argument shape. */
-enum { LEAF_SLOTS = 64, LEAF_OPS = 256, LEAF_MIXED = 255 };
+enum {
+  LEAF_SLOTS = 64,
+  LEAF_OPS = 256,
+  /* Compile-time facts only. Functions and strings cannot escape the region. */
+  LEAF_TYPEOF = 240,
+  LEAF_TO_NUMBER,
+  LEAF_NUMBER_NAME,
+  LEAF_BIGINT_NAME,
+  LEAF_FALSE,
+  LEAF_TRUE,
+  LEAF_MIXED = 255
+};
+
+static int leaf_name(const ZxProgram *p, unsigned id) {
+  static const uint16_t number[] = {'n', 'u', 'm', 'b', 'e', 'r'};
+  static const uint16_t bigint[] = {'b', 'i', 'g', 'i', 'n', 't'};
+  if (id >= p->string_count || p->strings[id].heap->length != 6) {
+    return 0;
+  }
+  const uint16_t *s = p->strings[id].heap->text;
+  return !memcmp(s, number, sizeof number)   ? LEAF_NUMBER_NAME
+         : !memcmp(s, bigint, sizeof bigint) ? LEAF_BIGINT_NAME
+                                             : 0;
+}
+
+static int leaf_boolean(unsigned type) {
+  return type == ZX_BOOLEAN || type == LEAF_TRUE || type == LEAF_FALSE;
+}
 
 typedef struct {
   unsigned char type[LEAF_SLOTS];
@@ -42,12 +69,13 @@ static double leaf_number(const uint32_t *a) {
 }
 
 typedef struct {
-  uint64_t arguments, captures;
+  uint64_t arguments, captures, reads;
   unsigned char exits[LEAF_OPS];
   int has_exit;
 } LeafGuards;
 
-static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) {
+static int leaf_analyze(const ZxProgram *p, const ZxFunction *f, LeafFacts *in,
+                        LeafGuards *guards) {
   unsigned regs = f->registers, slots = regs + f->locals;
   if (f->arity > f->locals || f->result == ZX_RESULT_ASYNC) {
     return 0;
@@ -57,7 +85,9 @@ static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) 
     if (f->parameters[i] != ZX_NUMBER && f->parameters[i] != 255) {
       return 0;
     }
-    guards->arguments |= UINT64_C(1) << i;
+    if (f->parameters[i] == ZX_NUMBER) {
+      guards->arguments |= UINT64_C(1) << i;
+    }
     in[0].type[regs + i] = ZX_NUMBER;
   }
   int changed, useful = 0, returns = 0, loop = 0;
@@ -94,16 +124,24 @@ static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) 
         changed |= leaf_join(&in[a[0]], &out, slots);
         continue;
       case ZX_OP_BRANCH:
-        if (a[0] >= regs || out.type[a[0]] != ZX_BOOLEAN || a[1] >= f->length) {
+        if (a[0] >= regs || !leaf_boolean(out.type[a[0]]) || a[1] >= f->length) {
           return 0;
         }
-        loop |= a[1] <= pc;
-        changed |= leaf_join(&in[a[1]], &out, slots);
+        guards->reads |= UINT64_C(1) << a[0];
+        if (out.type[a[0]] != LEAF_TRUE) {
+          loop |= a[1] <= pc;
+          changed |= leaf_join(&in[a[1]], &out, slots);
+        }
+        if (out.type[a[0]] == LEAF_FALSE) {
+          continue;
+        }
         break;
       case ZX_OP_RETURN:
-        if (a[0] >= regs || out.type[a[0]] == LEAF_MIXED) {
+        if (a[0] >= regs ||
+            (out.type[a[0]] >= LEAF_TYPEOF && !leaf_boolean(out.type[a[0]]))) {
           return 0;
         }
+        guards->reads |= UINT64_C(1) << a[0];
         returns = 1;
         continue;
       case ZX_OP_LOCAL_SET:
@@ -111,6 +149,7 @@ static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) 
         if (a[0] >= f->locals || a[1] >= regs) {
           return 0;
         }
+        guards->reads |= UINT64_C(1) << a[1];
         out.type[regs + a[0]] = out.type[a[1]];
         break;
       default:
@@ -118,6 +157,27 @@ static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) 
           goto exit_path;
         }
         switch (op->op) {
+        case ZX_OP_BUILTIN:
+          if (a[1] != 19 && a[1] != ZX_BUILTIN_NUMBER) {
+            goto exit_path;
+          }
+          type = a[1] == 19 ? LEAF_TYPEOF : LEAF_TO_NUMBER;
+          break;
+        case ZX_OP_STRING:
+          type = leaf_name(p, a[1]);
+          if (!type) {
+            goto exit_path;
+          }
+          break;
+        case ZX_OP_CALL:
+          if (op->count != 3 || a[1] >= regs || a[2] >= regs ||
+              (out.type[a[1]] != LEAF_TYPEOF && out.type[a[1]] != LEAF_TO_NUMBER) ||
+              out.type[a[2]] != ZX_NUMBER) {
+            goto exit_path;
+          }
+          guards->reads |= (UINT64_C(1) << a[1]) | (UINT64_C(1) << a[2]);
+          type = out.type[a[1]] == LEAF_TYPEOF ? LEAF_NUMBER_NAME : ZX_NUMBER;
+          break;
         case ZX_OP_UNDEFINED:
           type = ZX_VOID;
           break;
@@ -141,38 +201,54 @@ static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) 
           if (a[1] >= LEAF_SLOTS) {
             return 0;
           }
-          guards->arguments |= UINT64_C(1) << a[1];
           type = ZX_NUMBER;
           break;
         case ZX_OP_MOVE:
           if (a[1] >= regs) {
             return 0;
           }
+          guards->reads |= UINT64_C(1) << a[1];
           type = out.type[a[1]];
           break;
         case ZX_OP_LOCAL_GET:
           if (a[1] >= f->locals) {
             return 0;
           }
+          guards->reads |= UINT64_C(1) << (regs + a[1]);
           type = out.type[regs + a[1]];
           break;
         case ZX_OP_BINARY:
         case ZX_OP_LUA_ARITH:
         case ZX_OP_LUA_COMPARE: {
           int k = leaf_operator(op);
-          if (k < 0 || a[2] >= regs || a[3] >= regs || out.type[a[2]] != ZX_NUMBER ||
-              out.type[a[3]] != ZX_NUMBER) {
+          if (k < 0 || a[2] >= regs || a[3] >= regs) {
+            return 0;
+          }
+          guards->reads |= (UINT64_C(1) << a[2]) | (UINT64_C(1) << a[3]);
+          unsigned left = out.type[a[2]], right = out.type[a[3]];
+          if (op->op == ZX_OP_BINARY && (k == 6 || k == 7) &&
+              (left == LEAF_NUMBER_NAME || left == LEAF_BIGINT_NAME) &&
+              (right == LEAF_NUMBER_NAME || right == LEAF_BIGINT_NAME)) {
+            type = ((left == right) == (k == 6)) ? LEAF_TRUE : LEAF_FALSE;
+            break;
+          }
+          if (left != ZX_NUMBER || right != ZX_NUMBER) {
             return 0;
           }
           type = k >= 6 && k <= 11 ? ZX_BOOLEAN : ZX_NUMBER;
           useful = 1;
           break;
         }
+        case ZX_OP_UNARY:
         case ZX_OP_LUA_UNARY:
-          if (a[1] != ZX_LUA_NOT || a[2] >= regs || out.type[a[2]] != ZX_BOOLEAN) {
+          if (a[1] != (op->op == ZX_OP_UNARY ? 0 : ZX_LUA_NOT) || a[2] >= regs ||
+              !leaf_boolean(out.type[a[2]])) {
             return 0;
           }
-          type = ZX_BOOLEAN;
+          guards->reads |= UINT64_C(1) << a[2];
+          type = out.type[a[2]] == LEAF_TRUE    ? LEAF_FALSE
+                 : out.type[a[2]] == LEAF_FALSE ? LEAF_TRUE
+                                                : ZX_BOOLEAN;
           break;
         default:
         exit_path:
@@ -190,10 +266,29 @@ static int leaf_analyze(const ZxFunction *f, LeafFacts *in, LeafGuards *guards) 
       changed |= leaf_join(&in[next], &out, slots);
     }
   } while (changed);
-  return useful && returns && !(loop && guards->has_exit);
+  if (!useful || !returns || (loop && guards->has_exit)) {
+    return 0;
+  }
+  /* A method may receive a receiver that its numeric body never reads.
+     Keep mandatory signature checks. For dynamic parameters require Number
+     only if the argument local or one of its projection slots is read on
+     the scalar path. Register reuse can conservatively retain a guard. */
+  for (unsigned i = 0; i < f->arity; ++i) {
+    if ((guards->reads >> (regs + i)) & 1) {
+      guards->arguments |= UINT64_C(1) << i;
+    }
+  }
+  for (unsigned pc = 0; pc < f->length; ++pc) {
+    const ZxInstruction *op = f->code + pc;
+    if (in[pc].reached && !guards->exits[pc] && op->op == ZX_OP_ARGUMENT &&
+        ((guards->reads >> op->args[0]) & 1)) {
+      guards->arguments |= UINT64_C(1) << op->args[1];
+    }
+  }
+  return 1;
 }
 
-static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
+static void emit_numeric_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
                               const unsigned char *labels) {
   unsigned regs = f->registers;
   if (!regs || regs > LEAF_SLOTS || f->locals > LEAF_SLOTS - regs || !f->length ||
@@ -202,7 +297,7 @@ static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
   }
   LeafFacts in[LEAF_OPS] = {0};
   LeafGuards guards = {0};
-  if (!leaf_analyze(f, in, &guards)) {
+  if (!leaf_analyze(p, f, in, &guards)) {
     return;
   }
   /* Decline if a frame, callback or collection might be observable. Neither
@@ -212,6 +307,9 @@ static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
         "      (!r->next_collection_bytes || r->allocation_bytes < "
         "r->next_collection_bytes)",
         out);
+  if (f->arity) {
+    fprintf(out, " &&\n      argc >= %u", f->arity);
+  }
   for (unsigned i = 0; i < LEAF_SLOTS; ++i) {
     if ((guards.arguments >> i) & 1) {
       fprintf(out, " &&\n      argc > %u && args[%u].type == ZX_NUMBER", i, i);
@@ -226,7 +324,9 @@ static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
   }
   fprintf(out, ") {\n    double n[%u] = {0};\n", regs + f->locals);
   for (unsigned i = 0; i < f->arity; ++i) {
-    fprintf(out, "    n[%u] = args[%u].number;\n", regs + i, i);
+    if ((guards.arguments >> i) & 1) {
+      fprintf(out, "    n[%u] = args[%u].number;\n", regs + i, i);
+    }
   }
   for (unsigned pc = 0; pc < f->length; ++pc) {
     if (!in[pc].reached) {
@@ -258,11 +358,17 @@ static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
       fprintf(out, "    goto N%u;\n", a[0]);
       break;
     case ZX_OP_BRANCH:
-      fprintf(out, "    if (!n[%u]) goto N%u;\n", a[0], a[1]);
+      if (in[pc].type[a[0]] == LEAF_FALSE) {
+        fprintf(out, "    goto N%u;\n", a[1]);
+      } else if (in[pc].type[a[0]] == LEAF_TRUE) {
+        fputs("    ;\n", out);
+      } else {
+        fprintf(out, "    if (!n[%u]) goto N%u;\n", a[0], a[1]);
+      }
       break;
     case ZX_OP_RETURN:
-      fprintf(out, "    return (ZxValue){%u, .number = n[%u]};\n", in[pc].type[a[0]],
-              a[0]);
+      fprintf(out, "    return (ZxValue){%u, .number = n[%u]};\n",
+              leaf_boolean(in[pc].type[a[0]]) ? ZX_BOOLEAN : in[pc].type[a[0]], a[0]);
       break;
     case ZX_OP_LOCAL_SET:
     case ZX_OP_LOCAL_NEW:
@@ -284,8 +390,26 @@ static void emit_numeric_leaf(FILE *out, const ZxFunction *f,
       fprintf(out, "    n[%u] = %u;\n", a[0], !!a[1]);
       break;
     case ZX_OP_ARGUMENT:
-      fprintf(out, "    n[%u] = args[%u].number;\n", a[0], a[1]);
+      if ((guards.arguments >> a[1]) & 1) {
+        fprintf(out, "    n[%u] = args[%u].number;\n", a[0], a[1]);
+      } else {
+        fputs("    ;\n", out);
+      }
       break;
+    case ZX_OP_BUILTIN:
+      fputs("    ;\n", out);
+      break;
+    case ZX_OP_STRING:
+      fprintf(out, "    n[%u] = %d;\n", a[0], leaf_name(p, a[1]));
+      break;
+    case ZX_OP_CALL:
+      if (in[pc].type[a[1]] == LEAF_TYPEOF) {
+        fprintf(out, "    n[%u] = %d;\n", a[0], LEAF_NUMBER_NAME);
+      } else {
+        fprintf(out, "    n[%u] = n[%u];\n", a[0], a[2]);
+      }
+      break;
+    case ZX_OP_UNARY:
     case ZX_OP_LUA_UNARY:
       fprintf(out, "    n[%u] = !n[%u];\n", a[0], a[2]);
       break;

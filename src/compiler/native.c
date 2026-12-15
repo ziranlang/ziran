@@ -595,7 +595,7 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index, int temperat
             "  if (built.type == ZX_STRING) return built;\n",
             index);
   }
-  emit_numeric_leaf(out, f, labels);
+  emit_numeric_leaf(out, p, f, labels);
   int untyped = f->arity <= f->locals;
   for (uint32_t i = 0; untyped && i < f->arity; i++) {
     untyped = f->parameters[i] == 255;

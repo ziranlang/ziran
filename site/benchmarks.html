@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare Ziran .zx with LÖVE, React Native, WASM-4, React Material UI and native CUI. Explore verified workloads, median timings and raw samples."
+      content="Compare Ziran .zx with cleverWASM, LÖVE, React Native, WASM-4, React Material UI and native CUI. Explore verified workloads, median timings and raw samples."
     />
     <link rel="canonical" href="https://ziran-lang.org/benchmarks" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=e0bffcb326b8" />
-    <script defer src="assets/benchmarks.js?v=37516fff10b3"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=76d264999cf4" />
+    <script defer src="assets/benchmarks.js?v=a69d8c6f7d35"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -169,6 +169,27 @@
             <h2 id="results-title">Timings</h2>
             <p id="run-date"></p>
           </div>
+          <details id="clever-groups" data-suite="cleverwasm" hidden open>
+            <summary>Results by workload group</summary>
+            <p class="muted" id="group-method"></p>
+            <div class="table-wrap">
+              <table
+                aria-describedby="group-method"
+                aria-label="Warm calls by workload group"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Group</th>
+                    <th scope="col">Matched</th>
+                    <th scope="col" class="zx">ZX03 wins</th>
+                    <th scope="col" class="clever">cleverWASM wins</th>
+                    <th scope="col">Geometric mean</th>
+                  </tr>
+                </thead>
+                <tbody id="group-results"></tbody>
+              </table>
+            </div>
+          </details>
           <p class="muted">Lower is faster · Expand for statistics.</p>
           <div class="toolbar">
             <label
@@ -315,8 +336,9 @@
             </p>
             <p>
               Four alternating pairs on one CPU. Each process makes three warmup calls
-              and five timed calls. Every result must match. Expand an unpaired workload
-              to see the reason.
+              and five timed calls. Every call must return the expected value. We
+              compare only complete pairs with fully compiled execution on both sides.
+              Expand an unpaired workload to see the reason.
             </p>
             <p>
               <a
@@ -531,9 +553,10 @@
             </div>
           </div>
           <div data-suite="cleverwasm" hidden>
-            <pre><code class="language-sh">work=$(mktemp -d)
+            <pre><code class="language-sh">work="${XDG_CACHE_HOME:-$HOME/.cache}/ziran/cleverwasm/$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$work"
 sh tests/benchmarks/cleverwasm/prepare.sh "$work"
-python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output /tmp/cleverwasm.json</code></pre>
+python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output site/assets/cleverwasm-benchmarks-linux.json</code></pre>
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/cleverwasm"
               >Benchmark source and setup</a

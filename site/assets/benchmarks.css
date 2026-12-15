@@ -105,6 +105,40 @@ h1 {
 #results {
   margin-top: 1rem;
 }
+#clever-groups summary {
+  font-size: 1rem;
+  font-weight: 650;
+}
+#clever-groups :is(th, td) {
+  padding: 0.35rem 0.85rem;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+#clever-groups :is(th:not(:first-child), td) {
+  text-align: right;
+}
+#clever-groups tbody th {
+  padding-block: 0;
+}
+#clever-groups button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#clever-groups tbody tr:first-child,
+#clever-groups tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+@media (max-width: 660px) {
+  #clever-groups :is(th, td) {
+    padding-inline: 0.4rem;
+  }
+  #clever-groups tr > :is(:nth-child(3), :nth-child(4)) {
+    display: none;
+  }
+}
 #count {
   margin-left: auto;
   padding-bottom: 0.7rem;

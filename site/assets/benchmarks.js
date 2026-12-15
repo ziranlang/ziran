@@ -82,6 +82,15 @@ function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+function geometricMean(values) {
+  if (!values.length) {
+    return null;
+  }
+  return Math.exp(
+    values.reduce((sum, value) => sum + Math.log(value), 0) / values.length
+  );
+}
+
 function p95(values) {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.ceil(0.95 * sorted.length) - 1];
@@ -276,13 +285,27 @@ function compare(row, data, other, statistic) {
   const problems = [];
   for (const platform of ["zx", other]) {
     const batches = row[platform];
-    if (platform === "zx" && other === "clever" && row.build.error && !batches.length) {
+    if (platform === "zx" && other === "clever" && row.build.error) {
+      if (batches.length) {
+        throw new Error(
+          `Unexpected ZX03 samples after failed validation for ${row.id}`
+        );
+      }
       const reason =
         row.build.error === "Process exit -6"
           ? "Aborted during validation"
           : row.build.error;
       problems.push(`ZX03 — ${reason}`);
       continue;
+    }
+    if (
+      platform === "zx" &&
+      other === "clever" &&
+      (!Number.isSafeInteger(row.build.compiled) ||
+        row.build.compiled <= 0 ||
+        row.build.interpreted !== 0)
+    ) {
+      throw new Error(`Missing fully compiled ZX03 profile for ${row.id}`);
     }
     if (batches.length !== data.pairs) {
       throw new Error("Missing pairs");
@@ -389,6 +412,22 @@ function workload(row, other, tail) {
   }
   summary.append(work, times, verdict);
   const breakdown = element("div", "", "breakdown");
+  if (other === "clever") {
+    breakdown.append(
+      element(
+        "p",
+        `Export ${row.export}(${row.args.join(", ")}) · Expected i32 result ${row.expected}`
+      )
+    );
+    if (!row.build.error) {
+      breakdown.append(
+        element(
+          "p",
+          `ZX03 validation · ${row.build.compiled.toLocaleString("en")} compiled entries · ${row.build.interpreted} interpreted`
+        )
+      );
+    }
+  }
   for (const message of row.problems || []) {
     breakdown.append(element("p", message));
   }
@@ -428,6 +467,45 @@ function showBundles(bundles) {
   }
 }
 
+function showCleverGroups(rows, tail, filter) {
+  byId("group-method").textContent =
+    `Each matched workload contributes one ${tail ? "p95" : "median"} time ratio. Select a group to see its timings and unpaired results.`;
+  const body = byId("group-results");
+  body.replaceChildren();
+  for (const option of byId("group").options) {
+    const group =
+      option.value === "all" ? rows : rows.filter((row) => row.group === option.value);
+    const matched = group.filter((row) => !row.problems);
+    const ratio = geometricMean(matched.map((row) => row.ratio));
+    const tr = element("tr");
+    const heading = element("th");
+    heading.scope = "row";
+    const button = element("button", option.text);
+    button.type = "button";
+    button.onclick = () => {
+      byId("group").value = option.value;
+      byId("result").value = "all";
+      filter();
+      byId("group").focus({ preventScroll: true });
+      byId("group").closest(".toolbar").scrollIntoView();
+    };
+    heading.append(button);
+    tr.append(heading, element("td", `${matched.length}/${group.length}`));
+    for (const key of ["zx", "clever"]) {
+      const wins = matched.filter((row) => row.result === key).length;
+      tr.append(element("td", matched.length ? String(wins) : "—", key));
+    }
+    tr.append(
+      element(
+        "td",
+        ratio === null ? "Unpaired" : winner(ratio, "clever"),
+        ratio === null || ratio === 1 ? "muted" : ratio < 1 ? "zx" : "clever"
+      )
+    );
+    body.append(tr);
+  }
+}
+
 function showScore(rows, other, tail, data) {
   byId("metric-title").textContent =
     `ZX vs ${labels[other]} · ${tail ? "p95" : "median"}`;
@@ -440,14 +518,7 @@ function showScore(rows, other, tail, data) {
   charts.replaceChildren();
   for (const [name, ratio] of [
     ["Median", ratios.length ? median(ratios) : null],
-    [
-      "Geometric mean",
-      ratios.length
-        ? Math.exp(
-            ratios.reduce((sum, value) => sum + Math.log(value), 0) / ratios.length
-          )
-        : null
-    ]
+    ["Geometric mean", geometricMean(ratios)]
   ]) {
     const figure = element("figure", "", "comparison-chart");
     figure.dataset.statistic = name;
@@ -590,6 +661,13 @@ function show(data, other) {
     throw new Error("Unexpected benchmark design");
   }
   const workloads = [...data.workloads];
+  if (
+    other === "clever" &&
+    (workloads.length !== 162 ||
+      new Set(workloads.map((row) => row.id)).size !== workloads.length)
+  ) {
+    throw new Error("Incomplete cleverWASM corpus");
+  }
   if (other === "mui") {
     showBundles(data.bundles);
     workloads.sort(
@@ -689,7 +767,8 @@ function show(data, other) {
       const matched = rows.filter((row) => !row.problems);
       const wins = (key) => matched.filter((row) => row.result === key).length;
       byId("intro").textContent =
-        `${matched.length} matched · ZX03 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
+        `Warm calls · ${matched.length} of ${rows.length} workloads matched · ZX03 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
+      showCleverGroups(rows, tail, filter);
       rows.sort((a, b) => Number(!!a.problems) - Number(!!b.problems));
     }
     showScore(rows, other, tail, data);

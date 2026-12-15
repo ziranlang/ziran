@@ -68,6 +68,80 @@ static unsigned zx_loop_slots(const ZxLoopCode *code, ZxHeap *target,
 }
 #endif
 
+/* A map read followed by arithmetic and a write through the same iterator
+   key needs a single address lookup. A missing key, a nonnumeric slot or
+   a failed arithmetic guard ends the prefix before that write. The caller
+   restores the final successful write for ordinary last-iteration replay. */
+static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
+                                      const ZxHeap *source, size_t cursor,
+                                      unsigned limit, double *values,
+                                      ZxTraceMapSlot *slots, ZxTraceRow *rows,
+                                      ZxTraceWrite *undo, unsigned *iteration) {
+  if (t->carried || t->forks || t->append || t->commit || map->type != ZX_USERDATA ||
+      map->items[2].type != ZX_VOID || t->count != t->invariant + 3 ||
+      t->element != ZX_TRACE_REGS + t->count - 1) {
+    return 0;
+  }
+  unsigned input = ZX_TRACE_REGS + t->invariant;
+  const ZxTraceStep *pull = t->steps + t->invariant, *load = pull + 1, *op = load + 1;
+  if (t->row) {
+    if (pull->op != ZX_TRACE_ROW || load->op != ZX_TRACE_ROW_GET) {
+      return 0;
+    }
+  } else if (pull->op != ZX_TRACE_KEY_NEXT || t->key != input ||
+             (load->op != ZX_GUARD_MAP_GET && load->op != ZX_GUARD_MAP_GET_DEFAULT &&
+              load->op != ZX_GUARD_INDEX) ||
+             load->left + 1u != t->store || load->right != input) {
+    return 0;
+  }
+  int reverse = op->right == input + 1;
+  unsigned operand = reverse ? op->left : op->right;
+  if (op->op > ZX_GUARD_FLOOR_MOD || (!reverse && op->left != input + 1) ||
+      operand > input || (operand == input && !t->row)) {
+    return 0;
+  }
+  for (unsigned i = 0; i < t->invariant; ++i) {
+    if (t->steps[i].op != ZX_TRACE_CONSTANT) {
+      return 0;
+    }
+    values[ZX_TRACE_REGS + i] = zx_scalar_constant(t->steps[i].bits);
+  }
+  double amount = operand == input ? 0 : values[operand];
+  size_t available = source->length - cursor;
+  unsigned i = 0;
+  for (; i < limit && i < available; ++i) {
+    ZxValue key = source->items[cursor + i];
+    ZxValue *slot;
+    if (t->row) {
+      const ZxTraceRow *row = zx_trace_row(rows, t->projection, key, map);
+      if (!row) {
+        break;
+      }
+      slot = row->slot;
+      if (operand == input) {
+        amount = row->number;
+      }
+    } else {
+      if (key.type != ZX_NUMBER && key.type != ZX_STRING) {
+        break;
+      }
+      slot = zx_trace_map_slot(map, key, slots);
+      if (!slot || slot->type != ZX_NUMBER) {
+        break;
+      }
+    }
+    double current = slot->number, result;
+    if (!zx_guard_number(op->op, reverse ? amount : current, reverse ? current : amount,
+                         &result)) {
+      break;
+    }
+    *undo = (ZxTraceWrite){slot, current, NULL};
+    slot->number = result;
+  }
+  *iteration = i;
+  return 1;
+}
+
 enum { ZX_TRACE_COMMITTED = 2 };
 
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
@@ -243,7 +317,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     cache = slots;
   }
   ZxTraceWrite undo = {0};
-  ZxValue pending = {ZX_VOID};
+  ZxValue pending = {.type = ZX_VOID};
   double last[ZX_TRACE_EXTRA];
   unsigned iteration = 0;
   unsigned limit = zx_trace_limit(primary);
@@ -255,6 +329,12 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     limit = ZX_JIT_THRESHOLD + !primary->commit;
   }
 #endif
+  if (state && t->store &&
+      zx_trace_update_map(t, zx_trace_container(frame, extra, t->store - 1),
+                          state[0].heap, cursor, limit, v, cache, rows, &undo,
+                          &iteration)) {
+    goto done;
+  }
   for (; iteration < limit; ++iteration) {
     t = primary;
     for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
@@ -267,6 +347,32 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       }
       double *out = &v[ZX_TRACE_REGS + i];
       switch (s->op) {
+        /* A constant selector lets the C compiler inline the arithmetic and
+           its exact guard without a second dispatch through zx_guard_number. */
+#define ZX_NUMBER_STEP(selector)                                                       \
+  case selector:                                                                       \
+    if (!zx_guard_number(selector, v[s->left], v[s->right], out)) {                    \
+      goto done;                                                                       \
+    }                                                                                  \
+    break
+        ZX_NUMBER_STEP(ZX_GUARD_ADD);
+        ZX_NUMBER_STEP(ZX_GUARD_SUB);
+        ZX_NUMBER_STEP(ZX_GUARD_MUL);
+        ZX_NUMBER_STEP(ZX_GUARD_FLOOR_MOD);
+        ZX_NUMBER_STEP(ZX_GUARD_FLOOR_DIV);
+        ZX_NUMBER_STEP(ZX_GUARD_DIV);
+        ZX_NUMBER_STEP(ZX_GUARD_LT);
+        ZX_NUMBER_STEP(ZX_GUARD_LE);
+        ZX_NUMBER_STEP(ZX_GUARD_GT);
+        ZX_NUMBER_STEP(ZX_GUARD_GE);
+        ZX_NUMBER_STEP(ZX_GUARD_EQ);
+        ZX_NUMBER_STEP(ZX_GUARD_NE);
+        ZX_NUMBER_STEP(ZX_GUARD_TRUTH);
+        ZX_NUMBER_STEP(ZX_TRACE_PLAIN + 0);
+        ZX_NUMBER_STEP(ZX_TRACE_PLAIN + 1);
+        ZX_NUMBER_STEP(ZX_TRACE_PLAIN + 2);
+        ZX_NUMBER_STEP(ZX_TRACE_PLAIN + 3);
+#undef ZX_NUMBER_STEP
       case ZX_TRACE_CONSTANT:
         memcpy(out, &s->bits, sizeof *out);
         break;

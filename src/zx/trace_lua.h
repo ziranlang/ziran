@@ -129,6 +129,49 @@ static inline int zx_trace_store(ZxHeap *h, double key, double value,
   return 1;
 }
 
+/* A dynamic dictionary key is borrowed from a dense iterator or an indexed
+   read. No allocation, callback or structural change can invalidate it before
+   the final write. Missing text keys are inserted by the ordinary operation. */
+static inline const ZxValue *zx_trace_key_at(const ZxHeap *h, double index) {
+  const ZxValue *v = h->type == ZX_USERDATA ? zx_map_number(h, index, NULL)
+                                            : zx_guard_element(h, index);
+  return v && (v->type == ZX_STRING || v->type == ZX_NUMBER) ? v : NULL;
+}
+
+static inline int zx_trace_get(const ZxHeap *h, ZxValue key, int optional,
+                               uint64_t bits, double *out) {
+  if (h->type != ZX_USERDATA || h->items[2].type != ZX_VOID) {
+    return 0;
+  }
+  const ZxValue *slot = zx_map_slot((ZxValue){ZX_USERDATA, .heap = (ZxHeap *)h}, key);
+  if (!slot) {
+    *out = zx_scalar_constant(bits);
+    return optional;
+  }
+  if (slot->type != ZX_NUMBER) {
+    return 0;
+  }
+  *out = slot->number;
+  return 1;
+}
+
+static inline int zx_trace_key_store(ZxHeap *h, ZxValue key, double value,
+                                     ZxTraceWrite *undo) {
+  if (key.type == ZX_NUMBER) {
+    return zx_trace_store(h, key.number, value, undo);
+  }
+  if (h->type != ZX_USERDATA) {
+    return 0;
+  }
+  ZxValue *slot = zx_map_slot((ZxValue){ZX_USERDATA, .heap = h}, key);
+  if (!slot || slot->type != ZX_NUMBER) {
+    return 0;
+  }
+  *undo = (ZxTraceWrite){slot, slot->number, NULL};
+  slot->number = value;
+  return 1;
+}
+
 static inline void zx_trace_restore(ZxTraceWrite undo) {
   if (undo.appended) {
     ZxHeap *h = undo.appended;

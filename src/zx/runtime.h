@@ -404,6 +404,7 @@ struct ZxRuntime {
   ZxProgram program;
   ZxHeap *heap;
   ZxHeap *spare_string;
+  struct ZxHeapPool *heap_pool;
   ZxHeap *interned_bytes[64];
   ZxHeap *short_ascii[128];
   ZxValue empty_pack;

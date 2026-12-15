@@ -5,6 +5,7 @@
 _Thread_local ZxExecutionProfile *zx_execution_profile;
 #endif
 #include "heap.h"
+#include "small_heap.h"
 #include "json.h"
 #include "lua_ops.h"
 #include "lua_scalar.h"
@@ -71,16 +72,14 @@ static ZxValue allocate_heap(ZxRuntime *r, int type, size_t n, bool fill_string)
     if (r->spare_string && r->spare_string->capacity == n) {
       h = r->spare_string;
       r->spare_string = NULL;
+      memset(h, 0, header);
     } else {
-      h = malloc(header + bytes);
+      h = zx_heap_block(r, header + bytes, header);
     }
-    if (!h) {
-      zx_error("out of memory");
-    }
-    memset(h, 0, header);
     ((uint16_t *)(h + 1))[n] = 0;
   } else {
-    h = allocate(header + (string || fixed ? bytes : 0));
+    size_t size = header + (string || fixed ? bytes : 0);
+    h = zx_heap_block(r, size, size);
   }
   h->next = r->heap;
   r->heap = h;
@@ -173,7 +172,7 @@ static void release(ZxRuntime *r, ZxHeap *h) {
        contents are overwritten before reuse, including the string header. */
     if (r && h->capacity >= 65536 && h->capacity <= 1048576 &&
         (!r->spare_string || h->capacity > r->spare_string->capacity)) {
-      free(r->spare_string);
+      zx_heap_drop(r->spare_string);
       r->spare_string = h;
       return;
     }
@@ -191,7 +190,7 @@ static void release(ZxRuntime *r, ZxHeap *h) {
   if (h->capacity && !fixed_items(h->type) && !inline_values(h)) {
     free(h->items);
   }
-  free(h);
+  zx_heap_drop(h);
 }
 
 ZxValue zx_void(void) {
@@ -3142,7 +3141,8 @@ void zx_dispose(ZxRuntime *r) {
     release(NULL, h);
     h = next;
   }
-  free(r->spare_string);
+  zx_heap_drop(r->spare_string);
+  free(r->heap_pool);
   zx_natives_dispose(r);
   zx_stack_dispose(r->stack_base);
   memset(r, 0, sizeof *r);

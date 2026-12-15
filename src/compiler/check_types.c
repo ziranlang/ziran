@@ -156,8 +156,8 @@ static int signature_assignable(Type *from, Type *to, unsigned depth,
          assignable(from->result, to->result, depth + 1, path);
 }
 
-/* In an overload set the relation compares erased source signatures. Erase
- * only parameters declared on the candidate, never an enclosing interface's
+/* In an overload set the relation compares erased signatures. Erase
+ * only parameters declared on the signatures, never an enclosing interface's
  * variables or a concrete return type. The original signatures remain intact
  * for inference when the function is called. */
 static int erased_parameter(const TypePair *path, Type *type) {
@@ -188,6 +188,58 @@ static int signature_parameter(Type *fn, Type *type) {
   return 0;
 }
 
+/* Infer from corresponding positions in a callback or input shape. A type
+ * parameter belongs to its declaring signature, even when another generic
+ * callback uses the same spelling. Never follow a recursive shape twice. */
+static Type *parameter_match(Type *source, Type *target, Node *parameter,
+                             const TypePair *seen, unsigned depth) {
+  if (!source || !target || depth > 32) {
+    return NULL;
+  }
+  if (source->syntax == parameter) {
+    return target;
+  }
+  if (source->kind != target->kind ||
+      (source->syntax && source->syntax->kind == N_TYPE_PARAMETER)) {
+    return NULL;
+  }
+  for (const TypePair *p = seen; p; p = p->parent) {
+    if (p->from == source && p->to == target) {
+      return NULL;
+    }
+  }
+  TypePair pair = {source, target, seen, NULL};
+  if (source->kind == ZX_FUNCTION) {
+    for (size_t i = 0; i < source->arity && i < target->arity; ++i) {
+      Type *match = parameter_match(source->parameters[i], target->parameters[i],
+                                    parameter, &pair, depth + 1);
+      if (match) {
+        return match;
+      }
+    }
+    return parameter_match(source->result, target->result, parameter, &pair, depth + 1);
+  }
+  if (source->kind == ZX_ARRAY || source->kind == TYPE_PROMISE) {
+    return parameter_match(source->element, target->element, parameter, &pair,
+                           depth + 1);
+  }
+  if (source->kind == ZX_OBJECT) {
+    for (Symbol *field = source->properties; field; field = field->next) {
+      for (Symbol *other = target->properties; other; other = other->next) {
+        if (!strcmp(field->name, other->name)) {
+          Type *match =
+              parameter_match(field->type, other->type, parameter, &pair, depth + 1);
+          if (match) {
+            return match;
+          }
+          break;
+        }
+      }
+    }
+  }
+  return NULL;
+}
+
 /* Comparing <T>(x: T) => T with a concrete signature binds T from the
  * corresponding parameter. Apply that same choice inside the return type
  * without mutating the function before a later overload is tried. */
@@ -199,8 +251,29 @@ static Type *contextual_parameter(const TypePair *path, Type *type) {
     Type *fn = path->from, *target = path->to;
     if (!path->erased && fn->kind == ZX_FUNCTION && signature_parameter(fn, type)) {
       for (size_t i = 0; i < fn->arity && i < target->arity; i++) {
+        /* Direct constraints are checked with the complete signature pair
+         * below, which preserves recursive bounds such as T extends Box<T>. */
         if (fn->parameters[i]->syntax == type->syntax) {
           return target->parameters[i];
+        }
+        Type *match = parameter_match(fn->parameters[i], target->parameters[i],
+                                      type->syntax, NULL, 0);
+        if (match) {
+          if (type->syntax->annotation && match != type &&
+              !assignable(match, type->element, 0, path->parent)) {
+            return type;
+          }
+          return match;
+        }
+      }
+      /* Parameters that appear only in the output can be inferred from the
+       * expected result, unless its value will be discarded. */
+      if (target->result && target->result->kind != ZX_VOID) {
+        Type *match =
+            parameter_match(fn->result, target->result, type->syntax, NULL, 0);
+        if (match && (!type->syntax->annotation ||
+                      assignable(match, type->element, 0, path->parent))) {
+          return match;
         }
       }
     }
@@ -507,7 +580,13 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
             decl && (decl->kind == N_TYPE_FUNCTION || decl->kind == N_FUNCTION)
                 ? decl->type_parameters
                 : NULL;
-        TypePair pair = {candidate, required, path, erased};
+        Node *target = required->syntax;
+        Node *variables =
+            target && (target->kind == N_TYPE_FUNCTION || target->kind == N_FUNCTION)
+                ? target->type_parameters
+                : NULL;
+        TypePair context = {candidate, required, path, variables};
+        TypePair pair = {candidate, required, &context, erased};
         if (candidate->constructor == required->constructor &&
             signature_assignable(candidate, required, depth, &pair)) {
           break;

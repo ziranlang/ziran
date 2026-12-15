@@ -4,6 +4,7 @@
 #include "driver.h"
 #include "packages.h"
 #include "../zx/ops03.h"
+#include "../zx/lua_ops.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -628,13 +629,45 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     uint32_t v = 0, raw = 0, code = op->op, number = 0;
     /* Raw IDs come from checked parameters or a local or dominating
        definition. Never infer types from source names. */
-    if ((code == ZX_OP_BINARY || code == ZX_OP_LUA_ARITH) && a[1] < 4 &&
+    if (((code == ZX_OP_BINARY && a[1] <= 4) ||
+         (code == ZX_OP_LUA_ARITH && a[1] <= ZX_LUA_DIV)) &&
         l->numbers[a[2]] && l->numbers[a[3]]) {
-      const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV};
+      /* Lua modulo rounds down. Only the truncating remainder maps to frem. */
+      const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV, V3_FREM};
       uint32_t inputs[] = {l->numbers[a[2]] - 1, l->numbers[a[3]] - 1};
       raw = instruction(l, ops[a[1]], V3_F64, 2, inputs);
       l->numbers[a[0]] = raw + 1;
       write_value(l, a[0], NONE);
+      continue;
+    }
+    if (((code == ZX_OP_UNARY && a[1] == 1) ||
+         (code == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_UNM)) &&
+        l->numbers[a[2]]) {
+      raw = EMIT(NEG, F64, l->numbers[a[2]] - 1);
+      l->numbers[a[0]] = raw + 1;
+      write_value(l, a[0], NONE);
+      continue;
+    }
+    if (((code == ZX_OP_BINARY && a[1] >= 6 && a[1] <= 11) ||
+         (code == ZX_OP_LUA_COMPARE && a[1] <= ZX_LUA_GE)) &&
+        l->numbers[a[2]] && l->numbers[a[3]]) {
+      const uint32_t predicates[] = {0, 1, 10, 11, 12, 13};
+      uint32_t predicate = predicates[code == ZX_OP_BINARY ? a[1] - 6 : a[1]];
+      raw = EMIT(COMPARE, BOOL, predicate, l->numbers[a[2]] - 1, l->numbers[a[3]] - 1);
+      uint32_t reg = a[0];
+      l->numbers[reg] = 0;
+      /* A sole adjacent branch can consume the bool directly. The frontend
+         branches on false, whereas the wire format lists the true edge first. */
+      if (i + 1 < f->length && l->blocks[i + 1] == NONE && op[1].op == ZX_OP_BRANCH &&
+          op[1].args[0] == reg && l->uses[reg] == 1 && !l->flow[reg] &&
+          l->spill[reg] == NONE) {
+        uint32_t yes = l->blocks[i + 2], no = l->blocks[op[1].args[1]];
+        flush_values(l, yes, no);
+        transfer(l, V3_BRANCH, raw, yes, no, 0);
+        ++i;
+      } else {
+        write_value(l, reg, EMIT(BOX, DYN, raw));
+      }
       continue;
     }
     switch (code) {

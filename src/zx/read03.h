@@ -708,11 +708,12 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_SUB:
   case V3_MUL:
   case V3_DIV:
-    if (op == V3_DIV || type == V3_F64) {
+  case V3_FREM:
+    if (op == V3_DIV || op == V3_FREM || type == V3_F64) {
       SHAPE(F64, 2);
       out = emit03(d, ZX_OP_BINARY, 4);
       out[0] = v.slot = reg03(d);
-      out[1] = op == V3_DIV ? 3 : op - V3_ADD;
+      out[1] = op == V3_DIV ? 3 : op == V3_FREM ? 4 : op - V3_ADD;
       out[2] = VALUE(0, F64).slot;
       out[3] = VALUE(1, F64).slot;
       break;
@@ -729,9 +730,19 @@ static void decode_op03(Decode03 *d, int last) {
   case V3_LSHR:
   case V3_ASHR:
   case V3_NEG:
+  case V3_NOT:
   case V3_COMPARE:
   case V3_CONVERT: {
     uint32_t x, y, mode = 0;
+    if (op == V3_NOT || (op == V3_NEG && type == V3_F64)) {
+      require03(in, n == 1 && type == (op == V3_NOT ? V3_BOOL : V3_F64),
+                "invalid unary type");
+      out = emit03(d, ZX_OP_UNARY, 3);
+      out[0] = v.slot = reg03(d);
+      out[1] = op == V3_NEG;
+      out[2] = input03(d, a[0], type).slot;
+      break;
+    }
     if (op == V3_CONVERT) {
       require03(
           in, n == 2 && a[0] >= 3 && a[0] <= 6 && type == (a[0] <= 4 ? V3_F64 : V3_I32),
@@ -740,6 +751,17 @@ static void decode_op03(Decode03 *d, int last) {
       x = y = input03(d, a[1], mode <= 4 ? V3_I32 : V3_F64).slot;
     } else if (op == V3_COMPARE) {
       SHAPE(BOOL, 3);
+      uint32_t operand = value_type03(d, a[1], "undefined comparison input");
+      if (operand == V3_F64 || operand == V3_BOOL) {
+        require03(in, a[0] < 2 || (operand == V3_F64 && a[0] >= 10 && a[0] <= 13),
+                  "invalid comparison predicate");
+        out = emit03(d, ZX_OP_BINARY, 4);
+        out[0] = v.slot = reg03(d);
+        out[1] = a[0] < 2 ? 6 + a[0] : a[0] - 2;
+        out[2] = input03(d, a[1], operand).slot;
+        out[3] = input03(d, a[2], operand).slot;
+        break;
+      }
       require03(in, a[0] < 10, "invalid i32 predicate");
       mode = a[0];
       x = VALUE(1, I32).slot;

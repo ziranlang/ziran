@@ -154,6 +154,12 @@ that must survive a branch or enter a cell retain a dominating definition.
 This reduces the size of the portable graph. The current reference reader
 already represents a `box` as an alias of its input register.
 
+The writer preserves proven `f64` negation, truncating remainder and numeric
+comparisons. A branch that immediately consumes a private comparison can
+use its `bool` result directly. The reader also accepts boolean equality,
+inequality and `not`. Lua and Python floor modulo retain their own semantics,
+including for negative operands.
+
 The verifier, interpreter, generated C and browser runners accept `i32`
 constants, parameters, block edges and direct calls. Integer arithmetic,
 shifts, comparisons and conversions to and from `f64` follow the

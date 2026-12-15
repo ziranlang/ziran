@@ -41,27 +41,13 @@ int zx_native_trace(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail,
 
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
   const uint32_t index = closure.heap->function;
-  /* Lua parameters live in registers. When the current stack chunk has room,
-     construct that frame in place without a second pass over the arguments. */
-  ZxFrame frame;
   const ZxFunction *function = &r->program.functions[index];
-  ZxStackChunk *stack = r->stack;
-  uint32_t slots = function->registers;
-  if (!function->arity && !function->locals && stack &&
-      slots <= stack->capacity - stack->used && r->depth < 512) {
-    r->depth++;
-    zx_raise_runtime(r);
-    frame = (ZxFrame){.parent = r->frame,
-                      .closure = closure,
-                      .registers = stack->values + stack->used,
-                      .locals = stack->values + stack->used + slots,
-                      .nregisters = slots,
-                      .stack = stack,
-                      .stack_used = stack->used};
-    stack->used += slots;
-    memset(frame.registers, 0, slots * sizeof *frame.registers);
+  ZxFrame frame;
+  if (!function->arity) {
+    zx_enter_untyped(r, &frame, closure, args, argc, function->registers,
+                     function->locals, 0);
   } else {
-    frame = zx_frame(r, closure, args, argc);
+    frame = zx_native_frame(r, closure, args, argc, function->registers);
   }
   r->frame = &frame;
   uint64_t declined_loops = 0;

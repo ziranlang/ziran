@@ -596,10 +596,20 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index, int temperat
             index);
   }
   emit_numeric_leaf(out, f, labels);
-  fprintf(out,
-          "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n"
-          "  r->frame = &frame;\n",
-          registers.count);
+  int untyped = f->arity <= f->locals;
+  for (uint32_t i = 0; untyped && i < f->arity; i++) {
+    untyped = f->parameters[i] == 255;
+  }
+  if (untyped) {
+    fprintf(out,
+            "  ZxFrame frame;\n"
+            "  zx_enter_untyped(r, &frame, closure, args, argc, %u, %u, %u);\n",
+            registers.count, f->locals, f->arity);
+  } else {
+    fprintf(out, "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n",
+            registers.count);
+  }
+  fputs("  r->frame = &frame;\n", out);
   if (f->registers <= ZX_TRACE_REGS) {
     int call = 0;
     for (unsigned i = 0; i < f->length; ++i) {

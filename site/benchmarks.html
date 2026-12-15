@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=9a347402ae59" />
-    <script defer src="assets/benchmarks.js?v=ddaba62d3d2a"></script>
+    <script defer src="assets/benchmarks.js?v=dac0b6699c67"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -276,6 +276,32 @@
             <div class="pair-note muted">
               <span id="timeline-start"></span>
               <span id="timeline-end"></span>
+            </div>
+            <h3 id="stage-heading">From launch to exit · milliseconds</h3>
+            <p class="muted">
+              Select a paired run above to compare it with the medians. Each interval
+              ends when drawing a frame finishes. The remaining time is the process
+              total minus the first draw time and all later intervals. It includes
+              shutdown and timing differences between the game and the launcher.
+              The stages add up for each run. Their medians can come from different runs.
+            </p>
+            <div class="statistics-table" role="region" aria-labelledby="stage-heading" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col" rowspan="2">Stage</th>
+                    <th colspan="2" scope="colgroup">Median</th>
+                    <th colspan="2" scope="colgroup" id="stage-pair"></th>
+                  </tr>
+                  <tr>
+                    <th scope="col" class="zx">Ziran</th>
+                    <th scope="col" class="love">LÖVE</th>
+                    <th scope="col" class="zx">Ziran</th>
+                    <th scope="col" class="love">LÖVE</th>
+                  </tr>
+                </thead>
+                <tbody id="stage-times"></tbody>
+              </table>
             </div>
           </section>
           <h2 id="loading-title">Loading · medians</h2>

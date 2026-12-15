@@ -1305,6 +1305,63 @@ function showCampaign(campaign, pairs) {
   return elapsed;
 }
 
+// Interval zero ends at frame two. Keep the winning frame separate so
+// its one-off cost is visible alongside the ordinary move intervals.
+function gameStages(run) {
+  const intervals = run.frames.intervals_ms;
+  const first = run.moves_ms[0].frame - 2;
+  const win = run.moves_ms.at(-1).frame - 2;
+  const sum = (values) => values.reduce((total, ms) => total + ms, 0);
+  const stages = [
+    run.startup.process_to_first_draw_completed_ms,
+    sum(intervals.slice(0, first)),
+    sum(intervals.slice(first, win)),
+    intervals[win],
+    sum(intervals.slice(win + 1))
+  ];
+  const elapsed = run.seconds * 1000;
+  const remainder = elapsed - sum(stages);
+  if (!run.game.won || !(remainder >= 0)) {
+    throw new Error("Inconsistent Shovey game boundaries");
+  }
+  return [...stages, remainder, elapsed];
+}
+
+function gameBreakdown(runs) {
+  const moves = runs.zx[0].moves_ms;
+  const win = moves.at(-1).frame;
+  const names = [
+    "Launch to first draw",
+    "Before the first move",
+    `Moves 1–${moves.length - 1}`,
+    `Winning frame · ${win}`,
+    `${runs.zx[0].frames.total - win} frames after the win`,
+    "Remaining process time",
+    "Total"
+  ];
+  const sides = [runs.zx.map(gameStages), runs.love.map(gameStages)];
+  const table = byId("stage-times");
+  table.replaceChildren();
+  const cells = names.map((name, i) => {
+    const row = table.insertRow();
+    const heading = element("th", name);
+    heading.scope = "row";
+    row.append(heading);
+    for (const side of sides) {
+      row.insertCell().textContent = median(side.map((run) => run[i])).toFixed(3);
+    }
+    return sides.map(() => row.insertCell());
+  });
+  return (pair) => {
+    byId("stage-pair").textContent = `Run ${pair + 1}`;
+    cells.forEach((row, i) =>
+      row.forEach((cell, j) => {
+        cell.textContent = sides[j][pair][i].toFixed(3);
+      })
+    );
+  };
+}
+
 function showGameProfile(data) {
   const runs = data.scenarios[0].runs;
   const pairs = runs.zx.length;
@@ -1356,6 +1413,12 @@ function showGameProfile(data) {
     "p",
     `2× target ${data.performance.verdict} on medians · ${hits} of ${pairs} pairs reached 2×`
   );
+  const margin = (times.zx - Math.floor(times.love / 2)) / 1000;
+  if (margin > 0) {
+    target.append(
+      ` At this LÖVE median, Ziran needs to save ${margin.toFixed(3)} ms to reach 2×.`
+    );
+  }
   result.replaceChildren(
     verdict,
     raceBars("Median game time", times, seconds, false),
@@ -1365,8 +1428,10 @@ function showGameProfile(data) {
   const ceiling = Math.max(...samples.zx, ...samples.love);
   const bars = element("div", "", "pairs");
   const note = element("output", "", "pair-note");
+  const drawStages = gameBreakdown(runs);
   const selectPair = (i) => {
     drawTimeline(i);
+    drawStages(i);
     for (const button of bars.children) {
       button.setAttribute("aria-pressed", String(button === bars.children[i]));
     }

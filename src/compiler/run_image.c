@@ -681,7 +681,31 @@ static void pass_descriptors(Driver *d, int image_fd, ZxValue modules) {
 
 #endif
 
-static const char *prepare_runner(Driver *d) {
+#ifndef _WIN32
+/* The source launcher defers host library discovery until a runner needs
+ * rebuilding or a provider actually queries pkg-config. */
+static void native_environment(Driver *d) {
+  driver_argument(d, "sh");
+  driver_argument(d, driver_path(d, d->root, "tools/native-env"));
+  driver_argument(d, "--print-pkg-config-path");
+  const char *path = driver_capture(d);
+  if (setenv("PKG_CONFIG_PATH", path, 1)) {
+    zx_error("cannot set the host package search path");
+  }
+}
+
+static int make_runner(Driver *d, const char *name, const char *flags) {
+  driver_argument(d, "make");
+  driver_argument(d, flags);
+  driver_argument(d, "-C");
+  driver_argument(d, d->root);
+  driver_argument(d, driver_path(d, build_directory(d), name));
+  return driver_run_status(d);
+}
+#endif
+
+static const char *prepare_runner(Driver *d, int *discover) {
+  (void)discover;
 #ifdef _WIN32
   d->windows = 1;
   if (d->runtime->program.view >= 0) {
@@ -690,12 +714,17 @@ static const char *prepare_runner(Driver *d) {
   const char *name = "ziran-run.exe";
 #else
   const char *name = d->runtime->program.view >= 0 ? "ziran-ui" : "ziran-run";
-  driver_argument(d, "make");
-  driver_argument(d, "-s");
-  driver_argument(d, "-C");
-  driver_argument(d, d->root);
-  driver_argument(d, driver_path(d, build_directory(d), name));
-  driver_run(d);
+  int status = *discover ? make_runner(d, name, "-srq") : 1;
+  if (status == 1) {
+    if (*discover) {
+      native_environment(d);
+      *discover = 0;
+    }
+    status = make_runner(d, name, "-sr");
+  }
+  if (status) {
+    zx_error("make exited with status %d", status);
+  }
 #endif
   const char *directory = driver_path(d, d->root, build_directory(d));
   const char *runner = driver_path(d, directory, name);
@@ -707,7 +736,7 @@ static const char *prepare_runner(Driver *d) {
 
 /* A package receives its own copies of the exact same providers used by run.
  * Only package paths are relative to the launch configuration. */
-static ZxValue prepare_providers(Driver *d, const char *output) {
+static ZxValue prepare_providers(Driver *d, const char *output, int discover) {
   HostProviders providers = {0};
   driver_host_providers(d, &providers);
   ZxRuntime *r = d->runtime;
@@ -716,7 +745,15 @@ static ZxValue prepare_providers(Driver *d, const char *output) {
     free(providers.items);
     return modules;
   }
-#ifdef _WIN32
+#ifndef _WIN32
+  for (size_t i = 0; discover && i < providers.count; i++) {
+    if (providers.items[i].packages.heap->length) {
+      native_environment(d);
+      break;
+    }
+  }
+#else
+  (void)discover;
   int dynamic = 0;
   for (size_t i = 0; i < providers.count; i++) {
     if (providers.items[i].ui) {
@@ -788,8 +825,9 @@ static const char *write_launch(Driver *d, const char *directory, const char *ro
 
 _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage image,
                                 char **args, HostLock *package_lock) {
-  const char *runner = prepare_runner(d);
-  ZxValue modules = prepare_providers(d, NULL);
+  int discover = 1;
+  const char *runner = prepare_runner(d, &discover);
+  ZxValue modules = prepare_providers(d, NULL, discover);
   CompilerImage encoded = {0};
   if (!image.data) {
     encoded = compiler_image(&d->runtime->program, 0);
@@ -926,11 +964,12 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
 
 void driver_package_host(Driver *d, const char *input, const char *output,
                          CompilerImage image) {
-  const char *runner = prepare_runner(d);
+  int discover = 0;
+  const char *runner = prepare_runner(d, &discover);
   if (host_mkdirs(driver_path(d, output, "providers"))) {
     zx_error("cannot create package directory %s: %s", output, strerror(errno));
   }
-  ZxValue libraries = prepare_providers(d, output);
+  ZxValue libraries = prepare_providers(d, output, discover);
   const char *copy = driver_path(d, output, strrchr(runner, '/') + 1);
   if (host_copy(runner, copy, 0) || host_executable(copy)) {
     zx_error("cannot package runner %s: %s", runner, strerror(errno));

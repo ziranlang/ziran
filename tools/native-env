@@ -37,4 +37,8 @@ if [ -n "${HOME:-}" ]; then
 fi
 export PKG_CONFIG_PATH
 
+if [ "${1:-}" = --print-pkg-config-path ]; then
+  printf '%s' "${PKG_CONFIG_PATH:-}"
+  exit 0
+fi
 exec "$@"

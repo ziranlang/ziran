@@ -33,7 +33,7 @@ case "${1:-}" in
         done
         case "$target" in zx|zx03|web) exec "$BUILD_DIR/ziran-compile" "$@" ;; esac
         ;;
-    check|bindings|source|encode|inspect|inspect-html)
+    run|check|bindings|source|encode|inspect|inspect-html)
         exec "$BUILD_DIR/ziran-compile" "$@"
         ;;
 esac

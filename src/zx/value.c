@@ -36,13 +36,6 @@ static void *allocate(size_t n) {
   return p;
 }
 
-/* Fixed payloads follow the header. The flexible member also supplies the
-   alignment required by ZxValue on 32-bit hosts. */
-typedef struct {
-  ZxHeap header;
-  ZxValue items[];
-} FixedHeap;
-
 static bool fixed_items(int type) {
   return type == ZX_FUNCTION || type == ZX_CELL || type == ZX_USERDATA;
 }
@@ -161,7 +154,7 @@ void zx_object_clear_index(ZxHeap *object) {
 }
 
 static bool inline_values(const ZxHeap *h) {
-  return (h->type == ZX_ARRAY || h->type == ZX_OBJECT) &&
+  return (h->type == ZX_ARRAY || h->type == ZX_OBJECT || h->type == ZX_TABLE) &&
          h->items == ((const FixedHeap *)h)->items;
 }
 
@@ -913,7 +906,8 @@ void zx_reserve_values(ZxRuntime *r, ZxHeap *heap, size_t needed) {
     }
     heap->keys = items + capacity;
   } else if (heap->type == ZX_TABLE) {
-    memset(items + old, 0, (capacity - old) * width);
+    size_t initialized = move ? heap->length : old;
+    memset(items + initialized, 0, (capacity - initialized) * width);
   }
   heap->items = items;
   heap->capacity = capacity;
@@ -3058,6 +3052,12 @@ void zx_collect(ZxRuntime *r) {
         size_t extra = 0;
         if (h->type == ZX_ARRAY) {
           extra = h->length * sizeof(ZxValue) / 4;
+        } else if (h->type == ZX_TABLE) {
+          extra = zx_table_live_bytes(h) / 4;
+        } else if (h->type == ZX_STRING) {
+          extra = h->length * sizeof(uint16_t) / 4;
+        } else if (h->type == ZX_OBJECT) {
+          extra = h->length * item_width(ZX_OBJECT) / 4;
         } else if (h->type == ZX_USERDATA && h->userdata_class == &buffer_class) {
           NumericBuffer *buffer = h->data;
           if (!buffer->detached && !buffer->linear) {

@@ -100,6 +100,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
+int zx_numeric_binding(ZxRuntime *, unsigned, unsigned, unsigned, uint64_t);
 
 /* The wrapper has already made a private argument vector. When its elements
    match the fixed slots, the binder can give that vector directly to the
@@ -131,11 +132,9 @@ static inline int zx_exact_positional(const ZxValue *a) {
 /* A scalar call may elide a frame only when no debug hook, argument check,
    getter, collector or depth error could observe it. Captures used as binding
    metadata must still be valid cells, even though their values are unused. */
-static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
-                                  const ZxValue *args, size_t n, unsigned arity,
-                                  uint64_t captures) {
-  if (n != arity || r->depth >= 512 || r->lua_debug_event ||
-      r->heap_count > r->next_collection ||
+static inline int zx_numeric_closure(const ZxRuntime *r, ZxValue closure,
+                                     uint64_t captures) {
+  if (r->depth >= 512 || r->lua_debug_event || r->heap_count > r->next_collection ||
       (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
     return 0;
   }
@@ -144,6 +143,15 @@ static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
         (i >= closure.heap->length || closure.heap->items[i].type != ZX_CELL)) {
       return 0;
     }
+  }
+  return 1;
+}
+
+static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
+                                  const ZxValue *args, size_t n, unsigned arity,
+                                  uint64_t captures) {
+  if (n != arity || !zx_numeric_closure(r, closure, captures)) {
+    return 0;
   }
   for (unsigned i = 0; i < arity; ++i) {
     if (args[i].type != ZX_NUMBER) {

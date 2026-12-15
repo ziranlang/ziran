@@ -20,6 +20,10 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       v[i] = regs[i].number;
     }
   }
+  if (t->callee &&
+      !zx_numeric_binding(r, t->module, t->slot, t->callee - 1, t->captures)) {
+    return 0;
+  }
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
   }

@@ -78,6 +78,10 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             : t->type[i] == ZX_STRING  ? "ZX_STRING"
                                        : "ZX_ARRAY");
   }
+  if (t->callee) {
+    fprintf(out, " && zx_numeric_binding(r,%u,%u,%u,UINT64_C(%" PRIu64 "))", t->module,
+            t->slot, t->callee - 1, t->captures);
+  }
   if (t->binding_count) {
     fprintf(out, " && zx_trace_bindings(r,&frame,path,%u)", t->binding_count);
   }

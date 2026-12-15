@@ -355,6 +355,22 @@ static const struct {
 #undef ERROR_CTOR
 };
 
+/* A global may have been rebound since compilation, even to another wrapper
+   of identical arity. Verify the private body and calling convention before
+   running its inlined arithmetic. No call or allocation may occur in a batch. */
+int zx_numeric_binding(ZxRuntime *r, unsigned module, unsigned slot, unsigned target,
+                       uint64_t captures) {
+  ZxValue fn = *zx_global(r, module, slot);
+  if (!native_function_is(r, fn, call_wrapped_function) || fn.heap->length != 4) {
+    return 0;
+  }
+  const ZxValue *saved = fn.heap->items;
+  return saved[0].type == ZX_FUNCTION && saved[0].heap->builtin == ZX_HEAP_CLOSURE &&
+         saved[0].heap->function == target && !zx_truth(saved[1]) &&
+         saved[2].type == ZX_NUMBER && saved[2].number == ZX_WRAP_REST &&
+         zx_numeric_closure(r, saved[0], captures);
+}
+
 /* A known public wrapper already identifies its calling convention. Do not
    test it against every builtin method and constructor on each direct call. */
 static ZxValue invoke_wrapped(ZxRuntime *r, ZxValue fn, ZxValue receiver,

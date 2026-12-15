@@ -2,7 +2,7 @@
 #define ZIRAN_ZX_SCALAR_TRACE_H
 
 #include "opcodes.h"
-#include "guarded.h"
+#include "packed_leaf.h"
 #include "runtime.h"
 #include "trace_lua.h"
 #include <string.h>
@@ -29,6 +29,8 @@ typedef struct {
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
   ZxTraceBinding bindings[ZX_TRACE_BINDINGS];
   unsigned count, carried, forks, binding_count;
+  unsigned callee, module, slot; /* one plus the guarded function ID */
+  uint64_t captures;
   unsigned append, element; /* one plus the array register, numeric value */
 } ZxScalarTrace;
 
@@ -37,6 +39,69 @@ static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) 
     t->type[id] = type;
   }
   return t->type[id] == type;
+}
+
+/* A loaded image has live globals. During AOT compilation nominate a body
+   only when its module and positional arity identify a unique scalar plan.
+   In both cases the binding is checked again on every entry to the batch. */
+static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
+                                  const uint32_t *global, const ZxInstruction *call,
+                                  unsigned regs) {
+  unsigned module = global[1], slot = global[2];
+  if (t->callee || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
+    return 0;
+  }
+  unsigned arity = call->count - 2, id = UINT32_MAX;
+  const ZxValue *globals = p->modules[module].globals;
+  ZxValue fn = globals ? globals[slot] : (ZxValue){0};
+  ZxPackedLeaf leaf;
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_NATIVE &&
+      fn.heap->length == 4 && fn.heap->items[0].type == ZX_FUNCTION &&
+      fn.heap->items[0].heap->builtin == ZX_HEAP_CLOSURE) {
+    id = fn.heap->items[0].heap->function;
+  } else if (fn.type == ZX_VOID && p->function_count <= 2048) {
+    for (unsigned i = 0; i < p->function_count; ++i) {
+      const ZxFunction *f = p->functions + i;
+      if (f->module == module && zx_analyze_pack(p, f, &leaf) && leaf.arity == arity) {
+        if (id != UINT32_MAX) {
+          return 0;
+        }
+        id = i;
+      }
+    }
+  }
+  if (id >= p->function_count || !zx_analyze_pack(p, p->functions + id, &leaf) ||
+      leaf.arity != arity || t->count + leaf.count > ZX_TRACE_STEPS) {
+    return 0;
+  }
+  unsigned char map[ZX_PACK_ARGS + ZX_PACK_STEPS] = {0};
+  for (unsigned i = 0; i < arity; ++i) {
+    unsigned reg = call->args[2 + i];
+    if (reg >= regs || t->alias[reg] == 255 ||
+        !zx_trace_expect(t, t->alias[reg], ZX_NUMBER)) {
+      return 0;
+    }
+    map[i] = t->alias[reg];
+    if (map[i] < ZX_TRACE_REGS) {
+      t->read[map[i]] = 1;
+    }
+  }
+  for (unsigned i = 0; i < leaf.count; ++i) {
+    const ZxPackStep *s = leaf.steps + i;
+    unsigned dst = ZX_TRACE_REGS + t->count;
+    map[ZX_PACK_ARGS + i] = dst;
+    t->steps[t->count++] =
+        (ZxTraceStep){s->op == ZX_PACK_CONST ? ZX_TRACE_CONSTANT : s->op, map[s->left],
+                      map[s->right], s->bits};
+    t->type[dst] =
+        s->op >= ZX_GUARD_EQ && s->op != ZX_PACK_CONST ? ZX_BOOLEAN : ZX_NUMBER;
+  }
+  t->alias[call->args[0]] = map[leaf.result];
+  t->callee = id + 1;
+  t->module = module;
+  t->slot = slot;
+  t->captures = leaf.captures;
+  return 1;
 }
 
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
@@ -77,7 +142,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       memset(path + dst, 0, a[1]);
       continue;
     }
-    if (dst >= regs) {
+    if (dst >= regs || t->count >= ZX_TRACE_STEPS) {
       return 0;
     }
     unsigned result = ZX_TRACE_REGS + t->count;
@@ -125,7 +190,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         }
         path[dst] = ++t->binding_count;
       } else if (ins->op == ZX_OP_STRING) {
-        path[dst] = zx_append_name(program->strings[a[1]]);
+        path[dst] = zx_append_name(program->strings[a[1]]) ? 255 : 0;
       } else {
         return 0;
       }
@@ -168,8 +233,16 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
       break;
     }
-    case ZX_OP_GLOBAL_GET:
+    case ZX_OP_CALL:
+      if (f->result == ZX_RESULT_LUA || ins->count < 3 || a[1] >= regs || !path[a[1]] ||
+          path[a[1]] == 255 ||
+          !zx_trace_inline(t, program, f->code[top + path[a[1]] - 1].args, ins, regs)) {
+        return 0;
+      }
       path[dst] = 0;
+      continue;
+    case ZX_OP_GLOBAL_GET:
+      path[dst] = f->result == ZX_RESULT_LUA ? 0 : pc - top + 1;
       if (a[1] >= program->module_count || a[2] >= program->modules[a[1]].slots) {
         return 0;
       }
@@ -222,7 +295,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         if (op == ZX_GUARD_APPEND) {
           if (f->result == ZX_RESULT_LUA || t->append || ins->count != 6 ||
               a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||
-              !path[a[4]]) {
+              path[a[4]] != 255) {
             return 0;
           }
           unsigned array = t->alias[a[3]], item = t->alias[a[5]];
@@ -333,9 +406,9 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
 static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->append || !t->forks || t->forks > 8 ||
+  if (t->callee || t->append || !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1))) ||
-      other->append || other->carried != t->carried ||
+      other->callee || other->append || other->carried != t->carried ||
       memcmp(other->carry, t->carry, t->carried) ||
       memcmp(other->type, t->type, f->registers) ||
       memcmp(other->read, t->read, f->registers) ||

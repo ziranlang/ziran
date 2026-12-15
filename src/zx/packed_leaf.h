@@ -217,9 +217,10 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
       } else if (a[1] == ZX_GUARD_TRUTH && instr->count == 4 &&
                  v[a[3]].kind == ZX_BOOLEAN) {
         out = v[a[3]];
-      } else if (a[1] <= ZX_GUARD_GE && instr->count == 6 && zx_pack_numeric(v[a[4]]) &&
-                 zx_pack_numeric(v[a[5]]) && leaf->count < ZX_PACK_STEPS) {
-        out = (ZxPackValue){a[1] >= ZX_GUARD_EQ ? ZX_BOOLEAN : ZX_NUMBER,
+      } else if ((a[1] <= ZX_GUARD_GE || zx_guard_bits(a[1])) && instr->count == 6 &&
+                 zx_pack_numeric(v[a[4]]) && zx_pack_numeric(v[a[5]]) &&
+                 leaf->count < ZX_PACK_STEPS) {
+        out = (ZxPackValue){zx_guard_comparison(a[1]) ? ZX_BOOLEAN : ZX_NUMBER,
                             ZX_PACK_INPUTS + leaf->count};
         leaf->steps[leaf->count++] = (ZxPackStep){0, a[1], v[a[4]].id, v[a[5]].id};
       } else {

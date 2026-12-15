@@ -35,8 +35,21 @@ enum {
   ZX_GUARD_MEMBER,
   ZX_GUARD_INT,
   ZX_GUARD_TEXT,
-  ZX_GUARD_TEXT_CHAIN
+  ZX_GUARD_TEXT_CHAIN,
+  ZX_GUARD_BIT_AND,
+  ZX_GUARD_BIT_OR,
+  ZX_GUARD_BIT_XOR,
+  ZX_GUARD_LEFT_SHIFT,
+  ZX_GUARD_RIGHT_SHIFT
 };
+
+static inline int zx_guard_bits(unsigned op) {
+  return op >= ZX_GUARD_BIT_AND && op <= ZX_GUARD_RIGHT_SHIFT;
+}
+
+static inline int zx_guard_comparison(unsigned op) {
+  return op >= ZX_GUARD_EQ && op <= ZX_GUARD_GE;
+}
 
 enum { ZX_TEXT_CHAIN_LIMIT = 8 };
 #endif

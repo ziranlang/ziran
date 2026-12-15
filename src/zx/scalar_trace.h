@@ -39,18 +39,18 @@ typedef struct {
 } ZxTraceList;
 
 enum {
-  ZX_TRACE_CONSTANT = 32,
+  ZX_TRACE_KEY_AT = 45,
+  ZX_TRACE_KEY_NEXT,
+  ZX_TRACE_SPLIT = ZX_TRACE_PLAIN + 4,
+  ZX_TRACE_WORD,
+  ZX_TRACE_INT,
+  ZX_TRACE_CONSTANT,
   ZX_TRACE_TRUE,
   ZX_TRACE_FALSE,
   ZX_TRACE_NEXT,
   ZX_TRACE_JS_ITEM,
   ZX_TRACE_INDEX_LENGTH,
-  ZX_TRACE_NOT,
-  ZX_TRACE_KEY_AT = 45,
-  ZX_TRACE_KEY_NEXT,
-  ZX_TRACE_SPLIT = ZX_TRACE_PLAIN + 4,
-  ZX_TRACE_WORD,
-  ZX_TRACE_INT
+  ZX_TRACE_NOT
 };
 
 typedef struct {
@@ -169,8 +169,7 @@ static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf
     t->steps[t->count++] =
         (ZxTraceStep){s->op == ZX_PACK_CONST ? ZX_TRACE_CONSTANT : s->op, map[s->left],
                       map[s->right], s->bits};
-    t->type[dst] =
-        s->op >= ZX_GUARD_EQ && s->op != ZX_PACK_CONST ? ZX_BOOLEAN : ZX_NUMBER;
+    t->type[dst] = zx_guard_comparison(s->op) ? ZX_BOOLEAN : ZX_NUMBER;
   }
   for (unsigned i = 0; i < leaf->fields; ++i) {
     if (leaf->writes[i]) {
@@ -399,7 +398,7 @@ static inline void zx_trace_hoist(ZxScalarTrace *t) {
       }
       continue;
     }
-    int pure = op <= ZX_GUARD_TRUTH || op == ZX_TRACE_REMAINDER ||
+    int pure = op <= ZX_GUARD_TRUTH || zx_guard_bits(op) || op == ZX_TRACE_REMAINDER ||
                (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4) ||
                op == ZX_TRACE_FLOOR || op == ZX_TRACE_XOR || op == ZX_TRACE_NOT;
     int load = readonly && (op == ZX_TRACE_LEN || op == ZX_TRACE_ITEM ||
@@ -1292,12 +1291,13 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
           t->alias[dst] = 255;
           continue;
         }
-        if (op > ZX_GUARD_INDEX || ins->count != (op == ZX_GUARD_TRUTH   ? 4
-                                                  : op == ZX_GUARD_INDEX ? 5
-                                                                         : 6)) {
+        if ((op > ZX_GUARD_INDEX && !zx_guard_bits(op)) ||
+            ins->count != (op == ZX_GUARD_TRUTH   ? 4
+                           : op == ZX_GUARD_INDEX ? 5
+                                                  : 6)) {
           return 0;
         }
-        first = op < ZX_GUARD_TRUTH ? 4 : 3;
+        first = op == ZX_GUARD_TRUTH || op == ZX_GUARD_INDEX ? 3 : 4;
       } else {
         if (op > ZX_GUARD_GE || op == 5) {
           return 0;
@@ -1387,7 +1387,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         if (!zx_trace_expect(t, left, ZX_NUMBER)) {
           return 0;
         }
-        if (op >= ZX_GUARD_EQ) {
+        if (zx_guard_comparison(op)) {
           kind = ZX_BOOLEAN;
         }
         if (lua_mod) {

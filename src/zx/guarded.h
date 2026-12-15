@@ -43,6 +43,31 @@ static inline int zx_guard_number(unsigned op, double x, double y, double *value
     }
     *value = x - floor(x / y) * y;
     return 1;
+  case ZX_GUARD_BIT_AND:
+  case ZX_GUARD_BIT_OR:
+  case ZX_GUARD_BIT_XOR:
+  case ZX_GUARD_LEFT_SHIFT:
+  case ZX_GUARD_RIGHT_SHIFT: {
+    /* Guard before conversion. Widening and negative shift diagnostics
+       belong to the original callee. Never left-shift a signed C value. */
+    if (!(fabs(x) <= 9007199254740991.0 && fabs(y) <= 9007199254740991.0) ||
+        (int64_t)x != x || (int64_t)y != y) {
+      return 0;
+    }
+    int64_t a = (int64_t)x, b = (int64_t)y;
+    if (op <= ZX_GUARD_BIT_XOR) {
+      *value = (double)(op == ZX_GUARD_BIT_AND  ? a & b
+                        : op == ZX_GUARD_BIT_OR ? a | b
+                                                : a ^ b);
+    } else {
+      if (b < 0 || b > 52) {
+        return 0;
+      }
+      double scale = (double)(UINT64_C(1) << b);
+      *value = op == ZX_GUARD_LEFT_SHIFT ? (double)a * scale : floor((double)a / scale);
+    }
+    break;
+  }
   case ZX_GUARD_EQ:
     *value = x == y;
     return 1;
@@ -588,10 +613,10 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
     }
   }
   double value;
-  if (n == 3 && op <= ZX_GUARD_GE && args[1].type == ZX_NUMBER &&
+  if (n == 3 && (op <= ZX_GUARD_GE || zx_guard_bits(op)) && args[1].type == ZX_NUMBER &&
       args[2].type == ZX_NUMBER &&
       zx_guard_number(op, args[1].number, args[2].number, &value)) {
-    return (ZxValue){op >= ZX_GUARD_EQ ? ZX_BOOLEAN : ZX_NUMBER, .number = value};
+    return (ZxValue){zx_guard_comparison(op) ? ZX_BOOLEAN : ZX_NUMBER, .number = value};
   }
   zx_heap_safepoint(r);
   return zx_call(r, fn, args, n);

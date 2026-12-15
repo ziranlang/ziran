@@ -118,6 +118,15 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
   if (!compare && strcmp(symbol->name, "$binary")) {
     return -1;
   }
+  if (!compare) {
+    static const char *const bits[] = {"&", "|", "^", "<<", ">>"};
+    for (unsigned i = 0; i < sizeof bits / sizeof *bits; ++i) {
+      if (first->text_length == strlen(bits[i]) &&
+          !memcmp(first->text, bits[i], first->text_length)) {
+        return ZX_GUARD_BIT_AND + i;
+      }
+    }
+  }
   static const char *const operators[] = {"+",  "-",  "*", "/",  "//", "%",
                                           "==", "!=", "<", "<=", ">",  ">="};
   for (int i = compare ? ZX_GUARD_EQ : 0; i < (compare ? ZX_GUARD_TRUTH : ZX_GUARD_EQ);

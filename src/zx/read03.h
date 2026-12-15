@@ -375,6 +375,9 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
         [ZX_GUARD_LENGTH] = 4,      [ZX_GUARD_RANGE_SUM] = 7,
         [ZX_GUARD_MAP_GET] = 6,     [ZX_GUARD_MAP_GET_DEFAULT] = 7,
         [ZX_GUARD_INT] = 4,         [ZX_GUARD_TEXT] = 4,
+        [ZX_GUARD_BIT_AND] = 6,     [ZX_GUARD_BIT_OR] = 6,
+        [ZX_GUARD_BIT_XOR] = 6,     [ZX_GUARD_LEFT_SHIFT] = 6,
+        [ZX_GUARD_RIGHT_SHIFT] = 6,
     };
     if (a[1] == ZX_GUARD_TEXT_CHAIN) {
       require03(in, n >= 7 && n <= 5 + ZX_TEXT_CHAIN_LIMIT,

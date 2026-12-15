@@ -307,6 +307,13 @@ implementation can combine `strip`, `lower`, `upper` and a final `split`
 when it preserves the case mapping, whitespace rules and fresh list identity.
 Dynamic methods run exactly once in order and an exception ends the chain.
 
+Selectors `30..34` take the operator label and two operands in the same order
+as `0..11`. They compute integer AND, OR, XOR, left shift and arithmetic right
+shift with infinite sign extension. The numeric path requires exact integers in
+`[-(2^53-1), 2^53-1]` for both inputs and the output. It accepts shift counts
+from 0 through 52. Other inputs and wider results call the original callee
+with the evaluated arguments, preserving widening, overloads and exceptions.
+
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the
 strict arguments object. Mode `0` omits that private parameter.

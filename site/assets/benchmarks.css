@@ -511,6 +511,10 @@ dd {
   gap: 0.35rem;
   flex-wrap: wrap;
 }
+#gameplay-title {
+  font-size: 1.1rem;
+  margin: 1.6rem 0 0.8rem;
+}
 #game-profile h2 {
   font-size: 1.1rem;
   margin: 0;
@@ -565,7 +569,7 @@ dd {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
-#game-metrics {
+.game-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
@@ -575,7 +579,7 @@ dd {
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
-#game-metrics .race {
+.game-grid .race {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);

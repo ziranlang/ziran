@@ -946,6 +946,20 @@ function showGameProfile(data) {
       )
     );
   }
+  const gameplay = byId("gameplay-metrics");
+  gameplay.replaceChildren();
+  for (const [id, title] of [
+    ["move_total_ms", "Move handling"],
+    ["move_encode_ms", "Checkpoint encoding"],
+    ["move_reload_ms", "Board reload"],
+    ["move_write_ms", "Save writes"],
+    ["move_draw_ms", "Move drawing"],
+    ["frame_interval_median_ms", "Frame interval"]
+  ]) {
+    const metric = metrics.get(id);
+    const values = Object.fromEntries(engines.map((key) => [key, median(metric[key])]));
+    gameplay.append(raceBars(title, values, displayTime));
+  }
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${game.frames} frames`;
   result.hidden = graph.hidden = false;

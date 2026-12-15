@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=37a4220b38e8" />
-    <script defer src="assets/benchmarks.js?v=a28d51a5d2b5"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=9928440d8627" />
+    <script defer src="assets/benchmarks.js?v=e4de2348a44c"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -218,7 +218,9 @@
           </div>
         </section>
         <section id="application-results" aria-label="Performance by metric" hidden>
-          <div id="game-metrics"></div>
+          <div id="game-metrics" class="game-grid"></div>
+          <h2 id="gameplay-title">Gameplay · medians</h2>
+          <div id="gameplay-metrics" class="game-grid" aria-labelledby="gameplay-title"></div>
           <details id="game-details"><summary>All measurements</summary><div id="application-metrics"></div></details>
         </section>
         <details id="method">

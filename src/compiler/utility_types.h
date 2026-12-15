@@ -60,12 +60,16 @@ static void pick_keys(Frontend *f, Node *use, Type *object, Type *keys, Type *ou
     }
   } else if (keys->kind == ZX_STRING && object->element) {
     out->element = object->element;
+    out->readonly_string_index = object->readonly_string_index;
     return;
   } else if (keys->kind == ZX_NUMBER && (object->number_index || object->element)) {
     out->number_index = object->number_index ? object->number_index : object->element;
+    out->readonly_number_index = object->number_index ? object->readonly_number_index
+                                                      : object->readonly_string_index;
     return;
   } else if (keys->kind == TYPE_SYMBOL && object->symbol_index) {
     out->symbol_index = object->symbol_index;
+    out->readonly_symbol_index = object->readonly_symbol_index;
     return;
   }
   source_error(use->source, use->start, "TS2344: invalid Pick key %s",
@@ -93,6 +97,7 @@ static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
   }
   if (!keys || !utility_key(keys, NULL, ZX_STRING)) {
     out->element = base->element;
+    out->readonly_string_index = base->readonly_string_index;
     out->present_element = base->present_element;
     if (partial && out->element && !out->present_element) {
       out->present_element = out->element;
@@ -104,9 +109,11 @@ static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
   }
   if (!keys || !utility_key(keys, NULL, ZX_NUMBER)) {
     out->number_index = base->number_index;
+    out->readonly_number_index = base->readonly_number_index;
   }
   if (!keys || !utility_key(keys, NULL, TYPE_SYMBOL)) {
     out->symbol_index = base->symbol_index;
+    out->readonly_symbol_index = base->readonly_symbol_index;
   }
   for (Symbol *p = base->properties; p; p = p->next) {
     if (keys && utility_key(keys, p->name, ZX_STRING)) {

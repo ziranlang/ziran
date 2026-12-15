@@ -68,6 +68,7 @@ Type *frontend_literal(Frontend *, Node *, int);
 int frontend_declared_method(Frontend *, Scope *, Type *, const char *);
 int frontend_has_instance_method(Type *);
 int frontend_property_key(Type *);
+int frontend_readonly_index(Type *, Node *);
 const char *frontend_symbol_key(Frontend *, Node *);
 Type *frontend_symbol_member(Frontend *, Type *, const char *);
 Type *frontend_library_type(Frontend *, Scope *, Node *);

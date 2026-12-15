@@ -591,14 +591,13 @@ static Node *type_atom(Parser *p) {
       }
       Lexer look = *l;
       lex_next(&look);
-      if ((token_is(l, "public") || token_is(l, "protected") ||
-           token_is(l, "private")) &&
-          !look.token.line_break_before &&
-          (look.token.kind == TOK_NAME || look.token.kind == TOK_STRING ||
-           look.token.kind == TOK_NUMBER || token_is(&look, "["))) {
-        source_diagnostic(l->source, l->token.start,
-                          "TS1070: '%s' modifier cannot appear on a type member.",
-                          l->token.text);
+      Token modifier = l->token;
+      int modified = (token_is(l, "public") || token_is(l, "protected") ||
+                      token_is(l, "private") || token_is(l, "static")) &&
+                     !look.token.line_break_before &&
+                     (look.token.kind == TOK_NAME || look.token.kind == TOK_STRING ||
+                      look.token.kind == TOK_NUMBER || token_is(&look, "["));
+      if (modified) {
         *l = look;
         lex_next(&look);
       }
@@ -629,6 +628,14 @@ static Node *type_atom(Parser *p) {
         *l = look;
       }
       parse_member_name(p, prop);
+      if (modified) {
+        source_diagnostic(
+            l->source, modifier.start,
+            prop->a && !strcmp(prop->text, "[]")
+                ? "TS1071: '%s' modifier cannot appear on an index signature."
+                : "TS1070: '%s' modifier cannot appear on a type member.",
+            modifier.text);
+      }
       /* Merging an interface into a class does not introduce a field that
        * the constructor is responsible for initializing. */
       prop->flags |= F_TYPE_ONLY;
@@ -1101,9 +1108,10 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       n->flags |= F_REST;
     }
     if (!frontend_javascript_source(l->source)) {
-      int visibility = 0;
+      int visibility = 0, override = 0;
       while (token_is(l, "public") || token_is(l, "private") ||
-             token_is(l, "protected") || token_is(l, "readonly")) {
+             token_is(l, "override") || token_is(l, "protected") ||
+             token_is(l, "readonly")) {
         Lexer after = *l;
         lex_next(&after);
         /* A modifier followed by punctuation is itself the parameter name. */
@@ -1115,6 +1123,17 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
           source_diagnostic(l->source, l->token.start,
                             "TS2369: A parameter property is only allowed in a "
                             "constructor implementation.");
+        } else if (token_is(l, "override")) {
+          if (override) {
+            source_diagnostic(l->source, l->token.start,
+                              "TS1030: 'override' modifier already seen.");
+          } else if (n->flags & F_READONLY) {
+            source_diagnostic(
+                l->source, l->token.start,
+                "TS1029: 'override' modifier must precede 'readonly' modifier.");
+          }
+          override = 1;
+          n->flags |= F_PARAMETER_PROPERTY;
         } else if (token_is(l, "readonly")) {
           if (n->flags & F_READONLY) {
             source_diagnostic(l->source, l->token.start,
@@ -1125,6 +1144,10 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
           if (visibility) {
             source_diagnostic(l->source, l->token.start,
                               "TS1028: Accessibility modifier already seen.");
+          } else if (override) {
+            source_diagnostic(l->source, l->token.start,
+                              "TS1029: '%s' modifier must precede 'override' modifier.",
+                              l->token.text);
           } else if (n->flags & F_READONLY) {
             source_diagnostic(l->source, l->token.start,
                               "TS1029: '%s' modifier must precede 'readonly' modifier.",

@@ -62,7 +62,13 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
       cwd: input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-")),
       input,
       encoding: "utf8",
-      timeout: 120000
+      // A small import can pull a whole library into the native translation
+      // unit. Allow time for optimization without extending program execution.
+      timeout:
+        command === (process.env.CC ?? "cc") &&
+        args.includes(path.join(directory, "program.c"))
+          ? 1800000
+          : 120000
     });
     if (result.error) {
       throw result.error;

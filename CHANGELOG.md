@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Refresh Raylib coverage with 597 of 619 public APIs passing across ZX and
+  native execution, including 84 browser comparisons. Keep 22 APIs untested.
+
 - Pack and unpack half-precision floats with the Python `struct` format `e`.
   Use the same byte-order and rounding code as NumPy.
 

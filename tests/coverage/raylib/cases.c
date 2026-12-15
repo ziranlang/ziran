@@ -1202,6 +1202,112 @@ static void input_cases(void) {
   printf("WindowShouldClose %d %d\n", before, WindowShouldClose());
 }
 
+/* Compare both texels after each change. Reversed sampling of the second
+ * texture distinguishes the sampler binding from the base texture. */
+static void shader_pixels(const char *name, RenderTexture2D dst, Texture2D src,
+                          Shader program, Texture2D extra) {
+  BeginTextureMode(dst);
+  ClearBackground(BLACK);
+  if (program.id) {
+    BeginShaderMode(program);
+    if (extra.id) {
+      SetShaderValueTexture(program, GetShaderLocation(program, "layer"), extra);
+    }
+  }
+  DrawTexture(src, 0, 0, WHITE);
+  if (program.id) {
+    EndShaderMode();
+  }
+  EndTextureMode();
+  Image pixels = LoadImageFromTexture(dst.texture);
+  Color a = GetImageColor(pixels, 0, 0), b = GetImageColor(pixels, 1, 0);
+  printf("%s %d %d %d %d %d %d %d %d\n", name, a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a);
+  UnloadImage(pixels);
+}
+
+static void shader_cases(void) {
+  Color base[] = {{40, 80, 120, 255}, {64, 16, 200, 255}};
+  Color accent[] = {{36, 48, 72, 255}, {160, 8, 96, 255}};
+  Texture2D src = LoadTextureFromImage((Image){base, 2, 1, 1, 7});
+  Texture2D overlay = LoadTextureFromImage((Image){accent, 2, 1, 1, 7});
+  RenderTexture2D dst = LoadRenderTexture(2, 1);
+  Texture2D none = {0};
+  const char *swap = "#version 330\nin vec2 fragTexCoord; uniform sampler2D texture0;\n"
+                     "out vec4 result; void main() {\n"
+                     "  result = texture(texture0, fragTexCoord).bgra;\n}";
+  SaveFileText("swap.fs", swap);
+  Shader file = LoadShader(NULL, "swap.fs");
+  FileRemove("swap.fs");
+  shader_pixels("LoadShader", dst, src, file, none);
+  Shader memory = LoadShaderFromMemory(
+      NULL,
+      "#version 330\nin vec2 fragTexCoord; in vec4 fragColor; out vec4 result;\n"
+      "uniform sampler2D texture0; uniform vec3 gains[2]; uniform mat4 transform;\n"
+      "void main() { vec4 texel = texture(texture0, fragTexCoord) * fragColor;\n"
+      "  vec3 value = texel.rgb * gains[0] + gains[1];\n"
+      "  result = transform * vec4(value, texel.a); }\n");
+  Shader invalid =
+      LoadShaderFromMemory(NULL, "#version 330\nout vec4 c;void main(){c=vec3(1.0);}");
+  Shader standard = LoadShaderFromMemory(NULL, NULL);
+  int gain = GetShaderLocation(memory, "gains"),
+      matrix = GetShaderLocation(memory, "transform");
+  printf("LoadShaderFromMemory %d %d %d %d %d %d %d %d %d\n", IsShaderValid(memory),
+         memory.id != file.id, gain >= 0,
+         GetShaderLocation(memory, "gains[1]") == gain + 1,
+         matrix >= 0 && matrix != gain, GetShaderLocation(memory, "unused"),
+         IsShaderValid(standard) && standard.id != memory.id, IsShaderValid(invalid),
+         invalid.locs && invalid.locs[SHADER_LOC_MATRIX_MVP] == -1);
+  UnloadShader(standard);
+  Matrix m = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+  SetShaderValueMatrix(memory, matrix, m);
+  float factors[] = {1, 1, 1, 0, 0, 0};
+  SetShaderValueV(memory, gain, factors, SHADER_UNIFORM_VEC3, 2);
+  Shader gray = LoadShaderFromMemory(
+      NULL, "#version 330 core\nin vec2 fragTexCoord; uniform sampler2D texture0;\n"
+            "out vec4 result; void main() { // weighted luminance\n"
+            "  vec4 t = texture(texture0, fragTexCoord);\n"
+            "  float y = dot(t.rgb, vec3(0.25, 0.5, 0.25));\n"
+            "  result = vec4(vec3(clamp(y * 2.0 - 0.2, 0.0, 1.0)), t.a); }\n");
+  shader_pixels("BeginShaderMode", dst, src, gray, none);
+  shader_pixels("EndShaderMode", dst, src, (Shader){0}, none);
+  factors[0] = 0.5f;
+  factors[2] = 0.25f;
+  SetShaderValue(memory, gain, factors, SHADER_UNIFORM_VEC3);
+  shader_pixels("SetShaderValue", dst, src, memory, none);
+  factors[1] = 0.25f;
+  factors[3] = 0.2f;
+  factors[5] = 0.4f;
+  SetShaderValueV(memory, gain, factors, SHADER_UNIFORM_VEC3, 2);
+  shader_pixels("SetShaderValueV", dst, src, memory, none);
+  m.m0 = 0;
+  m.m8 = 1;
+  m.m2 = 0.5f;
+  m.m10 = 0;
+  m.m14 = 0.2f;
+  SetShaderValueMatrix(memory, matrix, m);
+  shader_pixels("SetShaderValueMatrix", dst, src, memory, none);
+  Shader combine = LoadShaderFromMemory(
+      NULL, "#version 330\nin vec2 fragTexCoord; out vec4 result;\n"
+            "uniform sampler2D texture0; uniform sampler2D layer;\n"
+            "void main() { vec2 uv=vec2(1.0-fragTexCoord.x,fragTexCoord.y);\n"
+            "  result=mix(texture(texture0,fragTexCoord),texture(layer,uv),0.25); }\n");
+  shader_pixels("SetShaderValueTexture", dst, src, combine, overlay);
+  watch(file.locs);
+  watch(memory.locs);
+  watch(combine.locs);
+  watch(gray.locs);
+  watch(invalid.locs);
+  UnloadShader(file);
+  UnloadShader(memory);
+  UnloadShader(combine);
+  UnloadShader(gray);
+  UnloadShader(invalid);
+  printf("UnloadShader %d\n", release_mask());
+  UnloadRenderTexture(dst);
+  UnloadTexture(overlay);
+  UnloadTexture(src);
+}
+
 static RenderTexture2D target;
 
 static void begin(void) {
@@ -2118,6 +2224,7 @@ int main(void) {
   paint();
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
   InitWindow(40, 32, "ZX");
+  shader_cases();
   cubemaps();
   font_atlas_cases();
   font_outline_cases();

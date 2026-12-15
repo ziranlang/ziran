@@ -61,6 +61,9 @@
   allocations and the lifetime of textures and framebuffer attachments. Check
   sound, music and stream volume, pitch and pan against the upstream mixer.
   Report elapsed WAV music time modulo track length after seeking.
+  Run a subset of GLSL 330 fragment shaders in the software renderer. Compare
+  texture sampling, uniform arrays, color matrices and shader cleanup with
+  raylib 6.2.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

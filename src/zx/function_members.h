@@ -381,10 +381,27 @@ static ZxValue invoke_wrapped(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   }
   if (!first && !last && arity == 1 && saved[2].type == ZX_NUMBER &&
       saved[2].number == ZX_WRAP_REST) {
+    /* A proven scalar body cannot retain the input vector, allocate or run a
+       callback. A guard miss has no effects. Only then materialize rest. */
+    ZxValue result = {0};
+    if (body->numeric) {
+      result = body->numeric(r, saved[0], args, n);
+    } else if (!body->native && body->result != ZX_RESULT_LUA) {
+      const ZxPackedLeaf *leaf = ((ZxClosureHeap *)saved[0].heap)->scalar_cache;
+      if (leaf) {
+        zx_run_numeric_args(r, saved[0], args, n, leaf, &result);
+      }
+    }
+    if (result.type != ZX_VOID) {
+#ifdef ZIRAN_POSIX_RUNNER
+      zx_count_entry(r, saved[0].heap->function, body->native != NULL);
+#endif
+      return result;
+    }
     ZxValue pack = zx_array(r, args, n);
     ZxRoots roots = {r->roots, &pack, 1};
     r->roots = &roots;
-    ZxValue result = zx_call(r, saved[0], &pack, 1);
+    result = zx_call(r, saved[0], &pack, 1);
     r->roots = roots.parent;
     return result;
   }

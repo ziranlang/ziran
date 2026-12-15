@@ -131,12 +131,11 @@ static inline int zx_exact_positional(const ZxValue *a) {
 /* A scalar call may elide a frame only when no debug hook, argument check,
    getter, collector or depth error could observe it. Captures used as binding
    metadata must still be valid cells, even though their values are unused. */
-static inline int zx_numeric_pack(const ZxRuntime *r, ZxValue closure,
+static inline int zx_numeric_args(const ZxRuntime *r, ZxValue closure,
                                   const ZxValue *args, size_t n, unsigned arity,
                                   uint64_t captures) {
-  if (n != 1 || args[0].type != ZX_ARRAY || args[0].heap->length != arity ||
-      args[0].heap->data || args[0].heap->array_prototype || r->depth >= 512 ||
-      r->lua_debug_event || r->heap_count > r->next_collection ||
+  if (n != arity || r->depth >= 512 || r->lua_debug_event ||
+      r->heap_count > r->next_collection ||
       (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
     return 0;
   }
@@ -147,7 +146,7 @@ static inline int zx_numeric_pack(const ZxRuntime *r, ZxValue closure,
     }
   }
   for (unsigned i = 0; i < arity; ++i) {
-    if (args[0].heap->items[i].type != ZX_NUMBER) {
+    if (args[i].type != ZX_NUMBER) {
       return 0;
     }
   }

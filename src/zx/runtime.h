@@ -353,6 +353,8 @@ struct ZxFunction {
   unsigned char result, *parameters;
   ZxInstruction *code;
   ZxNative native;
+  /* Optional pure numeric entry using positional arguments directly. */
+  ZxNative numeric;
 };
 
 typedef struct {

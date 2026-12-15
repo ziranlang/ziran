@@ -34,7 +34,13 @@ function ranges, local bindings and upvalue names survive decoding.
 
 Direct image runs use the reference interpreter. Both execution tiers specialize
 numeric loops, including compatible conditional branches, and small numeric
-functions with exact positional arguments. They check live operand types,
+functions with exact positional arguments. When a numeric function cannot
+publish its argument array or call user code, its wrapper passes the original
+values directly. The generated library supplies a separate numeric entry and
+the reference executor uses the same validated arithmetic plan. A guard miss
+enters ordinary binding with the original values. Simple list iteration skips
+intermediate result objects, and a single numeric append can run in a batch
+when the loop cannot read back array contents. Both tiers check live operand types,
 array layouts and relevant Lua library identities before eliding work. The
 [guard selectors](image.md) cover arithmetic, comparisons, truth, list and map
 access, assignment, append and positional binding. Dynamic calls, user-defined

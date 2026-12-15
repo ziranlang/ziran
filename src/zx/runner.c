@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "run_config.h"
+#include "host_bindings.h"
 #include "json.h"
 #include "runner.h"
 #include "opcodes.h"
@@ -235,7 +236,7 @@ enum { PACK_COUNT = sizeof standard / sizeof *standard };
 static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_t id) {
   unsigned char *needed = host;
   if (op == ZX_OP_NATIVE) {
-    needed[PACK_NATIVE] = 1;
+    needed[PACK_NATIVE] |= !zx_host_binding(r->program.strings[id].heap);
   } else if (op == ZX_OP_BUILTIN) {
     needed[PACK_DATA] |= id == 12 || id == 13;
   } else {

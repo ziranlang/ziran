@@ -250,6 +250,7 @@ static const struct {
              "}\n"},
     {"$put", "function $put(a, i, v) {\n"
              "  if (a instanceof Map) a.set(i, v);\n"
+             "  else if (a != null && a.__setitem__) a.__setitem__(i, v);\n"
              "  else if (Array.isArray(a) && !a.$tuple) a[$index(a, i)] = v;\n"
              "  else throw $TypeError(\"immutable value\");\n"
              "}\n"},

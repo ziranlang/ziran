@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "intrinsics.h"
+#include "tk.h"
+#include "compat.h"
 
 typedef struct Tree {
   const char *field, *kind, *text;
@@ -31,7 +33,7 @@ typedef struct Python {
   ScopePy *scope;
   unsigned serial, loop;
   const char *asyncio, *run_async;
-  int async_entry;
+  int async_entry, uses_tk, derived_method;
   size_t capacity;
   char *buffer;
 } Python;
@@ -220,12 +222,59 @@ static int comprehension(Tree *n) {
   return field(n, "generators") != NULL;
 }
 
+static const char *tk_module(const char *module) {
+  static const char *const names[] = {"tkinter",
+                                      "tkinter.ttk",
+                                      "tkinter.constants",
+                                      "tkinter.messagebox",
+                                      "tkinter.filedialog",
+                                      NULL};
+  for (size_t i = 0; names[i]; ++i) {
+    if (!strcmp(names[i], module)) {
+      return names[i] + strlen("tkinter");
+    }
+  }
+  return NULL;
+}
+
+static const char *const *tk_names(const char *suffix) {
+  if (!*suffix) {
+    return tk_exports;
+  }
+  if (!strcmp(suffix, ".ttk")) {
+    return ttk_exports;
+  }
+  if (!strcmp(suffix, ".constants")) {
+    return tk_constants;
+  }
+  return NULL;
+}
+
 static void collect(Python *p, Tree *n) {
+  if (is(n, "ImportFrom")) {
+    const char *suffix = tk_module(text(n, "module"));
+    if (suffix) {
+      p->uses_tk = 1;
+      if (!strcmp(text(field(n, "names"), "name"), "*")) {
+        const char *const *names = tk_names(suffix);
+        if (!names) {
+          unsupported(p, n, "wildcard Tk import");
+        }
+        for (size_t i = 0; names[i]; ++i) {
+          bind_name(p, names[i], 0);
+        }
+        return;
+      }
+    }
+  }
   if (is(n, "ImportFrom") && !strcmp(text(n, "module"), "asyncio")) {
     p->async_entry = 1;
   }
   if (is(n, "Import")) {
     for (Tree *a = field(n, "names"); a; a = more(a)) {
+      if (tk_module(text(a, "name"))) {
+        p->uses_tk = 1;
+      }
       if (!strcmp(text(a, "name"), "asyncio")) {
         p->async_entry = 1;
       }
@@ -251,7 +300,9 @@ static void collect(Python *p, Tree *n) {
     bind_name(p, text(n, "name"), 0);
   }
   if (is(n, "alias")) {
-    bind_name(p, field(n, "asname") ? text(n, "asname") : text(n, "name"), 0);
+    const char *raw = field(n, "asname") ? text(n, "asname") : text(n, "name");
+    const char *dot = field(n, "asname") ? NULL : strchr(raw, '.');
+    bind_name(p, dot ? source_text(p->arena, raw, (size_t)(dot - raw)) : raw, 0);
   }
   for (Tree *item = n->child; item; item = item->next) {
     if (is(n, "comprehension") && !strcmp(item->field, "target")) {
@@ -292,13 +343,20 @@ static void expr(Python *, Tree *);
 static void block(Python *, Tree *);
 static void define(Python *, Tree *, int);
 
-static void name_ref(Python *p, Tree *n) {
-  const char *id = text(n, "id");
+static int name_bound(Python *p, const char *id) {
   for (ScopePy *s = p->scope; s; s = s->parent) {
     if (lookup(s, id)) {
-      emit(p, "$v_%s", id);
-      return;
+      return 1;
     }
+  }
+  return 0;
+}
+
+static void name_ref(Python *p, Tree *n) {
+  const char *id = text(n, "id");
+  if (name_bound(p, id)) {
+    emit(p, "$v_%s", id);
+    return;
   }
   if (!strcmp(id, "iter")) {
     emit(p, "$iterator");
@@ -311,6 +369,12 @@ static void name_ref(Python *p, Tree *n) {
   for (size_t i = 0; i < sizeof builtins / sizeof *builtins; i++) {
     if (!strcmp(id, builtins[i])) {
       emit(p, "$%s", id);
+      return;
+    }
+  }
+  for (size_t i = 0; i < sizeof extra_builtins / sizeof *extra_builtins; i++) {
+    if (!strcmp(id, extra_builtins[i])) {
+      emit(p, "$py_%s", id);
       return;
     }
   }
@@ -418,6 +482,11 @@ static void arguments(Python *p, Tree *n, int prefix) {
 
 static void call(Python *p, Tree *n) {
   Tree *fn = field(n, "func");
+  if (p->derived_method && is(fn, "Name") && !strcmp(text(fn, "id"), "super") &&
+      !field(n, "args") && !field(n, "keywords") && !name_bound(p, "super")) {
+    emit(p, "$super");
+    return;
+  }
   int run = (is(fn, "Attribute") && p->asyncio && !strcmp(text(fn, "attr"), "run") &&
              !strcmp(text(field(fn, "value"), "id"), p->asyncio)) ||
             (is(fn, "Name") && p->run_async && !strcmp(text(fn, "id"), p->run_async));
@@ -425,7 +494,7 @@ static void call(Python *p, Tree *n) {
     emit(p, "(await ");
   }
   if (is(fn, "Attribute")) {
-    emit(p, "$method(");
+    emit(p, p->uses_tk ? "$tkMethod(" : "$method(");
     expr(p, field(fn, "value"));
     emit(p, ",\"%s\"", text(fn, "attr"));
     arguments(p, n, 1);
@@ -540,9 +609,9 @@ static void expr(Python *p, Tree *n) {
   } else if (is(n, "Call")) {
     call(p, n);
   } else if (is(n, "Attribute")) {
-    emit(p, "(");
+    emit(p, p->uses_tk ? "$tkAttribute(" : "(");
     expr(p, value);
-    emit(p, ").%s", text(n, "attr"));
+    emit(p, p->uses_tk ? ",\"%s\")" : ").%s", text(n, "attr"));
   } else if (is(n, "Subscript")) {
     Tree *index = field(n, "slice");
     emit(p, is(index, "Slice") ? "$slice(" : "$get(");
@@ -721,10 +790,19 @@ static void assign(Python *p, Tree *t, unsigned id) {
       assign(p, is(a, "Starred") ? field(a, "value") : a, part);
     }
   } else if (is(t, "Subscript")) {
-    emit(p, "$put(");
+    Tree *index = field(t, "slice");
+    emit(p, is(index, "Slice") ? "$assignSlice(" : "$put(");
     expr(p, field(t, "value"));
     emit(p, ",");
-    expr(p, field(t, "slice"));
+    if (is(index, "Slice")) {
+      expr(p, field(index, "lower"));
+      emit(p, ",");
+      expr(p, field(index, "upper"));
+      emit(p, ",");
+      expr(p, field(index, "step"));
+    } else {
+      expr(p, index);
+    }
     emit(p, ",$tmp%u);", id);
   } else {
     emit(p, "(");
@@ -780,13 +858,16 @@ static void class_def(Python *p, Tree *n) {
        name, name, name);
   if (base) {
     expr(p, base);
-    emit(p, ".$setup($self);");
+    emit(p, ".$setup($self);const $super={...$self};");
   }
   emit(p, "$self.$type=$v_%s;", name);
   for (Tree *v = field(n, "body"); v; v = more(v)) {
     if (function(v)) {
       emit(p, "$self.%s=", text(v, "name"));
+      int outer = p->derived_method;
+      p->derived_method = base != NULL;
       define(p, v, 1);
+      p->derived_method = outer;
       emit(p, ";");
     } else if (is(v, "Assign") && is(field(v, "targets"), "Name") &&
                !more(field(v, "targets"))) {
@@ -961,7 +1042,30 @@ static void import_module(Python *p, Tree *n, unsigned id) {
   int from = is(n, "ImportFrom");
   for (Tree *a = field(n, "names"); a; a = more(a)) {
     const char *module = from ? text(n, "module") : text(a, "name");
-    const char *name = field(a, "asname") ? text(a, "asname") : text(a, "name");
+    const char *asname = field(a, "asname") ? text(a, "asname") : NULL;
+    const char *name = asname ? asname : text(a, "name");
+    const char *suffix = tk_module(module);
+    if (suffix) {
+      if (!strcmp(name, "*")) {
+        const char *const *names = tk_names(suffix);
+        if (!names) {
+          unsupported(p, n, "wildcard Tk import");
+        }
+        for (size_t i = 0; names[i]; ++i) {
+          emit(p, "$v_%s=$tkinter%s.%s;", names[i], suffix, names[i]);
+        }
+      } else {
+        if (!from && !asname) {
+          name = "tkinter";
+        }
+        emit(p, "$v_%s=$tkinter%s", name, from || asname ? suffix : "");
+        if (from) {
+          emit(p, ".%s", text(a, "name"));
+        }
+        emit(p, ";");
+      }
+      continue;
+    }
     int package = from && !strncmp(module, "ziran.", 6);
     if (!strcmp(name, "*") || (!package && strchr(module, '.')) || !*module ||
         atoi(text(n, "level")) > 1) {
@@ -1157,6 +1261,17 @@ static void link_intrinsics(Python *p) {
   unsigned char used[sizeof intrinsics / sizeof *intrinsics] = {0};
   char *body = p->buffer;
   require_intrinsics(body, used);
+  if (p->uses_tk) {
+    require_intrinsics(tk_source, used);
+  }
+  int slice = strstr(body, "$assignSlice(") != NULL;
+  int extra = slice || strstr(body, "$py_") != NULL;
+  if (extra) {
+    require_intrinsics(extra_source, used);
+  }
+  if (slice) {
+    require_intrinsics(slice_source, used);
+  }
   p->buffer = NULL;
   p->capacity = 0;
   p->generated->length = 0;
@@ -1165,6 +1280,15 @@ static void link_intrinsics(Python *p) {
     if (used[i]) {
       emit(p, "%s", intrinsics[i].body);
     }
+  }
+  if (extra) {
+    emit(p, "%s", extra_source);
+  }
+  if (slice) {
+    emit(p, "%s", slice_source);
+  }
+  if (p->uses_tk) {
+    emit(p, "%s", tk_source);
   }
   for (SourcePosition *pos = p->arena->positions; pos && pos->generated == p->generated;
        pos = pos->previous) {
@@ -1185,7 +1309,7 @@ Node *python_parse(Source *source, int entry) {
   Source prefix = {0};
   Python imports = {.generated = &prefix, .source = source, .arena = p->arena};
   p->imports = &imports;
-  emit(&imports, "import {print as $line} from 'ziran';\n");
+  emit(&imports, "import {print as $line,native as $native} from 'ziran';\n");
   const char *base = strrchr(source->path, '/');
   base = base ? base + 1 : source->path;
   if (entry) {

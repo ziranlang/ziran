@@ -1,0 +1,136 @@
+"""Compare one real Tk application under CPython and saved ZX images on Xvfb."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shlex
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[3]
+SOURCE = Path(__file__).with_name('counter.py').resolve()
+RUNNER = ROOT / 'build/ziran-run'
+EXPECTED = 'Frame 120 20 66 480 320'
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def measure(command, snapshot=False):
+    env = os.environ.copy()
+    env.pop('ZIRAN_TK_SNAPSHOT', None)
+    if snapshot:
+        env['ZIRAN_TK_SNAPSHOT'] = '1'
+    start = time.time_ns() // 1000
+    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True, env=env) as process:
+        try:
+            if snapshot:
+                # Read only the benchmark window on the private Xvfb server.
+                deadline = time.monotonic() + 10
+                while time.monotonic() < deadline and process.poll() is None:
+                    windows = subprocess.check_output(['xwininfo', '-root', '-tree'], text=True)
+                    if '"Tk validation ready"' in windows:
+                        break
+                    time.sleep(.025)
+                else:
+                    raise RuntimeError('No completed benchmark window')
+                pixels = subprocess.check_output(['import', '-window', 'Tk validation ready',
+                                                  '-depth', '8', 'rgb:-'], timeout=5)
+                if len(pixels) != 480 * 320 * 3 or len(set(pixels)) < 32:
+                    raise RuntimeError('Incorrect window size or empty rendering')
+            output = process.communicate(timeout=20)[0]
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    end = time.time_ns() // 1000
+    lines = output.splitlines()
+    if process.returncode or len(lines) != 2 or lines[1] != EXPECTED:
+        raise RuntimeError(f'{command} failed validation: {output[:300]}')
+    if snapshot:
+        return hashlib.sha256(pixels).hexdigest()
+    ready, updates = map(int, lines[0].split())
+    if not start < ready < ready + updates <= end:
+        raise RuntimeError('Clock changed or invalid timing')
+    return {'first_window_ms': (ready - start) / 1000, 'updates_ms': updates / 1000,
+            'launch_to_exit_ms': (end - start) / 1000}
+
+
+def run(work, runs):
+    import Cython
+    import tkinter
+    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
+    # Other builds may replace the stable executables between timed samples.
+    compiler = Path(shutil.copy2(ROOT / 'build/ziran-compile', work))
+    runner = Path(shutil.copy2(RUNNER, work))
+    commands = {'CPython': [sys.executable, '-I', str(SOURCE)]}
+    generated = work / 'counter.c'
+    cython = work / 'counter-cython'
+    subprocess.run([sys.executable, '-I', '-m', 'cython', '-3', '--embed', '-o', generated, SOURCE], check=True)
+    flags = subprocess.check_output(['python3-config', '--embed', '--cflags', '--ldflags'], text=True)
+    subprocess.run(['cc', generated, '-o', cython, *shlex.split(flags)], check=True)
+    commands['Cython'] = [str(cython)]
+    for target, name in [('zx', 'ZX02'), ('zx03', 'ZX03')]:
+        image = work / (name + '.zx')
+        subprocess.run([compiler, 'build', SOURCE, '--target', target, '-o', image],
+                       stdout=subprocess.DEVNULL, check=True)
+        with image.open('rb') as stream:
+            if stream.read(4) != name.encode():
+                raise RuntimeError(f'Unexpected {target} image format')
+        commands[name] = [str(runner), str(image)]
+    artifacts = [SOURCE, runner, compiler, cython, *work.glob('*.zx')]
+    before = {p.name: digest(p) for p in artifacts}
+    frames = {name: measure(cmd, True) for name, cmd in commands.items()}
+    if len(set(frames.values())) != 1:
+        raise RuntimeError(f'Rendered pixels differ: {frames}')
+    samples = {name: [] for name in commands}
+    names = list(commands)
+    for iteration in range(runs):
+        for name in names:
+            samples[name].append(measure(commands[name]))
+        names = names[1:] + names[:1]
+    if {p.name: digest(p) for p in artifacts} != before:
+        raise RuntimeError('Benchmark inputs changed during measurement')
+    medians = {name: {key: statistics.median(row[key] for row in rows) for key in rows[0]}
+               for name, rows in samples.items()}
+    window = tkinter.Tk()
+    tk_version = window.tk.call('package', 'provide', 'Tk')
+    window.destroy()
+    return dict(measured=datetime.now(timezone.utc).isoformat(), python=platform.python_version(),
+                tk=tk_version, cython=Cython.__version__, platform=platform.machine(),
+                source=before, pixels=frames, samples=samples, medians=medians)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runs', type=int, default=9)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    if args.runs < 1:
+        parser.error('Use at least one timed repetition')
+    if args.output:
+        args.output = args.output.resolve()
+    os.chdir(ROOT)
+    # Always create a new private display, including when invoked inside another X session.
+    for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
+        os.environ.pop(key, None)
+    os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
+    os.environ['ZIRAN_ROOT'] = str(ROOT)
+    with tempfile.TemporaryDirectory(prefix='ziran-tk-') as directory:
+        code = ('import runpy,sys,json,pathlib; m=runpy.run_path(sys.argv[1]); '
+                'print(json.dumps(m["run"](pathlib.Path(sys.argv[2]), int(sys.argv[3]))))')
+        data = json.loads(subprocess.check_output(['xvfb-run', '-a', '-s', '-screen 0 1280x900x24 -noreset',
+                          sys.executable, '-I', '-c', code, str(Path(__file__).resolve()), directory,
+                          str(args.runs)], text=True))
+    if args.output:
+        args.output.write_text(json.dumps(data, indent=2) + '\n')
+    print(json.dumps(data['medians'], indent=2))

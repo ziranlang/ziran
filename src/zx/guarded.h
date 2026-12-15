@@ -167,6 +167,18 @@ static inline void zx_accumulate(ZxAccumulator *a, int64_t x) {
   a->hi += (a->lo < before) - (x < 0);
 }
 
+/* A failed step must preserve both restart points. Filtered iterations
+   pass zero and advance the restart point just like a successful add. */
+static inline int zx_accumulator_step(ZxAccumulator *sum, ZxAccumulator *previous,
+                                      double term) {
+  if (!(fabs(term) <= 9007199254740991.0) || trunc(term) != term) {
+    return 0;
+  }
+  *previous = *sum;
+  zx_accumulate(sum, (int64_t)term);
+  return 1;
+}
+
 int zx_accumulator_start(ZxValue, ZxAccumulator *);
 ZxValue zx_accumulator_result(ZxRuntime *, ZxAccumulator);
 int zx_wide_sum(ZxRuntime *, const ZxHeap *, ZxValue, ZxValue *);

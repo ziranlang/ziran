@@ -1836,6 +1836,49 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
   return 1;
 }
 
+/* With a single isolated reduction, substituting zero for the running sum
+   gives its signed increment. Prove this for each arm, including a filter
+   that skips the update. Neither the old nor the new total may escape. */
+static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
+  if (t->field_count != t->globals || t->store || t->append || t->row || t->split ||
+      t->reads_array || t->method_count || t->callee_count) {
+    return 0;
+  }
+  unsigned result = t->alias[id];
+  if (result != id && (result < ZX_TRACE_REGS || result >= ZX_TRACE_REGS + t->count)) {
+    return 0;
+  }
+  for (unsigned i = 0; i < t->count; ++i) {
+    const ZxTraceStep *s = t->steps + i;
+    if (!(s->op <= ZX_GUARD_TRUTH || zx_guard_bits(s->op) || zx_guard_unary(s->op) ||
+          (s->op >= ZX_TRACE_REMAINDER && s->op < ZX_TRACE_PLAIN + 4) ||
+          s->op == ZX_TRACE_CONSTANT || s->op == ZX_TRACE_NOT ||
+          s->op == ZX_TRACE_NEXT || s->op == ZX_TRACE_TRUE ||
+          s->op == ZX_TRACE_FALSE)) {
+      return 0;
+    }
+    if (ZX_TRACE_REGS + i == result) {
+      if ((s->op != ZX_GUARD_ADD && !(s->op == ZX_GUARD_SUB && s->left == id)) ||
+          (s->left == id) == (s->right == id)) {
+        return 0;
+      }
+    } else if (s->op != ZX_TRACE_CONSTANT && (s->left == id || s->left == result ||
+                                              s->right == id || s->right == result)) {
+      return 0;
+    }
+  }
+  int carried = 0;
+  for (unsigned j = 0; j < t->carried; ++j) {
+    unsigned reg = t->carry[j];
+    if (reg == id) {
+      carried = 1;
+    } else if (t->alias[reg] == id || t->alias[reg] == result) {
+      return 0;
+    }
+  }
+  return carried;
+}
+
 /* With no externally visible writes and only carried numbers live at the
    header, the state after a successful iteration is an exact restart point.
    Other paths must replay their final iteration to restore live temporaries. */

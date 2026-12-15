@@ -113,7 +113,11 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
   }
 }
 
-static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
+static void emit_trace_commit(FILE *out, const ZxScalarTrace *t, unsigned wide) {
+  if (wide != ZX_TRACE_REGS) {
+    fprintf(out, "      if (!zx_accumulator_step(&total,&previous,t%u)) break;\n",
+            t->alias[wide]);
+  }
   if (t->store && t->row) {
     fprintf(out,
             "      undo = (ZxTraceWrite){row->slot,row->slot->number,NULL};\n"
@@ -137,13 +141,18 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
   }
   for (unsigned j = 0; j < t->carried; ++j) {
     unsigned id = t->carry[j];
+    if (id == wide) {
+      continue;
+    }
     fprintf(out, "      double next%u = t%u;\n      ", id, t->alias[id]);
     if (!t->commit) {
       fprintf(out, "last%u = t%u;\n", id, id);
     }
   }
   for (unsigned j = 0; j < t->carried; ++j) {
-    fprintf(out, "      t%u = next%u;\n", t->carry[j], t->carry[j]);
+    if (t->carry[j] != wide) {
+      fprintf(out, "      t%u = next%u;\n", t->carry[j], t->carry[j]);
+    }
   }
 }
 
@@ -256,7 +265,7 @@ static void emit_trace_nest(FILE *out, const ZxTraceNest *nest) {
           body->steps[nest->test].left);
   fputs("      if (!remaining) break;\n      --remaining;\n", out);
   emit_trace_steps(out, body, nest->test + 1, body->count);
-  emit_trace_commit(out, body);
+  emit_trace_commit(out, body, ZX_TRACE_REGS);
   fputs("      }\n      if (!finished) break;\n", out);
   for (unsigned j = 0; j < body->carried; ++j) {
     fprintf(out, "      row%u = t%u;\n", j, body->carry[j]);
@@ -292,6 +301,39 @@ static void emit_trace_miss(FILE *out, const ZxFunction *f, const Registers *reg
           top, tail, regs->count < f->registers ? "map,locals" : "NULL,NULL");
 }
 
+static void emit_trace_loop(FILE *out, const ZxScalarTrace *t,
+                            const ZxScalarTrace *other, unsigned fork,
+                            const ZxTraceNest *nest, unsigned wide) {
+  if (nest) {
+    fprintf(
+        out,
+        "    for (unsigned remaining = %u; remaining; ++batch) {\n      --remaining;\n",
+        ZX_TRACE_BATCH);
+  } else {
+    fprintf(out, "    for (; batch < %u; ++batch) {\n", zx_trace_limit(t));
+  }
+  if (nest) {
+    emit_trace_steps(out, t, 0, nest->start);
+    emit_trace_nest(out, nest);
+    emit_trace_steps(out, t, nest->start + nest->body.carried, t->count);
+    emit_trace_commit(out, t, wide);
+  } else if (fork < t->count) {
+    emit_trace_steps(out, t, t->invariant, fork);
+    fprintf(out, "      if (%st%u) {\n", t->steps[fork].op == ZX_TRACE_TRUE ? "" : "!",
+            t->steps[fork].left);
+    emit_trace_steps(out, t, fork + 1, t->count);
+    emit_trace_commit(out, t, wide);
+    fputs("      } else {\n", out);
+    emit_trace_steps(out, other, fork + 1, other->count);
+    emit_trace_commit(out, other, wide);
+    fputs("      }\n", out);
+  } else {
+    emit_trace_steps(out, t, t->invariant, t->count);
+    emit_trace_commit(out, t, wide);
+  }
+  fputs("    }\n", out);
+}
+
 /* Emit the same trace as the interpreter, using named C scalars. The host
    compiler can propagate the selectors and keep carried values in registers. */
 static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
@@ -300,6 +342,20 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, p, f, top, tail, reverse);
   fputs("  {\n", out);
+  /* Only a rooted slot can receive a boxed result. Plan both arms before
+     using zero in place of the accumulator to compute each increment. */
+  unsigned wide = ZX_TRACE_REGS;
+  for (unsigned j = 0; !nest && j < t->carried; ++j) {
+    unsigned id = t->carry[j];
+    if (t->type[id] == ZX_NUMBER &&
+        (id >= f->registers || (regs->slots && regs->slots[id] != UINT32_MAX)) &&
+        zx_trace_reduction(t, id) &&
+        (fork == ZX_TRACE_STEPS || zx_trace_reduction(&other, id))) {
+      wide = id;
+      fputs("  ZxAccumulator total = {0}, previous = {0};\n  int wide = 0;\n", out);
+      break;
+    }
+  }
   if (t->binding_count) {
     fputs("  static const ZxTraceBinding path[] = {", out);
     for (unsigned i = 0; i < t->binding_count; ++i) {
@@ -362,6 +418,15 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     if (!t->type[i]) {
       continue;
     }
+    if (i == wide) {
+      fputs(" && (", out);
+      trace_reference(out, p, f, regs, i);
+      fputs(".type == ZX_NUMBER || (r->depth < 504 && (wide = zx_accumulator_start(",
+            out);
+      trace_reference(out, p, f, regs, i);
+      fputs(",&total))))", out);
+      continue;
+    }
     if (t->type[i] == ZX_TRACE_INDEXABLE || t->type[i] == ZX_TRACE_SIZED) {
       fputs(t->type[i] == ZX_TRACE_SIZED ? " && zx_trace_sized("
                                          : " && zx_trace_indexable(",
@@ -413,6 +478,9 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             : (t->append == i + 1 || t->store == i + 1) ? "ZxHeap *"
                                                         : "const ZxHeap *",
             i);
+    if (i == wide) {
+      fputs("wide ? 0 : ", out);
+    }
     trace_reference(out, p, f, regs, i);
     fputs(num ? ".number;\n" : ".heap;\n", out);
   }
@@ -440,34 +508,17 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fputs("    do {\n", out);
     emit_trace_steps(out, t, 0, t->invariant);
   }
-  if (nest) {
-    fprintf(
-        out,
-        "    for (unsigned remaining = %u; remaining; ++batch) {\n      --remaining;\n",
-        ZX_TRACE_BATCH);
-  } else {
-    fprintf(out, "    for (; batch < %u; ++batch) {\n", zx_trace_limit(t));
+  /* Select once per batch. Keep the ordinary numeric loop independent of
+     integer widening so the C optimizer can keep its original register plan. */
+  if (wide != ZX_TRACE_REGS) {
+    fputs("    if (wide) {\n", out);
+    emit_trace_loop(out, t, &other, fork, NULL, wide);
+    fputs("    } else {\n", out);
   }
-  if (nest) {
-    emit_trace_steps(out, t, 0, nest->start);
-    emit_trace_nest(out, nest);
-    emit_trace_steps(out, t, nest->start + nest->body.carried, t->count);
-    emit_trace_commit(out, t);
-  } else if (fork < t->count) {
-    emit_trace_steps(out, t, t->invariant, fork);
-    fprintf(out, "      if (%st%u) {\n", t->steps[fork].op == ZX_TRACE_TRUE ? "" : "!",
-            t->steps[fork].left);
-    emit_trace_steps(out, t, fork + 1, t->count);
-    emit_trace_commit(out, t);
-    fputs("      } else {\n", out);
-    emit_trace_steps(out, &other, fork + 1, other.count);
-    emit_trace_commit(out, &other);
-    fputs("      }\n", out);
-  } else {
-    emit_trace_steps(out, t, t->invariant, t->count);
-    emit_trace_commit(out, t);
+  emit_trace_loop(out, t, &other, fork, nest, ZX_TRACE_REGS);
+  if (wide != ZX_TRACE_REGS) {
+    fputs("    }\n", out);
   }
-  fputs("    }\n", out);
   if (t->invariant) {
     fputs("    } while (0);\n", out);
   }
@@ -478,7 +529,14 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   }
   for (unsigned j = 0; j < t->carried; ++j) {
     unsigned id = t->carry[j];
-    fputs("    ", out);
+    if (id == wide) {
+      fprintf(out, "    if (wide) { if (batch > %u) ", (unsigned)!t->commit);
+      trace_reference(out, p, f, regs, id);
+      fprintf(out, " = zx_accumulator_result(r,%s); } else ",
+              t->commit ? "total" : "previous");
+    } else {
+      fputs("    ", out);
+    }
     trace_reference(out, p, f, regs, id);
     fprintf(out, ".number = %s%u;\n", t->commit ? "t" : "last", id);
   }

@@ -128,43 +128,44 @@ def stage_scratch(scratch):
     return tree
 
 
-def build_environment():
+def build_environment(compiler):
     environment = dict(os.environ)
     environment["MAKEFLAGS"] = "-j1"
+    environment["ZIRAN"] = str(compiler)
+    environment["ZIRAN_ROOT"] = str(ROOT)
+    environment["BUILD_DIR"] = str(ROOT / "build")
     environment.setdefault("TMPDIR", "/mnt/storage/Projects/tmp")
     return environment
 
 
-def build_production(log_path):
+def build_production(log_path, out, aot, compiler):
     """Production player pipeline in the real app checkout: launcher,
-    packaged ZX runtime, ZX02 image, assets zip, release tar, verified
+    packaged ZX runtime, image, assets zip, release tar, verified
     receipt. Package sizes and revisions come from these artifacts."""
-    environment = dict(os.environ)
-    environment["MAKEFLAGS"] = "-j1"
-    environment["ZIRAN"] = str(ROOT / "ziran")
-    environment.setdefault("TMPDIR", "/mnt/storage/Projects/tmp")
+    environment = build_environment(compiler)
     started = time.perf_counter()
+    command = ["sh", ROOT / "tools/native-env", sys.executable, "scripts/player.py", "linux"]
+    if aot:
+        command += ["--zx03-aot", out]
     with Path(log_path).open("w") as log:
         build = subprocess.run(
-            [sys.executable, "scripts/player.py", "linux"],
+            command,
             cwd=APP, env=environment, stdout=log, stderr=subprocess.STDOUT)
     seconds = time.perf_counter() - started
     if build.returncode != 0:
         tail = Path(log_path).read_text()[-2000:]
         raise SystemExit(f"ZX production build failed:\n{tail}")
-    out = APP / "build"
     for name in ("shovey", "shovey.zx", "shovey-assets.zip", "shovey.json"):
         if not (out / name).exists():
             raise SystemExit(f"ZX build did not produce {name}")
     return seconds
 
 
-def build_instrumented_image(tree, log_path, image_format):
+def build_instrumented_image(tree, log_path, image_format, compiler):
     """Compile the wrapped entry with the same production compiler into the
     scratch tree. ziran install restores the locked packages for the fresh
     project cache first (ziran/love then links the current local module)."""
-    environment = build_environment()
-    environment["ZIRAN"] = str(ROOT / "ziran")
+    environment = build_environment(compiler)
     with Path(log_path).open("a") as log:
         # stage_scratch copies the production modules and installation stamp.
         # Restore missing host inputs once per lock at this scratch path.
@@ -187,23 +188,58 @@ def build_instrumented_image(tree, log_path, image_format):
             raise SystemExit(f"expected a {image_format} instrumented image")
 
 
-def assemble_runtime(tree):
+def assemble_runtime(tree, player, aot, log_path, compiler):
     """Lay out the production launcher, runtime bundle and assets beside the
     instrumented image, exactly like the installed player."""
     out = tree / "build"
     out.mkdir(exist_ok=True)
-    shutil.copytree(APP / "build" / "shovey-runtime", out / "shovey-runtime")
-    shutil.copyfile(APP / "build" / "shovey-assets.zip", out / "shovey-assets.zip")
+    runtime = out / "shovey-runtime"
+    shutil.copytree(player / "shovey-runtime", runtime)
+    if aot:
+        # The wrapper changes the linked image. Recompile its functions with
+        # the production packager, retaining identical providers and assets.
+        config = json.loads((runtime / "launch.json").read_text())
+        if config.get("aot") != "program.so":
+            raise SystemExit("Linux player missing AOT configuration")
+        code = runtime / config["aot"]
+        code.unlink()
+        started = time.perf_counter()
+        with log_path.open("a") as log:
+            result = subprocess.run([compiler, "build", out / "shovey.zx",
+                                     "--target", "aot", "-o", code], cwd=tree,
+                                    env=build_environment(compiler), stdout=log, stderr=log)
+        if result.returncode:
+            raise SystemExit(f"instrumented AOT compilation failed:\n{log_path.read_text()[-2000:]}")
+        for path in (player / "shovey-runtime").rglob("*"):
+            relative = path.relative_to(player / "shovey-runtime")
+            if path.is_file() and relative != Path("program.so"):
+                if sha256(path) != sha256(runtime / relative):
+                    raise SystemExit(f"Packaged runtime changed at {relative}")
+        seconds = time.perf_counter() - started
+    shutil.copyfile(player / "shovey-assets.zip", out / "shovey-assets.zip")
     launcher = out / "shovey"
-    shutil.copyfile(APP / "build" / "shovey", launcher)
+    shutil.copyfile(player / "shovey", launcher)
     launcher.chmod(0o755)
+    return seconds if aot else None
 
 
-def build_providers(tree):
+def provider_config(tree):
+    # The bridge loads a service-only image. Its libraries are shared with
+    # the game, but the game code is bound exclusively to the game image.
+    runtime = tree / "build/shovey-runtime"
+    game = json.loads((runtime / "launch.json").read_text())
+    base = runtime.relative_to(tree.parent)
+    libraries = [{**item, "path": str(base / item["path"])} for item in game["libraries"]]
+    config = {"root": str(base / game["root"]), "image": "providers.zx", "libraries": libraries}
+    (tree.parent / "providers.json").write_text(json.dumps(config, indent=2) + "\n")
+
+
+def build_providers(tree, compiler):
+    provider_config(tree)
     source = tree / "providers.lua"
     shutil.copyfile(HERE / source.name, source)
-    environment = build_environment()
-    subprocess.run([ROOT / "ziran", "build", source, "-o", tree.parent / "providers.zx"],
+    environment = build_environment(compiler)
+    subprocess.run([compiler, "build", source, "-o", tree.parent / "providers.zx"],
                    check=True, cwd=tree, env=environment)
     subprocess.run(["make", "-j1", "-s", "-f", HERE / "bridge.mk", "shovey-bridge",
                     f"BRIDGE={tree.parent / 'shovey.so'}"], check=True, cwd=ROOT,
@@ -533,11 +569,11 @@ def metric(metric_id, name, unit, group, description, samples):
     }
 
 
-def top_functions(image, counts):
+def top_functions(image, counts, compiler):
     # Resolve IDs from the exact wrapped entry. Its link order can differ from
     # the production image. Runtime-loaded code has no static function ID.
     info = json.loads(subprocess.check_output(
-        [ROOT / "build/ziran-compile", "inspect", image, "--details"], cwd=ROOT))
+        [compiler, "inspect", image, "--details"], cwd=ROOT, env=build_environment(compiler)))
     functions = info["functionTable"]
     ranked = []
     for index, (interpreted, compiled) in counts.items():
@@ -551,7 +587,7 @@ def top_functions(image, counts):
     return sorted(ranked, key=lambda row: (-row["entries"], row["id"]))[:10]
 
 
-def execution_profile(command, scratch, expected):
+def execution_profile(command, scratch, expected, compiler):
     # Keep the diagnostic run outside both sets of timed samples.
     folder = scratch / "runs" / "diagnostic"
     path = folder / "entries.tsv"
@@ -575,7 +611,7 @@ def execution_profile(command, scratch, expected):
     return {"scope": "separate untimed replay, root runtime closure entries",
             "tier": tier, "interpreted": interpreted, "compiled": compiled,
             "columns": ["interpreted", "compiled"], "functions": counts,
-            "top_by_entries": top_functions(scratch / "shovey/build/shovey.zx", counts)}
+            "top_by_entries": top_functions(scratch / "shovey/build/shovey.zx", counts, compiler)}
 
 
 def performance(runs):
@@ -597,12 +633,16 @@ def main():
     parser.add_argument("--json", type=Path, default=DEFAULT_JSON)
     parser.add_argument("--keep", action="store_true",
                         help="keep the scratch tree under TMPDIR for debugging")
-    parser.add_argument("--zx03", action="store_true",
-                        help="measure an experimental ZX03 entry with the packaged runner")
+    tier = parser.add_mutually_exclusive_group()
+    tier.add_argument("--zx03-aot", action="store_true",
+                      help="build the native Linux player and compile the wrapped image separately")
+    tier.add_argument("--zx03", action="store_true",
+                      help="measure an experimental ZX03 entry with the packaged runner")
     options = parser.parse_args()
-    image_format = "ZX03" if options.zx03 else "ZX02"
-    if options.zx03 and options.json.resolve() == DEFAULT_JSON.resolve():
-        parser.error("--zx03 requires a separate report path via --json or --output")
+    aot = options.zx03_aot
+    image_format = "ZX03" if options.zx03 or aot else "ZX02"
+    if image_format == "ZX03" and options.json.resolve() == DEFAULT_JSON.resolve():
+        parser.error("ZX03 requires a separate report path via --json or --output")
     if options.runs < 1:
         parser.error("--runs must be positive")
 
@@ -617,14 +657,20 @@ def main():
     bench_platform = load_metadata_helper()
     scratch_root = Path(os.environ.get("TMPDIR", "/tmp")).resolve() / "shovey-benchmarks"
     scratch_root.mkdir(parents=True, exist_ok=True)
+    # Keep the compiler fixed even if a developer rebuilds during the two
+    # native compilations. The launcher normally invokes make on each call.
+    subprocess.run(["make", "-sr", "-j1", "build/ziran-compile"], cwd=ROOT, check=True)
+    compiler = scratch_root / "ziran-compile"
+    shutil.copy2(ROOT / "build/ziran-compile", compiler)
     log_path = scratch_root / "build-player.log"
-    build_seconds = build_production(log_path)
+    player = scratch_root / "player" if aot else APP / "build"
+    build_seconds = build_production(log_path, player, aot, compiler)
     print(f"ZX production build finished in {build_seconds:.1f}s")
     tree = stage_scratch(scratch_root)
     print(f"staged scratch tree at {tree}")
-    build_instrumented_image(tree, log_path, image_format)
-    assemble_runtime(tree)
-    build_providers(tree)
+    build_instrumented_image(tree, log_path, image_format, compiler)
+    aot_seconds = assemble_runtime(tree, player, aot, log_path, compiler)
+    build_providers(tree, compiler)
     love_package = build_love_package(tree)
     inputs = {
         "game": {path.relative_to(tree).as_posix(): sha256(path)
@@ -633,7 +679,7 @@ def main():
         "harness": {path.relative_to(HERE.parent).as_posix(): sha256(path)
                     for path in sorted(HERE.rglob("*"))
                     if path.is_file() and "__pycache__" not in path.parts},
-        "compiler_sha256": sha256(ROOT / "build/ziran-compile"),
+        "compiler_sha256": sha256(compiler),
     }
     harness_revision = revision(ROOT, "tests/benchmarks/applications")
     inputs["harness_snapshot"] = (None if harness_revision["dirty"]
@@ -642,7 +688,7 @@ def main():
                  "love": revision(ROOT / "modules/love", "."),
                  "shovey": revision(APP, ".")}
 
-    receipt = json.loads((APP / "build" / "shovey.json").read_text())
+    receipt = json.loads((player / "shovey.json").read_text())
     if (scratch_root / "runs").exists():
         shutil.rmtree(scratch_root / "runs")
     runs = {"zx": [], "love": []}
@@ -669,8 +715,13 @@ def main():
 
     if any(not run["jit_enabled"] or not run["lua_jit"] for run in runs["love"]):
         raise SystemExit("Stock LÖVE requires an active LuaJIT compiler")
-    profile = execution_profile(commands["zx"], scratch_root, game)
+    profile = execution_profile(commands["zx"], scratch_root, game, compiler)
+    if aot and (profile["tier"] != "compiled" or receipt["format"] != "ZX03"
+                or receipt["aot_sha256"] != sha256(player / "shovey-runtime/program.so")
+                or receipt["sha256"] != sha256(player / "shovey.zx")):
+        raise SystemExit("AOT execution or package identity mismatch")
     score = performance(runs)
+    score["configuration"] = "zx03-aot" if aot else image_format.lower()
     score["matches_production_format"] = receipt["format"] == image_format
     print(f"Launch to exit: {score['speedup']:.6f}×, 2× target {score['verdict']}")
 
@@ -760,18 +811,18 @@ def main():
                per_run(lambda record: record["memory"]["peak_rss_bytes"])),
     ]
 
-    release = APP / "build/downloads" / f"shovey-v{receipt['version']}-linux-x86_64.tar.gz"
+    release = player / "downloads" / f"shovey-v{receipt['version']}-linux-x86_64.tar.gz"
     if not release.is_file():
         raise SystemExit(f"ZX build did not produce {release.name}")
     artifacts = {
         "zx": {
-            "image": {"format": receipt["format"], "bytes": (APP / "build/shovey.zx").stat().st_size,
-                      "sha256": sha256(APP / "build/shovey.zx")},
-            "assets_zip": {"bytes": (APP / "build/shovey-assets.zip").stat().st_size,
-                           "sha256": sha256(APP / "build/shovey-assets.zip")},
-            "launcher": {"bytes": (APP / "build/shovey").stat().st_size, "sha256": sha256(APP / "build/shovey")},
+            "image": {"format": receipt["format"], "bytes": (player / "shovey.zx").stat().st_size,
+                      "sha256": sha256(player / "shovey.zx")},
+            "assets_zip": {"bytes": (player / "shovey-assets.zip").stat().st_size,
+                           "sha256": sha256(player / "shovey-assets.zip")},
+            "launcher": {"bytes": (player / "shovey").stat().st_size, "sha256": sha256(player / "shovey")},
             "runtime_dir_bytes": sum(path.stat().st_size
-                                     for path in (APP / "build/shovey-runtime").rglob("*")
+                                     for path in (tree / "build/shovey-runtime").rglob("*")
                                      if path.is_file()),
             "release_tar_gz": {"bytes": release.stat().st_size, "sha256": sha256(release)},
             "bench_image": {"format": image_format, "bytes": (tree / "build/shovey.zx").stat().st_size,
@@ -790,11 +841,17 @@ def main():
                               for key in ("bytes", "sha256", "files")}},
     }
 
-    for name in ("providers.zx", "shovey.so"):
+    if aot:
+        artifacts["zx"]["aot"] = {
+            "player_sha256": receipt["aot_sha256"],
+            "bench_sha256": artifacts["zx"]["runtime_files"]["program.so"]["sha256"],
+            "bench_package_seconds": round(aot_seconds, 3),
+        }
+    for name in ("providers.json", "providers.zx", "shovey.so"):
         path = tree.parent / name
         artifacts["love"][name] = {"bytes": path.stat().st_size, "sha256": sha256(path)}
     provider_bytes = sum(file["bytes"] for path, file in artifacts["zx"]["runtime_files"].items()
-                         if path.startswith("providers/") or path == "launch.json")
+                         if path.startswith("providers/"))
     payload = {"zx": artifacts["zx"]["runtime_dir_bytes"] + artifacts["zx"]["bench_image"]["bytes"]
                      + artifacts["zx"]["launcher"]["bytes"],
                "love": sum(file["bytes"] for file in artifacts["love"].values())

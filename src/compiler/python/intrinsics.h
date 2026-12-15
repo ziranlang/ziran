@@ -128,6 +128,7 @@ static const struct {
     {"$typeOr", union_source},
     {"$typeLabel", type_label_source},
     {"$contextMethods", context_methods_source},
+    {"$lib_reprlib", reprlib_source},
     {"$lib_getopt", getopt_source},
     {"$lib_graphlib", graphlib_source},
     {"$lib_contextlib", contextlib_source},
@@ -331,6 +332,7 @@ static const struct {
              "x.__module__ ? x.__module__ + '.' : '';\n    return \"<class '\" + "
              "prefix + x.__name__ + \"'>\";\n  }\n"
              "  if (x.__str__) return x.__str__();\n"
+             "  if (x.__repr__) return x.__repr__();\n"
              "  if (x.kind && x.message !== undefined) return String(x.message);\n"
              "  if (typeof x === \"object\" && !x.$type) {\n"
              "    const items = [];\n"

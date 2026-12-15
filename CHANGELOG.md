@@ -76,6 +76,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Support Python `reprlib` limits, indentation, custom formatters and recursive
+  representations. Preserve Python module names, wildcard imports and export
+  lists for `colorsys`, `fnmatch`, `keyword` and `textwrap`.
+
 - Check TypeScript getter exits, duplicate signatures, binding defaults and
   unknown catch variables. Narrow unlisted properties after `in` guards,
   resolve bigint and Intl number overloads, and recover diagnostic locations

@@ -30,6 +30,7 @@ typedef struct ScopePy {
 
 typedef struct Python {
   struct Python *imports;
+  Binding *libraries;
   Source *source, *generated;
   Arena *arena;
   ScopePy *scope;
@@ -414,6 +415,16 @@ static const char *const *tk_names(const char *suffix) {
 /* Use the same ordered __all__ for lexical bindings, import execution and
  * module introspection. A module may also expose names outside __all__. */
 static const char *const *library_exports(const char *module) {
+  static const char *const colorsys_names[] = {"rgb_to_yiq", "yiq_to_rgb", "rgb_to_hls",
+                                               "hls_to_rgb", "rgb_to_hsv", "hsv_to_rgb",
+                                               NULL};
+  static const char *const fnmatch_names[] = {"filter", "fnmatch", "fnmatchcase",
+                                              "translate", NULL};
+  static const char *const keyword_names[] = {"iskeyword", "issoftkeyword", "kwlist",
+                                              "softkwlist", NULL};
+  static const char *const textwrap_names[] = {
+      "TextWrapper", "wrap", "fill", "dedent", "indent", "shorten", NULL};
+  static const char *const reprlib_names[] = {"Repr", "repr", "recursive_repr", NULL};
   static const char *const getopt_names[] = {"GetoptError", "error", "getopt",
                                              "gnu_getopt", NULL};
   static const char *const graphlib_names[] = {"TopologicalSorter", "CycleError", NULL};
@@ -422,6 +433,21 @@ static const char *const *library_exports(const char *module) {
   static const char *const copyreg_names[] = {
       "pickle",           "constructor",           "add_extension",
       "remove_extension", "clear_extension_cache", NULL};
+  if (!strcmp(module, "colorsys")) {
+    return colorsys_names;
+  }
+  if (!strcmp(module, "fnmatch")) {
+    return fnmatch_names;
+  }
+  if (!strcmp(module, "keyword")) {
+    return keyword_names;
+  }
+  if (!strcmp(module, "textwrap")) {
+    return textwrap_names;
+  }
+  if (!strcmp(module, "reprlib")) {
+    return reprlib_names;
+  }
   if (!strcmp(module, "getopt")) {
     return getopt_names;
   }
@@ -2017,6 +2043,41 @@ static const char *local_module_suffix(Python *p, const char *module) {
   return !host_stat(candidate, 1, &info) && info.kind == HOST_FILE ? ".c" : ".py";
 }
 
+static void module_metadata(Python *p, const char *module, const char *const *names) {
+  emit(p, "$lib_%s.__name__='%s';$lib_%s.__all__=[", module, module, module);
+  for (size_t i = 0; names[i]; i++) {
+    emit(p, "%s'%s'", i ? "," : "", names[i]);
+  }
+  emit(p, "];\n");
+}
+
+/* Keep a single Python namespace per linked C library. All import forms
+ * share the exported functions and the mutable public name list. */
+static void link_library(Python *p, const char *module, const char *file,
+                         const char *const *names) {
+  for (Binding *b = p->libraries; b; b = b->next) {
+    if (!strcmp(b->name, module)) {
+      return;
+    }
+  }
+  const char *root =
+      p->compiler_root && *p->compiler_root ? p->compiler_root : getenv("ZIRAN_ROOT");
+  if (!root || !*root) {
+    source_error(p->source, 0, "Python stdlib import requires ZIRAN_ROOT: %s", module);
+  }
+  Binding *b = source_alloc(p->arena, sizeof *b);
+  b->name = module;
+  b->next = p->libraries;
+  p->libraries = b;
+  emit(p->imports, "import * as $c_%s from '%s/modules/%s';\n", module, root, file);
+  emit(p->imports, "const $lib_%s={...$c_%s", module, module);
+  if (!strcmp(module, "colorsys")) {
+    emit(p->imports, ",ONE_THIRD:1/3,ONE_SIXTH:1/6,TWO_THIRD:2/3");
+  }
+  emit(p->imports, "};\n");
+  module_metadata(p->imports, module, names);
+}
+
 static void import_module(Python *p, Tree *n, unsigned id) {
   int from = is(n, "ImportFrom");
   for (Tree *a = field(n, "names"); a; a = more(a)) {
@@ -2040,6 +2101,10 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       continue;
     }
     const char *const *exports = library_exports(module);
+    const char *library = exports ? stdlib_module(module) : NULL;
+    if (library) {
+      link_library(p, module, library, exports);
+    }
     if (exports && !strcmp(name, "*")) {
       for (size_t i = 0; exports[i]; i++) {
         emit(p, "$v_%s=$lib_%s.%s;", exports[i], module, exports[i]);
@@ -2372,11 +2437,7 @@ static size_t link_intrinsics(Python *p) {
       if (!strncmp(name, "$lib_", 5)) {
         const char *const *exports = library_exports(name + 5);
         if (exports) {
-          emit(p, "%s.__name__='%s';%s.__all__=[", name, name + 5, name);
-          for (size_t j = 0; exports[j]; j++) {
-            emit(p, "%s'%s'", j ? "," : "", exports[j]);
-          }
-          emit(p, "];\n");
+          module_metadata(p, name + 5, exports);
         }
       }
     }

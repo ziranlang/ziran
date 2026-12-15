@@ -5,6 +5,25 @@
 /* Values of ZxHeap.builtin that are not builtin function numbers. */
 enum { ZX_HEAP_CLOSURE = -1, ZX_HEAP_NATIVE = -2 };
 
+/* Weak index shared by immutable text and Lua byte strings. The hash only
+   chooses a candidate. Check the representation, length and full contents
+   on every hit. Collection clears all slots before reclaiming strings. */
+enum { ZX_SHORT_TEXT_LIMIT = 32 };
+
+static inline ZxHeap **zx_short_text_slot(ZxRuntime *r, const char *bytes,
+                                          const uint16_t *units, size_t n) {
+  unsigned hash = (unsigned)n;
+  if (n) {
+    hash = hash * 31 + (bytes ? (unsigned char)bytes[0] : units[0]);
+    hash = hash * 31 + (bytes ? (unsigned char)bytes[n / 2] : units[n / 2]);
+    hash = hash * 31 + (bytes ? (unsigned char)bytes[n - 1] : units[n - 1]);
+  }
+  /* Mix the high bits too. Case changes can cancel in the low bits. */
+  uint32_t mixed = (uint32_t)hash * UINT32_C(2654435761);
+  size_t slots = sizeof r->short_ascii / sizeof *r->short_ascii;
+  return &r->short_ascii[((uint64_t)mixed * slots) >> 32];
+}
+
 /* A boxed local is stored only in the frame; captures receive a normal cell. */
 enum { ZX_BOXED_LOCAL = -1 };
 

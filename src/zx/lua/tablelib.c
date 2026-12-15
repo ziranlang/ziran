@@ -1,4 +1,5 @@
 #include "library.h"
+#include "../lua_fast.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -77,32 +78,18 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
       total += gap + items[i].heap->length;
     }
     if (i == count) {
-      /* Reuse short immutable byte sequences in the runtime's weak string
-         cache. Collection clears the cache before sweeping. Compare all
-         units, including zero bytes, independently of the hash. */
-      ZxHeap **slot = NULL;
-      if (!separator_length && total >= 2 && total <= 8 && count <= 8) {
-        uint16_t units[8];
-        unsigned hash = (unsigned)total;
-        size_t used = 0;
-        for (size_t k = 0; k < count; ++k) {
-          ZxHeap *part = items[k].heap;
-          for (size_t j = 0; j < part->length; ++j) {
-            units[used++] = part->text[j];
-            hash = hash * 31 + part->text[j];
-          }
-        }
-        slot = &r->short_ascii[hash % (sizeof r->short_ascii / sizeof *r->short_ascii)];
-        ZxHeap *known = *slot;
-        if (known && known->builtin == ZX_HEAP_BYTES && known->length == total &&
-            !memcmp(known->text, units, total * sizeof *units)) {
-          free(separator);
-          return (ZxValue){ZX_STRING, .heap = known};
-        }
+      if (count == 1) {
+        free(separator);
+        return items[0];
       }
-      ZxValue result = zx_heap_value(r, ZX_STRING, total);
-      result.heap->builtin = ZX_HEAP_BYTES;
-      uint16_t *dest = result.heap->text;
+      uint16_t units[ZX_SHORT_TEXT_LIMIT];
+      ZxValue result = zx_void();
+      uint16_t *dest = units;
+      if (total > ZX_SHORT_TEXT_LIMIT) {
+        result = zx_heap_value(r, ZX_STRING, total);
+        result.heap->builtin = ZX_HEAP_BYTES;
+        dest = result.heap->text;
+      }
       for (i = 0; i < count; i++) {
         if (i) {
           for (size_t j = 0; j < separator_length; j++) {
@@ -113,11 +100,8 @@ static ZxValue lua_concat(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
         memcpy(dest, part->text, part->length * sizeof *dest);
         dest += part->length;
       }
-      if (slot) {
-        *slot = result.heap;
-      }
       free(separator);
-      return result;
+      return total <= ZX_SHORT_TEXT_LIMIT ? zx_lua_span(r, units, total) : result;
     }
   }
   char *out = NULL;

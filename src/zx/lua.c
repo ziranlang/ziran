@@ -76,8 +76,26 @@ int zx_lua_tonumber(ZxValue value, double *out) {
   if (value.type != ZX_STRING || value.heap->length > 200) {
     return 0;
   }
-  char text[201];
   size_t length = value.heap->length;
+  /* All unsigned decimal integers of at most 15 digits are exactly
+     representable. Leave signs, fractions, exponents and whitespace to
+     the full parser, including its handling of negative zero. */
+  if (length && length <= 15) {
+    uint64_t integer = 0;
+    size_t i = 0;
+    for (; i < length; i++) {
+      unsigned digit = (unsigned)value.heap->text[i] - '0';
+      if (digit > 9) {
+        break;
+      }
+      integer = integer * 10 + digit;
+    }
+    if (i == length) {
+      *out = (double)integer;
+      return 1;
+    }
+  }
+  char text[201];
   for (size_t i = 0; i < length; i++) {
     unsigned c = value.heap->text[i];
     if (!c || c >= 0x80) {

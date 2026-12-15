@@ -148,8 +148,8 @@ static ZxValue string_case(ZxRuntime *r, ZxValue value, int upper, int language)
       if (change == length) {
         return value;
       }
-      if (length <= SHORT_TEXT_LIMIT) {
-        uint16_t mapped[SHORT_TEXT_LIMIT];
+      if (length <= ZX_SHORT_TEXT_LIMIT) {
+        uint16_t mapped[ZX_SHORT_TEXT_LIMIT];
         for (i = 0; i < length; ++i) {
           mapped[i] = text[i] - first < 26 ? text[i] ^ 32 : text[i];
         }

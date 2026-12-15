@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Remove application submodules. Build independent owner checkouts beside Ziran,
+  keep product plans with their apps and retire completed implementation plans.
+
 - Preserve generic `Pick<T, K>` indexed reads and filtered `keyof` projections.
   Check optional numeric properties against numeric index signatures and parse
   adjacent closing angles and equals signs in TypeScript declarations.

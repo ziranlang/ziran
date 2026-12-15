@@ -118,18 +118,6 @@
 	path = modules/ui
 	url = https://git.waozi.xyz/ziran/ui.git
 	branch = master
-[submodule "apps/waozi/habits"]
-	path = apps/waozi/habits
-	url = https://git.waozi.xyz/waozi/habits.git
-	branch = master
-[submodule "apps/waozi/entity"]
-	path = apps/waozi/entity
-	url = https://git.waozi.xyz/waozi/entity.git
-	branch = master
-[submodule "apps/waozi/lumi"]
-	path = apps/waozi/lumi
-	url = https://git.waozi.xyz/waozi/lumi.git
-	branch = master
 [submodule "modules/app"]
 	path = modules/app
 	url = https://git.waozi.xyz/ziran/app.git
@@ -142,19 +130,10 @@
 	path = modules/tasks
 	url = https://git.waozi.xyz/ziran/tasks.git
 	branch = master
-[submodule "apps/waozi/dew"]
-	path = apps/waozi/dew
-	url = https://git.waozi.xyz/waozi/dew.git
-	branch = master
 [submodule "modules/three"]
 	path = modules/three
 	url = https://git.waozi.xyz/ziran/three.git
 	branch = master
-[submodule "apps/waozi/jungle"]
-	path = apps/waozi/jungle
-	url = https://git.waozi.xyz/waozi/jungle.git
-	branch = master
-	shallow = true
 [submodule "modules/avif"]
 	path = modules/avif
 	url = https://git.waozi.xyz/ziran/avif.git
@@ -170,10 +149,6 @@
 	url = https://git.waozi.xyz/ziran/assets.git
 	branch = master
 	shallow = true
-[submodule "apps/waozi/werkzeug"]
-	path = apps/waozi/werkzeug
-	url = https://git.waozi.xyz/waozi/werkzeug.git
-	branch = master
 [submodule "modules/private-storage"]
 	path = modules/private-storage
 	url = https://git.waozi.xyz/ziran/private-storage.git
@@ -191,10 +166,6 @@
 [submodule "modules/embedded-app"]
 	path = modules/embedded-app
 	url = https://git.waozi.xyz/ziran/embedded-app.git
-	branch = master
-[submodule "apps/waozi/shovey"]
-	path = apps/waozi/shovey
-	url = https://git.waozi.xyz/waozi/shovey.git
 	branch = master
 [submodule "modules/gnumeric"]
 	path = modules/gnumeric
@@ -233,13 +204,6 @@
 	branch = master
 	shallow = true
 
-[submodule "apps/kryon/workbook"]
-	path = apps/kryon/workbook
-	url = https://git.waozi.xyz/kryon/workbook.git
-	branch = master
-[submodule "apps/kryon/explorer"]
-	path = apps/kryon/explorer
-	url = https://git.waozi.xyz/kryon/explorer.git
 [submodule "modules/sqlite"]
 	path = modules/sqlite
 	url = https://git.waozi.xyz/ziran/sqlite.git
@@ -256,17 +220,6 @@
 	path = modules/csv
 	url = https://git.waozi.xyz/ziran/csv.git
 	branch = master
-[submodule "apps/kryon/terminal"]
-	path = apps/kryon/terminal
-	url = https://git.waozi.xyz/kryon/terminal.git
-[submodule "apps/kryon/modules"]
-	path = apps/kryon/modules
-	url = https://git.waozi.xyz/kryon/module-catalog.git
-	branch = master
-[submodule "apps/harmony"]
-	path = apps/harmony
-	url = https://git.waozi.xyz/harmony/harmony.git
-	branch = master
 [submodule "modules/image-folders"]
 	path = modules/image-folders
 	url = https://git.waozi.xyz/ziran/image-folders.git
@@ -274,30 +227,6 @@
 [submodule "modules/qr"]
 	path = modules/qr
 	url = https://git.waozi.xyz/ziran/qr.git
-	branch = master
-[submodule "apps/waozi/apps"]
-	path = apps/waozi/apps
-	url = https://git.waozi.xyz/waozi/apps.git
-	branch = master
-[submodule "apps/waozi/arcade"]
-	path = apps/waozi/arcade
-	url = https://git.waozi.xyz/waozi/arcade.git
-	branch = master
-[submodule "apps/waozi/practice"]
-	path = apps/waozi/practice
-	url = https://git.waozi.xyz/waozi/practice.git
-	branch = master
-[submodule "apps/waozi/auth"]
-	path = apps/waozi/auth
-	url = https://git.waozi.xyz/waozi/auth.git
-	branch = master
-[submodule "apps/waozi/taskmgr"]
-	path = apps/waozi/taskmgr
-	url = https://git.waozi.xyz/waozi/taskmgr.git
-	branch = master
-[submodule "apps/waozi/diary"]
-	path = apps/waozi/diary
-	url = https://git.waozi.xyz/waozi/diary.git
 	branch = master
 [submodule "modules/x25519"]
 	path = modules/x25519
@@ -311,14 +240,6 @@
 	path = modules/websocket
 	url = https://git.waozi.xyz/ziran/websocket.git
 	branch = master
-[submodule "apps/waozi/breeze"]
-	path = apps/waozi/breeze
-	url = https://git.waozi.xyz/waozi/breeze.git
-	branch = master
-[submodule "apps/waozi/grants"]
-	path = apps/waozi/grants
-	url = https://git.waozi.xyz/waozi/grants.git
-	branch = master
 [submodule "modules/camera"]
 	path = modules/camera
 	url = https://git.waozi.xyz/ziran/camera.git
@@ -326,19 +247,6 @@
 [submodule "modules/zip"]
 	path = modules/zip
 	url = https://git.waozi.xyz/ziran/zip.git
-	branch = master
-[submodule "apps/taiji"]
-	path = apps/taiji
-	url = https://git.waozi.xyz/taijios/taiji.git
-	branch = master
-[submodule "apps/autotrade"]
-	path = apps/autotrade
-	url = https://git.waozi.xyz/harmony/autotrade.git
-	branch = master
-
-[submodule "apps/waozi/voyki"]
-	path = apps/waozi/voyki
-	url = https://git.waozi.xyz/waozi/voyki.git
 	branch = master
 [submodule "tools/vscode"]
 	path = tools/vscode

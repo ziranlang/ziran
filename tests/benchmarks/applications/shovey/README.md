@@ -8,11 +8,13 @@ on Debian), Xvfb, Mesa software GL, `findmnt`, `make` and `pkg-config`.
 
 ```sh
 TMPDIR=/mnt/storage/Projects/tmp \
-  tests/benchmarks/applications/run --app shovey --platform linux --cpu-profile --campaign
+  tests/benchmarks/applications/run --app shovey --platform linux
 ```
 
-`--runs N` sets the number of pairs (default seven). `--output FILE` changes
-the report path from `site/assets/shovey-benchmarks-linux.json`. `--keep`
+The public report at `site/assets/shovey-benchmarks-linux.json` requires
+seven pairs and automatically includes the CPU profile and campaign replay.
+Use `--output FILE` for a separate report. That allows `--runs N` (default
+seven) and makes `--cpu-profile` and `--campaign` opt-in. `--keep`
 retains the scratch tree under TMPDIR. Use the same filesystem for all runs
 when comparing reports. It holds both participants' isolated save folders.
 

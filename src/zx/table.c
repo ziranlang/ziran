@@ -1,4 +1,5 @@
 #include "lua_fast.h"
+#include "small_heap.h"
 #include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -47,7 +48,8 @@ ZxValue zx_table(ZxRuntime *r, size_t array, size_t hash) {
     zx_error("table size overflow");
   }
   size_t buckets = capacity * sizeof(ZxTableNode);
-  TableHeap *storage = allocate(sizeof *storage + buckets);
+  TableHeap *storage =
+      zx_heap_block(r, sizeof *storage + buckets, sizeof *storage + buckets);
   ZxHeap *heap = &storage->heap;
   heap->type = ZX_TABLE;
   heap->next = r->heap;

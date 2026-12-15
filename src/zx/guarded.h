@@ -264,6 +264,28 @@ static inline int zx_plain_length(ZxValue v, double *out) {
   return v.type == ZX_USERDATA && zx_collection_size(v, out);
 }
 
+static inline int string_space(uint16_t unit) {
+  return (unit >= 9 && unit <= 13) || unit == 0x20 || unit == 0xa0 || unit == 0x1680 ||
+         (unit >= 0x2000 && unit <= 0x200a) || unit == 0x2028 || unit == 0x2029 ||
+         unit == 0x202f || unit == 0x205f || unit == 0x3000 || unit == 0xfeff;
+}
+
+static inline int python_space(uint16_t unit) {
+  return (unit >= 0x1c && unit <= 0x1f) || unit == 0x85 ||
+         (unit != 0xfeff && string_space(unit));
+}
+
+static inline int zx_ascii_case_units(const uint16_t *s, size_t length, unsigned first,
+                                      uint16_t *mapped) {
+  for (size_t i = 0; i < length; ++i) {
+    if (s[i] >= 128) {
+      return 0;
+    }
+    mapped[i] = s[i] - first < 26 ? s[i] ^ 32 : s[i];
+  }
+  return 1;
+}
+
 static inline int zx_get_name(ZxValue key) {
   static const uint16_t name[] = {'g', 'e', 't'};
   return key.type == ZX_STRING && key.heap->length == 3 &&

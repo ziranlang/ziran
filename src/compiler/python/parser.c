@@ -764,6 +764,17 @@ static void expr(Python *p, Tree *n) {
     emit(p, ")");
   } else if (is(n, "UnaryOp")) {
     if (is(op, "USub") || is(op, "UAdd")) {
+      /* Built-in numeric literals have no user-defined unary method. Keep
+         the sign visible to the common constant folder, including -0.0. */
+      Tree *operand = field(n, "operand"), *literal = field(operand, "value");
+      if (is(operand, "Constant") && (is(literal, "int") || is(literal, "float"))) {
+        int negate =
+            is(op, "USub") && !(is(literal, "int") && !strcmp(literal->text, "0"));
+        emit(p, negate ? "(-" : "(");
+        expr(p, operand);
+        emit(p, ")");
+        return;
+      }
       emit(p, "(($n)=>$n!=null&&$n.%s?$n.%s():%s$n)(",
            is(op, "USub") ? "__neg__" : "__pos__",
            is(op, "USub") ? "__neg__" : "__pos__", operator_name(p, op));

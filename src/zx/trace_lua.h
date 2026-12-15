@@ -164,6 +164,61 @@ static inline int zx_trace_index(const ZxHeap *h, ZxValue key, int length,
   return 1;
 }
 
+/* A private whitespace split has no identity outside this iteration. Borrow
+   the original text when possible. A case change needs scratch storage and
+   the ordinary Unicode implementation for non-ASCII inputs. No field may
+   become a heap reference, a new map key or a persistent cache entry. */
+typedef struct {
+  uint16_t mapped[256];
+  ZxHeap spans[8];
+  ZxValue items[8];
+  unsigned count;
+} ZxTraceWords;
+
+static inline int zx_trace_words(ZxTraceWords *words, ZxValue input, unsigned first) {
+  if (input.type != ZX_STRING || input.heap->builtin == ZX_HEAP_BYTES) {
+    return 0;
+  }
+  size_t n = input.heap->length;
+  uint16_t *s = input.heap->text;
+  if (n > sizeof words->mapped / sizeof *words->mapped) {
+    return 0;
+  }
+  if (first) {
+    if (!zx_ascii_case_units(s, n, first, words->mapped)) {
+      return 0;
+    }
+    s = words->mapped;
+  }
+  words->count = 0;
+  for (size_t at = 0; at < n;) {
+    if (python_space(s[at])) {
+      ++at;
+      continue;
+    }
+    if (words->count == sizeof words->items / sizeof *words->items) {
+      return 0;
+    }
+    size_t start = at++;
+    while (at < n && !python_space(s[at])) {
+      ++at;
+    }
+    ZxHeap *span = words->spans + words->count;
+    *span = (ZxHeap){.type = ZX_STRING, .length = at - start, .text = s + start};
+    words->items[words->count++] = (ZxValue){ZX_STRING, .heap = span};
+  }
+  return 1;
+}
+
+static inline const ZxValue *zx_trace_word(const ZxTraceWords *words, double index) {
+  if (index < 0) {
+    index += words->count;
+  }
+  return index >= 0 && index < words->count && (unsigned)index == index
+             ? words->items + (unsigned)index
+             : NULL;
+}
+
 /* A batch cannot call user code or relocate map entries. Cache only successful
    lookups by identity, and read the current value even after an aliased write.
    Equal strings with different identities still use the normal key comparison. */

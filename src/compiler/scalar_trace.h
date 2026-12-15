@@ -30,6 +30,19 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
               dst, s->bits);
     } else if (s->op == ZX_TRACE_NOT) {
       fprintf(out, "      double t%u = !t%u;\n", dst, s->left);
+    } else if (s->op == ZX_TRACE_SPLIT) {
+      fprintf(out,
+              "      ZxTraceWords words;\n      if (!zx_trace_words(&words,*t%u,%u)) "
+              "break;\n",
+              s->left, (unsigned)s->bits);
+    } else if (s->op == ZX_TRACE_WORD) {
+      fprintf(out,
+              "      const ZxValue *t%u = zx_trace_word(&words,t%u);\n      if (!t%u) "
+              "break;\n",
+              dst, s->right, dst);
+    } else if (s->op == ZX_TRACE_INT) {
+      fprintf(out, "      double t%u;\n      if (!zx_plain_int(*t%u,&t%u)) break;\n",
+              dst, s->left, dst);
     } else if (s->op == ZX_TRACE_KEY_NEXT || s->op == ZX_TRACE_KEY_AT) {
       fprintf(out, "      const ZxValue *t%u = zx_trace_key_at(", dst);
       if (s->op == ZX_TRACE_KEY_NEXT) {
@@ -261,7 +274,11 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->store) {
     fputs("    ZxTraceWrite undo = {0};\n", out);
     if (zx_trace_boxed_key(t, t->key)) {
-      fputs("    ZxTraceMapSlot slots[ZX_TRACE_MAP_SLOTS] = {0};\n", out);
+      if (t->split) {
+        fputs("    ZxTraceMapSlot *slots = NULL;\n", out);
+      } else {
+        fputs("    ZxTraceMapSlot slots[ZX_TRACE_MAP_SLOTS] = {0};\n", out);
+      }
     }
   }
   if (t->append) {

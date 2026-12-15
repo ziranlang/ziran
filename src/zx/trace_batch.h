@@ -190,7 +190,8 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #endif
   ZxTraceMapSlot slots[ZX_TRACE_MAP_SLOTS];
   ZxTraceMapSlot *cache = NULL;
-  if (t->store && zx_trace_boxed_key(t, t->key)) {
+  ZxTraceWords words;
+  if (!t->split && t->store && zx_trace_boxed_key(t, t->key)) {
     memset(slots, 0, sizeof slots);
     cache = slots;
   }
@@ -225,6 +226,21 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       case ZX_TRACE_NOT:
         *out = !v[s->left];
+        break;
+      case ZX_TRACE_SPLIT:
+        if (!zx_trace_words(&words, *keys[s->left - ZX_TRACE_REGS], s->bits)) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_WORD:
+        if (!(keys[i] = zx_trace_word(&words, v[s->right]))) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_INT:
+        if (!zx_plain_int(*keys[s->left - ZX_TRACE_REGS], out)) {
+          goto done;
+        }
         break;
       case ZX_TRACE_KEY_NEXT:
         if (!state ||

@@ -2606,6 +2606,10 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_UNARY:
   case N_POSTFIX: {
+    if (n->kind == N_UNARY && n->a->kind == N_NUMBER &&
+        (!strcmp(n->text, "-") || !strcmp(n->text, "+"))) {
+      return number(f, n->text[0] == '-' ? -n->a->number : n->a->number);
+    }
     if (!strcmp(n->text, "++") || !strcmp(n->text, "--")) {
       Reference ref = reference(f, n->a);
       uint32_t before = read_reference(f, &ref), one = number(f, 1);

@@ -21,17 +21,6 @@ static size_t string_position(ZxRuntime *r, const ZxValue *args, size_t n, size_
   return value < 0 ? 0 : (size_t)value > length ? length : (size_t)value;
 }
 
-static int string_space(uint16_t unit) {
-  return (unit >= 9 && unit <= 13) || unit == 0x20 || unit == 0xa0 || unit == 0x1680 ||
-         (unit >= 0x2000 && unit <= 0x200a) || unit == 0x2028 || unit == 0x2029 ||
-         unit == 0x202f || unit == 0x205f || unit == 0x3000 || unit == 0xfeff;
-}
-
-static int python_space(uint16_t unit) {
-  return (unit >= 0x1c && unit <= 0x1f) || unit == 0x85 ||
-         (unit != 0xfeff && string_space(unit));
-}
-
 static ZxValue string_trim(ZxRuntime *r, ZxValue value, int left, int right,
                            int python) {
   const uint16_t *text = value.heap->text;
@@ -218,11 +207,8 @@ static int plain_chain(ZxRuntime *r, ZxValue value, const ZxValue *names, size_t
   }
   const uint16_t *s = value.heap->text;
   if (first) {
-    for (size_t i = 0; i < length; ++i) {
-      if (s[i] >= 128) {
-        return 0;
-      }
-      mapped[i] = s[i] - first < 26 ? s[i] ^ 32 : s[i];
+    if (!zx_ascii_case_units(s, length, first, mapped)) {
+      return 0;
     }
     s = mapped;
   }

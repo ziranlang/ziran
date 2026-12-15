@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Refresh measured TypeScript diagnostics from 281 to 256 mismatches with no
+  new failures, retaining all 3,195 first-result comparisons and 16 declarations.
+
 - Refresh Raylib coverage with 597 of 619 public APIs passing across ZX and
   native execution, including 84 browser comparisons. Keep 22 APIs untested.
 

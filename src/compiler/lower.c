@@ -521,6 +521,42 @@ static void try_dispatch(Function *f, uint32_t tag, uint32_t value) {
   }
 }
 
+/* Lowering visits nested bodies and hoisted declarations out of source order.
+   Index each complete block once, then scan at most one partial block per
+   function. Keep offsets local to the module, including in import cycles. */
+static uint32_t function_line(Frontend *frontend, SourceModule *module, size_t at) {
+  enum { STRIDE = 256 };
+
+  const Source *src = &module->source;
+  if (at > src->length) {
+    at = src->length;
+  }
+  size_t block = at / STRIDE;
+  if (block && !module->line_blocks) {
+    size_t count = src->length / STRIDE;
+    module->line_blocks = source_alloc(&frontend->arena, count * sizeof(uint32_t));
+  }
+  uint32_t line = 1;
+  size_t first = block;
+  while (first && !module->line_blocks[first - 1]) {
+    first--;
+  }
+  if (first) {
+    line = module->line_blocks[first - 1];
+  }
+  size_t pos = first * STRIDE;
+  while (first < block) {
+    for (size_t end = pos + STRIDE; pos < end; ++pos) {
+      line += src->text[pos] == '\n';
+    }
+    module->line_blocks[first++] = line;
+  }
+  while (pos < at) {
+    line += src->text[pos++] == '\n';
+  }
+  return line;
+}
+
 static void start(Function *f, Frontend *frontend, SourceModule *module,
                   Function *parent, const char *name, size_t at) {
   *f = (Function){.frontend = frontend, .module = module, .parent = parent};
@@ -528,13 +564,9 @@ static void start(Function *f, Frontend *frontend, SourceModule *module,
   f->index = p->function_count++;
   p->functions = resize(p->functions, p->function_count, sizeof *p->functions);
   ZxFunction *fn = output(f);
-  uint32_t line = 1;
-  for (size_t i = 0; i < at && i < module->source.length; i++) {
-    line += module->source.text[i] == '\n';
-  }
   *fn = (ZxFunction){.name = frontend_name(frontend, name),
                      .module = module->index,
-                     .source_line = line};
+                     .source_line = function_line(frontend, module, at)};
 }
 
 static void finish(Function *f) {

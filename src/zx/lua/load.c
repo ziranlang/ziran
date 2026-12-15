@@ -201,7 +201,7 @@ static ZxValue lua_dofile(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   return zx_lua_call(r, ZX_LUA_KEEP, closure, NULL, 0);
 }
 
-/* Registers the loading functions and their native names. base.c calls
+/* Install globals only for the host environment. base.c calls
    this when load.c is linked; native.json selects load.c and the Lua
    frontend only for programs whose chunks reference these functions. */
 void lua_open_load(ZxRuntime *r, ZxValue globals) {
@@ -216,6 +216,10 @@ void lua_open_load(ZxRuntime *r, ZxValue globals) {
   ZxValue chunks = zx_table(r, 0, 4);
   zx_register_native_with_captures(r, "lua.reload", zx_lua_reload, &chunks, 1);
 #endif
+}
+
+/* The image loader resolves native imports before any Lua chunk runs. */
+void lua_register_load(ZxRuntime *r) {
   zx_register_native(r, "lua.load", lua_load);
   zx_register_native(r, "lua.loadstring", lua_loadstring);
   zx_register_native(r, "lua.dofile", lua_dofile);

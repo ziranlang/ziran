@@ -129,7 +129,8 @@ static char *host_abi(Driver *d) {
   if (uname(&host)) {
     zx_error("cannot identify the native host");
   }
-  key_text(d, key, "zx-linux-native-2");
+  key_text(d, key, "zx-linux-native-3");
+  key_file(d, key, driver_path(d, d->root, "src/zx/provider_abi.c"), "provider ABI");
   key_text(d, key, host.machine);
 #endif
   /* Keep explicitly selected toolchains separate from the prepared SDK. */
@@ -428,6 +429,9 @@ static void plan_library(Driver *d, const HostProviders *providers,
   Driver sources = {.runtime = d->runtime, .root = d->root};
   Driver link = {.runtime = d->runtime, .root = d->root, .windows = d->windows};
   driver_argument(&link, "-shared");
+#ifdef __linux__
+  driver_argument(&sources, driver_path(d, d->root, "src/zx/provider_abi.c"));
+#endif
   for (size_t i = 0; i < provider->sources.heap->length; i++) {
     driver_argument(&sources, string(d, provider->sources.heap->items[i]));
   }
@@ -854,10 +858,11 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
   char digest[65];
   zx_sha256_hex((const char *)image.data, image.length, digest);
   fprintf(index,
-          "#include \"zx/runtime.h\"\n#include <string.h>\n"
+          "#include \"zx/native_abi.h\"\n"
           "__attribute__((visibility(\"default\")))\n"
-          "int zx_bind_aot_v1(ZxRuntime *r, const char *digest, size_t stride) {\n"
-          "  if (stride != sizeof(ZxFunction) || strcmp(digest, \"%s\") ||\n"
+          "int zx_bind_aot_v2(ZxRuntime *r, const char *digest, const uint32_t "
+          "*layout, size_t bytes) {\n"
+          "  if (!zx_same_native_layout(layout, bytes) || strcmp(digest, \"%s\") ||\n"
           "      r->program.function_count != %u) return 0;\n",
           digest, program->function_count);
   Driver cc = {0};

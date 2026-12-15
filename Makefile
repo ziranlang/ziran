@@ -55,7 +55,7 @@ ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/native_ops.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_builder.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/zx/host_bindings.h
-ZX_HEADERS += src/zx/closure.h src/zx/ops03.h src/zx/read03.h
+ZX_HEADERS += src/zx/native_abi.h src/zx/closure.h src/zx/ops03.h src/zx/read03.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
 ZX2C_SRCS := src/compiler/image.c src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
@@ -171,7 +171,7 @@ $(BUILD_DIR)/zx-view.so: $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(ZX_VIEW_FLAGS) -fPIC -shared -o $@ $(filter-out $(ZX_POSIX_HOST),$(ZX_UI_HOST)) $(ZX_VIEW_LIBS)
 
-$(BUILD_DIR)/zx-data.so: src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
+$(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
 
@@ -186,14 +186,14 @@ $(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so: modules/namespace/path-
 $(BUILD_DIR)/zx-terminal.so: SERVICE_PACKAGES = pangocairo fontconfig gdk-pixbuf-2.0
 $(BUILD_DIR)/zx-terminal.so: $(wildcard modules/terminal/vendor/libvterm/include/*.h)
 $(BUILD_DIR)/zx-theme.so: SERVICE_PACKAGES = gtk+-3.0
-$(ZX_SERVICES): $(BUILD_DIR)/zx-%.so: modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
+$(ZX_SERVICES): $(BUILD_DIR)/zx-%.so: src/zx/provider_abi.c modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o $@ $$(python3 tools/runner/sources.py native modules/$*/service.json) $(if $(SERVICE_PACKAGES),$(shell pkg-config --cflags --libs $(SERVICE_PACKAGES))) -lm -ldl
+	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o $@ src/zx/provider_abi.c $$(python3 tools/runner/sources.py native modules/$*/service.json) $(if $(SERVICE_PACKAGES),$(shell pkg-config --cflags --libs $(SERVICE_PACKAGES))) -lm -ldl
 $(foreach name,$(ZX_SERVICE_NAMES),$(eval $(BUILD_DIR)/zx-$(name).so: $(wildcard modules/$(name)/*.c modules/$(name)/*.h)))
 
-$(BUILD_DIR)/zx-modules.so: $(ZX_PACK_INPUTS) Makefile
+$(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -o $@ tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm
+	$(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -o $@ src/zx/provider_abi.c tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm
 
 # Windows binaries use the same frontend with native Windows host operations.
 # This variable selects the build-machine cross compiler. Inside the resulting

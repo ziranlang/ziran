@@ -28,18 +28,18 @@ The current implementation accepts entry and block-local definitions, with
 cross-block state in cells. Scope exits release temporary roots. Lua source
 lines, function ranges, local bindings and upvalue names survive decoding.
 The interpreter and generated code expose the same cells to debug hooks. Direct calls currently cover owner accessors for
-linked translation units. Other calls use dynamic operations. The loader checks
-provider ABI records and delegates actual binding to the existing host. General
+linked translation units. Other calls use dynamic operations. Linux runners validate each provider’s C layout and resolve all declared
+natives and both service contracts before module initialization. General
 block arguments, arbitrary direct calls, full file and column metadata,
-preflight matching of every provider, integer and pointer operations, adaptive
+portable provider signatures, integer and pointer operations, adaptive
 compilation and the deployment gates remain open. Direct image runs use the reference interpreter.
 
 On Linux, packaging a linked ZX03 image preserves its exact bytes and compiles
 all linked functions into `program.so`. The generated table carries the image
 SHA-256. The packaged runner checks that digest, the binding ABI version,
-function structure size and function count before registering providers or
+runtime layouts and function count before registering providers or
 starting the application. A missing library or mismatched image fails the
-launch. Keep the runner, code, image and configuration together. To rebuild
+launch. Rebuild earlier experimental libraries for the version 2 binder. Keep the runner, code, image and configuration together. To rebuild
 just the native library for a compatible Linux runner and its providers, use
 `./ziran build /tmp/greetings.zx --target aot -o /tmp/program.so`. The runner
 still executes code constructed dynamically after startup through the language

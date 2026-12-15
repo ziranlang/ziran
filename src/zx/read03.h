@@ -75,6 +75,7 @@ typedef struct {
   Signature03 signature;
   Value03 *values;
   uint32_t count, capacity, block, blocks, text, reg, code_capacity;
+  int initializer, environment;
   Block03 *cfg;
 } Decode03;
 
@@ -264,6 +265,16 @@ static void decode_op03(Decode03 *d, int last) {
       require03(in, a[i] < d->text, "invalid Lua upvalue name");
     }
     memcpy(emit03(d, ZX_OP_LUA_DEBUG_INFO, n), a, n * sizeof *a);
+    break;
+  case V3_LUA_ENV:
+    SHAPE(CELL, 0);
+    require03(in, d->initializer && !d->block && !d->environment,
+              "invalid Lua chunk environment");
+    /* A chunk can change its own environment through module() or setfenv().
+       The initializer closure and all its instructions share this one cell. */
+    d->environment = 1;
+    v.capture = 1;
+    v.slot = 0;
     break;
   case V3_LUA_SCOPE:
     require03(in,
@@ -844,7 +855,13 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
                 : s.pack == 1 ? ZX_RESULT_LUA
                 : s.result    ? 255
                               : ZX_VOID;
+    int initializer = p->modules[f->module].init == i;
+    if (initializer) {
+      require03(in, !f->captures && !s.arity && !s.result && !s.pack && !s.async,
+                "initializer must be () -> void");
+    }
     Decode03 d = {.in = in,
+                  .initializer = initializer,
                   .runtime = r,
                   .imports = imports,
                   .import_count = import_count,
@@ -854,19 +871,21 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
                   .signature = s,
                   .text = text};
     body03(&d);
+    if (d.environment) {
+      f->captures = 1;
+      f->result = ZX_RESULT_LUA;
+    }
     if (layout) {
       layout->blocks += d.blocks;
       layout->values += d.count;
     }
   }
   free(sig);
-  free(imports);
   for (uint32_t i = 0; i < p->module_count; i++) {
     uint32_t id = p->modules[i].init;
     require03(in, id < p->function_count, "invalid initializer");
     ZxFunction *f = &p->functions[id];
-    require03(in, f->module == i && !f->captures && !f->arity && !f->result,
-              "initializer must be () -> void");
+    require03(in, f->module == i, "initializer belongs to another module");
   }
   for (uint32_t i = 0; i < p->function_count; i++) {
     ZxFunction *f = &p->functions[i];
@@ -905,8 +924,10 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
         }
       }
       if (op->op == ZX_OP_CLOSURE) {
-        require03(in, p->functions[op->args[1]].captures == op->count - 2,
-                  "capture count mismatch");
+        ZxFunction *target = &p->functions[op->args[1]];
+        require03(in, p->modules[target->module].init != op->args[1],
+                  "cannot capture a module initializer");
+        require03(in, target->captures == op->count - 2, "capture count mismatch");
       }
     }
   }
@@ -975,13 +996,18 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     layout->end = in->at;
   }
   if (bindings) {
+    /* Bind declarations once, including imports that occur only on cold paths. */
+    for (uint32_t i = 0; i < import_count; i++) {
+      bindings->visit(bindings->host, r, imports[i].op, imports[i].name);
+    }
     for (uint32_t i = 0; i < p->function_count; i++) {
       ZxFunction *f = &p->functions[i];
       for (uint32_t j = 0; j < f->length; j++) {
-        if (f->code[j].op == ZX_OP_BUILTIN || zx03_interface(f->code[j].op) >= 0) {
+        if (f->code[j].op == ZX_OP_BUILTIN) {
           bindings->visit(bindings->host, r, f->code[j].op, f->code[j].args[1]);
         }
       }
     }
   }
+  free(imports);
 }

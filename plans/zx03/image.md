@@ -129,6 +129,7 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 61 | `line` | `line` | Record a source line for diagnostics |
 | 62 | `lua.info` | `first last names…` | First instruction in a Lua body. Source line range and text ids for named upvalues, excluding the environment |
 | 63 | `lua.scope` | `line position (name cell)…` | Report the current line and source instruction position to the debug hook. Pairs bind text names to mutable local cells. Line zero denotes call entry |
+| 64 | `lua.env` | none | `cell` for the Lua chunk environment. At most once in an initializer entry block. It aliases the implicit environment on the initializer closure and leaves the public `() → void` signature unchanged |
 
 ### Terminators
 

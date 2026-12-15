@@ -127,6 +127,8 @@ static const struct {
     {"$genericAlias", alias_source},
     {"$typeOr", union_source},
     {"$typeLabel", type_label_source},
+    {"$contextMethods", context_methods_source},
+    {"$lib_contextlib", contextlib_source},
     {"$lib_copyreg", copyreg_source},
     {"$lib_copy", copy_source},
     {"$lib_json", json_source},

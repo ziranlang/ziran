@@ -39,6 +39,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Pass Python exception classes to context managers. Support generator-based
+  managers, closing, null contexts, selective exception group suppression
+  and synchronous and asynchronous exit stacks in `contextlib`.
+
 - Check TypeScript assignments against the declaring class and preserve
   read-only fields across unions and intersections. Resolve private members
   inherited through interfaces and diagnose conflicting field declarations.

@@ -3974,7 +3974,7 @@ static void emit_float_round(Helper *h) {
   uint32_t big_branch = EMIT(e, BRANCH, big, 0);
   EMIT(e, RETURN, TEMP(e, BINARY, BIN_DIV, x, const32(e, 0.0)));
   patch(e, big_branch, 1, here(e));
-  /* Scale the magnitude into [1, 2), tracking the exponent. */
+  /* Subnormals share the minimum normal exponent and a fixed 2^-149 spacing. */
   uint32_t y = fresh(e);
   move(e, y, magnitude);
   uint32_t exponent = fresh(e);
@@ -3989,10 +3989,13 @@ static void emit_float_round(Helper *h) {
   uint32_t low_top = here(e);
   uint32_t low = TEMP(e, BINARY, BIN_LT, y, const32(e, 1.0));
   uint32_t low_at = EMIT(e, BRANCH, low, 0);
+  uint32_t normal = TEMP(e, BINARY, BIN_GT, exponent, const32(e, -126.0));
+  uint32_t min_at = EMIT(e, BRANCH, normal, 0);
   move(e, y, TEMP(e, BINARY, BIN_MUL, y, const32(e, 2.0)));
   move(e, exponent, TEMP(e, BINARY, BIN_SUB, exponent, const32(e, 1.0)));
   EMIT(e, JUMP, low_top);
   patch(e, low_at, 1, here(e));
+  patch(e, min_at, 1, here(e));
   /* ulp = 2^(exponent - 23) through exact scaling steps. */
   uint32_t ulp = fresh(e);
   move(e, ulp, const32(e, 1.0));
@@ -4020,13 +4023,13 @@ static void emit_float_round(Helper *h) {
   move(e, whole, TEMP(e, BINARY, BIN_ADD, whole, const32(e, 1.0)));
   uint32_t rounded_done = jump(e);
   patch(e, over_branch, 1, here(e));
-  uint32_t under = TEMP(e, BINARY, BIN_LT, frac, const32(e, 0.5));
-  uint32_t under_branch = EMIT(e, BRANCH, under, 0);
+  uint32_t tie = TEMP(e, BINARY, BIN_EQ, frac, const32(e, 0.5));
+  uint32_t tie_branch = EMIT(e, BRANCH, tie, 0);
   move(e, whole,
        TEMP(e, BINARY, BIN_ADD, whole,
             TEMP(e, BINARY, BIN_BAND, whole, const32(e, 1.0))));
   patch(e, rounded_done, 0, here(e));
-  patch(e, under_branch, 1, here(e));
+  patch(e, tie_branch, 1, here(e));
   uint32_t rounded = TEMP(e, BINARY, BIN_MUL, whole, ulp);
   uint32_t overflow = TEMP(e, BINARY, BIN_GE, rounded, limit);
   uint32_t overflow_branch = EMIT(e, BRANCH, overflow, 0);

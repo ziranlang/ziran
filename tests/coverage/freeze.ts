@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { buildSync } from "esbuild";
-import { readerPath } from "../../src/zx/reader.ts";
+import { readerSetup } from "../../src/zx/reader.ts";
 import { freezeNativeRuntime, nativeLinker } from "./native.ts";
 
 type Run = (command: string, args: string[]) => string;
@@ -16,10 +16,7 @@ export function freezeWorker(root: string, entry: string, outfile: string) {
   buildSync({
     stdin: {
       resolveDir: root,
-      contents: `import {installReader} from './src/zx/reader.ts';
-        import reader from ${JSON.stringify(readerPath())};
-        installReader(reader);
-        await import(${JSON.stringify(entry)});`
+      contents: readerSetup() + `await import(${JSON.stringify(entry)});`
     },
     loader: { ".wasm": "binary" },
     bundle: true,

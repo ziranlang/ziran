@@ -6,7 +6,7 @@ export function installReader(bytes: Uint8Array<ArrayBuffer>) {
   reader = new WebAssembly.Module(bytes);
 }
 
-export function readerPath() {
+function readerPath() {
   const { getBuiltinModule, env } = process;
   const path = getBuiltinModule("node:path");
   const root =
@@ -19,6 +19,13 @@ export function readerPath() {
     { cwd: root, stdio: ["ignore", "ignore", "inherit"] }
   );
   return file;
+}
+
+// Shared by browser hosts, benchmark pages and frozen Node workers. The
+// caller bundles from the project root with esbuild's binary Wasm loader.
+export function readerSetup() {
+  return `import {installReader} from './src/zx/reader.ts';
+    import reader from ${JSON.stringify(readerPath())}; installReader(reader);\n`;
 }
 
 interface GraphReader {

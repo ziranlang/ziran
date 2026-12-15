@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { buildSync } from "esbuild";
+import { readerSetup } from "../../../src/zx/reader.ts";
 import { chromium } from "playwright-core";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -138,8 +139,12 @@ try {
     adb("shell", "rmdir", remote);
   }
   const bundle = buildSync({
+    loader: { ".wasm": "binary" },
+    target: "es2022",
     stdin: {
-      contents: `import {Runtime} from './src/platform/web/runtime.ts';
+      contents:
+        readerSetup() +
+        `import {Runtime} from './src/platform/web/runtime.ts';
       import {decode} from './src/zx/format.ts';
       window.observations = async () => {
         const bytes = new Uint8Array(await (await fetch('/checkout.zx')).arrayBuffer());

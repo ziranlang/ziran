@@ -524,10 +524,10 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
       {
         id: "unpack-float",
         feature: "unpack",
-        py: "list(struct.unpack('<fd', struct.pack('<fd', 1.5, -3.25)))",
-        ts: "st.unpack('<fd', st.pack('<fd', 1.5, -3.25))",
-        lua: "st.unpack('<fd', st.pack('<fd', 1.5, -3.25))",
-        c: 'zx_call(st(unpack), "<fd", zx_call(st(pack), "<fd", 1.5, -3.25))',
+        py: "[list(struct.unpack('<efd', struct.pack('<efd', 1.5, -3.25, 0.125))), list(struct.pack('>2e', -2, 65504))]",
+        ts: "[st.unpack('<efd', st.pack('<efd', 1.5, -3.25, 0.125)), Array.from(st.pack('>2e', -2, 65504))]",
+        lua: "table.array(st.unpack('<efd', st.pack('<efd', 1.5, -3.25, 0.125)), st.unpack('4B', st.pack('>2e', -2, 65504)))",
+        c: 'zx_list(zx_call(st(unpack), "<efd", zx_call(st(pack), "<efd", 1.5, -3.25, 0.125)), zx_call(st(unpack), "4B", zx_call(st(pack), ">2e", -2, 65504)))',
         tol: 1e-6
       },
       {

@@ -7,9 +7,9 @@ repositories, including visual modules and library forks such as
 [libvterm](https://git.waozi.xyz/ziran/libvterm). SDK packages use the `ziran`
 registry namespace. Generic standalone applications built with Ziran live in
 `kryon`. [Taiji](https://git.waozi.xyz/taijios/taiji)
-uses the Ziran runtime from its checkout under `apps/taiji/`.
-Released Waozi applications have separate repositories in `waozi-apps` and are
-mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
+uses the runtime from `Projects/ziran`. Its checkout lives in `Projects/taijios/taiji`.
+Product repositories live under their owners in `Projects`, including `waozi/`
+and `kryon/`. Only SDK modules are pinned here. Examples stay in `examples/`.
 
 | Checkout path | Repository |
 | --- | --- |
@@ -84,13 +84,6 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/websocket` | [ziran/websocket](https://git.waozi.xyz/ziran/websocket) |
 | `modules/x25519` | [ziran/x25519](https://git.waozi.xyz/ziran/x25519) |
 | `modules/zip` | [ziran/zip](https://git.waozi.xyz/ziran/zip) |
-| `apps/waozi/dew` | [waozi-apps/dew](https://git.waozi.xyz/waozi-apps/dew) |
-| `apps/waozi/entity` | [waozi-apps/entity](https://git.waozi.xyz/waozi-apps/entity) |
-| `apps/waozi/habits` | [waozi-apps/habits](https://git.waozi.xyz/waozi-apps/habits) |
-| `apps/waozi/jungle` | [waozi-apps/jungle](https://git.waozi.xyz/waozi-apps/jungle) |
-| `apps/waozi/shovey` | [waozi-apps/shovey](https://git.waozi.xyz/waozi-apps/shovey) |
-| `apps/waozi/lumi` | [waozi-apps/lumi](https://git.waozi.xyz/waozi-apps/lumi) |
-| `apps/kryon/explorer` | [kryon/explorer](https://git.waozi.xyz/kryon/explorer) |
 
 The `mesh`, `crypto` and `oqs` repositories preserve the Git history of both
 the original implementations and their current C modules. The Ziran

@@ -18,7 +18,7 @@
 
 ## Delivery
 
-- Public modules belong to Gitea `ziran`. Verify anonymous access. Generic apps go in `apps/kryon/`, products in `apps/waozi/`, examples in `examples/`. Private `apps/harmony/` owns orchestration, runtime discovery, dispatch and chat. Preserve independent histories. Keep local profiles untracked in `profiles/`.
+- Public modules belong to Gitea `ziran`. Verify anonymous access. Keep app repositories and their plans outside Ziran under `Projects/<owner>/<app>`. Never pin apps as submodules. Generic apps live in `Projects/kryon/`, products in `Projects/waozi/`, examples in `examples/`. Private `Projects/harmony/harmony/` owns orchestration, runtime discovery, dispatch and chat. Preserve independent histories. Keep local profiles untracked in `profiles/`.
 - Declare dependencies in `ziran.toml`. `ziran update` refreshes committed `ziran.lock`. `ziran install` restores `modules/`.
 - One flat `build/` per project holds current final artifacts only, named by entry and target. Cache intermediates outside source and delete after success. Remove scratch builds.
 - Maintain readable source with braces, indentation, line breaks and separated stages. Run `npm run format` then `npm run format:check` on changed paths. Use clang-format 19 and pinned Prettier.

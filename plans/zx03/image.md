@@ -122,10 +122,13 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 54 | `argument.get` | `x ordinal` | `dyn` pack → `dyn`, zero-based, absent yields undefined |
 | 55 | `argument.rest` | `x ordinal` | `dyn` pack → `dyn` pack from ordinal through end, possibly empty |
 | 56 | `cell.renew` | `c x` | Rebind a local cell to fresh storage initialized to `dyn` x. Closures keep their previous storage. Captures cannot be rebound |
-| 56 | `function.check` | `x signature` | `fn → fn`, throws on mismatch |
 | 57 | `ptr.resize` | `p x` | `ptr, i32 → ptr`, standard portable `realloc` behavior |
 | 58 | `ptr.clear` | `p x` | `ptr, i32 → void`, set x bytes at p to zero |
 | 59 | `ptr.fill` | `p x y` | `ptr, i8, i32 → void`, fill unsigned byte count with x |
+| 60 | `function.check` | `x signature` | `fn → fn`, throws on mismatch |
+| 61 | `line` | `line` | Record a source line for diagnostics |
+| 62 | `lua.info` | `first last names…` | First instruction in a Lua body. Source line range and text ids for named upvalues, excluding the environment |
+| 63 | `lua.scope` | `line position (name cell)…` | Report the current line and source instruction position to the debug hook. Pairs bind text names to mutable local cells. Line zero denotes call entry |
 
 ### Terminators
 
@@ -138,6 +141,7 @@ with result `void` defines no value. All unlisted opcode numbers are reserved.
 | 84 | `tail` | `signature x values…` | As indirect call with identical result type, replace current frame |
 | 85 | `unreachable` | empty | Trap if executed, never permission for host undefined behavior |
 | 86 | `lua.tail` | `callFlags callee values…` | Replace the current Lua frame with a dynamic call. Preserve receiver, diagnostics, expansion and multiple returns. Bit 0 must be zero |
+| 87 | `scope.exit` | `edge` | End lifetimes of block temporaries and jump. Preserve entry values and live cells. The entry block cannot use this terminator |
 
 Terminators have type `void`. Protected evaluation uses the `TRY` intrinsic
 with closures. Propagate exceptions through direct and indirect calls and

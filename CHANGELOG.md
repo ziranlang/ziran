@@ -24,6 +24,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Register Python copy reducers and extension codes through `copyreg`. Restore
+  state, sequence items and mapping entries from custom reduction methods,
+  preserving cycles in deep copies.
+
 - Resolve TypeScript class bases from constructor values, preserve inherited
   signatures and mixin members, and diagnose circular generic inheritance
   before expanding type arguments.

@@ -2004,7 +2004,7 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       continue;
     }
     if ((!strcmp(module, "json") || !strcmp(module, "string") ||
-         !strcmp(module, "copy")) &&
+         !strcmp(module, "copy") || !strcmp(module, "copyreg")) &&
         strcmp(name, "*")) {
       emit(p, "$v_%s=$lib_%s", name, module);
       if (from) {

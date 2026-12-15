@@ -28,6 +28,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import zipfile
@@ -727,7 +728,6 @@ def main():
     aot = not options.zx03
     if options.cpu_profile and not aot:
         parser.error("--cpu-profile requires AOT")
-    image_format = "ZX03"
     if not aot and options.json.resolve() == DEFAULT_JSON.resolve():
         parser.error("Reference execution requires a separate report via --json or --output")
     if options.runs < 1:
@@ -741,9 +741,21 @@ def main():
     if "11.5" not in version:
         raise SystemExit(f"expected stock LÖVE 11.5, found: {version}")
 
+    parent = Path(os.environ.get("TMPDIR", "/tmp")).resolve()
+    parent.mkdir(parents=True, exist_ok=True)
+    scratch_root = Path(tempfile.mkdtemp(prefix="shovey-benchmarks-", dir=parent))
+    try:
+        benchmark(options, version, aot, scratch_root)
+    finally:
+        if options.keep:
+            print(f"kept scratch tree at {scratch_root}")
+        else:
+            shutil.rmtree(scratch_root)
+
+
+def benchmark(options, version, aot, scratch_root):
+    image_format = "ZX03"
     bench_platform = load_metadata_helper()
-    scratch_root = Path(os.environ.get("TMPDIR", "/tmp")).resolve() / "shovey-benchmarks"
-    scratch_root.mkdir(parents=True, exist_ok=True)
     # Keep the compiler fixed even if a developer rebuilds during the two
     # native compilations. The launcher normally invokes make on each call.
     subprocess.run(["make", "-sr", "-j1", "build/ziran-compile"], cwd=ROOT, check=True)
@@ -776,8 +788,6 @@ def main():
                  "shovey": revision(APP, ".")}
 
     receipt = json.loads((player / "shovey.json").read_text())
-    if (scratch_root / "runs").exists():
-        shutil.rmtree(scratch_root / "runs")
     runs = {"zx": [], "love": []}
     commands = {
         "zx": ["/bin/sh", str(tree / "build/shovey")],
@@ -1050,9 +1060,6 @@ def main():
     options.json.write_text(json.dumps(document, indent=1) + "\n")
     print(f"wrote {options.json} ({options.json.stat().st_size} bytes)")
     print(f"Validated {options.runs} pairs with identical checkpoints and game state")
-    if not options.keep:
-        shutil.rmtree(scratch_root, ignore_errors=True)
-        print("scratch removed (use --keep to retain)")
 
 
 if __name__ == "__main__":

@@ -42,8 +42,9 @@ typedef struct Python {
 /* Preorder records terminated by an empty line. Only identifiers and JSON
  * literals cross the line boundary. Validate scope errors without executing
  * imports, decorators, defaults or any other part of the user program.
- * Request the syntax tree directly from CPython. Ordinary decimal integers
- * and printable ASCII literals need no JSON encoder on a fresh launch. */
+ * Keep ordinary literals on CPython's built-in formatting path. Only strings
+ * needing escapes use the string encoder. Infinite numbers still need JSON's
+ * spelling instead of the shorter Python spelling. */
 static const char grammar[] =
     "import _ast, sys, warnings\n"
     "warned = False\n"
@@ -85,6 +86,15 @@ static const char grammar[] =
     "            elif (type(node) is str and node.isascii() and node.isprintable()\n"
     "                  and '\"' not in node and '\\\\' not in node):\n"
     "                node = '\"' + node + '\"'\n"
+    "            elif type(node) is str:\n"
+    "                from _json import encode_basestring_ascii\n"
+    "                node = encode_basestring_ascii(node)\n"
+    "            elif type(node) is float and -1e999 < node < 1e999:\n"
+    "                node = repr(node)\n"
+    "            elif kind == 'bytes':\n"
+    "                node = str(node)\n"
+    "            elif kind == 'complex' and all(-1e999 < n < 1e999 for n in node):\n"
+    "                node = str(node)\n"
     "            elif type(node) is not int:\n"
     "                import json\n"
     "                node = json.dumps(node)\n"

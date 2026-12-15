@@ -67,7 +67,9 @@ Build the Linux compiler and runner, then compare the [six programs](../tests/be
 python3 tests/benchmarks/python/run.py --runs 8 --output /tmp/python-benchmarks.json
 ```
 
-The [results](https://ziran-lang.org/coverage/python#python-benchmark) include process startup and exclude compilation and packaging. Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
+The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run --target zx03 file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the Python syntax already cached. Both include launcher checks, linking and compilation. The **ZX02**, **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
+
+Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
 
 ## Compare Tk performance
 

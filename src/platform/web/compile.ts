@@ -67,7 +67,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
     return;
   }
   const code = fn.code;
-  if (code.length > 2048 || code.some((op) => op.length > 256 || !op.every(isWord))) {
+  if (code.length > 8192 || code.some((op) => op.length > 256 || !op.every(isWord))) {
     return;
   }
   const flow = blocks(code);
@@ -185,7 +185,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
       out.push(...flow.before[pc].map(label));
     }
     expanded += op === OP.CLEAR ? b : instruction.length;
-    if (expanded > 16384) {
+    if (expanded > 32768) {
       return;
     }
     let expression: string;

@@ -19,17 +19,34 @@ export function blocks(code: number[][]) {
       firstJump.set(target, pc);
     }
   }
-  if (loops.size + firstJump.size > 128) {
-    return;
-  }
-  const root = { start: 0, end: code.length, labels: [] as number[] };
-  const regions = [root];
+  // A long sequence of independent branches need not create a deeply nested
+  // JS or Wasm function. Close intervals in program order and open each block
+  // at its earliest jump, including any sibling it would otherwise cross.
+  type Range = { start: number; end: number };
+  const region = (start: number, end: number) => ({
+    start,
+    end,
+    siblings: [] as Range[]
+  });
+  const stack = [region(0, code.length)];
   const before = Array.from({ length: code.length + 1 }, (): Label[] => []);
-  const stack = [root];
+  const opens = new Map<number, Label[]>();
+  function close(start: number, end: number, loop: boolean) {
+    const siblings = stack.at(-1).siblings;
+    if (!loop) {
+      while (siblings.length && siblings.at(-1).end > start) {
+        start = Math.min(start, siblings.pop().start);
+      }
+    }
+    siblings.push({ start, end });
+    const labels = opens.get(start) ?? [];
+    labels.push(loop ? { kind: "loop", pc: start } : { kind: "block", pc: end });
+    opens.set(start, labels);
+    before[end].push({ kind: loop ? "endLoop" : "endBlock", pc: end });
+  }
   for (let pc = 0; pc <= code.length; pc++) {
     while (stack.length > 1 && stack.at(-1).end === pc) {
-      stack.pop();
-      before[pc].push({ kind: "endLoop", pc });
+      close(stack.pop().start, pc, true);
     }
     const parent = stack.at(-1);
     const from = firstJump.get(pc);
@@ -38,26 +55,26 @@ export function blocks(code: number[][]) {
       if (from < parent.start) {
         return;
       }
-      parent.labels.push(pc);
-      before[pc].push({ kind: "endBlock", pc });
+      close(from, pc, false);
     }
     const end = loops.get(pc);
     if (end !== undefined) {
       if (end > parent.end) {
         return;
       }
-      const loop = { start: pc, end, labels: [] };
-      regions.push(loop);
-      stack.push(loop);
+      stack.push(region(pc, end));
     }
   }
-  for (const region of regions.reverse()) {
-    const { start, labels } = region;
-    const breaks = labels.reverse().map((pc): Label => ({ kind: "block", pc }));
-    if (region === root) {
-      before[start].unshift(...breaks);
-    } else {
-      before[start].push({ kind: "loop", pc: start }, ...breaks);
+  let depth = 0;
+  for (let pc = 0; pc <= code.length; pc++) {
+    depth -= before[pc].length;
+    const labels = opens.get(pc);
+    if (labels) {
+      depth += labels.length;
+      if (depth > 128) {
+        return;
+      }
+      before[pc].push(...labels.reverse());
     }
   }
   return { before, targets: new Set([...loops.keys(), ...firstJump.keys()]) };

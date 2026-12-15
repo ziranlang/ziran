@@ -2,6 +2,7 @@
 #include "../zx2c/emit.h"
 #include "../zx/opcodes.h"
 #include "providers.h"
+#include "checkout.h"
 #include "python/parser.h"
 #include "packages.h"
 #include "../platform/files.h"
@@ -199,6 +200,9 @@ int ziran_main(int argc, char **argv) {
 #else
 int main(int argc, char **argv) {
 #endif
+  if (argc == 2 && !strcmp(argv[1], "--checkout-current")) {
+    return checkout_current() ? 0 : 1;
+  }
   if (argc < 2 || !strcmp(argv[1], "--help")) {
     usage();
     return 0;

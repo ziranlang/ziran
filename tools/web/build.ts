@@ -12,7 +12,7 @@ import {
   OP,
   type ZxProgram
 } from "../../src/zx/format.ts";
-import { readerPath } from "../../src/zx/reader.ts";
+import { readerSetup } from "../../src/zx/reader.ts";
 import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
 import {
@@ -252,9 +252,6 @@ export async function buildWeb(
   const fixedView = !!factory && !hosted.length && !hasNatives && !hasLiveProvider;
   // The reader travels with the host so a saved page and an editor preview
   // can reopen the same graph without a server or a second compiler.
-  const graphReader = readerPath();
-  const readerSetup = `import {installReader} from './src/zx/reader.ts';
-    import reader from ${JSON.stringify(graphReader)}; installReader(reader);\n`;
   const bundle = await build({
     loader: { ".wasm": "binary" },
     define: {
@@ -263,7 +260,7 @@ export async function buildWeb(
       __ZIRAN_INCLUDE_CALENDAR__: String(!fixedView || needsCalendar(program))
     },
     absWorkingDir: root,
-    stdin: { contents: readerSetup + entry, resolveDir: root, sourcefile: "main.js" },
+    stdin: { contents: readerSetup() + entry, resolveDir: root, sourcefile: "main.js" },
     nodePaths: [path.join(root, "node_modules")],
     bundle: true,
     metafile: !!inputs,

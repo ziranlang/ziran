@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildSync } from "esbuild";
+import { readerSetup } from "../../../src/zx/reader.ts";
 import { chromium } from "playwright-core";
 
 const here = import.meta.dirname;
@@ -97,9 +98,13 @@ function build() {
     { cwd: root, stdio: "inherit" }
   );
   return buildSync({
+    loader: { ".wasm": "binary" },
+    target: "es2022",
     stdin: {
       resolveDir: root,
-      contents: `import {Runtime} from './src/platform/web/runtime.ts';
+      contents:
+        readerSetup() +
+        `import {Runtime} from './src/platform/web/runtime.ts';
     import {decode} from './src/zx/format.ts';
     const program = decode(new Uint8Array(await (await fetch('/bench.zx')).arrayBuffer()));
     const runtime = new Runtime(program);

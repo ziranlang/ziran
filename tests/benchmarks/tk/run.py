@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import resource
 import shlex
 import shutil
 import statistics
@@ -36,6 +37,9 @@ def measure(command, snapshot=False, profile=None):
     env.pop('ZIRAN_TK_SNAPSHOT', None)
     if snapshot:
         env['ZIRAN_TK_SNAPSHOT'] = '1'
+    # Each timed launch is the sole child reaped here. The separate pixel
+    # validation launches helper processes and never contributes a CPU sample.
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
     start = time.time_ns() // 1000
     with subprocess.Popen(command, stdout=subprocess.PIPE, text=True, env=env) as process:
         try:
@@ -64,11 +68,15 @@ def measure(command, snapshot=False, profile=None):
         raise RuntimeError(f'{command} failed validation: {output[:300]}')
     if snapshot:
         return hashlib.sha256(pixels).hexdigest()
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    cpu = (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime)
+    if cpu <= 0:
+        raise RuntimeError('Missing application CPU usage')
     ready, updates = map(int, lines[0].split())
     if not start < ready < ready + updates <= end:
         raise RuntimeError('Clock changed or invalid timing')
     return {'first_window_ms': (ready - start) / 1000, 'updates_ms': updates / 1000,
-            'launch_to_exit_ms': (end - start) / 1000}
+            'launch_to_exit_ms': (end - start) / 1000, 'process_cpu_ms': round(cpu * 1000, 3)}
 
 
 def execution_counts(path, compiled):

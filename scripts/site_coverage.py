@@ -565,9 +565,9 @@ def tk_performance():
     heap = report["execution"]["ZX03 AOT"]["heap"]
     old_heap = report["execution"]["ZX02"]["heap"]
     rows = [(engine, [f"{timings[key]:.2f} ms" for key in
-             ("first_window_ms", "updates_ms", "launch_to_exit_ms")])
+             ("first_window_ms", "updates_ms", "launch_to_exit_ms", "process_cpu_ms")])
             for engine, timings in report["medians"].items()]
-    table = performance_table("Python Tk medians", ["Runtime", "First window", "120 updates", "Launch to exit"], rows)
+    table = performance_table("Python Tk medians", ["Runtime", "First window", "120 updates", "Launch to exit", "Process CPU"], rows)
     return (f'<h2 id="tk-benchmark">Python and Tk performance</h2>'
             f'<p>Median of {runs} launches per runtime on Linux {escape(report["platform"])} with Tk {escape(report["tk"])} and Xvfb. '
             f'The same Python program ran under CPython {escape(report["python"])}, Cython {escape(report["cython"])} with embedded CPython, '
@@ -580,7 +580,8 @@ def tk_performance():
             f'In separate validation runs, ZX03 AOT allocated {heap["allocated_objects"]:,} VM objects and spent '
             f'{heap["gc_ns"] / 1e6:.2f} ms in garbage collection. ZX02 allocated {old_heap["allocated_objects"]:,} objects '
             f'and spent {old_heap["gc_ns"] / 1e6:.2f} ms in collection. These counts exclude Tk’s own allocations. '
-            'The phases are independent medians. This workload measures one Tk application.</p>'
+            'Process CPU includes user and system time over the whole launch, excluding the separate Xvfb server. '
+            'Each column reports an independent median for this Tk application.</p>'
             '<p><a href="/assets/tk-benchmarks.json">Samples and hashes</a> · '
             '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/tk">Benchmark source</a></p>')
 

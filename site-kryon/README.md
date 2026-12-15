@@ -40,9 +40,10 @@ Keep the metadata markers in the three hand-written pages.
 `design/preview.html` with headless Chromium. Set `CHROMIUM` for a nonstandard
 binary path. Workbook uses its own illustration in `live/workbook/preview.jpg`.
 
-Use the current `modules/mui` and `modules/theme` links for Explorer and Kanban
-until their package locks include the browser palette and iframe appearance
-updates. Kanban also uses `modules/process` and `modules/kanban` for local files.
+Build against ZX03 packages. For a local SDK build, link each package in
+`ziran.lock` to its source under `modules/` before running the commands above.
+Explorer and Kanban need the current `mui` and `theme` sources for the browser
+palette and iframe appearance. Kanban uses `process` and `kanban` for local files.
 
 Workbook uses the web provider in `modules/gnumeric` and the Workbook C
 calculation engine. Set `WORKBOOK_ENGINE_DIR` to its source directory when

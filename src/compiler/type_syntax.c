@@ -817,7 +817,8 @@ static Node *type_atom(Parser *p) {
     if (!strcmp(n->text, "void") && token_is(l, ".")) {
       source_syntax_error(l->source, l->token.start, "TS1005: ';' expected.");
     }
-    while (token_is(l, ".")) {
+    /* The polymorphic this type is a keyword, not a qualified type name. */
+    while (strcmp(n->text, "this") && token_is(l, ".")) {
       size_t dot_end = l->token.end;
       lex_next(l);
       if (l->token.line_break_before &&

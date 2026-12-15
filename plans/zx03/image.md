@@ -278,8 +278,16 @@ miss, including a user-defined receiver or another method name.
 Selector `26` takes a receiver, method name, zero or more arguments and a
 class marker key. When the marker and method are both own function values
 on a plain record, invoke the current method with the receiver and the
-arguments. Read both fields after evaluating the arguments. On a miss,
+arguments. Read both fields after evaluating the arguments. For ordinary
+text, zero-argument `lower` and `upper` use default Unicode case mapping.
+`strip` removes Python whitespace from both ends. `split` returns a fresh
+list of the nonempty runs between Python whitespace characters. On a miss,
 call the supplied operation with all operands except the marker key.
+
+Selector `27` takes one value. Truncate a finite number toward zero or
+convert a signed or unsigned decimal string of at most 16 ASCII digits when
+its magnitude is at most `2^53 − 1`. On a miss call the original integer
+conversion once with that value.
 
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the

@@ -27,6 +27,72 @@ static int string_space(uint16_t unit) {
          unit == 0x202f || unit == 0x205f || unit == 0x3000 || unit == 0xfeff;
 }
 
+static int python_space(uint16_t unit) {
+  return (unit >= 0x1c && unit <= 0x1f) || unit == 0x85 ||
+         (unit != 0xfeff && string_space(unit));
+}
+
+static ZxValue string_trim(ZxRuntime *r, ZxValue value, int left, int right,
+                           int python) {
+  const uint16_t *text = value.heap->text;
+  size_t start = 0, end = value.heap->length;
+  while (left && start < end &&
+         (python ? python_space(text[start]) : string_space(text[start]))) {
+    ++start;
+  }
+  while (right && end > start &&
+         (python ? python_space(text[end - 1]) : string_space(text[end - 1]))) {
+    --end;
+  }
+  return !start && end == value.heap->length && value.heap->builtin != ZX_HEAP_BYTES
+             ? value
+             : zx_string(r, text + start, end - start);
+}
+
+/* Whitespace splitting needs one dense list and the nonempty spans. There
+   are no callbacks or safepoints between allocating the list and filling it. */
+static ZxValue string_words(ZxRuntime *r, ZxValue value) {
+  const uint16_t *s = value.heap->text;
+  size_t length = value.heap->length, count = 0;
+  int word = 0;
+  for (size_t i = 0; i < length; ++i) {
+    int next = !python_space(s[i]);
+    count += next && !word;
+    word = next;
+  }
+  ZxValue result = heap(r, ZX_ARRAY, count);
+  size_t at = 0;
+  for (size_t i = 0; i < count; ++i) {
+    while (at < length && python_space(s[at])) {
+      ++at;
+    }
+    size_t start = at;
+    while (at < length && !python_space(s[at])) {
+      ++at;
+    }
+    result.heap->items[i] =
+        at - start == length ? value : zx_string(r, s + start, at - start);
+  }
+  return result;
+}
+
+/* Private zero-argument string methods lowered by the Python frontend. */
+int zx_plain_string_call(ZxRuntime *r, ZxValue value, ZxValue name, ZxValue *out) {
+  if (value.heap->builtin == ZX_HEAP_BYTES) {
+    return 0;
+  }
+  if (named(name, "strip")) {
+    *out = string_trim(r, value, 1, 1, 1);
+  } else if (named(name, "split")) {
+    *out = string_words(r, value);
+  } else if (named(name, "lower") || named(name, "upper")) {
+    *out = string_case(r, value, name.heap->text[0] == 'u', CASE_DEFAULT);
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
 /* Limit constructed strings before multiplying a repetition count or allocating
  * a guest-controlled amount of memory. Lengths are UTF-16 code units. */
 #define ZX_STRING_LIMIT ((size_t)0x1fffffe8)
@@ -218,18 +284,8 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
   }
   if ((named(name, "trim") || named(name, "trimStart") || named(name, "trimEnd")) &&
       !n) {
-    size_t start = 0, end = length;
-    if (!named(name, "trimEnd")) {
-      while (start < end && string_space(text[start])) {
-        start++;
-      }
-    }
-    if (!named(name, "trimStart")) {
-      while (end > start && string_space(text[end - 1])) {
-        end--;
-      }
-    }
-    *result = zx_string(r, text + start, end - start);
+    *result =
+        string_trim(r, value, !named(name, "trimEnd"), !named(name, "trimStart"), 0);
     return 1;
   }
   if (named(name, "substring") && n <= 2) {

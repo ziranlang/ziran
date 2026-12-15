@@ -133,6 +133,29 @@ static ZxValue string_case(ZxRuntime *r, ZxValue value, int upper, int language)
     zx_error("string size overflow");
   }
   const uint16_t *text = value.heap->text;
+  /* Default ASCII mappings have fixed width and no contextual rules.
+     Reuse unchanged strings and fill changed strings in their final storage. */
+  if (language == CASE_DEFAULT && value.heap->builtin != ZX_HEAP_BYTES) {
+    unsigned first = upper ? 'a' : 'A';
+    size_t i = 0, change = length;
+    while (i < length && text[i] < 128) {
+      if (text[i] - first < 26 && change == length) {
+        change = i;
+      }
+      ++i;
+    }
+    if (i == length) {
+      if (change == length) {
+        return value;
+      }
+      ZxValue result = heap(r, ZX_STRING, length);
+      memcpy(result.heap->text, text, change * sizeof *text);
+      for (i = change; i < length; ++i) {
+        result.heap->text[i] = text[i] - first < 26 ? text[i] ^ 32 : text[i];
+      }
+      return result;
+    }
+  }
   uint16_t *units = allocate((length * 3 + 1) * sizeof *units);
   size_t used = 0;
   int preceded_by_cased = 0;

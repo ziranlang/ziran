@@ -2,6 +2,7 @@
 #define ZIRAN_ZX_GUARDED_H
 #include "heap.h"
 #include "guard_ids.h"
+#include "lua_ops.h"
 #include <math.h>
 #include <string.h>
 
@@ -115,6 +116,7 @@ int zx_default_prepend(ZxRuntime *, ZxValue);
 int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
+int zx_plain_string_call(ZxRuntime *, ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
 ZxValue *zx_iterator_values(ZxRuntime *, ZxValue, ZxValue);
 
@@ -373,6 +375,37 @@ static inline int zx_reduce_array(unsigned op, const ZxValue *args, ZxValue *res
   return 1;
 }
 
+/* Only accept decimal digits whose complete magnitude fits in the exact
+   integer range. Other syntaxes and conversions retain normal dispatch. */
+static inline int zx_plain_int(ZxValue value, double *number) {
+  if (value.type == ZX_NUMBER && isfinite(value.number)) {
+    *number = trunc(value.number);
+    return 1;
+  }
+  if (value.type != ZX_STRING || !value.heap->length ||
+      value.heap->builtin == ZX_HEAP_BYTES) {
+    return 0;
+  }
+  const uint16_t *s = value.heap->text;
+  size_t n = value.heap->length, first = s[0] == '+' || s[0] == '-';
+  if (n == first || n - first > 16) {
+    return 0;
+  }
+  uint64_t result = 0;
+  for (size_t i = first; i < n; ++i) {
+    unsigned digit = s[i] - '0';
+    if (digit > 9) {
+      return 0;
+    }
+    result = result * 10 + digit;
+  }
+  if (result > UINT64_C(9007199254740991)) {
+    return 0;
+  }
+  *number = s[0] == '-' ? -(double)result : (double)result;
+  return 1;
+}
+
 /* Both execution engines use the same guard. The function and operands are
    already evaluated in source order. A miss runs the full language operation
    on those exact values, without repeating a read or a user callback. */
@@ -397,6 +430,12 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
       return value;
     }
   }
+  if (op == ZX_GUARD_INT && n == 1 && r->depth < 504 && !r->lua_debug_event) {
+    double result;
+    if (zx_plain_int(args[0], &result)) {
+      return zx_number(result);
+    }
+  }
   if (op == ZX_GUARD_LENGTH && n == 1 && r->depth < 504 && !r->lua_debug_event) {
     double size;
     if (zx_plain_length(args[0], &size)) {
@@ -412,6 +451,12 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   }
   if (op == ZX_GUARD_MEMBER && n >= 3) {
     zx_heap_safepoint(r);
+    if (n == 3 && args[0].type == ZX_STRING && r->depth < 504 && !r->lua_debug_event) {
+      ZxValue result;
+      if (zx_plain_string_call(r, args[0], args[1], &result)) {
+        return result;
+      }
+    }
     if (args[0].type == ZX_OBJECT && r->depth < 504 && !r->lua_debug_event) {
       ZxValue *tag = zx_plain_field(args[0], args[n - 1]);
       if (tag && tag->type == ZX_FUNCTION) {

@@ -722,7 +722,7 @@ function metricValue(value, unit) {
 
 // Never reuse another build’s reference. Compute the verdict in the harness’s
 // integer microseconds before rounding anything for display.
-function moveWrites(run) {
+function validateMoveWrites(run) {
   if (
     run.moves_ms?.length !== run.game.moves ||
     !run.moves_ms.every((move) => Number.isFinite(move.write) && move.write >= 0)
@@ -733,7 +733,6 @@ function moveWrites(run) {
   if (ms >= run.seconds * 1000 || ms > run.solve_ms) {
     throw new Error("Impossible Shovey move write total");
   }
-  return ms;
 }
 
 function gameScore(data) {
@@ -794,6 +793,7 @@ function gameScore(data) {
         ) {
           throw new Error("Invalid Shovey timing or game state");
         }
+        validateMoveWrites(run);
         return us;
       })
     );
@@ -883,26 +883,7 @@ function showGameProfile(data) {
   );
   const result = byId("game-result");
   const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
-  const gap = (2 * times.zx - times.love) / 2000;
-  const target = gap > 0 ? `missed by ${Math.ceil(gap)} ms` : "met";
-  const excludingWrites = (key) =>
-    median(runs[key].map((run) => run.seconds * 1000 - moveWrites(run)));
-  const ratioWithoutWrites = excludingWrites("love") / excludingWrites("zx");
-  result.replaceChildren(
-    verdict,
-    raceBars("Median game time", times, seconds, false),
-    element("p", `2× target ${target} · ${pairs * 2} runs verified`),
-    element(
-      "p",
-      `Excluding move writes, LÖVE took ${ratioWithoutWrites.toFixed(2)}× Ziran’s time.`,
-      "muted"
-    ),
-    element(
-      "small",
-      `ZX03 AOT · ${data.participants.love.version} · ${runs.love[0].lua_jit} · ${data.measured.slice(0, 10)}`,
-      "muted"
-    )
-  );
+  result.replaceChildren(verdict, raceBars("Median game time", times, seconds, false));
   const graph = byId("game-profile");
   const samples = metrics.get("process_ms");
   const ceiling = Math.max(...samples.zx, ...samples.love);

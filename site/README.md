@@ -159,7 +159,10 @@ first paint. The site theme and exported Material UI theme are independent.
   are excluded. Comparison bars state how much faster or slower ZX is than the
   selected reference; a dot plot shows the workload ratios. Expand a row for raw
   sample plots, median, mean, p95 and spread; exact numbers have their own dropdown.
-  Full app reports require successful correctness validation.
+  Full app reports require successful correctness validation. The Shovey view
+  shows the current winner, median times, paired runs and per-metric charts.
+  Keep performance goals, build history and diagnostic timings in the source
+  report and performance plan. Keep Python and Tk on the Python page.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
   An unavailable reference retains its real error and computes no gains.

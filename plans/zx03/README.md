@@ -118,9 +118,13 @@ its target’s parameter count and types. Jump arguments move simultaneously,
 including swaps. A definition may be used directly in every block it dominates,
 regardless of serialization order. The loader checks these uses against the
 control-flow graph. Scope exits keep outgoing arguments and live shared
-values while clearing the remaining temporary roots. The compiler sends short-lived temporary values as `dyn`
-arguments and keeps longer-lived values in frame slots. Captured bindings and
-variables visible to a debugger retain their shared cells. Lua source lines,
+values while clearing the remaining temporary roots. The compiler sends
+short-lived temporary values as `dyn` arguments. It reuses the current SSA
+value and its numeric type proof for a private local when every read follows
+an assignment in the same block or all assignments occur in the first block
+before any later block reads the local. Reads preceding the first assignment,
+other values carried across branches, captures and debugger-visible bindings
+retain their cells. Lua source lines,
 function ranges, local bindings and upvalue names survive decoding.
 
 Direct image runs use the reference interpreter. Both execution tiers specialize

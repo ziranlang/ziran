@@ -76,7 +76,7 @@ typedef struct {
   uint32_t **imports;
   const ZxFunction *fn;
   uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
-  uint32_t *numbers, *immutable, *dirty, *named;
+  uint32_t *numbers, *cell, *local_numbers, *dirty, *named;
   uint32_t *live, *flow, *uses;
   const uint32_t *packs;
   size_t width;
@@ -205,6 +205,29 @@ static void analyze(Lower *l) {
     uint32_t *live = l->live + block * l->width, *defs = defined + block * l->width;
     const ZxInstruction *op = &f->code[i];
     uint32_t *a = op->args, code = op->op;
+    /* Track the last defining block in locals[] until emission. A private
+       local can use its latest SSA value when every read follows a write
+       in the same block. A value set only in the first block also dominates
+       all later blocks. Captures and debugger bindings require real cells. */
+    if (code == ZX_OP_LOCAL_SET || code == ZX_OP_LOCAL_NEW) {
+      uint32_t slot = a[0];
+      if (slot >= f->locals) {
+        zx_error("ZX03 invalid local write");
+      }
+      if (slot < f->arity || (l->locals[slot] == 1 && block != 1)) {
+        l->cell[slot] = 1;
+      }
+      l->locals[slot] = block;
+    } else if (code == ZX_OP_CELL_LOCAL || code == ZX_OP_LOCAL_GET) {
+      uint32_t slot = a[1];
+      if (slot >= f->locals) {
+        zx_error("ZX03 invalid local read");
+      }
+      if (code == ZX_OP_CELL_LOCAL ||
+          (slot >= f->arity && l->locals[slot] != block && l->locals[slot] != 1)) {
+        l->cell[slot] = 1;
+      }
+    }
     const char *roles = zx03_roles(code);
     int dest = 1;
 #define READ(r)                                                                        \
@@ -272,7 +295,13 @@ static void analyze(Lower *l) {
         break;
       case ZX_OP_LUA_DEBUG_SCOPE:
         for (uint32_t k = 3; k < op->count; k += 2) {
-          if (!(a[k] & 1)) {
+          if (a[k] & 1) {
+            uint32_t slot = a[k] >> 1;
+            if (slot >= f->locals) {
+              zx_error("ZX03 invalid debug local");
+            }
+            l->cell[slot] = 1;
+          } else {
             uint32_t slot = a[k] >> 1;
             if (slot >= f->registers) {
               zx_error("ZX03 invalid debug register");
@@ -512,19 +541,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   l->named = slots(f->registers);
   l->numbers = slots(f->registers);
   l->uses = slots(f->registers);
-  l->immutable = slots(f->locals);
-  for (uint32_t i = 0; i < f->arity; i++) {
-    l->immutable[i] = 1;
-  }
-  for (uint32_t i = 0; i < f->length; i++) {
-    const ZxInstruction *op = &f->code[i];
-    if (op->op == ZX_OP_LOCAL_NEW || op->op == ZX_OP_LOCAL_SET) {
-      l->immutable[op->args[0]] = 0;
-    }
-    if (op->op == ZX_OP_CELL_LOCAL) {
-      l->immutable[op->args[1]] = 0;
-    }
-  }
+  l->cell = slots(f->locals);
+  l->local_numbers = slots(f->locals);
   for (uint32_t i = 0; i < f->registers; i++) {
     l->spill[i] = NONE;
   }
@@ -540,7 +558,10 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     if (i < f->arity && parameter(f, i) != V3_DYN) {
       arg = EMIT(BOX, DYN, i);
     }
-    l->locals[i] = l->immutable[i] ? arg : EMIT(NEW, CELL, arg);
+    l->locals[i] = l->cell[i] ? EMIT(NEW, CELL, arg) : arg;
+    if (i < f->arity && parameter(f, i) == V3_F64) {
+      l->local_numbers[i] = i + 1;
+    }
   }
   for (uint32_t i = 0; i < f->captures; i++) {
     l->captures[i] =
@@ -672,11 +693,9 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       continue;
     }
     case ZX_OP_LOCAL_GET:
-      if (l->immutable[a[1]]) {
+      if (!l->cell[a[1]]) {
         v = l->locals[a[1]];
-        if (parameter(f, a[1]) == V3_F64) {
-          number = a[1] + 1;
-        }
+        number = l->local_numbers[a[1]];
       } else {
         v = EMIT(GET, DYN, l->locals[a[1]]);
       }
@@ -694,14 +713,20 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       l->dirty[a[0]] = l->numbers[a[0]] = 0;
       continue;
     case ZX_OP_LOCAL_NEW:
-      v = read_value(l, a[1]);
-      EMIT(RENEW, VOID, l->locals[a[0]], v);
-      continue;
     case ZX_OP_LOCAL_SET:
+      v = read_value(l, a[1]);
+      if (!l->cell[a[0]]) {
+        l->locals[a[0]] = v;
+        l->local_numbers[a[0]] = l->numbers[a[1]];
+      } else if (code == ZX_OP_LOCAL_NEW) {
+        EMIT(RENEW, VOID, l->locals[a[0]], v);
+      } else {
+        EMIT(SET, VOID, l->locals[a[0]], v);
+      }
+      continue;
     case ZX_OP_CAPTURE_SET:
       v = read_value(l, a[1]);
-      EMIT(SET, VOID, code == ZX_OP_CAPTURE_SET ? l->captures[a[0]] : l->locals[a[0]],
-           v);
+      EMIT(SET, VOID, l->captures[a[0]], v);
       continue;
     case ZX_OP_CLOSURE: {
       v = direct_call(l, i);
@@ -790,7 +815,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   free(l->flow);
   free(l->numbers);
   free(l->uses);
-  free(l->immutable);
+  free(l->cell);
+  free(l->local_numbers);
   free(l->blocks);
   free(l->value);
   free(l->spill);

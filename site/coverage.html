@@ -100,8 +100,10 @@
       <nav class="section-nav" aria-label="Coverage categories">
         <a href="#languages">Languages</a>
         <a href="#frameworks">Frameworks</a>
-        <a href="#libraries">Libraries</a>
-        <a href="#web">Web standards</a>
+        <a href="#ui">UI, graphics & documents</a>
+        <a href="#core">Core & text libraries</a>
+        <a href="#science">Math, science & network</a>
+        <a href="#web">Standards & data formats</a>
         <a href="#platforms">Platform APIs</a>
       </nav>
       <div class="standards-grid">
@@ -226,7 +228,7 @@
             aria-labelledby="typescript-diagram-title"
           >
             <title id="typescript-diagram-title">
-              TypeScript · 1,965 passed, 440 failing, 0 untested
+              TypeScript · 2,058 passed, 339 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -234,7 +236,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="225.88116 276.46015"
+              stroke-dasharray="237.36128 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -242,11 +244,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="50.57899 276.46015"
-              stroke-dashoffset="-225.88116"
+              stroke-dasharray="39.09887 276.46015"
+              stroke-dashoffset="-237.36128"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">81.7%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">85.9%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
           <ul class="chart-key" aria-label="TypeScript">
@@ -254,7 +256,7 @@
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                 ><a
                   href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                  >1,965</a
+                  >2,058</a
                 ></strong
               >
             </li>
@@ -262,7 +264,7 @@
               <i class="swatch fail" aria-hidden="true"></i>Failing<strong
                 ><a
                   href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                  >440</a
+                  >339</a
                 ></strong
               >
             </li>
@@ -931,8 +933,8 @@
             </li>
           </ul>
         </article>
-        <h2 class="coverage-category" id="libraries">
-          Libraries<span aria-label="6 compatibility targets">6</span>
+        <h2 class="coverage-category" id="ui">
+          UI, graphics & documents<span aria-label="8 compatibility targets">8</span>
         </h2>
         <article
           id="three-card"
@@ -1007,9 +1009,20 @@
           aria-labelledby="raylib-card-title"
         >
           <div class="card-heading">
-            <h3 id="raylib-card-title">
-              <a class="card-link" href="/coverage/raylib">raylib</a>
-            </h3>
+            <h3 id="raylib-card-title">raylib</h3>
+            <span class="card-actions"
+              ><a
+                class="card-details"
+                href="/coverage/raylib"
+                aria-label="raylib details"
+                >Details</a
+              ><a
+                class="card-link"
+                href="/examples/raylib"
+                aria-label="raylib live example"
+                >Live example</a
+              ></span
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1018,7 +1031,7 @@
             aria-labelledby="raylib-diagram-title"
           >
             <title id="raylib-diagram-title">
-              raylib · 333 passed, 0 failing, 286 untested
+              raylib · 425 passed, 0 failing, 194 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -1026,7 +1039,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="148.72574 276.46015"
+              stroke-dasharray="189.81513 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -1035,16 +1048,16 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-148.72574"
+              stroke-dashoffset="-189.81513"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">53.8%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">68.7%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
           <ul class="chart-key" aria-label="raylib">
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/raylib?state=pass#raylib-features">333</a></strong
+                ><a href="/coverage/raylib?state=pass#raylib-features">425</a></strong
               >
             </li>
             <li>
@@ -1053,7 +1066,7 @@
             <li>
               <i class="swatch untested" aria-hidden="true"></i>Untested<strong
                 ><a href="/coverage/raylib?state=untested#raylib-features"
-                  >286</a
+                  >194</a
                 ></strong
               >
             </li>
@@ -1065,9 +1078,20 @@
           aria-labelledby="raygui-card-title"
         >
           <div class="card-heading">
-            <h3 id="raygui-card-title">
-              <a class="card-link" href="/coverage/raygui">raygui</a>
-            </h3>
+            <h3 id="raygui-card-title">raygui</h3>
+            <span class="card-actions"
+              ><a
+                class="card-details"
+                href="/coverage/raygui"
+                aria-label="raygui details"
+                >Details</a
+              ><a
+                class="card-link"
+                href="/examples/raygui"
+                aria-label="raygui live example"
+                >Live example</a
+              ></span
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1076,7 +1100,7 @@
             aria-labelledby="raygui-diagram-title"
           >
             <title id="raygui-diagram-title">
-              raygui · 37 passed, 0 failing, 24 untested
+              raygui · 61 passed, 0 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -1084,7 +1108,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="167.68895 276.46015"
+              stroke-dasharray="276.46015 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -1093,16 +1117,16 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-167.68895"
+              stroke-dashoffset="-276.46015"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">60.7%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
           <ul class="chart-key" aria-label="raygui">
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/raygui?state=pass#raygui-features">37</a></strong
+                ><a href="/coverage/raygui?state=pass#raygui-features">61</a></strong
               >
             </li>
             <li>
@@ -1110,9 +1134,122 @@
             </li>
             <li>
               <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                ><a href="/coverage/raygui?state=untested#raygui-features"
-                  >24</a
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="direct2d-card"
+          class="standard-card"
+          aria-labelledby="direct2d-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="direct2d-card-title">
+              <a class="card-link" href="/coverage/direct2d">Direct2D</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="direct2d-diagram-title"
+          >
+            <title id="direct2d-diagram-title">
+              Direct2D · 76 passed, 0 failing, 290 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="57.40703 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-57.40703"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">20.8%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="Direct2D">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/direct2d?state=pass#direct2d-features"
+                  >76</a
                 ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/direct2d?state=untested#direct2d-features"
+                  >290</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article id="cui-card" class="standard-card" aria-labelledby="cui-card-title">
+          <div class="card-heading">
+            <h3 id="cui-card-title">CUI</h3>
+            <span class="card-actions"
+              ><a class="card-details" href="/coverage/cui" aria-label="CUI details"
+                >Details</a
+              ><a class="card-link" href="/cui/playground" aria-label="CUI live example"
+                >Live example</a
+              ></span
+            >
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="cui-diagram-title"
+          >
+            <title id="cui-diagram-title">CUI · 12 passed, 0 failing, 0 untested</title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="CUI">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/cui?state=pass#cui-features">12</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
               >
             </li>
           </ul>
@@ -1251,31 +1388,32 @@
             </li>
           </ul>
         </article>
-        <article id="cui-card" class="standard-card" aria-labelledby="cui-card-title">
+        <article
+          id="tkinter-card"
+          class="standard-card"
+          aria-labelledby="tkinter-card-title"
+        >
           <div class="card-heading">
-            <h3 id="cui-card-title">CUI</h3>
-            <span class="card-actions"
-              ><a class="card-details" href="/coverage/cui" aria-label="CUI details"
-                >Details</a
-              ><a class="card-link" href="/cui/playground" aria-label="CUI live example"
-                >Live example</a
-              ></span
-            >
+            <h3 id="tkinter-card-title">
+              <a class="card-link" href="/coverage/tkinter">tkinter</a>
+            </h3>
           </div>
           <svg
             class="coverage-ring"
             viewBox="0 0 120 120"
             role="img"
-            aria-labelledby="cui-diagram-title"
+            aria-labelledby="tkinter-diagram-title"
           >
-            <title id="cui-diagram-title">CUI · 12 passed, 0 failing, 0 untested</title>
+            <title id="tkinter-diagram-title">
+              tkinter · 10 passed, 0 failing, 2,491 untested
+            </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
               class="ring-pass"
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="276.46015 276.46015"
+              stroke-dasharray="1.10540 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -1284,16 +1422,16 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-276.46015"
+              stroke-dashoffset="-1.10540"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">0.4%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
-          <ul class="chart-key" aria-label="CUI">
+          <ul class="chart-key" aria-label="tkinter">
             <li>
               <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                ><a href="/coverage/cui?state=pass#cui-features">12</a></strong
+                ><a href="/coverage/tkinter?state=pass#tkinter-features">10</a></strong
               >
             </li>
             <li>
@@ -1301,13 +1439,593 @@
             </li>
             <li>
               <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                >0</strong
+                ><a href="/coverage/tkinter?state=untested#tkinter-features"
+                  >2,491</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <h2 class="coverage-category" id="core">
+          Core & text libraries<span aria-label="7 compatibility targets">7</span>
+        </h2>
+        <article id="re-card" class="standard-card" aria-labelledby="re-card-title">
+          <div class="card-heading">
+            <h3 id="re-card-title"><a class="card-link" href="/coverage/re">re</a></h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="re-diagram-title"
+          >
+            <title id="re-diagram-title">re · 12 passed, 0 failing, 46 untested</title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="57.19865 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-57.19865"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">20.7%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="re">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/re?state=pass#re-features">12</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/re?state=untested#re-features">46</a></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="pathlib-card"
+          class="standard-card"
+          aria-labelledby="pathlib-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="pathlib-card-title">
+              <a class="card-link" href="/coverage/pathlib">pathlib</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="pathlib-diagram-title"
+          >
+            <title id="pathlib-diagram-title">
+              pathlib · 10 passed, 0 failing, 128 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="20.03334 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-20.03334"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">7.2%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="pathlib">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/pathlib?state=pass#pathlib-features">10</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/pathlib?state=untested#pathlib-features"
+                  >128</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="collections-card"
+          class="standard-card"
+          aria-labelledby="collections-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="collections-card-title">
+              <a class="card-link" href="/coverage/collections">collections</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="collections-diagram-title"
+          >
+            <title id="collections-diagram-title">
+              collections · 7 passed, 0 failing, 70 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="25.13274 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-25.13274"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">9.1%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="collections">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/collections?state=pass#collections-features"
+                  >7</a
+                ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/collections?state=untested#collections-features"
+                  >70</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="datetime-card"
+          class="standard-card"
+          aria-labelledby="datetime-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="datetime-card-title">
+              <a class="card-link" href="/coverage/datetime">datetime</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="datetime-diagram-title"
+          >
+            <title id="datetime-diagram-title">
+              datetime · 5 passed, 0 failing, 94 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="13.96263 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-13.96263"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">5.1%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="datetime">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/datetime?state=pass#datetime-features">5</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/datetime?state=untested#datetime-features"
+                  >94</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="struct-card"
+          class="standard-card"
+          aria-labelledby="struct-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="struct-card-title">
+              <a class="card-link" href="/coverage/struct">struct</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="struct-diagram-title"
+          >
+            <title id="struct-diagram-title">
+              struct · 7 passed, 0 failing, 30 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="52.30327 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-52.30327"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">18.9%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="struct">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/struct?state=pass#struct-features">7</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/struct?state=untested#struct-features"
+                  >30</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="itertools-card"
+          class="standard-card"
+          aria-labelledby="itertools-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="itertools-card-title">
+              <a class="card-link" href="/coverage/itertools">itertools</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="itertools-diagram-title"
+          >
+            <title id="itertools-diagram-title">
+              itertools · 4 passed, 0 failing, 30 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="32.52472 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-32.52472"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">11.8%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="itertools">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/itertools?state=pass#itertools-features"
+                  >4</a
+                ></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/itertools?state=untested#itertools-features"
+                  >30</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="argparse-card"
+          class="standard-card"
+          aria-labelledby="argparse-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="argparse-card-title">
+              <a class="card-link" href="/coverage/argparse">argparse</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="argparse-diagram-title"
+          >
+            <title id="argparse-diagram-title">
+              argparse · 3 passed, 0 failing, 33 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="23.03835 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-23.03835"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">8.3%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="argparse">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/argparse?state=pass#argparse-features">3</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/argparse?state=untested#argparse-features"
+                  >33</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <h2 class="coverage-category" id="science">
+          Math, science & network<span aria-label="3 compatibility targets">3</span>
+        </h2>
+        <article
+          id="numpy-card"
+          class="standard-card"
+          aria-labelledby="numpy-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="numpy-card-title">
+              <a class="card-link" href="/coverage/numpy">NumPy</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="numpy-diagram-title"
+          >
+            <title id="numpy-diagram-title">
+              NumPy · 6 passed, 0 failing, 599 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="2.74175 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-2.74175"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">1%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="NumPy">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/numpy?state=pass#numpy-features">6</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/numpy?state=untested#numpy-features">599</a></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="random-card"
+          class="standard-card"
+          aria-labelledby="random-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="random-card-title">
+              <a class="card-link" href="/coverage/random">random</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="random-diagram-title"
+          >
+            <title id="random-diagram-title">
+              random · 5 passed, 0 failing, 68 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="18.93563 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-18.93563"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">6.8%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="random">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/random?state=pass#random-features">5</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/random?state=untested#random-features"
+                  >68</a
+                ></strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article
+          id="requests-card"
+          class="standard-card"
+          aria-labelledby="requests-card-title"
+        >
+          <div class="card-heading">
+            <h3 id="requests-card-title">
+              <a class="card-link" href="/coverage/requests">requests</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="requests-diagram-title"
+          >
+            <title id="requests-diagram-title">
+              requests · 6 passed, 0 failing, 112 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="14.05730 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-14.05730"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">5.1%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="requests">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/requests?state=pass#requests-features">6</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/requests?state=untested#requests-features"
+                  >112</a
+                ></strong
               >
             </li>
           </ul>
         </article>
         <h2 class="coverage-category" id="web">
-          Web standards<span aria-label="2 compatibility targets">2</span>
+          Standards & data formats<span aria-label="4 compatibility targets">4</span>
         </h2>
         <article id="html-card" class="standard-card" aria-labelledby="html-card-title">
           <div class="card-heading">
@@ -1409,6 +2127,110 @@
             <li>
               <i class="swatch untested" aria-hidden="true"></i>Untested<strong
                 >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article id="json-card" class="standard-card" aria-labelledby="json-card-title">
+          <div class="card-heading">
+            <h3 id="json-card-title">
+              <a class="card-link" href="/coverage/json">JSON</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="json-diagram-title"
+          >
+            <title id="json-diagram-title">
+              JSON · 30 passed, 0 failing, 0 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="276.46015 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">100%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="JSON">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/json?state=pass#json-features">30</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                >0</strong
+              >
+            </li>
+          </ul>
+        </article>
+        <article id="xml-card" class="standard-card" aria-labelledby="xml-card-title">
+          <div class="card-heading">
+            <h3 id="xml-card-title">
+              <a class="card-link" href="/coverage/xml">XML</a>
+            </h3>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="xml-diagram-title"
+          >
+            <title id="xml-diagram-title">
+              XML · 36 passed, 0 failing, 49 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="117.08901 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="0.00000 276.46015"
+              stroke-dashoffset="-117.08901"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">42.4%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+          <ul class="chart-key" aria-label="XML">
+            <li>
+              <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                ><a href="/coverage/xml?state=pass#xml-features">36</a></strong
+              >
+            </li>
+            <li>
+              <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+            </li>
+            <li>
+              <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                ><a href="/coverage/xml?state=untested#xml-features">49</a></strong
               >
             </li>
           </ul>

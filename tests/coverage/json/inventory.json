@@ -1,0 +1,196 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "json",
+  "sources": [
+    {
+      "name": "JSON grammar",
+      "version": "RFC 8259 / STD 90",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+      "sha256": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7",
+      "license": "IETF Trust Legal Provisions"
+    }
+  ],
+  "features": [
+    {
+      "id": "JSON-text",
+      "category": "RFC 8259 grammar",
+      "name": "JSON-text",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "begin-array",
+      "category": "RFC 8259 grammar",
+      "name": "begin-array",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "begin-object",
+      "category": "RFC 8259 grammar",
+      "name": "begin-object",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "end-array",
+      "category": "RFC 8259 grammar",
+      "name": "end-array",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "end-object",
+      "category": "RFC 8259 grammar",
+      "name": "end-object",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "name-separator",
+      "category": "RFC 8259 grammar",
+      "name": "name-separator",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "value-separator",
+      "category": "RFC 8259 grammar",
+      "name": "value-separator",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "ws",
+      "category": "RFC 8259 grammar",
+      "name": "ws",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-2"
+    },
+    {
+      "id": "value",
+      "category": "RFC 8259 grammar",
+      "name": "value",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-3"
+    },
+    {
+      "id": "false",
+      "category": "RFC 8259 grammar",
+      "name": "false",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-3"
+    },
+    {
+      "id": "null",
+      "category": "RFC 8259 grammar",
+      "name": "null",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-3"
+    },
+    {
+      "id": "true",
+      "category": "RFC 8259 grammar",
+      "name": "true",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-3"
+    },
+    {
+      "id": "object",
+      "category": "RFC 8259 grammar",
+      "name": "object",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-4"
+    },
+    {
+      "id": "member",
+      "category": "RFC 8259 grammar",
+      "name": "member",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-4"
+    },
+    {
+      "id": "array",
+      "category": "RFC 8259 grammar",
+      "name": "array",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-5"
+    },
+    {
+      "id": "number",
+      "category": "RFC 8259 grammar",
+      "name": "number",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "decimal-point",
+      "category": "RFC 8259 grammar",
+      "name": "decimal-point",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "digit1-9",
+      "category": "RFC 8259 grammar",
+      "name": "digit1-9",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "e",
+      "category": "RFC 8259 grammar",
+      "name": "e",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "exp",
+      "category": "RFC 8259 grammar",
+      "name": "exp",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "frac",
+      "category": "RFC 8259 grammar",
+      "name": "frac",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "int",
+      "category": "RFC 8259 grammar",
+      "name": "int",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "minus",
+      "category": "RFC 8259 grammar",
+      "name": "minus",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "plus",
+      "category": "RFC 8259 grammar",
+      "name": "plus",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "zero",
+      "category": "RFC 8259 grammar",
+      "name": "zero",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-6"
+    },
+    {
+      "id": "string",
+      "category": "RFC 8259 grammar",
+      "name": "string",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-7"
+    },
+    {
+      "id": "char",
+      "category": "RFC 8259 grammar",
+      "name": "char",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-7"
+    },
+    {
+      "id": "escape",
+      "category": "RFC 8259 grammar",
+      "name": "escape",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-7"
+    },
+    {
+      "id": "quotation-mark",
+      "category": "RFC 8259 grammar",
+      "name": "quotation-mark",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-7"
+    },
+    {
+      "id": "unescaped",
+      "category": "RFC 8259 grammar",
+      "name": "unescaped",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259.html#section-7"
+    }
+  ],
+  "excluded": []
+}

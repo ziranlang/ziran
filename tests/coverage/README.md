@@ -4,6 +4,16 @@ These suites measure progress toward current HTML, CSS, JavaScript and TypeScrip
 the Lua and C versions Ziran's frontends compile, and selected library APIs.
 Run them explicitly; `npm run check`, the default build and CI do not invoke them.
 
+JSON and XML have independent [data format grammar inventories](standards/README.md).
+They retain unsupported productions in the total. JSON comparisons exercise all
+six supported language frontends; XML compares those callers on the native DOM host.
+
+The [Python-compatible library suites](pylibs/README.md) cover re, pathlib,
+collections, datetime, struct, random, Requests, NumPy, itertools, argparse and
+Tkinter. Their comparisons exercise C, Java, TypeScript, JavaScript, Lua and
+Python callers against independently pinned Python reference implementations.
+Public names without a behavior comparison remain Untested.
+
 For computed CSS, rendered pixels, event dispatch, accessibility, application workflows,
 platform parity, diagnostics and additional JavaScript profiles, see
 [behavior checks](behavior/README.md). Those results are scored separately.
@@ -14,6 +24,8 @@ For upstream samples, boundary cases and generated comparisons, see the separate
 ```sh
 npm run coverage:html
 npm run coverage:css
+npm run coverage:json
+npm run coverage:xml
 npm run coverage:typescript
 npm run coverage:javascript
 npm run coverage:lua

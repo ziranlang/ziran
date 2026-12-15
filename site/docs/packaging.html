@@ -328,7 +328,13 @@ homedir = &quot;ziran/process/os&quot;
             <code>"libraries": ["z"]</code> links <code>libz.so</code> for each selected
             ABI. Providers with a nested <code>load</code> block can declare
             <code>libraries</code> there. Dependency names for
-            <code>pkg-config</code> go in <code>packages</code>.
+            <code>pkg-config</code> go in <code>packages</code>. Windows providers
+            declare <code>libraries</code> the same way. They name the folders of
+            prebuilt libraries in <code>includePaths</code> and
+            <code>libraryPaths</code>, extra executable link flags in
+            <code>linkFlags</code> and a provider that opens its own window with
+            <code>windowed</code>; see
+            <a href="windows.html#prebuilt-c-libraries">Windows compiler hosts</a>.
           </p>
           <h2 id="app-owned-host-services">App-owned host services</h2>
           <p>

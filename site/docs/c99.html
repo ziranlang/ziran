@@ -493,6 +493,61 @@ static Value button_props(Value state) {
             Memory copies preserve complete aligned ZX value slots. Inspecting or
             modifying the individual bytes of an opaque value is outside this interface.
           </p>
+          <h2 id="linux-host-calls">Linux host calls</h2>
+          <p>
+            <code>&lt;ziran_linux.h&gt;</code> exposes the Linux host's syscall boundary
+            to C99 programs. The same ZX image can run interpreted or as a native
+            executable. Call <code>zx_linux_abi()</code> to read
+            <code>architecture</code>, <code>pointerBytes</code>,
+            <code>longBytes</code> and <code>byteOrder</code>; C99's portable pointer
+            size does not describe kernel structures.
+          </p>
+          <pre><code class="language-c">#include &lt;ziran_linux.h&gt;
+#include &lt;zx.h&gt;
+
+int main(void) {
+  zx_value buffer = zxv_new_bytes(zx(390));
+  zx_value result = zx_linux_syscall(zx(&quot;uname&quot;), zx_list(buffer));
+  if (zxv_as_number(zx_get(result, &quot;error&quot;))) {
+    return 1;
+  }
+  zxv_print(zx_linux_abi());
+  return 0;
+}
+</code></pre>
+          <p>
+            Pass a syscall name or native syscall number and up to six arguments. Names
+            use the host Linux ABI definitions, including calls newer than glibc's name
+            list. Integers within the exact numeric range pass directly.
+            <code>[low, high]</code> passes an exact 64-bit word. Results contain
+            <code>error</code> (Linux errno, zero on success), <code>low</code>,
+            <code>high</code> and <code>value</code>; <code>value</code> is undefined
+            when the result needs more than 53 bits.
+          </p>
+          <p>
+            Strings become temporary NUL-terminated input buffers. Use
+            <code>Uint8Array</code> values for mutable kernel buffers.
+            <code>{buffer, offset}</code> points inside a byte view. For structures with
+            pointers, add <code>pointers: [[byteOffset, targetArgument], ...]</code>;
+            targets accept the same argument forms, including nested structures. The
+            host patches these fields for the syscall and restores their original bytes
+            before returning. Other output bytes remain visible. Descriptor offsets
+            refer to the whole view, including when the descriptor selects an offset
+            into that view.
+          </p>
+          <p>
+            Structure layouts, lengths, flags and resource lifetimes follow the native
+            Linux ABI. This is an explicit kernel capability, separate from the portable
+            C library; it does not make arbitrary host headers or C99 block pointers
+            usable by the kernel. Other platform hosts report the Linux provider as
+            unavailable.
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master//coverage/linux"
+              >Linux coverage</a
+            >
+            records the specific behavior exercised in both execution paths, with the
+            other ABIs and operations left untested.
+          </p>
           <h2 id="documented-limitations">Documented limitations</h2>
           <ul>
             <li>Variadic calls use a C-specific ABI. Call them from C.</li>

@@ -146,6 +146,47 @@
             Window rendering still requires a Windows graphical provider; the tools
             report that requirement explicitly.
           </p>
+          <h2 id="prebuilt-c-libraries">Prebuilt C libraries</h2>
+          <p>
+            A <code>windows</code> block in <code>native.json</code> or
+            <code>service.json</code> names the libraries it links in
+            <code>libraries</code>. Windows has no <code>pkg-config</code> for prebuilt
+            libraries, so the block can also name their folders:
+            <code>includePaths</code> for headers and <code>libraryPaths</code> for
+            static or import libraries, absolute or relative to the descriptor.
+            Providers and native executables compile and link with them:
+          </p>
+          <pre><code class="language-json">{
+  &quot;register&quot;: &quot;zx_game_register&quot;,
+  &quot;windows&quot;: {
+    &quot;sources&quot;: [&quot;raylib_bind.c&quot;],
+    &quot;includePaths&quot;: [&quot;raylib/include&quot;],
+    &quot;libraryPaths&quot;: [&quot;raylib/lib&quot;],
+    &quot;libraries&quot;: [&quot;raylib&quot;, &quot;opengl32&quot;, &quot;gdi32&quot;, &quot;winmm&quot;],
+    &quot;linkFlags&quot;: [&quot;-static&quot;],
+    &quot;windowed&quot;: true
+  }
+}
+</code></pre>
+          <p>
+            <code>linkFlags</code> adds flags to the link of a native executable.
+            <code>-static</code> keeps it free of the toolchain's runtime DLLs, such as
+            <code>libwinpthread-1.dll</code>; provider DLLs already link statically. The
+            accepted flags are <code>-static</code>, <code>-static-libgcc</code>,
+            <code>-static-libstdc++</code>, <code>-s</code>,
+            <code>-Wl,--gc-sections</code>, <code>-Wl,--strip-all</code>,
+            <code>-Wl,--strip-debug</code>, <code>-Wl,--no-insert-timestamp</code> and
+            <code>-Wl,--large-address-aware</code>. List each option as a separate
+            string.
+          </p>
+          <p>
+            <code>"windowed": true</code> marks a provider that opens its own window. A
+            native executable that uses it links for the Windows GUI subsystem
+            (<code>-mwindows</code>), so it starts without a console window. Its output
+            still reaches pipes and files, but a console that starts it does not show
+            the output. Other targets never read the <code>windows</code> block, so the
+            key has no effect there.
+          </p>
           <h2 id="local-verification">Local verification</h2>
           <p>
             On Linux, install MinGW-w64, Wine, Python 3.11 or later, and 7-Zip. Fetch

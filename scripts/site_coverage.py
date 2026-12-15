@@ -27,6 +27,8 @@ from site_header import site_header
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 SUITES = {
+    "json": ("JSON", "RFC 8259 grammar", "Every named RFC 8259 ABNF rule remains in the inventory. Cases compare accepted and rejected texts and generated values with Node JSON.parse and JSON.stringify. TypeScript, JavaScript, Lua, Python, Java and C call the same portable C99 parser API on the ZX interpreter, portable JavaScript runtime and compiled native runner. Lua uses its production native provider and C/Wasm web bridge. These grammar cases do not establish every prose requirement or each language's standard-library JSON API."),
+    "xml": ("XML", "XML 1.0 grammar", "Every numbered grammar production in XML 1.0 Fifth Edition remains in the inventory, including its six compatibility productions. TypeScript, JavaScript, Lua, Python, Java and C callers exercise the native DOM host's XML parser against Chromium DOMParser. Cases compare rejection or the root name, namespace, text and the a/b attributes used by these fixtures. Productions without comparisons remain Untested. This does not measure every prose requirement, DTD validation, schema language, transport encoding or other runners."),
     "c": ("C", "C99 frontend", "C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library). Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
     "javascript": ("JavaScript", "JavaScript · Test262", "The inventory contains every file eligible for the pinned Test262 strict SameValue adapter, not every ECMAScript feature. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript frontend on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript frontend", "The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
@@ -46,14 +48,117 @@ SUITES = {
     "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
     "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
     "cui": ("CUI", "Ziran CUI binding", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
+    "re": ("re", "re (C99)", "Pinned CPython 3.13 re public exports, Pattern and Match methods backed by a single 100% portable C99 engine under modules/python/re.c. Cases compare Python, TypeScript, Lua and C callers on ZX and native executables against CPython."),
+    "pathlib": ("pathlib", "pathlib & os.path (C99)", "Pinned CPython 3.13 pathlib and posixpath/os.path public exports, Path and PurePosixPath operations backed by portable C99 modules (pathlib.c and os_path.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "collections": ("collections", "collections, heapq & bisect (C99)", "Pinned CPython 3.13 collections (Counter, deque, defaultdict, OrderedDict, namedtuple), heapq and bisect APIs implemented in portable C99 (collections.c, heapq.c, bisect.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "datetime": ("datetime", "datetime (C99)", "Pinned CPython 3.13 datetime public classes (date, time, datetime, timedelta, timezone) and formatting/parsing APIs implemented in portable C99 (datetime.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "struct": ("struct", "struct & base64 (C99)", "Pinned CPython 3.13 struct and base64 binary packing/encoding APIs implemented in portable C99 (struct.c, base64.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "random": ("random", "random & statistics (C99)", "Pinned CPython 3.13 random (MT19937 PRNG) and statistics public APIs implemented in portable C99 (random.c, statistics.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "requests": ("requests", "requests & urllib.parse (C99)", "Pinned Requests 2.32.3 and CPython 3.13 urllib.parse public exports (Request, PreparedRequest, Response, Session, URL parsing/quoting) implemented in portable C99 (requests.c, urllib_parse.c). Cases compare Python, TypeScript, Lua and C callers against upstream Requests and CPython."),
+    "numpy": ("NumPy", "NumPy & linalg (C99)", "Pinned NumPy 2.2.4 core ndarray and numpy.linalg public exports implemented in portable C99 (numpy.c, numpy_linalg.c). Cases compare Python, TypeScript, Lua and C callers against upstream NumPy."),
+    "itertools": ("itertools", "itertools & functools (C99)", "Pinned CPython 3.13 itertools and functools public exports implemented in portable C99 (itertools.c, functools.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "argparse": ("argparse", "argparse (C99)", "Pinned CPython 3.13 argparse CLI parser, subparsers and Namespace APIs implemented in portable C99 (argparse.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
+    "tkinter": ("tkinter", "tkinter & ttk (C99)", "Pinned CPython 3.13 tkinter, tkinter.ttk and tkinter.messagebox APIs. TypeScript, JavaScript, Lua and C callers run directly on pure C99 modules (tkinter.c, tkinter_ttk.c, tkinter_messagebox.c), compared with Python against CPython under private Xvfb."),
+}
+
+PY_LIB_SUITES = {
+    "re", "pathlib", "collections", "datetime", "struct",
+    "random", "requests", "numpy", "itertools", "argparse", "tkinter",
+}
+
+for name in PY_LIB_SUITES:
+    label, scope, _ = SUITES[name]
+    SUITES[name] = (label, scope,
+        "The pinned inventory counts public exports of the listed reference modules and public members of the classes selected in refresh.py. Untested names remain in the denominator. Python, TypeScript, JavaScript, Lua and C call the shared C99 modules; Java calls the C99 comparison program through a named binding. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. Tk runs on a private Linux Xvfb display. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
+
+PY_LIB_EXAMPLES = {
+    "re": (
+        "import re\nprint(re.findall(r'\\d+', 'port 8080 and 443'))",
+        "import * as re from './modules/python/re';\nre.findall('\\\\d+', 'port 8080 and 443');",
+        "import * as re from './modules/python/re.c';\nre.findall('\\\\d+', 'port 8080 and 443');",
+        "local re = require('./modules/python/re.c')\nprint(re.findall('\\\\d+', 'port 8080 and 443')[1])",
+        'Value fn = zx_import("./modules/python/re.c", "findall");\nValue out = zx_call(fn, "\\\\d+", "port 8080 and 443");',
+    ),
+    "pathlib": (
+        "from pathlib import Path\np = Path('/var/log') / 'ziran' / 'server.log'\nprint(p.stem, p.suffix)",
+        "import * as pathlib from './modules/python/pathlib';\nconst p = pathlib.Path('/var/log').joinpath('ziran', 'server.log');",
+        "import * as pathlib from './modules/python/pathlib.c';\nconst p = pathlib.Path('/var/log').joinpath('ziran', 'server.log');",
+        "local pathlib = require('./modules/python/pathlib.c')\nlocal p = pathlib.Path('/var/log').joinpath('ziran', 'server.log')",
+        'Value Path = zx_import("./modules/python/pathlib.c", "Path");\nValue p = zx_method(zx_call(Path, "/var/log"), "joinpath", "ziran", "server.log");',
+    ),
+    "collections": (
+        "from collections import Counter, deque\nq = deque([1, 2, 3], maxlen=3)\nCounter('ziran').most_common(2)",
+        "import * as col from './modules/python/collections';\nconst c = col.Counter('ziran'); c.most_common(2);",
+        "import * as col from './modules/python/collections.c';\nconst c = col.Counter('ziran'); c.most_common(2);",
+        "local col = require('./modules/python/collections.c')\nlocal c = col.Counter('ziran'); print(c.total())",
+        'Value Counter = zx_import("./modules/python/collections.c", "Counter");\nValue top = zx_method(zx_call(Counter, "ziran"), "most_common", 2);',
+    ),
+    "datetime": (
+        "import datetime\ndt = datetime.datetime(2026, 12, 14, 12, 0) + datetime.timedelta(hours=3)",
+        "import * as dt from './modules/python/datetime';\ndt.datetime(2026, 12, 14, 12, 0, 0).isoformat();",
+        "import * as dt from './modules/python/datetime.c';\ndt.datetime(2026, 12, 14, 12, 0, 0).isoformat();",
+        "local dt = require('./modules/python/datetime.c')\nprint(dt.datetime(2026, 12, 14, 12, 0, 0).isoformat())",
+        'Value dt_ctor = zx_import("./modules/python/datetime.c", "datetime");\nValue s = zx_method(zx_call(dt_ctor, 2026, 12, 14, 12, 0, 0), "isoformat");',
+    ),
+    "struct": (
+        "import struct, base64\nblob = struct.pack('>HI', 7, 1024)\nstruct.unpack('>HI', base64.b64decode(base64.b64encode(blob)))",
+        "import * as st from './modules/python/struct';\nimport * as b64 from './modules/python/base64';\nst.unpack('>HI', b64.b64decode(b64.b64encode(st.pack('>HI', 7, 1024))));",
+        "import * as st from './modules/python/struct.c';\nimport * as b64 from './modules/python/base64.c';\nst.unpack('>HI', b64.b64decode(b64.b64encode(st.pack('>HI', 7, 1024))));",
+        "local st = require('./modules/python/struct.c')\nlocal u = st.unpack('>HI', st.pack('>HI', 7, 1024))",
+        'Value pack = zx_import("./modules/python/struct.c", "pack");\nValue blob = zx_call(pack, ">HI", 7, 1024);',
+    ),
+    "random": (
+        "import random, statistics\nrandom.seed(42)\n[statistics.mean([2, 4, 6, 8]), random.randint(1, 100)]",
+        "import * as rnd from './modules/python/random';\nimport * as stat from './modules/python/statistics';\nrnd.seed(42); stat.mean([2, 4, 6, 8]);",
+        "import * as rnd from './modules/python/random.c';\nimport * as stat from './modules/python/statistics.c';\nrnd.seed(42); stat.mean([2, 4, 6, 8]);",
+        "local rnd = require('./modules/python/random.c')\nlocal stat = require('./modules/python/statistics.c')\nrnd.seed(42); print(stat.mean(table.array(2, 4, 6, 8)), rnd.randint(1, 100))",
+        'Value mean = zx_import("./modules/python/statistics.c", "mean");\nValue m = zx_call(mean, zx_list(2, 4, 6, 8));',
+    ),
+    "requests": (
+        "import requests\nreq = requests.Request('GET', 'https://ziran-lang.org/api', params={'q': 'c99'}).prepare()",
+        "import * as req from './modules/python/requests';\nreq.Request('GET', 'https://ziran-lang.org/api', {}, null, { q: 'c99' }).prepare();",
+        "import * as req from './modules/python/requests.c';\nreq.Request('GET', 'https://ziran-lang.org/api', {}, null, { q: 'c99' }).prepare();",
+        "local req = require('./modules/python/requests.c')\nlocal p = req.Request('GET', 'https://ziran-lang.org/api', table.torecord({}), nil, table.torecord({ q = 'c99' })).prepare()",
+        'Value Req = zx_import("./modules/python/requests.c", "Request");\nValue prep = zx_method(zx_call(Req, "GET", "https://ziran-lang.org/api"), "prepare");',
+    ),
+    "numpy": (
+        "import numpy as np\na = np.array([[1.0, 2.0], [3.0, 4.0]])\nnp.linalg.det(a)",
+        "import * as np from './modules/python/numpy';\nconst a = np.array([[1, 2], [3, 4]]); np.linalg.det(a);",
+        "import * as np from './modules/python/numpy.c';\nconst a = np.array([[1, 2], [3, 4]]); np.linalg.det(a);",
+        "local np = require('./modules/python/numpy.c')\nlocal a = np.array(table.array(table.array(1, 2), table.array(3, 4)))\nprint(np.linalg.det(a))",
+        'Value arr = zx_import("./modules/python/numpy.c", "array");\nValue det = zx_import("./modules/python/numpy_linalg.c", "det");\nValue v = zx_call(det, zx_call(arr, zx_list(zx_list(1.0, 2.0), zx_list(3.0, 4.0))));',
+    ),
+    "itertools": (
+        "import itertools, functools\nlist(itertools.combinations([1, 2, 3], 2))\nfunctools.reduce(lambda x, y: x + y, [1, 2, 3, 4])",
+        "import * as it from './modules/python/itertools';\nimport * as fn from './modules/python/functools';\nit.combinations([1, 2, 3], 2); fn.reduce((a: number, b: number) => a + b, [1, 2, 3, 4]);",
+        "import * as it from './modules/python/itertools.c';\nimport * as fn from './modules/python/functools.c';\nit.combinations([1, 2, 3], 2); fn.reduce((a, b) => a + b, [1, 2, 3, 4]);",
+        "local it = require('./modules/python/itertools.c')\nlocal fn = require('./modules/python/functools.c')\nfn.reduce(function(a, b) return a + b end, table.array(1, 2, 3, 4))",
+        'Value comb = zx_import("./modules/python/itertools.c", "combinations");\nValue pairs = zx_call(comb, zx_list(1, 2, 3), 2);',
+    ),
+    "argparse": (
+        "import argparse\np = argparse.ArgumentParser(prog='demo')\np.add_argument('target')\np.parse_args(['build'])",
+        "import * as ap from './modules/python/argparse';\nconst p = ap.ArgumentParser({ prog: 'demo' }); p.add_argument('target'); p.parse_args(['build']);",
+        "import * as ap from './modules/python/argparse.c';\nconst p = ap.ArgumentParser({ prog: 'demo' }); p.add_argument('target'); p.parse_args(['build']);",
+        "local ap = require('./modules/python/argparse.c')\nlocal p = ap.ArgumentParser(table.torecord({ prog = 'demo' })); p.add_argument('target')",
+        'Value AP = zx_import("./modules/python/argparse.c", "ArgumentParser");\nValue p = zx_call(AP, zx_props("prog", "demo")); zx_method(p, "add_argument", "target");',
+    ),
+    "tkinter": (
+        "import tkinter as tk\nfrom tkinter import ttk\nroot = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, text='Build').pack()",
+        "import * as tk from './modules/python/tkinter';\nimport * as ttk from './modules/python/tkinter_ttk';\nconst root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, { text: 'Build' }).pack();",
+        "import * as tk from './modules/python/tkinter.c';\nimport * as ttk from './modules/python/tkinter_ttk.c';\nconst root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, { text: 'Build' }).pack();",
+        "local tk = require('./modules/python/tkinter.c')\nlocal ttk = require('./modules/python/tkinter_ttk.c')\nlocal root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, table.torecord({ text = 'Build' })).pack()",
+        'Value Tk = zx_import("./modules/python/tkinter.c", "Tk");\nValue root = zx_call(Tk); zx_method(root, "title", "Ziran Tk");',
+    ),
 }
 
 
 GROUPS = {
     'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
     'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
-    'libraries': ('Libraries', ('three', 'raylib', 'raygui', 'direct2d', 'marked', 'xterm', 'cui')),
-    'web': ('Web standards', ('html', 'css')),
+    'ui': ('UI, graphics & documents', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'marked', 'xterm', 'tkinter')),
+    'core': ('Core & text libraries', ('re', 'pathlib', 'collections', 'datetime', 'struct', 'itertools', 'argparse')),
+    'science': ('Math, science & network', ('numpy', 'random', 'requests')),
+    'web': ('Standards & data formats', ('html', 'css', 'json', 'xml')),
     'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
 }
 REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
@@ -115,6 +220,8 @@ def render(refresh_all=True, *, seed_history=False):
             raise ValueError(f'Check coverage card assignments for {assigned ^ reports.keys()}')
     cards = {}
     for name in SUITES:
+        if not (SITE / 'coverage' / f'{name}.html').is_file():
+            continue
         data = read_snapshot(name)
         suite, measured = data[name], data['measurements'][name]
         if seed_history and 'comparison' not in measured:
@@ -231,8 +338,21 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
+    if name in {"json", "xml"}:
+        directories += ["tests/coverage/standards", "tests/coverage/json"]
+    if name in {"json", "xml"}:
+        directories.append("modules/host")
+        paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts",
+                      "tests/coverage/portable.ts", "tools/web/reader.c",
+                      "tools/native-env", "tools/compiler-cache.py"})
+    if name == "json":
+        directories += ["modules/math", "modules/json", "tools/runner",
+                        "tools/web", "src/platform/web"]
     if name in {"raylib", "raygui"}:
         directories.append("modules/raylib")
+        paths.update({"modules/raster/encode.h", "modules/raster/gif.h"})
+        paths.update("modules/zip/" + source for source in (
+            "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
     if name == "raygui":
         paths.update({"tests/coverage/raylib/run.ts", "tests/coverage/raylib/reference.py"})
     if name == "direct2d":
@@ -240,6 +360,7 @@ def capture(name):
         paths.add("tests/coverage/raylib/run.ts")
     if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
+        paths.add("modules/bytes/utf8.h")
         paths.update("modules/http/" + source for source in (
             "service.json", "protocol.c", "protocol.h", "request.h", "validation.h", "curl.c"))
         paths.update("modules/zip/" + source for source in (
@@ -308,6 +429,17 @@ def capture(name):
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
+    elif name in PY_LIB_SUITES:
+        paths.add("modules/bytes/utf8.h")
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/python").glob("*")
+                     if p.suffix in {".c", ".h"})
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
+        paths.update(["tests/coverage/native.ts", "tests/coverage/freeze.ts",
+                      "tests/coverage/portable.ts", "tools/native-env"])
+        directories += ["tests/coverage/pylibs", "src/compiler", "src/zx", "src/zx2c",
+                        "src/ui/html", "src/platform/posix", "modules/host"]
+        if name == "requests":
+            directories += ["tools/runner", "modules/http"]
     elif name == "libgdx":
         paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
@@ -516,6 +648,10 @@ def explorer(name, suite, measured, *, label=None, units=None):
         units = "named exports"
     if name in {"raylib", "raygui"}:
         units = "public functions"
+    if name in {"json", "xml"}:
+        units = "grammar productions"
+    if name in PY_LIB_SUITES:
+        units = "public names"
     if name == "direct2d":
         units = "interface methods and functions"
     if name == "libgdx":
@@ -750,6 +886,25 @@ def section(name, suite, measured):
         for key, language in frontend_names.items():
             backend_names[key] = backend_names[f"{key}-zx"] = f"{language} · ZX"
             backend_names[f"{key}-native"] = f"{language} · Native"
+    if name in PY_LIB_SUITES:
+        backend_label = "Language and runtime"
+        backend_names = {
+            "py-zx": "Python · ZX",
+            "py-native": "Python · Native",
+            "ts-zx": "TypeScript · ZX",
+            "js-zx": "JavaScript · ZX",
+            "java-zx": "Java · ZX (C99 comparison binding)",
+            "lua-zx": "Lua · ZX",
+            "c-zx": "C · ZX",
+        }
+    if name in {"json", "xml"}:
+        backend_label = "Language and runtime"
+        for frontend, language in (("c", "C"), ("java", "Java"),
+                                   ("typescript", "TypeScript"), ("javascript", "JavaScript"),
+                                   ("lua", "Lua"), ("python", "Python")):
+            for runtime, title in (("zx", "ZX"), ("portable", "Portable"),
+                                   ("native", "Native"), ("native-dom", "Native DOM host")):
+                backend_names[f"{frontend}/{runtime}"] = f"{language} · {title}"
     backend_rows = "".join(f'<tr><th scope="row">{escape(backend_names.get(k, k))}</th><td>{evidence_ui.count(name, v["passed"], outcome=k + ":pass")}</td><td>{evidence_ui.count(name, v["failed"], outcome=k + ":fail")}</td></tr>' for k, v in backends.items())
     backend_table = f'<h3>Execution backends</h3><div class="table-wrap"><table aria-label="{label} backend results"><thead><tr><th scope="col">{backend_label}</th><th scope="col">Passed</th><th scope="col">Failed</th></tr></thead><tbody>{backend_rows}</tbody></table></div>' if backends else ""
     evidence = []
@@ -830,9 +985,26 @@ def section(name, suite, measured):
                    f'{replay["checkpoints"]} checkpoints per client and found '
                    f'{len(replay["mismatches"])} differences.</p>')
     if name in FRAMEWORKS:
-        gallery = f'<a href="{FRAMEWORKS[name][1]}">Try the {label} live example →</a>'
+        gallery += f'<a href="{FRAMEWORKS[name][1]}">Try the {label} live example →</a>'
     if name in GALLERIES:
         gallery += f'<a href="/{name}">Browse all {label} examples →</a>'
+    if name in PY_LIB_SUITES:
+        gallery += '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/python-libs">Multi-language C99 examples →</a>'
+    examples_drilldown = ""
+    if name in PY_LIB_EXAMPLES:
+        py_ex, ts_ex, js_ex, lua_ex, c_ex = PY_LIB_EXAMPLES[name]
+        examples_drilldown = (
+            f'<details><summary>Use in Python, TypeScript, JavaScript, Lua, Java &amp; C</summary>'
+            f'<p>One portable C99 implementation in <code>modules/python/</code> powers all six languages. Java comparisons call the C99 probe through a named binding; they do not measure the Java standard library.</p>'
+            f'<p><strong>Python</strong></p><pre><code>{escape(py_ex)}</code></pre>'
+            f'<p><strong>TypeScript</strong></p><pre><code>{escape(ts_ex)}</code></pre>'
+            f'<p><strong>JavaScript</strong></p><pre><code>{escape(js_ex)}</code></pre>'
+            f'<p><strong>Lua</strong></p><pre><code>{escape(lua_ex)}</code></pre>'
+            f'<p><strong>C</strong></p><pre><code>{escape(c_ex)}</code></pre>'
+            f'<p><strong>Java</strong></p><pre><code>import coverage.Probe;\npublic class Main {{\n  public static void main(String[] args) {{ Probe.run(); }}\n}}</code></pre>'
+            f'<p>The coverage runner generates <code>probe.c</code> with the observations above and a <code>Probe.run()</code> export. Its <code>java.bindings</code> file contains <code>coverage.Probe ./probe.c</code>. See <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/pylibs/run.ts">the runnable six-language comparison drivers</a>.</p>'
+            f'</details>'
+        )
     timestamp = measured["generated_at"]
     source_link = f'<a href="#{name}-inputs">Source hashes</a>' if inputs else ''
     return f'''<section id="{name}" aria-labelledby="{name}-title">
@@ -853,6 +1025,7 @@ def section(name, suite, measured):
             {sampling}
             <p class="measurement"><time datetime="{timestamp}">{timestamp.replace('T', ' ').replace('Z', ' UTC')}</time> · {reference_link(name, suite)}</p>
           </details>
+          {examples_drilldown}
         </div>
         {card(name, suite, detail=True)}
       </div>
@@ -874,6 +1047,11 @@ def validated_capture(suite):
     if measurement is None:
         return None
     expected_artifacts = {
+        **{name: {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so"}
+           for name in PY_LIB_SUITES},
+        "requests": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so", "zx-modules.so"},
+        "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
+        "xml": {"compiler", "reference"},
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
         "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},
         "raygui": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},

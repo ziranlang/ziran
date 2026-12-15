@@ -4,6 +4,8 @@
   <url><loc>https://ziran-lang.org/get-started</loc></url>
   <url><loc>https://ziran-lang.org/showcase</loc></url>
   <url><loc>https://ziran-lang.org/examples</loc></url>
+  <url><loc>https://ziran-lang.org/examples/raylib</loc></url>
+  <url><loc>https://ziran-lang.org/examples/raygui</loc></url>
   <url><loc>https://ziran-lang.org/examples/three</loc></url>
   <url><loc>https://ziran-lang.org/examples/react</loc></url>
   <url><loc>https://ziran-lang.org/examples/love</loc></url>
@@ -173,18 +175,32 @@
   <url><loc>https://ziran-lang.org/coverage/javascript</loc></url>
   <url><loc>https://ziran-lang.org/coverage/lua</loc></url>
   <url><loc>https://ziran-lang.org/coverage/python</loc></url>
-  <url><loc>https://ziran-lang.org/coverage/raylib</loc></url>
-  <url><loc>https://ziran-lang.org/coverage/raygui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/react</loc></url>
   <url><loc>https://ziran-lang.org/coverage/mui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/love</loc></url>
   <url><loc>https://ziran-lang.org/coverage/libgdx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/three</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/raylib</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/raygui</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/direct2d</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/cui</loc></url>
   <url><loc>https://ziran-lang.org/coverage/marked</loc></url>
   <url><loc>https://ziran-lang.org/coverage/xterm</loc></url>
-  <url><loc>https://ziran-lang.org/coverage/cui</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/tkinter</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/re</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/pathlib</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/collections</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/datetime</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/struct</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/itertools</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/argparse</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/numpy</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/random</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/requests</loc></url>
   <url><loc>https://ziran-lang.org/coverage/html</loc></url>
   <url><loc>https://ziran-lang.org/coverage/css</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/json</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/xml</loc></url>
   <url><loc>https://ziran-lang.org/coverage/android</loc></url>
   <url><loc>https://ziran-lang.org/coverage/linux</loc></url>
   <url><loc>https://ziran-lang.org/coverage/behavior</loc></url>

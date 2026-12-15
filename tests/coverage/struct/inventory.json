@@ -1,0 +1,245 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "struct",
+  "sources": [
+    {
+      "name": "struct (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/struct.html",
+      "sha256": "9c231f9497caf513a22dee8f790b07f969b0e45854a0bdd6dd84b492e08c2856",
+      "license": "Python Software Foundation License Version 2"
+    },
+    {
+      "name": "base64 (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/base64.html",
+      "sha256": "4899f39b88d4df432713f4a605747b0b737fe8bce3e654b574cad1e1f76c1abe",
+      "license": "Python Software Foundation License Version 2"
+    }
+  ],
+  "features": [
+    {
+      "id": "Struct",
+      "name": "Struct",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "calcsize",
+      "name": "calcsize",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "error",
+      "name": "error",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "iter_unpack",
+      "name": "iter_unpack",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "pack",
+      "name": "pack",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "pack_into",
+      "name": "pack_into",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "unpack",
+      "name": "unpack",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "unpack_from",
+      "name": "unpack_from",
+      "category": "struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "Struct.format",
+      "name": "Struct.format",
+      "category": "Struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "Struct.iter_unpack",
+      "name": "Struct.iter_unpack",
+      "category": "Struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "Struct.pack",
+      "name": "Struct.pack",
+      "category": "Struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "Struct.pack_into",
+      "name": "Struct.pack_into",
+      "category": "Struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "Struct.size",
+      "name": "Struct.size",
+      "category": "Struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "Struct.unpack",
+      "name": "Struct.unpack",
+      "category": "Struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "Struct.unpack_from",
+      "name": "Struct.unpack_from",
+      "category": "Struct",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.a85decode",
+      "name": "base64.a85decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.a85encode",
+      "name": "base64.a85encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b16decode",
+      "name": "base64.b16decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b16encode",
+      "name": "base64.b16encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b32decode",
+      "name": "base64.b32decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b32encode",
+      "name": "base64.b32encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b32hexdecode",
+      "name": "base64.b32hexdecode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b32hexencode",
+      "name": "base64.b32hexencode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b64decode",
+      "name": "base64.b64decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b64encode",
+      "name": "base64.b64encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b85decode",
+      "name": "base64.b85decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.b85encode",
+      "name": "base64.b85encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.decode",
+      "name": "base64.decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.decodebytes",
+      "name": "base64.decodebytes",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.encode",
+      "name": "base64.encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.encodebytes",
+      "name": "base64.encodebytes",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.standard_b64decode",
+      "name": "base64.standard_b64decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.standard_b64encode",
+      "name": "base64.standard_b64encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.urlsafe_b64decode",
+      "name": "base64.urlsafe_b64decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.urlsafe_b64encode",
+      "name": "base64.urlsafe_b64encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.z85decode",
+      "name": "base64.z85decode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    },
+    {
+      "id": "base64.z85encode",
+      "name": "base64.z85encode",
+      "category": "base64",
+      "url": "https://docs.python.org/3.13/library/struct.html"
+    }
+  ],
+  "excluded": []
+}

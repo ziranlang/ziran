@@ -1,0 +1,526 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "xml",
+  "sources": [
+    {
+      "name": "XML grammar",
+      "version": "XML 1.0, Fifth Edition (26 November 2008)",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/",
+      "sha256": "f58a4b9e1e5b8bac13fb55c4e5c7c8c5e2c176aa45ee68e2f1ab2498511927ec",
+      "license": "W3C Document License"
+    }
+  ],
+  "features": [
+    {
+      "id": "NT-document",
+      "category": "XML 1.0 grammar",
+      "name": "[1] document",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-document"
+    },
+    {
+      "id": "NT-Char",
+      "category": "XML 1.0 grammar",
+      "name": "[2] Char",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Char"
+    },
+    {
+      "id": "NT-S",
+      "category": "XML 1.0 grammar",
+      "name": "[3] S",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-S"
+    },
+    {
+      "id": "NT-NameStartChar",
+      "category": "XML 1.0 grammar",
+      "name": "[4] NameStartChar",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-NameStartChar"
+    },
+    {
+      "id": "NT-NameChar",
+      "category": "XML 1.0 grammar",
+      "name": "[4a] NameChar",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-NameChar"
+    },
+    {
+      "id": "NT-Name",
+      "category": "XML 1.0 grammar",
+      "name": "[5] Name",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Name"
+    },
+    {
+      "id": "NT-Names",
+      "category": "XML 1.0 grammar",
+      "name": "[6] Names",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Names"
+    },
+    {
+      "id": "NT-Nmtoken",
+      "category": "XML 1.0 grammar",
+      "name": "[7] Nmtoken",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Nmtoken"
+    },
+    {
+      "id": "NT-Nmtokens",
+      "category": "XML 1.0 grammar",
+      "name": "[8] Nmtokens",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Nmtokens"
+    },
+    {
+      "id": "NT-EntityValue",
+      "category": "XML 1.0 grammar",
+      "name": "[9] EntityValue",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EntityValue"
+    },
+    {
+      "id": "NT-AttValue",
+      "category": "XML 1.0 grammar",
+      "name": "[10] AttValue",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-AttValue"
+    },
+    {
+      "id": "NT-SystemLiteral",
+      "category": "XML 1.0 grammar",
+      "name": "[11] SystemLiteral",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-SystemLiteral"
+    },
+    {
+      "id": "NT-PubidLiteral",
+      "category": "XML 1.0 grammar",
+      "name": "[12] PubidLiteral",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PubidLiteral"
+    },
+    {
+      "id": "NT-PubidChar",
+      "category": "XML 1.0 grammar",
+      "name": "[13] PubidChar",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PubidChar"
+    },
+    {
+      "id": "NT-CharData",
+      "category": "XML 1.0 grammar",
+      "name": "[14] CharData",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-CharData"
+    },
+    {
+      "id": "NT-Comment",
+      "category": "XML 1.0 grammar",
+      "name": "[15] Comment",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Comment"
+    },
+    {
+      "id": "NT-PI",
+      "category": "XML 1.0 grammar",
+      "name": "[16] PI",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PI"
+    },
+    {
+      "id": "NT-PITarget",
+      "category": "XML 1.0 grammar",
+      "name": "[17] PITarget",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PITarget"
+    },
+    {
+      "id": "NT-CDSect",
+      "category": "XML 1.0 grammar",
+      "name": "[18] CDSect",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-CDSect"
+    },
+    {
+      "id": "NT-CDStart",
+      "category": "XML 1.0 grammar",
+      "name": "[19] CDStart",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-CDStart"
+    },
+    {
+      "id": "NT-CData",
+      "category": "XML 1.0 grammar",
+      "name": "[20] CData",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-CData"
+    },
+    {
+      "id": "NT-CDEnd",
+      "category": "XML 1.0 grammar",
+      "name": "[21] CDEnd",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-CDEnd"
+    },
+    {
+      "id": "NT-prolog",
+      "category": "XML 1.0 grammar",
+      "name": "[22] prolog",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-prolog"
+    },
+    {
+      "id": "NT-XMLDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[23] XMLDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-XMLDecl"
+    },
+    {
+      "id": "NT-VersionInfo",
+      "category": "XML 1.0 grammar",
+      "name": "[24] VersionInfo",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-VersionInfo"
+    },
+    {
+      "id": "NT-Eq",
+      "category": "XML 1.0 grammar",
+      "name": "[25] Eq",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Eq"
+    },
+    {
+      "id": "NT-VersionNum",
+      "category": "XML 1.0 grammar",
+      "name": "[26] VersionNum",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-VersionNum"
+    },
+    {
+      "id": "NT-Misc",
+      "category": "XML 1.0 grammar",
+      "name": "[27] Misc",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Misc"
+    },
+    {
+      "id": "NT-doctypedecl",
+      "category": "XML 1.0 grammar",
+      "name": "[28] doctypedecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-doctypedecl"
+    },
+    {
+      "id": "NT-DeclSep",
+      "category": "XML 1.0 grammar",
+      "name": "[28a] DeclSep",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-DeclSep"
+    },
+    {
+      "id": "NT-intSubset",
+      "category": "XML 1.0 grammar",
+      "name": "[28b] intSubset",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-intSubset"
+    },
+    {
+      "id": "NT-markupdecl",
+      "category": "XML 1.0 grammar",
+      "name": "[29] markupdecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-markupdecl"
+    },
+    {
+      "id": "NT-extSubset",
+      "category": "XML 1.0 grammar",
+      "name": "[30] extSubset",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-extSubset"
+    },
+    {
+      "id": "NT-extSubsetDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[31] extSubsetDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-extSubsetDecl"
+    },
+    {
+      "id": "NT-SDDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[32] SDDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-SDDecl"
+    },
+    {
+      "id": "NT-element",
+      "category": "XML 1.0 grammar",
+      "name": "[39] element",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-element"
+    },
+    {
+      "id": "NT-STag",
+      "category": "XML 1.0 grammar",
+      "name": "[40] STag",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-STag"
+    },
+    {
+      "id": "NT-Attribute",
+      "category": "XML 1.0 grammar",
+      "name": "[41] Attribute",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Attribute"
+    },
+    {
+      "id": "NT-ETag",
+      "category": "XML 1.0 grammar",
+      "name": "[42] ETag",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-ETag"
+    },
+    {
+      "id": "NT-content",
+      "category": "XML 1.0 grammar",
+      "name": "[43] content",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-content"
+    },
+    {
+      "id": "NT-EmptyElemTag",
+      "category": "XML 1.0 grammar",
+      "name": "[44] EmptyElemTag",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EmptyElemTag"
+    },
+    {
+      "id": "NT-elementdecl",
+      "category": "XML 1.0 grammar",
+      "name": "[45] elementdecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-elementdecl"
+    },
+    {
+      "id": "NT-contentspec",
+      "category": "XML 1.0 grammar",
+      "name": "[46] contentspec",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-contentspec"
+    },
+    {
+      "id": "NT-children",
+      "category": "XML 1.0 grammar",
+      "name": "[47] children",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-children"
+    },
+    {
+      "id": "NT-cp",
+      "category": "XML 1.0 grammar",
+      "name": "[48] cp",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-cp"
+    },
+    {
+      "id": "NT-choice",
+      "category": "XML 1.0 grammar",
+      "name": "[49] choice",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-choice"
+    },
+    {
+      "id": "NT-seq",
+      "category": "XML 1.0 grammar",
+      "name": "[50] seq",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-seq"
+    },
+    {
+      "id": "NT-Mixed",
+      "category": "XML 1.0 grammar",
+      "name": "[51] Mixed",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Mixed"
+    },
+    {
+      "id": "NT-AttlistDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[52] AttlistDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-AttlistDecl"
+    },
+    {
+      "id": "NT-AttDef",
+      "category": "XML 1.0 grammar",
+      "name": "[53] AttDef",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-AttDef"
+    },
+    {
+      "id": "NT-AttType",
+      "category": "XML 1.0 grammar",
+      "name": "[54] AttType",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-AttType"
+    },
+    {
+      "id": "NT-StringType",
+      "category": "XML 1.0 grammar",
+      "name": "[55] StringType",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-StringType"
+    },
+    {
+      "id": "NT-TokenizedType",
+      "category": "XML 1.0 grammar",
+      "name": "[56] TokenizedType",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-TokenizedType"
+    },
+    {
+      "id": "NT-EnumeratedType",
+      "category": "XML 1.0 grammar",
+      "name": "[57] EnumeratedType",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EnumeratedType"
+    },
+    {
+      "id": "NT-NotationType",
+      "category": "XML 1.0 grammar",
+      "name": "[58] NotationType",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-NotationType"
+    },
+    {
+      "id": "NT-Enumeration",
+      "category": "XML 1.0 grammar",
+      "name": "[59] Enumeration",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Enumeration"
+    },
+    {
+      "id": "NT-DefaultDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[60] DefaultDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-DefaultDecl"
+    },
+    {
+      "id": "NT-conditionalSect",
+      "category": "XML 1.0 grammar",
+      "name": "[61] conditionalSect",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-conditionalSect"
+    },
+    {
+      "id": "NT-includeSect",
+      "category": "XML 1.0 grammar",
+      "name": "[62] includeSect",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-includeSect"
+    },
+    {
+      "id": "NT-ignoreSect",
+      "category": "XML 1.0 grammar",
+      "name": "[63] ignoreSect",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-ignoreSect"
+    },
+    {
+      "id": "NT-ignoreSectContents",
+      "category": "XML 1.0 grammar",
+      "name": "[64] ignoreSectContents",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-ignoreSectContents"
+    },
+    {
+      "id": "NT-Ignore",
+      "category": "XML 1.0 grammar",
+      "name": "[65] Ignore",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Ignore"
+    },
+    {
+      "id": "NT-CharRef",
+      "category": "XML 1.0 grammar",
+      "name": "[66] CharRef",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-CharRef"
+    },
+    {
+      "id": "NT-Reference",
+      "category": "XML 1.0 grammar",
+      "name": "[67] Reference",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Reference"
+    },
+    {
+      "id": "NT-EntityRef",
+      "category": "XML 1.0 grammar",
+      "name": "[68] EntityRef",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EntityRef"
+    },
+    {
+      "id": "NT-PEReference",
+      "category": "XML 1.0 grammar",
+      "name": "[69] PEReference",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PEReference"
+    },
+    {
+      "id": "NT-EntityDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[70] EntityDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EntityDecl"
+    },
+    {
+      "id": "NT-GEDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[71] GEDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-GEDecl"
+    },
+    {
+      "id": "NT-PEDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[72] PEDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PEDecl"
+    },
+    {
+      "id": "NT-EntityDef",
+      "category": "XML 1.0 grammar",
+      "name": "[73] EntityDef",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EntityDef"
+    },
+    {
+      "id": "NT-PEDef",
+      "category": "XML 1.0 grammar",
+      "name": "[74] PEDef",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PEDef"
+    },
+    {
+      "id": "NT-ExternalID",
+      "category": "XML 1.0 grammar",
+      "name": "[75] ExternalID",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-ExternalID"
+    },
+    {
+      "id": "NT-NDataDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[76] NDataDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-NDataDecl"
+    },
+    {
+      "id": "NT-TextDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[77] TextDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-TextDecl"
+    },
+    {
+      "id": "NT-extParsedEnt",
+      "category": "XML 1.0 grammar",
+      "name": "[78] extParsedEnt",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-extParsedEnt"
+    },
+    {
+      "id": "NT-EncodingDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[80] EncodingDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EncodingDecl"
+    },
+    {
+      "id": "NT-EncName",
+      "category": "XML 1.0 grammar",
+      "name": "[81] EncName",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-EncName"
+    },
+    {
+      "id": "NT-NotationDecl",
+      "category": "XML 1.0 grammar",
+      "name": "[82] NotationDecl",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-NotationDecl"
+    },
+    {
+      "id": "NT-PublicID",
+      "category": "XML 1.0 grammar",
+      "name": "[83] PublicID",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-PublicID"
+    },
+    {
+      "id": "NT-Letter",
+      "category": "Compatibility productions",
+      "name": "[84] Letter",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Letter"
+    },
+    {
+      "id": "NT-BaseChar",
+      "category": "Compatibility productions",
+      "name": "[85] BaseChar",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-BaseChar"
+    },
+    {
+      "id": "NT-Ideographic",
+      "category": "Compatibility productions",
+      "name": "[86] Ideographic",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Ideographic"
+    },
+    {
+      "id": "NT-CombiningChar",
+      "category": "Compatibility productions",
+      "name": "[87] CombiningChar",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-CombiningChar"
+    },
+    {
+      "id": "NT-Digit",
+      "category": "Compatibility productions",
+      "name": "[88] Digit",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Digit"
+    },
+    {
+      "id": "NT-Extender",
+      "category": "Compatibility productions",
+      "name": "[89] Extender",
+      "url": "https://www.w3.org/TR/2008/REC-xml-20081126/#NT-Extender"
+    }
+  ],
+  "excluded": []
+}

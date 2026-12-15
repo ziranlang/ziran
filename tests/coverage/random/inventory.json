@@ -1,0 +1,461 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "random",
+  "sources": [
+    {
+      "name": "random (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/random.html",
+      "sha256": "39f53b25d84a27e1be0b9116d74497c9466d749660692a25a0d14687175a6db0",
+      "license": "Python Software Foundation License Version 2"
+    },
+    {
+      "name": "statistics (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/statistics.html",
+      "sha256": "0f618d7c13e99f5289d5e2a20ba8b7340be27ab424f2bffb739ab3be291fe261",
+      "license": "Python Software Foundation License Version 2"
+    }
+  ],
+  "features": [
+    {
+      "id": "Random",
+      "name": "Random",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "SystemRandom",
+      "name": "SystemRandom",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "betavariate",
+      "name": "betavariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "binomialvariate",
+      "name": "binomialvariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "choice",
+      "name": "choice",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "choices",
+      "name": "choices",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "expovariate",
+      "name": "expovariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "gammavariate",
+      "name": "gammavariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "gauss",
+      "name": "gauss",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "getrandbits",
+      "name": "getrandbits",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "getstate",
+      "name": "getstate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "lognormvariate",
+      "name": "lognormvariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "normalvariate",
+      "name": "normalvariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "paretovariate",
+      "name": "paretovariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "randbytes",
+      "name": "randbytes",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "randint",
+      "name": "randint",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "random",
+      "name": "random",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "randrange",
+      "name": "randrange",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "sample",
+      "name": "sample",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "seed",
+      "name": "seed",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "setstate",
+      "name": "setstate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "shuffle",
+      "name": "shuffle",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "triangular",
+      "name": "triangular",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "uniform",
+      "name": "uniform",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "vonmisesvariate",
+      "name": "vonmisesvariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "weibullvariate",
+      "name": "weibullvariate",
+      "category": "random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.VERSION",
+      "name": "Random.VERSION",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.betavariate",
+      "name": "Random.betavariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.binomialvariate",
+      "name": "Random.binomialvariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.choice",
+      "name": "Random.choice",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.choices",
+      "name": "Random.choices",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.expovariate",
+      "name": "Random.expovariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.gammavariate",
+      "name": "Random.gammavariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.gauss",
+      "name": "Random.gauss",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.getrandbits",
+      "name": "Random.getrandbits",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.getstate",
+      "name": "Random.getstate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.lognormvariate",
+      "name": "Random.lognormvariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.normalvariate",
+      "name": "Random.normalvariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.paretovariate",
+      "name": "Random.paretovariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.randbytes",
+      "name": "Random.randbytes",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.randint",
+      "name": "Random.randint",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.random",
+      "name": "Random.random",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.randrange",
+      "name": "Random.randrange",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.sample",
+      "name": "Random.sample",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.seed",
+      "name": "Random.seed",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.setstate",
+      "name": "Random.setstate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.shuffle",
+      "name": "Random.shuffle",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.triangular",
+      "name": "Random.triangular",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.uniform",
+      "name": "Random.uniform",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.vonmisesvariate",
+      "name": "Random.vonmisesvariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "Random.weibullvariate",
+      "name": "Random.weibullvariate",
+      "category": "Random",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.NormalDist",
+      "name": "statistics.NormalDist",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.StatisticsError",
+      "name": "statistics.StatisticsError",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.correlation",
+      "name": "statistics.correlation",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.covariance",
+      "name": "statistics.covariance",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.fmean",
+      "name": "statistics.fmean",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.geometric_mean",
+      "name": "statistics.geometric_mean",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.harmonic_mean",
+      "name": "statistics.harmonic_mean",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.kde",
+      "name": "statistics.kde",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.kde_random",
+      "name": "statistics.kde_random",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.linear_regression",
+      "name": "statistics.linear_regression",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.mean",
+      "name": "statistics.mean",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.median",
+      "name": "statistics.median",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.median_grouped",
+      "name": "statistics.median_grouped",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.median_high",
+      "name": "statistics.median_high",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.median_low",
+      "name": "statistics.median_low",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.mode",
+      "name": "statistics.mode",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.multimode",
+      "name": "statistics.multimode",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.pstdev",
+      "name": "statistics.pstdev",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.pvariance",
+      "name": "statistics.pvariance",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.quantiles",
+      "name": "statistics.quantiles",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.stdev",
+      "name": "statistics.stdev",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    },
+    {
+      "id": "statistics.variance",
+      "name": "statistics.variance",
+      "category": "statistics",
+      "url": "https://docs.python.org/3.13/library/random.html"
+    }
+  ],
+  "excluded": []
+}

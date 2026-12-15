@@ -25,12 +25,15 @@ first paint. The site theme and exported Material UI theme are independent.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
   `javascript`, `typescript`, `java`, `python`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
-  `cui`, `xterm`, `marked`, `raylib` and `raygui`. Each page embeds its own report and measurement
+  `cui`, `xterm`, `marked`, `raylib`, `raygui`, `direct2d`, `json`, `xml`, `re`, `pathlib`,
+  `collections`, `datetime`, `struct`, `random`, `requests`, `numpy`, `itertools`,
+  `argparse` and `tkinter`. Each page embeds its own report and measurement
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
-- Group one grid of standard ring cards into Languages, Frameworks, Libraries,
-  Web standards and Platform APIs. The overview measures compatibility surfaces;
+- Group one grid of standard ring cards into Languages, Frameworks, UI/graphics/documents,
+  Core/text libraries, Math/science/network, Standards/data formats and Platform APIs.
+  The overview measures compatibility surfaces;
   the separate module inventory lists shared C99 implementations. Keep React,
   React Native and React DOM together. Show the pass rate and Passed, Failing and Untested counts. The
   TypeScript card measures diagnostic matches. React Native and React DOM
@@ -87,6 +90,14 @@ first paint. The site theme and exported Material UI theme are independent.
       npm run coverage:three -- --require-complete --output /tmp/ziran-three.json
       python3 scripts/site_coverage.py update --report /tmp/ziran-three.json
       node_modules/.bin/prettier --write site/coverage.html site/coverage/three.html
+
+  Use `coverage:json` and `coverage:xml` for the pinned RFC 8259 and XML 1.0
+  grammar inventories. Both exercise all six frontends. XML measures the native
+  DOM host; JSON measures ZX, portable execution and native code. See the
+  [data format workflow](../tests/coverage/standards/README.md) for their scope.
+  The [Python-compatible library workflow](../tests/coverage/pylibs/README.md)
+  lists the library suites and their six-language C99 comparisons. Update each
+  saved page from its actual suite report with `site_coverage.py update`.
 
   Use `marked` and `coverage:marked` to compare Markdown parsing, tokens,
   renderers and extensions across C, TypeScript and Lua against pinned Marked.

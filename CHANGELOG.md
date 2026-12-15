@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Add pinned JSON and XML grammar inventories and popular C99 library comparisons
+  to coverage in C, Java, TypeScript, JavaScript, Lua and Python. Keep untested
+  public names visible in the inventory totals and searchable detail pages.
+- Add raylib directory operations, animated GIF frames, Perlin noise and cubemap
+  layouts, backed by portable C99 file and directory state and a reusable raster
+  GIF decoder.
+
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded
   Windows observations in the Direct2D coverage report.

@@ -27,10 +27,67 @@ export function freezeWorker(root: string, entry: string, outfile: string) {
   });
 }
 
+// The native DOM host executes inside the compiler. Freeze only the artifact
+// actually exercised by those comparisons, rather than claiming other runners.
+export function freezeCompiler(suite: "xml", root: string, dir: string, run: Run) {
+  function capture() {
+    const file = path.join(dir, "inputs.json");
+    run("python3", ["scripts/site_coverage.py", "capture", suite, "--output", file]);
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  }
+  const before = capture();
+  run("make", ["-s", "-j1", "build/ziran-compile"]);
+  const compiler = path.join(dir, "ziran-compile");
+  fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
+  if (!isDeepStrictEqual(before.inputs, capture().inputs)) {
+    throw Error(
+      `${suite} inputs changed while freezing the compiler. Rerun measurement.`
+    );
+  }
+  const compilerHash = digest(compiler);
+  return {
+    compiler,
+    finish(reference: string[]) {
+      if (digest(compiler) !== compilerHash) {
+        throw Error(`${suite} compiler changed during measurement`);
+      }
+      return {
+        capture: before,
+        capture_sha256: hash(JSON.stringify(before)),
+        artifacts: {
+          compiler: compilerHash,
+          reference: hash(JSON.stringify(reference))
+        },
+        validated_before_and_after_freeze: true,
+        artifacts_stable: true
+      };
+    }
+  };
+}
+
 // Use the same compiler, portable runner and native headers for every example,
 // even when another build updates the checkout during the comparisons.
 export function freeze(
-  suite: "java" | "python" | "raylib" | "raygui" | "direct2d" | "typescript",
+  suite:
+    | "java"
+    | "python"
+    | "raylib"
+    | "raygui"
+    | "direct2d"
+    | "typescript"
+    | "json"
+    | "xml"
+    | "re"
+    | "pathlib"
+    | "collections"
+    | "datetime"
+    | "struct"
+    | "random"
+    | "requests"
+    | "numpy"
+    | "itertools"
+    | "argparse"
+    | "tkinter",
   root: string,
   dir: string,
   run: Run
@@ -45,7 +102,28 @@ export function freeze(
   const before = capture();
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
-  const providers = suite === "python" ? ["zx-http.so"] : [];
+  const providers: string[] = [];
+  if (suite === "python" || suite === "requests") {
+    providers.push("zx-http.so");
+  }
+  if (
+    [
+      "json",
+      "re",
+      "pathlib",
+      "collections",
+      "datetime",
+      "struct",
+      "random",
+      "requests",
+      "numpy",
+      "itertools",
+      "argparse",
+      "tkinter"
+    ].includes(suite)
+  ) {
+    providers.push("zx-modules.so");
+  }
   const make = providers.length
     ? ["sh", path.join(root, "tools/native-env"), "make"]
     : ["make"];
@@ -79,7 +157,16 @@ export function freeze(
     }
   }
   const includes = path.join(include, "src");
-  const buildRuntime = freezeNativeRuntime(root, dir, run, includes);
+  const lua =
+    suite === "json"
+      ? JSON.parse(fs.readFileSync(path.join(root, "src/zx/lua/native.json"), "utf8"))
+      : undefined;
+  const luaSources = lua
+    ? [...lua.native.sources, ...lua.native.load.sources].map((file: string) =>
+        path.resolve(root, "src/zx/lua", file)
+      )
+    : [];
+  const buildRuntime = freezeNativeRuntime(root, dir, run, includes, luaSources);
   const hashes = (snapshot: typeof before) =>
     snapshot.inputs.map((item) => [item.path, item.sha256]);
   if (!isDeepStrictEqual(hashes(before), hashes(capture()))) {
@@ -88,7 +175,8 @@ export function freeze(
     );
   }
   const runtime = buildRuntime();
-  const native = nativeLinker(dir, run, compiler, includes, runtime);
+  const native = nativeLinker(dir, run, compiler, includes, runtime, lua?.register);
+  const extraPaths: Record<string, string> = {};
   const fingerprint = () => ({
     compiler: digest(compiler),
     runner: digest(runner),
@@ -97,6 +185,9 @@ export function freeze(
     ),
     worker: digest(worker),
     native_runtime: digest(runtime),
+    ...Object.fromEntries(
+      Object.entries(extraPaths).map(([name, file]) => [name, digest(file)])
+    ),
     native_headers: hash(
       JSON.stringify(
         headers.map((item) => [item.path, digest(path.join(include, item.path))])
@@ -110,6 +201,22 @@ export function freeze(
     runner,
     worker,
     native,
+    verifyInputs() {
+      if (!isDeepStrictEqual(hashes(before), hashes(capture()))) {
+        throw Error(
+          `${suite} inputs changed while preparing execution artifacts. Rerun measurement.`
+        );
+      }
+    },
+    addArtifacts(paths: Record<string, string>) {
+      for (const [name, file] of Object.entries(paths)) {
+        if (name in artifacts) {
+          throw Error(`Duplicate artifact ${name}`);
+        }
+        extraPaths[name] = file;
+        Object.assign(artifacts, { [name]: digest(file) });
+      }
+    },
     finish(reference: string[] | string[][]) {
       if (!isDeepStrictEqual(artifacts, fingerprint())) {
         throw Error(`${suite} execution artifacts changed during measurement`);

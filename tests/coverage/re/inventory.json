@@ -1,0 +1,364 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "re",
+  "sources": [
+    {
+      "name": "re (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/re.html",
+      "sha256": "dbe158a677c6aaacf717ea2abc23c56233453d38024aef75b7c3d93612cabb93",
+      "license": "Python Software Foundation License Version 2"
+    }
+  ],
+  "features": [
+    {
+      "id": "A",
+      "name": "A",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "ASCII",
+      "name": "ASCII",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "DOTALL",
+      "name": "DOTALL",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "I",
+      "name": "I",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "IGNORECASE",
+      "name": "IGNORECASE",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "L",
+      "name": "L",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "LOCALE",
+      "name": "LOCALE",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "M",
+      "name": "M",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "MULTILINE",
+      "name": "MULTILINE",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match",
+      "name": "Match",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "NOFLAG",
+      "name": "NOFLAG",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern",
+      "name": "Pattern",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "PatternError",
+      "name": "PatternError",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "RegexFlag",
+      "name": "RegexFlag",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "S",
+      "name": "S",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "U",
+      "name": "U",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "UNICODE",
+      "name": "UNICODE",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "VERBOSE",
+      "name": "VERBOSE",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "X",
+      "name": "X",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "compile",
+      "name": "compile",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "error",
+      "name": "error",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "escape",
+      "name": "escape",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "findall",
+      "name": "findall",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "finditer",
+      "name": "finditer",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "fullmatch",
+      "name": "fullmatch",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "match",
+      "name": "match",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "purge",
+      "name": "purge",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "search",
+      "name": "search",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "split",
+      "name": "split",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "sub",
+      "name": "sub",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "subn",
+      "name": "subn",
+      "category": "re",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.findall",
+      "name": "Pattern.findall",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.finditer",
+      "name": "Pattern.finditer",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.flags",
+      "name": "Pattern.flags",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.fullmatch",
+      "name": "Pattern.fullmatch",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.groupindex",
+      "name": "Pattern.groupindex",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.groups",
+      "name": "Pattern.groups",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.match",
+      "name": "Pattern.match",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.pattern",
+      "name": "Pattern.pattern",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.scanner",
+      "name": "Pattern.scanner",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.search",
+      "name": "Pattern.search",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.split",
+      "name": "Pattern.split",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.sub",
+      "name": "Pattern.sub",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Pattern.subn",
+      "name": "Pattern.subn",
+      "category": "Pattern",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.end",
+      "name": "Match.end",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.endpos",
+      "name": "Match.endpos",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.expand",
+      "name": "Match.expand",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.group",
+      "name": "Match.group",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.groupdict",
+      "name": "Match.groupdict",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.groups",
+      "name": "Match.groups",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.lastgroup",
+      "name": "Match.lastgroup",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.lastindex",
+      "name": "Match.lastindex",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.pos",
+      "name": "Match.pos",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.re",
+      "name": "Match.re",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.regs",
+      "name": "Match.regs",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.span",
+      "name": "Match.span",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.start",
+      "name": "Match.start",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    },
+    {
+      "id": "Match.string",
+      "name": "Match.string",
+      "category": "Match",
+      "url": "https://docs.python.org/3.13/library/re.html"
+    }
+  ],
+  "excluded": []
+}

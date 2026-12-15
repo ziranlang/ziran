@@ -33,10 +33,11 @@ export function freezeNativeRuntime(
   root: string,
   directory: string,
   run: (executable: string, args: string[]) => string,
-  includeDirectory: string
+  includeDirectory: string,
+  extraSources: string[] = []
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
-  const units = nativeSources(root).map((file, index) => {
+  const units = [...nativeSources(root), ...extraSources].map((file, index) => {
     const output = path.join(directory, `runtime-${index}.i`);
     run(cc, [...flags, "-E", file, "-o", output]);
     return output;
@@ -67,13 +68,26 @@ export function nativeLinker(
   run: (executable: string, args: string[]) => string,
   compiler: string,
   includeDirectory: string,
-  runtime: string
+  runtime: string,
+  prepareServices?: string
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
   return (image: string) => {
     const source = path.join(directory, "program.c");
     const binary = path.join(directory, "program");
     run(compiler, ["emit-native", image, "-o", source]);
+    if (prepareServices) {
+      if (!/^[A-Za-z_]\w*$/.test(prepareServices)) {
+        throw Error("Invalid native registration function");
+      }
+      fs.writeFileSync(
+        source,
+        '#include "zx/runtime.h"\n' +
+          `void ${prepareServices}(ZxRuntime *, void *);\n` +
+          `#define ZIRAN_PREPARE_SERVICES ${prepareServices}\n` +
+          fs.readFileSync(source, "utf8")
+      );
+    }
     run(cc, [...flags, source, runtime, "-lm", "-o", binary]);
     return binary;
   };

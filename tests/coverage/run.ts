@@ -25,10 +25,12 @@ import { luaOracle } from "./lua/oracle.ts";
 import { nativeBatch as luaNativeBatch } from "./lua/native.ts";
 import { javascript } from "./javascript/run.ts";
 import { python } from "./python/run.ts";
+import { runPyLibSuite } from "./pylibs/run.ts";
 import { java } from "./java/run.ts";
 import { c } from "./c/run.ts";
 import { direct2d } from "./direct2d/run.ts";
 import { raylib } from "./raylib/run.ts";
+import { json, xml } from "./standards/run.ts";
 import { love } from "./love/run.ts";
 import { three } from "./three/run.ts";
 import { cui } from "./cui/run.ts";
@@ -91,9 +93,24 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const args = process.argv.slice(2);
 const selected = args[0] && !args[0].startsWith("--") ? args.shift()! : "all";
+const pyLibSuites = [
+  "re",
+  "pathlib",
+  "collections",
+  "datetime",
+  "struct",
+  "random",
+  "requests",
+  "numpy",
+  "itertools",
+  "argparse",
+  "tkinter"
+] as const;
 const suiteNames = [
   "html",
   "css",
+  "json",
+  "xml",
   "typescript",
   "javascript",
   "lua",
@@ -110,7 +127,8 @@ const suiteNames = [
   "xterm",
   "react",
   "mui",
-  "cui"
+  "cui",
+  ...pyLibSuites
 ];
 const uiSuites = ["react", "mui", "cui", "css"];
 if (![...suiteNames, "ui", "all", "publish"].includes(selected)) {
@@ -1107,6 +1125,8 @@ try {
   > = {
     html,
     css,
+    json: () => json(root, scratch, env),
+    xml: () => xml(root, scratch, env),
     typescript,
     javascript: (reference) =>
       javascript(reference, scratch, env, javascriptLimit, javascriptSeed),
@@ -1129,7 +1149,13 @@ try {
     },
     cui: (reference) => cui(reference, scratch, env),
     react: (reference) => components(reference, scratch, env),
-    mui: (reference) => components(reference, scratch, env)
+    mui: (reference) => components(reference, scratch, env),
+    ...Object.fromEntries(
+      pyLibSuites.map((lib) => [
+        lib,
+        (reference: Inventory) => runPyLibSuite(lib, reference, root, scratch, env)
+      ])
+    )
   };
   const requested =
     selected === "ui"

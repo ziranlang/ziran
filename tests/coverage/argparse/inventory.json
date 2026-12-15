@@ -1,0 +1,232 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "argparse",
+  "sources": [
+    {
+      "name": "argparse (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/argparse.html",
+      "sha256": "536e65df75b5dae9d11d0fec05cb1faee86b41cf9fba4e7f2c3f54dbd7405488",
+      "license": "Python Software Foundation License Version 2"
+    }
+  ],
+  "features": [
+    {
+      "id": "Action",
+      "name": "Action",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentDefaultsHelpFormatter",
+      "name": "ArgumentDefaultsHelpFormatter",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentError",
+      "name": "ArgumentError",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser",
+      "name": "ArgumentParser",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentTypeError",
+      "name": "ArgumentTypeError",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "BooleanOptionalAction",
+      "name": "BooleanOptionalAction",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "FileType",
+      "name": "FileType",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "HelpFormatter",
+      "name": "HelpFormatter",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "MetavarTypeHelpFormatter",
+      "name": "MetavarTypeHelpFormatter",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "Namespace",
+      "name": "Namespace",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ONE_OR_MORE",
+      "name": "ONE_OR_MORE",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "OPTIONAL",
+      "name": "OPTIONAL",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "PARSER",
+      "name": "PARSER",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "REMAINDER",
+      "name": "REMAINDER",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawDescriptionHelpFormatter",
+      "name": "RawDescriptionHelpFormatter",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "RawTextHelpFormatter",
+      "name": "RawTextHelpFormatter",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "SUPPRESS",
+      "name": "SUPPRESS",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ZERO_OR_MORE",
+      "name": "ZERO_OR_MORE",
+      "category": "argparse",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.add_argument",
+      "name": "ArgumentParser.add_argument",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.add_argument_group",
+      "name": "ArgumentParser.add_argument_group",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.add_mutually_exclusive_group",
+      "name": "ArgumentParser.add_mutually_exclusive_group",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.add_subparsers",
+      "name": "ArgumentParser.add_subparsers",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.convert_arg_line_to_args",
+      "name": "ArgumentParser.convert_arg_line_to_args",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.error",
+      "name": "ArgumentParser.error",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.exit",
+      "name": "ArgumentParser.exit",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.format_help",
+      "name": "ArgumentParser.format_help",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.format_usage",
+      "name": "ArgumentParser.format_usage",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.get_default",
+      "name": "ArgumentParser.get_default",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.parse_args",
+      "name": "ArgumentParser.parse_args",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.parse_intermixed_args",
+      "name": "ArgumentParser.parse_intermixed_args",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.parse_known_args",
+      "name": "ArgumentParser.parse_known_args",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.parse_known_intermixed_args",
+      "name": "ArgumentParser.parse_known_intermixed_args",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.print_help",
+      "name": "ArgumentParser.print_help",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.print_usage",
+      "name": "ArgumentParser.print_usage",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.register",
+      "name": "ArgumentParser.register",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    },
+    {
+      "id": "ArgumentParser.set_defaults",
+      "name": "ArgumentParser.set_defaults",
+      "category": "ArgumentParser",
+      "url": "https://docs.python.org/3.13/library/argparse.html"
+    }
+  ],
+  "excluded": []
+}

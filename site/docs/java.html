@@ -157,8 +157,8 @@ build/catch
             C. Other Java programs need no game framework.
           </p>
           <p>
-            Explicit imports can also name other Java source files. For example, a file
-            at <code>src/app/Main.java</code> declaring <code>package app;</code> can
+            Imports can also name other Java source files. For example, a file at
+            <code>src/app/Main.java</code> declaring <code>package app;</code> can
             import <code>demo.Score</code> from <code>src/demo/Score.java</code>. That
             file must declare <code>package demo;</code>. The compiler identifies
             <code>src/</code> by matching the importing package to its directory. For an
@@ -172,76 +172,182 @@ build/catch
             share a directory. Explicit imports take priority over sibling files. Ziran
             looks up referenced type names and static qualifiers, so an unrelated source
             file in the directory stays out of the build. Only the entry file's
-            <code>main</code> runs.
+            <code>main</code> runs. Qualified source names and package wildcard imports
+            use the same directory layout. A static import can bring a named member or
+            all simple static fields and methods of a source class into scope. Binding
+            tables still require explicit type imports.
+          </p>
+          <p>
+            A <code>java.bindings</code> file next to the importing source can also name
+            a compiled Java library. For example, compile
+            <code>demo/Client.java</code> with
+            <code>./ziran build demo/Client.java -o build/Client.zx</code>. In
+            <code>app/java.bindings</code>, write
+            <code>demo.Client ../build/Client.zx</code>. A Java entry in
+            <code>app/</code> can now use <code>import demo.Client;</code>. Keep the
+            original <code>demo/Client.java</code> outside that entry's source root. A
+            name that resolves to both source and a binding is ambiguous. Keep the
+            generated <code>.zx.d.ts</code> alongside the image.
+          </p>
+          <p>
+            For named source modules, put <code>module-info.java</code> in the directory
+            immediately above the package tree. Sibling directories on the module source
+            path must match their module names. For example,
+            <code>app/module-info.java</code> can declare
+            <code>module app { requires scoring; }</code> and
+            <code>scoring/module-info.java</code> can declare
+            <code>module scoring { exports api; }</code>. An entry in
+            <code>app/client/Main.java</code> can then import
+            <code>api.Score</code> from <code>scoring/api/Score.java</code>.
+          </p>
+          <p>
+            The frontend reads ordinary and transitive dependencies, exports, opens,
+            <code>uses</code> and <code>provides</code>. With a declared service use,
+            <code>ServiceLoader.load</code> can construct source providers using their
+            zero-argument constructors. The available operations include
+            <code>iterator</code> and <code>findFirst</code>. Resolution uses the source
+            tree at build time. The implementation does not load modular JARs, create
+            runtime layers or handle the full module resolution and reflection APIs.
           </p>
           <h2 id="supported-subset-and-differences">
             Supported subset and differences
           </h2>
           <ul>
             <li>
-              Each file can declare a package, classes and interfaces. Imports from
-              other packages must name a type. Wildcard imports and classpath search are
-              unsupported. Classes can have fields, constructors, static and instance
-              methods, inheritance and overrides. A
-              <code>static void main(String[] args)</code> entry receives an empty
-              array.
+              Classes can have fields, initializer blocks, constructors, static and
+              instance methods, inheritance and overrides. The frontend accepts abstract
+              classes and methods. Member classes can be static or have an enclosing
+              instance. Local and anonymous classes can capture method locals. Support
+              for nested types is limited to the same source file. Interface fields and
+              static methods have a separate runtime value. An entry
+              <code>static void main(String[] args)</code> receives an empty array.
+              Records support components, accessors, and explicit or compact canonical
+              constructors. Enums support simple constants, <code>name()</code>,
+              <code>ordinal()</code> and <code>values()</code>. Constant-specific class
+              bodies and generated record equality are outside this subset. Source
+              lookup does not search a JDK classpath.
             </li>
             <li>
-              Base classes and interfaces can live in their own files. Use
+              Base classes and interfaces can live in separate files. Use
               <code>this.x</code> for an inherited field and
               <code>super.step()</code> to call a base method. A derived constructor can
               start with <code>super(args)</code> and otherwise calls
-              <code>super()</code> implicitly.
+              <code>super()</code> implicitly. Ordinary base classes can overload
+              constructors with distinct fixed arities.
             </li>
             <li>
-              Declarations support <code>int</code>, <code>float</code>,
-              <code>double</code>, <code>boolean</code>, <code>String</code> and object
-              references. Local variables can use <code>var</code>. Integer literals
-              support octal, binary and hexadecimal notation. Character literals produce
-              a UTF-16 code unit. Text blocks remove incidental indentation and preserve
-              line breaks.
+              Primitive declarations include <code>byte</code>, <code>short</code>,
+              <code>char</code>, <code>int</code>, <code>float</code>,
+              <code>double</code> and <code>boolean</code>. Character literals produce a
+              UTF-16 code unit. Unicode escapes are translated before comments and
+              tokens. Integer literals support octal, binary and hexadecimal notation.
+              Text blocks remove incidental indentation and preserve line breaks.
             </li>
             <li>
-              Use <code>if</code>, <code>while</code>, <code>do</code> and basic
-              <code>for</code> loops, including labeled jumps. One-dimensional arrays
-              support initializers, indexing and enhanced <code>for</code>. A
-              <code>switch</code> statement accepts literal labels. A
-              <code>switch</code> expression can use arrow arms with expression results
-              and a required <code>default</code>.
+              Local variables can use <code>var</code>. Array initializers can nest.
+              Statements include <code>if</code>, <code>while</code>, <code>do</code>,
+              basic and enhanced <code>for</code>, labeled jumps and
+              <code>switch</code>. Switch rules can match type patterns with guards,
+              return expressions or use <code>yield</code> in a block. Switch
+              expressions require a <code>default</code>. Assertions are disabled, as in
+              an ordinary Java launch. Java flow analysis recognizes assignments on
+              conditional paths, on loop exits and in switch arms. It does not implement
+              every rule for definite assignment and unassignment.
             </li>
             <li>
-              When the operand types are known, integer arithmetic narrows intermediate
-              results to signed 32 bits. Integer division truncates toward zero. Numeric
-              casts include <code>byte</code>, <code>short</code>, <code>char</code> and
-              <code>int</code>. Float arguments to ordinary methods round to binary32 on
-              entry. Division by zero, compound assignments, mixed numeric expressions
-              and calls across module boundaries can differ from Java.
-              <code>System.out.println(value)</code> prints through the shared ZX
-              output.
+              With known integer operands, arithmetic narrows intermediate results to
+              signed 32 bits, division truncates toward zero and division or remainder
+              by zero throws. Float arguments to ordinary methods round to binary32 on
+              entry. Compound assignments, mixed numeric expressions and calls across
+              module boundaries can differ from Java.
+              <code>System.out.println(value)</code> uses ZX output.
             </li>
             <li>
-              A class can declare unbounded type parameters and use explicit, non-nested
-              type arguments. Overloads in the current class can select an exact single
-              parameter type. A single-parameter expression lambda can target an earlier
-              single-method interface in the same file. The compiler can box integer
-              values into <code>Integer</code> references. Wrapper caching, the general
-              Java class library and full overload resolution are outside the subset.
+              Classes, interfaces and methods can declare type parameters. Simple
+              wildcard arguments and raw types use the shared structural type checker.
+              Its constraints differ from Java capture conversion and inference.
+              Single-argument overloads can select exact parameter types, reference
+              supertypes or boxing conversions. Calls can pass trailing arguments to a
+              varargs method. Zero- and one-parameter lambdas and method references can
+              target an earlier single-method interface in the same file.
+              <code>Integer</code> supports boxing and unboxing. Wrapper caching and
+              full overload resolution remain unsupported.
             </li>
             <li>
-              Java source classes carry their qualified names on ZX records for class
-              <code>instanceof</code> checks. Interface and framework type tests are
-              unsupported. Local array accesses check bounds. Other array accesses, null
-              handling, string identity and static initialization can differ from Java.
-              <code>throw</code>, a single <code>catch (Exception e)</code> or
-              <code>catch (RuntimeException e)</code> and <code>finally</code> use ZX
-              exceptions. Catch clauses do not filter by Java subtype.
+              Source classes carry qualified markers for casts, <code>instanceof</code>,
+              type patterns and directly implemented interfaces. This does not cover
+              every pattern scope, array type or framework type. Local array accesses
+              check bounds. Simple assignments through a local reference array check the
+              allocation type. More complex stores, null handling, string identity and
+              class initialization can differ from Java. Classes with static initializer
+              blocks defer their blocks and ordinary non-final static initializers until
+              active use. Initialization across source files, inheritance and
+              initialization failures remain partial.
             </li>
             <li>
-              Access modifiers and <code>final</code> do not enforce Java visibility or
-              immutability. Checked exceptions, threads, reflection and Android Java
-              APIs are unsupported. Shared diagnostics map generated tokens to the
-              original Java source and can include TypeScript diagnostic codes.
-              Successful compilation alone does not establish Java parity.
+              Class literals, <code>getClass()</code> and
+              <code>Class.forName()</code> use descriptors within one source unit.
+              Lookup by name only finds registered types. It cannot load new code. Class
+              annotations support runtime retention, inheritance, marker annotations and
+              repeated integer values. Other reflection APIs and general annotation
+              element types are unsupported. <code>getDeclaredField</code> supports
+              reading and setting ordinary instance <code>int</code> fields, including
+              blank finals after <code>setAccessible(true)</code>.
+            </li>
+            <li>
+              A main-method <code>System.gc()</code> can queue unreachable finalizable
+              objects in a single source unit. The pass follows local and static roots
+              through fields and arrays. Collection is deferred while cooperative
+              workers are live. <code>System.runFinalization()</code> invokes each
+              queued finalizer once. This does not trace arbitrary closure captures,
+              external modules or every JVM root. The application loader retains
+              registered classes for its lifetime. Reclaiming a custom loader and
+              unloading its classes are unsupported.
+            </li>
+            <li>
+              <code>System.setOut</code> can redirect <code>println</code> to a
+              <code>PrintStream</code> backed by a
+              <code>ByteArrayOutputStream</code> and restore the console. Other stream
+              APIs are limited.
+            </li>
+            <li>
+              <code>throw</code>, a single <code>catch</code> and
+              <code>finally</code> use ZX exceptions. Selected runtime exceptions are
+              distinguished by name. Catch clauses do not implement the full Java
+              subtype hierarchy. Try-with-resources closes initialized resources in
+              reverse order. Suppressed exceptions are unsupported.
+            </li>
+            <li>
+              A <code>Thread</code> created with a no-argument lambda runs as a
+              cooperative ZX generator. The scheduler runs within a compilation unit at
+              <code>join</code>, <code>yield</code>, <code>sleep(0)</code>, monitor
+              waits and entry completion. It tracks interrupts, daemon status and
+              reentrant locks. A wait releases the target monitor and restores ownership
+              before resuming. Positive-duration sleeps, timed waits, preemption and
+              parallel execution are unsupported. A deadlock can raise a runtime error.
+              This subset does not model every execution permitted by the Java memory
+              model. An unbound native method throws
+              <code>UnsatisfiedLinkError</code> on invocation.
+            </li>
+            <li>
+              The frontend accepts declarations with annotations, <code>throws</code>,
+              <code>sealed</code>, <code>transient</code> and <code>volatile</code>. It
+              does not enforce all Java modifier, annotation, visibility or checked
+              exception rules. General reflection, Java binary loading and the general
+              Java class library are unsupported. Shared checker diagnostics can include
+              TypeScript codes.
+            </li>
+            <li>
+              Android public static final <code>int</code> and
+              <code>String</code> compile-time constants use pinned Android 17 / API
+              37.0 values. For example, importing <code>android.view.View</code> permits
+              <code>View.GONE</code>, and a static import permits <code>GONE</code>.
+              Fully qualified and package wildcard access are supported too. The C99
+              frontend retains their declared Java types and needs no Android runtime.
+              Android objects, methods, constructors and other fields remain
+              unsupported. The
+              <a href="https://ziran-lang.org/coverage/android">Android API report</a>
+              measures constant access separately from Java language compatibility.
             </li>
           </ul>
           <h2 id="measure-compatibility">Measure compatibility</h2>
@@ -252,7 +358,20 @@ build/catch
             untested examples. Run <code>npm run coverage:java</code> to compare the
             same source on a reference JDK, the ZX interpreter, the portable JavaScript
             interpreter and a native executable. Each passing case establishes agreement
-            for that example only.
+            for that example only. Where a case pairs an executable source with an
+            invalid edit, the JDK and Ziran must also produce the expected diagnostics
+            for the edit. Thread examples compare observable results or invariants
+            across schedules without comparing elapsed times.
+          </p>
+          <p>
+            Module probes compile real descriptors with the JDK module source path and
+            launch the named main module. For binary evolution cases the runner first
+            builds a client against one version of a provider. It then compiles a new
+            entry with a changed provider and passes the new instance to the original
+            client. The JDK uses the retained <code>Client.class</code> and Ziran uses
+            the retained <code>Client.zx</code>. This measures calls across a separately
+            compiled interface. It does not imply support for reading JVM class files or
+            replacing arbitrary linked code at runtime.
           </p>
           <p>
             The

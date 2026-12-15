@@ -1,0 +1,227 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "itertools",
+  "sources": [
+    {
+      "name": "itertools (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/itertools.html",
+      "sha256": "07266623753c64c86a58a388721aeacfad2750174cfc648622d6c0f6df93d483",
+      "license": "Python Software Foundation License Version 2"
+    },
+    {
+      "name": "functools (CPython 3.13.5)",
+      "version": "CPython 3.13.5",
+      "url": "https://docs.python.org/3.13/library/functools.html",
+      "sha256": "7aa8725afbe9b9fc47a825b4e7c0330fa374432f481d7be8202b96f56eeac9a0",
+      "license": "Python Software Foundation License Version 2"
+    }
+  ],
+  "features": [
+    {
+      "id": "accumulate",
+      "name": "accumulate",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "batched",
+      "name": "batched",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "chain",
+      "name": "chain",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "combinations",
+      "name": "combinations",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "combinations_with_replacement",
+      "name": "combinations_with_replacement",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "compress",
+      "name": "compress",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "count",
+      "name": "count",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "cycle",
+      "name": "cycle",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "dropwhile",
+      "name": "dropwhile",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "filterfalse",
+      "name": "filterfalse",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "groupby",
+      "name": "groupby",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "islice",
+      "name": "islice",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "pairwise",
+      "name": "pairwise",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "permutations",
+      "name": "permutations",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "product",
+      "name": "product",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "repeat",
+      "name": "repeat",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "starmap",
+      "name": "starmap",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "takewhile",
+      "name": "takewhile",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "tee",
+      "name": "tee",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "zip_longest",
+      "name": "zip_longest",
+      "category": "itertools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.WRAPPER_ASSIGNMENTS",
+      "name": "functools.WRAPPER_ASSIGNMENTS",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.WRAPPER_UPDATES",
+      "name": "functools.WRAPPER_UPDATES",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.cache",
+      "name": "functools.cache",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.cached_property",
+      "name": "functools.cached_property",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.cmp_to_key",
+      "name": "functools.cmp_to_key",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.lru_cache",
+      "name": "functools.lru_cache",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.partial",
+      "name": "functools.partial",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.partialmethod",
+      "name": "functools.partialmethod",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.reduce",
+      "name": "functools.reduce",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.singledispatch",
+      "name": "functools.singledispatch",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.singledispatchmethod",
+      "name": "functools.singledispatchmethod",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.total_ordering",
+      "name": "functools.total_ordering",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.update_wrapper",
+      "name": "functools.update_wrapper",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    },
+    {
+      "id": "functools.wraps",
+      "name": "functools.wraps",
+      "category": "functools",
+      "url": "https://docs.python.org/3.13/library/itertools.html"
+    }
+  ],
+  "excluded": []
+}

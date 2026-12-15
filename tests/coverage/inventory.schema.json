@@ -18,6 +18,8 @@
       "enum": [
         "html",
         "css",
+        "json",
+        "xml",
         "typescript",
         "javascript",
         "lua",
@@ -34,7 +36,18 @@
         "cui",
         "marked",
         "xterm",
-        "three"
+        "three",
+        "re",
+        "pathlib",
+        "collections",
+        "datetime",
+        "struct",
+        "random",
+        "requests",
+        "numpy",
+        "itertools",
+        "argparse",
+        "tkinter"
       ]
     },
     "sources": {

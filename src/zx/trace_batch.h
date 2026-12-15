@@ -97,6 +97,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   if (code && code->page) {
     double previous[6];
     ZxLoopOutput output = {.items = compiler->output};
+    if (state) {
+      const ZxHeap *source = state[0].heap;
+      output.input = source->items + cursor;
+      output.end = source->items + source->length;
+    }
     if (destination) {
       size_t limit =
           destination->capacity < UINT32_MAX ? destination->capacity : UINT32_MAX;
@@ -112,6 +117,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     compiler->iterations += completed;
     if (!completed) {
       return 0;
+    }
+    if (state) {
+      state[1].number = cursor + completed - 1;
     }
     /* The shared plan excludes every read of the destination, so all
        retired appends are visible together before the next safepoint. */

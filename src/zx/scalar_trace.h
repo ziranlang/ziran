@@ -1309,11 +1309,17 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
       if (a[0] == reg) {
         return 0;
       }
+    } else if (op == ZX_OP_CLEAR) {
+      if (reg >= a[0] && reg - a[0] < a[1]) {
+        continue;
+      }
+    } else if (op == ZX_OP_LINE) {
+      /* Only the source position changes. */
     } else if (op == ZX_OP_CAPTURE_SET) {
       if (a[1] == reg) {
         return 0;
       }
-    } else if (op == ZX_OP_RETURN) {
+    } else if (op == ZX_OP_RETURN || op == ZX_OP_THROW) {
       if (a[0] == reg) {
         return 0;
       }
@@ -1321,11 +1327,13 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
     } else {
       unsigned first;
       switch (op) {
+      case ZX_OP_ARRAY:
       case ZX_OP_MOVE:
       case ZX_OP_GET:
       case ZX_OP_CALL:
         first = 1;
         break;
+      case ZX_OP_CLOSURE:
       case ZX_OP_BINARY:
       case ZX_OP_UNARY:
       case ZX_OP_GUARDED:

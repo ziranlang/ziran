@@ -53,7 +53,12 @@ last complete iteration for replay, as specified by the shared plan.
 A single numeric append can use a private 32 KiB buffer shared by the runtime's
 loops. Each batch checks available list capacity and records how many elements
 precede its final iteration, even when a filter skips that iteration's write.
-Iterator pulls and indexed stores stay in the reference executor. Include compilation time when reporting JIT runs.
+A plain dense array iterator can supply one numeric item per iteration. The
+runner checks the iterator, backing array and output aliasing at entry. The
+loop checks the end pointer and item tag before each read. A rejected item
+remains available to the ordinary iterator, and replay restores the cursor
+along with the carried values. Indexed stores and string-key iteration stay
+in the reference executor. Include compilation time when reporting JIT runs.
 
 ### Image and execution support
 

@@ -2381,6 +2381,13 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
     return frontend_union(f, get_property(f, t->element, name),
                           get_property(f, t->result, name));
   }
+  /* Return inference runs before expression checking. Read members through
+   * the same constraint as check_property instead of treating the constraint
+   * itself as a string index signature. */
+  if (t->syntax && t->syntax->kind == N_TYPE_PARAMETER) {
+    Type *member = check_property(f, t, name);
+    return member ? member : frontend_primitive(f, TYPE_UNKNOWN);
+  }
   if (t->kind == TYPE_LITERAL) {
     t = t->element;
   }

@@ -192,6 +192,11 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             : t->type[i] == ZX_TABLE   ? "ZX_TABLE"
                                        : "ZX_ARRAY");
   }
+  if (t->iterator && t->append) {
+    fputs(" && state[0].heap != ", out);
+    trace_reference(out, p, f, regs, t->append - 1);
+    fputs(".heap", out);
+  }
   if (t->bound) {
     fputs(" && zx_bound_binding(r,", out);
     reference(out, p, f, regs, 'R', t->bound - 1);

@@ -12,7 +12,7 @@
    change between iterations. An exit leaves the inputs of the last complete
    iteration in the frame. Replaying that iteration rebuilds every other
    register, including the callee and label needed by a failing guard. A single
-   append is allowed only when the trace cannot read back any array contents.
+   append is allowed only when the trace cannot read back its destination.
    The final append is left to the replay, even on overflow or early exit. */
 enum {
   ZX_TRACE_REGS = 96,
@@ -1201,8 +1201,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   if ((t->field_count && (reads_map || t->iterator || t->store || t->append ||
                           (t->callee_count && !t->bound))) ||
       !exit || (t->append && t->reads_array) || (t->cells && !t->iterator) ||
-      (t->iterator && (t->append || t->callee_count || t->binding_count ||
-                       (t->store && !zx_trace_boxed_key(t, t->key))))) {
+      (t->iterator &&
+       (t->binding_count || (t->store && !zx_trace_boxed_key(t, t->key))))) {
     return 0;
   }
   for (unsigned i = 0; i < t->slots; ++i) {
@@ -1211,7 +1211,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
        the batch. Only numeric values can cross a backedge under a new ID. */
     if (i >= regs && t->type[i] && t->type[i] != ZX_NUMBER &&
         t->type[i] != ZX_BOOLEAN && t->type[i] != ZX_TRACE_INDEXABLE &&
-        t->type[i] != ZX_TRACE_SIZED) {
+        t->type[i] != ZX_TRACE_SIZED && t->append != i + 1) {
       return 0;
     }
     if (t->read[i] && id != i) {
@@ -1221,7 +1221,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->carry[t->carried++] = i;
     }
   }
-  if (!t->carried && !(t->iterator && t->store)) {
+  if (!t->carried && !(t->iterator && (t->store || t->append))) {
     return 0;
   }
   if (list_count || f->result != ZX_RESULT_LUA) {

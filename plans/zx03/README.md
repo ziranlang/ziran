@@ -105,7 +105,10 @@ several captured accumulators. The runtime checks iterator identity, array
 layout and cell identity. The cursor and accumulators resume at the last
 complete iteration, so the normal loop restores the final binding and handles
 exhaustion, exceptions and type changes. A single numeric
-append can run in a batch when the loop cannot read back array contents.
+append can run in a batch when the loop cannot read back the output list.
+A loop over a dense list can call guarded numeric helpers and append to an
+independent list. Both tiers check that the iterator and output refer to
+different lists before reading the first item of each batch.
 Numeric indices can address a plain list, a dictionary or a dense Lua table.
 Each iteration can read through aliases before its single write. It commits
 the write after all guards succeed. A dictionary can accept a new key when

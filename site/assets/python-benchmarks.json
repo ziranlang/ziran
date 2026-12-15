@@ -1,12 +1,12 @@
 {
-  "measured": "2026-12-15T12:10:01.423848+00:00",
+  "measured": "2026-12-15T12:50:54.460931+00:00",
   "system": "Linux",
   "machine": "x86_64",
   "python": "3.13.5",
   "runs": 9,
   "tools": {
-    "ziran-compile": "592d3bd88f059b50a1a30a00d5d81e8944931d13526ffdc4b3dd53a788fec80a",
-    "ziran-run": "a15c1aa1cffb9eba9b2669a01ee54e634dc66f1d8f6d9366dc92cc9ea0520670",
+    "ziran-compile": "28b7a85d40fe8daefc590a2df97266391a60d72123ffc580311390adc8d779df",
+    "ziran-run": "ce739fa8e7308d1cdf53a201b3a44335b9b5569ceb855ae3db01e32a66f272ea",
     "ziran": "4d838346415631a460c82c4f55eedb4f2c2dbeed36bcd0885e75194221502316",
     "Makefile": "d49ac8a6c8db7df77c39f8d947659b82e9f8d7d541f0bb702fea531bba01fbc0",
     "CPython": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
@@ -23,15 +23,15 @@
     "batches": {
       "label": "Nested loops",
       "artifacts": {
-        "ZX02.zx": "dba741a78ec4d7fb8aab88920f9eddf3d82013b3138d2bb8572d772400dd7c9d",
+        "ZX02.zx": "0f42342f17468451d15431f8d671a9652ec09216d01c3b49540dfc98a5047261",
         "ZX02.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "ZX03.zx": "2e182a542f6a5155f493a7b0654fa0f921155ad3a7cfba5a45286376be038571",
+        "ZX03.zx": "2737ef3c69ed30052b03b14dc098001ac9990d73589bcd94a86ad38fbe52e84a",
         "ZX03.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
         "batches.py": "f34c55cebf9a1c7f90cc3b9bd2f4bbe14e03f688e429a73c6bfe6b34177442bf",
-        "native/ZX03.zx": "2e182a542f6a5155f493a7b0654fa0f921155ad3a7cfba5a45286376be038571",
+        "native/ZX03.zx": "2737ef3c69ed30052b03b14dc098001ac9990d73589bcd94a86ad38fbe52e84a",
         "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a",
-        "native/program.so": "e8ac0e069d876ebb9e7131d093b4e5326759b87cc8bdf8aa85bc03d802c700ec",
-        "native/ziran-run": "a15c1aa1cffb9eba9b2669a01ee54e634dc66f1d8f6d9366dc92cc9ea0520670"
+        "native/program.so": "5d6fd03b50fa280269a1095ed88c1f8ac0310cbdd6ac2ab01a43117478e14c2a",
+        "native/ziran-run": "ce739fa8e7308d1cdf53a201b3a44335b9b5569ceb855ae3db01e32a66f272ea"
       },
       "stdout_sha256": "ee84c66d0c48ba4fb4c17250e5fe8cdf104740c6f4882f7d2de1832e30f5228c",
       "execution": {
@@ -40,13 +40,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 9850083,
-            "accounted_bytes": 1206973694,
-            "peak_objects": 3681,
-            "end_objects": 2629,
-            "collections": 4049,
-            "gc_ns": 135219773,
-            "longest_gc_ns": 237510
+            "allocated_objects": 9850186,
+            "accounted_bytes": 1206981874,
+            "peak_objects": 3686,
+            "end_objects": 3558,
+            "collections": 4055,
+            "gc_ns": 142320266,
+            "longest_gc_ns": 60370
           }
         },
         "ZX03": {
@@ -54,13 +54,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 528,
-            "accounted_bytes": 82760,
-            "peak_objects": 528,
-            "end_objects": 528,
+            "allocated_objects": 529,
+            "accounted_bytes": 82904,
+            "peak_objects": 529,
+            "end_objects": 529,
             "collections": 1,
-            "gc_ns": 5250,
-            "longest_gc_ns": 5250
+            "gc_ns": 7620,
+            "longest_gc_ns": 7620
           }
         },
         "ZX03 JIT": {
@@ -68,21 +68,21 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 528,
-            "accounted_bytes": 82760,
-            "peak_objects": 528,
-            "end_objects": 528,
+            "allocated_objects": 529,
+            "accounted_bytes": 82904,
+            "peak_objects": 529,
+            "end_objects": 529,
             "collections": 1,
-            "gc_ns": 16270,
-            "longest_gc_ns": 16270
+            "gc_ns": 5830,
+            "longest_gc_ns": 5830
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 2881,
-            "compile_ns": 21370,
-            "entries": 78,
-            "iterations": 28471
+            "compile_ns": 22730,
+            "entries": 79,
+            "iterations": 28843
           }
         },
         "ZX03 AOT": {
@@ -90,13 +90,13 @@
           "compiled": 10,
           "heap": {
             "schema": 1,
-            "allocated_objects": 528,
-            "accounted_bytes": 70632,
-            "peak_objects": 528,
-            "end_objects": 528,
+            "allocated_objects": 529,
+            "accounted_bytes": 70712,
+            "peak_objects": 529,
+            "end_objects": 529,
             "collections": 1,
-            "gc_ns": 6790,
-            "longest_gc_ns": 6790
+            "gc_ns": 4890,
+            "longest_gc_ns": 4890
           }
         },
         "ZX03 first": {
@@ -104,13 +104,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 528,
-            "accounted_bytes": 82760,
-            "peak_objects": 528,
-            "end_objects": 528,
+            "allocated_objects": 529,
+            "accounted_bytes": 82904,
+            "peak_objects": 529,
+            "end_objects": 529,
             "collections": 1,
-            "gc_ns": 5170,
-            "longest_gc_ns": 5170
+            "gc_ns": 3290,
+            "longest_gc_ns": 3290
           }
         },
         "ZX03 repeat": {
@@ -118,13 +118,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 528,
-            "accounted_bytes": 82760,
-            "peak_objects": 528,
-            "end_objects": 528,
+            "allocated_objects": 529,
+            "accounted_bytes": 82904,
+            "peak_objects": 529,
+            "end_objects": 529,
             "collections": 1,
-            "gc_ns": 5090,
-            "longest_gc_ns": 5090
+            "gc_ns": 4200,
+            "longest_gc_ns": 4200
           }
         },
         "ZX03 JIT first": {
@@ -132,21 +132,21 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 528,
-            "accounted_bytes": 82760,
-            "peak_objects": 528,
-            "end_objects": 528,
+            "allocated_objects": 529,
+            "accounted_bytes": 82904,
+            "peak_objects": 529,
+            "end_objects": 529,
             "collections": 1,
-            "gc_ns": 4860,
-            "longest_gc_ns": 4860
+            "gc_ns": 3240,
+            "longest_gc_ns": 3240
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 2881,
-            "compile_ns": 20720,
-            "entries": 78,
-            "iterations": 28471
+            "compile_ns": 13360,
+            "entries": 79,
+            "iterations": 28843
           }
         },
         "ZX03 JIT repeat": {
@@ -154,148 +154,148 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 528,
-            "accounted_bytes": 82760,
-            "peak_objects": 528,
-            "end_objects": 528,
+            "allocated_objects": 529,
+            "accounted_bytes": 82904,
+            "peak_objects": 529,
+            "end_objects": 529,
             "collections": 1,
-            "gc_ns": 5220,
-            "longest_gc_ns": 5220
+            "gc_ns": 4170,
+            "longest_gc_ns": 4170
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 2881,
-            "compile_ns": 14160,
-            "entries": 78,
-            "iterations": 28471
+            "compile_ns": 12810,
+            "entries": 79,
+            "iterations": 28843
           }
         }
       },
       "samples_ms": {
         "CPython": [
-          32.501665,
-          31.854825,
-          30.744895,
-          29.549975,
-          27.934614,
-          31.901936,
-          27.939485,
-          27.142046,
-          33.304378
+          29.686673,
+          30.203215,
+          31.69529,
+          32.100221,
+          32.349631,
+          28.78608,
+          27.663477,
+          27.677157,
+          29.722882
         ],
         "ZX02": [
-          1906.104329,
-          1903.579198,
-          1812.602592,
-          1931.950701,
-          1900.549823,
-          1805.852785,
-          1834.976557,
-          1812.498649,
-          1810.923435
+          1964.477808,
+          1935.560445,
+          1877.369849,
+          1910.952221,
+          1986.140135,
+          1923.189985,
+          1963.557868,
+          1966.511415,
+          1942.588618
         ],
         "ZX03": [
-          5.969251,
-          7.525261,
-          6.588162,
-          5.83314,
-          5.542961,
-          5.653431,
-          6.450011,
-          5.792001,
-          6.072451
+          6.21824,
+          8.220825,
+          6.39823,
+          6.358541,
+          8.173975,
+          5.780178,
+          6.109848,
+          6.62699,
+          6.191539
         ],
         "ZX03 JIT": [
-          4.351501,
-          4.47025,
-          4.307531,
-          3.29582,
-          2.98263,
-          4.163101,
-          2.504271,
-          2.811821,
-          3.393071
+          2.809569,
+          3.862442,
+          4.797775,
+          4.901865,
+          4.773355,
+          2.533169,
+          2.989159,
+          3.332471,
+          2.728818
         ],
         "ZX03 AOT": [
-          3.83783,
-          5.470781,
-          3.62696,
-          3.225451,
-          3.34271,
-          3.300951,
-          3.712911,
-          4.043871,
-          4.686621
+          3.21375,
+          4.061862,
+          6.461651,
+          4.851585,
+          3.703531,
+          3.597751,
+          4.246294,
+          3.407281,
+          2.913159
         ],
         "ZX03 first": [
-          23.596983,
-          27.390294,
-          27.288954,
-          22.619253,
-          23.260855,
-          24.288795,
-          23.288394,
-          24.981883,
-          29.113886
+          31.335889,
+          26.504753,
+          26.742063,
+          36.708425,
+          25.3159,
+          28.42934,
+          23.591334,
+          25.859111,
+          21.149286
         ],
         "ZX03 repeat": [
-          10.382381,
-          14.931952,
-          10.695961,
-          10.370382,
-          10.647521,
-          12.683771,
-          9.85856,
-          11.841403,
-          12.244003
+          12.85451,
+          10.520573,
+          10.669854,
+          11.220385,
+          10.200892,
+          13.287222,
+          11.303866,
+          10.700324,
+          10.723844
         ],
         "ZX03 JIT first": [
-          21.774003,
-          24.401534,
-          22.892433,
-          21.728363,
-          19.512924,
-          27.400966,
-          18.853064,
-          20.544073,
-          23.142355
+          26.130783,
+          25.332709,
+          24.947668,
+          35.391691,
+          21.898059,
+          25.164319,
+          19.537941,
+          20.023763,
+          20.438494
         ],
         "ZX03 JIT repeat": [
-          7.476782,
-          9.610641,
-          9.264992,
-          7.740212,
-          7.942122,
-          9.040291,
-          6.253511,
-          6.191371,
-          10.650302
+          6.730841,
+          6.848972,
+          10.840104,
+          13.238862,
+          6.946481,
+          10.285062,
+          6.143809,
+          7.274123,
+          7.725554
         ]
       },
       "medians_ms": {
-        "CPython": 30.744895,
-        "ZX02": 1834.976557,
-        "ZX03": 5.969251,
-        "ZX03 JIT": 3.393071,
-        "ZX03 AOT": 3.712911,
-        "ZX03 first": 24.288795,
-        "ZX03 repeat": 10.695961,
-        "ZX03 JIT first": 21.774003,
-        "ZX03 JIT repeat": 7.942122
+        "CPython": 29.722882,
+        "ZX02": 1942.588618,
+        "ZX03": 6.358541,
+        "ZX03 JIT": 3.332471,
+        "ZX03 AOT": 3.703531,
+        "ZX03 first": 26.504753,
+        "ZX03 repeat": 10.723844,
+        "ZX03 JIT first": 24.947668,
+        "ZX03 JIT repeat": 7.274123
       }
     },
     "selection": {
       "label": "Filtered list",
       "artifacts": {
-        "ZX02.zx": "e25ae6c2815ecf296d1fed0d0161dd8efef8cb7c8d37a9638683238ffcd2d9c4",
+        "ZX02.zx": "fa018541763e5e133cdde56112fc5d9798305899534a4a24af24572795601e29",
         "ZX02.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "ZX03.zx": "03b8b68c9b85fab18ec2916da7c752441f360535f954bea911bfd3c9399f5167",
+        "ZX03.zx": "0118d4e3b603b82d1792ded0a3c88983aa05eff00f33f202313ccdb8874bd940",
         "ZX03.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "native/ZX03.zx": "03b8b68c9b85fab18ec2916da7c752441f360535f954bea911bfd3c9399f5167",
+        "native/ZX03.zx": "0118d4e3b603b82d1792ded0a3c88983aa05eff00f33f202313ccdb8874bd940",
         "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a",
-        "native/program.so": "8025f32bd37edf9b718968d901282ea1bba89e46501720273f156f8e6c566a7d",
-        "native/ziran-run": "a15c1aa1cffb9eba9b2669a01ee54e634dc66f1d8f6d9366dc92cc9ea0520670",
+        "native/program.so": "456a77694b57712aa670854d58cf846eb16ca6359a0bd6f63ae7ab09f7c84ec0",
+        "native/ziran-run": "ce739fa8e7308d1cdf53a201b3a44335b9b5569ceb855ae3db01e32a66f272ea",
         "selection.py": "5948c9bb82c4ad44ec7d2c56299366f4402240991df3e716eba4e48cb69ba605"
       },
       "stdout_sha256": "32977d265f2a817db29461b0f31cfe7bfc36407db9366d80e899762a9ec7bed6",
@@ -305,13 +305,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 2306848,
-            "accounted_bytes": 258719326,
-            "peak_objects": 7559,
-            "end_objects": 1810,
+            "allocated_objects": 2306849,
+            "accounted_bytes": 258719406,
+            "peak_objects": 7560,
+            "end_objects": 1577,
             "collections": 577,
-            "gc_ns": 58050168,
-            "longest_gc_ns": 261740
+            "gc_ns": 58139254,
+            "longest_gc_ns": 1062733
           }
         },
         "ZX03": {
@@ -320,12 +320,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 585,
-            "accounted_bytes": 1131044,
+            "accounted_bytes": 1131076,
             "peak_objects": 582,
             "end_objects": 582,
             "collections": 3,
-            "gc_ns": 125480,
-            "longest_gc_ns": 92500
+            "gc_ns": 117961,
+            "longest_gc_ns": 84131
           }
         },
         "ZX03 JIT": {
@@ -334,18 +334,18 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 585,
-            "accounted_bytes": 1131044,
+            "accounted_bytes": 1131076,
             "peak_objects": 582,
             "end_objects": 582,
             "collections": 3,
-            "gc_ns": 95280,
-            "longest_gc_ns": 62000
+            "gc_ns": 92500,
+            "longest_gc_ns": 63300
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 550,
-            "compile_ns": 14820,
+            "compile_ns": 17780,
             "entries": 21,
             "iterations": 73018
           }
@@ -360,8 +360,8 @@
             "peak_objects": 582,
             "end_objects": 582,
             "collections": 3,
-            "gc_ns": 104100,
-            "longest_gc_ns": 70080
+            "gc_ns": 111102,
+            "longest_gc_ns": 78871
           }
         },
         "ZX03 first": {
@@ -370,12 +370,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 585,
-            "accounted_bytes": 1131044,
+            "accounted_bytes": 1131076,
             "peak_objects": 582,
             "end_objects": 582,
             "collections": 3,
-            "gc_ns": 84630,
-            "longest_gc_ns": 58360
+            "gc_ns": 87961,
+            "longest_gc_ns": 59021
           }
         },
         "ZX03 repeat": {
@@ -384,12 +384,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 585,
-            "accounted_bytes": 1131044,
+            "accounted_bytes": 1131076,
             "peak_objects": 582,
             "end_objects": 582,
             "collections": 3,
-            "gc_ns": 85220,
-            "longest_gc_ns": 60200
+            "gc_ns": 87280,
+            "longest_gc_ns": 60370
           }
         },
         "ZX03 JIT first": {
@@ -398,18 +398,18 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 585,
-            "accounted_bytes": 1131044,
+            "accounted_bytes": 1131076,
             "peak_objects": 582,
             "end_objects": 582,
             "collections": 3,
-            "gc_ns": 98030,
-            "longest_gc_ns": 66400
+            "gc_ns": 173931,
+            "longest_gc_ns": 145571
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 550,
-            "compile_ns": 15000,
+            "compile_ns": 15140,
             "entries": 21,
             "iterations": 73018
           }
@@ -420,18 +420,18 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 585,
-            "accounted_bytes": 1131044,
+            "accounted_bytes": 1131076,
             "peak_objects": 582,
             "end_objects": 582,
             "collections": 3,
-            "gc_ns": 87150,
-            "longest_gc_ns": 61420
+            "gc_ns": 107110,
+            "longest_gc_ns": 77500
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 550,
-            "compile_ns": 14050,
+            "compile_ns": 14060,
             "entries": 21,
             "iterations": 73018
           }
@@ -439,128 +439,128 @@
       },
       "samples_ms": {
         "CPython": [
-          17.421574,
-          18.343834,
-          20.746554,
-          16.539004,
-          19.465264,
-          16.475483,
-          16.204594,
-          15.546004,
-          21.659725
+          18.735419,
+          16.907692,
+          17.291615,
+          16.708023,
+          16.682333,
+          19.579811,
+          19.39895,
+          19.530301,
+          16.680001
         ],
         "ZX02": [
-          535.323251,
-          508.260552,
-          508.372317,
-          509.929637,
-          507.926019,
-          544.02646,
-          526.832194,
-          498.89722,
-          526.168598
+          527.140496,
+          549.089075,
+          518.171788,
+          534.154468,
+          518.83283,
+          532.741364,
+          531.401389,
+          552.424835,
+          530.948357
         ],
         "ZX03": [
-          5.546761,
-          5.793491,
-          5.403171,
-          6.712101,
-          5.639141,
-          5.456512,
-          5.572943,
-          5.920641,
-          5.392193
+          6.376961,
+          8.338796,
+          5.603817,
+          5.433486,
+          6.6484,
+          24.761627,
+          8.246096,
+          5.818448,
+          6.294019
         ],
         "ZX03 JIT": [
-          3.263271,
-          3.319091,
-          4.111321,
-          3.301971,
-          3.425641,
-          3.549661,
-          3.353881,
-          3.677261,
-          3.373821
+          6.809151,
+          5.271126,
+          4.542094,
+          3.851142,
+          4.870636,
+          4.934985,
+          5.808328,
+          4.169424,
+          4.588034
         ],
         "ZX03 AOT": [
-          4.773101,
-          3.78176,
-          3.28869,
-          4.193151,
-          6.534222,
-          4.004531,
-          3.220541,
-          4.935491,
-          3.29199
+          6.03091,
+          4.248124,
+          5.103936,
+          3.863833,
+          3.992883,
+          3.31507,
+          4.094873,
+          4.018172,
+          5.039356
         ],
         "ZX03 first": [
-          27.868106,
-          25.994576,
-          26.037127,
-          28.940626,
-          44.639611,
-          25.129475,
-          25.715766,
-          27.831037,
-          22.469355
+          31.464528,
+          34.113516,
+          28.727181,
+          25.76665,
+          27.405136,
+          30.947746,
+          48.833492,
+          28.214598,
+          31.509099
         ],
         "ZX03 repeat": [
-          10.733982,
-          9.347522,
-          10.387003,
-          10.107552,
-          12.795712,
-          10.521753,
-          12.475952,
-          11.399853,
-          9.890523
+          11.237035,
+          13.082011,
+          9.77395,
+          9.34842,
+          9.957031,
+          11.545866,
+          14.933777,
+          9.524959,
+          13.06023
         ],
         "ZX03 JIT first": [
-          25.342217,
-          24.477028,
-          25.924186,
-          25.409838,
-          29.977748,
-          26.455598,
-          25.862895,
-          23.608397,
-          22.986717
+          30.777327,
+          28.989581,
+          26.964144,
+          22.907961,
+          24.471987,
+          24.817837,
+          27.751256,
+          29.048731,
+          25.69755
         ],
         "ZX03 JIT repeat": [
-          8.698753,
-          7.089461,
-          9.588462,
-          8.100902,
-          11.350013,
-          7.303061,
-          7.506764,
-          8.223632,
-          7.470802
+          11.626567,
+          9.274809,
+          9.411629,
+          7.201272,
+          8.676216,
+          8.432247,
+          8.788668,
+          11.111245,
+          7.039953
         ]
       },
       "medians_ms": {
-        "CPython": 17.421574,
-        "ZX02": 509.929637,
-        "ZX03": 5.572943,
-        "ZX03 JIT": 3.373821,
-        "ZX03 AOT": 4.004531,
-        "ZX03 first": 26.037127,
-        "ZX03 repeat": 10.521753,
-        "ZX03 JIT first": 25.409838,
-        "ZX03 JIT repeat": 8.100902
+        "CPython": 17.291615,
+        "ZX02": 531.401389,
+        "ZX03": 6.376961,
+        "ZX03 JIT": 4.870636,
+        "ZX03 AOT": 4.094873,
+        "ZX03 first": 30.947746,
+        "ZX03 repeat": 11.237035,
+        "ZX03 JIT first": 26.964144,
+        "ZX03 JIT repeat": 8.788668
       }
     },
     "reduction": {
       "label": "Generator sum",
       "artifacts": {
-        "ZX02.zx": "2e0a8b72e6264394fee582d625cd630f2bc3503dc53e01901b7a6c88534be338",
+        "ZX02.zx": "977357dc4ad792b8518fc981328abf58f703ee568fe6ad8e0d80231ff6f9df02",
         "ZX02.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "ZX03.zx": "cbc95cf302cb874cfbdc6898243ca631919bf778ade3f8202faa0d2d06185167",
+        "ZX03.zx": "902352b9ee06547c7cb4797aaf0b1344b88eacf6bdefacca23417a3082b93829",
         "ZX03.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "native/ZX03.zx": "cbc95cf302cb874cfbdc6898243ca631919bf778ade3f8202faa0d2d06185167",
+        "native/ZX03.zx": "902352b9ee06547c7cb4797aaf0b1344b88eacf6bdefacca23417a3082b93829",
         "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a",
-        "native/program.so": "08fd86002cba78f56f3cd595b3ac6b025937691645843ea91f60b1b935dc1a1a",
-        "native/ziran-run": "a15c1aa1cffb9eba9b2669a01ee54e634dc66f1d8f6d9366dc92cc9ea0520670",
+        "native/program.so": "678e3685b96f41e7c4f52e800af9546bee774be88715af416eb1420e02f841cf",
+        "native/ziran-run": "ce739fa8e7308d1cdf53a201b3a44335b9b5569ceb855ae3db01e32a66f272ea",
         "reduction.py": "387af9d3bbcf400bf72737647a23880e0d7770531c1e57195c8c21e27aafa86b"
       },
       "stdout_sha256": "ab44a33f44537ee42f878d575e9c3de245163b28a13ca8e4508241377768031f",
@@ -570,13 +570,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 6687543,
-            "accounted_bytes": 880116028,
-            "peak_objects": 3745,
-            "end_objects": 3640,
-            "collections": 2718,
-            "gc_ns": 93538131,
-            "longest_gc_ns": 273130
+            "allocated_objects": 6687523,
+            "accounted_bytes": 880114442,
+            "peak_objects": 3750,
+            "end_objects": 2899,
+            "collections": 2711,
+            "gc_ns": 99671354,
+            "longest_gc_ns": 67481
           }
         },
         "ZX03": {
@@ -584,13 +584,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 531,
-            "accounted_bytes": 77064,
-            "peak_objects": 531,
-            "end_objects": 531,
+            "allocated_objects": 532,
+            "accounted_bytes": 77176,
+            "peak_objects": 532,
+            "end_objects": 532,
             "collections": 1,
-            "gc_ns": 8280,
-            "longest_gc_ns": 8280
+            "gc_ns": 6280,
+            "longest_gc_ns": 6280
           }
         },
         "ZX03 JIT": {
@@ -598,21 +598,21 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 531,
-            "accounted_bytes": 77064,
-            "peak_objects": 531,
-            "end_objects": 531,
+            "allocated_objects": 532,
+            "accounted_bytes": 77176,
+            "peak_objects": 532,
+            "end_objects": 532,
             "collections": 1,
-            "gc_ns": 9780,
-            "longest_gc_ns": 9780
+            "gc_ns": 8360,
+            "longest_gc_ns": 8360
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 630,
-            "compile_ns": 18340,
-            "entries": 20,
-            "iterations": 81786
+            "compile_ns": 19750,
+            "entries": 22,
+            "iterations": 88952
           }
         },
         "ZX03 AOT": {
@@ -620,13 +620,13 @@
           "compiled": 11,
           "heap": {
             "schema": 1,
-            "allocated_objects": 531,
-            "accounted_bytes": 71000,
-            "peak_objects": 531,
-            "end_objects": 531,
+            "allocated_objects": 532,
+            "accounted_bytes": 71080,
+            "peak_objects": 532,
+            "end_objects": 532,
             "collections": 1,
-            "gc_ns": 5780,
-            "longest_gc_ns": 5780
+            "gc_ns": 4490,
+            "longest_gc_ns": 4490
           }
         },
         "ZX03 first": {
@@ -634,13 +634,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 531,
-            "accounted_bytes": 77064,
-            "peak_objects": 531,
-            "end_objects": 531,
+            "allocated_objects": 532,
+            "accounted_bytes": 77176,
+            "peak_objects": 532,
+            "end_objects": 532,
             "collections": 1,
-            "gc_ns": 11010,
-            "longest_gc_ns": 11010
+            "gc_ns": 3380,
+            "longest_gc_ns": 3380
           }
         },
         "ZX03 repeat": {
@@ -648,13 +648,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 531,
-            "accounted_bytes": 77064,
-            "peak_objects": 531,
-            "end_objects": 531,
+            "allocated_objects": 532,
+            "accounted_bytes": 77176,
+            "peak_objects": 532,
+            "end_objects": 532,
             "collections": 1,
-            "gc_ns": 5150,
-            "longest_gc_ns": 5150
+            "gc_ns": 3480,
+            "longest_gc_ns": 3480
           }
         },
         "ZX03 JIT first": {
@@ -662,21 +662,21 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 531,
-            "accounted_bytes": 77064,
-            "peak_objects": 531,
-            "end_objects": 531,
+            "allocated_objects": 532,
+            "accounted_bytes": 77176,
+            "peak_objects": 532,
+            "end_objects": 532,
             "collections": 1,
-            "gc_ns": 11290,
-            "longest_gc_ns": 11290
+            "gc_ns": 4280,
+            "longest_gc_ns": 4280
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 630,
-            "compile_ns": 21640,
-            "entries": 20,
-            "iterations": 81786
+            "compile_ns": 14230,
+            "entries": 22,
+            "iterations": 88952
           }
         },
         "ZX03 JIT repeat": {
@@ -684,149 +684,149 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 531,
-            "accounted_bytes": 77064,
-            "peak_objects": 531,
-            "end_objects": 531,
+            "allocated_objects": 532,
+            "accounted_bytes": 77176,
+            "peak_objects": 532,
+            "end_objects": 532,
             "collections": 1,
-            "gc_ns": 6150,
-            "longest_gc_ns": 6150
+            "gc_ns": 3480,
+            "longest_gc_ns": 3480
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 630,
-            "compile_ns": 14840,
-            "entries": 20,
-            "iterations": 81786
+            "compile_ns": 13490,
+            "entries": 22,
+            "iterations": 88952
           }
         }
       },
       "samples_ms": {
         "CPython": [
-          22.403745,
-          16.294995,
-          16.152635,
-          17.844605,
-          16.824064,
-          17.433495,
-          18.498816,
-          16.879045,
-          17.316447
+          15.305297,
+          15.351338,
+          15.693389,
+          16.855213,
+          17.623584,
+          20.063542,
+          17.836037,
+          17.366755,
+          16.10043
         ],
         "ZX02": [
-          1203.319552,
-          1251.643753,
-          1201.017505,
-          1200.334303,
-          1171.855742,
-          1258.947105,
-          1187.60217,
-          1264.188203,
-          1257.007797
+          1319.369803,
+          1256.236605,
+          1207.169961,
+          1239.999862,
+          1227.788863,
+          1295.101062,
+          1223.086436,
+          1234.674651,
+          1308.141589
         ],
         "ZX03": [
-          6.316381,
-          5.395592,
-          5.319572,
-          5.911222,
-          5.585601,
-          6.530283,
-          5.787792,
-          6.317862,
-          6.075932
+          6.626571,
+          6.3628,
+          5.489717,
+          6.20923,
+          7.466492,
+          6.340349,
+          6.507429,
+          6.267099,
+          7.107221
         ],
         "ZX03 JIT": [
-          3.561231,
-          2.22083,
-          2.23128,
-          4.543071,
-          2.663691,
-          3.188671,
-          2.25662,
-          2.90241,
-          2.883331
+          2.202856,
+          2.445927,
+          2.130737,
+          2.297327,
+          3.48947,
+          4.324443,
+          2.447387,
+          2.551678,
+          2.595217
         ],
         "ZX03 AOT": [
-          4.695311,
-          2.694161,
-          3.048191,
-          3.594951,
-          3.983601,
-          3.819512,
-          4.589212,
-          3.459441,
-          3.783751
+          4.803695,
+          2.769508,
+          3.13525,
+          3.01146,
+          4.002662,
+          3.641452,
+          3.447572,
+          3.318931,
+          3.2559
         ],
         "ZX03 first": [
-          33.30926,
-          22.313267,
-          22.578247,
-          26.150458,
-          24.368248,
-          22.276857,
-          22.974318,
-          25.647959,
-          27.560639
+          21.338056,
+          21.289377,
+          20.565685,
+          23.256362,
+          23.596194,
+          26.389072,
+          23.892084,
+          22.148608,
+          24.085394
         ],
         "ZX03 repeat": [
-          11.753964,
-          9.899402,
-          8.936792,
-          9.404344,
-          9.396052,
-          9.296464,
-          11.411912,
-          11.405105,
-          12.327834
+          8.607317,
+          11.235935,
+          8.821447,
+          9.692411,
+          10.139702,
+          11.113394,
+          13.125501,
+          10.245063,
+          10.788063
         ],
         "ZX03 JIT first": [
-          27.284248,
-          21.596647,
-          18.622606,
-          20.886536,
-          20.244025,
-          20.922086,
-          23.907488,
-          21.654867,
-          24.424609
+          18.134786,
+          19.03596,
+          20.564014,
+          20.357093,
+          20.649174,
+          24.080215,
+          29.535622,
+          19.874893,
+          21.317856
         ],
         "ZX03 JIT repeat": [
-          7.669431,
-          6.314542,
-          5.801842,
-          6.832653,
-          6.333083,
-          6.267112,
-          7.367883,
-          7.891173,
-          7.399811
+          5.839258,
+          6.118129,
+          5.632998,
+          6.56123,
+          7.283573,
+          8.235436,
+          7.056771,
+          6.64802,
+          6.72388
         ]
       },
       "medians_ms": {
-        "CPython": 17.316447,
-        "ZX02": 1203.319552,
-        "ZX03": 5.911222,
-        "ZX03 JIT": 2.883331,
-        "ZX03 AOT": 3.783751,
-        "ZX03 first": 24.368248,
-        "ZX03 repeat": 9.899402,
-        "ZX03 JIT first": 21.596647,
-        "ZX03 JIT repeat": 6.832653
+        "CPython": 16.855213,
+        "ZX02": 1239.999862,
+        "ZX03": 6.3628,
+        "ZX03 JIT": 2.447387,
+        "ZX03 AOT": 3.318931,
+        "ZX03 first": 23.256362,
+        "ZX03 repeat": 10.245063,
+        "ZX03 JIT first": 20.564014,
+        "ZX03 JIT repeat": 6.64802
       }
     },
     "frequencies": {
       "label": "Word counts",
       "artifacts": {
-        "ZX02.zx": "fae8cf7b6a5d445db6ec7160ebc8ca6d5662cffd31e28c82cec962e33b71b8e2",
+        "ZX02.zx": "9464c8e8a4b9221f11e7a249e0d2b7c18a0fb82dcc983392d910fcee780abee8",
         "ZX02.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "ZX03.zx": "1130b341160074cdea186581b564060ffaff6e41cf40833b0cc263664a6ed910",
+        "ZX03.zx": "6c2e229a8022e7783864ae2d9be3bca0621fa425a20c53a0b7c6e3c7622b29aa",
         "ZX03.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
         "frequencies.py": "14d55009bdf09f8ed2f921fd2be00154d1627b2c02118c6d431d8d84ad7b641e",
-        "native/ZX03.zx": "1130b341160074cdea186581b564060ffaff6e41cf40833b0cc263664a6ed910",
+        "native/ZX03.zx": "6c2e229a8022e7783864ae2d9be3bca0621fa425a20c53a0b7c6e3c7622b29aa",
         "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a",
-        "native/program.so": "fa810a8c92fad99a285f6eb636ed86403d7d61541091c4697d51aacf3e2494c5",
-        "native/ziran-run": "a15c1aa1cffb9eba9b2669a01ee54e634dc66f1d8f6d9366dc92cc9ea0520670"
+        "native/program.so": "6d7090540a1b54da590947d1f50d10e84f1d9a8a7b0f17c3f015600c13511f18",
+        "native/ziran-run": "ce739fa8e7308d1cdf53a201b3a44335b9b5569ceb855ae3db01e32a66f272ea"
       },
       "stdout_sha256": "b6cc3ff9b1d7edb9652519d43006d2a2dc438913b617625ba0b20f3e04184482",
       "execution": {
@@ -840,8 +840,8 @@
             "peak_objects": 8737,
             "end_objects": 3280,
             "collections": 439,
-            "gc_ns": 192897363,
-            "longest_gc_ns": 1482261
+            "gc_ns": 160235851,
+            "longest_gc_ns": 596992
           }
         },
         "ZX03": {
@@ -850,12 +850,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 919,
-            "accounted_bytes": 2058766,
+            "accounted_bytes": 2058798,
             "peak_objects": 917,
             "end_objects": 917,
             "collections": 2,
-            "gc_ns": 307591,
-            "longest_gc_ns": 295671
+            "gc_ns": 291661,
+            "longest_gc_ns": 281751
           }
         },
         "ZX03 JIT": {
@@ -864,20 +864,20 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 919,
-            "accounted_bytes": 2058766,
+            "accounted_bytes": 2058798,
             "peak_objects": 917,
             "end_objects": 917,
             "collections": 2,
-            "gc_ns": 460151,
-            "longest_gc_ns": 452591
+            "gc_ns": 293771,
+            "longest_gc_ns": 287691
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 157,
-            "compile_ns": 13930,
-            "entries": 28,
-            "iterations": 111521
+            "compile_ns": 15970,
+            "entries": 29,
+            "iterations": 118688
           }
         },
         "ZX03 AOT": {
@@ -890,8 +890,8 @@
             "peak_objects": 917,
             "end_objects": 917,
             "collections": 2,
-            "gc_ns": 307000,
-            "longest_gc_ns": 301090
+            "gc_ns": 277231,
+            "longest_gc_ns": 273261
           }
         },
         "ZX03 first": {
@@ -900,12 +900,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 919,
-            "accounted_bytes": 2058766,
+            "accounted_bytes": 2058798,
             "peak_objects": 917,
             "end_objects": 917,
             "collections": 2,
-            "gc_ns": 310831,
-            "longest_gc_ns": 306241
+            "gc_ns": 276362,
+            "longest_gc_ns": 272431
           }
         },
         "ZX03 repeat": {
@@ -914,12 +914,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 919,
-            "accounted_bytes": 2058766,
+            "accounted_bytes": 2058798,
             "peak_objects": 917,
             "end_objects": 917,
             "collections": 2,
-            "gc_ns": 314820,
-            "longest_gc_ns": 308880
+            "gc_ns": 291041,
+            "longest_gc_ns": 286491
           }
         },
         "ZX03 JIT first": {
@@ -928,20 +928,20 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 919,
-            "accounted_bytes": 2058766,
+            "accounted_bytes": 2058798,
             "peak_objects": 917,
             "end_objects": 917,
             "collections": 2,
-            "gc_ns": 281200,
-            "longest_gc_ns": 276150
+            "gc_ns": 287131,
+            "longest_gc_ns": 282951
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 157,
-            "compile_ns": 12250,
-            "entries": 28,
-            "iterations": 111521
+            "compile_ns": 14700,
+            "entries": 29,
+            "iterations": 118688
           }
         },
         "ZX03 JIT repeat": {
@@ -950,147 +950,147 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 919,
-            "accounted_bytes": 2058766,
+            "accounted_bytes": 2058798,
             "peak_objects": 917,
             "end_objects": 917,
             "collections": 2,
-            "gc_ns": 384670,
-            "longest_gc_ns": 378890
+            "gc_ns": 292691,
+            "longest_gc_ns": 287681
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 157,
-            "compile_ns": 13220,
-            "entries": 28,
-            "iterations": 111521
+            "compile_ns": 15700,
+            "entries": 29,
+            "iterations": 118688
           }
         }
       },
       "samples_ms": {
         "CPython": [
-          20.256428,
-          22.336497,
-          21.346337,
-          18.486457,
-          17.861087,
-          17.029908,
-          18.794717,
-          19.647098,
-          18.735847
+          18.712518,
+          21.210286,
+          19.556101,
+          18.145725,
+          19.196439,
+          19.357911,
+          20.148243,
+          18.472948,
+          18.363616
         ],
         "ZX02": [
-          998.111909,
-          1031.020788,
-          1038.754306,
-          924.064826,
-          957.898763,
-          953.527626,
-          943.899017,
-          911.85107,
-          955.327011
+          943.38677,
+          1002.475103,
+          945.309375,
+          977.771476,
+          934.667381,
+          936.445574,
+          909.377991,
+          956.095385,
+          960.93607
         ],
         "ZX03": [
-          6.509003,
-          7.132571,
-          8.068964,
-          5.557813,
-          5.914572,
-          6.222602,
-          5.778432,
-          5.829781,
-          5.433572
+          5.808668,
+          6.855931,
+          6.391601,
+          6.716271,
+          6.043979,
+          5.82996,
+          5.474556,
+          5.988498,
+          5.324407
         ],
         "ZX03 JIT": [
-          5.415102,
-          4.654862,
-          3.947372,
-          6.589013,
-          3.769132,
-          3.839722,
-          4.295072,
-          5.085652,
-          3.716301
+          3.923442,
+          4.201004,
+          5.129496,
+          4.384153,
+          3.674582,
+          5.449947,
+          3.763971,
+          3.838812,
+          4.750074
         ],
         "ZX03 AOT": [
-          6.479012,
-          5.801412,
-          5.173032,
-          8.212513,
-          4.960801,
-          4.847752,
-          5.033822,
-          6.338853,
-          4.291022
+          5.048036,
+          4.727694,
+          5.634547,
+          5.318477,
+          4.348504,
+          4.924785,
+          4.402924,
+          4.722545,
+          4.882175
         ],
         "ZX03 first": [
-          27.80456,
-          30.121223,
-          35.493363,
-          34.620742,
-          26.962379,
-          26.23279,
-          25.4865,
-          28.386882,
-          26.481511
+          27.908457,
+          27.811766,
+          29.978915,
+          27.238965,
+          25.388609,
+          33.523923,
+          33.250413,
+          26.470723,
+          25.68574
         ],
         "ZX03 repeat": [
-          12.210666,
-          14.774894,
-          14.274975,
-          12.107336,
-          11.040235,
-          10.770193,
-          12.192494,
-          11.603413,
-          10.599885
+          11.498315,
+          10.947634,
+          11.543125,
+          10.709534,
+          11.348285,
+          11.606906,
+          12.015507,
+          10.827513,
+          10.149561
         ],
         "ZX03 JIT first": [
-          30.01259,
-          33.526813,
-          29.474271,
-          28.63054,
-          23.914058,
-          24.61611,
-          26.385011,
-          24.691659,
-          23.507769
+          27.437225,
+          27.254776,
+          30.639935,
+          25.098577,
+          24.519986,
+          25.689361,
+          24.050556,
+          30.286274,
+          22.28603
         ],
         "ZX03 JIT repeat": [
-          10.261623,
-          16.629475,
-          9.232113,
-          9.390574,
-          8.630894,
-          7.405702,
-          9.185684,
-          8.295562,
-          9.175654
+          8.624817,
+          9.324518,
+          9.51779,
+          9.26775,
+          7.923685,
+          11.434514,
+          8.808797,
+          8.434466,
+          8.312566
         ]
       },
       "medians_ms": {
-        "CPython": 18.794717,
-        "ZX02": 955.327011,
-        "ZX03": 5.914572,
-        "ZX03 JIT": 4.295072,
-        "ZX03 AOT": 5.173032,
-        "ZX03 first": 27.80456,
-        "ZX03 repeat": 12.107336,
-        "ZX03 JIT first": 26.385011,
-        "ZX03 JIT repeat": 9.185684
+        "CPython": 19.196439,
+        "ZX02": 945.309375,
+        "ZX03": 5.988498,
+        "ZX03 JIT": 4.201004,
+        "ZX03 AOT": 4.882175,
+        "ZX03 first": 27.811766,
+        "ZX03 repeat": 11.348285,
+        "ZX03 JIT first": 25.689361,
+        "ZX03 JIT repeat": 8.808797
       }
     },
     "text": {
       "label": "Text records",
       "artifacts": {
-        "ZX02.zx": "2cac9d49947ce595d2e04e7b5f8418d62225fc6898814f656057711ae0fcadaf",
+        "ZX02.zx": "5f3a5d2a0507d72a43360589ff5ebd45807fd40ec4f38a97d8d2dfff6aded66b",
         "ZX02.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "ZX03.zx": "f6ebf89637b5ae4657f98dd83c6e4cbb5368259cf8175342d0475d41900fb2e8",
+        "ZX03.zx": "43a5140e17b6596de932500422d53de1ffe9e04b3bba5b9b1132dae94aadd382",
         "ZX03.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "native/ZX03.zx": "f6ebf89637b5ae4657f98dd83c6e4cbb5368259cf8175342d0475d41900fb2e8",
+        "native/ZX03.zx": "43a5140e17b6596de932500422d53de1ffe9e04b3bba5b9b1132dae94aadd382",
         "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a",
-        "native/program.so": "e7da11b227bd5863e4018e34902beb92d55a16a679775ea5daa207b028680738",
-        "native/ziran-run": "a15c1aa1cffb9eba9b2669a01ee54e634dc66f1d8f6d9366dc92cc9ea0520670",
+        "native/program.so": "95aa51d29f8a7cea1e4e5176a47fe7a8f6a90888b67bb0253d75fe43d60c4dac",
+        "native/ziran-run": "ce739fa8e7308d1cdf53a201b3a44335b9b5569ceb855ae3db01e32a66f272ea",
         "text.py": "12b958e7ab490b9934b241c62e4f770547f8743f571cbcb4e8157d4034e65c28"
       },
       "stdout_sha256": "ac55bac4b340be0ee9ad34d0342f02ad80ff6ac1b1e645b2f0bec464f5a036ff",
@@ -1105,8 +1105,8 @@
             "peak_objects": 5018,
             "end_objects": 2099,
             "collections": 431,
-            "gc_ns": 42402822,
-            "longest_gc_ns": 181360
+            "gc_ns": 40616960,
+            "longest_gc_ns": 149131
           }
         },
         "ZX03": {
@@ -1115,12 +1115,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 1205,
-            "accounted_bytes": 325660,
+            "accounted_bytes": 325692,
             "peak_objects": 1174,
             "end_objects": 1174,
             "collections": 2,
-            "gc_ns": 60630,
-            "longest_gc_ns": 52190
+            "gc_ns": 43160,
+            "longest_gc_ns": 39280
           }
         },
         "ZX03 JIT": {
@@ -1128,21 +1128,21 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 1205,
-            "accounted_bytes": 325660,
-            "peak_objects": 1174,
-            "end_objects": 1174,
+            "allocated_objects": 1207,
+            "accounted_bytes": 325884,
+            "peak_objects": 1176,
+            "end_objects": 1176,
             "collections": 2,
-            "gc_ns": 63890,
-            "longest_gc_ns": 56360
+            "gc_ns": 52741,
+            "longest_gc_ns": 46500
           },
           "jit": {
             "attempts": 1,
-            "compiled": 0,
-            "bytes": 0,
-            "compile_ns": 3180,
-            "entries": 0,
-            "iterations": 0
+            "compiled": 1,
+            "bytes": 152,
+            "compile_ns": 10780,
+            "entries": 3,
+            "iterations": 8714
           }
         },
         "ZX03 AOT": {
@@ -1155,8 +1155,8 @@
             "peak_objects": 908,
             "end_objects": 908,
             "collections": 2,
-            "gc_ns": 52590,
-            "longest_gc_ns": 46450
+            "gc_ns": 46960,
+            "longest_gc_ns": 41830
           }
         },
         "ZX03 first": {
@@ -1165,12 +1165,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 1205,
-            "accounted_bytes": 325660,
+            "accounted_bytes": 325692,
             "peak_objects": 1174,
             "end_objects": 1174,
             "collections": 2,
-            "gc_ns": 44640,
-            "longest_gc_ns": 39570
+            "gc_ns": 42500,
+            "longest_gc_ns": 38850
           }
         },
         "ZX03 repeat": {
@@ -1179,12 +1179,12 @@
           "heap": {
             "schema": 1,
             "allocated_objects": 1205,
-            "accounted_bytes": 325660,
+            "accounted_bytes": 325692,
             "peak_objects": 1174,
             "end_objects": 1174,
             "collections": 2,
-            "gc_ns": 47480,
-            "longest_gc_ns": 40320
+            "gc_ns": 42220,
+            "longest_gc_ns": 38980
           }
         },
         "ZX03 JIT first": {
@@ -1192,21 +1192,21 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 1205,
-            "accounted_bytes": 325660,
-            "peak_objects": 1174,
-            "end_objects": 1174,
+            "allocated_objects": 1207,
+            "accounted_bytes": 325884,
+            "peak_objects": 1176,
+            "end_objects": 1176,
             "collections": 2,
-            "gc_ns": 48811,
-            "longest_gc_ns": 42681
+            "gc_ns": 49440,
+            "longest_gc_ns": 45490
           },
           "jit": {
             "attempts": 1,
-            "compiled": 0,
-            "bytes": 0,
-            "compile_ns": 2600,
-            "entries": 0,
-            "iterations": 0
+            "compiled": 1,
+            "bytes": 152,
+            "compile_ns": 16700,
+            "entries": 3,
+            "iterations": 8714
           }
         },
         "ZX03 JIT repeat": {
@@ -1214,149 +1214,149 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 1205,
-            "accounted_bytes": 325660,
-            "peak_objects": 1174,
-            "end_objects": 1174,
+            "allocated_objects": 1207,
+            "accounted_bytes": 325884,
+            "peak_objects": 1176,
+            "end_objects": 1176,
             "collections": 2,
-            "gc_ns": 43510,
-            "longest_gc_ns": 39160
+            "gc_ns": 49880,
+            "longest_gc_ns": 43700
           },
           "jit": {
             "attempts": 1,
-            "compiled": 0,
-            "bytes": 0,
-            "compile_ns": 2460,
-            "entries": 0,
-            "iterations": 0
+            "compiled": 1,
+            "bytes": 152,
+            "compile_ns": 14650,
+            "entries": 3,
+            "iterations": 8714
           }
         }
       },
       "samples_ms": {
         "CPython": [
-          13.962626,
-          12.942916,
-          17.998839,
-          13.895485,
-          12.176165,
-          14.803586,
-          13.473726,
-          13.452037,
-          12.278075
+          11.973268,
+          12.124287,
+          13.731832,
+          14.165503,
+          14.031172,
+          11.831197,
+          13.770222,
+          12.912639,
+          12.57652
         ],
         "ZX02": [
-          404.858091,
-          381.85508,
-          401.601861,
-          379.621443,
-          379.420614,
-          403.922924,
-          379.164134,
-          403.863014,
-          379.821797
+          379.927037,
+          398.122503,
+          388.787315,
+          413.579132,
+          391.191001,
+          388.257102,
+          404.047521,
+          407.798502,
+          385.704663
         ],
         "ZX03": [
-          3.510221,
-          3.553012,
-          3.482881,
-          3.860622,
-          3.626831,
-          3.736321,
-          3.016302,
-          3.777402,
-          3.766822
+          3.600371,
+          2.976649,
+          2.342947,
+          2.869839,
+          2.638608,
+          3.01391,
+          2.845699,
+          2.889539,
+          3.35188
         ],
         "ZX03 JIT": [
-          3.142101,
-          3.195921,
-          3.008562,
-          4.895162,
-          3.662891,
-          3.005122,
-          2.855221,
-          3.127181,
-          4.334532
+          3.895302,
+          2.629278,
+          2.092776,
+          2.979839,
+          2.117966,
+          2.375197,
+          2.463728,
+          2.694669,
+          2.691099
         ],
         "ZX03 AOT": [
-          3.416691,
-          3.084972,
-          3.890512,
-          3.300971,
-          3.589291,
-          3.752182,
-          3.222292,
-          3.192562,
-          2.831021
+          2.515097,
+          2.359617,
+          2.126607,
+          2.539907,
+          2.609728,
+          2.175747,
+          2.500658,
+          2.812409,
+          2.856939
         ],
         "ZX03 first": [
-          24.239291,
-          23.56047,
-          23.726199,
-          25.013451,
-          23.664691,
-          26.630812,
-          21.36572,
-          23.800231,
-          24.506431
+          25.608059,
+          21.766689,
+          21.981459,
+          22.190559,
+          22.929001,
+          22.604881,
+          24.045604,
+          20.691804,
+          22.77415
         ],
         "ZX03 repeat": [
-          7.449662,
-          7.222243,
-          7.830384,
-          9.482645,
-          8.394313,
-          7.709973,
-          7.266063,
-          6.631363,
-          6.467792
+          8.242496,
+          6.424649,
+          6.68218,
+          6.51166,
+          7.039671,
+          6.62103,
+          5.652057,
+          6.328899,
+          7.473743
         ],
         "ZX03 JIT first": [
-          25.526812,
-          26.920883,
-          25.32224,
-          26.72846,
-          26.170083,
-          23.131039,
-          22.079291,
-          23.70862,
-          21.675721
+          24.969157,
+          19.032059,
+          23.325023,
+          22.578151,
+          23.952724,
+          20.730403,
+          24.505187,
+          21.127777,
+          30.520545
         ],
         "ZX03 JIT repeat": [
-          7.462182,
-          7.199132,
-          7.638504,
-          7.644643,
-          7.978103,
-          7.236263,
-          8.860383,
-          6.769733,
-          7.093662
+          7.951414,
+          6.184589,
+          6.64024,
+          6.787071,
+          7.119193,
+          5.571508,
+          7.080252,
+          6.61688,
+          6.913541
         ]
       },
       "medians_ms": {
-        "CPython": 13.473726,
-        "ZX02": 381.85508,
-        "ZX03": 3.626831,
-        "ZX03 JIT": 3.142101,
-        "ZX03 AOT": 3.300971,
-        "ZX03 first": 23.800231,
-        "ZX03 repeat": 7.449662,
-        "ZX03 JIT first": 25.32224,
-        "ZX03 JIT repeat": 7.462182
+        "CPython": 12.912639,
+        "ZX02": 391.191001,
+        "ZX03": 2.889539,
+        "ZX03 JIT": 2.629278,
+        "ZX03 AOT": 2.515097,
+        "ZX03 first": 22.604881,
+        "ZX03 repeat": 6.62103,
+        "ZX03 JIT first": 23.325023,
+        "ZX03 JIT repeat": 6.787071
       }
     },
     "methods": {
       "label": "Object methods",
       "artifacts": {
-        "ZX02.zx": "1f01be2bc6aa1953add9ca76a259b3f9c73f5cace728bd0e24f167133374588f",
+        "ZX02.zx": "41b522a0b68210789ba07fbd599021c538805d3d130a58e82e28187c6145cae1",
         "ZX02.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
-        "ZX03.zx": "c6fc32b662064506326d996afbd8c94ca94f73e0e61a0f48607094d82de694b5",
+        "ZX03.zx": "46d193a463248673f2a19b990af8992bb378ee8dda0816f9e2d178b6dd6b747e",
         "ZX03.zx.d.ts": "da06c2a8dc3608bc685a211ccd839ca335f466e6aa22cfeef085e219ed82149d",
         "methods.py": "3960deef0ac0f1be73980f9aa311ba4f73b7b53683403c8a1607e5b8473a82e5",
-        "native/ZX03.zx": "c6fc32b662064506326d996afbd8c94ca94f73e0e61a0f48607094d82de694b5",
+        "native/ZX03.zx": "46d193a463248673f2a19b990af8992bb378ee8dda0816f9e2d178b6dd6b747e",
         "native/launch.json": "8b8fa2ac8694fdda305c1ce81b464cb7d39c0f46c6b8fe808f6c717353f2fe2a",
-        "native/program.so": "42c758444bff9ae2a5a49ba6686cae63eb8cbe3b23a0e950740fd458f7fe1984",
-        "native/ziran-run": "a15c1aa1cffb9eba9b2669a01ee54e634dc66f1d8f6d9366dc92cc9ea0520670"
+        "native/program.so": "6900adbf4eddc6fe55f77b44d161eb4d0ed9afdcd784c8879f8c5e56a9120936",
+        "native/ziran-run": "ce739fa8e7308d1cdf53a201b3a44335b9b5569ceb855ae3db01e32a66f272ea"
       },
       "stdout_sha256": "4eac1e8680a4c91f271dcbd9e2c03125436cfa69536c3a76c1b4af3035d8af27",
       "execution": {
@@ -1365,13 +1365,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 6652656,
-            "accounted_bytes": 878511992,
-            "peak_objects": 3822,
-            "end_objects": 1329,
-            "collections": 2655,
-            "gc_ns": 117356560,
-            "longest_gc_ns": 311810
+            "allocated_objects": 6652456,
+            "accounted_bytes": 878498474,
+            "peak_objects": 3862,
+            "end_objects": 1902,
+            "collections": 2628,
+            "gc_ns": 129688334,
+            "longest_gc_ns": 76050
           }
         },
         "ZX03": {
@@ -1379,35 +1379,35 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 700,
-            "accounted_bytes": 99612,
-            "peak_objects": 700,
-            "end_objects": 700,
+            "allocated_objects": 715,
+            "accounted_bytes": 102194,
+            "peak_objects": 715,
+            "end_objects": 715,
             "collections": 1,
-            "gc_ns": 5760,
-            "longest_gc_ns": 5760
+            "gc_ns": 7620,
+            "longest_gc_ns": 7620
           }
         },
         "ZX03 JIT": {
-          "interpreted": 116,
+          "interpreted": 122,
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 700,
-            "accounted_bytes": 99612,
-            "peak_objects": 700,
-            "end_objects": 700,
+            "allocated_objects": 715,
+            "accounted_bytes": 102194,
+            "peak_objects": 715,
+            "end_objects": 715,
             "collections": 1,
-            "gc_ns": 4280,
-            "longest_gc_ns": 4280
+            "gc_ns": 11620,
+            "longest_gc_ns": 11620
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 721,
-            "compile_ns": 14440,
-            "entries": 14,
-            "iterations": 56792
+            "compile_ns": 22381,
+            "entries": 16,
+            "iterations": 63958
           }
         },
         "ZX03 AOT": {
@@ -1415,13 +1415,13 @@
           "compiled": 71,
           "heap": {
             "schema": 1,
-            "allocated_objects": 700,
-            "accounted_bytes": 91148,
-            "peak_objects": 700,
-            "end_objects": 700,
+            "allocated_objects": 715,
+            "accounted_bytes": 93698,
+            "peak_objects": 715,
+            "end_objects": 715,
             "collections": 1,
-            "gc_ns": 4030,
-            "longest_gc_ns": 4030
+            "gc_ns": 6370,
+            "longest_gc_ns": 6370
           }
         },
         "ZX03 first": {
@@ -1429,13 +1429,13 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 700,
-            "accounted_bytes": 99612,
-            "peak_objects": 700,
-            "end_objects": 700,
+            "allocated_objects": 715,
+            "accounted_bytes": 102194,
+            "peak_objects": 715,
+            "end_objects": 715,
             "collections": 1,
-            "gc_ns": 7610,
-            "longest_gc_ns": 7610
+            "gc_ns": 3560,
+            "longest_gc_ns": 3560
           }
         },
         "ZX03 repeat": {
@@ -1443,171 +1443,171 @@
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 700,
-            "accounted_bytes": 99612,
-            "peak_objects": 700,
-            "end_objects": 700,
+            "allocated_objects": 715,
+            "accounted_bytes": 102194,
+            "peak_objects": 715,
+            "end_objects": 715,
             "collections": 1,
-            "gc_ns": 5360,
-            "longest_gc_ns": 5360
+            "gc_ns": 5840,
+            "longest_gc_ns": 5840
           }
         },
         "ZX03 JIT first": {
-          "interpreted": 116,
+          "interpreted": 122,
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 700,
-            "accounted_bytes": 99612,
-            "peak_objects": 700,
-            "end_objects": 700,
+            "allocated_objects": 715,
+            "accounted_bytes": 102194,
+            "peak_objects": 715,
+            "end_objects": 715,
             "collections": 1,
-            "gc_ns": 4370,
-            "longest_gc_ns": 4370
+            "gc_ns": 4360,
+            "longest_gc_ns": 4360
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 721,
-            "compile_ns": 12310,
-            "entries": 14,
-            "iterations": 56792
+            "compile_ns": 14190,
+            "entries": 16,
+            "iterations": 63958
           }
         },
         "ZX03 JIT repeat": {
-          "interpreted": 116,
+          "interpreted": 122,
           "compiled": 0,
           "heap": {
             "schema": 1,
-            "allocated_objects": 700,
-            "accounted_bytes": 99612,
-            "peak_objects": 700,
-            "end_objects": 700,
+            "allocated_objects": 715,
+            "accounted_bytes": 102194,
+            "peak_objects": 715,
+            "end_objects": 715,
             "collections": 1,
-            "gc_ns": 7670,
-            "longest_gc_ns": 7670
+            "gc_ns": 4270,
+            "longest_gc_ns": 4270
           },
           "jit": {
             "attempts": 1,
             "compiled": 1,
             "bytes": 721,
-            "compile_ns": 11880,
-            "entries": 14,
-            "iterations": 56792
+            "compile_ns": 15100,
+            "entries": 16,
+            "iterations": 63958
           }
         }
       },
       "samples_ms": {
         "CPython": [
-          26.812423,
-          27.084633,
-          31.098885,
-          28.900963,
-          26.086122,
-          26.743684,
-          26.723453,
-          25.841623,
-          25.793614
+          25.786079,
+          26.527012,
+          27.122092,
+          29.872643,
+          28.315968,
+          26.906283,
+          27.342795,
+          27.867006,
+          26.472883
         ],
         "ZX02": [
-          1691.409792,
-          1811.055614,
-          1683.163375,
-          1791.355,
-          1767.084054,
-          1767.962549,
-          1786.472272,
-          1696.999719,
-          1714.48136
+          1710.072216,
+          1711.010966,
+          1777.43926,
+          1833.988881,
+          1720.651781,
+          1685.331939,
+          1794.089191,
+          1784.671041,
+          1794.300438
         ],
         "ZX03": [
-          5.217173,
-          6.116213,
-          5.542792,
-          5.179483,
-          5.335302,
-          5.770752,
-          6.062323,
-          5.532363,
-          4.997393
+          5.661188,
+          5.615567,
+          5.846388,
+          6.15867,
+          5.655907,
+          6.075698,
+          6.42372,
+          5.297916,
+          5.894928
         ],
         "ZX03 JIT": [
-          5.031872,
-          3.303271,
-          3.932512,
-          3.167452,
-          3.023242,
-          3.110442,
-          3.484511,
-          3.448881,
-          2.636271
+          2.814539,
+          3.12138,
+          2.999999,
+          3.34588,
+          2.787398,
+          3.692701,
+          3.824463,
+          3.03877,
+          3.034069
         ],
         "ZX03 AOT": [
-          4.996032,
-          4.282542,
-          5.705693,
-          4.409492,
-          4.601622,
-          4.405402,
-          4.366843,
-          4.245102,
-          3.737062
+          4.491604,
+          4.195503,
+          4.222033,
+          6.09654,
+          4.623065,
+          5.080906,
+          4.368044,
+          4.583584,
+          5.450257
         ],
         "ZX03 first": [
-          28.564423,
-          27.126653,
-          26.153063,
-          33.689886,
-          29.073436,
-          30.388566,
-          27.103415,
-          28.897596,
-          25.261724
+          26.402522,
+          26.934184,
+          27.299535,
+          31.840557,
+          27.944665,
+          26.187519,
+          31.474946,
+          30.046194,
+          27.959447
         ],
         "ZX03 repeat": [
-          9.049665,
-          9.933994,
-          9.011414,
-          10.199867,
-          9.072535,
-          9.155874,
-          9.942105,
-          9.211885,
-          9.433514
+          10.279522,
+          10.439282,
+          10.206671,
+          11.319746,
+          11.546607,
+          11.663137,
+          10.707184,
+          9.201798,
+          9.84812
         ],
         "ZX03 JIT first": [
-          28.460063,
-          24.703862,
-          27.175913,
-          28.229164,
-          27.290443,
-          26.549303,
-          24.556743,
-          23.665311,
-          24.160273
+          24.043643,
+          25.101448,
+          25.79249,
+          27.756715,
+          26.01745,
+          25.707268,
+          26.868952,
+          26.171921,
+          25.926911
         ],
         "ZX03 JIT repeat": [
-          8.942994,
-          6.715104,
-          7.808634,
-          9.132715,
-          8.923974,
-          8.766055,
-          6.981954,
-          9.907567,
-          7.714624
+          7.451933,
+          6.836241,
+          7.995155,
+          9.365129,
+          7.683374,
+          9.168779,
+          7.419213,
+          8.389405,
+          6.307919
         ]
       },
       "medians_ms": {
-        "CPython": 26.743684,
-        "ZX02": 1767.084054,
-        "ZX03": 5.532363,
-        "ZX03 JIT": 3.303271,
-        "ZX03 AOT": 4.405402,
-        "ZX03 first": 28.564423,
-        "ZX03 repeat": 9.211885,
-        "ZX03 JIT first": 26.549303,
-        "ZX03 JIT repeat": 8.766055
+        "CPython": 27.122092,
+        "ZX02": 1777.43926,
+        "ZX03": 5.846388,
+        "ZX03 JIT": 3.03877,
+        "ZX03 AOT": 4.583584,
+        "ZX03 first": 27.944665,
+        "ZX03 repeat": 10.439282,
+        "ZX03 JIT first": 25.926911,
+        "ZX03 JIT repeat": 7.683374
       }
     }
   }

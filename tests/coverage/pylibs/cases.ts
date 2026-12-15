@@ -21,6 +21,7 @@ import { itertoolsCases } from "./itertools.ts";
 import { datetimeCases } from "./datetime.ts";
 import { argparseCases } from "./argparse.ts";
 import { reCases } from "./re.ts";
+import { urllibCases } from "./urllib.ts";
 import { structCases } from "./struct.ts";
 
 export type Probe = {
@@ -660,9 +661,14 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   requests: {
-    pyImports: ["import requests", "import urllib.parse"],
-    mods: { req: "requests/requests.c", up: "python-urllib/urllib_parse.c" },
+    pyImports: ["import requests", "import urllib.parse", "import struct"],
+    mods: {
+      req: "requests/requests.c",
+      up: "python-urllib/urllib_parse.c",
+      st: "python-struct/struct.c"
+    },
     probes: [
+      ...urllibCases,
       {
         id: "request-prepare",
         feature: "Request",

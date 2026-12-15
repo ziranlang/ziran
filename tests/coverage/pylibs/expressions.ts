@@ -27,6 +27,7 @@ export function value(x: Arg): Expr {
 
 export const variable = (name: string) => expr(name, name, name, name);
 const names: Record<string, string> = {
+  up: "urllib.parse",
   st: "struct",
   b64: "base64",
   streams: "io",

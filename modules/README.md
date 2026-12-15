@@ -76,7 +76,7 @@ Habits, and UI components use the optional UI host.
 | `python-statistics/` | C99 compatibility for `statistics` |
 | `python-string/` | C99 compatibility for `formatter`, `textwrap` |
 | `python-struct/` | C99 compatibility for `struct` |
-| `python-urllib/` | C99 compatibility for `urllib_parse` |
+| `python-urllib/` | Python `urllib.parse` results, URL joining and query strings using `text` for URI paths and `bytes` for percent encoding |
 | `pyyaml/` | C99 compatibility for `yaml` |
 | `requests/` | C99 compatibility for `requests` |
 | `tkinter/` | C99 compatibility for `tkinter`, `tkinter_ttk`, `tkinter_messagebox` |
@@ -89,7 +89,7 @@ Habits, and UI components use the optional UI host.
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Sample windows, circular-series cuts, moments, covariance and correlation matrices, density kernels and the MT19937 generator |
 | `terminal/` | Headless VT emulation, scrollback and search, a session controller and a typed [TerminalView with Find](../examples/terminal/main.tsx) |
-| `text/` | Regular expression matching, ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
+| `text/` | URI splitting and path resolution, regular expression matching, ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
 | `three/` | Optional react-three-fiber style 3D scenes: meshes, geometries, materials, lights, cameras, shader materials and raycast pointer events, drawn with OpenGL ES 3 |
 | `theme/` | Optional live GTK, Android and browser system appearance, semantic color pairs, fonts and accessibility preferences |
 | `time/` | Gregorian arithmetic, month grids, clocks, duration labels, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |

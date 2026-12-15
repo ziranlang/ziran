@@ -59,12 +59,13 @@ bodies have the same arity, the AOT compiler can follow a module assignment
 through its closure factory to choose a candidate. The live wrapper, body
 and captures must still match before the loop performs any work.
 
-A bound method with exact numeric arguments can keep one own numeric field
-in a scalar until its straight-line body succeeds. Both tiers check the live
-receiver capture, the argument array's prepend operation and the data property.
+A bound method with exact numeric arguments can keep up to four of its own
+numeric fields in scalars. Reads see any earlier writes in the same call.
+Both tiers check the live receiver capture, the argument array's prepend
+operation and each distinct data property before executing the arithmetic.
 For inlined calls, each batch also verifies the method wrapper, target body
 and class marker. A replaced method or a method borrowed from another object
-uses normal dispatch. A failed arithmetic guard leaves the field unchanged
+uses normal dispatch. A failed arithmetic guard leaves all fields unchanged
 until ordinary execution reaches the corresponding write.
 
 For direct uses of Python's built-in `range`, the frontend evaluates fixed

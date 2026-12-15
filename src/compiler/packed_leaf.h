@@ -12,25 +12,29 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
     return 0;
   }
   fprintf(out, "static inline int zx_arithmetic_%u(double *result", index);
-  if (leaf.write) {
-    fputs(", ZxValue *slot", out);
+  unsigned first = leaf.receiver != 0;
+  if (first) {
+    fputs(", ZxValue **slots", out);
   }
   if (leaf.recursive) {
     fputs(", unsigned depth", out);
   }
-  for (unsigned i = 0; i < leaf.arity; i++) {
+  for (unsigned i = first; i < leaf.arity; i++) {
     fprintf(out, ", double a%u", i);
   }
-  fprintf(out, ") {\n  double pack[%u];\n", ZX_PACK_ARGS + leaf.count);
+  fprintf(out, ") {\n  double pack[%u];\n", ZX_PACK_INPUTS + leaf.count);
   if (leaf.recursive) {
     fputs("  if (!depth) return 0;\n", out);
   }
-  for (unsigned i = 0; i < leaf.arity; i++) {
+  for (unsigned i = first; i < leaf.arity; i++) {
     fprintf(out, "  pack[%u] = a%u;\n", i, i);
+  }
+  for (unsigned i = 0; i < leaf.fields; ++i) {
+    fprintf(out, "  pack[%u] = slots[%u]->number;\n", ZX_PACK_ARGS + i, i);
   }
   for (unsigned i = 0; i < leaf.count; i++) {
     const ZxPackStep *s = &leaf.steps[i];
-    unsigned dst = ZX_PACK_ARGS + i;
+    unsigned dst = ZX_PACK_INPUTS + i;
     if (s->op == ZX_PACK_CONST) {
       fprintf(out, "  pack[%u] = zx_scalar_constant(UINT64_C(0x%016" PRIx64 "));\n",
               dst, s->bits);
@@ -50,8 +54,13 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
               s->op, s->left, s->right, dst);
     }
   }
-  if (leaf.write) {
-    fprintf(out, "  slot->number = pack[%u];\n", leaf.write - 1);
+  for (unsigned i = 0; i < leaf.fields; ++i) {
+    if (leaf.writes[i]) {
+      fprintf(out, "  slots[%u]->number = pack[%u];\n", i, leaf.writes[i] - 1);
+    }
+  }
+  if (leaf.type == ZX_NULL) {
+    fputs("  pack[0] = 0;\n", out);
   }
   fprintf(out,
           "  *result = pack[%u]; return 1;\n}\n"
@@ -59,16 +68,19 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
           "const ZxValue *args, size_t argc) {\n"
           "  double result;\n",
           leaf.result, index);
-  unsigned first = leaf.receiver != 0;
   if (first) {
-    fputs("  ZxValue *slot;\n", out);
+    fprintf(out, "  ZxValue *slots[%u];\n", leaf.fields);
   }
   fprintf(out,
           "  if (zx_numeric_args(r, closure, args, argc, %u, UINT64_C(%" PRIu64 "))",
           leaf.arity - first, leaf.captures);
   if (first) {
-    fprintf(out, " &&\n      (slot = zx_bound_number(r,closure,%u,%u,%u))",
-            leaf.receiver - 1, leaf.prepend, leaf.field - 1);
+    fprintf(out, " &&\n      zx_bound_numbers(r,closure,%u,%u,(const unsigned[]){",
+            leaf.receiver - 1, leaf.prepend);
+    for (unsigned i = 0; i < leaf.fields; ++i) {
+      fprintf(out, "%u,", leaf.keys[i]);
+    }
+    fprintf(out, "},%u,slots)", leaf.fields);
   }
   if (leaf.recursive) {
     fprintf(
@@ -82,11 +94,8 @@ static int emit_packed_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fprintf(out, ", 512 - r->depth < %u ? 512 - r->depth : %u", ZX_PACK_DEPTH,
             ZX_PACK_DEPTH);
   }
-  if (leaf.write) {
-    fputs(", slot", out);
-  }
   if (first) {
-    fputs(", slot->number", out);
+    fputs(", slots", out);
   }
   for (unsigned i = first; i < leaf.arity; i++) {
     fprintf(out, ", args[%u].number", i - first);

@@ -95,6 +95,25 @@ lock. Module repositories are pinned under `modules/` — see
 [module boundaries](modules/repositories.md) and
 [application ownership](apps/README.md).
 
+## Serve a project locally
+
+    ./ziran server public
+    ./ziran server examples/counter.tsx --port 4180
+    ./ziran server build/site.zx
+
+Open `http://127.0.0.1:4173/` for the default port. Omit the path to use the
+current directory. Pass an explicit entry file if the directory has several
+entries. The server requires Python 3.11 or newer and the dependencies of the
+Ziran web target. It serves only the temporary web build on loopback.
+
+Saving a source file rebuilds the project. Linked CSS changes update in place
+on HTML sites. Other changes reload the page. Compiler errors appear in the
+browser and clear on the next successful build. Press Ctrl+C to stop.
+
+For a local JSON API, pass `--api path/to/handler.py`. The module exports
+`handle(method, path, body)` and returns `(status, result)`. The server strips
+`/api` from the path and decodes the JSON body before calling the handler.
+
 ## Round-trip a website through ZX
 
     ./ziran build public/index.html -o build/site.zx

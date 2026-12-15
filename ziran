@@ -11,6 +11,10 @@ export ZIRAN_ROOT
 if [ "${1:-}" = . ]; then
     set -- run "$@"
 fi
+if [ "${1:-}" = server ]; then
+    shift
+    exec python3 -B "$ZIRAN_ROOT/tools/web/server.py" "$@"
+fi
 if [ "${1:-}" = "pkg" ]; then
     shift
     exec python3 "$ZIRAN_ROOT/tools/packages/zxpm.py" "$@"

@@ -358,6 +358,7 @@ struct SourceModule {
   StaticInit *initializers;
   StaticUse *static_uses;
   SourceModule *next;
+  uint32_t *line_blocks; /* Source lines at fixed byte intervals during lowering. */
 };
 typedef struct SourceAsset SourceAsset;
 

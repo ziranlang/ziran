@@ -328,6 +328,14 @@ static void ipc(void) {
   CHECK("mq_timedreceive",
         value(RUN("mq_timedreceive", mailbox, received, 16, priority, 0)) == 2 &&
             word(received, 0) % 65536 == 0x585a && word(priority, 0) == 3);
+#if defined(CASE_I386)
+  CHECK("mq_timedsend_time64",
+        success(RUN("mq_timedsend_time64", mailbox, "ok", 2, 5, bytes(16))));
+  CHECK("mq_timedreceive_time64", value(RUN("mq_timedreceive_time64", mailbox, received,
+                                            16, priority, bytes(16))) == 2 &&
+                                      word(received, 0) % 65536 == 0x6b6f &&
+                                      word(priority, 0) == 5);
+#endif
   zx_value notification = bytes(64);
   put(notification, PTR + 4, 1);
   CHECK("mq_notify", success(RUN("mq_notify", mailbox, notification)) &&
@@ -632,6 +640,12 @@ static void transfers(void) {
       zx_props("buffer", message, "pointers", zx_list(zx_list(2 * PTR, iov)));
   CHECK("sendmmsg",
         value(RUN("sendmmsg", a, msg, 1, 0)) == 1 && word(message, MSG_LEN) == 2);
+#if defined(CASE_I386)
+  CHECK("recvmmsg_time64",
+        value(RUN("recvmmsg_time64", b, msg, 1, 0, bytes(16))) == 1 &&
+            word(message, MSG_LEN) == 2);
+  RUN("sendmmsg", a, msg, 1, 0);
+#endif
   CHECK("recvmmsg",
         value(RUN("recvmmsg", b, msg, 1, 0, 0)) == 1 && word(message, MSG_LEN) == 2);
   RUN("close", a);
@@ -765,6 +779,12 @@ static void signals(void) {
   CHECK("rt_sigtimedwait",
         value(RUN("rt_sigtimedwait", mask, info, bytes(16), 8)) == 10 &&
             word(info, SIG_DATA) == pid);
+#if defined(CASE_I386)
+  CHECK("rt_sigtimedwait_time64",
+        success(RUN("kill", pid, 10)) &&
+            value(RUN("rt_sigtimedwait_time64", mask, info, bytes(16), 8)) == 10 &&
+            word(info, SIG_DATA) == pid);
+#endif
   CHECK("tgkill", success(RUN("tgkill", pid, pid, 10)));
   RUN("read", signal_fd, info, 128);
   CHECK("rt_sigaction", success(RUN("rt_sigaction", 10, 0, bytes(32), 8)));
@@ -890,6 +910,253 @@ static void legacy_and_time64(void) {
 
 /* These checks run only inside the disposable, diskless coverage guest. */
 #if defined(CASE_GUEST)
+/* Keep clock changes and mount operations inside the diskless guest. */
+static void guest_mounts(void) {
+  RUN("mkdir", "new-mount", 448);
+  int context = value(RUN("fsopen", "tmpfs", 1));
+  CHECK("fsopen", context >= 0);
+  CHECK("fsconfig", success(RUN("fsconfig", context, 1, "size", "1m", 0)) &&
+                        success(RUN("fsconfig", context, 6, 0, 0, 0)));
+  int tree = value(RUN("fsmount", context, 1, 0));
+  CHECK("fsmount", tree >= 0);
+  RUN("close", context);
+  CHECK("move_mount", success(RUN("move_mount", tree, "", -100, "new-mount", 4)));
+  RUN("close", tree);
+  int mounted = value(RUN("open_tree", -100, "new-mount", 524288));
+  CHECK("open_tree", mounted >= 0);
+  int picked = value(RUN("fspick", -100, "new-mount", 1));
+  CHECK("fspick", picked >= 0);
+  RUN("close", picked);
+  zx_value attributes = bytes(32);
+  put(attributes, 0, 1);
+  zx_value info = bytes(128);
+  CHECK("mount_setattr",
+        success(RUN("mount_setattr", mounted, "", 4096, attributes, 32)) &&
+            success(RUN("statfs", "new-mount", info)) && word(info, 0) == 0x01021994 &&
+            (word(info, TIME_WORD == 4 ? 44 : 80) & 1));
+  RUN("close", mounted);
+  RUN("umount2", "new-mount", 0);
+}
+
+static void guest_aio(void) {
+  /* A sync request needs no borrowed data pointer after submission. Validate
+     completion using its user token, result and secondary error fields. */
+  zx_value storage = bytes(8);
+  CHECK("io_setup", success(RUN("io_setup", 4, storage)) && word(storage, 0) != 0);
+  zx_value ctx = zx_list(word(storage, 0), word(storage, 4));
+  int file = value(RUN("open", "async-file", 578, 384));
+  RUN("write", file, "async", 5);
+  zx_value request = bytes(64), event = bytes(32), timeout = bytes(16);
+  put(request, 0, 0x5a58);
+  put(request, 16, 2);
+  put(request, 20, file);
+  put(timeout, 0, 1);
+  zx_value list =
+      zx_props("buffer", bytes(PTR), "pointers", zx_list(zx_list(0, request)));
+  CHECK("io_submit", value(RUN("io_submit", ctx, 1, list)) == 1);
+  CHECK("io_getevents", value(RUN("io_getevents", ctx, 1, 1, event, timeout)) == 1 &&
+                            word(event, 0) == 0x5a58 && word(event, 16) == 0 &&
+                            word(event, 24) == 0);
+  put(request, 0, 0x5a59);
+  CHECK("io_pgetevents",
+        value(RUN("io_submit", ctx, 1, list)) == 1 &&
+            value(RUN("io_pgetevents", ctx, 1, 1, event, timeout, 0)) == 1 &&
+            word(event, 0) == 0x5a59 && word(event, 16) == 0);
+#if defined(CASE_I386)
+  put(request, 0, 0x5a60);
+  CHECK("io_pgetevents_time64",
+        value(RUN("io_submit", ctx, 1, list)) == 1 &&
+            value(RUN("io_pgetevents_time64", ctx, 1, 1, event, timeout, 0)) == 1 &&
+            word(event, 0) == 0x5a60 && word(event, 16) == 0);
+#endif
+  CHECK("io_destroy", success(RUN("io_destroy", ctx)));
+  RUN("close", file);
+  zx_value params = bytes(120);
+  int ring = value(RUN("io_uring_setup", 4, params));
+  CHECK("io_uring_setup", ring >= 0 && word(params, 0) == 4 && word(params, 4) >= 4);
+  zx_value files = bytes(4);
+  int counter = value(RUN("eventfd2", 0, 0));
+  put(files, 0, counter);
+  CHECK("io_uring_register", success(RUN("io_uring_register", ring, 2, files, 1)) &&
+                                 success(RUN("io_uring_register", ring, 3, 0, 0)));
+  RUN("close", counter);
+  CHECK("io_uring_enter", value(RUN("io_uring_enter", ring, 0, 0, 1, 0, 0)) == 0);
+  RUN("close", ring);
+}
+
+static void guest_policy(void) {
+  zx_value now = bytes(16);
+  CHECK("clock_settime",
+        success(RUN("clock_gettime", 0, now)) && success(RUN("clock_settime", 0, now)));
+  CHECK("settimeofday",
+        success(RUN("gettimeofday", now, 0)) && success(RUN("settimeofday", now, 0)));
+#if defined(CASE_I386)
+  CHECK("clock_settime64", success(RUN("clock_gettime64", 0, now)) &&
+                               success(RUN("clock_settime64", 0, now)));
+#endif
+  zx_value policy = bytes(4);
+  CHECK("get_mempolicy",
+        success(RUN("get_mempolicy", policy, 0, 0, 0, 0)) && word(policy, 0) == 0);
+  CHECK("set_mempolicy", success(RUN("set_mempolicy", 4, 0, 0)) &&
+                             success(RUN("get_mempolicy", policy, 0, 0, 0, 0)) &&
+                             word(policy, 0) == 4 &&
+                             success(RUN("set_mempolicy", 0, 0, 0)));
+  CHECK("mlockall", success(RUN("mlockall", 6)) && success(RUN0("munlockall")));
+  int fd = value(RUN("memfd_secret", 0));
+  CHECK("memfd_secret", fd >= 0 && success(RUN("ftruncate", fd, 4096)));
+  RUN("close", fd);
+  CHECK("futex_wake", value(RUN("futex_wake", bytes(4), 1, 1, 2)) == 0);
+}
+
+static void guest_files(void) {
+  zx_value ids = bytes(256), query = bytes(32), metadata = bytes(1024);
+  put(query, 0, 32);
+  CHECK("listns", value(RUN("listns", query, ids, 32, 0)) > 0 && word(ids, 0) != 0);
+  put(query, 8, 0xffffffffU);
+  put(query, 12, 0xffffffffU);
+  CHECK("listmount",
+        value(RUN("listmount", query, ids, 32, 0)) > 0 && word(ids, 0) != 0);
+  put(query, 8, word(ids, 0));
+  put(query, 12, word(ids, 4));
+  put(query, 16, 2);
+  CHECK("statmount", success(RUN("statmount", query, metadata, 1024, 0)) &&
+                         word(metadata, 40) == word(ids, 0) &&
+                         word(metadata, 44) == word(ids, 4));
+  int subtree = value(RUN("open_tree_attr", -100, ".", 1, bytes(32), 32));
+  CHECK("open_tree_attr", subtree >= 0);
+  RUN("close", subtree);
+  int file = value(RUN("open", "sample", 578, 384));
+  RUN("write", file, "ZX", 2);
+  zx_value range = bytes(16), stats = bytes(40);
+  CHECK("cachestat",
+        success(RUN("cachestat", file, range, stats, 0)) && word(stats, 0) == 1);
+  zx_value attrs = bytes(24);
+  CHECK("file_getattr", success(RUN("file_getattr", -100, "sample", attrs, 24, 0)));
+  put(attrs, 0, word(attrs, 0) | 128);
+  CHECK("file_setattr",
+        success(RUN("file_setattr", -100, "sample", attrs, 24, 0)) &&
+            success(RUN("file_getattr", -100, "sample", metadata, 24, 0)) &&
+            (word(metadata, 0) & 128));
+  zx_value handle = bytes(136), mount_id = bytes(4);
+  put(handle, 0, 128);
+  CHECK("name_to_handle_at",
+        success(RUN("name_to_handle_at", -100, "sample", handle, mount_id, 0)) &&
+            word(handle, 0) <= 128 && word(mount_id, 0) != 0);
+  int reopened = value(RUN("open_by_handle_at", file, handle, 0));
+  zx_value readback = bytes(4);
+  CHECK("open_by_handle_at", reopened >= 0 &&
+                                 value(RUN("read", reopened, readback, 2)) == 2 &&
+                                 word(readback, 0) == 0x585a);
+  RUN("close", reopened);
+  int watcher = value(RUN("fanotify_init", 3, 0));
+  CHECK("fanotify_init", watcher >= 0);
+#if defined(CASE_I386)
+  /* i386 splits the 64-bit event mask over adjacent argument words. */
+  CHECK("fanotify_mark",
+        success(RUN("fanotify_mark", watcher, 1, 32, 0, -100, "sample")));
+#else
+  CHECK("fanotify_mark", success(RUN("fanotify_mark", watcher, 1, 32, -100, "sample")));
+#endif
+  RUN("close", watcher);
+  int pid = value(RUN0("getpid"));
+  int process = value(RUN("pidfd_open", pid, 0));
+  int duplicate = value(RUN("pidfd_getfd", process, file, 0));
+  CHECK("pidfd_getfd", duplicate >= 0 && value(RUN("lseek", duplicate, 0, 1)) == 2);
+  CHECK("kcmp", value(RUN("kcmp", pid, pid, 0, file, duplicate)) == 0);
+  RUN("close", duplicate);
+  RUN("close", process);
+  RUN("close", file);
+}
+
+static void guest_pages(void) {
+#if defined(CASE_I386)
+  zx_value mapping = RUN("mmap2", 0, 8192, 3, 34, -1, 0);
+#else
+  zx_value mapping = RUN("mmap", 0, 8192, 3, 34, -1, 0);
+#endif
+  zx_value address = zx_list(zx_get(mapping, "low"), zx_get(mapping, "high"));
+  CHECK("mbind", success(mapping) && success(RUN("mbind", address, 8192, 4, 0, 0, 0)));
+  int key = value(RUN("pkey_alloc", 0, 0));
+  CHECK("pkey_alloc", key > 0);
+  CHECK("pkey_mprotect", success(RUN("pkey_mprotect", address, 8192, 3, key)) &&
+                             success(RUN("pkey_mprotect", address, 8192, 3, 0)));
+  CHECK("pkey_free", success(RUN("pkey_free", key)));
+  zx_value vec = bytes(16);
+  put(vec, 0, zxv_as_number(zx_get(mapping, "low")));
+  if (PTR == 8) {
+    put(vec, 4, zxv_as_number(zx_get(mapping, "high")));
+  }
+  put(vec, PTR, 8192);
+  int self = value(RUN("pidfd_open", value(RUN0("getpid")), 0));
+  CHECK("process_madvise", value(RUN("process_madvise", self, vec, 1, 4, 0)) == 8192);
+  RUN("close", self);
+  RUN("munmap", address, 8192);
+#if !defined(CASE_I386)
+  /* The sealed page is released when this short-lived process exits. */
+  mapping = RUN("mmap", 0, 4096, 1, 34, -1, 0);
+  address = zx_list(zx_get(mapping, "low"), zx_get(mapping, "high"));
+  CHECK("mseal", success(mapping) && success(RUN("mseal", address, 4096, 0)) &&
+                     error(RUN("mprotect", address, 4096, 3)) == 1);
+#endif
+}
+
+static void guest_waits(void) {
+  /* A matching futex value and an expired absolute deadline must result in
+     ETIMEDOUT. An unsupported syscall or a bad pointer is a test failure. */
+  zx_value a = bytes(4), b = bytes(4), waiters = bytes(48);
+  put(waiters, 16, 2);
+  put(waiters, 40, 2);
+  zx_value wait =
+      zx_props("buffer", waiters, "pointers", zx_list(zx_list(8, a), zx_list(32, b)));
+  CHECK("futex_wait", error(RUN("futex_wait", a, 0, 1, 2, bytes(16), 1)) == 110);
+  CHECK("futex_waitv", error(RUN("futex_waitv", wait, 2, 0, bytes(16), 1)) == 110);
+  CHECK("futex_requeue", value(RUN("futex_requeue", wait, 0, 1, 1)) == 0);
+  zx_value head = bytes(8), size = bytes(8);
+  RUN("get_robust_list", 0, head, size);
+  zx_value original = zx_list(word(head, 0), word(head, 4));
+  CHECK("set_robust_list",
+        word(size, 0) > 0 && success(RUN("set_robust_list", original, word(size, 0))));
+}
+
+static void guest_system(void) {
+  int ns = value(RUN("open", "/proc/self/ns/uts", 0));
+  CHECK("setns", ns >= 0 && success(RUN("setns", ns, 0x04000000)));
+  RUN("close", ns);
+  CHECK("sysfs", value(RUN("sysfs", 3)) > 0 && value(RUN("sysfs", 1, "tmpfs")) >= 0);
+  CHECK("syslog", value(RUN("syslog", 10, 0, 0)) > 0);
+  zx_value counter = bytes(128), result = bytes(8);
+  put(counter, 0, 1);
+  put(counter, 4, 128);
+  int event = value(RUN("perf_event_open", counter, 0, -1, -1, 0));
+  CHECK("perf_event_open",
+        event >= 0 && value(RUN("read", event, result, 8)) == 8 && word(result, 0) > 0);
+  RUN("close", event);
+  zx_value pages =
+      zx_props("buffer", bytes(PTR), "pointers", zx_list(zx_list(0, counter)));
+  zx_value node = bytes(4);
+  put(node, 0, 0xffffffffU);
+  CHECK("move_pages",
+        success(RUN("move_pages", 0, 1, pages, 0, node, 0)) && word(node, 0) == 0);
+  zx_value nodes = bytes(8);
+  put(nodes, 0, 1);
+  CHECK("migrate_pages", success(RUN("migrate_pages", 0, 2, nodes, nodes)));
+#if defined(CASE_I386)
+  zx_value old_mask = bytes(4);
+  CHECK("sigpending", success(RUN("sigpending", old_mask)));
+  CHECK("sigprocmask", success(RUN("sigprocmask", 0, 0, old_mask)));
+  CHECK("sgetmask", value(RUN0("sgetmask")) == word(old_mask, 0));
+  CHECK("ssetmask", value(RUN("ssetmask", word(old_mask, 0))) == word(old_mask, 0));
+  CHECK("sigaction", success(RUN("sigaction", 10, 0, bytes(32))));
+  CHECK("olduname", success(RUN("olduname", bytes(390))));
+  CHECK("oldolduname", success(RUN("oldolduname", bytes(390))));
+  int semaphore = value(RUN("ipc", 2, 0, 1, 896, 0, 0));
+  CHECK("ipc", semaphore >= 0 && success(RUN("semctl", semaphore, 0, 0, 0)));
+  RUN("mkdir", "legacy-mount", 448);
+  RUN("mount", "tmpfs", "legacy-mount", "tmpfs", 0, 0);
+  CHECK("umount", success(RUN("umount", "legacy-mount")));
+#endif
+}
+
 static void guest_resources(void) {
   zx_value name = bytes(390);
   CHECK("sethostname", success(RUN("sethostname", "zxvm", 4)) &&
@@ -931,6 +1198,13 @@ int main(void) {
   legacy_and_time64();
 #endif
 #if defined(CASE_GUEST)
+  guest_mounts();
+  guest_aio();
+  guest_policy();
+  guest_files();
+  guest_pages();
+  guest_waits();
+  guest_system();
   guest_resources();
 #endif
   return 0;

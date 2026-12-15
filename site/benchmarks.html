@@ -288,6 +288,64 @@
             <h2 id="campaign-title">Campaign replay · 176 levels</h2>
             <p class="muted" id="campaign-description"></p>
             <div class="game-grid" id="campaign-charts"></div>
+            <h3>Where does the time go?</h3>
+            <p>
+              The largest gap was in the 25,792 actions. Ziran took 258.7 ms and
+              LÖVE took 59.4 ms. Setting up the boards took 81.2 ms and 18.1 ms.
+              Encoding the final states took 92.4 ms and 14.4 ms, including a second
+              read of each original board.
+            </p>
+            <p>
+              Why is the campaign slower even with native code? The game repeatedly
+              looks up rules and scans board cells. ZX03 still checks the type of
+              each cell and calls small functions to classify it. A separate replay
+              recorded 1,807,498 compiled calls and zero interpreted calls. The next
+              opportunity is to check array bounds once per scan and do more of
+              the work inside the loop without calling another function.
+            </p>
+            <details class="sample-numbers" id="phase-comparison">
+              <summary>Campaign breakdown · 7 pairs · 15 Dec 20:29 UTC</summary>
+              <p class="muted">
+                Both players timed the same steps in a separate replay. All 14 runs
+                matched the original 176 boards. Times are milliseconds across the
+                campaign. Other time includes startup, campaign parsing, time between
+                levels and shutdown. Each column has its own median.
+                <a href="/assets/shovey-phases-linux.json" download>Download phase timings</a>
+              </p>
+              <div class="statistics-table" role="region" aria-label="Latest campaign phase timings in milliseconds" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Run</th>
+                      <th scope="col">Set up</th>
+                      <th scope="col">Moves</th>
+                      <th scope="col">Encode</th>
+                      <th scope="col">Print</th>
+                      <th scope="col">Other</th>
+                      <th scope="col">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="current-phase-times">
+                    <tr><th scope="row">Ziran median</th><td>81.183</td><td>258.703</td><td>92.426</td><td>3.570</td><td>253.326</td><td>690.436</td></tr>
+                    <tr><th scope="row">LÖVE median</th><td>18.064</td><td>59.446</td><td>14.441</td><td>0.926</td><td>458.969</td><td>558.305</td></tr>
+                    <tr><th scope="row">1 · Ziran</th><td>76.673</td><td>241.398</td><td>87.598</td><td>2.529</td><td>243.086</td><td>651.284</td></tr>
+                    <tr><th scope="row">1 · LÖVE</th><td>16.798</td><td>51.776</td><td>14.883</td><td>0.935</td><td>395.575</td><td>479.965</td></tr>
+                    <tr><th scope="row">2 · LÖVE</th><td>21.116</td><td>62.185</td><td>14.441</td><td>0.838</td><td>347.962</td><td>446.543</td></tr>
+                    <tr><th scope="row">2 · Ziran</th><td>77.409</td><td>243.840</td><td>88.609</td><td>3.933</td><td>242.232</td><td>656.023</td></tr>
+                    <tr><th scope="row">3 · Ziran</th><td>92.110</td><td>271.035</td><td>102.650</td><td>4.944</td><td>395.276</td><td>866.016</td></tr>
+                    <tr><th scope="row">3 · LÖVE</th><td>18.064</td><td>59.446</td><td>15.007</td><td>0.764</td><td>465.025</td><td>558.305</td></tr>
+                    <tr><th scope="row">4 · LÖVE</th><td>13.100</td><td>60.089</td><td>13.762</td><td>0.926</td><td>624.107</td><td>711.985</td></tr>
+                    <tr><th scope="row">4 · Ziran</th><td>82.852</td><td>262.091</td><td>94.931</td><td>3.417</td><td>263.052</td><td>706.342</td></tr>
+                    <tr><th scope="row">5 · Ziran</th><td>84.140</td><td>264.822</td><td>96.820</td><td>3.945</td><td>253.326</td><td>703.054</td></tr>
+                    <tr><th scope="row">5 · LÖVE</th><td>24.041</td><td>59.608</td><td>20.257</td><td>1.002</td><td>458.969</td><td>563.877</td></tr>
+                    <tr><th scope="row">6 · LÖVE</th><td>17.791</td><td>52.200</td><td>13.974</td><td>0.951</td><td>680.662</td><td>765.579</td></tr>
+                    <tr><th scope="row">6 · Ziran</th><td>81.183</td><td>258.703</td><td>92.426</td><td>2.951</td><td>255.173</td><td>690.436</td></tr>
+                    <tr><th scope="row">7 · Ziran</th><td>77.588</td><td>249.995</td><td>89.926</td><td>3.570</td><td>244.745</td><td>665.824</td></tr>
+                    <tr><th scope="row">7 · LÖVE</th><td>21.765</td><td>53.898</td><td>13.957</td><td>0.813</td><td>348.502</td><td>438.935</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
             <h2>Check a solution</h2>
             <div class="timeline-controls">
               <select id="campaign-level" aria-label="Campaign level"></select>
@@ -303,8 +361,11 @@
             <p class="muted">
               Each batch uses seven pairs per test. Times are medians. A ratio
               above 1× favors Ziran. The earlier runs used Shovey 0.6.180 on 15 December 2026.
-              Select a time for the raw report. Host load and disk latency can vary
-              between runs.
+              Select a time for the raw report. The latest build includes new board
+              artwork and labels. Host load and disk latency can also vary between runs.
+              In a separate run, Ziran synchronized the checkpoint file to disk 6 times
+              and LÖVE synchronized it 58 times. Both saved the same final bytes, but
+              the timing of durable writes differs.
             </p>
             <div class="statistics-table" role="region" aria-labelledby="history-heading" tabindex="0">
               <table>
@@ -312,25 +373,61 @@
                   <tr>
                     <th scope="col">Time (UTC)</th>
                     <th scope="col">Latest · <a id="history-current" download></a></th>
+                    <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/f93728fb25aa22313b810c073dd6b2b3646522cf/site/assets/shovey-benchmarks-linux.json">15 Dec 19:30</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/df03ddd66694d8e1e560cc607808e97b133aae67/site/assets/shovey-benchmarks-linux.json">15 Dec 19:13</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/0980827ce7e8d1443ba41fc5863c8b8ee689c1cd/site/assets/shovey-benchmarks-linux.json">15 Dec 18:55</a></th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><th scope="row">Game · Ziran</th><td id="history-zx"></td><td>0.955 s</td><td>1.108 s</td></tr>
-                  <tr><th scope="row">Game · LÖVE</th><td id="history-love"></td><td>1.953 s</td><td>2.118 s</td></tr>
-                  <tr><th scope="row">LÖVE / Ziran</th><td id="history-ratio"></td><td>2.04×</td><td>1.91×</td></tr>
-                  <tr><th scope="row">Pairs at 2×</th><td id="history-pairs"></td><td>4 / 7</td><td>3 / 7</td></tr>
-                  <tr><th scope="row">Excluding writes</th><td id="history-excluding"></td><td>1.59×</td><td>1.49×</td></tr>
-                  <tr><th scope="row">176 levels · Ziran</th><td id="history-campaign-zx"></td><td>1.144 s</td><td>1.415 s</td></tr>
-                  <tr><th scope="row">176 levels · LÖVE</th><td id="history-campaign-love"></td><td>0.370 s</td><td>0.396 s</td></tr>
+                  <tr><th scope="row">Game · Ziran</th><td id="history-zx"></td><td>1.312 s</td><td>0.955 s</td><td>1.108 s</td></tr>
+                  <tr><th scope="row">Game · LÖVE</th><td id="history-love"></td><td>2.788 s</td><td>1.953 s</td><td>2.118 s</td></tr>
+                  <tr><th scope="row">LÖVE / Ziran</th><td id="history-ratio"></td><td>2.12×</td><td>2.04×</td><td>1.91×</td></tr>
+                  <tr><th scope="row">Pairs at 2×</th><td id="history-pairs"></td><td>5 / 7</td><td>4 / 7</td><td>3 / 7</td></tr>
+                  <tr><th scope="row">Excluding writes</th><td id="history-excluding"></td><td>1.61×</td><td>1.59×</td><td>1.49×</td></tr>
+                  <tr><th scope="row">176 levels · Ziran</th><td id="history-campaign-zx"></td><td>0.967 s</td><td>1.144 s</td><td>1.415 s</td></tr>
+                  <tr><th scope="row">176 levels · LÖVE</th><td id="history-campaign-love"></td><td>0.460 s</td><td>0.370 s</td><td>0.396 s</td></tr>
                 </tbody>
               </table>
             </div>
-            <details class="sample-numbers" id="campaign-phases">
-              <summary>Where does the campaign spend its time?</summary>
+            <details class="sample-numbers" id="rules-comparison">
+              <summary>ZX03 game logic · 38.9% less time in the isolated replay</summary>
               <p>
-                Processing 25,792 actions took 447.45 ms in ZX03 and 57.65 ms in
+                Both Ziran builds ran the same compiled input with all 176 boards
+                and 25,792 actions. The new runtime can cache true or false for each
+                of the 256 possible byte values. The compiler simplifies arithmetic in loops and handles
+                board decoding and short chains of rules directly. In a separate
+                profile, compiled function calls fell from 2,030,216 to 1,699,120.
+              </p>
+              <p class="muted">
+                Elapsed milliseconds including process startup. The earlier Ziran
+                build ran first in odd pairs. The input embeds boards and solutions,
+                skipping campaign JSON, graphics and disk saves. All final boards
+                matched LuaJIT. The full comparison with LÖVE appears above.
+              </p>
+              <div class="statistics-table">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Pair</th><th scope="col">Before</th><th scope="col">After</th></tr>
+                  </thead>
+                  <tbody id="rules-pairs">
+                    <tr><th scope="row">1</th><td>712.111</td><td>433.739</td></tr>
+                    <tr><th scope="row">2</th><td>695.332</td><td>431.551</td></tr>
+                    <tr><th scope="row">3</th><td>705.335</td><td>431.477</td></tr>
+                    <tr><th scope="row">4</th><td>669.459</td><td>404.935</td></tr>
+                    <tr><th scope="row">5</th><td>669.729</td><td>416.558</td></tr>
+                    <tr><th scope="row">6</th><td>649.283</td><td>416.218</td></tr>
+                    <tr><th scope="row">7</th><td>683.552</td><td>410.073</td></tr>
+                    <tr><th scope="row">8</th><td>681.930</td><td>450.535</td></tr>
+                    <tr><th scope="row">9</th><td>672.777</td><td>401.991</td></tr>
+                    <tr><th scope="row">Median</th><td>681.930</td><td>416.558</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+            <details class="sample-numbers" id="campaign-phases">
+              <summary>Earlier campaign breakdown · 15 Dec 19:30 build</summary>
+              <p>
+                Before the compiler changes, 25,792 actions took 447.45 ms in ZX03 and 57.65 ms in
                 LÖVE. That 390 ms gap was the largest. The game also decoded each
                 board twice, once to play and once to compare the final state with
                 the original. The second load counts toward encoding. Neither

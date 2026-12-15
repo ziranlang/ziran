@@ -357,7 +357,7 @@ static void mark_service(Link *link, uint32_t id) {
 static void trace_op(Link *link, ZxInstruction op) {
   if (op.op == ZX_OP_SERVICE || op.op == ZX_OP_VALUE_SERVICE) {
     mark_service(link, op.args[1]);
-  } else if (op.op == ZX_OP_CLOSURE) {
+  } else if (op.op == ZX_OP_CLOSURE || op.op == ZX_OP_DIRECT) {
     mark_function(link, op.args[1]);
     uint32_t owner = link->program->functions[op.args[1]].module;
     if (link->modules[owner].c && link->program->modules[owner].init == op.args[1]) {
@@ -558,7 +558,7 @@ static int same_body(const ZxFunction *a, const ZxFunction *b) {
   for (uint32_t i = 0; i < a->length; i++) {
     ZxInstruction x = a->code[i], y = b->code[i];
     if (x.op == ZX_OP_GLOBAL_GET || x.op == ZX_OP_GLOBAL_SET || x.op == ZX_OP_CLOSURE ||
-        x.op != y.op || x.count != y.count ||
+        x.op == ZX_OP_DIRECT || x.op != y.op || x.count != y.count ||
         (x.count && memcmp(x.args, y.args, x.count * sizeof *x.args))) {
       return 0;
     }
@@ -681,6 +681,7 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
         a[1] = resources[a[1]];
         break;
       case ZX_OP_CLOSURE:
+      case ZX_OP_DIRECT:
         a[1] = linked_index(functions, a[1]);
         break;
       case ZX_OP_GLOBAL_GET:

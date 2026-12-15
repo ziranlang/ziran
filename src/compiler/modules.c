@@ -734,7 +734,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
       if (op.op == ZX_OP_RESOURCE) {
         a[1] += rb;
       }
-      if (op.op == ZX_OP_CLOSURE) {
+      if (op.op == ZX_OP_CLOSURE || op.op == ZX_OP_DIRECT) {
         a[1] = functions[a[1]];
       }
       if (op.op == ZX_OP_GLOBAL_GET) {

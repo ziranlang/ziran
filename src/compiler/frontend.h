@@ -38,6 +38,7 @@ SourceModule *frontend_script(Frontend *, const char *path, const char *source,
 const char *frontend_script_path(Frontend *, SourceModule *, Node *);
 void frontend_script_call(Frontend *, SourceModule *, Node *);
 
+Node *frontend_binary_signature(Frontend *, SourceModule *, uint32_t signature);
 SourceModule **frontend_package_imports(Frontend *, ZxRuntime *input);
 void frontend_bind_package(Frontend *, uint32_t module, SourceModule *target);
 void frontend_link_strings(ZxInstruction, uint32_t *map, uint32_t count, int relocate);

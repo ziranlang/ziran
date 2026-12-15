@@ -163,13 +163,19 @@ typedef struct Levels {
 } Levels;
 
 #ifdef RAYLIB_REFERENCE
+#include <errno.h>
+#include <semaphore.h>
 #include <time.h>
-static float signal[16384];
+
+enum { CAPTURE_FRAMES = 8192 };
+
+static sem_t capture_ready;
+static float signal[2 * CAPTURE_FRAMES];
 static int captured;
 
 static void receive(void *data, unsigned frames) {
   float *in = data;
-  for (unsigned i = 0; i < frames && captured < 8192; i++) {
+  for (unsigned i = 0; i < frames && captured < CAPTURE_FRAMES; i++) {
     float l = in[2 * i], r = in[2 * i + 1];
     if (!captured && fabs(l) + fabs(r) < 0.025) {
       continue;
@@ -177,19 +183,41 @@ static void receive(void *data, unsigned frames) {
     signal[2 * captured] = l;
     signal[2 * captured + 1] = r;
     captured++;
+    if (captured == CAPTURE_FRAMES) {
+      sem_post(&capture_ready);
+    }
   }
 }
 
 static void start_capture(void) {
+  if (sem_init(&capture_ready, 0, 0)) {
+    perror("Audio capture semaphore");
+    abort();
+  }
   captured = 0;
   AttachAudioMixedProcessor(receive);
 }
 
 static Levels measure(AudioStream stream, unsigned deviceRate) {
   (void)stream;
-  struct timespec interval = {0, 180000000};
-  nanosleep(&interval, NULL);
+  /* Wait for the mixer to fill the observation buffer. Device startup and
+   * callback scheduling can exceed one buffer duration under build load. */
+  struct timespec deadline;
+  if (clock_gettime(CLOCK_REALTIME, &deadline)) {
+    abort();
+  }
+  deadline.tv_sec += 3;
+  int status;
+  do {
+    status = sem_timedwait(&capture_ready, &deadline);
+  } while (status && errno == EINTR);
   DetachAudioMixedProcessor(receive);
+  sem_destroy(&capture_ready);
+  if (status) {
+    fprintf(stderr, "Incomplete reference audio capture: %d of %d frames\n", captured,
+            CAPTURE_FRAMES);
+    abort();
+  }
   int first = -1, last = -1, edges = 0, side = 0, n = 0;
   double left = 0, right = 0;
   for (int i = 0; i < captured; i++) {

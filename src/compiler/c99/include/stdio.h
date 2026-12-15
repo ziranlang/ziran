@@ -21,24 +21,15 @@
 
 typedef long fpos_t;
 
-/* The portable C file namespace lives in the ZX image. Open streams retain
- * the file independently of its name, so rename and unlink preserve handles.
- * Files in the embedding system require the explicit files service. */
-typedef struct __c_file {
-  char *name;
-  unsigned char *data;
-  size_t capacity, length, handles;
-  struct __c_file *next;
-} __c_file;
+#include "__filesystem.h"
 
-__c_file *__c_files;
 unsigned __c_temp_serial;
 
 typedef struct {
   int channel, orientation, eof, error;
   __c_file *file;
   size_t position;
-  int pushed, has_pushback, readable, writable, append, permanent;
+  int pushed, has_pushback, readable, writable, append, permanent, dirty;
 } FILE;
 
 static FILE __c_stdin = {.channel = 1, .permanent = 1};
@@ -48,66 +39,6 @@ static FILE __c_stderr = {.channel = 3, .permanent = 1};
 #define stdout (&__c_stdout)
 #define stderr (&__c_stderr)
 int __zxv_c_stream(int channel, int byte);
-
-static inline __c_file **__c_lookup(const char *path) {
-  __c_file **entry = &__c_files;
-  while (*entry && strcmp((*entry)->name, path)) {
-    entry = &(*entry)->next;
-  }
-  return entry;
-}
-
-static inline void __c_dispose(__c_file *file) {
-  if (!file->name && !file->handles) {
-    free(file->data);
-    free(file);
-  }
-}
-
-static inline int remove(const char *path) {
-  __c_file **entry = __c_lookup(path), *file = *entry;
-  if (!file) {
-    return -1;
-  }
-  *entry = file->next;
-  free(file->name);
-  file->name = NULL;
-  file->next = NULL;
-  __c_dispose(file);
-  return 0;
-}
-
-static inline char *__c_file_name(const char *path) {
-  size_t n = strlen(path);
-  if (!n || n >= FILENAME_MAX) {
-    return NULL;
-  }
-  char *name = malloc(n + 1);
-  if (name) {
-    memcpy(name, path, n + 1);
-  }
-  return name;
-}
-
-static inline int rename(const char *from, const char *to) {
-  __c_file *file = *__c_lookup(from);
-  if (!file) {
-    return -1;
-  }
-  if (!strcmp(from, to)) {
-    return 0;
-  }
-  char *name = __c_file_name(to);
-  if (!name) {
-    return -1;
-  }
-  if (*__c_lookup(to)) {
-    remove(to);
-  }
-  free(file->name);
-  file->name = name;
-  return 0;
-}
 
 static inline char *tmpnam(char *buffer) {
   static char name[L_tmpnam];
@@ -126,7 +57,7 @@ static inline char *tmpnam(char *buffer) {
       value /= 10;
     } while (value);
     buffer[i] = 0;
-  } while (*__c_lookup(buffer));
+  } while (__c_stat(buffer));
   return buffer;
 }
 
@@ -160,25 +91,20 @@ static inline FILE *__c_open(const char *path, const char *mode, FILE *f) {
     }
     mode++;
   }
-  __c_file *file = *__c_lookup(path);
-  if (!file) {
-    if (operation == 'r') {
-      return NULL;
-    }
-    file = calloc(1, sizeof(__c_file));
-    if (!file) {
-      return NULL;
-    }
-    file->name = __c_file_name(path);
-    if (!file->name) {
-      free(file);
-      return NULL;
-    }
-    file->next = __c_files;
-    __c_files = file;
+  char name[FILENAME_MAX];
+  if (__c_resolve(path, name)) {
+    return NULL;
+  }
+  __c_file *file = __c_at(name);
+  if (!file && operation != 'r') {
+    file = __c_create(name, 0);
+  }
+  if (!file || file->directory) {
+    return NULL;
   }
   if (operation == 'w') {
     file->length = 0;
+    file->modified = __c_file_time();
   }
   file->handles++;
   f->file = file;
@@ -204,6 +130,10 @@ static inline int fflush(FILE *f) {
   if (!f) {
     int first = fflush(stdout);
     return fflush(stderr) || first ? EOF : 0;
+  }
+  if (f->dirty && f->file) {
+    f->file->modified = __c_file_time();
+    f->dirty = 0;
   }
   if (f->channel > 1 && __zxv_c_stream(f->channel - 1, EOF)) {
     f->error = 1;
@@ -311,6 +241,7 @@ static inline int __c_write_byte(FILE *f, unsigned char c) {
     f->file->data[f->file->length++] = 0;
   }
   f->file->data[f->position++] = c;
+  f->dirty = 1;
   if (f->file->length < f->position) {
     f->file->length = f->position;
   }

@@ -1,94 +1,151 @@
 #ifndef ZIRAN_PYTHON_SELECTORS_H
 #define ZIRAN_PYTHON_SELECTORS_H
 
-/* The generated module owns $method and $compare. User code has separate
+/* The generated module owns these private dispatchers. User code has separate
    $v_ bindings. Determine all possible selector strings before binding the
    helpers, including calls made by other generated helpers. Escapes, spread
    arguments and nonliteral calls (such as Tk dispatch) keep every branch. */
 typedef struct {
   const char *function, *parameter;
   unsigned argument, count, budget;
+  int arithmetic;
   const Node *names[64];
 } PythonSelectors;
 
+static int same_selector(const Node *a, const Node *b) {
+  return a && a->text_length == b->text_length &&
+         !memcmp(a->text, b->text, a->text_length);
+}
+
+static const Node *tested_selector(const PythonSelectors *set, const Node *test) {
+  if (test->kind == N_BINARY && !strcmp(test->text, "===") && test->a->kind == N_NAME &&
+      !strcmp(test->a->text, set->parameter) && test->b->kind == N_STRING) {
+    return test->b;
+  }
+  return NULL;
+}
+
 static int selector_present(const PythonSelectors *set, const Node *name) {
   for (unsigned i = 0; i < set->count; i++) {
-    const Node *item = set->names[i];
-    if (item->text_length == name->text_length &&
-        !memcmp(item->text, name->text, name->text_length)) {
+    if (same_selector(set->names[i], name)) {
       return 1;
     }
   }
   return 0;
 }
 
-static int selector_calls(PythonSelectors *set, const Node *node, unsigned depth) {
+/* The arithmetic dispatcher forwards the same op through its general and
+   integer paths, including reversed repetition. Collect the union of their
+   literal calls. A name is only a forwarded selector inside these helpers. */
+static int dispatcher(const PythonSelectors *set, const char *name) {
+  return name && (!strcmp(name, set->function) ||
+                  (set->arithmetic &&
+                   (!strcmp(name, "$binaryGeneral") || !strcmp(name, "$integer"))));
+}
+
+static int selector_calls(PythonSelectors *set, const Node *node, unsigned depth,
+                          int forwarding, const Node *guard) {
   for (const Node *n = node; n; n = n->next) {
     if (depth > 256 || !set->budget ||
-        (n->kind == N_NAME && (!n->text || !strcmp(n->text, set->function)))) {
+        (n->kind == N_NAME && (!n->text || dispatcher(set, n->text)))) {
       return 0;
     }
     set->budget--;
-    if (n->kind == N_CALL && n->a && n->a->kind == N_NAME && n->a->text &&
-        !strcmp(n->a->text, set->function)) {
+    if (n->kind == N_CALL && n->a && n->a->kind == N_NAME &&
+        dispatcher(set, n->a->text)) {
       const Node *arg = n->items;
       if (arg && set->argument) {
         arg = arg->next;
       }
-      if ((n->flags & (F_SPREAD | F_CONSTRUCT)) || !arg || arg->kind != N_STRING) {
+      if ((n->flags & (F_SPREAD | F_CONSTRUCT)) || !arg) {
         return 0;
       }
-      if (!selector_present(set, arg)) {
+      if (arg->kind != N_STRING) {
+        if (!forwarding || arg->kind != N_NAME || !arg->text ||
+            strcmp(arg->text, set->parameter)) {
+          return 0;
+        }
+      } else if (!same_selector(guard, arg) && !selector_present(set, arg)) {
         if (set->count == sizeof set->names / sizeof *set->names) {
           return 0;
         }
         set->names[set->count++] = arg;
       }
-    } else if (!selector_calls(set, n->a, depth + 1)) {
-      return 0;
+    } else {
+      int body = n->kind == N_FUNCTION
+                     ? set->arithmetic && depth == 1 && dispatcher(set, n->text)
+                     : forwarding;
+      if (!selector_calls(set, n->a, depth + 1, body, body ? guard : NULL)) {
+        return 0;
+      }
     }
-    if (!selector_calls(set, n->items, depth + 1) ||
-        !selector_calls(set, n->b, depth + 1) ||
-        !selector_calls(set, n->c, depth + 1) ||
-        !selector_calls(set, n->d, depth + 1)) {
+    /* A recursive call under op === "*" cannot introduce multiplication
+       into a module that never requests it. */
+    const Node *tested =
+        forwarding && n->kind == N_IF ? tested_selector(set, n->a) : NULL;
+    if (!selector_calls(set, n->items, depth + 1, forwarding, guard) ||
+        !selector_calls(set, n->b, depth + 1, forwarding, tested ? tested : guard) ||
+        !selector_calls(set, n->c, depth + 1, forwarding, guard) ||
+        !selector_calls(set, n->d, depth + 1, forwarding, guard)) {
       return 0;
     }
   }
   return 1;
 }
 
-/* Only omit a test whose false result is known without evaluating anything
-   observable. In particular the right side of && may contain a user call. */
-static int excluded_selector(const PythonSelectors *set, const Node *test) {
+/* Only fold conditions in boolean context. A known result (-1 for false,
+   1 for true) is safe to discard. An unknown left operand must still run
+   even when the right operand would determine the result. */
+static int selector_condition(const PythonSelectors *set, Node **condition) {
+  Node *test = *condition;
   if (test->kind != N_BINARY) {
     return 0;
   }
-  if (!strcmp(test->text, "&&")) {
-    return excluded_selector(set, test->a);
+  const Node *name = tested_selector(set, test);
+  if (name) {
+    return !selector_present(set, name) ? -1 : set->count == 1;
   }
-  if (!strcmp(test->text, "||")) {
-    return excluded_selector(set, test->a) && excluded_selector(set, test->b);
+  int stop = !strcmp(test->text, "&&") ? -1 : !strcmp(test->text, "||") ? 1 : 0;
+  if (!stop) {
+    return 0;
   }
-  return !strcmp(test->text, "===") && test->a->kind == N_NAME &&
-         !strcmp(test->a->text, set->parameter) && test->b->kind == N_STRING &&
-         !selector_present(set, test->b);
+  int left = selector_condition(set, &test->a);
+  if (left == stop) {
+    return stop;
+  }
+  int right = selector_condition(set, &test->b);
+  if (left) {
+    *condition = test->b;
+    return right;
+  }
+  if (right == -stop) {
+    *condition = test->a;
+  }
+  return 0;
 }
 
-/* These private dispatchers never reassign the parameter. Stay in their
-   statement blocks and leave nested functions and user methods untouched. */
-static void prune_dispatch(const PythonSelectors *set, Node *block) {
-  if (!block || block->kind != N_BLOCK) {
-    return;
-  }
-  Node **link = &block->items;
+/* These private dispatchers never reassign the parameter. Retain lexical
+   blocks when folding an if/else chain. Stop at nested functions. */
+static void prune_dispatch(const PythonSelectors *set, Node **link) {
   while (*link) {
     Node *n = *link;
     if (n->kind == N_IF) {
-      if (!n->c && excluded_selector(set, n->a)) {
-        *link = n->next;
-        continue;
+      int result = selector_condition(set, &n->a);
+      if (result) {
+        Node *branch = result > 0 ? n->b : n->c;
+        if (branch) {
+          branch->next = n->next;
+          *link = branch;
+          continue;
+        }
+        n->kind = N_EMPTY;
+        n->a = n->b = NULL;
+      } else {
+        prune_dispatch(set, &n->b);
+        prune_dispatch(set, &n->c);
       }
-      prune_dispatch(set, n->b);
+    } else if (n->kind == N_BLOCK) {
+      prune_dispatch(set, &n->items);
     }
     link = &n->next;
   }
@@ -99,13 +156,14 @@ static void python_selectors(Node *root, const char *function, const char *param
   PythonSelectors set = {.function = function,
                          .parameter = parameter,
                          .argument = argument,
-                         .budget = 65536};
+                         .budget = 65536,
+                         .arithmetic = !strcmp(function, "$binary")};
   for (Node *n = root->items; n; n = n->next) {
-    if (n->kind == N_FUNCTION && n->text && !strcmp(n->text, set.function)) {
-      if (selector_calls(&set, root, 0) && set.count) {
-        prune_dispatch(&set, n->a);
+    if (n->kind == N_FUNCTION && dispatcher(&set, n->text)) {
+      if (!set.count && (!selector_calls(&set, root, 0, 0, NULL) || !set.count)) {
+        return;
       }
-      break;
+      prune_dispatch(&set, &n->a);
     }
   }
 }

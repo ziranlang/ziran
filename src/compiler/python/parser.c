@@ -1721,6 +1721,7 @@ Node *python_parse(Source *source, int entry) {
   if (root && p->arena->zx03) {
     python_selectors(root, "$method", "name", 1);
     python_selectors(root, "$compare", "op", 0);
+    python_selectors(root, "$binary", "op", 0);
   }
   return root;
 }

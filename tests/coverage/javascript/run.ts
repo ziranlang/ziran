@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { commands } from "./commands.ts";
-import { buildSync } from "esbuild";
+import { freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
 
@@ -113,13 +113,11 @@ export async function javascript(
   );
   fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
   fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
-  buildSync({
-    entryPoints: [path.join(import.meta.dirname, "../conformance/execute.ts")],
-    bundle: true,
-    format: "esm",
-    platform: "node",
-    outfile: worker
-  });
+  freezeWorker(
+    root,
+    path.join(import.meta.dirname, "../conformance/execute.ts"),
+    worker
+  );
   const buildRuntime = freezeNativeRuntime(
     root,
     scratch,

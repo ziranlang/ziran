@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { buildSync } from "esbuild";
+import { freezeWorker } from "../freeze.ts";
 import { nativeCompiler } from "../native.ts";
 import { prepareReference, runtimeAdapter, type References } from "./adapter.ts";
 import { generate, interactions, invalid } from "./programs.ts";
@@ -331,13 +331,7 @@ function prepare() {
   if (rejection.status === 0 || !rejection.stderr.toString().includes("TS2322:")) {
     throw Error("Type checker failed its negative control");
   }
-  buildSync({
-    entryPoints: [path.join(here, "execute.ts")],
-    bundle: true,
-    format: "esm",
-    platform: "node",
-    outfile: worker
-  });
+  freezeWorker(root, path.join(here, "execute.ts"), worker);
   const html = probe("html", "markup", [
     "document",
     "reflection",

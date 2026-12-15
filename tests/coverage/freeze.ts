@@ -3,11 +3,32 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { buildSync } from "esbuild";
+import { readerPath } from "../../src/zx/reader.ts";
 import { freezeNativeRuntime, nativeLinker } from "./native.ts";
 
 type Run = (command: string, args: string[]) => string;
 const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 const digest = (file: string) => hash(fs.readFileSync(file));
+
+// Include the verifier in the worker digest. A later compiler rebuild must not
+// change how a frozen suite decodes its images or require Make in a child.
+export function freezeWorker(root: string, entry: string, outfile: string) {
+  buildSync({
+    stdin: {
+      resolveDir: root,
+      contents: `import {installReader} from './src/zx/reader.ts';
+        import reader from ${JSON.stringify(readerPath())};
+        installReader(reader);
+        await import(${JSON.stringify(entry)});`
+    },
+    loader: { ".wasm": "binary" },
+    bundle: true,
+    platform: "node",
+    target: "node22",
+    format: "esm",
+    outfile
+  });
+}
 
 // Use the same compiler, portable runner and native headers for every example,
 // even when another build updates the checkout during the comparisons.
@@ -31,13 +52,7 @@ export function freeze(
   const worker = path.join(dir, "portable.mjs");
   fs.copyFileSync(path.join(root, "build/ziran-compile"), compiler);
   fs.copyFileSync(path.join(root, "build/ziran-run"), runner);
-  buildSync({
-    entryPoints: [path.join(root, "tests/coverage/portable.ts")],
-    bundle: true,
-    platform: "node",
-    format: "esm",
-    outfile: worker
-  });
+  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
   const headers = before.inputs.filter(
     (item) => item.path.startsWith("src/") && /\.(h|inc|def)$/.test(item.path)
   );

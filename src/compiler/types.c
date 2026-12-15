@@ -1381,6 +1381,20 @@ static void set_index_type(Type *object, Type *key, Type *value) {
   }
 }
 
+/* Record<K, V> has required properties for finite keys and index
+ * signatures only for open key domains. Preserve both in mixed unions. */
+static void record_keys(Frontend *f, Type *object, Type *key, Type *value) {
+  if (key->kind == TYPE_UNION) {
+    record_keys(f, object, key->element, value);
+    record_keys(f, object, key->result, value);
+  } else if (key->kind == TYPE_LITERAL &&
+             (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER)) {
+    property(f, object, key->name, value, 0);
+  } else if (key->kind != TYPE_NEVER) {
+    set_index_type(object, key, value);
+  }
+}
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
@@ -1509,9 +1523,17 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       t->readonly_array = !strcmp(name, "ReadonlyArray");
       return n->type = t;
     }
-    if (!strcmp(name, "Record")) {
+    if (!strcmp(name, "Record") &&
+        (!s || s->scope == f->library || s->scope == f->builtins)) {
+      if (!n->items || !n->items->next || n->items->next->next) {
+        source_diagnostic(n->source, n->start,
+                          "TS2314: Record requires 2 type arguments.");
+        return n->type = frontend_primitive(f, TYPE_ANY);
+      }
+      Type *key = frontend_type(f, scope, n->items);
+      Type *value = frontend_type(f, scope, n->items->next);
       t = frontend_primitive(f, ZX_OBJECT);
-      t->element = frontend_type(f, scope, n->items ? n->items->next : NULL);
+      record_keys(f, t, key, value);
       return n->type = t;
     }
     if (!s && strchr(name, '.')) {

@@ -12,8 +12,8 @@ int check_tracks_assignment(const Node *decl) {
 
 /* Assignment flow may turn an uninitialized read into an error type. A
  * switch can still compare the declared types and report a disjoint case. */
-static Type *switch_type(Check *c, Node *n) {
-  Type *type = check_expression(c, n, NULL);
+static Type *switch_type(Check *c, Node *n, Type *context) {
+  Type *type = check_expression(c, n, context);
   if (type->kind == TYPE_ANY && n->kind == N_NAME && n->symbol &&
       n->symbol->declaration && n->symbol->declaration->annotation &&
       check_tracks_assignment(n->symbol->declaration)) {
@@ -254,7 +254,7 @@ int check_statement(Check *c, Node *n) {
     break;
   }
   case N_SWITCH: {
-    Type *subject = switch_type(c, n->a);
+    Type *subject = switch_type(c, n->a, NULL);
     int exits = 0, has_default = 0, terminated = 1;
     Check branch = *c;
     branch.scope = n->b->scope;
@@ -264,7 +264,7 @@ int check_statement(Check *c, Node *n) {
       if (item->kind == N_CASE) {
         branch.flow = c->flow;
         if (item->a) {
-          Type *test = switch_type(&branch, item->a);
+          Type *test = switch_type(&branch, item->a, subject);
           if (!case_overlaps(subject, test)) {
             source_range_diagnostic(
                 item->source, item->name_start ? item->name_start : item->a->start,

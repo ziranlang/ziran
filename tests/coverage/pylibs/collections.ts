@@ -1,0 +1,259 @@
+import {
+  array,
+  assign,
+  expr,
+  field,
+  invoke,
+  list,
+  member,
+  method,
+  moduleCall,
+  probe,
+  step,
+  variable,
+  type Expr,
+  type Arg
+} from "./expressions.ts";
+
+const col = (name: string, ...args: Arg[]) =>
+  invoke({ ...member("col", name), py: `collections.${name}` }, ...args);
+const heap = moduleCall("heapq"),
+  bisect = moduleCall("bisect"),
+  it = moduleCall("it");
+const d = variable("bucket"),
+  copy = variable("clone"),
+  result = variable("result");
+const pairs = array(array("a", 3), array("b", 1), array("c", 2));
+const ordered = col("OrderedDict", pairs);
+const items = (x: Expr) => list(method(x, "items"));
+const factory = invoke(member("fn", "partial"), member("operator", "add"), 5, 7);
+const counter = col("Counter", "abacac");
+const asList = (x: Expr) => list(it("chain", x));
+
+function queue(name: string, ...args: Arg[]) {
+  const start = assign("bucket", col("deque", array(1, 2, 1, 4), 5));
+  const call = method(d, name, ...args);
+  const f = (x: Expr, ...steps: Expr[]) => probe("deque." + name, x, [start, ...steps]);
+  if (name === "maxlen") {
+    return f(field(d, name));
+  }
+  if (name === "copy") {
+    return f(
+      array(asList(copy), asList(d), field(copy, "maxlen")),
+      assign("clone", call),
+      step(method(d, "popleft"))
+    );
+  }
+  if (name === "count" || name === "index") {
+    return f(call);
+  }
+  if (name === "pop" || name === "popleft") {
+    return f(array(result, asList(d)), assign("result", call));
+  }
+  return f(asList(d), step(call));
+}
+
+function mapping(type: string) {
+  const initial =
+    type === "Counter"
+      ? counter
+      : type === "OrderedDict"
+        ? ordered
+        : col("defaultdict", factory, pairs);
+  const f = (k: string, x: Expr, ...steps: Expr[]) =>
+    probe(type + "." + k, x, [assign("bucket", initial), ...steps]);
+  const change = type === "Counter" ? "adc" : array(array("b", 70), array("d", 99));
+  const made = method(d, "fromkeys", array("a", "b", "a"), 8);
+  const fromKeys =
+    type !== "Counter"
+      ? f("fromkeys", items(made))
+      : f(
+          "fromkeys",
+          expr("caught", "caught", "err.kind", 'zx_get(zx_get(check,1),"kind")'),
+          expr(
+            `try:\n        ${made.py}\n    except NotImplementedError:\n        caught = NotImplementedError.__name__`,
+            `let caught = ""; try { ${made.ts}; } catch (err) { caught = err.kind; }`,
+            `local ok,err=pcall(bucket.fromkeys,table.array("a","b","a"),8)`,
+            `Value check=zxv_protect(zx_call(fn(partial),zx_get(bucket,"fromkeys"),zx_list("a","b","a"),8));`
+          )
+        );
+  return [
+    ...["keys", "values", "items"].map((k) => f(k, list(method(d, k)))),
+    f(
+      "get",
+      array(
+        method(d, "get", "a"),
+        method(d, "get", "missing", -7),
+        list(method(d, "keys"))
+      )
+    ),
+    f("clear", items(d), step(method(d, "clear"))),
+    f(
+      "copy",
+      array(items(copy), items(d)),
+      assign("clone", method(d, "copy")),
+      step(method(d, "pop", "a"))
+    ),
+    f(
+      "pop",
+      array(result, method(d, "pop", "unknown", -2), items(d)),
+      assign("result", method(d, "pop", "b"))
+    ),
+    f("popitem", array(result, items(d)), assign("result", method(d, "popitem"))),
+    f(
+      "setdefault",
+      array(result, method(d, "setdefault", "a", 90), items(d)),
+      assign("result", method(d, "setdefault", "d", 5))
+    ),
+    f("update", items(d), step(method(d, "update", change))),
+    fromKeys
+  ];
+}
+
+const h = variable("heap");
+
+function heapOp(name: string, ...args: Arg[]) {
+  const call = heap(name, h, ...args);
+  return probe("heapq." + name, name === "heappush" ? h : array(result, h), [
+    assign("heap", array(1, 4, 3, 7, 6)),
+    assign("result", call)
+  ]);
+}
+
+const key = member("operator", "abs");
+const absKey = { ...key, py: "key=operator.abs" };
+const xs = variable("xs");
+const first = variable("first"),
+  second = variable("second");
+export const collectionsCases = [
+  ...["append", "appendleft"].map((k) => queue(k, 7)),
+  ...["extend", "extendleft"].map((k) => queue(k, array(5, 6, 7))),
+  ...["reverse", "clear", "maxlen", "copy", "pop", "popleft"].map((k) => queue(k)),
+  queue("insert", -1, 5),
+  queue("remove", 1),
+  queue("index", 1, -3),
+  queue("count", 1),
+  ...["Counter", "OrderedDict", "defaultdict"].flatMap(mapping),
+  probe("Counter.elements", list(method(d, "elements")), [
+    assign("bucket", counter),
+    step(method(d, "subtract", "bcdd"))
+  ]),
+  probe("Counter.most_common", method(col("Counter", "bdaaabdd"), "most_common", 2)),
+  probe("Counter.subtract", items(d), [
+    assign("bucket", counter),
+    step(method(d, "subtract", col("Counter", "cddd")))
+  ]),
+  probe("Counter.total", method(d, "total"), [
+    assign("bucket", counter),
+    step(method(d, "subtract", "add"))
+  ]),
+  probe("OrderedDict.move_to_end", items(d), [
+    assign("bucket", ordered),
+    step(method(d, "move_to_end", "c", false))
+  ]),
+  probe("defaultdict", array(result, items(d)), [
+    assign("bucket", col("defaultdict", factory)),
+    assign("result", method(d, "__getitem__", "new"))
+  ]),
+  probe(
+    "defaultdict.default_factory",
+    invoke(field(col("defaultdict", factory), "default_factory"))
+  ),
+  probe(
+    "ChainMap",
+    array(
+      method(d, "get", "a"),
+      method(d, "get", "d"),
+      method(first, "get", "b"),
+      method(second, "get", "b"),
+      list(method(d, "keys"))
+    ),
+    [
+      assign("first", ordered),
+      assign(
+        "second",
+        col("OrderedDict", array(array("a", 4), array("b", 5), array("d", 7)))
+      ),
+      assign("bucket", col("ChainMap", first, second)),
+      step(method(d, "__setitem__", "b", 9))
+    ]
+  ),
+  probe("UserDict", items(d), [
+    assign("bucket", col("UserDict", pairs)),
+    step(method(d, "update", array(array("b", 4), array("x", 12))))
+  ]),
+  probe("UserList", field(d, "data"), [
+    assign("bucket", col("UserList", array(3, 4, 5))),
+    step(method(d, "insert", 1, 8)),
+    step(method(d, "reverse"))
+  ]),
+  probe(
+    "UserString",
+    array(
+      field(method(d, "upper"), "data"),
+      field(method(d, "__getitem__", -1), "data")
+    ),
+    [assign("bucket", col("UserString", "Cabin"))]
+  ),
+  heapOp("heappush", 0),
+  heapOp("heappop"),
+  heapOp("heappushpop", 5),
+  heapOp("heapreplace", 8),
+  ...["nlargest", "nsmallest"].map((k) =>
+    probe("heapq." + k, heap(k, 3, array(-4, 4, -2, 0, 5), key))
+  ),
+  probe(
+    "heapq.merge",
+    list(
+      it(
+        "islice",
+        heap("merge", array(-1, 3, 6, 9), array(2, 3, 8), array(), it("count", 0, 4)),
+        12
+      )
+    )
+  ),
+  probe(
+    "heapq.merge",
+    list(
+      it(
+        "chain",
+        heap(
+          "merge",
+          array(-9, 5, -2),
+          array(9, -6, 2),
+          expr(
+            "key=operator.abs, reverse=True",
+            "{$keywords: {key: operator.abs, reverse: true}}",
+            'table.torecord({["$keywords"]=table.torecord({key=operator.abs, reverse=true})})',
+            'zx_props("$keywords",zx_props("key",operator(abs),"reverse",zx_bool(1)))'
+          )
+        )
+      )
+    ),
+    [],
+    "merge-reverse-stable-key"
+  ),
+  probe(
+    "bisect.bisect_right",
+    array(
+      ...[-2, -1, 0, 4].map((end) => bisect("bisect_right", array(1, 2, 3), 2, 0, end))
+    ),
+    [],
+    "bisect-upper-bounds"
+  ),
+  ...["bisect", "bisect_right"].map((k) =>
+    probe("bisect." + k, bisect(k, array(2, 3, 3, 3, 5), 3, 1, 4))
+  ),
+  probe(
+    "bisect.bisect_left",
+    bisect("bisect_left", array(-1, 2, -3, 4), -3, 0, 4, absKey),
+    [],
+    "bisect-key-on-existing-values"
+  ),
+  ...["insort", "insort_left", "insort_right"].map((k) =>
+    probe("bisect." + k, xs, [
+      assign("xs", array(-1, 2, 2, -4)),
+      step(bisect(k, xs, -2, 0, 4, absKey))
+    ])
+  )
+];

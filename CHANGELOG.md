@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Implement live chained lookups, mutable collection wrappers, ordered mapping
+  operations and lazy stable heap merging. Check all 77 pinned `collections`,
+  `heapq` and `bisect` names against CPython, including key projections.
+
 - Support `String.prototype.substr` and `fixed` on ZX and web, including
   UTF-16 slicing and method references. Improve TypeScript overload diagnostics,
   contextual arguments and private method access through `any` receivers.

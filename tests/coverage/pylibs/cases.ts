@@ -1,3 +1,4 @@
+import { collectionsCases } from "./collections.ts";
 import { pathlibCases } from "./pathlib.ts";
 import { posixpathCases } from "./posixpath.ts";
 import { itertoolsCases } from "./itertools.ts";
@@ -250,14 +251,18 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   collections: {
     pyImports: [
       "from collections import deque, Counter, defaultdict, OrderedDict, namedtuple",
-      "import heapq, bisect"
+      "import collections, heapq, bisect, operator, itertools, functools"
     ],
     mods: {
       col: "collections.c",
+      operator: "operator.c",
+      it: "itertools.c",
+      fn: "functools.c",
       heapq: "heapq.c",
       bisect: "bisect.c"
     },
     probes: [
+      ...collectionsCases,
       {
         id: "deque",
         feature: "deque",

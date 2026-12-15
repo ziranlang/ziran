@@ -77,6 +77,22 @@ if __name__ == '__main__':
 <p>CPython supplies the abstract syntax tree and validates the source without running the program. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/compiler/python/parser.c">C frontend</a> translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.</p>
 <p>Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires <code>python3</code> on <code>PATH</code>.</p>
 <p>On Linux, <code>./ziran run file.py</code> can also reuse a verified image for an unchanged standalone script. This includes direct imports of sibling Python files and standard library modules linked from fixed C99 paths in the SDK. Ziran checks the compiler, Python interpreter and SDK location, then compares the contents of the script, imported files and included headers. The runner verifies the image in a fresh process on every launch. Imports that require a package search, native providers, separate UI hosts and embedded resources require a fresh link.</p>
+<h2 id="portable-library-imports">Portable library imports</h2>
+<p>The compiler links selected imports to <a href="https://git.waozi.xyz/ziran/python">C99 modules</a>. For example, <code>csv.reader</code> uses the shared CSV parser. <code>zlib</code> and <code>gzip</code> use the ZIP module’s DEFLATE codec. Integer seeds in <code>random</code> initialize MT19937. <code>calendar</code> shares Gregorian arithmetic with <code>datetime</code> and returns numeric weekdays. <code>html.escape</code>, <code>keyword</code>, <code>genericpath.commonprefix</code>, <code>stat</code> and <code>_stat</code> provide portable text, path and file-mode operations.</p>
+<pre><code class="language-python">import csv
+import gzip
+
+rows = csv.reader(['name,count', '&quot;red, blue&quot;,2'])
+print(list(rows))
+print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
+</code></pre>
+<p><code>bytearray</code> accepts an integer length or an iterable of bytes. <code>memoryview</code>
+shares byte storage, including for reversed and strided slices. Use <code>release()</code>
+or a <code>with</code> statement for each live view before resizing a bytearray. Codecs
+accept contiguous views. Other element formats and multidimensional casts are
+unsupported. Class definitions support <code>@staticmethod</code>, <code>@classmethod</code>,
+<code>@property</code> and matching property setters.</p>
+<p>These libraries implement subsets of the Python APIs. <code>PIL.Image</code> supports in-memory L, LA, RGB and RGBA pixels. <code>yaml.safe_load</code> reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">comparison programs</a> show the specific calls measured against CPython.</p>
 <h2 id="tk-windows-on-linux">Tk windows on Linux</h2>
 <p>Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a native executable. Install the Tcl and Tk 8.6 shared libraries and provide an X display. The host opens the libraries when the first interpreter is created. Headless programs that do not use Tk need neither library. Browser, Android and Windows hosts do not provide this binding.</p>
 <pre><code class="language-python">import tkinter as tk

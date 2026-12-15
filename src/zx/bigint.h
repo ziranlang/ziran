@@ -463,9 +463,41 @@ ZxValue zx_wide_product(ZxRuntime *r, int64_t factor, uint64_t count) {
   return big_value(r, product);
 }
 
+/* A three-word magnitude leaves room for every term of a trace batch.
+   Only accept widened values so a completely skipped reduction cannot
+   change the representation of its input. */
+int zx_accumulator_start(ZxValue start, ZxAccumulator *a) {
+  const BigInt *v = big_data(start);
+  if (!v || v->n > 3 || v->n < 2 || (v->n == 2 && v->words[1] < (1u << 21))) {
+    return 0;
+  }
+  a->lo = big_low64(v);
+  uint64_t hi = v->n == 3 ? v->words[2] : 0;
+  a->hi = v->negative ? ~hi + (a->lo == 0) : hi;
+  return 1;
+}
+
+ZxValue zx_accumulator_result(ZxRuntime *r, ZxAccumulator a) {
+  uint64_t lo = a.lo, hi = a.hi;
+  int negative = hi >> 63;
+  if (negative) {
+    lo = 0 - lo;
+    hi = ~hi + (lo == 0);
+  }
+  if (!hi && lo < (UINT64_C(1) << 53)) {
+    return zx_number(negative ? -(double)lo : (double)lo);
+  }
+  BigInt *sum = big_new(4);
+  sum->words[0] = (uint32_t)lo;
+  sum->words[1] = (uint32_t)(lo >> 32);
+  sum->words[2] = (uint32_t)hi;
+  sum->words[3] = (uint32_t)(hi >> 32);
+  sum->negative = negative;
+  return big_value(r, sum);
+}
+
 /* Recheck the entire prefix on widening. Even when the partial sum looks
-   integral, its inputs may have included fractions. Two unsigned limbs cover
-   a size_t count of exact 53-bit terms, including sign extension and carry. */
+   integral, its inputs may have included fractions. */
 int zx_wide_sum(ZxRuntime *r, const ZxHeap *list, ZxValue start, ZxValue *out) {
   if (start.type == ZX_VOID) {
     start = zx_number(0);
@@ -473,34 +505,17 @@ int zx_wide_sum(ZxRuntime *r, const ZxHeap *list, ZxValue start, ZxValue *out) {
   if (!zx_range_integer(start)) {
     return 0;
   }
-  uint64_t lo = (uint64_t)(int64_t)start.number, hi = start.number < 0 ? UINT64_MAX : 0;
+  ZxAccumulator a = {(uint64_t)(int64_t)start.number,
+                     start.number < 0 ? UINT64_MAX : 0};
   for (size_t i = 0; i < list->length; ++i) {
     ZxValue v = list->items[i];
     if (!zx_range_integer(v)) {
       return 0;
     }
-    int64_t x = (int64_t)v.number;
-    uint64_t before = lo;
-    lo += (uint64_t)x;
-    hi += (lo < before) - (x < 0);
-  }
-  int negative = hi >> 63;
-  if (negative) {
-    lo = 0 - lo;
-    hi = ~hi + (lo == 0);
-  }
-  if (!hi && lo < (UINT64_C(1) << 53)) {
-    *out = zx_number(negative ? -(double)lo : (double)lo);
-    return 1;
+    zx_accumulate(&a, (int64_t)v.number);
   }
   zx_heap_safepoint(r);
-  BigInt *sum = big_new(4);
-  sum->words[0] = (uint32_t)lo;
-  sum->words[1] = (uint32_t)(lo >> 32);
-  sum->words[2] = (uint32_t)hi;
-  sum->words[3] = (uint32_t)(hi >> 32);
-  sum->negative = negative;
-  *out = big_value(r, sum);
+  *out = zx_accumulator_result(r, a);
   return 1;
 }
 

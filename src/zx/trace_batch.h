@@ -144,6 +144,112 @@ static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
 
 enum { ZX_TRACE_COMMITTED = 2 };
 
+/* With a single isolated reduction, substituting zero for the running sum
+   gives its signed increment. Prove this for each arm, including a filter
+   that skips the update. Neither the old nor the new total may escape. */
+static int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
+  if (t->field_count || t->cells || t->iterator || t->store || t->append || t->row ||
+      t->split || t->reads_array || t->method_count || t->callee_count) {
+    return 0;
+  }
+  unsigned result = t->alias[id];
+  if (result != id && (result < ZX_TRACE_REGS || result >= ZX_TRACE_REGS + t->count)) {
+    return 0;
+  }
+  for (unsigned i = 0; i < t->count; ++i) {
+    const ZxTraceStep *s = t->steps + i;
+    if (!(s->op <= ZX_GUARD_TRUTH || zx_guard_bits(s->op) || zx_guard_unary(s->op) ||
+          (s->op >= ZX_TRACE_REMAINDER && s->op < ZX_TRACE_PLAIN + 4) ||
+          s->op == ZX_TRACE_CONSTANT || s->op == ZX_TRACE_NOT ||
+          s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE)) {
+      return 0;
+    }
+    if (ZX_TRACE_REGS + i == result) {
+      if ((s->op != ZX_GUARD_ADD && !(s->op == ZX_GUARD_SUB && s->left == id)) ||
+          (s->left == id) == (s->right == id)) {
+        return 0;
+      }
+    } else if (s->op != ZX_TRACE_CONSTANT && (s->left == id || s->left == result ||
+                                              s->right == id || s->right == result)) {
+      return 0;
+    }
+  }
+  int carried = 0;
+  for (unsigned j = 0; j < t->carried; ++j) {
+    unsigned reg = t->carry[j];
+    if (reg == id) {
+      carried = 1;
+    } else if (t->alias[reg] == id || t->alias[reg] == result) {
+      return 0;
+    }
+  }
+  return carried;
+}
+
+/* Evaluate only scalar steps. Keep all changes private until an exact
+   restart point is available, then box at most one integer per batch. */
+static int zx_trace_wide(ZxRuntime *r, const ZxScalarTrace *primary,
+                         const ZxScalarTrace *other, unsigned fork, ZxValue *regs,
+                         double *v, unsigned id) {
+  ZxAccumulator total, previous;
+  if (r->depth >= 504 || r->lua_debug_event ||
+      !zx_accumulator_start(regs[id], &total) || !zx_trace_reduction(primary, id) ||
+      (fork < ZX_TRACE_STEPS && !zx_trace_reduction(other, id))) {
+    return 0;
+  }
+  double next[ZX_TRACE_REGS], last[ZX_TRACE_REGS];
+  unsigned iteration = 0, limit = zx_trace_limit(primary);
+  for (; iteration < limit; ++iteration) {
+    const ZxScalarTrace *t = primary;
+    for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
+      const ZxTraceStep *s = t->steps + i;
+      double *out = v + ZX_TRACE_REGS + i;
+      if (s->op == ZX_TRACE_CONSTANT) {
+        *out = zx_scalar_constant(s->bits);
+      } else if (s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE) {
+        if ((v[s->left] != 0) != (s->op == ZX_TRACE_TRUE)) {
+          if (i != fork) {
+            goto done;
+          }
+          t = other;
+        }
+      } else if (s->op == ZX_TRACE_NOT) {
+        *out = !v[s->left];
+      } else if (!zx_guard_number(s->op, v[s->left],
+                                  zx_guard_unary(s->op) ? 0 : v[s->right], out)) {
+        goto done;
+      }
+    }
+    double term = v[t->alias[id]];
+    if (!(fabs(term) <= 9007199254740991.0) || trunc(term) != term) {
+      break;
+    }
+    previous = total;
+    zx_accumulate(&total, (int64_t)term);
+    for (unsigned j = 0; j < t->carried; ++j) {
+      unsigned reg = t->carry[j];
+      last[j] = v[reg];
+      next[j] = v[t->alias[reg]];
+    }
+    for (unsigned j = 0; j < t->carried; ++j) {
+      v[t->carry[j]] = next[j];
+    }
+    v[id] = 0;
+  }
+done:
+  if (iteration <= !primary->commit) {
+    return 0;
+  }
+  for (unsigned j = 0; j < primary->carried; ++j) {
+    unsigned reg = primary->carry[j];
+    if (reg != id) {
+      regs[reg].number = primary->commit ? v[reg] : last[j];
+    }
+  }
+  regs[id] = zx_accumulator_result(r, primary->commit ? total : previous);
+  return primary->commit ? ZX_TRACE_COMMITTED : 1;
+}
+
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
                         const ZxScalarTrace *other, unsigned fork, size_t slot,
                         unsigned *initial) {
@@ -176,6 +282,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     }
     cursor = (size_t)state[1].number;
   }
+  unsigned wide = ZX_TRACE_REGS;
   for (unsigned i = 0; i < t->slots; ++i) {
     if (!t->type[i]) {
       continue;
@@ -185,6 +292,13 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     if (t->type[i] == ZX_TRACE_INDEXABLE ? !zx_trace_indexable(*value)
         : t->type[i] == ZX_TRACE_SIZED   ? !zx_trace_sized(*value)
                                          : value->type != t->type[i]) {
+      if (wide == ZX_TRACE_REGS && t->type[i] == ZX_NUMBER &&
+          value->type == ZX_USERDATA && i < frame->nregisters && frame == r->frame &&
+          !r->program.functions[frame->closure.heap->function].native) {
+        wide = i;
+        v[i] = 0;
+        continue;
+      }
       return 0;
     }
     if (t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN) {
@@ -213,6 +327,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
+  }
+  if (wide != ZX_TRACE_REGS) {
+    return zx_trace_wide(r, primary, other, fork, regs, v, wide);
   }
 #ifdef ZX_TRACE_X64
   ZxLoopCompiler *compiler = zx_loop_compiler;

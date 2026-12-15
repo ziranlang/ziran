@@ -1,6 +1,12 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "symbol-keyed-getter",
+    "syntax/ComputedPropertyName",
+    "export function main(){const key=Symbol.for('value');const item={get [key](){return 12;}};const value:number=item[key];print(value,'key='+String(key),`${String(key)}`);}",
+    "12 key=Symbol(value) Symbol(value)"
+  ],
+  [
     "arithmetic",
     "syntax/BinaryExpression",
     "export function main(){print(1+2*3,7/2,2**8);}",
@@ -455,6 +461,30 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "symbol-implicit-addition",
+    "syntax/BinaryExpression",
+    "export function main(){let text='';const key=Symbol('x');text+=key;print(text);}",
+    "TS2469"
+  ],
+  [
+    "symbol-template-substitution",
+    "syntax/TemplateExpression",
+    "export function main(){const key=Symbol('x');print(`key=${key}`);}",
+    "TS2731"
+  ],
+  [
+    "invalid-getter-key",
+    "syntax/ComputedPropertyName",
+    "export function main(){const item={get [Symbol.for](){return 1;}};print(item);}",
+    "TS2464"
+  ],
+  [
+    "function-as-index",
+    "syntax/ElementAccessExpression",
+    "export function main(){const item:{[key:string]:number}={x:1};print(item[Symbol.for]);}",
+    "TS2538"
+  ],
   [
     "missing-tuple-argument",
     "syntax/ArrayBindingPattern",

@@ -15,6 +15,10 @@
 - Redraw distant changes separately on preserved software-rendered LÖVE windows
   so moving sprites can leave the background between them untouched.
 
+- Check implicit TypeScript symbol conversions in additions and template
+  substitutions. Validate computed accessor keys and index expressions, and
+  preserve the value type of symbol-keyed getters.
+
 - Preserve Python annotations on modules, classes and functions. Support
   postponed annotations and `__future__` feature metadata, builtin generic
   aliases and union type checks. Evaluate method defaults once per class.

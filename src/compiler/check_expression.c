@@ -423,6 +423,32 @@ static Type *present_operand(Check *c, Node *value, size_t at, Type *type) {
   return strip_nullish(c->frontend, type);
 }
 
+static int contains_symbol(Type *type) {
+  return type && (type->kind == TYPE_SYMBOL ||
+                  (type->kind == TYPE_UNION &&
+                   (contains_symbol(type->element) || contains_symbol(type->result))));
+}
+
+/* Addition with a string or any implicitly converts its operands. Two
+ * incompatible concrete operands instead receive the binary operator error. */
+static int check_symbol_conversion(Node *n, Type *a, Type *b) {
+  int left = contains_symbol(a), right = contains_symbol(b);
+  if (!left && !right) {
+    return 0;
+  }
+  if (n->flags & F_TEMPLATE) {
+    source_diagnostic(
+        n->source, n->name_start ? n->name_start : n->b->start,
+        "TS2731: Implicit conversion of a 'symbol' to a 'string' will fail at runtime. "
+        "Consider wrapping this expression in 'String(...)'.");
+  } else {
+    source_diagnostic(
+        n->source, left ? n->start : (n->name_start ? n->name_start : n->b->start),
+        "TS2469: The '%s' operator cannot be applied to type 'symbol'.", n->text);
+  }
+  return 1;
+}
+
 static int contains_bigint(Type *t) {
   return t->kind == TYPE_BIGINT ||
          (t->kind == TYPE_UNION &&
@@ -669,15 +695,20 @@ static void incompatible_operands(Node *n) {
  * narrowed read type, then checks its result against the declared target. */
 static Type *arithmetic(Check *c, Node *n, Type *a, Type *b) {
   int add = !strcmp(n->text, "+") || !strcmp(n->text, "+=");
-  if (add && (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {
-    return primitive(c, ZX_STRING);
-  }
-  if (add && (a->kind == TYPE_ANY || b->kind == TYPE_ANY)) {
-    return primitive(c, TYPE_ANY);
+  int string = frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING;
+  if (add && (string || a->kind == TYPE_ANY || b->kind == TYPE_ANY)) {
+    if (check_symbol_conversion(n, a, b)) {
+      return primitive(c, TYPE_ANY);
+    }
+    return primitive(c, string ? ZX_STRING : TYPE_ANY);
   }
   size_t right = n->name_start ? n->name_start : n->b->start;
   a = present_operand(c, n->a, n->start, a);
   b = present_operand(c, n->b, right, b);
+  if (add && (!a || !b)) {
+    check_symbol_conversion(n, a, b);
+    return primitive(c, TYPE_ANY);
+  }
   int left_ok = !a || numeric_operand(c, a), right_ok = !b || numeric_operand(c, b);
   if (!left_ok || !right_ok) {
     if (add) {
@@ -2412,6 +2443,24 @@ static Type *callback_context(Check *c, Node *arg, Type *target) {
   return target;
 }
 
+/* A const initialized by Symbol() or Symbol.for() can name one property.
+ * An explicit `symbol` annotation widens the key to a symbol index. */
+static int unique_symbol_key(Node *key) {
+  Node *decl = key->kind == N_NAME && key->symbol ? key->symbol->declaration : NULL;
+  if (!decl || !(decl->flags & F_CONST)) {
+    return 0;
+  }
+  if (decl->annotation) {
+    return decl->annotation->kind == N_TYPE_NAME &&
+           !strcmp(decl->annotation->text, "unique symbol");
+  }
+  if (!decl->b || decl->b->kind != N_CALL) {
+    return 0;
+  }
+  int id = frontend_builtin(decl->b->a);
+  return id == ZX_BUILTIN_SYMBOL || id == ZX_BUILTIN_SYMBOL_FOR;
+}
+
 static Type *call(Check *c, Node *n, Type *context) {
   if (n->d && n->d->kind == N_TYPE_NAME && n->items && n->items->kind == N_FUNCTION) {
     for (Node *implementation = n->d; implementation;
@@ -2815,6 +2864,11 @@ static Type *call(Check *c, Node *n, Type *context) {
           index == 1 && (n->flags & F_LITERAL_DESCRIPTOR) && (n->flags & F_METHOD_NAME)
               ? check_member_name(c, a, hint)
               : check_expression(c, a, hint);
+      if (index == 1 && (n->flags & F_LITERAL_DESCRIPTOR) &&
+          !frontend_property_key(value)) {
+        source_diagnostic(n->source, n->name_start,
+                          "TS2464: invalid computed property key");
+      }
       if (id == ZX_BUILTIN_STRING_RAW && !index && value->kind != TYPE_ANY) {
         Type *raw = check_property(f, value, "raw");
         if (!raw || !check_property(f, raw, "length")) {
@@ -2836,7 +2890,7 @@ static Type *call(Check *c, Node *n, Type *context) {
         value->kind == ZX_OBJECT) {
       Node *key = n->items->next;
       const char *name = frontend_symbol_key(f, key);
-      if (name) {
+      if (name || (key->type && key->type->kind == TYPE_SYMBOL)) {
         Type *descriptor = key->next->type;
         Type *field = check_property(f, descriptor, "value");
         Type *getter = check_property(f, descriptor, "get");
@@ -2849,11 +2903,23 @@ static Type *call(Check *c, Node *n, Type *context) {
         if (field) {
           Type *result = primitive(c, ZX_OBJECT);
           *result = *value;
-          Symbol *member = source_alloc(&f->arena, sizeof *member);
-          member->name = name;
-          member->type = field;
-          member->next = result->properties;
-          result->properties = member;
+          if (name || unique_symbol_key(key)) {
+            Symbol *member = source_alloc(&f->arena, sizeof *member);
+            if (!name) {
+              size_t length = strlen(key->text) + sizeof "[]";
+              char *display = source_alloc(&f->arena, length);
+              snprintf(display, length, "[%s]", key->text);
+              name = display;
+              member->declaration = source_node(key->source, N_PROPERTY, n->name_start);
+              member->declaration->d = key;
+            }
+            member->name = name;
+            member->type = field;
+            member->next = result->properties;
+            result->properties = member;
+          } else {
+            result->symbol_index = check_union(f, result->symbol_index, field);
+          }
           value = result;
         }
       }
@@ -4344,6 +4410,15 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         t = property(c, n, object, n->b->text);
       }
     } else {
+      /* An index signature cannot make an invalid key into a property key. */
+      int dependent = key->syntax && (key->syntax->kind == N_TYPE_PARAMETER ||
+                                      key->syntax->kind == N_TYPE_KEYOF);
+      if (!dependent && !class_key_reference(n->b) && !frontend_property_key(key)) {
+        source_diagnostic(n->source, n->b->start,
+                          "TS2538: This type cannot be used as an index type.");
+        t = primitive(c, TYPE_ANY);
+        break;
+      }
       int protocol = frontend_disposal_key(n->b);
       const char *name = frontend_symbol_key(c->frontend, n->b);
       t = frontend_symbol_member(c->frontend, object, name);
@@ -4382,10 +4457,6 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       if (!t && key->kind == TYPE_SYMBOL && (object->number_index || object->element)) {
         source_diagnostic(n->source, n->b->start,
                           "TS7015: index expression is not of type number");
-      } else if (!t && (key->kind == ZX_OBJECT || key->kind == ZX_FUNCTION ||
-                        key->kind == ZX_ARRAY || frontend_kind(key) == ZX_BOOLEAN)) {
-        source_diagnostic(n->source, n->b->start,
-                          "TS2538: This type cannot be used as an index type.");
       } else if (!t) {
         source_diagnostic(n->source, n->start,
                           "TS7053: value cannot be indexed by this expression");
@@ -4801,7 +4872,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     if (!strcmp(op, "in") || !strcmp(op, "instanceof") || equality || ordered) {
       t = primitive(c, ZX_BOOLEAN);
     } else if (concatenation) {
-      t = primitive(c, ZX_STRING);
+      t = arithmetic(c, n, a, b);
       if ((n->flags & F_TEMPLATE) && a->kind == TYPE_LITERAL &&
           b->kind == TYPE_LITERAL) {
         size_t length = strlen(a->name) + strlen(b->name) + 1;

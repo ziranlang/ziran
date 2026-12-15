@@ -1,0 +1,73 @@
+#ifndef ZIRAN_COMPILER_SCALAR_TRACE_H
+#define ZIRAN_COMPILER_SCALAR_TRACE_H
+#include "../zx/scalar_trace.h"
+
+/* Emit the same trace as the interpreter, using named C scalars. The host
+   compiler can propagate the selectors and keep carried values in registers. */
+static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                            const Registers *regs, const ZxScalarTrace *t) {
+  fputs("  if (1", out);
+  for (unsigned i = 0; i < f->registers; ++i) {
+    if (!t->type[i]) {
+      continue;
+    }
+    fputs(" && ", out);
+    reference(out, p, f, regs, 'R', i);
+    fprintf(out, ".type == %s", t->type[i] == ZX_NUMBER ? "ZX_NUMBER" : "ZX_ARRAY");
+  }
+  fputs(") {\n", out);
+  for (unsigned i = 0; i < f->registers; ++i) {
+    if (!t->type[i]) {
+      continue;
+    }
+    int num = t->type[i] == ZX_NUMBER;
+    fprintf(out, "    %s t%u = ", num ? "double" : "const ZxHeap *", i);
+    reference(out, p, f, regs, 'R', i);
+    fputs(num ? ".number;\n" : ".heap;\n", out);
+  }
+  fprintf(out, "    for (unsigned batch = 0; batch < %u; ++batch) {\n", ZX_TRACE_BATCH);
+  for (unsigned i = 0; i < t->count; ++i) {
+    const ZxTraceStep *s = t->steps + i;
+    unsigned dst = ZX_TRACE_REGS + i;
+    if (s->op == ZX_TRACE_CONSTANT) {
+      fprintf(out,
+              "      double t%u = zx_literal_number(UINT64_C(0x%016" PRIx64
+              ")).number;\n",
+              dst, s->bits);
+    } else if (s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE) {
+      fprintf(out, "      if (%st%u) break;\n", s->op == ZX_TRACE_TRUE ? "!" : "",
+              s->left);
+    } else {
+      fprintf(out, "      double t%u;\n      if (!", dst);
+      if (s->op == ZX_GUARD_INDEX) {
+        fputs("zx_guard_numeric_element(", out);
+      } else {
+        fprintf(out, "zx_guard_number(%u, ", s->op);
+      }
+      fprintf(out, "t%u, t%u, &t%u)) break;\n", s->left, s->right, dst);
+    }
+  }
+  for (unsigned j = 0; j < t->carried; ++j) {
+    unsigned id = t->carry[j];
+    fprintf(out, "      double next%u = t%u;\n      ", id, t->alias[id]);
+    reference(out, p, f, regs, 'R', id);
+    fprintf(out, ".number = t%u;\n", id);
+  }
+  for (unsigned j = 0; j < t->carried; ++j) {
+    fprintf(out, "      t%u = next%u;\n", t->carry[j], t->carry[j]);
+  }
+  fputs("    }\n  }\n", out);
+}
+
+static void emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                              const Registers *regs, unsigned tail) {
+  unsigned top = f->code[tail].args[0];
+  ZxScalarTrace t;
+  if (zx_trace_plan(&t, p, f, top, tail, 0)) {
+    emit_trace_path(out, p, f, regs, &t);
+    if (t.forks && zx_trace_plan(&t, p, f, top, tail, 1)) {
+      emit_trace_path(out, p, f, regs, &t);
+    }
+  }
+}
+#endif

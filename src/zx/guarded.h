@@ -4,6 +4,93 @@
 #include "guard_ids.h"
 #include <math.h>
 
+/* Steps of a pure numeric loop and individual guarded operations share the
+   same arithmetic, including the exact point at which integers widen. */
+static inline int zx_guard_number(unsigned op, double x, double y, double *value) {
+  switch (op) {
+  case ZX_GUARD_ADD:
+    *value = x + y;
+    break;
+  case ZX_GUARD_SUB:
+    *value = x - y;
+    break;
+  case ZX_GUARD_MUL:
+    *value = x * y;
+    break;
+  case ZX_GUARD_DIV:
+    if (!y) {
+      return 0;
+    }
+    *value = x / y;
+    return 1;
+  case ZX_GUARD_FLOOR_DIV:
+    if (!y) {
+      return 0;
+    }
+    *value = floor(x / y);
+    return 1;
+  case ZX_GUARD_FLOOR_MOD:
+    if (!y) {
+      return 0;
+    }
+    *value = x - floor(x / y) * y;
+    return 1;
+  case ZX_GUARD_EQ:
+    *value = x == y;
+    return 1;
+  case ZX_GUARD_NE:
+    *value = x != y;
+    return 1;
+  case ZX_GUARD_LT:
+    *value = x < y;
+    return 1;
+  case ZX_GUARD_LE:
+    *value = x <= y;
+    return 1;
+  case ZX_GUARD_GT:
+    *value = x > y;
+    return 1;
+  case ZX_GUARD_GE:
+    *value = x >= y;
+    return 1;
+  case ZX_TRACE_PLAIN + 0:
+    *value = x + y;
+    return 1;
+  case ZX_TRACE_PLAIN + 1:
+    *value = x - y;
+    return 1;
+  case ZX_TRACE_PLAIN + 2:
+    *value = x * y;
+    return 1;
+  case ZX_TRACE_PLAIN + 3:
+    *value = x / y;
+    return 1;
+  default:
+    return 0;
+  }
+  return fabs(*value) <= 9007199254740991.0;
+}
+
+static inline const ZxValue *zx_guard_element(const ZxHeap *h, double x) {
+  if (x < 0) {
+    x += h->length;
+  }
+  if (!h->data && !h->array_prototype && x >= 0 && x < h->length && (size_t)x == x &&
+      h->items[(size_t)x].type != ZX_VOID) {
+    return h->items + (size_t)x;
+  }
+  return NULL;
+}
+
+static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *out) {
+  const ZxValue *item = zx_guard_element(h, x);
+  if (!item || item->type != ZX_NUMBER) {
+    return 0;
+  }
+  *out = item->number;
+  return 1;
+}
+
 /* Both execution engines use the same guard. The function and operands are
    already evaluated in source order. A miss runs the full language operation
    on those exact values, without repeating a read or a user callback. */
@@ -16,63 +103,17 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   }
   if (op == ZX_GUARD_INDEX && n == 2 && args[0].type == ZX_ARRAY &&
       args[1].type == ZX_NUMBER) {
-    const ZxHeap *h = args[0].heap;
-    double x = args[1].number;
-    if (x < 0) {
-      x += h->length;
-    }
-    if (!h->data && !h->array_prototype && x >= 0 && x < h->length && (size_t)x == x &&
-        h->items[(size_t)x].type != ZX_VOID) {
-      return h->items[(size_t)x];
+    const ZxValue *v = zx_guard_element(args[0].heap, args[1].number);
+    if (v) {
+      return *v;
     }
   }
-  if (n == 3 && args[1].type == ZX_NUMBER && args[2].type == ZX_NUMBER) {
-    double x = args[1].number, y = args[2].number, value;
-    switch (op) {
-    case ZX_GUARD_ADD:
-      value = x + y;
-      break;
-    case ZX_GUARD_SUB:
-      value = x - y;
-      break;
-    case ZX_GUARD_MUL:
-      value = x * y;
-      break;
-    case ZX_GUARD_DIV:
-    case ZX_GUARD_FLOOR_DIV:
-    case ZX_GUARD_FLOOR_MOD:
-      if (!y) {
-        goto slow;
-      }
-      value = x / y;
-      if (op != ZX_GUARD_DIV) {
-        value = floor(value);
-      }
-      if (op == ZX_GUARD_FLOOR_MOD) {
-        value = x - value * y;
-      }
-      return (ZxValue){ZX_NUMBER, value, NULL};
-    case ZX_GUARD_EQ:
-      return (ZxValue){ZX_BOOLEAN, x == y, NULL};
-    case ZX_GUARD_NE:
-      return (ZxValue){ZX_BOOLEAN, x != y, NULL};
-    case ZX_GUARD_LT:
-      return (ZxValue){ZX_BOOLEAN, x < y, NULL};
-    case ZX_GUARD_LE:
-      return (ZxValue){ZX_BOOLEAN, x <= y, NULL};
-    case ZX_GUARD_GT:
-      return (ZxValue){ZX_BOOLEAN, x > y, NULL};
-    case ZX_GUARD_GE:
-      return (ZxValue){ZX_BOOLEAN, x >= y, NULL};
-    default:
-      goto slow;
-    }
-    /* Large integral results may require promotion to arbitrary precision. */
-    if (fabs(value) <= 9007199254740991.0) {
-      return (ZxValue){ZX_NUMBER, value, NULL};
-    }
+  double value;
+  if (n == 3 && op <= ZX_GUARD_GE && args[1].type == ZX_NUMBER &&
+      args[2].type == ZX_NUMBER &&
+      zx_guard_number(op, args[1].number, args[2].number, &value)) {
+    return (ZxValue){op >= ZX_GUARD_EQ ? ZX_BOOLEAN : ZX_NUMBER, value, NULL};
   }
-slow:
   zx_heap_safepoint(r);
   return zx_call(r, fn, args, n);
 }

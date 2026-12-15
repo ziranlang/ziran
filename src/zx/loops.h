@@ -3,6 +3,7 @@
 
 #include "heap.h"
 #include "lua_ops.h"
+#include "trace_batch.h"
 #include "opcodes.h"
 #include <math.h>
 #include <string.h>
@@ -346,6 +347,9 @@ static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
   }
   if (code[top].op == ZX_OP_LUA_DEBUG_SCOPE) {
     return loop_iterator(r, frame, code, top, tail);
+  }
+  if (zx_trace_batch(r, frame, top, tail)) {
+    return 1;
   }
   if (!loop_bounds(&loop, frame, code, top, tail) ||
       (!loop_progression(r, frame, &loop) && !loop_series(r, frame, &loop) &&

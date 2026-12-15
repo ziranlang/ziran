@@ -532,6 +532,7 @@ static void number_literal(FILE *out, const ZxProgram *p, const ZxFunction *f,
 }
 
 #include "numeric_leaf.h"
+#include "scalar_trace.h"
 
 static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   const ZxFunction *f = &p->functions[index];
@@ -595,6 +596,9 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
     }
     switch (op->op) {
     case ZX_OP_JUMP:
+      if (op->args[0] < i) {
+        emit_scalar_trace(out, p, f, &registers, i);
+      }
       if (op->args[0] <= i) {
         fputs("  zx_heap_safepoint(r);\n", out);
       }

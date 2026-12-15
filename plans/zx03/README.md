@@ -26,6 +26,35 @@ Use a saved image to isolate execution from checkout and compiler startup.
 /tmp/greetings-player/ziran-run --config /tmp/greetings-player/launch.json
 ```
 
+### Experimental loop JIT
+
+On Linux x86-64 with SSE4.1, the direct runner can compile hot numeric loops
+in memory. Use `ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 main.py` or
+`ZIRAN_ZX03_JIT=profile build/ziran-run app.zx`. Profiling writes compilation
+attempts, completed compilations, emitted bytes, compilation time in nanoseconds,
+native loop entries and completed iterations to standard error. Function entry
+counts still describe the enclosing functions. Leave the variable unset or
+set it to `0` for the reference executor. The POSIX runner rejects a JIT request
+for ZX02 or an AOT package. AOT requires no permission to generate code at runtime.
+
+The JIT consumes the same scalar plans as AOT. After a plan is installed,
+1,024 successful iterations in cached batches qualify it for compilation.
+Each runtime has eight slots, one version per slot, a maximum of 32 attempts
+and one 4 KiB page per compiled slot. A page is written privately and changed
+to read and execute before the owning thread can enter it. Replacing a plan,
+reloading code or disposing the runtime retires its pages. Generated code
+cannot allocate, suspend, invoke callbacks or run beyond a 4,096-iteration batch.
+
+Numeric arithmetic, comparisons, floor operations and two-way branches can
+carry up to six numeric values. Existing type, method and field guards run
+on each entry. Both arms commit simultaneous assignments only after their
+last guard. An exit restores either the current header or the inputs of the
+last complete iteration for replay, as specified by the shared plan.
+Unsupported operations, including iterator pulls and container writes, stay
+in the reference executor. Include compilation time when reporting JIT runs.
+
+### Image and execution support
+
 The experimental source target shares the frontend linker. It encodes reachable
 blocks, typed block parameters, local SSA definitions, mutable cells, resources,
 provider imports and signatures. It reopens and verifies the image before writing.
@@ -192,7 +221,7 @@ immediately with proven argument types. Linked getter and setter calls still
 reduce to a single access to the owning module’s global slot.
 
 Full file and column metadata, portable provider signatures,
-integer and pointer operations, adaptive compilation and the deployment gates
+integer and pointer operations, profile-guided AOT, wider JIT coverage and the deployment gates
 remain open.
 
 The native runtime shares one payload slot between a double and a heap

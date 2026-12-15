@@ -2,6 +2,7 @@
 #define ZIRAN_ZX_TRACE_BATCH_H
 #include "scalar_trace.h"
 #include "guarded.h"
+#include "trace_x64.h"
 #include <stdlib.h>
 
 /* Save only the instruction plan. Every entry still validates this frame's
@@ -20,7 +21,7 @@ static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
 enum { ZX_TRACE_COMMITTED = 2 };
 
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
-                        const ZxScalarTrace *other, unsigned fork) {
+                        const ZxScalarTrace *other, unsigned fork, size_t slot) {
   const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   const ZxValue *keys[ZX_TRACE_STEPS];
@@ -88,6 +89,30 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
   }
+#ifdef ZX_TRACE_X64
+  ZxLoopCompiler *compiler = zx_loop_compiler;
+  ZxLoopCode *code = compiler && compiler->runtime == r && slot < ZX_JIT_SLOTS
+                         ? compiler->slots + slot
+                         : NULL;
+  if (code && code->page) {
+    double previous[6];
+    unsigned completed = loop_entry(code)(v, previous);
+    compiler->entries++;
+    compiler->iterations += completed;
+    if (!completed) {
+      return 0;
+    }
+    for (unsigned j = 0; j < t->carried; j++) {
+      unsigned id = t->carry[j];
+      ZxValue *value =
+          id < frame->nregisters ? regs + id : extra[id - frame->nregisters];
+      value->number = t->commit ? v[id] : previous[j];
+    }
+    return t->commit ? ZX_TRACE_COMMITTED : completed > 1;
+  }
+#else
+  (void)slot;
+#endif
   ZxTraceWrite undo = {0};
   ZxValue pending = {ZX_VOID};
   double last[ZX_TRACE_EXTRA];
@@ -227,6 +252,14 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     }
   }
 done:
+#ifdef ZX_TRACE_X64
+  if (code && code->heat < ZX_JIT_THRESHOLD && compiler->attempts < ZX_JIT_BUDGET) {
+    code->heat += iteration;
+    if (code->heat >= ZX_JIT_THRESHOLD) {
+      zx_jit_compile(compiler, code, primary, other, fork);
+    }
+  }
+#endif
   if (primary->commit) {
     for (unsigned j = 0; j < primary->carried; ++j) {
       unsigned id = primary->carry[j];
@@ -256,12 +289,13 @@ static size_t zx_trace_slot(ZxRuntime *r, unsigned function, unsigned tail) {
 
 static inline int zx_trace_enter(ZxRuntime *r, ZxFrame *frame, unsigned function,
                                  unsigned top, unsigned tail) {
-  ZxTraceSite *site = r->trace_sites[zx_trace_slot(r, function, tail)];
+  size_t slot = zx_trace_slot(r, function, tail);
+  ZxTraceSite *site = r->trace_sites[slot];
   if (!site || site->function != function || site->top != top || site->tail != tail ||
       !site->primary.commit || r->lua_debug_event) {
     return 0;
   }
-  zx_trace_run(r, &site->primary, frame, &site->other, site->fork);
+  zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot);
   return 1;
 }
 
@@ -275,7 +309,7 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
   size_t slot = zx_trace_slot(r, function, tail);
   ZxTraceSite *site = r->trace_sites[slot];
   if (site && site->function == function && site->top == top && site->tail == tail) {
-    int result = zx_trace_run(r, &site->primary, frame, &site->other, site->fork);
+    int result = zx_trace_run(r, &site->primary, frame, &site->other, site->fork, slot);
     if (result) {
       return result;
     }
@@ -292,7 +326,7 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     }
     unsigned fork = zx_trace_fork(&t, &other, &r->program, fn, top, tail, reverse);
     t.commit = zx_trace_can_commit(&t, fn, top);
-    int result = zx_trace_run(r, &t, frame, &other, fork);
+    int result = zx_trace_run(r, &t, frame, &other, fork, SIZE_MAX);
     if (result) {
       if (!site) {
         site = malloc(sizeof *site);
@@ -302,6 +336,9 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
         r->allocation_bytes += sizeof *site;
         r->trace_sites[slot] = site;
       }
+#ifdef ZX_TRACE_X64
+      zx_jit_retire(r, slot);
+#endif
       site->function = function;
       site->top = top;
       site->tail = tail;

@@ -12,6 +12,7 @@
 #ifdef ZIRAN_POSIX_RUNNER
 #include "ui/html/dom.h"
 #include "execution_profile.h"
+#include "trace_compiler.h"
 #include <inttypes.h>
 #include "cpu_profile.h"
 
@@ -152,6 +153,27 @@ int main(int argc, char **argv) {
 #endif
   ZxProgram *program = &runtime.program;
 #ifdef ZIRAN_POSIX_RUNNER
+  const char *jit = getenv("ZIRAN_ZX03_JIT");
+#ifdef ZX_TRACE_X64
+  ZxLoopCompiler compiler = {.runtime = &runtime};
+  int report_jit = jit && !strcmp(jit, "profile");
+#endif
+  if (jit && *jit && strcmp(jit, "0")) {
+    if (strcmp(jit, "1") && strcmp(jit, "profile")) {
+      zx_error("ZIRAN_ZX03_JIT expects 0, 1 or profile");
+    }
+    if (!providers.zx03 || providers.aot) {
+      zx_error("the loop JIT requires direct ZX03 execution");
+    }
+#ifdef ZX_TRACE_X64
+    if (!__builtin_cpu_supports("sse4.1")) {
+      zx_error("the ZX03 loop JIT requires SSE4.1");
+    }
+    zx_loop_compiler = &compiler;
+#else
+    zx_error("the ZX03 loop JIT requires Linux x86-64");
+#endif
+  }
   const char *profile_path = getenv("ZIRAN_EXECUTION_PROFILE");
   ZxExecutionProfile profile = {.runtime = &runtime, .count = program->function_count};
   if (profile_path && *profile_path) {
@@ -220,6 +242,18 @@ int main(int argc, char **argv) {
 #endif
   int status = runtime.exit_status;
   zx_dispose(&runtime);
+#ifdef ZX_TRACE_X64
+  if (zx_loop_compiler) {
+    zx_loop_compiler = NULL;
+    if (report_jit) {
+      fprintf(stderr,
+              "ZX03 JIT attempts=%u compiled=%u bytes=%u compile_ns=%" PRIu64
+              " entries=%" PRIu64 " iterations=%" PRIu64 "\n",
+              compiler.attempts, compiler.compiled, compiler.bytes, compiler.compile_ns,
+              compiler.entries, compiler.iterations);
+    }
+  }
+#endif
 #ifdef ZIRAN_CONFIGURABLE_RUNNER
   zx_run_providers_dispose(providers);
 #endif

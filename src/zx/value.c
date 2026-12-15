@@ -2,6 +2,10 @@
 #include "closure.h"
 #ifdef ZIRAN_POSIX_RUNNER
 #include "execution_profile.h"
+#include "trace_compiler.h"
+#ifdef ZX_TRACE_X64
+_Thread_local ZxLoopCompiler *zx_loop_compiler;
+#endif
 _Thread_local ZxExecutionProfile *zx_execution_profile;
 _Thread_local ZxHeapProfile *zx_heap_profile;
 #endif
@@ -3216,6 +3220,9 @@ void zx_dispose_function(ZxFunction *f) {
 
 void zx_clear_trace_sites(ZxRuntime *r) {
   for (size_t i = 0; i < sizeof r->trace_sites / sizeof *r->trace_sites; i++) {
+#ifdef ZX_TRACE_X64
+    zx_jit_retire(r, i);
+#endif
     free(r->trace_sites[i]);
     r->trace_sites[i] = NULL;
   }

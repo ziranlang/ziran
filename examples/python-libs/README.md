@@ -6,7 +6,9 @@ library code. Java uses the named binding in `java.bindings` to call `bridge.c`,
 which runs the C example. Tk requires the Linux Tcl/Tk 8.6 host.
 
 Each frontend also calls the shared `colorsys` conversions, `fnmatch` filename
-patterns and `textwrap` paragraph wrapping. The Python coverage fixtures compare
+patterns, `textwrap` paragraph wrapping and `shlex` shell argument quoting. The
+`shlex` entry provides `split`, `quote` and `join`; its lexer class and source
+inclusion API are not implemented. The Python coverage fixtures compare
 their observable values and options with CPython 3.13; these examples demonstrate
 the same module entries through all six frontends.
 

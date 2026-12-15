@@ -5,6 +5,8 @@ static Value add_pair(double a, double b) {
 }
 
 int main(void) {
+  Value shell_join = zx_import("../../modules/python/shlex.c", "join");
+  zxv_print(zx_join("shlex: ", zx_call(shell_join, zx_list("echo", "a b"))));
   Value hsv = zx_import("../../modules/python/colorsys.c", "rgb_to_hsv");
   Value filter = zx_import("../../modules/python/fnmatch.c", "filter");
   Value fill = zx_import("../../modules/python/textwrap.c", "fill");

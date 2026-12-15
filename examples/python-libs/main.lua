@@ -1,4 +1,6 @@
 local re = require("../../modules/python/re.c")
+local shlex = require("../../modules/python/shlex.c")
+print("shlex:", shlex.join(table.array("echo", "a b")))
 local pathlib = require("../../modules/python/pathlib.c")
 local collections = require("../../modules/python/collections.c")
 local datetime = require("../../modules/python/datetime.c")

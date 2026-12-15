@@ -145,17 +145,18 @@ int layout_line_height(const Style *s, int size, int font, int weight, int itali
 
 typedef struct {
   TextRun *items;
+  unsigned long *backgrounds;
   size_t count, capacity;
 } InlineRuns;
 
-static void append_run(InlineRuns *runs, size_t end, TextFont font,
-                       unsigned long color) {
+static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned long color,
+                       unsigned long background) {
   if (runs->count) {
     TextRun *previous = &runs->items[runs->count - 1];
     TextFont f = previous->font;
     if (f.font == font.font && f.size == font.size && f.weight == font.weight &&
         f.italic == font.italic && f.spacing == font.spacing &&
-        previous->color == color) {
+        previous->color == color && runs->backgrounds[runs->count - 1] == background) {
       previous->end = end;
       return;
     }
@@ -163,17 +164,20 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font,
   if (runs->count == runs->capacity) {
     size_t capacity = runs->capacity ? runs->capacity * 2 : 8;
     TextRun *items = realloc(runs->items, capacity * sizeof *items);
-    if (!items) {
+    runs->backgrounds =
+        realloc(runs->backgrounds, capacity * sizeof *runs->backgrounds);
+    if (!items || !runs->backgrounds) {
       bundle_fatal("cannot allocate inline text runs");
     }
     runs->items = items;
     runs->capacity = capacity;
   }
+  runs->backgrounds[runs->count] = background;
   runs->items[runs->count++] = (TextRun){end, font, color, 0};
 }
 
 static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t start,
-                         TextFont font, unsigned long color) {
+                         TextFont font, unsigned long color, unsigned long background) {
   size_t at = start;
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
@@ -182,7 +186,7 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
     }
     size_t offset = start + child->inline_offset - 1;
     if (at < offset) {
-      append_run(runs, offset, font, color);
+      append_run(runs, offset, font, color, background);
     }
     const Style *style = &b->style[child->style_id];
     TextFont child_font = {
@@ -193,11 +197,14 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
         (style->flags & STYLE_LETTER_SPACING) ? style->letter_spacing : font.spacing,
     };
     collect_runs(b, child, runs, offset, child_font,
-                 (style->flags & STYLE_COLOR) ? style->color : color);
+                 (style->flags & STYLE_COLOR) ? style->color : color,
+                 (style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT
+                     ? style->bg
+                     : background);
     at = offset + child->text_length;
   }
   if (at < start + node->text_length) {
-    append_run(runs, start + node->text_length, font, color);
+    append_run(runs, start + node->text_length, font, color, background);
   }
 }
 
@@ -345,7 +352,7 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
     if (child->inline_offset && child->text_length) {
-      collect_runs(b, node, &runs, 0, font, box->color);
+      collect_runs(b, node, &runs, 0, font, box->color, STYLE_TRANSPARENT);
       break;
     }
   }
@@ -361,6 +368,7 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
   } else if (normal || mode == TEXT_SINGLE_LINE) {
     collapse_spaces(text, &runs);
     if (!*text) {
+      free(runs.backgrounds);
       free(runs.items);
       free(text);
       return y;
@@ -412,11 +420,16 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
       for (size_t j = first; j <= last; j++) {
         const TextRun *run = &runs.items[j];
         size_t end = run->end < line.end ? run->end : line.end;
+        unsigned long background = runs.backgrounds[j];
+        int advance = j < last || background != STYLE_TRANSPARENT
+                          ? text_layout_width(&layout, start, end)
+                          : 0;
+        if (advance > 0 && background != STYLE_TRANSPARENT) {
+          layout_add_rect(b, x, y, advance, height, background, 0, 0, 0);
+        }
         paint_run(b, x, y, height, text + start, end - start, run->font, run->color,
                   NULL);
-        if (j < last) {
-          x += text_layout_width(&layout, start, end);
-        }
+        x += advance;
         start = end;
       }
     }
@@ -426,6 +439,7 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
     y += height;
   }
   text_layout_dispose(&layout);
+  free(runs.backgrounds);
   free(runs.items);
   if (text != node->text) {
     free(text);

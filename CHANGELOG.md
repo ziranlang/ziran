@@ -41,6 +41,9 @@
   Allow more time to compile the native comparison program and keep the
   two-minute limit for running it.
 
+- Paint inline text backgrounds in the native renderer so terminal selections,
+  colored cells and block cursors remain visible.
+
 - Update a single row of styled text in the native renderer when xterm confirms
   a change. Reuse the mounted controls and preserve normal layout on resize.
 

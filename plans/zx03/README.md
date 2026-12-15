@@ -108,7 +108,10 @@ exhaustion, exceptions and type changes. A single numeric
 append can run in a batch when the loop cannot read back the output list.
 A loop over a dense list can call guarded numeric helpers and append to an
 independent list. Both tiers check that the iterator and output refer to
-different lists before reading the first item of each batch.
+different lists before reading the first item of each batch. A filter may
+skip a write or reduction after a shared iterator step. The entry checks
+cover functions and captured variables used on either arm. Both arms advance
+the same cursor, including an early `continue` to the loop header.
 Numeric indices can address a plain list, a dictionary or a dense Lua table.
 Each iteration can read through aliases before its single write. It commits
 the write after all guards succeed. A dictionary can accept a new key when

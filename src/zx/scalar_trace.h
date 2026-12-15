@@ -525,7 +525,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   }
   memset(t, 0, sizeof *t);
   t->slots = regs;
-  for (unsigned i = 0; i < regs; ++i) {
+  /* An arm which never touches a captured cell carries its input unchanged. */
+  for (unsigned i = 0; i < ZX_TRACE_REGS; ++i) {
     t->alias[i] = i;
   }
 
@@ -545,6 +546,10 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     }
     unsigned dst = a[0], op, first, left = 0, right = 0, kind = ZX_NUMBER;
     if (ins->op == ZX_OP_JUMP) {
+      /* A continue and the final backedge can share the same header. */
+      if (dst == top) {
+        break;
+      }
       if (dst <= pc || dst > tail) {
         return 0;
       }
@@ -1221,7 +1226,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->carry[t->carried++] = i;
     }
   }
-  if (!t->carried && !(t->iterator && (t->store || t->append))) {
+  /* A skipped item still advances the cursor. */
+  if (!t->carried && !t->iterator) {
     return 0;
   }
   if (list_count || f->result != ZX_RESULT_LUA) {
@@ -1260,6 +1266,10 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
       if (a[0] == reg) {
         return 0;
       }
+    } else if (op == ZX_OP_CAPTURE_SET) {
+      if (a[1] == reg) {
+        return 0;
+      }
     } else if (op == ZX_OP_RETURN) {
       if (a[0] == reg) {
         return 0;
@@ -1269,6 +1279,7 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
       unsigned first;
       switch (op) {
       case ZX_OP_MOVE:
+      case ZX_OP_CALL:
         first = 1;
         break;
       case ZX_OP_BINARY:
@@ -1277,6 +1288,7 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
         first = 2;
         break;
       case ZX_OP_GLOBAL_GET:
+      case ZX_OP_CAPTURE_GET:
       case ZX_OP_BOOLEAN:
       case ZX_OP_NUMBER:
       case ZX_OP_STRING:
@@ -1308,20 +1320,23 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
 static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->field_count || t->iterator || t->length_name || t->callee_count || t->store ||
-      !t->forks || t->forks > 8 ||
+  if (t->field_count || t->length_name || t->bound || t->store || !t->forks ||
+      t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
-      other->field_count || other->iterator || other->length_name ||
-      other->callee_count || other->store || other->invariant != t->invariant ||
+      other->field_count || other->bound || other->length_name || other->store ||
+      other->iterator != t->iterator || other->next != t->next ||
+      other->missing != t->missing || other->invariant != t->invariant ||
       (t->append && other->append && t->append != other->append) ||
       ((t->append || other->append) && (t->reads_array || other->reads_array)) ||
-      other->cells || t->cells || other->binding_count != t->binding_count ||
+      other->binding_count != t->binding_count ||
       memcmp(other->bindings, t->bindings, t->binding_count * sizeof *t->bindings)) {
     return ZX_TRACE_STEPS;
   }
-  for (unsigned i = 0; i < f->registers; ++i) {
-    if (!t->read[i] && !other->read[i] && !t->type[i] && !other->type[i] &&
-        (t->alias[i] == i) != (other->alias[i] == i) && zx_trace_dead(f, top, i)) {
+  unsigned slots = t->slots > other->slots ? t->slots : other->slots;
+  for (unsigned i = 0; i < slots; ++i) {
+    if (i < f->registers && !t->read[i] && !other->read[i] && !t->type[i] &&
+        !other->type[i] && (t->alias[i] == i) != (other->alias[i] == i) &&
+        zx_trace_dead(f, top, i)) {
       continue;
     }
     if (t->read[i] == other->read[i] && t->type[i] == other->type[i] &&
@@ -1338,23 +1353,47 @@ static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
       return ZX_TRACE_STEPS;
     }
   }
+  /* A batched iterator must consume exactly one item in the common prefix.
+     A branch can then skip a reduction or append without skipping the pull. */
+  int pulled = !t->iterator;
   for (unsigned i = 0; i < t->count && i < other->count; ++i) {
     const ZxTraceStep *a = &t->steps[i], *b = &other->steps[i];
     if (a->op != b->op) {
-      if (i >= t->invariant && a->left == b->left &&
+      if (pulled && i >= t->invariant && a->left == b->left &&
           ((a->op == ZX_TRACE_TRUE && b->op == ZX_TRACE_FALSE) ||
            (a->op == ZX_TRACE_FALSE && b->op == ZX_TRACE_TRUE))) {
-        /* Write back the same slots on both paths. An identity copy on
-           the skipped arm also advances its precise restart state. */
+        /* The primary plan owns all entry guards, even for functions and
+           captured cells used by the other arm alone. */
+        unsigned count = t->callee_count;
+        for (unsigned j = 0; j < other->callee_count; ++j) {
+          const ZxTraceCallee *c = other->callees + j;
+          unsigned k = 0;
+          while (k < count &&
+                 (t->callees[k].module != c->module || t->callees[k].slot != c->slot)) {
+            ++k;
+          }
+          if (k < count) {
+            if (t->callees[k].id != c->id) {
+              return ZX_TRACE_STEPS;
+            }
+          } else if (count < ZX_TRACE_CALLEES) {
+            t->callees[count++] = *c;
+          } else {
+            return ZX_TRACE_STEPS;
+          }
+        }
+        t->callee_count = count;
+        t->slots = other->slots = slots;
+        t->cells = other->cells = t->cells | other->cells;
         /* Both arms retire the previous pending append, even when the
-           current item is filtered out. Neither may observe array data. */
+           current item is filtered out. Neither may read the output. */
         if (t->append != other->append) {
           ZxScalarTrace *skip = t->append ? other : t;
           skip->append = t->append ? t->append : other->append;
           skip->element = 255;
         }
         t->carried = other->carried = 0;
-        for (unsigned j = 0; j < f->registers; ++j) {
+        for (unsigned j = 0; j < slots; ++j) {
           if (t->read[j] != other->read[j]) {
             t->type[j] = other->type[j] = t->append == j + 1 ? ZX_ARRAY : ZX_NUMBER;
             t->read[j] = other->read[j] = 1;
@@ -1367,6 +1406,9 @@ static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
         return i;
       }
       break;
+    }
+    if (a->op == ZX_TRACE_NEXT) {
+      pulled = 1;
     }
     if (a->left != b->left || a->right != b->right || a->bits != b->bits) {
       break;

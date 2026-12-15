@@ -35,7 +35,8 @@ DOCS = 'https://learn.microsoft.com/windows/win32/api'
 
 
 def digest(data):
-    return hashlib.sha256(data).hexdigest()
+    """SHA-256 of DATA with LF line endings, so CRLF checkouts verify too."""
+    return hashlib.sha256(data.replace(b'\r\n', b'\n')).hexdigest()
 
 
 def methods(text):
@@ -124,7 +125,7 @@ def main():
     data = OBSERVED.read_bytes()
     if digest(data) != expected:
         raise ValueError('reference.txt differs from its pinned SHA-256')
-    print(data.decode(), end='')
+    print(data.decode().replace('\r\n', '\n'), end='')
 
 
 if __name__ == '__main__':

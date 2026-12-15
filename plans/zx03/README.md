@@ -393,7 +393,10 @@ that handles a match. The first match resumes ordinary execution to apply
 its effects. A read-only scan that tests `not rules.test(value)` can also
 reuse a boolean from the live closure's scalar cache. Each batch checks the
 closure and its captured numeric fields. Each hit must match an exact byte
-key. Missing entries, changed rules, other input types and debug hooks keep
+key. Each of the 256 possible inputs has a separate boolean result. Numeric
+answers use 32 tagged slots. A change to a captured number clears both sets
+of answers. The native binder compares these layouts before loading AOT code.
+Missing entries, changed rules, other input types and debug hooks keep
 ordinary Lua calls. A long skipped branch can span up to 256 instructions
 between loop header and backedge. The plan still emits at most 96 steps.
 

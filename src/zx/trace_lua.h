@@ -445,13 +445,11 @@ static inline int zx_trace_predicate(const ZxScalarCache *cache, double input,
   if (!(input >= 0 && input < 256) || signbit(input) || input != (unsigned)input) {
     return 0;
   }
-  unsigned key = (unsigned)input;
-  const ZxScalarEntry *entry =
-      &cache->entries[key % (sizeof cache->entries / sizeof *cache->entries)];
-  if (entry->key != key || entry->type != ZX_BOOLEAN) {
+  unsigned truth = cache->results.truth[(unsigned)input];
+  if (!truth) {
     return 0;
   }
-  *out = entry->number;
+  *out = truth - 1;
   return 1;
 }
 

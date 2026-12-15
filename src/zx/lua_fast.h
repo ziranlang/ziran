@@ -287,7 +287,7 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
     return (flags & ZX_LUA_KEEP) || value.type != ZX_ARRAY ? value
                                                            : zx_lua_first(value);
   }
-  ZxScalarEntry *entry = NULL;
+  ZxScalarResults *results = NULL;
   unsigned key = 0;
   if (fn.heap->builtin == ZX_HEAP_CLOSURE && ((ZxClosureHeap *)fn.heap)->scalar_cache &&
       count == 1 && args[0].type == ZX_NUMBER && args[0].number >= 0 &&
@@ -298,9 +298,14 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
       zx_scalar_valid(r, fn.heap, ((ZxClosureHeap *)fn.heap)->scalar_cache)) {
     ZxScalarCache *cache = ((ZxClosureHeap *)fn.heap)->scalar_cache;
     key = (unsigned)args[0].number;
-    entry = &cache->entries[key % (sizeof cache->entries / sizeof *cache->entries)];
-    if (entry->type && entry->key == key) {
-      return (ZxValue){entry->type, .number = entry->number};
+    results = &cache->results;
+    unsigned truth = results->truth[key];
+    if (truth) {
+      return (ZxValue){ZX_BOOLEAN, .number = truth - 1};
+    }
+    unsigned slot = key % ZX_SCALAR_SLOTS;
+    if (results->tags[slot] == key + 1) {
+      return (ZxValue){ZX_NUMBER, .number = results->values[slot]};
     }
   }
   ZxRoots roots = {r->roots, args, count};
@@ -315,8 +320,12 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
     }
   } else {
     value = zx_call_sync_closure(r, fn, args, count);
-    if (entry && (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN)) {
-      *entry = (ZxScalarEntry){value.number, key, value.type};
+    if (results && value.type == ZX_BOOLEAN) {
+      results->truth[key] = 1 + (value.number != 0);
+    } else if (results && value.type == ZX_NUMBER) {
+      unsigned slot = key % ZX_SCALAR_SLOTS;
+      results->tags[slot] = key + 1;
+      results->values[slot] = value.number;
     }
   }
   r->roots = roots.parent;

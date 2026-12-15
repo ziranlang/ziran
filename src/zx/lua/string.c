@@ -1,5 +1,6 @@
 #include "dump.h"
 #include "library.h"
+#include "../lua_fast.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>
@@ -47,28 +48,7 @@ static ZxValue lua_sub(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n
     return zx_lua_string(r, "", 0);
   }
   size_t count = (size_t)(end - start + 1);
-  if (count == length) {
-    return bytes;
-  }
-  /* Single-byte tokens are common in parsers. The weak cache is cleared on
-     collection, and a hit must be the exact byte in Lua string form. */
-  if (count == 1) {
-    uint16_t byte = bytes.heap->text[start - 1];
-    size_t slots = sizeof r->short_ascii / sizeof *r->short_ascii;
-    ZxHeap **slot = &r->short_ascii[byte % slots];
-    ZxHeap *known = *slot;
-    if (known && known->builtin == ZX_HEAP_BYTES && known->length == 1 &&
-        known->text[0] == byte) {
-      return (ZxValue){ZX_STRING, 0, known};
-    }
-    ZxValue result = byte_buffer(r, 1);
-    result.heap->text[0] = byte;
-    *slot = result.heap;
-    return result;
-  }
-  ZxValue result = byte_buffer(r, count);
-  memcpy(result.heap->text, bytes.heap->text + (start - 1), count * sizeof(uint16_t));
-  return result;
+  return zx_lua_slice(r, bytes, (size_t)start - 1, count);
 }
 
 static ZxValue lua_upper_lower(ZxRuntime *r, const ZxValue *args, size_t n, int upper,

@@ -93,7 +93,7 @@ ZX_INSTRUCTION(LINE, 48, 1, frame.line = a[0];)
 ZX_INSTRUCTION(CLEAR, 50, 2, zx_clear_registers(&frame, a[0], a[1]);)
 ZX_INSTRUCTION(LUA_TAILCALL, 49, -3, {
   ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_lua_tail(r, a[1], R(a[2]), values, ZX_COUNT(values));
+  R(a[0]) = zx_lua_invoke_tail(r, a[1], R(a[2]), values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(LUA_DEBUG_INFO, 51, -2, (void)0;)
 ZX_INSTRUCTION(LUA_DEBUG_SCOPE, 52, -2, zx_debug_scope(r, &frame, a, count);)

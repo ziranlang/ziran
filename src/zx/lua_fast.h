@@ -6,6 +6,7 @@
 #include "lua_scalar.h"
 #include "closure.h"
 #include <math.h>
+#include <string.h>
 
 /* Shared by the interpreter and the generated C instruction bodies. Only
    complete an operation here when no conversion or metamethod can run. */
@@ -154,6 +155,36 @@ static inline ZxValue zx_lua_relation(ZxRuntime *r, unsigned op, ZxValue a, ZxVa
   return zx_lua_compare(r, op, a, b);
 }
 
+/* Caller has proved a nonempty in-bounds span in a Lua byte string. No
+   conversion or collection can intervene before the last unit is copied. */
+static inline ZxValue zx_lua_slice(ZxRuntime *r, ZxValue bytes, size_t offset,
+                                   size_t count) {
+  if (count == bytes.heap->length) {
+    return bytes;
+  }
+  /* Single-byte tokens are common in parsers. The weak cache is cleared on
+     collection, and a hit must be the exact byte in Lua string form. */
+  if (count == 1) {
+    uint16_t byte = bytes.heap->text[offset];
+    size_t slots = sizeof r->short_ascii / sizeof *r->short_ascii;
+    ZxHeap **slot = &r->short_ascii[byte % slots];
+    ZxHeap *known = *slot;
+    if (known && known->builtin == ZX_HEAP_BYTES && known->length == 1 &&
+        known->text[0] == byte) {
+      return (ZxValue){ZX_STRING, 0, known};
+    }
+    ZxValue result = zx_heap_value(r, ZX_STRING, 1);
+    result.heap->builtin = ZX_HEAP_BYTES;
+    result.heap->text[0] = byte;
+    *slot = result.heap;
+    return result;
+  }
+  ZxValue result = zx_heap_value(r, ZX_STRING, count);
+  result.heap->builtin = ZX_HEAP_BYTES;
+  memcpy(result.heap->text, bytes.heap->text + offset, count * sizeof(uint16_t));
+  return result;
+}
+
 /* ZX_VALUES has already taken a private snapshot. Root it through callbacks
    and coroutine yields instead of copying it onto the VM stack a second time.
    Expansion, callable objects and typed parameters still need call_list. */
@@ -177,14 +208,21 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
       if (native == r->lua_byte && count == 2) {
         return (ZxValue){ZX_NUMBER, args[0].heap->text[index], NULL};
       }
-      if (native == r->lua_sub && count == 3 && args[2].type == ZX_NUMBER &&
-          args[1].number == args[2].number && args[0].heap->length != 1) {
-        uint16_t byte = args[0].heap->text[index];
-        size_t slots = sizeof r->short_ascii / sizeof *r->short_ascii;
-        ZxHeap *known = r->short_ascii[byte % slots];
-        if (known && known->builtin == ZX_HEAP_BYTES && known->length == 1 &&
-            known->text[0] == byte) {
-          return (ZxValue){ZX_STRING, 0, known};
+    }
+    if (native == r->lua_sub && (count == 2 || count == 3) &&
+        args[0].type == ZX_STRING && args[0].heap->builtin == ZX_HEAP_BYTES &&
+        args[1].type == ZX_NUMBER && (count == 2 || args[2].type == ZX_NUMBER)) {
+      size_t length = args[0].heap->length;
+      double first = args[1].number, last = count == 2 ? -1 : args[2].number;
+      /* Normalize only indices inside the string. The library owns clipping,
+         empty results and conversions from other types. Cast before adjusting
+         a negative index to preserve truncation toward zero. */
+      if (fabs(first) >= 1 && fabs(first) <= length && fabs(last) >= 1 &&
+          fabs(last) <= length) {
+        size_t start = first > 0 ? (size_t)first - 1 : length - (size_t)-first;
+        size_t end = last > 0 ? (size_t)last : length + 1 - (size_t)-last;
+        if (start < end) {
+          return zx_lua_slice(r, args[0], start, end - start);
         }
       }
     }
@@ -233,5 +271,16 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
   }
   r->roots = roots.parent;
   return (flags & ZX_LUA_KEEP) || value.type != ZX_ARRAY ? value : zx_lua_first(value);
+}
+
+/* A native Lua tail call retains the caller frame and keeps all results.
+   Its private argument vector has exactly the ordinary call lifetime. Only
+   Lua closures and callable objects need a deferred tail-call request. */
+static inline ZxValue zx_lua_invoke_tail(ZxRuntime *r, unsigned flags, ZxValue fn,
+                                         ZxValue *args, size_t count) {
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_NATIVE) {
+    return zx_lua_invoke(r, flags | ZX_LUA_KEEP, fn, args, count);
+  }
+  return zx_lua_tail(r, flags, fn, args, count);
 }
 #endif

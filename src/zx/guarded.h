@@ -154,6 +154,21 @@ int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
 int zx_default_prepend(ZxRuntime *, ZxValue);
 ZxValue zx_wide_product(ZxRuntime *, int64_t, uint64_t);
+
+/* A full size_t count of signed 53-bit terms fits in these two limbs.
+   Use unsigned arithmetic for both the carry and sign extension. */
+typedef struct {
+  uint64_t lo, hi;
+} ZxAccumulator;
+
+static inline void zx_accumulate(ZxAccumulator *a, int64_t x) {
+  uint64_t before = a->lo;
+  a->lo += (uint64_t)x;
+  a->hi += (a->lo < before) - (x < 0);
+}
+
+int zx_accumulator_start(ZxValue, ZxAccumulator *);
+ZxValue zx_accumulator_result(ZxRuntime *, ZxAccumulator);
 int zx_wide_sum(ZxRuntime *, const ZxHeap *, ZxValue, ZxValue *);
 int zx_wide_integer(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);

@@ -217,11 +217,45 @@ print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
             show the specific calls measured against CPython.
           </p>
           <p>
+            <code>_string.formatter_parser</code> and
+            <code>_string.formatter_field_name_split</code> return iterators that parse
+            one field or lookup at a time. Numeric keys use ZX numbers and can lose
+            precision above 2⁵³ − 1. <code>_json</code> provides
+            <code>encode_basestring</code>, <code>encode_basestring_ascii</code> and
+            <code>scanstring</code>. <code>json.dumps</code> uses the same encoders.
+            <code>scanstring</code> counts Unicode characters for its cursor and
+            <code>JSONDecodeError</code> locations. The <code>_json</code> encoder and
+            scanner factories are unsupported.
+          </p>
+          <p>
             <code>io</code> and <code>_io</code> provide <code>StringIO</code> and
             <code>BytesIO</code> for in-memory reads, writes, seeking, truncation and
             context management. Text streams count Unicode characters and use the
-            default newline mode. <code>_pyio</code> supports <code>BytesIO</code> only.
-            Its text wrapper uses a different position format.
+            default newline mode. <code>_pyio</code> provides <code>BytesIO</code>. Its
+            <code>StringIO</code> wrapper uses a different position format and remains
+            unsupported.
+          </p>
+          <p>
+            <code>open()</code>, <code>io.open</code>, <code>_io.open</code> and
+            <code>_pyio.open</code> share the portable C99 filesystem. A path names a
+            file in memory for the lifetime of the running image. Files on the host are
+            inaccessible. String paths support read, write, append, exclusive creation
+            and update modes. Binary reads return bytes. Text streams use UTF-8 and
+            universal newline conversion, count characters for reads and writes, and use
+            byte positions for seeking. Use <code>with</code> or <code>close()</code> to
+            release a stream. Only the default buffering and newline policies are
+            supported.
+          </p>
+          <p>
+            On command-line hosts, <code>input()</code> writes an optional prompt and
+            reads a UTF-8 line from standard input. It raises <code>EOFError</code> when
+            no more data is available. Browser pages have no standard input. A
+            comparison program can supply input with a JSON string on its second line,
+            as in the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs/builtin_input.py"
+              ><code>input()</code> fixture</a
+            >.
           </p>
           <p>
             <code>codecs</code> and <code>_codecs</code> convert UTF-8, ASCII and
@@ -302,16 +336,32 @@ root.mainloop()
             >.
           </p>
           <p>
-            Examples exercise classic and themed widgets, layout, text editing,
-            variables, menus, images, fonts, events, timers and canvas drawing. Widget
-            calls use Tcl object arguments, including lists and Unicode text. Python
-            functions run as ZX callbacks. The interpreter also exposes
-            <code>root.tk.call</code> and <code>root.tk.eval</code>. Tkinter’s
-            Python-side behavior is incomplete. Check the examples for each export
-            before relying on its option conversions, event fields, callback lifecycle
-            or return types. Coverage includes examples for the public names in
-            <code>tkinter.__all__</code> and <code>ttk.__all__</code>. It does not count
-            all methods or submodules.
+            The Linux Python adapter compiles to ZX03 and calls the system Tcl/Tk 8.6
+            libraries. Widget calls pass Tcl object arguments, including lists and
+            Unicode text. Python callbacks execute in ZX. Programs can also use
+            <code>root.tk.call</code> and <code>root.tk.eval</code>.
+          </p>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/tkinter">Tkinter report</a>
+            compares
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/tkinter/behavior.py"
+              >the same Python program</a
+            >
+            on CPython, the ZX interpreter and a native Linux executable. It exercises
+            public exports of <code>tkinter</code>, <code>tkinter.ttk</code> and
+            <code>tkinter.messagebox</code>, plus the public methods of 14 selected
+            classes. Inherited methods run on each listed class. Dialog cases invoke
+            real Tk buttons on a private display. The smaller cross-language examples
+            exercise the portable C99 modules separately.
+          </p>
+          <p>
+            A passing case covers its inputs. Other Tk submodules, option combinations
+            and platform behavior can differ. <code>readprofile</code> loads Tcl
+            profiles and reports an error for dynamic Python profiles.
+            <code>report_callback_exception</code> writes the exception name and message
+            without a Python traceback.
           </p>
           <h2 id="compare-python-core-performance">Compare Python core performance</h2>
           <p>

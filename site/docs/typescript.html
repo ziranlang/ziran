@@ -616,10 +616,14 @@ const elapsed = Temporal.Duration.from(&quot;PT1H30M&quot;);
             <code>KeyEvent</code> with <code>key</code> and modifier flags;
             <code>key</code> uses the DOM names, including <code>F1</code> to
             <code>F12</code>. Return <code>true</code> to consume a key before normal
-            control handling. Android forwards hardware keys and touch modifiers through
-            the same host; unconsumed text-editor keys retain the system editor
-            behavior. These event objects are ordinary values created by the optional UI
-            host.
+            control handling. When a handler only forwards input and has no immediate
+            visual change, set <code>event.refresh = false</code> before returning
+            <code>true</code> to skip its view rebuild. The key stays consumed. Pending
+            focus requests still take effect, and later updates such as an
+            <code>onFrame</code> response render normally. Android forwards hardware
+            keys and touch modifiers through the same host; unconsumed text-editor keys
+            retain the system editor behavior. These event objects are ordinary values
+            created by the optional UI host.
           </p>
           <p>
             <code>onFrame</code> is an optional UI-host callback, not an HTML event. It

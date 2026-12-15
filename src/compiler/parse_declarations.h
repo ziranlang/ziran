@@ -87,6 +87,23 @@ static Node *parse_namespace(Parser *p) {
           parse_append(&object->items, &tail, prop);
         } else {
           namespace_property(object, &tail, b->a);
+          /* A source class has a value declaration here. Its local instance
+           * type is synthesized later by the binder. Publish the same class
+           * shape under the qualified type name, including its private brand. */
+          Node *factory = parse_class_factory(b->b);
+          if (factory && factory->annotation &&
+              (factory->annotation->flags & F_CLASS)) {
+            size_t size = strlen(name->text) + strlen(b->a->text) + 2;
+            char *qualified = source_alloc(name->source->arena, size);
+            snprintf(qualified, size, "%s.%s", name->text, b->a->text);
+            Node *instance = class_node(b, N_TYPE, qualified);
+            b->d = instance;
+            instance->flags = F_NAMESPACE | F_TEMPLATE;
+            instance->annotation = factory->annotation;
+            instance->type_parameters = factory->type_parameters;
+            instance->name_start = b->a->start;
+            parse_append(&types, &type_tail, instance);
+          }
         }
       }
     } else if (member->kind == N_FUNCTION && member->text) {
@@ -99,11 +116,13 @@ static Node *parse_namespace(Parser *p) {
       /* A namespace export is checked in both the local scope and the
        * reopened namespace. Neither the member list nor cached type references
        * (including recursive return types) can be shared across those scopes. */
-      alias->flags = F_NAMESPACE | (member->flags & F_ENUM);
+      alias->flags = F_NAMESPACE | (member->flags & (F_ENUM | F_TEMPLATE));
       member->d = alias;
       alias->name_start = member->name_start;
       Arena *arena = name->source->arena;
-      alias->annotation = frontend_copy_type_syntax(arena, member->annotation);
+      alias->annotation = member->flags & F_TEMPLATE
+                              ? member->annotation
+                              : frontend_copy_type_syntax(arena, member->annotation);
       alias->type_parameters =
           frontend_copy_type_syntax(arena, member->type_parameters);
       alias->a = frontend_copy_type_syntax(arena, member->a);

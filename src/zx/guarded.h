@@ -6,6 +6,16 @@
 #include <math.h>
 #include <string.h>
 
+/* Generated loops pass a literal selector to each step. Inline the guard
+   even at -O1 so the C compiler can remove its switch and keep intermediate
+   results in registers. The interpreter passes a runtime selector. */
+#if defined(ZIRAN_ZX_NATIVE_OPS_H) && defined(__GNUC__) && defined(__OPTIMIZE__) &&    \
+    !defined(__OPTIMIZE_SIZE__) && !defined(__TINYC__)
+#define ZX_TRACE_INLINE static inline __attribute__((always_inline))
+#else
+#define ZX_TRACE_INLINE static inline
+#endif
+
 static inline double zx_scalar_constant(uint64_t bits) {
   double number;
   memcpy(&number, &bits, sizeof number);
@@ -14,7 +24,7 @@ static inline double zx_scalar_constant(uint64_t bits) {
 
 /* Steps of a pure numeric loop and individual guarded operations share the
    same arithmetic, including the exact point at which integers widen. */
-static inline int zx_guard_number(unsigned op, double x, double y, double *value) {
+ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *value) {
   switch (op) {
   case ZX_GUARD_ADD:
     *value = x + y;

@@ -250,6 +250,15 @@ static void write_preview_record(Driver *d, const char *path, const char *data,
   }
 }
 
+static void write_web_image(Driver *d, const char *path) {
+  driver_directory(path);
+  FILE *out = host_fopen(path, "wb");
+  CompilerImage image = d->web_image;
+  if (!out || fwrite(image.data, 1, image.length, out) != image.length || fclose(out)) {
+    zx_error("cannot write %s", path);
+  }
+}
+
 /* The prepared host contains the editor's final filenames and rewritten text.
    Copy these bytes directly. Leave changes to the set of owned files to the
    web publisher, which also handles cleanup for arbitrary output stems. */
@@ -320,7 +329,7 @@ static int publish_editor_host(Driver *d, const char *output, const char *host,
     fprintf(stamps, "%lld %lld %s\n", (long long)st.changed_ns, (long long)st.size,
             path);
   }
-  driver_write_image(&r->program, suffix(d, output, "-web.zx"));
+  write_web_image(d, suffix(d, output, "-web.zx"));
   if (fputs("end\n", stamps) == EOF || host_stream_finish(stamps, &contents, &size)) {
     zx_error("cannot finish preview record %s", record);
   }
@@ -342,7 +351,7 @@ int driver_web(Driver *d, const char *output) {
       site ? NULL : preview_record(d, output, services, natives, &host);
   if (record && !strcmp(driver_environment(d, "ZIRAN_WEB_PREVIEW"), "1") &&
       preview_current(record)) {
-    driver_write_image(&d->runtime->program, suffix(d, output, "-web.zx"));
+    write_web_image(d, suffix(d, output, "-web.zx"));
     return 0;
   }
   /* Serialize publication and replacement of a given shared host. Other
@@ -365,7 +374,7 @@ int driver_web(Driver *d, const char *output) {
     }
   }
   const char *scratch = driver_build_scratch(d);
-  driver_write_image(&d->runtime->program, driver_path(d, scratch, "app.zx"));
+  write_web_image(d, driver_path(d, scratch, "app.zx"));
   if (site) {
     Arena arena = {0};
     ZxProgram scripts = frontend_website_scripts(&arena, d->runtime);

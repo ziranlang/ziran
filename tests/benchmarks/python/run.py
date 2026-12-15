@@ -60,7 +60,7 @@ def compare(name, work, runs, jit):
     expected = subprocess.check_output(commands['CPython'], timeout=90)
     if not expected.strip():
         raise RuntimeError(f'Empty reference output for {name}')
-    for target, tier in [('zx', 'ZX02'), ('zx03', 'ZX03')]:
+    for target, tier in [('zx02', 'ZX02'), ('zx', 'ZX03')]:
         image = work / (tier + '.zx')
         subprocess.run([compiler, 'build', source, '--target', target, '-o', image],
                        check=True, stdout=subprocess.DEVNULL)
@@ -85,7 +85,7 @@ def compare(name, work, runs, jit):
     # Measure the checkout launcher as users call it, including its build checks.
     # Each first run gets a new cache. Repeated runs retain only compiler data,
     # never a running process. Check both the syntax and the linked image.
-    source_cmd = [ROOT / 'ziran', 'run', '--target', 'zx03', source]
+    source_cmd = [ROOT / 'ziran', 'run', source]
     commands['ZX03 first'] = commands['ZX03 repeat'] = source_cmd
     if jit:
         commands['ZX03 JIT first'] = commands['ZX03 JIT repeat'] = source_cmd

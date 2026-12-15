@@ -42,6 +42,11 @@ static inline int zx_image_has_magic(const void *bytes, size_t size) {
 }
 
 static inline int zx_image_is_current(const void *bytes, size_t size) {
+  const unsigned char *p = bytes;
+  if (size >= 16 && !memcmp(p, "ZX03", 4)) {
+    return zx_image_word(p + 4) == 3 && zx_image_word(p + 8) == size &&
+           zx_image_word(p + 12) == 0;
+  }
   return zx_image_has_magic(bytes, size) &&
          zx_image_word((const unsigned char *)bytes + 4) == ZX_IMAGE_VERSION;
 }

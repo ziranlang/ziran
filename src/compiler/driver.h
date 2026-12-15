@@ -12,6 +12,7 @@ typedef struct {
   const char *app_root;
   const char *project_root;
   struct NativeDescriptor *native_descriptors;
+  CompilerImage web_image;
   ZxValue web_service_modules;
   ZxValue web_files;
   /* NDK system libraries an Android build links, as "name\tmodule" texts. */

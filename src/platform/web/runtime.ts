@@ -5,6 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
+import { GUARD } from "../../zx/opcodes.ts";
 import loadTemporal from "./temporal.cjs";
 import {
   type ZxPromise,
@@ -1029,10 +1030,13 @@ export class Runtime {
           );
         case 185: {
           const [body, receiver, captureArguments, length] = args;
+          // Both a strict arguments object and a rest array occupy one slot.
+          const restArray = captureArguments === 2;
+          const arrayPrototype = this.arrayPrototype;
           const publicArity =
             weakMapGet.call(closureArities, body) -
             Number(Boolean(receiver)) -
-            captureArguments;
+            Number(Boolean(captureArguments));
           const invoke = function (this: unknown, ...values: unknown[]) {
             const self = receiver === 2 ? new.target : this;
             // Forward common signatures directly. A missing argument is
@@ -1066,7 +1070,10 @@ export class Runtime {
               );
             }
             if (captureArguments) {
-              defineElement(params, params.length, arguments);
+              const captured = restArray
+                ? Object.setPrototypeOf(values.slice(publicArity), arrayPrototype)
+                : arguments;
+              defineElement(params, params.length, captured);
             }
             return Reflect.apply(body, undefined, params);
           };
@@ -1775,6 +1782,43 @@ export class Runtime {
         };
   }
 
+  private readonly directFunctions = new Map<number, Function>();
+
+  direct(id: number) {
+    let fn = this.directFunctions.get(id);
+    if (!fn) {
+      fn = this.closure(id);
+      this.directFunctions.set(id, fn);
+    }
+    return fn;
+  }
+
+  // Execute the semantic call carried by a guarded operation. Fused calls
+  // keep their intermediate results and omit internal type tags.
+  guarded(selector: number, callee: Function, args: any[]) {
+    switch (selector) {
+      case GUARD.RANGE_LIST:
+      case GUARD.RANGE_SUM: {
+        const [range, start, stop, step] = args;
+        return callee(range(start, stop, step));
+      }
+      case GUARD.TEXT_CHAIN: {
+        let receiver = args[0];
+        for (let i = 1; i + 1 < args.length; i++) {
+          receiver = callee(receiver, args[i]);
+        }
+        return receiver;
+      }
+      case GUARD.MEMBER:
+        return callee(...args.slice(0, -1));
+      case GUARD.ITER_VALUE:
+        // The browser has no native dense-iterator state to consume.
+        return undefined;
+      default:
+        return callee(...args);
+    }
+  }
+
   closure(id, captures = []) {
     const target = this.program.functions[id];
     if (!target || captures.length !== target.captures) {
@@ -2149,9 +2193,16 @@ export class Runtime {
           break;
         case OP.RETURN:
           return read(a[1]);
+        case OP.GUARDED:
+          write(
+            a[1],
+            this.normalizeArray(this.guarded(a[2], read(a[3]), operands(read, a, 4)))
+          );
+          break;
+        case OP.DIRECT:
         case OP.CALL:
         case OP.CALL_SPREAD: {
-          const callee = read(a[2]);
+          const callee = op === OP.DIRECT ? this.direct(a[2]) : read(a[2]);
           if (typeof callee !== "function") {
             throw new TypeError("value is not callable");
           }

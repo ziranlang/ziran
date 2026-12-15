@@ -107,7 +107,7 @@ def run(work, runs):
     flags = subprocess.check_output(['python3-config', '--embed', '--cflags', '--ldflags'], text=True)
     subprocess.run(['cc', generated, '-o', cython, *shlex.split(flags)], check=True)
     commands['Cython'] = [str(cython)]
-    for target, name in [('zx', 'ZX02'), ('zx03', 'ZX03')]:
+    for target, name in [('zx02', 'ZX02'), ('zx', 'ZX03')]:
         image = work / (name + '.zx')
         subprocess.run([compiler, 'build', SOURCE, '--target', target, '-o', image],
                        stdout=subprocess.DEVNULL, check=True)

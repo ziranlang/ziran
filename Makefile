@@ -296,3 +296,11 @@ install-cli: ziran zx2c
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/zx"
 endif
+
+# Compile the shared graph reader only for clients of the JavaScript VM.
+EMCC ?= $(if $(shell command -v emcc),emcc,$(HOME)/emsdk/upstream/emscripten/emcc)
+$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/compiler/image.c $(ZX_HEADERS) src/zx/encode.h src/compiler/compiler.h
+	@mkdir -p $(@D)
+	EMCC_CORES=1 $(EMCC) -Oz -Isrc -ffunction-sections -fdata-sections --no-entry \
+		-sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 \
+		-sEXPORTED_FUNCTIONS=_malloc,_read_graph $(filter %.c,$^) -o $@

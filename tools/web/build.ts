@@ -7,10 +7,12 @@ import {
   ASYNC_RESULT,
   decode,
   encode,
+  isGraph,
   hasMountedService,
   OP,
   type ZxProgram
 } from "../../src/zx/format.ts";
+import { readerPath } from "../../src/zx/reader.ts";
 import { compileBundle } from "../../src/platform/web/compile.ts";
 import { buildCService } from "./c-service.ts";
 import {
@@ -123,7 +125,7 @@ export async function buildWeb(
   const factory = compiled?.source;
   // Retain the entire portable program. Pack its string and instruction
   // records before hashing so the preload and fetch verify the bytes served.
-  if (factory) {
+  if (factory && !isGraph(image)) {
     image = encode(program, true);
     fs.writeFileSync(path.join(output, "app.zx"), image);
   }
@@ -248,14 +250,20 @@ export async function buildWeb(
   // A standalone image already includes the compiler's output. Runners and
   // previews must still compile newly supplied images in the browser.
   const fixedView = !!factory && !hosted.length && !hasNatives && !hasLiveProvider;
+  // The reader travels with the host so a saved page and an editor preview
+  // can reopen the same graph without a server or a second compiler.
+  const graphReader = readerPath();
+  const readerSetup = `import {installReader} from './src/zx/reader.ts';
+    import reader from ${JSON.stringify(graphReader)}; installReader(reader);\n`;
   const bundle = await build({
+    loader: { ".wasm": "binary" },
     define: {
       __ZIRAN_PRECOMPILED_IMAGE__: String(fixedView),
       __ZIRAN_INCLUDE_NUMERIC__: String(!fixedView || compiled.usesNumeric),
       __ZIRAN_INCLUDE_CALENDAR__: String(!fixedView || needsCalendar(program))
     },
     absWorkingDir: root,
-    stdin: { contents: entry, resolveDir: root, sourcefile: "main.js" },
+    stdin: { contents: readerSetup + entry, resolveDir: root, sourcefile: "main.js" },
     nodePaths: [path.join(root, "node_modules")],
     bundle: true,
     metafile: !!inputs,

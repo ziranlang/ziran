@@ -4286,6 +4286,10 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     }
     if (assign) {
       Type *read = a;
+      if (n->a->kind == N_UNDEFINED) {
+        t = check_expression(c, n->b, NULL);
+        break;
+      }
       if (n->a->kind == N_NAME) {
         Symbol *s = frontend_resolve(n->a->symbol);
         if (!s) {
@@ -4343,13 +4347,30 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         }
         break;
       }
+      /* A synthetic installation of a method belongs to its declaration.
+       * Looking up this[key] may instead find another implementation, whose
+       * inferred return type must not contextually type this method. */
+      if ((n->flags & F_METHOD_NAME) && n->b->kind == N_FUNCTION) {
+        a = frontend_infer(c->frontend, c->scope, n->b);
+      }
       t = check_expression(c, n->b, a);
       if ((n->flags & F_FOR_IN_WRITE) && a && !check_assignable(t, a, 0)) {
         source_diagnostic(n->source, n->a->start,
                           "TS2405: The left-hand side of a 'for...in' statement must "
                           "be of type 'string' or 'any'.");
       } else {
-        require_type(n->a, t, a);
+        /* Report a missing call on the function expression. Its result,
+         * unlike the function itself, has the requested type. */
+        Node *location = t->kind == ZX_FUNCTION && t->result && a &&
+                                 a->kind != ZX_FUNCTION &&
+                                 check_assignable(t->result, a, 0)
+                             ? n->b
+                             : n->a;
+        Type *value = a && a->kind != ZX_FUNCTION &&
+                              (n->b->flags & F_UNASSIGNED_READ) && n->b->symbol
+                          ? frontend_symbol_type(c->frontend, n->b->symbol)
+                          : t;
+        require_type(location, value, a);
       }
       /* A successful write of a function to an optional callback establishes
          its declared signature. Keep the same type as the already-defined

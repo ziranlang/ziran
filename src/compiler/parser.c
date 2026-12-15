@@ -2321,6 +2321,10 @@ Node *parse_expression(Parser *p, int minimum) {
                  !strcmp(op, "=")) {
         assignment_after_block(p, start);
         source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+      } else if (target->kind == N_UNDEFINED) {
+        source_diagnostic(
+            l->source, target->start,
+            "TS2539: Cannot assign to 'undefined' because it is not a variable.");
       } else if (target->kind != N_NAME && target->kind != N_GET &&
                  target->kind != N_INDEX &&
                  (strcmp(op, "=") ||

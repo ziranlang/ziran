@@ -1,3 +1,5 @@
+import { pathlibCases } from "./pathlib.ts";
+import { posixpathCases } from "./posixpath.ts";
 import { itertoolsCases } from "./itertools.ts";
 import { datetimeCases } from "./datetime.ts";
 import { argparseCases } from "./argparse.ts";
@@ -140,9 +142,20 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   pathlib: {
-    pyImports: ["from pathlib import Path", "import posixpath"],
-    mods: { pathlib: "pathlib.c", posixpath: "os_path.c" },
+    pyImports: [
+      "from pathlib import Path",
+      "import pathlib, posixpath, operator, io, struct"
+    ],
+    mods: {
+      pathlib: "pathlib.c",
+      posixpath: "os_path.c",
+      operator: "operator.c",
+      streams: "io.c",
+      st: "struct.c"
+    },
     probes: [
+      ...posixpathCases,
+      ...pathlibCases,
       {
         id: "path-ctor",
         feature: "Path",

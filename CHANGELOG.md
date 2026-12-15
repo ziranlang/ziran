@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add POSIX file operations, pure Windows paths, directory walks, globbing and
+  file URI conversion. Compare all 138 pinned `pathlib` and `posixpath` names
+  with CPython, including open files across replacement and filesystem errors.
+
 - Infer TypeScript generic arguments from repeated parameters, including
   nullable values and object literals with different fields. Parse `this` as
   a type keyword when a qualified name would be invalid.

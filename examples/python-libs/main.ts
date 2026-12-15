@@ -15,8 +15,16 @@ import * as functools from "../../modules/python/functools";
 import * as argparse from "../../modules/python/argparse";
 import * as tk from "../../modules/python/tkinter";
 import * as ttk from "../../modules/python/tkinter_ttk";
+import * as colorsys from "../../modules/python/colorsys";
+import * as fnmatch from "../../modules/python/fnmatch";
+import * as textwrap from "../../modules/python/textwrap";
 
 export function main(): void {
+  print("colorsys: " + JSON.stringify(colorsys.rgb_to_hsv(0.2, 0.4, 0.4)));
+  print(
+    "fnmatch: " + JSON.stringify(fnmatch.filter(["log.txt", "image.png"], "*.txt"))
+  );
+  print("textwrap: " + textwrap.fill("shared C99 text", 10));
   print("re: " + JSON.stringify(re.findall("\\d+", "port 8080 and 443")));
 
   const p = pathlib.Path("/var/log").joinpath("ziran", "server.log");

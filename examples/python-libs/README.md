@@ -5,6 +5,11 @@ These examples call shared C99 implementations under `modules/python/` through
 library code. Java uses the named binding in `java.bindings` to call `bridge.c`,
 which runs the C example. Tk requires the Linux Tcl/Tk 8.6 host.
 
+Each frontend also calls the shared `colorsys` conversions, `fnmatch` filename
+patterns and `textwrap` paragraph wrapping. The Python coverage fixtures compare
+their observable values and options with CPython 3.13; these examples demonstrate
+the same module entries through all six frontends.
+
 ```sh
 ./ziran run examples/python-libs/main.py
 ./ziran run examples/python-libs/main.ts

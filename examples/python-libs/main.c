@@ -5,6 +5,14 @@ static Value add_pair(double a, double b) {
 }
 
 int main(void) {
+  Value hsv = zx_import("../../modules/python/colorsys.c", "rgb_to_hsv");
+  Value filter = zx_import("../../modules/python/fnmatch.c", "filter");
+  Value fill = zx_import("../../modules/python/textwrap.c", "fill");
+  zxv_print(zx_join("colorsys: ", zx_get(zx_call(hsv, 0.2, 0.4, 0.4), 0)));
+  zxv_print(
+      zx_join("fnmatch: ",
+              zx_get(zx_call(filter, zx_list("log.txt", "image.png"), "*.txt"), 0)));
+  zxv_print(zx_join("textwrap: ", zx_call(fill, "shared C99 text", 10)));
   Value re_findall = zx_import("../../modules/python/re.c", "findall");
   Value path_ctor = zx_import("../../modules/python/pathlib.c", "Path");
   Value dt_ctor = zx_import("../../modules/python/datetime.c", "datetime");

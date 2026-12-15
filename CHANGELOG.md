@@ -2,12 +2,16 @@
 
 ## [Unreleased]
 
+- Add portable Python colorsys conversions, filename glob matching and text
+  wrapping, with runnable examples in all six supported languages.
+
 - Add pinned JSON and XML grammar inventories and popular C99 library comparisons
   to coverage in C, Java, TypeScript, JavaScript, Lua and Python. Keep untested
   public names visible in the inventory totals and searchable detail pages.
 - Add raylib directory operations, animated GIF frames, Perlin noise and cubemap
   layouts, backed by portable C99 file and directory state and a reusable raster
-  GIF decoder.
+  GIF decoder. Support TrueType glyphs, font atlases and C header export,
+  normalized touch gestures and offscreen stereo rendering.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

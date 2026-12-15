@@ -14,6 +14,13 @@ import functools
 import argparse
 import tkinter as tk
 import tkinter.ttk as ttk
+import colorsys
+import fnmatch
+import textwrap
+
+print("colorsys:", colorsys.rgb_to_hsv(0.2, 0.4, 0.4))
+print("fnmatch:", fnmatch.filter(['log.txt', 'image.png'], '*.txt'))
+print("textwrap:", textwrap.fill('shared C99 text', 10))
 
 print("re:", re.findall(r"\d+", "port 8080 and 443"))
 p = Path("/var/log") / "ziran" / "server.log"

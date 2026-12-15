@@ -838,8 +838,12 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
 #endif
 }
 
+void driver_aot(Driver *d, const char *output, CompilerImage image) {
 #ifdef __linux__
-static void package_aot(Driver *d, const char *output, CompilerImage image) {
+  if (image.length < 4 || memcmp(image.data, "ZX03", 4)) {
+    zx_error("AOT requires a linked ZX03 image");
+  }
+  driver_directory(output);
   const ZxProgram *program = &d->runtime->program;
   const char *scratch = driver_build_scratch(d);
   const char *table = driver_path(d, scratch, "bindings.c");
@@ -897,15 +901,20 @@ static void package_aot(Driver *d, const char *output, CompilerImage image) {
   }
   driver_argument(&cc, "-lm");
   driver_argument(&cc, "-o");
-  driver_argument(&cc, driver_path(d, output, "program.so"));
+  driver_argument(&cc, output);
   int status = driver_run_status(&cc);
   free(cc.args);
   driver_remove_build(scratch);
   if (status) {
     zx_error("AOT compilation failed with status %d", status);
   }
-}
+#else
+  (void)d;
+  (void)output;
+  (void)image;
+  zx_error("ZX03 AOT packaging requires Linux");
 #endif
+}
 
 void driver_package_host(Driver *d, const char *input, const char *output,
                          CompilerImage image) {
@@ -922,12 +931,8 @@ void driver_package_host(Driver *d, const char *input, const char *output,
   const char *file = driver_path(d, output, name);
   int aot = image.length >= 4 && !memcmp(image.data, "ZX03", 4);
   if (aot) {
-#ifdef __linux__
-    package_aot(d, output, image);
+    driver_aot(d, driver_path(d, output, "program.so"), image);
     write_bytes(file, image.data, image.length);
-#else
-    zx_error("ZX03 AOT packaging requires Linux");
-#endif
   } else {
     driver_write_image(&d->runtime->program, file);
   }

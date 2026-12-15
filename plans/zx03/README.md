@@ -37,7 +37,9 @@ all linked functions into `program.so`. The generated table carries the image
 SHA-256. The packaged runner checks that digest, the binding ABI version,
 function structure size and function count before registering providers or
 starting the application. A missing library or mismatched image fails the
-launch. Keep the runner, code, image and configuration together. The runner
+launch. Keep the runner, code, image and configuration together. To rebuild
+just the native library for a compatible Linux runner and its providers, use
+`./ziran build /tmp/greetings.zx --target aot -o /tmp/program.so`. The runner
 still executes code constructed dynamically after startup through the language
 runtime. ZX02 packaging and other release defaults are unchanged. Keep the
 experimental measurement separate from the production benchmark.

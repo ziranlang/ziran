@@ -242,7 +242,11 @@ or one plus a diagnostic text index. Reject expansion without a final input.
 Service and provider references use declared imports. Lua strings use raw bytes.
 Use `tail` for typed calls and `lua.tail` for dynamic Lua dispatch. The current
 host ABI uses `zx.native`, `zx.service` and `zx.value-service` with version `1`
-and a convention 1 signature. A binding carries the interface and operation
+and a convention 1 signature. Services explicitly listed under `[entries.android]`
+use `zx.android-service` or `zx.android-value-service` with the same ABI. Validate
+these declarations on every host and require registration on Android. Other
+hosts retain the ordinary unregistered service call semantics. Reject duplicate
+bindings even when only their platform scopes differ. A binding carries the interface and operation
 separately. Preserve their distinction when linking a standalone image.
 Preserve protected-call, stack-inspection and debug behavior during adaptation.
 On a dynamic call, pack arguments once for convention 1. For convention 0,

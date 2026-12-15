@@ -479,7 +479,7 @@ int main(int argc, char **argv) {
       }
     } else {
       if (!strcmp(target, "zx03")) {
-        driver_write_zx03(&runtime.program, output);
+        driver_write_zx03(&d, output);
       } else {
         driver_write_image(&runtime.program, output);
       }

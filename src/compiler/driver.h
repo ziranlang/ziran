@@ -30,7 +30,7 @@ char *driver_capture(Driver *);
 char *driver_path(Driver *, const char *, const char *);
 char *driver_read(Driver *, const char *, size_t *);
 void driver_directory(const char *);
-void driver_write_zx03(const ZxProgram *, const char *);
+void driver_write_zx03(Driver *, const char *);
 const char *driver_project(Driver *, const char *);
 char *driver_build_scratch(Driver *);
 void driver_remove_build(const char *);

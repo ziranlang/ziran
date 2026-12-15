@@ -69,7 +69,7 @@ PY_LIB_SUITES = {
 for name in PY_LIB_SUITES - {"tkinter"}:
     label, scope, _ = SUITES[name]
     SUITES[name] = (label, scope,
-        "The pinned inventory counts public exports of the listed reference modules and public members of the classes selected in refresh.py. Untested names remain in the denominator. Python, TypeScript, JavaScript, Lua and C call the shared C99 modules; Java calls the C99 comparison program through a named binding. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. Tk runs on a private Linux Xvfb display. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
+        "The pinned inventory counts public exports of the listed reference modules and public members of the classes selected in refresh.py. Untested names remain in the denominator. Python, TypeScript, JavaScript, Lua and C call the shared C99 modules; Java calls the C99 comparison program through a named binding. Each case compares its normalized output with the reference Python implementation. Only Python also measures a native executable here. Numeric comparisons use the case tolerance, defaulting to 1e-6. A passing row describes its listed inputs, not every method, overload, submodule or binary interface.")
 
 PY_LIB_EXAMPLES = {
     "re": (

@@ -217,6 +217,46 @@ print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
             show the specific calls measured against CPython.
           </p>
           <p>
+            Pass an explicit list of arguments to
+            <a href="https://ziran-lang.org/coverage/argparse"><code>argparse</code></a
+            >.
+            <a href="https://ziran-lang.org/coverage/pathlib"
+              ><code>Path</code> and <code>os.path</code></a
+            >
+            share the in-memory filesystem with <code>open()</code>. This example writes
+            two characters. The file takes three bytes because UTF-8 encodes
+            <code>π</code> in two bytes.
+          </p>
+          <pre><code class="language-python">import argparse
+import os.path
+from pathlib import Path
+
+parser = argparse.ArgumentParser(prog='notes')
+parser.add_argument('--output', default='notes.txt')
+args = parser.parse_args(['--output', 'log.txt'])
+file = Path(args.output)
+file.write_text('π\n')
+print(file.name, os.path.getsize(file), file.read_text().strip())
+</code></pre>
+          <pre><code class="language-text">log.txt 3 π
+</code></pre>
+          <p>
+            <code>shlex.split</code> handles quoted words, escapes, comments and POSIX
+            or non-POSIX splitting. <code>shlex.quote</code> and
+            <code>shlex.join</code> produce shell-quoted text. The
+            <code>shlex.shlex</code> class and source inclusion are unsupported.
+          </p>
+          <p>
+            <code>difflib.get_close_matches</code> ranks strings by similarity.
+            <code>SequenceMatcher</code> compares strings and sequences of string or
+            numeric elements. It supports junk predicates, automatic filtering of
+            frequent elements, matching blocks, grouped and ungrouped edit operations,
+            all three ratios and changing either sequence. Matches are triples with
+            <code>a</code>, <code>b</code> and <code>size</code> fields. Their printed
+            form is a plain tuple. Custom equality, named tuple metadata and the text
+            and HTML diff formatters are unsupported.
+          </p>
+          <p>
             <code>_string.formatter_parser</code> and
             <code>_string.formatter_field_name_split</code> return iterators that parse
             one field or lookup at a time. Numeric keys use ZX numbers and can lose

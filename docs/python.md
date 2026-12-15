@@ -57,6 +57,28 @@ unsupported. Class definitions support `@staticmethod`, `@classmethod`,
 
 These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
 
+Pass an explicit list of arguments to [`argparse`](https://ziran-lang.org/coverage/argparse).
+[`Path` and `os.path`](https://ziran-lang.org/coverage/pathlib) share the in-memory
+filesystem with `open()`. This example writes two characters. The file takes
+three bytes because UTF-8 encodes `π` in two bytes.
+
+```python
+import argparse
+import os.path
+from pathlib import Path
+
+parser = argparse.ArgumentParser(prog='notes')
+parser.add_argument('--output', default='notes.txt')
+args = parser.parse_args(['--output', 'log.txt'])
+file = Path(args.output)
+file.write_text('π\n')
+print(file.name, os.path.getsize(file), file.read_text().strip())
+```
+
+```text
+log.txt 3 π
+```
+
 `shlex.split` handles quoted words, escapes, comments and POSIX or non-POSIX
 splitting. `shlex.quote` and `shlex.join` produce shell-quoted text. The
 `shlex.shlex` class and source inclusion are unsupported.

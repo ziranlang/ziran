@@ -14,7 +14,22 @@
    register, including the callee and label needed by a failing guard. A single
    append is allowed only when the trace cannot read back any array contents.
    The final append is left to the replay, even on overflow or early exit. */
-enum { ZX_TRACE_REGS = 96, ZX_TRACE_STEPS = 96, ZX_TRACE_BATCH = 4096 };
+enum {
+  ZX_TRACE_REGS = 96,
+  ZX_TRACE_STEPS = 96,
+  ZX_TRACE_BATCH = 4096,
+  ZX_TRACE_FIRST_LIST = ZX_TRACE_REGS + ZX_TRACE_STEPS,
+  ZX_TRACE_LISTS = 8,
+  ZX_TRACE_ITEMS = 8
+};
+
+/* IDs above the scalar temporaries describe fresh lists. They have no runtime
+   representation in a batch. Moves preserve the ID, constant in-bounds reads
+   alias the original item, and any escaping use disqualifies the path. The
+   ordinary last iteration recreates the list and its identity at each exit. */
+typedef struct {
+  unsigned char count, lua, items[ZX_TRACE_ITEMS];
+} ZxTraceList;
 
 enum { ZX_TRACE_CONSTANT = 32, ZX_TRACE_TRUE, ZX_TRACE_FALSE };
 
@@ -25,7 +40,7 @@ typedef struct {
 
 typedef struct {
   ZxTraceStep steps[ZX_TRACE_STEPS];
-  unsigned char type[ZX_TRACE_REGS + ZX_TRACE_STEPS];
+  unsigned char type[ZX_TRACE_FIRST_LIST + ZX_TRACE_LISTS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
   ZxTraceBinding bindings[ZX_TRACE_BINDINGS];
   unsigned count, carried, forks, binding_count;
@@ -106,6 +121,40 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
   return 1;
 }
 
+/* Folding an index or a type check may leave a literal with no consumers.
+   Drop only constants. Even an unused calculation can raise an exception. */
+static inline void zx_trace_prune_literals(ZxScalarTrace *t) {
+  unsigned char used[ZX_TRACE_FIRST_LIST] = {0}, map[ZX_TRACE_FIRST_LIST];
+  for (unsigned i = 0; i < ZX_TRACE_REGS; ++i) {
+    map[i] = i;
+  }
+  for (unsigned i = 0; i < t->count; ++i) {
+    used[t->steps[i].left] = used[t->steps[i].right] = 1;
+  }
+  for (unsigned i = 0; i < t->carried; ++i) {
+    used[t->alias[t->carry[i]]] = 1;
+  }
+  used[t->element] = 1;
+  unsigned count = 0;
+  for (unsigned i = 0; i < t->count; ++i) {
+    unsigned id = ZX_TRACE_REGS + i;
+    ZxTraceStep step = t->steps[i];
+    if (step.op == ZX_TRACE_CONSTANT && !used[id]) {
+      continue;
+    }
+    map[id] = ZX_TRACE_REGS + count;
+    step.left = map[step.left];
+    step.right = map[step.right];
+    t->steps[count++] = step;
+  }
+  t->count = count;
+  for (unsigned i = 0; i < t->carried; ++i) {
+    unsigned reg = t->carry[i];
+    t->alias[reg] = map[t->alias[reg]];
+  }
+  t->element = map[t->element];
+}
+
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
                                 unsigned reverse) {
@@ -117,7 +166,21 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   for (unsigned i = 0; i < regs; ++i) {
     t->alias[i] = i;
   }
+
+  /* Non-Lua paths below 97 identify the global load that produced a
+     callee. Higher values represent immutable builtins and string facts. */
+  enum {
+    TYPEOF_FN = ZX_TRACE_STEPS + 1,
+    NUMBER_FN,
+    TYPE_NUMBER,
+    NAME_NUMBER,
+    NAME_OTHER,
+    APPEND_NAME
+  };
+
   unsigned char path[ZX_TRACE_REGS] = {0};
+  ZxTraceList lists[ZX_TRACE_LISTS];
+  unsigned list_count = 0;
   int exit = 0, reads_array = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
     const ZxInstruction *ins = &f->code[pc];
@@ -149,6 +212,60 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     }
     unsigned result = ZX_TRACE_REGS + t->count;
     ZxTraceStep *step = t->steps + t->count;
+    if (ins->op == ZX_OP_ARRAY || ins->op == ZX_OP_LUA_TABLE) {
+      int lua = ins->op == ZX_OP_LUA_TABLE;
+      unsigned start = lua ? 3 : 1;
+      if (list_count == ZX_TRACE_LISTS || ins->count <= start ||
+          ins->count - start > ZX_TRACE_ITEMS || (lua && a[2] != ins->count - start)) {
+        return 0;
+      }
+      ZxTraceList *list = &lists[list_count];
+      list->lua = lua;
+      list->count = ins->count - start;
+      for (unsigned i = start; i < ins->count; i++) {
+        if (a[i] >= regs) {
+          return 0;
+        }
+        unsigned id = t->alias[a[i]];
+        if (id == 255 || !zx_trace_expect(t, id, ZX_NUMBER)) {
+          return 0;
+        }
+        if (id < ZX_TRACE_REGS) {
+          t->read[id] = 1;
+        }
+        list->items[i - start] = id;
+      }
+      path[dst] = 0;
+      t->alias[dst] = ZX_TRACE_FIRST_LIST + list_count++;
+      continue;
+    }
+    int indexed = ins->op == ZX_OP_GUARDED && ins->count == 5 && a[1] == ZX_GUARD_INDEX;
+    if (indexed || ins->op == ZX_OP_GET || ins->op == ZX_OP_LUA_INDEX) {
+      unsigned object = a[indexed ? 3 : 1], key = a[indexed ? 4 : 2];
+      if (object >= regs || key >= regs) {
+        return 0;
+      }
+      unsigned id = t->alias[object], index = t->alias[key];
+      if (id >= ZX_TRACE_FIRST_LIST && id != 255) {
+        ZxTraceList *list = &lists[id - ZX_TRACE_FIRST_LIST];
+        if (list->lua != (ins->op == ZX_OP_LUA_INDEX) || index < ZX_TRACE_REGS ||
+            index >= ZX_TRACE_FIRST_LIST || t->type[index] != ZX_NUMBER ||
+            t->steps[index - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
+          return 0;
+        }
+        double at =
+            zx_scalar_constant(t->steps[index - ZX_TRACE_REGS].bits) - list->lua;
+        if (indexed && at < 0) {
+          at += list->count;
+        }
+        if (!(at >= 0 && at < list->count) || at != (unsigned)at) {
+          return 0;
+        }
+        t->alias[dst] = list->items[(unsigned)at];
+        path[dst] = 0;
+        continue;
+      }
+    }
     switch (ins->op) {
     case ZX_OP_LUA_TEST:
       if (a[1] >= regs || t->alias[a[1]] == 255 ||
@@ -192,7 +309,13 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         }
         path[dst] = ++t->binding_count;
       } else if (ins->op == ZX_OP_STRING) {
-        path[dst] = zx_append_name(program->strings[a[1]]) ? 255 : 0;
+        static const uint16_t number[] = {'n', 'u', 'm', 'b', 'e', 'r'};
+        ZxValue key = program->strings[a[1]];
+        path[dst] = zx_append_name(key) ? APPEND_NAME
+                    : key.type == ZX_STRING && key.heap->length == 6 &&
+                            !memcmp(key.heap->text, number, sizeof number)
+                        ? NAME_NUMBER
+                        : NAME_OTHER;
       } else {
         return 0;
       }
@@ -235,9 +358,30 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
       break;
     }
+    case ZX_OP_BUILTIN:
+      if (f->result == ZX_RESULT_LUA || (a[1] != 19 && a[1] != ZX_BUILTIN_NUMBER)) {
+        return 0;
+      }
+      path[dst] = a[1] == 19 ? TYPEOF_FN : NUMBER_FN;
+      t->alias[dst] = 255;
+      continue;
     case ZX_OP_CALL:
+      if (ins->count == 3 && a[1] < regs && a[2] < regs &&
+          (path[a[1]] == TYPEOF_FN || path[a[1]] == NUMBER_FN)) {
+        unsigned id = t->alias[a[2]];
+        if (id == 255 || !zx_trace_expect(t, id, ZX_NUMBER)) {
+          return 0;
+        }
+        if (id < ZX_TRACE_REGS) {
+          t->read[id] = 1;
+        }
+        int type = path[a[1]] == TYPEOF_FN;
+        t->alias[dst] = type ? 255 : id;
+        path[dst] = type ? TYPE_NUMBER : 0;
+        continue;
+      }
       if (f->result == ZX_RESULT_LUA || ins->count < 3 || a[1] >= regs || !path[a[1]] ||
-          path[a[1]] == 255 ||
+          path[a[1]] > ZX_TRACE_STEPS ||
           !zx_trace_inline(t, program, f->code[top + path[a[1]] - 1].args, ins, regs)) {
         return 0;
       }
@@ -250,6 +394,26 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
       t->alias[dst] = 255;
       continue;
+    case ZX_OP_BOOLEAN:
+      op = ZX_TRACE_CONSTANT;
+      kind = ZX_BOOLEAN;
+      step->bits = a[1] ? UINT64_C(0x3ff0000000000000) : 0;
+      break;
+    case ZX_OP_UNARY: {
+      if (a[1] || a[2] >= regs) {
+        return 0;
+      }
+      unsigned id = t->alias[a[2]];
+      if (id < ZX_TRACE_REGS || id >= ZX_TRACE_FIRST_LIST ||
+          t->type[id] != ZX_BOOLEAN ||
+          t->steps[id - ZX_TRACE_REGS].op != ZX_TRACE_CONSTANT) {
+        return 0;
+      }
+      op = ZX_TRACE_CONSTANT;
+      kind = ZX_BOOLEAN;
+      step->bits = t->steps[id - ZX_TRACE_REGS].bits ? 0 : UINT64_C(0x3ff0000000000000);
+      break;
+    }
     case ZX_OP_NUMBER:
       op = ZX_TRACE_CONSTANT;
       step->bits = (uint64_t)a[1] | ((uint64_t)a[2] << 32);
@@ -261,6 +425,16 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
       if (left < ZX_TRACE_REGS) {
         t->read[left] = 1;
+      }
+      if (left >= ZX_TRACE_REGS &&
+          t->steps[left - ZX_TRACE_REGS].op == ZX_TRACE_CONSTANT) {
+        if (!t->steps[left - ZX_TRACE_REGS].bits) {
+          if (a[1] > tail) {
+            return 0;
+          }
+          pc = a[1] - 1;
+        }
+        continue;
       }
       int inner = a[1] <= tail;
       if (inner) {
@@ -297,7 +471,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         if (op == ZX_GUARD_APPEND) {
           if (f->result == ZX_RESULT_LUA || t->append || ins->count != 6 ||
               a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||
-              path[a[4]] != 255) {
+              path[a[4]] != APPEND_NAME) {
             return 0;
           }
           unsigned array = t->alias[a[3]], item = t->alias[a[5]];
@@ -336,6 +510,16 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         if (id < ZX_TRACE_REGS) {
           t->read[id] = 1;
         }
+      }
+      /* Increment and decrement branch on typeof before ToNumeric. A
+         proven Number can never take the BigInt edge or call valueOf. */
+      if (ins->op == ZX_OP_BINARY && (op == 6 || op == 7) &&
+          path[a[2]] == TYPE_NUMBER && path[a[3]] >= NAME_NUMBER) {
+        int equal = path[a[3]] == NAME_NUMBER;
+        step->bits = equal == (op == 6) ? UINT64_C(0x3ff0000000000000) : 0;
+        kind = ZX_BOOLEAN;
+        op = ZX_TRACE_CONSTANT;
+        break;
       }
       left = t->alias[a[first]];
       if (left == 255) {
@@ -398,7 +582,13 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->carry[t->carried++] = i;
     }
   }
-  return t->carried != 0;
+  if (!t->carried) {
+    return 0;
+  }
+  if (list_count || f->result != ZX_RESULT_LUA) {
+    zx_trace_prune_literals(t);
+  }
+  return 1;
 }
 
 /* Join the two arms of a pure conditional at the loop backedge. Both must

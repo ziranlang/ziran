@@ -45,8 +45,12 @@ remaining VM stack depth. A guard miss enters ordinary binding with the
 original values. Profiling counts entries from the VM into this region once,
 including when the generated arithmetic recurses internally.
 
-Simple list iteration skips
-intermediate result objects, and a single numeric append can run in a batch
+Within a numeric loop both tiers can keep the elements of short, temporary
+lists in scalar values. Constant, in-bounds reads and local aliases use those
+values directly. The final iteration reconstructs the live lists and their
+shared identities. Escaping lists and unproven indices keep ordinary access.
+Simple list iteration skips intermediate result objects. A single numeric
+append can run in a batch
 when the loop cannot read back array contents. Both tiers check live operand types,
 array layouts and relevant Lua library identities before eliding work. The
 [guard selectors](image.md) cover arithmetic, comparisons, truth, list and map

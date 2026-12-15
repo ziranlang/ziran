@@ -9,6 +9,7 @@ _Thread_local ZxExecutionProfile *zx_execution_profile;
 #include "json.h"
 #include "lua_ops.h"
 #include "lua_scalar.h"
+#include "packed_leaf.h"
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
@@ -473,6 +474,13 @@ ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures, size_t n)
     ((ZxClosureHeap *)v.heap)->scalar_cache = allocate(sizeof(ZxScalarCache));
     ((ZxScalarCache *)((ZxClosureHeap *)v.heap)->scalar_cache)->fields = fields;
     r->allocation_bytes += sizeof(ZxScalarCache);
+  } else if (!r->program.functions[fn].native && r->program.functions[fn].arity == 1) {
+    ZxPackedLeaf leaf;
+    if (zx_analyze_pack(&r->program, &r->program.functions[fn], &leaf)) {
+      size_t size = sizeof leaf;
+      ((ZxClosureHeap *)v.heap)->scalar_cache = memcpy(allocate(size), &leaf, size);
+      r->allocation_bytes += size;
+    }
   }
   if (n) {
     memcpy(v.heap->items, captures, n * sizeof *captures);
@@ -2464,6 +2472,12 @@ static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
 #endif
   if (f->native) {
     return f->native(r, fn, args, n);
+  }
+  if (f->result != ZX_RESULT_LUA && ((ZxClosureHeap *)fn.heap)->scalar_cache) {
+    ZxValue result;
+    if (zx_run_pack(r, fn, args, n, ((ZxClosureHeap *)fn.heap)->scalar_cache, &result)) {
+      return result;
+    }
   }
 #ifndef ZIRAN_NATIVE
   return zx_interpret(r, fn, args, n);

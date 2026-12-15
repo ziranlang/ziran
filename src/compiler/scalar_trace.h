@@ -47,8 +47,8 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     unsigned dst = ZX_TRACE_REGS + i;
     if (s->op == ZX_TRACE_CONSTANT) {
       fprintf(out,
-              "      double t%u = zx_literal_number(UINT64_C(0x%016" PRIx64
-              ")).number;\n",
+              "      double t%u = zx_scalar_constant(UINT64_C(0x%016" PRIx64
+              "));\n",
               dst, s->bits);
     } else if (s->op == ZX_TRACE_FLOOR) {
       fprintf(out, "      double t%u = floor(t%u);\n", dst, s->left);

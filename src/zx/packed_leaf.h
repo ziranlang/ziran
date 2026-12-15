@@ -1,0 +1,186 @@
+#ifndef ZIRAN_ZX_PACKED_LEAF_H
+#define ZIRAN_ZX_PACKED_LEAF_H
+#include "guarded.h"
+#include "opcodes.h"
+
+/* Prove that a packed argument vector and the fresh parameter list are
+   consumed only by positional binding and constant-index reads. A successful
+   path can neither publish an array nor run user code. Shared by the image
+   executor and C emitter. All indices refer to scalar temporaries, never to
+   runtime pointers or mutable cells. */
+enum { ZX_PACK_ARGS = 8, ZX_PACK_STEPS = 32, ZX_PACK_REGS = 96, ZX_PACK_CONST = 64 };
+
+typedef struct {
+  uint64_t bits;
+  unsigned char op, left, right;
+} ZxPackStep;
+
+typedef struct {
+  unsigned arity, count, result, type;
+  uint64_t captures;
+  ZxPackStep steps[ZX_PACK_STEPS];
+} ZxPackedLeaf;
+
+typedef struct {
+  unsigned kind, id;
+} ZxPackValue;
+
+enum { PACK_VECTOR = 256, PACK_NAMES, PACK_CONSTANT };
+
+static inline int zx_pack_literal(const ZxPackedLeaf *leaf, ZxPackValue v, double x) {
+  return v.kind == PACK_CONSTANT &&
+         zx_scalar_constant(leaf->steps[v.id - ZX_PACK_ARGS].bits) == x;
+}
+
+static inline int zx_pack_numeric(ZxPackValue v) {
+  return v.kind == PACK_CONSTANT || v.kind == ZX_NUMBER;
+}
+
+static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
+                                  ZxPackedLeaf *leaf) {
+  if (!f->code || f->arity != 1 ||
+      (f->parameters[0] != 255 && f->parameters[0] != ZX_ARRAY) ||
+      f->result == ZX_RESULT_LUA || f->result == ZX_RESULT_ASYNC || f->length > 160 ||
+      f->registers > ZX_PACK_REGS) {
+    return 0;
+  }
+  ZxPackValue v[ZX_PACK_REGS] = {0};
+  *leaf = (ZxPackedLeaf){0};
+  for (unsigned pc = 0; pc < f->length; pc++) {
+    const ZxInstruction *instr = &f->code[pc];
+    const uint32_t *a = instr->args;
+    if (!instr->count) {
+      return 0;
+    }
+    if (instr->op == ZX_OP_LINE) {
+      continue;
+    }
+    if (a[0] >= f->registers) {
+      return 0;
+    }
+    ZxPackValue out = {0};
+    switch (instr->op) {
+    case ZX_OP_ARGUMENT:
+      if (a[1]) {
+        return 0;
+      }
+      out.kind = PACK_VECTOR;
+      break;
+    case ZX_OP_MOVE:
+      if (a[1] >= f->registers) {
+        return 0;
+      }
+      out = v[a[1]];
+      break;
+    case ZX_OP_UNDEFINED:
+      break;
+    case ZX_OP_STRING:
+      if (a[1] >= p->string_count) {
+        return 0;
+      }
+      break;
+    case ZX_OP_CAPTURE_GET:
+      if (a[1] >= f->captures || a[1] >= 64) {
+        return 0;
+      }
+      leaf->captures |= UINT64_C(1) << a[1];
+      break;
+    case ZX_OP_GLOBAL_GET:
+      if (a[1] >= p->module_count || a[2] >= p->modules[a[1]].slots) {
+        return 0;
+      }
+      break;
+    case ZX_OP_NUMBER:
+      if (leaf->count == ZX_PACK_STEPS) {
+        return 0;
+      }
+      out = (ZxPackValue){PACK_CONSTANT, ZX_PACK_ARGS + leaf->count};
+      leaf->steps[leaf->count++] =
+          (ZxPackStep){a[1] | (uint64_t)a[2] << 32, ZX_PACK_CONST, 0, 0};
+      break;
+    case ZX_OP_ARRAY:
+      if (instr->count > ZX_PACK_ARGS + 1) {
+        return 0;
+      }
+      for (unsigned i = 1; i < instr->count; i++) {
+        if (a[i] >= f->registers) {
+          return 0;
+        }
+      }
+      out = (ZxPackValue){PACK_NAMES, instr->count - 1};
+      break;
+    case ZX_OP_GET: {
+      if (!leaf->arity || a[1] >= f->registers || a[2] >= f->registers ||
+          v[a[1]].kind != PACK_VECTOR) {
+        return 0;
+      }
+      unsigned i = 0;
+      while (i < leaf->arity && !zx_pack_literal(leaf, v[a[2]], i)) {
+        i++;
+      }
+      if (i == leaf->arity) {
+        return 0;
+      }
+      out = (ZxPackValue){ZX_NUMBER, i};
+      break;
+    }
+    case ZX_OP_GUARDED:
+      for (unsigned i = 2; i < instr->count; i++) {
+        if (a[i] >= f->registers) {
+          return 0;
+        }
+      }
+      if (a[1] == ZX_GUARD_POSITIONAL && instr->count == 10) {
+        if (leaf->arity || v[a[3]].kind != PACK_VECTOR || v[a[4]].kind != PACK_NAMES ||
+            !v[a[4]].id || !zx_pack_literal(leaf, v[a[6]], v[a[4]].id) ||
+            !zx_pack_literal(leaf, v[a[8]], 0) || !zx_pack_literal(leaf, v[a[9]], 0)) {
+          return 0;
+        }
+        leaf->arity = v[a[4]].id;
+        out.kind = PACK_VECTOR;
+      } else if (a[1] <= ZX_GUARD_GE && instr->count == 6 && zx_pack_numeric(v[a[4]]) &&
+                 zx_pack_numeric(v[a[5]]) && leaf->count < ZX_PACK_STEPS) {
+        out = (ZxPackValue){a[1] >= ZX_GUARD_EQ ? ZX_BOOLEAN : ZX_NUMBER,
+                            ZX_PACK_ARGS + leaf->count};
+        leaf->steps[leaf->count++] = (ZxPackStep){0, a[1], v[a[4]].id, v[a[5]].id};
+      } else {
+        return 0;
+      }
+      break;
+    case ZX_OP_RETURN:
+      if (!leaf->arity || (!zx_pack_numeric(v[a[0]]) && v[a[0]].kind != ZX_BOOLEAN)) {
+        return 0;
+      }
+      leaf->result = v[a[0]].id;
+      leaf->type = v[a[0]].kind == ZX_BOOLEAN ? ZX_BOOLEAN : ZX_NUMBER;
+      return 1;
+    default:
+      return 0;
+    }
+    v[a[0]] = out;
+  }
+  return 0;
+}
+
+static inline int zx_run_pack(ZxRuntime *r, ZxValue closure, const ZxValue *args,
+                              size_t n, const ZxPackedLeaf *leaf, ZxValue *result) {
+  if (!zx_numeric_pack(r, closure, args, n, leaf->arity, leaf->captures)) {
+    return 0;
+  }
+  double v[ZX_PACK_ARGS + ZX_PACK_STEPS];
+  for (unsigned i = 0; i < leaf->arity; i++) {
+    v[i] = args[0].heap->items[i].number;
+  }
+  for (unsigned i = 0; i < leaf->count; i++) {
+    const ZxPackStep *s = leaf->steps + i;
+    double *dst = &v[ZX_PACK_ARGS + i];
+    if (s->op == ZX_PACK_CONST) {
+      *dst = zx_scalar_constant(s->bits);
+    } else if (!zx_guard_number(s->op, v[s->left], v[s->right], dst)) {
+      return 0;
+    }
+  }
+  *result = (ZxValue){leaf->type, v[leaf->result], NULL};
+  return 1;
+}
+#endif

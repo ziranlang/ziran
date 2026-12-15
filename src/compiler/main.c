@@ -203,6 +203,14 @@ int main(int argc, char **argv) {
   if (argc == 2 && !strcmp(argv[1], "--checkout-current")) {
     return checkout_current() ? 0 : 1;
   }
+#ifndef _WIN32
+  if (argc >= 3 && !strcmp(argv[1], "--checkout-run") && !strcmp(argv[2], "run")) {
+    argv[1] = argv[0];
+    argv++;
+    argc--;
+    checkout_run(argv);
+  }
+#endif
   if (argc < 2 || !strcmp(argv[1], "--help")) {
     usage();
     return 0;

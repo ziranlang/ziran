@@ -59,8 +59,22 @@ These libraries implement subsets of the Python APIs. `PIL.Image` supports in-me
 
 `io` and `_io` provide `StringIO` and `BytesIO` for in-memory reads, writes,
 seeking, truncation and context management. Text streams count Unicode characters
-and use the default newline mode. `_pyio` supports `BytesIO` only. Its text wrapper
-uses a different position format.
+and use the default newline mode. `_pyio` provides `BytesIO`. Its `StringIO`
+wrapper uses a different position format and remains unsupported.
+
+`open()`, `io.open`, `_io.open` and `_pyio.open` share the portable C99
+filesystem. A path names a file in memory for the lifetime of the running image.
+Files on the host are inaccessible. String paths support read, write, append,
+exclusive creation and update modes. Binary reads return bytes. Text streams
+use UTF-8 and universal newline conversion, count characters for reads and
+writes, and use byte positions for seeking. Use `with` or `close()` to release
+a stream. Only the default buffering and newline policies are supported.
+
+On command-line hosts, `input()` writes an optional prompt and reads a UTF-8
+line from standard input. It raises `EOFError` when no more data is available.
+Browser pages have no standard input. A comparison program can supply input
+with a JSON string on its second line, as in the
+[`input()` fixture](../tests/coverage/python/programs/builtin_input.py).
 
 `codecs` and `_codecs` convert UTF-8, ASCII and Latin-1 data. The UTF-8 decoder
 accepts incomplete trailing sequences when `final` is false. Strict and replacement

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Support Python `input()` on command-line hosts and `open()` on the portable
+  in-memory filesystem. Compare text and binary file operations and scripted
+  standard input with CPython.
+
 - Add portable Python colorsys conversions, filename glob matching and text
   wrapping, with runnable examples in all six supported languages.
 

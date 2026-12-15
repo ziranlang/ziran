@@ -9,7 +9,8 @@ static const char *const builtins[] = {
     "any",       "all",        "map",        "filter",     "repr",
     "next",      "iter",       "chr",        "ord",        "pow",
     "divmod",    "isinstance", "issubclass", "Ellipsis",   "NotImplemented",
-    "aiter",     "anext",      "id",         "hash"};
+    "aiter",     "anext",      "id",         "hash",       "input",
+    "open"};
 
 /* These compiler templates use the same intermediate syntax as Java.
  * Each selected body is lowered into ordinary ZX functions. */
@@ -341,6 +342,13 @@ static const struct {
      "  }\n"
      "  return result + quote;\n"
      "}\n"},
+    {"$input",
+     "function $input(...args) {\n"
+     "  if (args.length > 1 || (args.length && args[0] && args[0].$keywords)) throw "
+     "$TypeError(\"input expects at most one positional argument\");\n"
+     "  return args.length ? $builtin_io.input($str(args[0])) : $builtin_io.input();\n"
+     "}\n"},
+    {"$open", "const $open = $builtin_io.open;\n"},
     {"$print", "function $print(...args) {\n"
                "  const last = args[args.length - 1];\n"
                "  const options = last && last.$keywords ? args.pop().$keywords : {};\n"

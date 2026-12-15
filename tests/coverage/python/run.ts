@@ -16,7 +16,13 @@ type Result = {
 // reference. Keep the declared targets narrow so failures remain attributable.
 const verify = `import ast, builtins, json, sys
 source = open(sys.argv[1], encoding='utf8').read()
-targets = source.splitlines()[0].removeprefix('# Covers: ').split()
+lines = source.splitlines()
+targets = lines[0].removeprefix('# Covers: ').split()
+stdin = ''
+if len(lines) > 1 and lines[1].startswith('# Stdin: '):
+    stdin = json.loads(lines[1].removeprefix('# Stdin: '))
+if not isinstance(stdin, str):
+    raise ValueError('Stdin must be a JSON string')
 nodes = list(ast.walk(ast.parse(source)))
 found = {type(node).__name__ for node in nodes}
 modules, aliases = set(), {}
@@ -44,15 +50,17 @@ for node in nodes:
             found.add(name.removeprefix('tkinter.') if name.startswith('tkinter.ttk.') else name)
 if not targets or set(targets) - found or len(targets) != len(set(targets)):
     raise ValueError(f'Invalid coverage targets: {set(targets) - found} in {sys.argv[1]}')
-print(json.dumps(dict(targets=targets, gui='tkinter' in modules)))`;
+print(json.dumps(dict(targets=targets, gui='tkinter' in modules, stdin=stdin)))`;
 
 export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const directory = path.join(scratch, "python");
   fs.mkdirSync(directory, { recursive: true });
-  function run(command: string, args: string[]) {
+  function run(command: string, args: string[], input?: string) {
     const result = spawnSync(command, args, {
       env,
-      cwd: root,
+      // Programs may create files. Keep reference I/O in the suite scratch space.
+      cwd: input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-")),
+      input,
       encoding: "utf8",
       timeout: 120000
     });
@@ -86,6 +94,7 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
       const metadata = JSON.parse(run("python3", ["-I", "-c", verify, source])) as {
         targets: string[];
         gui: boolean;
+        stdin: string;
       };
       return { source, ...metadata };
     });
@@ -105,9 +114,11 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const results: Result[] = [];
   const reference = [version];
   const image = path.join(directory, "program.zx");
-  for (const { source, targets, gui } of programs) {
+  for (const { source, targets, gui, stdin } of programs) {
     const executeProgram = (command: string, args: string[]) =>
-      gui ? run("xvfb-run", ["-a", command, ...args]) : run(command, args);
+      gui
+        ? run("xvfb-run", ["-a", command, ...args], stdin)
+        : run(command, args, stdin);
     const expected = executeProgram("python3", ["-I", source]);
     if (!expected) {
       throw Error(`No reference output for ${source}`);
@@ -118,7 +129,9 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
     for (const [name, execute] of Object.entries({
       compile: () => run(compiler, ["source", source, "-o", image]),
       zx: () => executeProgram(runner, [image]),
-      ...(gui ? {} : { portable: () => run(process.execPath, [worker, image]) }),
+      ...(gui
+        ? {}
+        : { portable: () => executeProgram(process.execPath, [worker, image]) }),
       native: () => executeProgram(native(image), [])
     })) {
       try {

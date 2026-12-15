@@ -2,6 +2,7 @@
 #define ZIRAN_ZX_SCALAR_TRACE_H
 
 #include "opcodes.h"
+#include "guarded.h"
 #include "runtime.h"
 #include "trace_lua.h"
 #include <string.h>
@@ -9,8 +10,10 @@
 /* Describe one acyclic path from a loop header to its backedge. Copies alias
    their source; each calculation gets a fresh name. Only carried numeric values
    change between iterations. An exit leaves the inputs of the last complete
-   iteration in the frame. Replaying that pure iteration rebuilds every other
-   register, including the callee and label needed by a failing guard. */
+   iteration in the frame. Replaying that iteration rebuilds every other
+   register, including the callee and label needed by a failing guard. A single
+   append is allowed only when the trace cannot read back any array contents.
+   The final append is left to the replay, even on overflow or early exit. */
 enum { ZX_TRACE_REGS = 96, ZX_TRACE_STEPS = 96, ZX_TRACE_BATCH = 4096 };
 
 enum { ZX_TRACE_CONSTANT = 32, ZX_TRACE_TRUE, ZX_TRACE_FALSE };
@@ -26,6 +29,7 @@ typedef struct {
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
   ZxTraceBinding bindings[ZX_TRACE_BINDINGS];
   unsigned count, carried, forks, binding_count;
+  unsigned append, element; /* one plus the array register, numeric value */
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
@@ -47,7 +51,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     t->alias[i] = i;
   }
   unsigned char path[ZX_TRACE_REGS] = {0};
-  int exit = 0;
+  int exit = 0, reads_array = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
     const ZxInstruction *ins = &f->code[pc];
     const uint32_t *a = ins->args;
@@ -120,13 +124,16 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
           binding->key = a[1];
         }
         path[dst] = ++t->binding_count;
-      } else if (ins->op != ZX_OP_STRING) {
+      } else if (ins->op == ZX_OP_STRING) {
+        path[dst] = zx_append_name(program->strings[a[1]]);
+      } else {
         return 0;
       }
       t->alias[dst] = 255;
       continue;
     case ZX_OP_LUA_CALL: {
-      if ((ins->count != 4 && ins->count != 5) || a[2] >= regs || !path[a[2]]) {
+      if (f->result != ZX_RESULT_LUA || (ins->count != 4 && ins->count != 5) ||
+          a[2] >= regs || !path[a[2]]) {
         return 0;
       }
       ZxTraceBinding *callee = t->bindings + path[a[2]] - 1;
@@ -212,6 +219,28 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         op += ZX_GUARD_EQ;
       }
       if (guard) {
+        if (op == ZX_GUARD_APPEND) {
+          if (f->result == ZX_RESULT_LUA || t->append || ins->count != 6 ||
+              a[2] >= regs || a[3] >= regs || a[4] >= regs || a[5] >= regs ||
+              !path[a[4]]) {
+            return 0;
+          }
+          unsigned array = t->alias[a[3]], item = t->alias[a[5]];
+          if (array >= ZX_TRACE_REGS || item == 255 ||
+              !zx_trace_expect(t, array, ZX_ARRAY) ||
+              !zx_trace_expect(t, item, ZX_NUMBER)) {
+            return 0;
+          }
+          t->read[array] = 1;
+          if (item < ZX_TRACE_REGS) {
+            t->read[item] = 1;
+          }
+          t->append = array + 1;
+          t->element = item;
+          path[dst] = 0;
+          t->alias[dst] = 255;
+          continue;
+        }
         if (op > ZX_GUARD_INDEX || ins->count != (op == ZX_GUARD_TRUTH   ? 4
                                                   : op == ZX_GUARD_INDEX ? 5
                                                                          : 6)) {
@@ -250,6 +279,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       if (op == ZX_GUARD_INDEX) {
+        reads_array = 1;
         if (left >= ZX_TRACE_REGS || !zx_trace_expect(t, left, ZX_ARRAY)) {
           return 0;
         }
@@ -281,7 +311,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       t->type[result] = kind;
     }
   }
-  if (!exit) {
+  if (!exit || (t->append && reads_array)) {
     return 0;
   }
   for (unsigned i = 0; i < regs; ++i) {
@@ -303,9 +333,10 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
 static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (!t->forks || t->forks > 8 ||
+  if (t->append || !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1))) ||
-      other->carried != t->carried || memcmp(other->carry, t->carry, t->carried) ||
+      other->append || other->carried != t->carried ||
+      memcmp(other->carry, t->carry, t->carried) ||
       memcmp(other->type, t->type, f->registers) ||
       memcmp(other->read, t->read, f->registers) ||
       other->binding_count != t->binding_count ||

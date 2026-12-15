@@ -698,6 +698,30 @@ static ZxValue iterator_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size
   return iterator_dispatch(r, zx_void(), fn.heap->items[0], args, n);
 }
 
+/* Only a built-in array values iterator can consume the element here. A miss
+   leaves its cursor untouched, including when the value itself is undefined.
+   The full IteratorStep path owns exhaustion, accessors and custom methods. */
+ZxValue zx_iterator_value(ZxRuntime *r, ZxValue next, ZxValue iterator) {
+  ObjectIndex *info = iterator.type == ZX_OBJECT ? iterator.heap->data : NULL;
+  if (!info || info->iterator_kind != ITER_ARRAY || !info->iterator_state ||
+      !native_function_is(r, next, iterator_call) || next.heap->length != 1 ||
+      next.heap->items[0].type != ZX_NUMBER ||
+      next.heap->items[0].number != ITER_ARRAY || r->depth >= 508 ||
+      r->lua_debug_event) {
+    return zx_void();
+  }
+  ZxValue *state = info->iterator_state->items;
+  if (state[0].type != ZX_ARRAY || !named(state[2], "values")) {
+    return zx_void();
+  }
+  const ZxValue *item = zx_guard_element(state[0].heap, state[1].number);
+  if (!item) {
+    return zx_void();
+  }
+  state[1].number += 1;
+  return *item;
+}
+
 static ZxValue iterator_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                     size_t n) {
   (void)fn;

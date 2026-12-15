@@ -166,10 +166,11 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
   switch (op) {
   case ZX_OP_GUARDED:
     require03(in,
-              a[1] <= ZX_GUARD_APPEND && (a[1] == ZX_GUARD_TRUTH        ? n == 4
-                                          : a[1] == ZX_GUARD_INDEX      ? n == 5
-                                          : a[1] == ZX_GUARD_POSITIONAL ? n == 10
-                                                                        : n == 6),
+              a[1] <= ZX_GUARD_ITER_VALUE &&
+                  ((a[1] == ZX_GUARD_TRUTH || a[1] == ZX_GUARD_ITER_VALUE) ? n == 4
+                   : a[1] == ZX_GUARD_INDEX                                ? n == 5
+                   : a[1] == ZX_GUARD_POSITIONAL                           ? n == 10
+                                                                           : n == 6),
               "invalid guarded operation");
     break;
   case ZX_OP_BINARY:

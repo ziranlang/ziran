@@ -34,6 +34,10 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
 
 static void emit_trace_commit(FILE *out, const ZxProgram *p, const ZxFunction *f,
                               const Registers *regs, const ZxScalarTrace *t) {
+  if (t->append) {
+    fprintf(out, "      if (!zx_trace_append(t%u, &pending, t%u, batch)) break;\n",
+            t->append - 1, t->element);
+  }
   for (unsigned j = 0; j < t->carried; ++j) {
     unsigned id = t->carry[j];
     fprintf(out, "      double next%u = t%u;\n      ", id, t->alias[id]);
@@ -83,9 +87,16 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
       continue;
     }
     int num = t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN;
-    fprintf(out, "    %s t%u = ", num ? "double" : "const ZxHeap *", i);
+    fprintf(out, "    %s t%u = ",
+            num                  ? "double"
+            : t->append == i + 1 ? "ZxHeap *"
+                                 : "const ZxHeap *",
+            i);
     reference(out, p, f, regs, 'R', i);
     fputs(num ? ".number;\n" : ".heap;\n", out);
+  }
+  if (t->append) {
+    fputs("    double pending = 0;\n", out);
   }
   fprintf(out, "    for (unsigned batch = 0; batch < %u; ++batch) {\n", ZX_TRACE_BATCH);
   if (fork < t->count) {

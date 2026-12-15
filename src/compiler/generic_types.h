@@ -1229,7 +1229,10 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
     size_t count = 0;
     int spread = 0;
     for (Node *arg = call->items; arg; arg = arg->next) {
-      count++;
+      Type *value = (arg->flags & F_SPREAD) && arg->a ? arg->a->type : NULL;
+      count += value && value->syntax && value->syntax->kind == N_TYPE_TUPLE
+                   ? value->arity
+                   : 1;
       spread |= !!(arg->flags & F_SPREAD);
     }
     Type *by_arity = NULL, *selected = NULL;

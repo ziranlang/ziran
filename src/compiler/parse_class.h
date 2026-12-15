@@ -1189,8 +1189,8 @@ static void computed_key_types(Node *key, Node *parameters, unsigned depth) {
  * A nested function has its own execution time. Its body cannot initialize
  * the enclosing receiver, even when the function is an arrow. */
 typedef struct {
-  int called, initialized;
-  Node *base_type;
+  int called, initialized, uses_base_member, forward_target;
+  Node *base_type, *base;
 } ConstructorFlow;
 
 static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
@@ -1215,11 +1215,41 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
                         "in nested functions inside constructors.");
       n->a->flags |= F_INVALID_SUPER;
     } else {
+      /* A second super() is well typed. Evaluate the base constructor and
+       * its arguments before rejecting the attempt to reinitialize this. */
+      if (flow->initialized && flow->base) {
+        Node *invoke = class_node(n, N_CALL, NULL);
+        invoke->flags = F_CONSTRUCT;
+        invoke->a = class_node(n, N_NAME, flow->base->text);
+        invoke->a->annotation = flow->base->annotation;
+        invoke->items = n->items;
+        if (flow->forward_target) {
+          Node **end = &invoke->items;
+          while (*end) {
+            end = &(*end)->next;
+          }
+          *end = class_node(n, N_NAME, "[[NewTarget]]");
+        }
+        Node *fn = class_node(n, N_FUNCTION, NULL);
+        fn->flags = F_ARROW;
+        fn->annotation = class_node(n, N_TYPE_NAME, "void");
+        fn->a = class_node(n, N_BLOCK, NULL);
+        Node *statement = fn->a->items = class_node(n, N_EXPR, NULL);
+        statement->a = invoke;
+        statement->next = class_node(n, N_THROW, NULL);
+        statement->next->a = class_node(n, N_CALL, NULL);
+        statement->next->a->a = class_node(n, N_NAME, "ReferenceError");
+        n->a = fn;
+        n->items = NULL;
+      }
       flow->called = flow->initialized = 1;
     }
     return;
   }
   if (n->kind == N_NAME) {
+    if (n->text && !strcmp(n->text, "super")) {
+      flow->uses_base_member = 1;
+    }
     if (!nested && !flow->initialized && n->text) {
       if (!strcmp(n->text, "this")) {
         source_diagnostic(n->source, n->start,
@@ -1241,6 +1271,7 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
     constructor_flow(n->b, flow, nested, depth + 1);
     constructor_flow(n->c, &other, nested, depth + 1);
     flow->called |= other.called;
+    flow->uses_base_member |= other.uses_base_member;
     flow->initialized &= other.initialized;
     return;
   }
@@ -1308,7 +1339,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   token_expect(l, "class");
   Node *name = NULL;
   if (declaration || (l->token.kind == TOK_NAME && !token_is(l, "extends"))) {
-    if (p->strict) {
+    if (p->strict || (p->static_block && token_is(l, "await"))) {
       parse_binding_name(p);
     }
     if (predefined_type_name(l)) {
@@ -1327,7 +1358,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *base = NULL, *parent = NULL, *base_arguments = NULL;
   Node *inline_base = NULL, *before_super = NULL, *super_branch = NULL;
   int js_class = frontend_javascript_source(l->source) && !web_script(l->source);
-  int deferred_super = 0;
+  int deferred_super = 0, constructor_uses_base_member = 0;
   Node *interfaces = NULL, *last_interface = NULL;
   if (!js_class && heritage_clause(l, "implements")) {
     do {
@@ -2102,12 +2133,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
            * construction and require a leading, argument-free super(). */
           int check_receiver = !java_base && !frontend_javascript_source(l->source) &&
                                !(base->kind == N_NAME && !strcmp(base->text, "null"));
-          ConstructorFlow flow = {.base_type = shape->c};
+          ConstructorFlow flow = {
+              .base_type = shape->c,
+              .base = source_base && base->kind == N_NAME ? base : NULL,
+              .forward_target = parent && (parent->flags & F_NEW_TARGET)};
           if (check_receiver) {
             for (Node *param = method->items; param; param = param->next) {
               constructor_flow(param->b, &flow, 0, 0);
             }
             constructor_flow(method->a, &flow, 0, 0);
+            constructor_uses_base_member = flow.uses_base_member;
             if (!flow.called) {
               source_diagnostic(l->source, member_start,
                                 "TS2377: Constructors for derived classes must contain "
@@ -2218,8 +2253,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                             "marked abstract.");
         }
         int yield_scope = p->yield_scope;
+        int outer_static = p->static_block;
         p->yield_scope = YIELD_FIELD;
+        p->static_block = 0;
         member->b = parse_expression(p, 2);
+        p->static_block = outer_static;
         p->yield_scope = yield_scope;
       } else if (js_class) {
         member->b = class_node(member, N_UNDEFINED, NULL);
@@ -2707,7 +2745,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
     }
   }
-  if (!js_class && source_base && methods) {
+  if (!js_class && source_base && (methods || constructor_uses_base_member)) {
     /* Save the base methods before installing overrides on this instance. */
     Node *snapshot = class_node(base, N_OBJECT, NULL);
     Node *spread = snapshot->items = class_node(base, N_PROPERTY, NULL);

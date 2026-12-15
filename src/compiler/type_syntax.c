@@ -109,7 +109,7 @@ void parse_binding_name(Parser *p) {
     }
     return;
   }
-  if (p->async_body && token_is(&p->lex, "await")) {
+  if ((p->async_body || p->static_block) && token_is(&p->lex, "await")) {
     source_diagnostic(p->lex.source, p->lex.token.start,
                       "TS1359: Identifier expected. 'await' is a reserved word here.");
   }
@@ -1019,6 +1019,12 @@ Node *parse_pattern(Parser *p) {
           source_syntax_diagnostic(l->source, l->token.start, "TS1005: ':' expected.");
         }
       } else {
+        if (p->static_block && !strcmp(b->text, "await") &&
+            !frontend_javascript_source(l->source)) {
+          source_diagnostic(
+              l->source, b->start,
+              "TS1359: Identifier expected. 'await' is a reserved word here.");
+        }
         if (!shorthand) {
           if (frontend_javascript_source(l->source)) {
             source_syntax_error(l->source, l->token.start, "TS1005: ':' expected.");

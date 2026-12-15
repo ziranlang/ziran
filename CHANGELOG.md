@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Share SHA-512 block processing between the crypto provider and portable C99
+  callers. Expose one-shot byte hashing for reproducible Python random seeds.
+
 - Link coverage cards to language specifications and library API manuals.
   Identify Python modules by name and link grouped modules to their own docs.
 

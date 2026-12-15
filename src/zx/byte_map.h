@@ -55,7 +55,11 @@ static inline int zx_byte_map(ZxRuntime *r, ZxValue fn, unsigned first, unsigned
       returns = op;
       break;
     }
-    if (op->op == ZX_OP_ARGUMENT && a[1] < first + count) {
+    if (op->op == ZX_OP_UNDEFINED) {
+      /* The ZX03 entry block materializes nil for empty locals. It is
+         never a numeric constant, even if the slot previously held one. */
+      sources[a[0]] = UINT32_MAX;
+    } else if (op->op == ZX_OP_ARGUMENT && a[1] < first + count) {
       sources[a[0]] = a[1] < first ? UINT32_MAX : a[1] - first + 1;
     } else if (op->op == ZX_OP_NUMBER) {
       sources[a[0]] = 0;

@@ -60,13 +60,8 @@ static int loop_shape(ZxLoop *loop, const ZxFrame *frame, const ZxInstruction *c
   return 1;
 }
 
-static int loop_bounds(ZxLoop *loop, const ZxFrame *frame, const ZxInstruction *code,
-                       uint32_t top, uint32_t tail) {
-  if (!loop_shape(loop, frame, code, top, tail)) {
-    return 0;
-  }
-  uint32_t counter = loop->counter, limit = loop->limit, step = loop->step,
-           asc = code[top].args[0];
+static int loop_range(ZxLoop *loop, const ZxFrame *frame, uint32_t asc) {
+  uint32_t counter = loop->counter, limit = loop->limit, step = loop->step;
   const ZxValue *v = frame->registers;
   if (v[asc].type != ZX_BOOLEAN || !v[asc].number || v[counter].type != ZX_NUMBER ||
       v[step].type != ZX_NUMBER || v[limit].type != ZX_NUMBER ||
@@ -175,24 +170,35 @@ ZxValue *zx_table_append_span(ZxRuntime *, ZxValue, size_t first, size_t count);
 /* Evaluate both arms of a conditional expression before reserving the table.
  * Only forward branches over constants and moves are allowed. Reads of the
  * counter or any unknown register keep the expression in the interpreter. */
-static ZxValue loop_choice(ZxRuntime *r, const ZxLoop *loop, const ZxInstruction *test,
-                           int truth, uint32_t result) {
+typedef struct {
+  const ZxInstruction *test, *stop;
+  uint32_t pc, first, end, result;
+} ZxChoice;
+
+static ZxValue loop_choice(ZxRuntime *r, const ZxChoice *choice, int truth) {
   ZxValue values[32] = {0};
-  uint32_t first = loop->first_temp, end = loop->end_temp;
-  if (test->args[0] <= first || test->args[0] >= end || result <= first ||
-      result >= end) {
+  const ZxInstruction *test = choice->test, *stop = choice->stop;
+  uint32_t first = choice->first, end = choice->end, result = choice->result;
+  if (end - first > 32 || test->args[0] < first || test->args[0] >= end ||
+      result < first || result >= end) {
     return zx_void();
   }
   values[test->args[0] - first] = zx_boolean(truth);
-  const ZxInstruction *stop = loop->end - 1;
   for (const ZxInstruction *op = test + 1; op < stop; op++) {
     const uint32_t *a = op->args;
-    if (a[0] <= first || a[0] >= end) {
+    uint32_t pc = choice->pc + (uint32_t)(op - test);
+    if (op->op == ZX_OP_JUMP) {
+      if (a[0] <= pc || a[0] - pc > (size_t)(stop - op)) {
+        return zx_void();
+      }
+      op += a[0] - pc - 1;
+      continue;
+    }
+    if (!op->count || a[0] < first || a[0] >= end) {
       return zx_void();
     }
     ZxValue *out = &values[a[0] - first];
     if (op->op == ZX_OP_BRANCH) {
-      uint32_t pc = loop->top + 8 + (uint32_t)(op - loop->body);
       if (out->type != ZX_BOOLEAN || a[1] <= pc || a[1] - pc > (size_t)(stop - op)) {
         return zx_void();
       }
@@ -206,15 +212,20 @@ static ZxValue loop_choice(ZxRuntime *r, const ZxLoop *loop, const ZxInstruction
     } else if (op->op == ZX_OP_BOOLEAN) {
       *out = zx_boolean(a[1]);
     } else if (op->op == ZX_OP_MOVE || op->op == ZX_OP_LUA_TEST ||
+               (op->op == ZX_OP_UNARY && !a[1]) ||
                (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_NOT)) {
-      uint32_t source = a[op->op == ZX_OP_LUA_UNARY ? 2 : 1];
-      if (source <= first || source >= end || values[source - first].type == ZX_VOID) {
+      uint32_t source = a[op->op == ZX_OP_LUA_UNARY || op->op == ZX_OP_UNARY ? 2 : 1];
+      if (source < first || source >= end || values[source - first].type == ZX_VOID) {
         return zx_void();
       }
       ZxValue v = values[source - first];
-      *out = op->op == ZX_OP_MOVE
-                 ? v
-                 : zx_boolean(zx_lua_truth(v) ^ (op->op == ZX_OP_LUA_UNARY));
+      if (op->op == ZX_OP_MOVE) {
+        *out = v;
+      } else if (op->op == ZX_OP_UNARY) {
+        *out = zx_boolean(!zx_truth(v));
+      } else {
+        *out = zx_boolean(zx_lua_truth(v) ^ (op->op == ZX_OP_LUA_UNARY));
+      }
     } else {
       return zx_void();
     }
@@ -222,7 +233,8 @@ static ZxValue loop_choice(ZxRuntime *r, const ZxLoop *loop, const ZxInstruction
   return values[result - first];
 }
 
-static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop) {
+static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
+                            const ZxChoice *choice) {
   enum { MAX_TERMS = 32 };
 
   if (loop->end_temp - loop->first_temp > MAX_TERMS || loop->end <= loop->body) {
@@ -290,8 +302,12 @@ static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop) {
         return 0;
       }
       compare = right.first;
+      ZxChoice local = {
+          op,        loop->end - 1, loop->top + 8 + (uint32_t)(op - loop->body),
+          first + 1, end,           source};
       for (int equal = 0; equal < 2; equal++) {
-        choices[equal] = loop_choice(r, loop, op, equal ^ (a[1] == ZX_LUA_NE), source);
+        choices[equal] =
+            loop_choice(r, choice ? choice : &local, equal ^ (a[1] == ZX_LUA_NE));
         if (choices[equal].type == ZX_VOID) {
           return 0;
         }
@@ -338,6 +354,7 @@ static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop) {
 #include "byte_loop.h"
 #include "record_loop.h"
 #include "row_loop.h"
+#include "block_loop.h"
 
 static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
                          uint32_t top, uint32_t tail) {
@@ -348,12 +365,16 @@ static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
   if (code[top].op == ZX_OP_LUA_DEBUG_SCOPE) {
     return loop_iterator(r, frame, code, top, tail);
   }
+  if (code[0].op == ZX_OP_LUA_DEBUG_INFO && block_loop(r, frame, code, top, tail)) {
+    return 1;
+  }
   int result = zx_trace_batch(r, frame, top, tail);
   if (result) {
     return result;
   }
-  if (!loop_bounds(&loop, frame, code, top, tail) ||
-      (!loop_progression(r, frame, &loop) && !loop_series(r, frame, &loop) &&
+  if (!loop_shape(&loop, frame, code, top, tail) ||
+      !loop_range(&loop, frame, code[top].args[0]) ||
+      (!loop_progression(r, frame, &loop, NULL) && !loop_series(r, frame, &loop) &&
        !loop_byte_fold(r, frame, &loop) && !loop_records(r, frame, code, &loop) &&
        !loop_rows(r, frame, code, &loop))) {
     return 0;

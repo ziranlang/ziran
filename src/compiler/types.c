@@ -3587,8 +3587,19 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     Type *record = frontend_primitive(f, ZX_OBJECT);
     for (Node *arg = args; arg; arg = arg->next) {
       Type *source = frontend_infer(f, scope, arg);
+      /* Later sources replace earlier keys. Keep only the effective field
+       * so another assignment cannot reverse an old override. */
       for (Symbol *p = source->properties; p; p = p->next) {
-        property(f, record, p->name, p->type, p->optional);
+        Symbol *field = record->properties;
+        while (field && strcmp(field->name, p->name)) {
+          field = field->next;
+        }
+        if (!field) {
+          property(f, record, p->name, p->type, p->optional);
+        } else {
+          field->type = p->type;
+          field->optional = p->optional;
+        }
       }
       if (source->element) {
         record->element = source->element;

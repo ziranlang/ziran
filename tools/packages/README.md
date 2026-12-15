@@ -132,9 +132,9 @@ check before every attempt to advance the index.
 
 ```sh
 python3 tools/packages/zxpm.py publish-group --dry-run \
-  --package apps/waozi/habits /path/to/staged/habits \
-  --package apps/waozi/diary /path/to/staged/diary \
-  --package apps/waozi/practice /path/to/staged/practice
+  --package ../waozi/habits /path/to/staged/habits \
+  --package ../waozi/diary /path/to/staged/diary \
+  --package ../waozi/practice /path/to/staged/practice
 ```
 
 Run the same command without `--dry-run` to upload, read back and advance the

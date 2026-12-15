@@ -23,10 +23,10 @@ Set `EMCC` to the Emscripten compiler.
 
 ```sh
 ZIRAN_WEB_ASSETS="$PWD/site-kryon/design/explorer-sample" ./ziran build \
-    apps/kryon/explorer/explorer.tsx --target web -o "$PWD/site-kryon/live/explorer/index"
+    ../kryon/explorer/explorer.tsx --target web -o "$PWD/site-kryon/live/explorer/index"
 ZIRAN_WEB_ASSETS="$PWD/site-kryon/design/kanban-sample" ./ziran build \
-    apps/kryon/kanban/kanban.tsx --target web -o "$PWD/site-kryon/live/kanban/index"
-sh apps/kryon/workbook/build-web.sh
+    ../kryon/kanban/kanban.tsx --target web -o "$PWD/site-kryon/live/kanban/index"
+sh ../kryon/workbook/build-web.sh
 ./ziran build examples/frameworks/xterm.tsx --target web -o "$PWD/site-kryon/live/terminal/index"
 ```
 
@@ -47,7 +47,7 @@ palette and iframe appearance. Kanban uses `process` and `kanban` for local file
 
 Workbook uses the web provider in `modules/gnumeric` and the Workbook C
 calculation engine. Set `WORKBOOK_ENGINE_DIR` to its source directory when
-it is outside the default build location in `apps/kryon/workbook/build-web.sh`.
+it is outside the default build location in `../kryon/workbook/build-web.sh`.
 The live sheet saves in browser storage. Its File menu imports documents and
 exports a Gnumeric file or a CSV of the first sheet.
 

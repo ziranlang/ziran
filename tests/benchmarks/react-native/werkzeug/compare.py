@@ -12,7 +12,7 @@ import shutil
 from validate import compare_screens
 
 ROOT = Path(__file__).resolve().parents[4]
-BUILD = ROOT / "apps/waozi/werkzeug/build"
+BUILD = ROOT / "../waozi/werkzeug/build"
 SDK = Path(os.environ.get("ANDROID_HOME", Path.home() / "Android/Sdk"))
 TOOLS = {"calculator": "Calculator", "taskmgr": "Task Manager", "clock": "Clock"}
 ACTIVITY = {"react": "com.helloworld.MainActivity", "zx": "com.ziran.app.ZxActivity"}

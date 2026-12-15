@@ -22,7 +22,7 @@ def build(folder, source, wine):
     if wine:
         # Reuse the production game's checksummed UCRT64 dependency set and
         # import-closure resolver, including the Windows font configuration.
-        tools = runpy.run_path(str(ROOT / 'apps/waozi/shovey/scripts/windows.py'))
+        tools = runpy.run_path(str(ROOT / '../waozi/shovey/scripts/windows.py'))
         sysroot, resolver = tools['prepare']()
         cc, objdump = tools['prepare_compiler']()
         env.update(ZIRAN_WINDOWS_CC=str(cc), ZIRAN_WINDOWS_PKG_CONFIG=str(resolver))

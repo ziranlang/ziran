@@ -36,7 +36,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-APP = ROOT / "apps" / "waozi" / "shovey"
+APP = ROOT.parent / "waozi" / "shovey"
 BENCH = HERE / "bench"
 DEFAULT_JSON = ROOT / "site" / "assets" / "shovey-benchmarks-linux.json"
 SCRUB_ENV = (
@@ -785,7 +785,7 @@ def main():
         parser.error("--runs must be positive")
 
     if not APP.is_dir():
-        raise SystemExit("apps/waozi/shovey is not checked out")
+        raise SystemExit("../waozi/shovey is not checked out")
     if not shutil.which("Xvfb"):
         raise SystemExit("Xvfb is required for private displays")
     version = love_version()
@@ -1016,7 +1016,7 @@ def benchmark(options, version, aot, scratch_root):
             "id": "shovey",
             "name": "Shovey",
             "repo": "https://git.waozi.xyz/waozi/shovey",
-            "local": "apps/waozi/shovey",
+            "local": "../waozi/shovey",
             "entry": "main.lua",
             "version": receipt.get("version"),
         },

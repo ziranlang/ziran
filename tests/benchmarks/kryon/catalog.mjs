@@ -14,7 +14,7 @@ try {
     if (!/^index[.\w-]+$/.test(name)) {
       throw new Error(`Unexpected asset ${name}`);
     }
-    await route.fulfill({ path: resolve("apps/kryon/modules/build", name) });
+    await route.fulfill({ path: resolve("../kryon/modules/build", name) });
   });
   const start = performance.now();
   await page.goto(origin);

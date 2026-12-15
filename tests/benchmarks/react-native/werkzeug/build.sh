@@ -2,7 +2,7 @@
 set -eu
 src=$(realpath "$(dirname "$0")")
 root=$(realpath "$src/../../../..")
-werk=$root/apps/waozi/werkzeug
+werk=$root/../waozi/werkzeug
 out=$werk/build
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
 version=0.88.1
@@ -12,7 +12,7 @@ case "$tool" in
     calculator) label=Calculator; package=org.ziranlang.werkzeug ;;
     taskmgr) label="Task Manager"; package=org.ziranlang.werkzeug.taskmgr; cache=$cache/taskmgr ;;
     clock)
-        clock=$root/apps/kryon/clock
+        clock=$root/../kryon/clock
         test -f "$clock/src/Clock.tsx" || { echo "Clock comparison requires $clock/src/Clock.tsx" >&2; exit 1; }
         label=Clock; package=org.ziranlang.werkzeug.clock; cache=$cache/clock ;;
     *) echo "Expected calculator, clock or taskmgr" >&2; exit 2 ;;
@@ -25,7 +25,7 @@ cd package/template
 npm install --prefer-offline --no-audit --no-fund --no-package-lock
 cp "$src/material.tsx" .
 if [ "$tool" = taskmgr ]; then
-    task=$root/apps/waozi/taskmgr
+    task=$root/../waozi/taskmgr
     java=android/app/src/main/java
     mkdir -p "$java/com/ziran/modules"
     cp "$src/taskmgr/App.tsx" "$task/src/TaskManager.tsx" "$task/src/model.ts" "$task/src/mobile.ts" .

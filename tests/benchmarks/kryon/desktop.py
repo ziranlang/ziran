@@ -15,7 +15,7 @@ if '/xvfb-run.' not in os.environ.get('XAUTHORITY', '') or os.getenv('HARMONY_DE
     sys.exit('Use tests/benchmarks/kryon/run to start a private display')
 
 home = Path.home()
-apps = Path.cwd() / 'apps'
+apps = Path.cwd().parent
 name = sys.argv[1]
 xlib = c.CDLL('libX11.so.6')
 xtest = c.CDLL('libXtst.so.6')
@@ -220,7 +220,7 @@ def wm():
     focus = bind(xlib.XGetInputFocus, Int, Ptr, c.POINTER(Window), c.POINTER(Int))
     args = ['xfwm4', '--compositor=off']
     if name == 'rill':
-        taiji = apps / 'taiji'
+        taiji = apps / 'taijios' / 'taiji'
         guest = home / 'guest'
         (guest / 'home').mkdir(parents=True)
         shutil.copytree(taiji / 'root/bin', guest / 'bin')

@@ -21,7 +21,7 @@ import sys
 import threading
 
 REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "apps/waozi/dew/tests"))
+sys.path.insert(0, str(REPO / "../waozi/dew/tests"))
 
 from browser import Browser  # noqa: E402
 

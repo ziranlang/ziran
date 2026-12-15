@@ -12,9 +12,9 @@ Calculator and Clock start with fresh, isolated state. The Clock comparison omit
 
 ## Build and compare
 
-The optional Clock comparison needs the independent Clock source at `apps/kryon/clock`. The Clock repository is not included in this SDK revision. For an individual tool, pass its name to both `build.sh` and `compare.py --tool`. The `all` option requires all three pairs of APKs.
+The optional Clock comparison needs the independent Clock source at `../kryon/clock`. The Clock repository is not included in this SDK revision. For an individual tool, pass its name to both `build.sh` and `compare.py --tool`. The `all` option requires all three pairs of APKs.
 
-Use the [Android benchmark dependencies](../README.md), Python with Pillow, ImageMagick, Tesseract for PID recognition, KVM and an x86_64 AVD. Run from the SDK root after `make -C apps/waozi/werkzeug setup`. The build type-checks the copied sources and writes development-signed APKs for x86_64 and armeabi-v7a under `apps/waozi/werkzeug/build`. Set `WERK_REFERENCE_CACHE` for npm and Gradle projects, `WERK_AVD_CACHE` for temporary profiles and `WERK_EMULATOR_PORT` for the first of two console ports spaced two apart.
+Use the [Android benchmark dependencies](../README.md), Python with Pillow, ImageMagick, Tesseract for PID recognition, KVM and an x86_64 AVD. Run from the SDK root after `make -C ../waozi/werkzeug setup`. The build type-checks the copied sources and writes development-signed APKs for x86_64 and armeabi-v7a under `../waozi/werkzeug/build`. Set `WERK_REFERENCE_CACHE` for npm and Gradle projects, `WERK_AVD_CACHE` for temporary profiles and `WERK_EMULATOR_PORT` for the first of two console ports spaced two apart.
 
 ```sh
 dir=tests/benchmarks/react-native/werkzeug

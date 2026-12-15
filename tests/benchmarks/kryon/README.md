@@ -10,20 +10,20 @@ are used.
 ## Preparation
 
 Use current builds from the canonical app directories. Restore each app's
-locked SDK first. The [desktop instructions](../../../apps/kryon/README.md)
+locked SDK first. The [desktop instructions](https://git.waozi.xyz/kryon/explorer)
 cover Explorer and Terminal, including the development Terminal SDK.
-Build the hosted WM with `make -C apps/taiji desktop`. Build the standalone
+Build the hosted WM with `make -C ../taijios/taiji desktop`. Build the standalone
 Workbook and Kanban entries as ZX, then native with the same SDK.
 
 ```sh
 for entry in workbook/src/app.tsx kanban/kanban.tsx; do
     app=${entry%%/*}
-    source=apps/kryon/$entry
-    output=apps/kryon/$app/build/$app
+    source=../kryon/$entry
+    output=../kryon/$app/build/$app
     ./ziran build "$source" --target zx -o "$output.zx"
     ./ziran build "$output.zx" --target native --sdk-from "$source" -o "$output"
 done
-./ziran build apps/kryon/modules/app.tsx --target web -o apps/kryon/modules/build/index
+./ziran build ../kryon/modules/app.tsx --target web -o ../kryon/modules/build/index
 ```
 
 The full suite needs Linux, Python 3, Xlib, XTest, Xvfb, xauth, dbus-run-session,

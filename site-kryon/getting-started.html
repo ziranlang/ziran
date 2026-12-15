@@ -48,20 +48,20 @@
   <main id="main">
     <article class="article wrap">
       <h1>Build the apps</h1>
-      <p class="lead">Each app builds from the Ziran checkout. Swap in the app and entry you want.</p>
+      <p class="lead">Keep the Kryon checkouts beside the Ziran checkout. Swap in the app and entry you want.</p>
       <pre class="codeblock"><code>git clone https://git.waozi.xyz/ziran/ziran.git &amp;&amp; cd ziran &amp;&amp; make
-git submodule update --init apps/kryon/explorer
-(cd apps/kryon/explorer &amp;&amp; ../../../ziran install)
-./ziran build apps/kryon/explorer/explorer.tsx --target native -o explorer
+git clone https://git.waozi.xyz/kryon/explorer.git ../kryon/explorer
+(cd ../kryon/explorer &amp;&amp; ../../ziran/ziran install)
+./ziran build ../kryon/explorer/explorer.tsx --target native -o explorer
 ./explorer</code></pre>
       <div class="table-wrap"><table>
         <thead><tr><th>App</th><th>Entry</th></tr></thead>
         <tbody>
-          <tr><td><a href="live/explorer/">Explorer</a></td><td><code class="inline">apps/kryon/explorer/explorer.tsx</code></td></tr>
-          <tr><td><a href="live/terminal/">Terminal</a></td><td><code class="inline">apps/kryon/terminal/terminal.tsx</code></td></tr>
-          <tr><td><a href="live/workbook/">Workbook</a></td><td><code class="inline">apps/kryon/workbook/src/app.tsx</code></td></tr>
-          <tr><td><a href="live/kanban/">Kanban</a></td><td><code class="inline">apps/kryon/kanban/kanban.tsx</code>, cloned from <a href="https://git.waozi.xyz/kryon/kanban">its repository</a></td></tr>
-          <tr><td><a href="modules/">Modules</a> (web)</td><td><code class="inline">apps/kryon/modules/app.tsx</code> · <a href="modules/#build">Web build instructions</a></td></tr>
+          <tr><td><a href="live/explorer/">Explorer</a></td><td><code class="inline">../kryon/explorer/explorer.tsx</code></td></tr>
+          <tr><td><a href="live/terminal/">Terminal</a></td><td><code class="inline">../kryon/terminal/terminal.tsx</code></td></tr>
+          <tr><td><a href="live/workbook/">Workbook</a></td><td><code class="inline">../kryon/workbook/src/app.tsx</code></td></tr>
+          <tr><td><a href="live/kanban/">Kanban</a></td><td><code class="inline">../kryon/kanban/kanban.tsx</code>, cloned from <a href="https://git.waozi.xyz/kryon/kanban">its repository</a></td></tr>
+          <tr><td><a href="modules/">Modules</a> (web)</td><td><code class="inline">../kryon/modules/app.tsx</code> · <a href="modules/#build">Web build instructions</a></td></tr>
         </tbody>
       </table></div>
       <div class="page-actions">

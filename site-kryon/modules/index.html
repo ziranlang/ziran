@@ -58,11 +58,11 @@
       <p>Check the build status for the latest commit separately. Follow the run link to see what was tested, or use Refresh to retrieve new results and package versions.</p>
       <h2 id="build">Build the web app</h2>
       <p>Start in a <a href="../getting-started">Ziran checkout</a> with the SDK built and the Emscripten compiler on your path.</p>
-      <pre class="codeblock"><code>git submodule update --init apps/kryon/modules
-(cd apps/kryon/modules &amp;&amp; ../../../ziran install)
-EMCC="$(command -v emcc)" ./ziran build apps/kryon/modules/app.tsx \
-  --target web -o apps/kryon/modules/build/index
-python3 -m http.server 8000 --bind 127.0.0.1 --directory apps/kryon/modules/build</code></pre>
+      <pre class="codeblock"><code>git clone https://git.waozi.xyz/kryon/module-catalog.git ../kryon/modules
+(cd ../kryon/modules &amp;&amp; ../../ziran/ziran install)
+EMCC="$(command -v emcc)" ./ziran build ../kryon/modules/app.tsx \
+  --target web -o ../kryon/modules/build/index
+python3 -m http.server 8000 --bind 127.0.0.1 --directory ../kryon/modules/build</code></pre>
       <p>Open <code class="inline">http://localhost:8000/</code> in your browser. The catalog needs a connection to the public Ziran registry to load package data.</p>
     </article>
   </main>

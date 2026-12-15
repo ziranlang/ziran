@@ -160,12 +160,11 @@
           <p>
             Applications are the specific products built from these capabilities. They
             own their identity, business rules, screens, assets, translations and
-            release lifecycle. Waozi products live together under
-            <code>apps/waozi/</code>: Dew, Entity, Habits and Lumi. Generic
-            functionality stays in <code>modules/</code>; small development windows stay
-            in <code>examples/</code>. Every generic module and released app has its own
-            repository, mounted as a pinned Git submodule without copying its history or
-            build artifacts into the core. All Ziran modules, including UI modules and
+            release lifecycle. Applications live in separate repositories under
+            <code>Projects/&lt;owner&gt;/&lt;app&gt;</code> alongside <code>Projects/ziran</code>.
+            For example, Entity lives in <code>Projects/waozi/entity</code>.
+            Ziran pins reusable modules under <code>modules/</code> and keeps samples in
+            <code>examples/</code>. All Ziran modules, including UI modules and
             library forks, are public repositories in the Ziran organization. Only
             generic standalone applications built with Ziran belong to Kryon. Waozi owns
             its released products. Private Harmony applications compose the generic

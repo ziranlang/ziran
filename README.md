@@ -93,7 +93,7 @@ Examples that use packages ship `ziran.toml` + `ziran.lock`; run
 `ziran install` there before `npm run check`, `ziran update` to refresh the
 lock. Module repositories are pinned under `modules/` — see
 [module boundaries](modules/repositories.md) and
-[application ownership](apps/README.md). For API ports, see the
+[application ownership](docs/vision.md). For API ports, see the
 [C99 module and coverage guide](modules/compatibility.md) for design decisions,
 verification steps and example agent prompts.
 
@@ -175,7 +175,7 @@ and the portable interpreter. See
   encryption, storage, calendar/time, i18n, [icons](modules/icons/README.md),
   [HTTP](modules/http/README.md), MUI, [love](modules/love/README.md)
   (LÖVE 11 in C), terminal, desktop.
-- [Habits](apps/waozi/habits/README.md) — original v1 records on ZX;
+- [Habits](https://git.waozi.xyz/waozi/habits) — original v1 records on ZX;
   account sync migration remains. Check with `npm run check:habits`.
 - [Python](docs/python.md) — compile `.py` files to ZX with CPython 3.13 at build
   time. Run `npm run coverage:python` to reproduce the [syntax coverage report](https://ziran-lang.org/coverage/python).
@@ -205,4 +205,3 @@ explains how to read the results and run all suites.
 | `tools/` | package publishing, app install, browser builds, audits |
 | `examples/` | runnable multi-file examples |
 | `modules/` | pinned generic SDK modules |
-| `apps/` | Waozi, Kryon and Harmony applications |

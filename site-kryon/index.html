@@ -125,9 +125,9 @@
     <section class="section" id="build"><div class="wrap">
       <h2 class="section-title">Build one</h2>
       <pre class="codeblock"><code>git clone https://git.waozi.xyz/ziran/ziran.git &amp;&amp; cd ziran &amp;&amp; make
-git submodule update --init apps/kryon/explorer
-(cd apps/kryon/explorer &amp;&amp; ../../../ziran install)
-./ziran build apps/kryon/explorer/explorer.tsx --target native -o explorer
+git clone https://git.waozi.xyz/kryon/explorer.git ../kryon/explorer
+(cd ../kryon/explorer &amp;&amp; ../../ziran/ziran install)
+./ziran build ../kryon/explorer/explorer.tsx --target native -o explorer
 ./explorer</code></pre>
       <div class="actions">
         <a class="btn btn-primary" href="getting-started">All apps <span aria-hidden="true">→</span></a>

@@ -1,6 +1,7 @@
 #ifndef ZIRAN_PYTHON_PARSER_H
 #define ZIRAN_PYTHON_PARSER_H
 #include "../source.h"
+int python_operator_guard(const char *name, size_t length, int compare);
 #ifdef __linux__
 void python_parser_finish(Arena *);
 void python_parser_wait(Arena *);

@@ -3,6 +3,7 @@
 #include "parser.h"
 #include "../../platform/process.h"
 #include "../../platform/streams.h"
+#include "../../zx/guarded.h"
 #include <stdlib.h>
 #include <string.h>
 #include "intrinsics.h"
@@ -576,6 +577,70 @@ static const char *operator_name(Python *p, Tree *op) {
   unsupported(p, op, "operator");
 }
 
+int python_operator_guard(const char *name, size_t length, int compare) {
+  if (!compare) {
+    static const char *const bits[] = {"&", "|", "^", "<<", ">>"};
+    for (unsigned i = 0; i < sizeof bits / sizeof *bits; ++i) {
+      if (length == strlen(bits[i]) && !memcmp(name, bits[i], length)) {
+        return ZX_GUARD_BIT_AND + i;
+      }
+    }
+  }
+  static const char *const operators[] = {"+",  "-",  "*", "/",  "//", "%",
+                                          "==", "!=", "<", "<=", ">",  ">="};
+  for (int i = compare ? ZX_GUARD_EQ : 0; i < (compare ? ZX_GUARD_TRUTH : ZX_GUARD_EQ);
+       i++) {
+    if (length == strlen(operators[i]) && !memcmp(name, operators[i], length)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/* Decide literal integer subtrees before selecting the dynamic operator
+   library. User-defined operators, floats, large integers and errors keep
+   the original dispatch. Limit work on deep, partially constant trees. */
+static int constant_integer(Python *p, Tree *n, unsigned depth, double *out) {
+  if (!depth) {
+    return 0;
+  }
+  if (is(n, "Constant")) {
+    Tree *value = field(n, "value");
+    if (!is(value, "int")) {
+      return 0;
+    }
+    unsigned long long x = strtoull(value->text, NULL, 10);
+    if (x > 9007199254740991ULL) {
+      return 0;
+    }
+    *out = (double)x;
+    return 1;
+  }
+  if (is(n, "UnaryOp")) {
+    Tree *op = field(n, "op");
+    if ((!is(op, "USub") && !is(op, "UAdd")) ||
+        !constant_integer(p, field(n, "operand"), depth - 1, out)) {
+      return 0;
+    }
+    if (is(op, "USub")) {
+      *out = -*out;
+    }
+    return 1;
+  }
+  double x, y;
+  if (!is(n, "BinOp") || !constant_integer(p, field(n, "left"), depth - 1, &x) ||
+      !constant_integer(p, field(n, "right"), depth - 1, &y)) {
+    return 0;
+  }
+  const char *name = operator_name(p, field(n, "op"));
+  int op = python_operator_guard(name, strlen(name), 0);
+  if (op < 0 || op == ZX_GUARD_DIV || op == ZX_GUARD_FLOOR_DIV ||
+      op == ZX_GUARD_FLOOR_MOD) {
+    return 0;
+  }
+  return zx_guard_number(op, x, y, out);
+}
+
 static void comparison(Python *p, Tree *n) {
   Tree *op = field(n, "ops"), *rhs = field(n, "comparators");
   int chain = more(op) != NULL;
@@ -855,6 +920,11 @@ static void expr(Python *p, Tree *n) {
   } else if (is(n, "Name")) {
     name_ref(p, n);
   } else if (is(n, "BinOp")) {
+    double folded;
+    if (p->arena->zx03 && constant_integer(p, n, 24, &folded)) {
+      emit(p, "(%lld)", (long long)folded);
+      return;
+    }
     emit(p, "$binary(\"%s\",", operator_name(p, op));
     expr(p, field(n, "left"));
     emit(p, ",");

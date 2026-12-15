@@ -252,6 +252,8 @@ int main(int argc, char **argv) {
     target = "android-arm64";
   } else if (!strcmp(abi, "armeabi-v7a")) {
     target = "android-arm";
+  } else if (!strcmp(abi, "x86")) {
+    target = "android-x86";
   } else if (!strcmp(abi, "x86_64")) {
     target = "android-x86_64";
   } else {
@@ -373,6 +375,7 @@ int main(int argc, char **argv) {
   metadata(output, prefix, features);
   const char *compiler = !strcmp(abi, "armeabi-v7a")
                              ? "armv7a-linux-androideabi21-clang"
+                         : !strcmp(abi, "x86")       ? "i686-linux-android21-clang"
                          : !strcmp(abi, "arm64-v8a") ? "aarch64-linux-android21-clang"
                                                      : "x86_64-linux-android21-clang";
   char *include = join(output, "include");

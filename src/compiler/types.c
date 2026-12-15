@@ -70,6 +70,12 @@ int frontend_has_instance_method(Type *t) {
   if (!t) {
     return 0;
   }
+  if (t->constructor && t->syntax && t->syntax->kind == N_FUNCTION &&
+      (t->syntax->flags & F_NULL_BASE)) {
+    /* A constructor returning Object.create(C.prototype) uses the inherited
+     * Function.prototype[Symbol.hasInstance] instead of a per-instance brand. */
+    return 1;
+  }
   if (t->kind == TYPE_UNION) {
     return frontend_has_instance_method(t->element) &&
            frontend_has_instance_method(t->result);
@@ -2578,6 +2584,13 @@ static Type *function_type(Frontend *f, Node *n) {
   }
   if (n->type_parameters) {
     frontend_declare_type_parameters(f, n->scope, n);
+  }
+  /* Methods installed on the prototype run outside the allocation function
+   * but see the same class type parameters. Their own parameters may shadow them. */
+  Scope *outer = n->scope ? n->scope->parent : NULL;
+  if (outer && outer->owner && outer->owner->kind == N_BLOCK &&
+      (outer->owner->flags & F_NULL_BASE) && outer->owner->type_parameters) {
+    frontend_declare_type_parameters(f, outer, outer->owner);
   }
   if (t->constructor && n->b) {
     Node *static_owner = source_node(n->source, N_BLOCK, n->start);

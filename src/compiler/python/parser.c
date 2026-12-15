@@ -1801,6 +1801,8 @@ static const char *stdlib_module(const char *module) {
       {"keyword", "keyword.c"},
       {"colorsys", "colorsys.c"},
       {"fnmatch", "fnmatch.c"},
+      {"_string", "formatter.c"},
+      {"_json", "json_strings.c"},
       {"textwrap", "textwrap.c"},
       {"genericpath", "genericpath.c"},
       {"_bisect", "bisect.c"},
@@ -2173,36 +2175,31 @@ static size_t link_intrinsics(Python *p) {
   p->capacity = 0;
   p->generated->length = 0;
   emit(p, "%s", p->imports->buffer);
-  if (strstr(body, "$bytearray") || strstr(body, "$memoryview")) {
+
+  /* Link only the C99 libraries used by this image and its selected templates. */
+  static const struct {
+    const char *reference, *file;
+  } dependencies[] = {{"$buffers.", "buffers.c"},
+                      {"$builtin_io.", "builtin_io.c"},
+                      {"$errors.", "exceptions.c"},
+                      {"$json_strings.", "json_strings.c"}};
+
+  for (size_t d = 0; d < sizeof dependencies / sizeof *dependencies; d++) {
+    const char *ref = dependencies[d].reference;
+    int needed = strstr(body, ref) != NULL;
+    for (size_t i = 0; !needed && i < sizeof intrinsics / sizeof *intrinsics; i++) {
+      needed = used[i] && strstr(intrinsics[i].body, ref);
+    }
+    if (!needed) {
+      continue;
+    }
     const char *root =
         p->compiler_root && *p->compiler_root ? p->compiler_root : getenv("ZIRAN_ROOT");
     if (!root || !*root) {
-      source_error(p->source, 0, "Python buffers require ZIRAN_ROOT");
+      source_error(p->source, 0, "Python library imports require ZIRAN_ROOT");
     }
-    emit(p, "import * as $buffers from '%s/modules/python/buffers.c';\n", root);
-  }
-  int errors = strstr(body, "$errors.") != NULL, builtin_io = 0;
-  for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
-    if (used[i]) {
-      errors |= strstr(intrinsics[i].body, "$errors.") != NULL;
-      builtin_io |= strstr(intrinsics[i].body, "$builtin_io.") != NULL;
-    }
-  }
-  if (builtin_io) {
-    const char *root =
-        p->compiler_root && *p->compiler_root ? p->compiler_root : getenv("ZIRAN_ROOT");
-    if (!root || !*root) {
-      source_error(p->source, 0, "Python stream operations require ZIRAN_ROOT");
-    }
-    emit(p, "import * as $builtin_io from '%s/modules/python/builtin_io.c';\n", root);
-  }
-  if (errors) {
-    const char *root =
-        p->compiler_root && *p->compiler_root ? p->compiler_root : getenv("ZIRAN_ROOT");
-    if (!root || !*root) {
-      source_error(p->source, 0, "Python exceptions require ZIRAN_ROOT");
-    }
-    emit(p, "import * as $errors from '%s/modules/python/exceptions.c';\n", root);
+    emit(p, "import * as %.*s from '%s/modules/python/%s';\n", (int)strlen(ref) - 1,
+         ref, root, dependencies[d].file);
   }
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
     if (used[i]) {

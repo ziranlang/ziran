@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add Python `_string` format field iterators and `_json` string encoding and
+  scanning. Report scan errors at Unicode character positions.
+
 - Support Python `input()` on command-line hosts and `open()` on the portable
   in-memory filesystem. Compare text and binary file operations and scripted
   standard input with CPython.

@@ -1,5 +1,6 @@
 #ifndef ZIRAN_POSIX_TK_H
 #define ZIRAN_POSIX_TK_H
+#include "../../zx/heap.h"
 #include <dlfcn.h>
 #include <limits.h>
 #include <stdlib.h>
@@ -83,16 +84,32 @@ static void tk_load(ZxRuntime *r) {
   tk.Tcl_FindExecutable("/proc/self/exe");
 }
 
+/* Bound command names and subcommands are immutable. Retaining a shared
+   Tcl object also lets Tcl reuse its own command lookup and argument parsing.
+   The cache belongs to one interpreter and holds only short, traced keys. */
+enum { TK_PREFIX_SLOTS = 32 };
+
+typedef struct {
+  ZxValue key;
+  Tcl_Obj *word;
+} TkPrefix;
+
 typedef struct {
   ZxRuntime *runtime;
   Tcl_Interp *interp;
   ZxValue dispatch, exception;
   int failed, quit;
+  TkPrefix prefix[TK_PREFIX_SLOTS];
 } TkContext;
 
 static void tk_close(void *data) {
   TkContext *ctx = data;
   ctx->runtime = NULL;
+  for (unsigned i = 0; i < TK_PREFIX_SLOTS; i++) {
+    if (ctx->prefix[i].word) {
+      tk.Tcl_DbDecrRefCount(ctx->prefix[i].word, __FILE__, __LINE__);
+    }
+  }
   tk.Tcl_DeleteInterp(ctx->interp);
   free(ctx);
 }
@@ -100,6 +117,9 @@ static void tk_close(void *data) {
 static void tk_trace(void *data, void (*mark)(ZxValue)) {
   TkContext *ctx = data;
   mark(ctx->dispatch);
+  for (unsigned i = 0; i < TK_PREFIX_SLOTS; i++) {
+    mark(ctx->prefix[i].key);
+  }
   if (ctx->failed) {
     mark(ctx->exception);
   }
@@ -177,11 +197,28 @@ static int tk_callback(void *data, Tcl_Interp *interp, int count,
   return 0;
 }
 
+static Tcl_Obj *tk_prefix_word(TkContext *ctx, ZxValue value) {
+  if (value.type != ZX_STRING || value.heap->length > 128) {
+    return tk_word(ctx->runtime, value, 0);
+  }
+  uintptr_t hash = (uintptr_t)value.heap >> 4;
+  TkPrefix *slot = ctx->prefix + ((hash ^ (hash >> 7)) % TK_PREFIX_SLOTS);
+  if (slot->key.heap != value.heap) {
+    Tcl_Obj *word = tk_word(ctx->runtime, value, 0);
+    tk.Tcl_DbIncrRefCount(word, __FILE__, __LINE__);
+    if (slot->word) {
+      tk.Tcl_DbDecrRefCount(slot->word, __FILE__, __LINE__);
+    }
+    *slot = (TkPrefix){value, word};
+  }
+  return slot->word;
+}
+
 /* Tcl evaluates an object vector. A bound command keeps its constant prefix
  * in traced ZX captures and appends the call arguments without constructing
  * intermediate ZX arrays. A nested callback gets its own word vector. */
-static int tk_eval(ZxRuntime *r, Tcl_Interp *interp, const ZxValue *prefix,
-                   size_t fixed, const ZxValue *args, size_t count, int expand) {
+static int tk_eval(ZxRuntime *r, TkContext *ctx, const ZxValue *prefix, size_t fixed,
+                   const ZxValue *args, size_t count, int expand) {
   const ZxValue *tail = NULL;
   size_t extra = 0;
   if (expand && count > 1 && args[count - 1].type == ZX_ARRAY) {
@@ -204,10 +241,11 @@ static int tk_eval(ZxRuntime *r, Tcl_Interp *interp, const ZxValue *prefix,
     ZxValue value = at < fixed           ? prefix[at]
                     : at < fixed + count ? args[at - fixed]
                                          : tail[at - fixed - count];
-    words[i] = tk_word(r, value, 0);
+    /* Each invocation holds its own reference across nested calls and eviction. */
+    words[i] = at < fixed ? tk_prefix_word(ctx, value) : tk_word(r, value, 0);
     tk.Tcl_DbIncrRefCount(words[i], __FILE__, __LINE__);
   }
-  int status = tk.Tcl_EvalObjv(interp, n, words, 0);
+  int status = tk.Tcl_EvalObjv(ctx->interp, n, words, 0);
   for (int i = 0; i < n; i++) {
     tk.Tcl_DbDecrRefCount(words[i], __FILE__, __LINE__);
   }
@@ -252,7 +290,7 @@ static ZxValue tk_result(ZxRuntime *r, TkContext *ctx, int status, ZxValue error
   if (tk.Tcl_ListObjGetElements(interp, result, &size, &items)) {
     tk_failure(r, ctx, error);
   }
-  ZxValue values = zx_array(r, NULL, 0);
+  ZxValue values = zx_heap_value(r, ZX_ARRAY, (size_t)size);
   ZxRoots roots = {r->roots, &values, 1};
   r->roots = &roots;
   for (int i = 0; i < size; i++) {
@@ -266,7 +304,7 @@ static ZxValue tk_result(ZxRuntime *r, TkContext *ctx, int status, ZxValue error
     } else {
       item = tk_text(r, items[i]);
     }
-    zx_set(r, values, zx_number(i), item);
+    values.heap->items[i] = item;
   }
   r->roots = roots.parent;
   return values;
@@ -276,8 +314,7 @@ static ZxValue tk_bound(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
   const ZxValue *captures = fn.heap->items;
   TkContext *ctx = zx_userdata_data(captures[0], &tk_class);
   int numeric = zx_truth(captures[2]);
-  int status =
-      tk_eval(r, ctx->interp, captures + 3, fn.heap->length - 3, args, count, numeric);
+  int status = tk_eval(r, ctx, captures + 3, fn.heap->length - 3, args, count, numeric);
   return tk_result(r, ctx, status, captures[1],
                    numeric ? TK_NUMBERS : TK_OPTIONAL_TEXT);
 }
@@ -330,7 +367,7 @@ static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
     if ((op != 2 && op != 3) || count < 3 || count > INT_MAX) {
       zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Invalid Tk command");
     }
-    status = tk_eval(r, interp, NULL, 0, args + 2, count - 2, 0);
+    status = tk_eval(r, ctx, NULL, 0, args + 2, count - 2, 0);
   }
   return tk_result(r, ctx, status, zx_void(),
                    op == 3   ? TK_LIST

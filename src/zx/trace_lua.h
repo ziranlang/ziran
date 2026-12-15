@@ -164,12 +164,40 @@ static inline int zx_trace_index(const ZxHeap *h, ZxValue key, int length,
   return 1;
 }
 
+/* A batch cannot call user code or relocate map entries. Cache only successful
+   lookups by identity, and read the current value even after an aliased write.
+   Equal strings with different identities still use the normal key comparison. */
+typedef struct {
+  const ZxHeap *map, *key;
+  ZxValue *slot;
+} ZxTraceMapSlot;
+
+enum { ZX_TRACE_MAP_SLOTS = 8 };
+
+static inline ZxValue *zx_trace_map_slot(const ZxHeap *h, ZxValue key,
+                                         ZxTraceMapSlot *slots) {
+  ZxValue map = {ZX_USERDATA, .heap = (ZxHeap *)h};
+  if (!slots || key.type != ZX_STRING) {
+    return zx_map_slot(map, key);
+  }
+  uintptr_t k = (uintptr_t)key.heap;
+  ZxTraceMapSlot *entry = slots + (((k >> 4) ^ (k >> 8)) & (ZX_TRACE_MAP_SLOTS - 1));
+  if (entry->map == h && entry->key == key.heap) {
+    return entry->slot;
+  }
+  ZxValue *slot = zx_map_slot(map, key);
+  if (slot) {
+    *entry = (ZxTraceMapSlot){h, key.heap, slot};
+  }
+  return slot;
+}
+
 static inline int zx_trace_get(const ZxHeap *h, ZxValue key, int optional,
-                               uint64_t bits, double *out) {
+                               uint64_t bits, double *out, ZxTraceMapSlot *slots) {
   if (h->type != ZX_USERDATA || h->items[2].type != ZX_VOID) {
     return 0;
   }
-  const ZxValue *slot = zx_map_slot((ZxValue){ZX_USERDATA, .heap = (ZxHeap *)h}, key);
+  const ZxValue *slot = zx_trace_map_slot(h, key, slots);
   if (!slot) {
     *out = zx_scalar_constant(bits);
     return optional;
@@ -182,14 +210,14 @@ static inline int zx_trace_get(const ZxHeap *h, ZxValue key, int optional,
 }
 
 static inline int zx_trace_key_store(ZxHeap *h, ZxValue key, double value,
-                                     ZxTraceWrite *undo) {
+                                     ZxTraceWrite *undo, ZxTraceMapSlot *slots) {
   if (key.type == ZX_NUMBER) {
     return zx_trace_store(h, key.number, value, undo);
   }
   if (h->type != ZX_USERDATA) {
     return 0;
   }
-  ZxValue *slot = zx_map_slot((ZxValue){ZX_USERDATA, .heap = h}, key);
+  ZxValue *slot = zx_trace_map_slot(h, key, slots);
   if (!slot || slot->type != ZX_NUMBER) {
     return 0;
   }

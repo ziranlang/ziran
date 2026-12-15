@@ -130,6 +130,12 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #else
   (void)slot;
 #endif
+  ZxTraceMapSlot slots[ZX_TRACE_MAP_SLOTS];
+  ZxTraceMapSlot *cache = NULL;
+  if (t->store && zx_trace_boxed_key(t, t->key)) {
+    memset(slots, 0, sizeof slots);
+    cache = slots;
+  }
   ZxTraceWrite undo = {0};
   ZxValue pending = {ZX_VOID};
   double last[ZX_TRACE_EXTRA];
@@ -187,7 +193,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
             goto done;
           }
         } else if (!zx_trace_get(h, key, s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits,
-                                 out)) {
+                                 out, t->store == s->left + 1u ? cache : NULL)) {
           goto done;
         }
         break;
@@ -246,7 +252,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       ZxHeap *h = zx_trace_container(frame, extra, t->store - 1);
       if (zx_trace_boxed_key(t, t->key)
               ? !zx_trace_key_store(h, *keys[t->key - ZX_TRACE_REGS], v[t->element],
-                                    &undo)
+                                    &undo, cache)
               : !zx_trace_store(h, v[t->key], v[t->element], &undo)) {
         break;
       }

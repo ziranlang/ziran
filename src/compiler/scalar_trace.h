@@ -42,8 +42,10 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
     } else if (s->op == ZX_GUARD_MAP_GET || s->op == ZX_GUARD_MAP_GET_DEFAULT) {
       fprintf(out, "      double t%u;\n      if (!zx_trace_get(t%u, ", dst, s->left);
       emit_trace_key(out, t, s->right);
-      fprintf(out, ", %d, UINT64_C(0x%016" PRIx64 "), &t%u)) break;\n",
-              s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits, dst);
+      fprintf(out, ", %d, UINT64_C(0x%016" PRIx64 "), &t%u,%s)) break;\n",
+              s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits, dst,
+              t->store == s->left + 1u && zx_trace_boxed_key(t, t->key) ? "slots"
+                                                                        : "NULL");
     } else if (s->op == ZX_GUARD_INDEX || s->op == ZX_TRACE_INDEX_LENGTH) {
       fprintf(out, "      double t%u;\n      if (!zx_trace_index(t%u, ", dst, s->left);
       emit_trace_key(out, t, s->right);
@@ -84,7 +86,7 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
 
 static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
   if (t->store && zx_trace_boxed_key(t, t->key)) {
-    fprintf(out, "      if (!zx_trace_key_store(t%u,*t%u,t%u,&undo)) break;\n",
+    fprintf(out, "      if (!zx_trace_key_store(t%u,*t%u,t%u,&undo,slots)) break;\n",
             t->store - 1, t->key, t->element);
   } else if (t->store) {
     fprintf(out, "      if (!zx_trace_store(t%u,t%u,t%u,&undo)) break;\n", t->store - 1,
@@ -258,6 +260,9 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   }
   if (t->store) {
     fputs("    ZxTraceWrite undo = {0};\n", out);
+    if (zx_trace_boxed_key(t, t->key)) {
+      fputs("    ZxTraceMapSlot slots[ZX_TRACE_MAP_SLOTS] = {0};\n", out);
+    }
   }
   if (t->append) {
     fputs("    ZxValue pending = {ZX_VOID};\n", out);

@@ -207,6 +207,46 @@ const mathBuiltins: Record<number, (...args: number[]) => number> = {
   78: Math.random
 };
 
+// Keep browser File objects in the host. Portable code sees only paths, and
+// a provider in the same VM can redeem each path once, even on a later frame.
+const dropLimit = 32;
+class FileDrops {
+  private pending: File[] = [];
+  private files = new Map<string, File>();
+
+  add(files: FileList) {
+    for (let i = 0; i < files.length && this.pending.length < dropLimit; i++) {
+      this.pending.push(files[i]);
+    }
+  }
+
+  poll() {
+    if (!this.pending.length) {
+      return [];
+    }
+    return this.pending.splice(0).map((file) => {
+      if (this.files.size >= dropLimit) {
+        this.files.delete(this.files.keys().next().value);
+      }
+      const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
+      const path = `/dropped/${id}/${file.name}`;
+      this.files.set(path, file);
+      return path;
+    });
+  }
+
+  take(path: string) {
+    const file = this.files.get(path);
+    this.files.delete(path);
+    return file;
+  }
+
+  clear() {
+    this.pending.length = 0;
+    this.files.clear();
+  }
+}
+
 // Both the packaged web app and the document runner resolve portable callbacks
 // in the owning VM, after provider preparation and only on the first call.
 export function serviceHost(
@@ -216,6 +256,9 @@ export function serviceHost(
 ) {
   const resolved = new Map<string, Function>();
   return {
+    takeDroppedFile(path: string): File | undefined {
+      return runtime().drops.take(path);
+    },
     native(name: string) {
       const vm = runtime();
       if (!vm.native) {
@@ -456,6 +499,7 @@ export class Runtime {
   private onStyle?: (css: string) => void;
   resources: any[] = [];
   readonly resourceURLs = new Map<number, string>();
+  readonly drops = new FileDrops();
 
   // A script-owned UI has no declarative mount. Register imports immediately
   // so layout effects see the styles of their own module on first render.
@@ -1331,6 +1375,11 @@ export class Runtime {
             ""
           );
         }
+        case 47:
+          if (args.length) {
+            throw Error("droppedFiles takes no arguments");
+          }
+          return this.drops.poll();
         case 50:
         case 51:
           if (args.length) {
@@ -5108,6 +5157,28 @@ export function mount(runtime, container = document.body): MountedView {
     },
     { signal }
   );
+  container.addEventListener(
+    "dragover",
+    (event) => {
+      if (event.dataTransfer?.types.includes("Files")) {
+        event.preventDefault();
+      }
+    },
+    { signal }
+  );
+  container.addEventListener(
+    "drop",
+    (event) => {
+      const files = event.dataTransfer?.files;
+      if (event.defaultPrevented || !files?.length) {
+        return;
+      }
+      event.preventDefault();
+      runtime.drops.add(files);
+      scheduleRefresh();
+    },
+    { signal }
+  );
   window.addEventListener("resize", scheduleRefresh, { signal });
   runtime.onAsyncProgress = scheduleRefresh;
   window.addEventListener(
@@ -5126,6 +5197,7 @@ export function mount(runtime, container = document.body): MountedView {
       URL.revokeObjectURL(url);
     }
     runtime.resourceURLs.clear();
+    runtime.drops.clear();
     runtime.onAsyncProgress = undefined;
     runtime.focus = undefined;
     runtime.bounds = undefined;

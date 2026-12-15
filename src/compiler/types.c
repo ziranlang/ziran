@@ -1710,8 +1710,16 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Symbol *value = frontend_find(scope, name, 0);
       const char *dot = strchr(name, '.');
       if (dot) {
-        source_diagnostic(n->source, n->start, "TS2503: Cannot find namespace '%.*s'.",
-                          (int)(dot - name), name);
+        const char *root = source_text(&f->arena, name, dot - name);
+        const char *suggestion = frontend_suggest_namespace(scope, root);
+        if (suggestion) {
+          source_diagnostic(n->source, n->start,
+                            "TS2833: Cannot find namespace '%s'. Did you mean '%s'?",
+                            root, suggestion);
+        } else {
+          source_diagnostic(n->source, n->start, "TS2503: Cannot find namespace '%s'.",
+                            root);
+        }
       } else if (value && value->declaration && value->scope != f->builtins &&
                  value->declaration->source == n->source) {
         source_diagnostic(

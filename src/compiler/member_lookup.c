@@ -82,7 +82,9 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   if (t->kind == ZX_FUNCTION) {
     return frontend_function_member(f, t, name);
   }
-  return t->kind == ZX_OBJECT ? frontend_object_member(f, t, name) : NULL;
+  return t->kind == ZX_OBJECT || t->kind == TYPE_NON_PRIMITIVE
+             ? frontend_object_member(f, t, name)
+             : NULL;
 }
 
 // Contextual object fields can belong to just one union member. Ordinary
@@ -145,7 +147,8 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
 
 /* Offer spelling suggestions only on the unknown-name error path. Keep
  * the edit distance bounded and exclude internal names and type aliases. */
-static const char *suggest_name(Scope *scope, const char *name, int member) {
+static const char *suggest_name(Scope *scope, const char *name, int member,
+                                int namespaces) {
   size_t length = strlen(name);
   if (!length || length > 64) {
     return NULL;
@@ -160,8 +163,11 @@ static const char *suggest_name(Scope *scope, const char *name, int member) {
   const char *suggestion = NULL;
   for (; scope; scope = scope->parent) {
     for (Symbol *s = scope->symbols; s; s = s->next) {
-      if (s->is_type || !s->name || (!member && !isalpha((unsigned char)*s->name)) ||
-          !strcmp(name, s->name)) {
+      int is_namespace =
+          s->is_type == SYMBOL_NAMESPACE ||
+          (!s->is_type && s->declaration && (s->declaration->flags & F_NAMESPACE));
+      if ((namespaces ? !is_namespace : s->is_type != 0) || !s->name ||
+          (!member && !isalpha((unsigned char)*s->name)) || !strcmp(name, s->name)) {
         continue;
       }
       size_t size = strlen(s->name);
@@ -194,7 +200,11 @@ static const char *suggest_name(Scope *scope, const char *name, int member) {
 }
 
 const char *frontend_suggest_binding(Scope *scope, const char *name) {
-  return suggest_name(scope, name, 0);
+  return suggest_name(scope, name, 0, 0);
+}
+
+const char *frontend_suggest_namespace(Scope *scope, const char *name) {
+  return suggest_name(scope, name, 0, 1);
 }
 
 const char *frontend_suggest_member(Frontend *f, Type *object, const char *name) {
@@ -208,5 +218,5 @@ const char *frontend_suggest_member(Frontend *f, Type *object, const char *name)
   if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
     return frontend_suggest_member(f, object->element, name);
   }
-  return suggest_name(&(Scope){.symbols = object->properties}, name, 1);
+  return suggest_name(&(Scope){.symbols = object->properties}, name, 1, 0);
 }

@@ -474,6 +474,35 @@ static void expand_tuple_parameters(Frontend *f, Type *fn, size_t prefix, Type *
   fn->rest = tuple->rest;
 }
 
+static int numeric_member_name(const char *);
+
+/* A fresh literal contributes all matching property values. A computed key
+ * alone does not describe the literal's named or numeric properties. */
+static Type *infer_index_value(Frontend *f, Type *value, const char *key) {
+  int numbers = !strcmp(key, "number"), strings = !strcmp(key, "string");
+  if (!numbers && !strings) {
+    return !strcmp(key, "symbol") ? value->symbol_index : NULL;
+  }
+  if (!value->syntax || value->syntax->kind != N_OBJECT) {
+    return numbers && value->number_index ? value->number_index : value->element;
+  }
+  Type *result = NULL;
+  for (Node *entry = value->syntax->items; entry; entry = entry->next) {
+    if (!entry->a || (entry->flags & F_SPREAD)) {
+      continue;
+    }
+    Type *computed = entry->b ? entry->b->type : NULL;
+    if (computed && computed->kind == TYPE_SYMBOL) {
+      continue;
+    }
+    if (strings || (computed && frontend_kind(computed) == ZX_NUMBER) ||
+        (entry->text && numeric_member_name(entry->text))) {
+      result = frontend_union(f, result, entry->a->type);
+    }
+  }
+  return result;
+}
+
 static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
                                  const char *param, Type *value,
                                  const InferencePath *path) {
@@ -482,6 +511,13 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
   }
   if (pattern->kind == N_TYPE_INFER && !strcmp(pattern->text, param)) {
     return value;
+  }
+  if (pattern->kind == N_TYPE_INTERSECTION) {
+    /* An argument must satisfy every constituent, so each one can supply
+     * candidates. Check the combined parameter after instantiation. */
+    Type *candidate = infer_argument_path(f, scope, pattern->a, param, value, path);
+    return candidate ? candidate
+                     : infer_argument_path(f, scope, pattern->b, param, value, path);
   }
   if (pattern->kind == N_TYPE_UNION) {
     // A structured alternative such as () => T provides more information
@@ -600,6 +636,17 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
       return value;
     }
     for (Node *field = pattern->items; field; field = field->next) {
+      if (field->text && !strcmp(field->text, "[]") && field->a &&
+          field->a->kind == N_TYPE_NAME && !(field->flags & F_MAPPED)) {
+        /* A string index also covers numeric property names, whereas a
+         * numeric index gives no information about arbitrary string keys. */
+        Type *indexed = infer_index_value(f, value, field->a->text);
+        Type *candidate =
+            infer_argument_path(f, scope, field->annotation, param, indexed, path);
+        if (candidate) {
+          return candidate;
+        }
+      }
       for (Symbol *actual = value->properties; actual; actual = actual->next) {
         if (field->text && !strcmp(field->text, actual->name)) {
           Type *candidate = infer_argument_path(f, scope, field->annotation, param,

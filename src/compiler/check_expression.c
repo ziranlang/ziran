@@ -238,14 +238,13 @@ static void require_initializer(Check *c, Node *at, Node *expr, Type *value,
   require_type(at, value, target);
 }
 
-static void require_array_item(Node *node, Type *value, Type *array) {
+/* A union of arrays accepts only values valid for every receiver. */
+static int accepts_array_item(Type *value, Type *array) {
   if (array->kind == TYPE_UNION) {
-    require_array_item(node, value, array->element);
-    require_array_item(node, value, array->result);
-  } else if (!check_assignable(value, array->element, 0)) {
-    source_error(node->source, node->start,
-                 "TS2345: argument is not assignable to the array element type");
+    return accepts_array_item(value, array->element) &&
+           accepts_array_item(value, array->result);
   }
+  return check_assignable(value, array->element, 0);
 }
 
 static Type *literal(Check *c, Node *n, int kind) {
@@ -277,6 +276,18 @@ static Type *assigned_union(Frontend *f, Type *target, Type *value) {
   }
   Type *accepting = assigned_alternatives(f, target, value);
   return accepting ? accepting : value;
+}
+
+/* An assignment evaluates to the written value. An empty array literal has
+ * no elements, even when its destination accepts a wider mutable array. */
+static Type *assignment_value(Check *c, Node *rhs, Type *value) {
+  if (rhs->kind == N_ARRAY && !rhs->items && !rhs->b && value->kind == ZX_ARRAY &&
+      !value->syntax) {
+    Type *empty = primitive(c, ZX_ARRAY);
+    empty->element = primitive(c, TYPE_NEVER);
+    return empty;
+  }
+  return value;
 }
 
 /* Keys have a declared set of possible names. Copying them into a mutable
@@ -332,7 +343,9 @@ static Type *present_operand(Check *c, Node *value, size_t at, Type *type) {
   if (value->kind == N_NULL || value->kind == N_UNDEFINED) {
     source_diagnostic(value->source, at, "TS18050: The value '%s' cannot be used here.",
                       what);
-  } else if (value->kind == N_NAME || value->kind == N_GET || value->kind == N_INDEX) {
+  } else if (!(at < value->start && value->source->text[at] == '(') &&
+             (value->kind == N_NAME || value->kind == N_GET ||
+              value->kind == N_INDEX)) {
     source_diagnostic(value->source, at, "TS%u: The value is possibly %s.",
                       18046 + parts, what);
   } else {
@@ -1802,7 +1815,7 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
   }
   Type *item = frontend_element(f, receiver);
   Type *mapped = NULL, *accumulator = item;
-  int kind = method->arguments;
+  int kind = method->arguments, invalid_item = 0;
   if (kind == ARRAY_REDUCER && n->a->annotation) {
     if (n->a->annotation->next || count != 2) {
       source_error(
@@ -1872,15 +1885,23 @@ static Type *array_call(Check *c, Node *n, Type *receiver, const ArrayMethod *me
       }
     } else if (kind == ARRAY_ITEMS || (kind == ARRAY_SEARCH && i == 0) ||
                (kind == ARRAY_REPLACE && i == 1) || (kind == ARRAY_SPLICE && i >= 2)) {
+      Type *element;
       if ((arg->flags & F_SPREAD) && (kind == ARRAY_ITEMS || kind == ARRAY_SPLICE)) {
         Type *spread = check_expression(c, arg->a, NULL);
-        Type *element = frontend_iteration_element(f, spread);
+        element = frontend_iteration_element(f, spread);
         if (!element) {
           source_error(arg->source, arg->start, "TS2488: spread requires an iterable");
         }
-        require_array_item(arg, element, receiver);
       } else {
-        require_array_item(arg, check_expression(c, arg, item), receiver);
+        element = check_expression(c, arg, item);
+      }
+      /* Report the first incompatible argument per call, then continue
+       * checking the remaining expressions and subsequent statements. */
+      if (!invalid_item && !accepts_array_item(element, receiver)) {
+        source_diagnostic(
+            arg->source, arg->start,
+            "TS2345: argument is not assignable to the array element type");
+        invalid_item = 1;
       }
     } else {
       Type *index = primitive(c, ZX_NUMBER);
@@ -3521,6 +3542,11 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
     source_diagnostic(n->source, n->start,
                       "TS2454: variable %s is used before being assigned", n->text);
     n->flags |= F_UNASSIGNED_READ;
+    /* The error recovery type any would make a never value incompatible
+     * with its own declared type and introduce a second assignment error. */
+    if (type->kind == TYPE_NEVER) {
+      return type;
+    }
     /* Keep a union's alternatives available for independent assignment
      * and member diagnostics. An uninitialized callable has no signature
      * to invoke, so avoid a second call error during recovery. */
@@ -4474,6 +4500,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         }
         Type *right = check_expression(&branch, n->b, a);
         require_type(n->a, right, a);
+        Type *written = right;
         // Keep contextual element and field types when initializing an
         // empty collection. The left value may already have been narrowed.
         if (a->kind == ZX_ARRAY || a->kind == ZX_OBJECT) {
@@ -4483,6 +4510,11 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         }
         t = frontend_logical(c->frontend, read, right, n);
         check_assign(c, n->a, t);
+        if (op[0] == '&') {
+          /* The expression includes the declared falsy alternatives, while
+           * the binding keeps its control-flow narrowing after the write. */
+          t = frontend_logical(c->frontend, a, assignment_value(c, n->b, written), n);
+        }
         break;
       }
       if (strcmp(op, "=")) {
@@ -4553,6 +4585,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
            !setter_parameter(n->a, n->a->a->type))) {
         check_assign(c, n->a, known);
       }
+      t = assignment_value(c, n->b, t);
       break;
     }
     if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {

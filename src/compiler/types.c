@@ -1219,6 +1219,27 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   if (depth > 64) {
     return frontend_primitive(f, TYPE_NEVER);
   }
+  /* Callable intersections expose overloads in declaration order. Never
+   * append to an alias's own signature list: it may be used independently. */
+  if (a->kind == ZX_FUNCTION && b->kind == ZX_FUNCTION && a != b) {
+    Type *head = NULL, **tail = &head;
+    Type *parts[] = {a, b};
+    for (size_t i = 0; i < 2; i++) {
+      Type *signature = parts[i];
+      if (signature->next && signature->syntax &&
+          signature->syntax->kind == N_FUNCTION && signature->syntax->c) {
+        signature = signature->next;
+      }
+      for (; signature; signature = signature->next) {
+        Type *copy = frontend_primitive(f, ZX_FUNCTION);
+        *copy = *signature;
+        copy->next = NULL;
+        *tail = copy;
+        tail = &copy->next;
+      }
+    }
+    return head;
+  }
   /* Distributing a type parameter's constraint loses its identity. */
   if (a->syntax && a->syntax->kind == N_TYPE_PARAMETER && check_assignable(a, b, 0)) {
     return a;

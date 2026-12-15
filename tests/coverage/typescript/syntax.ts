@@ -207,7 +207,14 @@ export function syntax(p: Probes) {
     'import {n as local} from "./helper.ts";'
   );
   run("ImportType", 'const x: import("./helper.ts").Point = {x: 9}; print(x.x);', "9");
-  run("IndexSignature", 'const x: {[k: string]: number} = {a: 2}; print(x["a"]);', "2");
+  run(
+    "IndexSignature",
+    `const x: {[k: string]: number} = {a: 2, 1: 7};
+     const n: number = first(x);
+     print(x["a"], n + 1);`,
+    "2 8",
+    "function first<T>(x: {[k: number]: T}): T { return x[1]; }"
+  );
   run(
     "InferType",
     "const x: Item<number[]> = 8; print(x + 1);",
@@ -216,8 +223,13 @@ export function syntax(p: Probes) {
   );
   run(
     "IntersectionType",
-    "const x: {a: number} & {b: number} = {a: 2, b: 3}; print(x.a + x.b);",
-    "5"
+    `const x: {a: number} & {b: number} = {a: 2, b: 3};
+     const f = ((v: string | number) => v) as unknown as Both;
+     const n: number = f(x.a + x.b);
+     const s: string = f("blue");
+     print(n + 1, s);`,
+    "6 blue",
+    "type Both = ((x: number) => number) & ((x: string) => string);"
   );
   run(
     "LabeledStatement",

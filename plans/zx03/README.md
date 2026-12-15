@@ -214,6 +214,14 @@ The planner reserves module variables before tracing either arm of a loop.
 Module variables and captured cells share 16 extra slots. A top-level sum
 can therefore use the same numeric loop as a function-local sum.
 
+The portable executor can evaluate a short arithmetic expression over 32
+range or list items at a time. It dispatches each independent operation
+once per group, then applies the selected additions or subtractions in
+source order. A filter may skip an update but must advance the same input.
+A failed expression guard discards the uncommitted group. A failed reduction
+stops at the first term that cannot be applied, preserving the loop variable
+and the preceding total for replay. No executable memory is required.
+
 For one isolated integer sum or difference, the direct executor and generated
 C99 can continue after the total leaves the exact 53-bit range. Both arms
 must leave the total unobserved except for the update. A starting magnitude

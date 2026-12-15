@@ -109,6 +109,31 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
   }
 }
 
+/* Only a changed binding needs another plan. Keep the usual compiled path
+   free of counters. Pace unsuccessful attempts per activation, and let a
+   successful batch immediately continue at the next backedge. */
+static void emit_trace_miss(FILE *out, const ZxFunction *f, const Registers *regs,
+                            unsigned top, unsigned tail) {
+  fputs(" else if (!r->lua_debug_event && !(trace_misses++ & 63)) {\n", out);
+  if (regs->count < f->registers) {
+    unsigned local = regs->count;
+    fputs("    static const uint8_t map[] = {", out);
+    for (unsigned i = 0; i < f->registers; ++i) {
+      unsigned slot = regs->slots[i];
+      fprintf(out, "%u,", slot == UINT32_MAX ? local++ : slot);
+    }
+    fputs("};\n    ZxValue *const locals[] = {", out);
+    for (unsigned i = 0; i < f->registers; ++i) {
+      if (regs->slots[i] == UINT32_MAX) {
+        fprintf(out, "&v%u,", i);
+      }
+    }
+    fputs("};\n", out);
+  }
+  fprintf(out, "    if (zx_native_trace(r,&frame,%u,%u,%s)) trace_misses = 0;\n  }",
+          top, tail, regs->count < f->registers ? "map,locals" : "NULL,NULL");
+}
+
 /* Emit the same trace as the interpreter, using named C scalars. The host
    compiler can propagate the selectors and keep carried values in registers. */
 static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
@@ -276,7 +301,11 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->store) {
     fputs("    zx_trace_restore(undo);\n", out);
   }
-  fputs("  }\n  }\n", out);
+  fputs("  }", out);
+  if (t->method_count || t->callee_count) {
+    emit_trace_miss(out, f, regs, top, tail);
+  }
+  fputs("\n  }\n", out);
   /* Inverting a single fully joined fork would emit the same loop twice. */
   return fork < t->count && t->forks == 1 && other.forks == 1;
 }

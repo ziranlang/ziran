@@ -594,6 +594,20 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
           "  ZxFrame frame = zx_native_frame(r, closure, args, argc, %u);\n"
           "  r->frame = &frame;\n",
           registers.count);
+  if (f->registers <= ZX_TRACE_REGS) {
+    int call = 0;
+    for (unsigned i = 0; i < f->length; ++i) {
+      const ZxInstruction *op = f->code + i;
+      if (op->op == ZX_OP_CALL ||
+          (op->op == ZX_OP_GUARDED && op->args[1] == ZX_GUARD_MEMBER)) {
+        call = 1;
+      }
+      if (call && op->op == ZX_OP_JUMP && op->args[0] < i) {
+        fputs("  uint8_t trace_misses = 0; (void)trace_misses;\n", out);
+        break;
+      }
+    }
+  }
   for (uint32_t i = 0; i < f->registers; i++) {
     if (registers.slots[i] == UINT32_MAX) {
       fprintf(out, "  ZxValue v%u = {0};\n", i);

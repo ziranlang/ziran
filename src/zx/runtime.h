@@ -668,6 +668,8 @@ void zx_safepoint(ZxRuntime *);
 void zx_release_operands(ZxFunction *, uint32_t first, uint32_t end);
 void zx_dispose_function(ZxFunction *);
 void zx_clear_trace_sites(ZxRuntime *);
+int zx_native_trace(ZxRuntime *, ZxFrame *, unsigned, unsigned, const uint8_t *,
+                    ZxValue *const *);
 void zx_dispose(ZxRuntime *);
 ZxValue zx_interpret(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 

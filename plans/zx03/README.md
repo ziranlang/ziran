@@ -71,7 +71,12 @@ A replaced method or a method borrowed from another object uses normal
 dispatch. A failed arithmetic guard leaves all fields unchanged
 until ordinary execution reaches the corresponding write. Numeric helper
 calls can consume method results and supply arguments within the same loop.
-Direct execution can replace a cached plan when a live method changes.
+Both tiers can replace a cached plan when a live method changes. If a compiled
+loop misses its entry guards, the first miss and every 64th subsequent miss
+in that activation can build a new plan from live bindings. The runner maps
+native slots and C locals back to the image's register order for that batch.
+A successful batch resets the counter. The compiled loop retains its original
+fast path and the plan cache holds no references to application objects.
 
 For direct uses of Python's built-in `range`, the frontend evaluates fixed
 positional bounds once in order. Numeric loops and eager comprehensions use

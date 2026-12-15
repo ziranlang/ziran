@@ -45,6 +45,34 @@ static Vector2 limits(int maximum) {
                  : (Vector2){hints.min_width, hints.min_height};
 }
 
+static Vector2 icon_size(int index) {
+  Atom type;
+  int format = 0;
+  unsigned long count = 0, after = 0;
+  unsigned char *data = NULL;
+  XGetWindowProperty(display, find_window("Canvas two"),
+                     XInternAtom(display, "_NET_WM_ICON", False), 0, 65536, False,
+                     XA_CARDINAL, &type, &format, &count, &after, &data);
+  if (!data || format != 32 || after) {
+    abort();
+  }
+  Vector2 size = {0};
+  const unsigned long *words = (const unsigned long *)data;
+  for (unsigned long i = 0; i + 2 <= count;) {
+    unsigned long width = words[i], height = words[i + 1];
+    if (!width || !height || width > (count - i - 2) / height) {
+      abort();
+    }
+    if (index-- == 0) {
+      size = (Vector2){width, height};
+      break;
+    }
+    i += 2 + width * height;
+  }
+  XFree(data);
+  return size;
+}
+
 static int opacity(void) {
   Atom type;
   int format = 0;
@@ -76,6 +104,10 @@ static int pixel(int x, int y) {
   return rgb;
 }
 #else
+static Vector2 icon_size(int index) {
+  return zr_window_vector(zr_window_query("iconSize", index, 0));
+}
+
 static Vector2 limits(int maximum) {
   return zr_window_vector(zr_window_query(maximum ? "getMaxSize" : "getMinSize", 0, 0));
 }
@@ -119,6 +151,24 @@ int main(void) {
   PollInputEvents();
   printf("SetWindowTitle %d %d %d\n", named, titled("Canvas one"),
          titled("Canvas two"));
+  Image icons[] = {GenImageColor(16, 16, RED), GenImageColor(32, 32, BLUE),
+                   GenImageColor(24, 24, GREEN)};
+  SetWindowIcon(icons[2]);
+  PollInputEvents();
+  Vector2 single = icon_size(0);
+  SetWindowIcons(icons, 2);
+  PollInputEvents();
+  Vector2 small = icon_size(0), large = icon_size(1), extra = icon_size(2);
+  printf("SetWindowIcons %d %d %d %d %d\n", (int)small.x, (int)small.y, (int)large.x,
+         (int)large.y, (int)extra.x);
+  SetWindowIcon(icons[0]);
+  PollInputEvents();
+  Vector2 replacement = icon_size(0), removed = icon_size(1);
+  printf("SetWindowIcon %d %d %d %d %d\n", (int)single.x, (int)single.y,
+         (int)replacement.x, (int)replacement.y, (int)removed.x);
+  for (int i = 0; i < 3; ++i) {
+    UnloadImage(icons[i]);
+  }
   SetWindowPosition(41, 53);
   PollInputEvents();
   Vector2 a = GetWindowPosition();
@@ -186,6 +236,58 @@ int main(void) {
 #ifdef RAYLIB_REFERENCE
   XCloseDisplay(display);
 #endif
+  CloseWindow();
+  InitWindow(96, 64, "Key test");
+  if (!IsWindowReady()) {
+    return 1;
+  }
+  SetExitKey(KEY_A);
+  SetWindowTitle("Await escape");
+  double deadline = GetTime() + 8;
+  int escaped = 0;
+  while (GetTime() < deadline) {
+    PollInputEvents();
+    if (GetKeyPressed() == KEY_ESCAPE) {
+      escaped = 1;
+    }
+    if (escaped && !IsWindowFocused() && IsCursorOnScreen()) {
+      break;
+    }
+    WaitTime(0.005);
+  }
+  int shouldClose = WindowShouldClose(), inside = IsCursorOnScreen(),
+      blurred = !IsWindowFocused();
+  SetWindowFocused();
+  deadline = GetTime() + 5;
+  while (!IsWindowFocused() && GetTime() < deadline) {
+    PollInputEvents();
+    WaitTime(0.005);
+  }
+  int focused = IsWindowFocused();
+  int pressed = IsKeyDown(KEY_A);
+  SetWindowTitle("Await A");
+  deadline = GetTime() + 8;
+  while (GetTime() < deadline) {
+    PollInputEvents();
+    if (GetKeyPressed() == KEY_A || IsKeyDown(KEY_A)) {
+      pressed = 1;
+    }
+    if (pressed && !IsCursorOnScreen()) {
+      break;
+    }
+    WaitTime(0.005);
+  }
+#ifdef RAYLIB_REFERENCE
+  /* A missed X11 event is an invalid reference, never a passing baseline. */
+  if (!escaped || shouldClose || !pressed || !WindowShouldClose() || !blurred ||
+      !focused || !inside || IsCursorOnScreen()) {
+    abort();
+  }
+#endif
+  printf("SetExitKey %d %d %d %d\n", escaped, shouldClose, pressed,
+         WindowShouldClose());
+  printf("SetWindowFocused %d %d\n", blurred, focused);
+  printf("IsCursorOnScreen %d %d\n", inside, IsCursorOnScreen());
   CloseWindow();
   return 0;
 }

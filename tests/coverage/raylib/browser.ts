@@ -67,6 +67,30 @@ try {
     viewport: { width: 1280, height: 1024 },
     screen: { width: 1280, height: 1024 }
   });
+  if (names.has("SetExitKey")) {
+    // The C entry runs synchronously. Dispatch DOM input on the two genuine
+    // focus transitions so each event reaches the canvas before the next poll.
+    await page.addInitScript(() => {
+      let stage = 0;
+      document.addEventListener("focusin", (event) => {
+        const node = event.target;
+        if (!(node instanceof HTMLCanvasElement)) {
+          return;
+        }
+        if (stage === 0 && document.title === "Key test") {
+          stage++;
+          node.dispatchEvent(new MouseEvent("mouseenter"));
+          node.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
+          node.dispatchEvent(new KeyboardEvent("keyup", { code: "Escape" }));
+          node.blur();
+        } else if (stage === 1 && document.title === "Await escape") {
+          stage++;
+          node.dispatchEvent(new MouseEvent("mouseleave"));
+          node.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyA" }));
+        }
+      });
+    });
+  }
   const errors: string[] = [];
   let output = "";
   page.on("pageerror", (error: Error) => errors.push(error.message));

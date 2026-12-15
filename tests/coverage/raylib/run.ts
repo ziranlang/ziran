@@ -186,13 +186,16 @@ export function raylib(
       native: observations(run(native(audioImage), [], dir))
     };
     results.push(...compare(audioSource, audioExpected, audioActual));
+    const inputDriver = path.join(root, "tests/coverage/raylib/input.py");
     const windowActual = {
-      zx: observations(run("xvfb-run", ["-a", runner, "--config", windowConfig], dir)),
+      zx: observations(
+        run("python3", [inputDriver, runner, "--config", windowConfig], dir)
+      ),
       browser: observations(
         run(process.execPath, [browserWorker, root, windowWeb, windowFeatures])
       ),
       native: observations(
-        run("xvfb-run", ["-a", frozen.windowNative(windowImage)], dir)
+        run("python3", [inputDriver, frozen.windowNative(windowImage)], dir)
       )
     };
     results.push(...compare(windowSource, windowExpected, windowActual));

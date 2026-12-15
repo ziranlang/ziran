@@ -138,8 +138,12 @@ canvas at the same screen size and scale. The Linux ZX and native builds need
 SDL2, X11 and XRandR development files. The reference reads title, size hints,
 opacity and presented pixels directly from X11. Compare these with the host
 window or canvas after changing state, including a manual buffer swap. Monitor
-selection covers centering on a single display. Cursor checks cover visibility
-and recentering. They do not establish that asynchronous pointer lock was granted.
+selection covers centering on a single display. Check icon replacement and
+ordered dimensions through X11 properties and favicon links. Input cases use
+`xdotool` and `xwininfo` on private X11. Chromium dispatches synthetic DOM key
+and pointer events during real focus changes. Compare exit key remapping,
+focus recovery, cursor visibility, pointer crossings and recentering. These
+checks do not establish that asynchronous pointer lock was granted.
 Window cases report `browser` alongside ZX and native. The runner records hashes
 of the window provider, image and packaged web files.
 

@@ -111,7 +111,8 @@ def main():
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         env.pop(key, None)
     env['HARMONY_DESKTOP_RECOVERY'] = '0'
-    subprocess.run(['xvfb-run', '-a', binary], cwd=directory, env=env, check=True)
+    command = ['python3', HERE / 'input.py', binary] if args.window else ['xvfb-run', '-a', binary]
+    subprocess.run(command, cwd=directory, env=env, check=True)
 
 
 if __name__ == '__main__':

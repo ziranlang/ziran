@@ -719,7 +719,17 @@ BusyBox (`LINUX_BUSYBOX`), GCC multilib with i386 and x32 development libraries,
 and a kernel with IA32 emulation and x32 support (`LINUX_KERNEL`, defaulting to
 `/boot/vmlinuz-$(uname -r)`). `LINUX_CFLAGS_32`, `LINUX_CFLAGS_x32` and
 `LINUX_CFLAGS_64` may specify the toolchain's include and library paths.
-The diskless guest boots with `syscall.x32=y` and uses loopback and tmpfs.
+The diskless guest boots with `syscall.x32=y` and uses loopback, tmpfs, an
+ext4 quota volume and swap on disposable RAM disks. Install `mkfs.ext4` and
+`modprobe` on the build host. For an unpacked guest kernel set `LINUX_MODULES_ROOT`
+to the directory containing `lib/modules` and `LINUX_MODULES_RELEASE` to the
+matching release. The guest loads its own `brd`, `ext4`, `quota_v2` and `ts_kmp`
+modules. The runner records the hashes of the kernel, modules and BusyBox.
+
+After the behavior cases a guest-only filter reports syscall numbers for tagged
+calls without executing the operations. Probe return paths compare named and
+numeric calls in child processes. Both executors must match the pinned ABI
+numbers. Dispatch evidence never contributes to the behavior score.
 Only the guest runs the namespace, mount, hostname and chroot cases. Each
 architecture runs both a static headless ZX interpreter and an executable
 compiled from the same image. The malformed argument checks run on the host.

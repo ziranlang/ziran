@@ -4,6 +4,7 @@ from collections import Counter
 from hashlib import sha256
 from html import escape
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +26,13 @@ def read_report():
         counts['pass'], counts['fail'], counts['untested']) != (
             report['verified'], report['failed'], report['untested']):
         raise ValueError('Invalid Linux measurement counts')
+    if report.get('dispatch_verified', 0) != (pin['total'] if report.get('guest') else 0):
+        raise ValueError('Incomplete Linux dispatch measurement')
     for row in report['results']:
+        if report.get('dispatch_verified'):
+            expected = int(re.search(r'(\d+)\)?$', row['id'])[1])
+            if row.get('dispatch') != {'zx': expected, 'native': expected}:
+                raise ValueError(f"Wrong syscall number for {row['id']}")
         if row['status'] == 'untested':
             if row['cases']:
                 raise ValueError('Untested Linux API has behavior evidence')
@@ -67,6 +74,13 @@ def suite(report):
 def content(report, scorecard, explorer):
     counts = (report['verified'], report['failed'], report['untested'])
     summary = scorecard('linux', 'Linux', counts, scope=report['abi'] + ' · ZX + native')
+    dispatch = ''
+    if report.get('dispatch_verified'):
+        dispatch = (f'<p><strong>Syscall dispatch passed for all {report["total"]:,} entries (100%).</strong> '
+                    'The guest checks which syscall number reaches the kernel from each executor. '
+                    'It compares named and numeric calls separately for probe returns. '
+                    'The behavior score requires an independent operation for each entry. '
+                    'Retired syscall numbers stay in the inventory.</p>')
     option = '--linux-guest ' if report.get('guest') else ''
     rows = []
     for abi, label in LABELS.items():
@@ -77,7 +91,7 @@ def content(report, scorecard, explorer):
     sources = ''.join(f'<li><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/{escape(item["path"])}">'
                       f'{escape(item["path"])}</a><code class="digest">{item["sha256"]}</code></li>'
                       for item in report['sources'])
-    return (f'<section id="linux"><h1>Linux APIs</h1><div class="standards-grid">{summary}</div>'
+    return (f'<section id="linux"><h1>Linux APIs</h1><div class="standards-grid">{summary}</div>{dispatch}'
             '<p>Passing means the registered behavior checks passed in both ZX execution paths. '
             'Each entry covers only the operations listed for its ABI.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">ABI</th>'

@@ -94,12 +94,12 @@ def measure(inventory, guest=False):
     before = {path: sha256(path.read_bytes()).hexdigest() for path in sources}
     # Build once per executor, run sequentially, and leave no files/processes.
     command(["make", "-s", "build/ziran-run"])
-    runs = {}
+    runs, dispatch = {}, {}
     host, metadata = platform.release(), {}
     with tempfile.TemporaryDirectory(prefix="ziran-linux-") as temporary:
         temporary = Path(temporary)
         if guest:
-            runs, host, metadata = measure_guest(command, temporary, SOURCE)
+            runs, host, metadata, dispatch = measure_guest(command, temporary, SOURCE, entries)
         else:
             runs['64'] = {}
             for target in ("zx", "native"):
@@ -125,12 +125,14 @@ def measure(inventory, guest=False):
             cases = {}
         status = ('pass' if all(row['passed'] for rows in cases.values() for row in rows) else 'fail') if cases else 'untested'
         results.append(dict(id=entry, abi=abi, name=name, number=number, status=status, cases=cases))
+        if guest:
+            results[-1]["dispatch"] = dispatch[entry]
     if any(sha256(path.read_bytes()).hexdigest() != digest for path, digest in before.items()):
         raise ValueError('Linux coverage inputs changed during execution; rerun the suite')
     counts = {status: sum(row['status'] == status for row in results)
               for status in ('pass', 'fail', 'untested')}
     return {key: item for key, item in inventory.items() if key != 'symbols'} | dict(
-        verified=counts['pass'], failed=counts['fail'], untested=counts['untested'],
+        dispatch_verified=len(dispatch), verified=counts['pass'], failed=counts['fail'], untested=counts['untested'],
         missing=counts['fail'] + counts['untested'], host=host, guest=metadata,
         abi='x86_64 LP64, i386, x32' if guest else 'x86_64 LP64', executors=['zx', 'native'], boundary_checks=boundaries,
         sources=[dict(path=str(path.relative_to(ROOT)), sha256=before[path])

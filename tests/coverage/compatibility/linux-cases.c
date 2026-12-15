@@ -1280,6 +1280,295 @@ static int guest_root_change(void) {
          word(status, 0) == 0;
 }
 
+/* These volumes, kernel modules and keyrings exist only inside the diskless
+   guest. Use the distribution's unmodified text-search module, never a host
+   module loader. Each executor returns the guest to its original state. */
+static void guest_volumes(void) {
+  zx_value info = bytes(24), other = bytes(24);
+  int dir = value(RUN("open", "/volume", 65536));
+  CHECK("quotactl", success(RUN("quotactl", 0x80000500U, "/dev/ram0", 0, info)) &&
+                        word(info, 20) != 0);
+  CHECK("quotactl_fd", dir >= 0 &&
+                           success(RUN("quotactl_fd", dir, 0x80000500U, 0, other)) &&
+                           word(info, 20) == word(other, 20));
+  RUN("close", dir);
+  CHECK("swapon", success(RUN("swapon", "/dev/ram1", 0)));
+  CHECK("swapoff", success(RUN("swapoff", "/dev/ram1")));
+  int file = value(RUN("open", "/ts_kmp.ko", 0));
+  zx_value module = bytes(131072);
+  int size = value(RUN("read", file, module, 131072));
+  CHECK("init_module", size > 0 && success(RUN("init_module", module, size, "")) &&
+                           success(RUN("access", "/sys/module/ts_kmp", 0)));
+  CHECK("delete_module", success(RUN("delete_module", "ts_kmp", 2048)) &&
+                             error(RUN("access", "/sys/module/ts_kmp", 0)) == 2);
+  CHECK("finit_module", file >= 0 && success(RUN("finit_module", file, "", 0)) &&
+                            success(RUN("access", "/sys/module/ts_kmp", 0)) &&
+                            success(RUN("delete_module", "ts_kmp", 2048)));
+  RUN("close", file);
+}
+
+static void guest_kernel_objects(void) {
+  /* Exercise the private process keyring with a public test string. */
+  int ring = value(RUN("keyctl", 0, -2, 1));
+  int key = value(RUN("add_key", "user", "zx-test", "demo", 4, ring));
+  CHECK("add_key", ring > 0 && key > 0);
+  CHECK("request_key",
+        value(RUN("request_key", "user", "zx-test", 0, 0)) == key && key > 0);
+  zx_value text = bytes(4);
+  CHECK("keyctl", value(RUN("keyctl", 11, key, text, 4)) == 4 &&
+                      word(text, 0) == 0x6f6d6564 &&
+                      success(RUN("keyctl", 9, key, ring)));
+  /* Create an ordinary array map. No BPF program is loaded or attached. */
+  zx_value attr = bytes(72);
+  put(attr, 0, 2);
+  put(attr, 4, 4);
+  put(attr, 8, 4);
+  put(attr, 12, 2);
+  int map = value(RUN("bpf", 0, attr, 72));
+  CHECK("bpf", map >= 0 && success(RUN("close", map)));
+  int fd = value(RUN("userfaultfd", 1));
+  zx_value api = bytes(24);
+  put(api, 0, 0xaa);
+  CHECK("userfaultfd", fd >= 0 && success(RUN("ioctl", fd, 0xc018aa3fU, api)) &&
+                           word(api, 0) == 0xaa && word(api, 16) != 0);
+  RUN("close", fd);
+  zx_value length = bytes(4), ids = bytes(256);
+  put(length, 0, 256);
+  int count = value(RUN("lsm_list_modules", ids, length, 0));
+  CHECK("lsm_list_modules",
+        count > 0 && word(length, 0) == 8 * count && word(ids, 0) != 0);
+  zx_value context = bytes(1024);
+  put(length, 0, 1024);
+  CHECK("lsm_get_self_attr",
+        value(RUN("lsm_get_self_attr", 100, context, length, 0)) > 0 &&
+            word(context, 0) > 0 && word(length, 0) >= 32);
+  zx_value descriptor = bytes(16);
+  CHECK("modify_ldt", value(RUN("modify_ldt", 0, descriptor, 16)) == 0);
+  CHECK("ioperm", success(RUN("ioperm", 128, 1, 0)));
+  CHECK("iopl", success(RUN("iopl", 0)));
+  /* Exercise the image-unload and Ctrl-Alt-Delete policy commands. Neither
+     boots a kernel nor initiates a restart. */
+  CHECK("kexec_load", success(RUN("kexec_load", 0, 0, 0, 0x3e0000)));
+#if !defined(CASE_I386)
+  CHECK("kexec_file_load", success(RUN("kexec_file_load", -1, -1, 0, 0, 1)));
+#endif
+  CHECK("reboot", success(RUN("reboot", 0xfee1deadU, 672274793, 0, 0)) &&
+                      success(RUN("reboot", 0xfee1deadU, 672274793, 0x89abcdefU, 0)));
+}
+
+static void guest_thread_state(void) {
+#if defined(CASE_I386)
+  zx_value page = RUN("mmap2", 0, 4096, 3, 34, -1, 0);
+#else
+  zx_value page = RUN("mmap", 0, 4096, 3, 34, -1, 0);
+#endif
+  /* A dedicated page gives the kernel the required alignment and lifetime.
+     The guest disables libc's own rseq registration before program start. */
+  zx_value address = zx_get(page, "value");
+  CHECK("rseq", success(page) && success(RUN("rseq", address, 32, 0, 0x53053053)) &&
+                    success(RUN("rseq", address, 32, 1, 0x53053053)));
+  RUN("munmap", address, 4096);
+  /* POLL requests on an empty pipe remain queued. Successful cancellation
+     returns EINPROGRESS and posts the completion to the AIO ring. */
+  zx_value storage = bytes(8), pipes = bytes(8), request = bytes(64);
+  zx_value event = bytes(32), deadline = bytes(16);
+  put(deadline, 0, 1);
+  RUN("pipe2", pipes, 0);
+  RUN("io_setup", 2, storage);
+  zx_value ctx = zx_list(word(storage, 0), word(storage, 4));
+  put(request, 0, 1234);
+  put(request, 16, 5);
+  put(request, 20, word(pipes, 0));
+  put(request, 24, 1);
+  zx_value list =
+      zx_props("buffer", bytes(PTR), "pointers", zx_list(zx_list(0, request)));
+  CHECK("io_cancel", value(RUN("io_submit", ctx, 1, list)) == 1 &&
+                         error(RUN("io_cancel", ctx, request, event)) == 115 &&
+                         value(RUN("io_getevents", ctx, 1, 1, event, deadline)) == 1 &&
+                         word(event, 0) == 1234 && word(event, 16) == 0);
+  RUN("io_destroy", ctx);
+  RUN("close", word(pipes, 0));
+  RUN("close", word(pipes, 4));
+  zx_value status = bytes(4);
+  int child = value(RUN0("fork"));
+  if (child == 0) {
+    int fd = value(RUN("open", "/dev/ptmx", 258));
+    int ok = success(RUN0("setsid")) && fd >= 0 &&
+             success(RUN("ioctl", fd, 0x40045431U, bytes(4))) &&
+             success(RUN("open", "/dev/pts/0", 2)) &&
+             success(RUN("open", "/dev/tty", 2));
+    zx_value mask = bytes(8);
+    put(mask, 0, 1);
+    ok = ok && success(RUN("rt_sigprocmask", 0, mask, 0, 8)) &&
+         success(RUN0("vhangup")) && error(RUN("open", "/dev/tty", 2)) == 6;
+    RUN("exit", ok ? 0 : 1);
+  }
+  CHECK("vhangup", child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+                       word(status, 0) == 0);
+}
+
+static void guest_children(void) {
+  zx_value status = bytes(4);
+  int child = value(RUN0("fork"));
+  if (child == 0) {
+    /* A child can volunteer to report its exit to this parent. No other
+       processes or memory are accessed. */
+    int ok = success(RUN("ptrace", 0, 0, 0, 0));
+    RUN("exit", ok ? 42 : 1);
+  }
+  CHECK("ptrace", child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+                      word(status, 0) == 42 * 256);
+  child = value(RUN0("fork"));
+  if (child == 0) {
+    RUN("kill", value(RUN0("getpid")), 19);
+    RUN("exit", 1);
+  }
+  int handle = value(RUN("pidfd_open", child, 0));
+  int stopped = child > 0 && value(RUN("wait4", child, status, 2, 0)) == child &&
+                word(status, 0) == 19 * 256 + 127;
+  /* With one guest CPU, keep the parent running between the kill and the
+     release. The child must still own its address space at release time. */
+  zx_value priority = bytes(4);
+  put(priority, 0, 1);
+  int scheduled = success(RUN("sched_setscheduler", 0, 1, priority));
+  int sent = handle >= 0 && success(RUN("pidfd_send_signal", handle, 9, 0, 0));
+  int released = sent && success(RUN("process_mrelease", handle, 0));
+  RUN("sched_setscheduler", 0, 0, bytes(4));
+  CHECK("process_mrelease", scheduled && stopped && released &&
+                                value(RUN("wait4", child, status, 0, 0)) == child &&
+                                word(status, 0) == 9);
+  RUN("close", handle);
+  /* A new thread has no interrupted restart block. Linux's default restart
+     operation reports EINTR rather than resuming some unrelated wait. */
+  child = value(RUN0("fork"));
+  if (child == 0) {
+    RUN("exit", error(RUN0("restart_syscall")) == 4 ? 0 : 1);
+  }
+  CHECK("restart_syscall", child > 0 &&
+                               value(RUN("wait4", child, status, 0, 0)) == child &&
+                               word(status, 0) == 0);
+}
+
+static void guest_restrictions(void) {
+  zx_value rules = bytes(8), path = bytes(12), status = bytes(4);
+  put(rules, 0, 8);
+  int ruleset = value(RUN("landlock_create_ruleset", rules, 8, 0));
+  CHECK("landlock_create_ruleset",
+        ruleset >= 0 && value(RUN("landlock_create_ruleset", 0, 0, 1)) >= 1);
+  int dir = value(RUN("open", ".", 0x200000));
+  put(path, 0, 8);
+  put(path, 8, dir);
+  CHECK("landlock_add_rule",
+        dir >= 0 && success(RUN("landlock_add_rule", ruleset, 1, path, 0)));
+  int child = value(RUN0("fork"));
+  if (child == 0) {
+    int restricted = success(RUN("prctl", 38, 1, 0, 0, 0)) &&
+                     success(RUN("landlock_restrict_self", ruleset, 0)) &&
+                     success(RUN("open", ".", 65536)) &&
+                     error(RUN("open", "/", 65536)) == 13;
+    RUN("exit", restricted ? 0 : 1);
+  }
+  CHECK("landlock_restrict_self",
+        child > 0 && value(RUN("wait4", child, status, 0, 0)) == child &&
+            word(status, 0) == 0);
+  RUN("close", dir);
+  RUN("close", ruleset);
+}
+
+/* The guest runner supplies the names from the independently pinned UAPI
+   headers. The filter is installed only after the behavior suite. For tagged
+   calls the kernel reports its observed syscall number in the errno field,
+   without executing the operation. This measures dispatch only. */
+static void guest_dispatch(void) {
+  zx_value filter = bytes(11 * 8);
+  /* Load the low word of argument zero, allow ordinary untagged calls. */
+  put(filter, 0, 0x20);
+  put(filter, 4, 16);
+  put(filter, 8, 0x00010015);
+  put(filter, 12, 0x5a584142);
+  put(filter, 16, 6);
+  put(filter, 20, 0x7fff0000);
+  /* Verify the audit architecture and the x32 bit before extracting the
+     number. An incorrect calling convention produces a distinct error. */
+  put(filter, 24, 0x20);
+  put(filter, 28, 4);
+  put(filter, 32, 0x05000015);
+#if defined(CASE_I386)
+  put(filter, 36, 0x40000003);
+#else
+  put(filter, 36, 0xc000003eU);
+#endif
+  put(filter, 40, 0x20);
+#if defined(CASE_X32)
+  put(filter, 48, 0x03000045);
+#else
+  put(filter, 48, 0x00030045);
+#endif
+  put(filter, 52, 0x40000000);
+  put(filter, 56, 0x54);
+  put(filter, 60, 0xffff);
+  put(filter, 64, 0x04);
+  put(filter, 68, 0x50400);
+  put(filter, 72, 0x16);
+  put(filter, 80, 6);
+  put(filter, 84, 0x50001);
+  zx_value program = bytes(2 * PTR);
+  put(program, 0, 11);
+  zx_value descriptor =
+      zx_props("buffer", program, "pointers", zx_list(zx_list(PTR, filter)));
+  if (!success(RUN("prctl", 38, 1, 0, 0, 0)) ||
+      !success(RUN("seccomp", 1, 0, descriptor))) {
+    return;
+  }
+#if defined(CASE_I386)
+  int pid_number = 20;
+#else
+  int pid_number = 39;
+#endif
+  if (error(RUN("getpid", 0x5a584142)) != 1024 + pid_number) {
+    return;
+  }
+  const char *names[] = {GUEST_ABI_NAMES};
+  int numbers[] = {GUEST_ABI_NUMBERS};
+  for (int i = 0; i < GUEST_ABI_COUNT; i++) {
+    int observed;
+#if !defined(CASE_I386)
+    /* Probe-return system calls have a special kernel entry path. Compare
+       the named call with a direct UAPI-number call in disposable children,
+       keeping the resulting wait statuses separate from ordinary errno. */
+    if (numbers[i] == 335 || numbers[i] == 336) {
+      int results[2];
+      for (int j = 0; j < 2; j++) {
+        zx_value key = j == 0 ? zxv_string(names[i])
+                              : zx(numbers[i] + (PTR == 4 ? 0x40000000 : 0));
+        zx_value status = bytes(4);
+        int child = value(RUN0("fork"));
+        if (child == 0) {
+          int result = error(zx_linux_syscall(key, zx_list(0x5a584142)));
+          RUN("exit", result == 71 ? 71 : result == 1024 + numbers[i] ? 1 : 2);
+        }
+        results[j] = child > 0 && value(RUN("wait4", child, status, 0, 0)) == child
+                         ? (int)word(status, 0)
+                         : -1;
+      }
+      int expected = numbers[i] == 335 ? 4 : 71 * 256;
+      observed =
+          results[0] == results[1] && (results[0] == expected || results[0] == 256)
+              ? numbers[i]
+              : -1;
+      zxv_print(zxv_json_stringify(zx_props("dispatch", zxv_string(names[i]), "number",
+                                            observed, "named", results[0], "numeric",
+                                            results[1])));
+      continue;
+    }
+#endif
+    observed =
+        error(zx_linux_syscall(zxv_string(names[i]), zx_list(0x5a584142))) - 1024;
+    zxv_print(zxv_json_stringify(
+        zx_props("dispatch", zxv_string(names[i]), "number", observed)));
+  }
+}
+
 static void guest_resources(void) {
   CHECK("pivot_root", guest_root_change());
   zx_value name = bytes(390);
@@ -1311,6 +1600,12 @@ static void guest_resources(void) {
   CHECK("mount", success(RUN("mount", "tmpfs", "mountpoint", "tmpfs", 0, 0)));
   CHECK("umount2", success(RUN("umount2", "mountpoint", 0)));
   CHECK("sync", success(RUN0("sync")));
+  int root = value(RUN("open", ".", 65536));
+  CHECK("fchroot", root >= 0 && success(RUN("fchroot", root, 0)) &&
+                       success(RUN("chdir", "/")) &&
+                       value(RUN("getcwd", bytes(8), 8)) == 2 &&
+                       error(RUN("access", "/busybox", 0)) == 2);
+  RUN("close", root);
   CHECK("chroot", success(RUN("chroot", ".")) && success(RUN("chdir", "/")) &&
                       value(RUN("getcwd", bytes(8), 8)) == 2);
 }
@@ -1344,7 +1639,13 @@ int main(void) {
   guest_accounting();
   guest_remap();
   guest_signals();
+  guest_volumes();
+  guest_kernel_objects();
+  guest_thread_state();
+  guest_children();
+  guest_restrictions();
   guest_resources();
+  guest_dispatch();
 #endif
   return 0;
 }

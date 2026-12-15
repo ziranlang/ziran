@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+import lzma
 import os
 from pathlib import Path
 import platform
@@ -19,6 +20,13 @@ set -e
 /busybox mount -t devtmpfs dev /dev
 /busybox mount -t tmpfs tmpfs /tmp
 /busybox ip link set lo up
+/busybox mkdir /dev/pts /volume
+/busybox mount -t devpts devpts /dev/pts
+/busybox sh /modules.sh
+/busybox dd if=/quota.img of=/dev/ram0 bs=1M 2>/dev/null
+/busybox mount -t ext4 /dev/ram0 /volume
+/busybox mkswap /dev/ram1 >/dev/null
+export GLIBC_TUNABLES=glibc.pthread.rseq=0
 echo "KERNEL $(/busybox uname -r)"
 for abi in 64 32 x32; do
     for target in zx native; do
@@ -37,6 +45,34 @@ done
 '''
 
 
+def prepare_guest(fs):
+    """Build disposable volumes and copy only the guest kernel's distro modules."""
+    release = os.environ.get('LINUX_MODULES_RELEASE', platform.release())
+    root = os.environ.get('LINUX_MODULES_ROOT', '/')
+    modules = {}
+    for name in ('brd', 'quota_v2', 'ext4', 'ts_kmp'):
+        deps = subprocess.check_output(['/usr/sbin/modprobe', '-d', root, '--set-version', release,
+                                        '--show-depends', name], text=True)
+        for line in deps.splitlines():
+            if not line.startswith('insmod '):
+                continue
+            path = Path(line.split()[1])
+            data = lzma.decompress(path.read_bytes()) if path.suffix == '.xz' else path.read_bytes()
+            file = path.name.removesuffix('.xz')
+            (fs / file).write_bytes(data)
+            modules[file] = sha256(data).hexdigest()
+    commands = ['set -e']
+    for file in modules:
+        if file != 'ts_kmp.ko':
+            args = ' rd_nr=2 rd_size=32768' if file == 'brd.ko' else ''
+            commands.append(f'/busybox insmod /{file}{args}')
+    (fs / 'modules.sh').write_text('\n'.join(commands) + '\n')
+    subprocess.run(['/usr/sbin/mkfs.ext4', '-q', '-F', '-O', 'quota',
+                    '-E', 'lazy_itable_init=0,lazy_journal_init=0', fs / 'quota.img', '32M'],
+                   check=True, capture_output=True)
+    return modules
+
+
 def sources():
     units = re.findall(r'^ZX_(?:CORE|POSIX_HOST) (?:\+|:)= (.+)$',
                        (ROOT / 'Makefile').read_text(), re.M)
@@ -45,12 +81,23 @@ def sources():
     return ' '.join(units).split() + ['src/zx/execute.c']
 
 
-def build(command, directory, fs, source, abi, macro):
+def case_source(source, abi, macro, entries):
+    names = [entry.split(':')[1].split('=')[0] for entry in entries if entry.startswith(abi + ':')]
+    if not names or not all(re.fullmatch(r'\w+', name) for name in names):
+        raise ValueError(f'Invalid Linux {abi} names')
+    table = ', '.join(json.dumps(name) for name in names)
+    numbers = ', '.join(re.search(r'(\d+)\)?$', entry)[1] for entry in entries if entry.startswith(abi + ':'))
+    return (f'#define {macro} 1\n#define CASE_GUEST 1\n'
+            f'#define GUEST_ABI_NAMES {table}\n#define GUEST_ABI_NUMBERS {numbers}\n#define GUEST_ABI_COUNT {len(names)}\n'
+            + source.read_text())
+
+
+def build(command, directory, fs, source, abi, macro, entries):
     cc = os.environ.get('CC', 'cc')
     args = shlex.split(os.environ.get(f'LINUX_CFLAGS_{abi}', ''))
     flags = [cc, '-m' + abi, *args, '-std=gnu11', '-O2', '-Isrc', '-static']
     case = directory / f'cases-{abi}.c'
-    case.write_text(f'#define {macro} 1\n#define CASE_GUEST 1\n' + source.read_text())
+    case.write_text(case_source(source, abi, macro, entries))
     expanded = command([cc, '-E', '-P', '-nostdinc', '-Isrc/compiler/c99/include', case])
     expected = re.findall(r'record\(\s*"(\w+)"', expanded)
     image = fs / f'cases-{abi}.zx'
@@ -64,7 +111,7 @@ def build(command, directory, fs, source, abi, macro):
     return expected
 
 
-def measure_guest(command, directory, source):
+def measure_guest(command, directory, source, entries):
     kernel = Path(os.environ.get('LINUX_KERNEL', '/boot/vmlinuz-' + platform.release()))
     busybox = Path(os.environ.get('LINUX_BUSYBOX', '/usr/bin/busybox'))
     if 'INTERP' in command(['readelf', '-l', busybox]):
@@ -74,9 +121,10 @@ def measure_guest(command, directory, source):
         (fs / name).mkdir(parents=True)
     for name in ['busybox', 'usr/bin/true']:
         shutil.copy2(busybox, fs / name)
+    modules = prepare_guest(fs)
     (fs / 'init').write_text(INIT)
     (fs / 'init').chmod(0o755)
-    expected = {abi: build(command, directory, fs, source, abi, macro)
+    expected = {abi: build(command, directory, fs, source, abi, macro, entries)
                 for abi, macro in ABIS.items()}
     archive = directory / 'initramfs.cpio'
     paths = sorted(str(file.relative_to(fs)) for file in fs.rglob('*'))
@@ -90,7 +138,7 @@ def measure_guest(command, directory, source):
     version = re.search(r'^KERNEL (\S+)$', console, re.M)
     if not version:
         raise ValueError('Linux guest did not boot: ' + console[-1000:])
-    runs = {}
+    runs, dispatch, comparisons = {}, {}, {}
     for abi, names in expected.items():
         runs[abi] = {}
         for target in ['zx', 'native']:
@@ -98,11 +146,24 @@ def measure_guest(command, directory, source):
             body = console.partition(f'BEGIN {key}\n')[2].partition(f'END {key}\n')
             if not body[1]:
                 raise ValueError(f'Incomplete guest run {key}: {console[-1500:]}')
-            rows = [json.loads(line) for line in body[0].splitlines()]
+            output = [json.loads(line) for line in body[0].splitlines()]
+            rows = [row for row in output if 'name' in row]
+            calls = [row for row in output if 'dispatch' in row]
+            pinned = [entry for entry in entries if entry.startswith(abi + ':')]
+            if len(output) != len(rows) + len(pinned) or len(calls) != len(pinned):
+                raise ValueError(f'Incomplete dispatch results for {key}')
+            for entry, call in zip(pinned, calls):
+                name, number = entry.split(':')[1].split('=')
+                expected_number = int(re.fullmatch(r'(?:\(__X32_SYSCALL_BIT \+ )?(\d+)\)?', number)[1])
+                if call['dispatch'] != name or call['number'] != expected_number:
+                    raise ValueError(f'Incorrect kernel dispatch for {key} {entry}: {call}')
+                dispatch.setdefault(entry, {})[target] = call['number']
+                if 'named' in call:
+                    comparisons.setdefault(entry, {})[target] = dict(named=call['named'], numeric=call['numeric'])
             if not names or [row['name'] for row in rows] != names or any(
                     row['passed'] not in (0, 1) or not row['detail'] for row in rows):
                 raise ValueError(f'Guest results differ from declared cases for {key}')
             runs[abi][target] = rows
-    metadata = dict(kernel_sha256=sha256(kernel.read_bytes()).hexdigest(),
+    metadata = dict(modules=modules, probe_wait_status=comparisons, kernel_sha256=sha256(kernel.read_bytes()).hexdigest(),
                     busybox_sha256=sha256(busybox.read_bytes()).hexdigest())
-    return runs, version[1], metadata
+    return runs, version[1], metadata, dispatch

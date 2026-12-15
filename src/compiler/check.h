@@ -29,6 +29,8 @@ typedef struct {
 } Check;
 
 Type *check_expression(Check *, Node *, Type *);
+void check_statement_condition(Check *, Node *, Node *);
+void check_callable_condition(Node *, Type *);
 int check_optional_descent(Node *);
 int check_equality_overlap(Type *, Type *);
 int check_tracks_assignment(const Node *);

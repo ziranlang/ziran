@@ -244,6 +244,9 @@
 
 ### TypeScript
 
+- Distinguish duplicate fields from method overloads, infer class indexes from
+  computed keys, and check branch and loop conditions at their source positions.
+  Keep enum declarations together when they form a single branch or loop body.
 - Distinguish missing and inaccessible private names. Check duplicates,
   method writes and setter-only reads while keeping private storage lexical.
 - Recover at malformed object keys and variable declarations, and reject

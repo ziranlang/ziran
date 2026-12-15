@@ -2928,9 +2928,10 @@ from:
 /* After an incomplete condition an identifier can begin the following
  * expression statement. Recover up to a stray close parenthesis so the
  * following block and any later statements are still parsed. */
-static Node *parse_condition(Parser *p) {
+static Node *parse_condition(Parser *p, Node *branch) {
   Lexer *l = &p->lex;
   token_expect(l, "(");
+  branch->name_start = l->token.start;
   Node *test = parse_expression(p, 1);
   if (l->token.kind != TOK_NAME || frontend_javascript_source(l->source)) {
     token_expect(l, ")");
@@ -3693,7 +3694,7 @@ static Node *parse_statement_body(Parser *p) {
   }
   if (token_take(l, "if")) {
     n->kind = N_IF;
-    n->a = parse_condition(p);
+    n->a = parse_condition(p, n);
     p->pending_single = 1;
     n->b = parse_statement(p);
     if (token_take(l, "else")) {
@@ -3752,6 +3753,7 @@ static Node *parse_statement_body(Parser *p) {
     p->loop_depth--;
     token_expect(l, "while");
     token_expect(l, "(");
+    n->name_start = l->token.start;
     n->a = parse_expression(p, 1);
     token_expect(l, ")");
     token_take(l, ";");
@@ -3759,7 +3761,7 @@ static Node *parse_statement_body(Parser *p) {
   }
   if (token_take(l, "while")) {
     n->kind = N_WHILE;
-    n->a = parse_condition(p);
+    n->a = parse_condition(p, n);
     p->loop_depth++;
     p->pending_single = 2;
     n->b = parse_statement(p);
@@ -3910,6 +3912,7 @@ static Node *parse_statement_body(Parser *p) {
     }
     token_expect(l, ";");
     if (!token_is(l, ";")) {
+      n->name_start = l->token.start;
       n->b = parse_expression(p, 1);
     }
     token_expect(l, ";");

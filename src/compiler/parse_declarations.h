@@ -394,6 +394,13 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
   for (Node *decl = variable; decl; decl = decl->next) {
     decl->flags |= (p->ambient ? F_AMBIENT : 0) | (exported ? F_EXPORT : 0);
   }
+  /* A single branch or loop body still needs both declarations in the
+   * same lexical scope. A bare statement cannot carry a sibling list. */
+  if (p->single_statement) {
+    Node *block = class_node(name, N_BLOCK, NULL);
+    block->items = variable;
+    return block;
+  }
   return variable;
 }
 

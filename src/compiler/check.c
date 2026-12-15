@@ -243,7 +243,7 @@ int check_statement(Check *c, Node *n) {
     break;
   }
   case N_IF: {
-    check_expression(c, n->a, NULL);
+    check_statement_condition(c, n, n->a);
     Check yes = *c, no = *c;
     check_narrow(&yes, n->a, 1);
     check_narrow(&no, n->a, 0);
@@ -311,7 +311,7 @@ int check_statement(Check *c, Node *n) {
     body.in_loop++;
     body.switch_break = NULL;
     check_statement(&body, n->b);
-    check_expression(&body, n->a, NULL);
+    check_statement_condition(&body, n, n->a);
     c->result = check_union(c->frontend, c->result, body.result);
     break;
   }
@@ -339,7 +339,7 @@ int check_statement(Check *c, Node *n) {
     }
     Node *condition = n->kind == N_FOR ? n->b : n->a;
     if (condition) {
-      check_expression(&body, condition, NULL);
+      check_statement_condition(&body, n, condition);
       check_narrow(&body, condition, 1);
     }
     check_statement(&body, n->kind == N_FOR ? n->d : n->b);

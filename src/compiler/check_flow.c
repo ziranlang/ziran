@@ -41,6 +41,36 @@ static int same(Node *a, Node *b) {
   return 0;
 }
 
+/* An if or conditional may deliberately guard a callable that the true
+ * branch then uses. Compare bound references, including member receivers,
+ * so shadowed names and unrelated properties do not hide an unused test. */
+static int branch_uses(Node *n, Node *reference) {
+  if (!n || n->kind >= N_TYPE_NAME || n->kind == N_TYPE || n->kind == N_INTERFACE) {
+    return 0;
+  }
+  if (same(n, reference)) {
+    return 1;
+  }
+  for (Node *item = n->items; item; item = item->next) {
+    if (branch_uses(item, reference)) {
+      return 1;
+    }
+  }
+  return branch_uses(n->a, reference) || branch_uses(n->b, reference) ||
+         branch_uses(n->c, reference) || branch_uses(n->d, reference);
+}
+
+void check_callable_condition(Node *branch, Type *test) {
+  Node *condition = branch->a;
+  if (test->kind == ZX_FUNCTION &&
+      (condition->kind == N_NAME || condition->kind == N_GET) &&
+      !branch_uses(branch->b, condition)) {
+    source_diagnostic(
+        branch->source, branch->name_start,
+        "TS2774: This condition is always true since this function is always defined.");
+  }
+}
+
 void check_remember(Check *c, Node *n, Type *t) {
   if (!n || !t) {
     return;

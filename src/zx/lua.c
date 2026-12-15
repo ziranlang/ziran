@@ -298,6 +298,16 @@ ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,
   LuaList list = expression_list(flags, values, array);
   size_t items = list.total;
   ZxValue table = zx_table(r, items, (count - array) / 2);
+  if (array == count) {
+    /* The array part is already reserved. In the absence of keyed fields
+       there are no duplicates to resolve or sparse keys to migrate. Keep
+       the full expression count, including holes and trailing nils. */
+    for (size_t i = 0; i < items; ++i) {
+      table.heap->items[i] = table_item(list, i);
+    }
+    table.heap->length = items;
+    return table;
+  }
   ZxRoots roots = {r->roots, &table, 1};
   r->roots = &roots;
   /* Like Lua 5.1, keyed fields are stored first and positional fields

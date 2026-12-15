@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Run all 513 offscreen raylib checks in packaged Chromium alongside ZX,
+  portable JavaScript and native execution. Verify the packaged image and
+  record the browser artifacts in the coverage report.
+
 - Compare raygui control state and rendered pixels in packaged Chromium.
   Check that the browser and ZX interpreter use identical application images.
 

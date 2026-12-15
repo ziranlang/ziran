@@ -1,3 +1,4 @@
+import { itertoolsCases } from "./itertools.ts";
 import { datetimeCases } from "./datetime.ts";
 import { argparseCases } from "./argparse.ts";
 import { reCases } from "./re.ts";
@@ -788,9 +789,15 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   itertools: {
-    pyImports: ["import itertools, functools"],
-    mods: { it: "itertools.c", fn: "functools.c", np: "numpy.c" },
+    pyImports: ["import itertools, functools, operator"],
+    mods: {
+      it: "itertools.c",
+      fn: "functools.c",
+      np: "numpy.c",
+      operator: "operator.c"
+    },
     probes: [
+      ...itertoolsCases,
       {
         id: "chain-islice",
         feature: "chain",

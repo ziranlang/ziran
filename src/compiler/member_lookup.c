@@ -144,48 +144,56 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
 
 /* Offer spelling suggestions only on the unknown-name error path. Keep
  * the edit distance bounded and exclude internal names and type aliases. */
-const char *frontend_suggest_binding(Scope *scope, const char *name) {
+static const char *suggest_name(Scope *scope, const char *name, int member) {
   size_t length = strlen(name);
-  if (length < 3 || length > 64) {
+  if (!length || length > 64) {
     return NULL;
   }
-  /* Short names only get spelling suggestions for a case mismatch. */
-  size_t best = length <= 3 ? 1 : length / 3 + 1;
-  if (best > 4) {
-    best = 4;
+  /* Distances in tenths: case changes cost one, insertions and deletions
+   * ten, and an unrelated substitution costs a delete and an insert. */
+  size_t best = (length * 2 / 5 + 1) * 10;
+  size_t limit = length * 34 / 100;
+  if (limit < 2) {
+    limit = 2;
   }
   const char *suggestion = NULL;
   for (; scope; scope = scope->parent) {
     for (Symbol *s = scope->symbols; s; s = s->next) {
-      if (s->is_type || !isalpha((unsigned char)*s->name)) {
+      if (s->is_type || !s->name || (!member && !isalpha((unsigned char)*s->name)) ||
+          !strcmp(name, s->name)) {
         continue;
       }
       size_t size = strlen(s->name);
-      if (size + best <= length || length + best <= size) {
+      size_t delta = size > length ? size - length : length - size;
+      if (delta > limit || delta * 10 >= best || (size < 3 && size != length)) {
         continue;
       }
       size_t row[65];
       for (size_t i = 0; i <= length; i++) {
-        row[i] = i;
+        row[i] = i * 10;
       }
       for (size_t j = 1; j <= size; j++) {
         size_t diagonal = row[0];
-        row[0] = j;
+        row[0] = j * 10;
         for (size_t i = 1; i <= length; i++) {
-          size_t replace = diagonal + (tolower((unsigned char)name[i - 1]) !=
-                                       tolower((unsigned char)s->name[j - 1]));
-          size_t edit = (row[i] < row[i - 1] ? row[i] : row[i - 1]) + 1;
+          unsigned char a = name[i - 1], b = s->name[j - 1];
+          size_t replace = diagonal + (a == b ? 0 : tolower(a) == tolower(b) ? 1 : 20);
+          size_t edit = (row[i] < row[i - 1] ? row[i] : row[i - 1]) + 10;
           diagonal = row[i];
           row[i] = replace < edit ? replace : edit;
         }
       }
-      if (row[length] < best) {
+      if (row[length] < best && (size >= 3 || row[length] < 10)) {
         best = row[length];
         suggestion = s->name;
       }
     }
   }
   return suggestion;
+}
+
+const char *frontend_suggest_binding(Scope *scope, const char *name) {
+  return suggest_name(scope, name, 0);
 }
 
 const char *frontend_suggest_member(Frontend *f, Type *object, const char *name) {
@@ -199,5 +207,5 @@ const char *frontend_suggest_member(Frontend *f, Type *object, const char *name)
   if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
     return frontend_suggest_member(f, object->element, name);
   }
-  return frontend_suggest_binding(&(Scope){.symbols = object->properties}, name);
+  return suggest_name(&(Scope){.symbols = object->properties}, name, 1);
 }

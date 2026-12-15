@@ -105,7 +105,11 @@ static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
 static void predicate(Check *c, Node *n, Type *type) {
   Type *before = check_known(c, n);
   if (!before) {
-    before = frontend_infer(c->frontend, c->scope, n);
+    /* The error type for an unassigned argument is local to that read.
+     * Test the predicate against the binding's declared type. */
+    before = n->kind == N_NAME && n->symbol && (n->flags & F_UNASSIGNED_READ)
+                 ? frontend_symbol_type(c->frontend, n->symbol)
+                 : frontend_infer(c->frontend, c->scope, n);
   }
   if (before->kind == ZX_OBJECT && type->kind == ZX_OBJECT &&
       check_assignable(before, type, 0)) {

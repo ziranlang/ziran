@@ -18,6 +18,8 @@
 enum {
   ZX_TRACE_REGS = 96,
   ZX_TRACE_STEPS = 96,
+  /* A Lua continue can skip a long arm. Keep the same emitted step bound. */
+  ZX_TRACE_LUA_SPAN = 256,
   ZX_TRACE_BATCH = 4096,
   ZX_TRACE_FIRST_LIST = ZX_TRACE_REGS + ZX_TRACE_STEPS,
   ZX_TRACE_LISTS = 8,
@@ -810,7 +812,8 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
                                      unsigned reverse, const ZxValue *live,
                                      ZxTraceNest *nest) {
   unsigned regs = f->registers;
-  if (regs > ZX_TRACE_REGS || top >= tail || tail - top > ZX_TRACE_STEPS) {
+  if (regs > ZX_TRACE_REGS || top >= tail ||
+      tail - top > (f->result == ZX_RESULT_LUA ? ZX_TRACE_LUA_SPAN : ZX_TRACE_STEPS)) {
     return 0;
   }
   memset(t, 0, sizeof *t);
@@ -830,7 +833,7 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
   unsigned char path[ZX_TRACE_REGS] = {0};
   ZxTraceList lists[ZX_TRACE_LISTS];
   unsigned list_count = 0;
-  int exit = 0, reads_map = 0;
+  int exit = 0, reads_map = 0, predicate = 0;
   unsigned inner_tail = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
     if (nest && pc == nest->top) {
@@ -1208,6 +1211,16 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       break;
     }
     case ZX_OP_LUA_UNARY:
+      if (a[1] == ZX_LUA_NOT && a[2] < regs && t->alias[a[2]] < ZX_TRACE_FIRST_LIST &&
+          t->type[t->alias[a[2]]] == ZX_BOOLEAN) {
+        left = t->alias[a[2]];
+        if (left < ZX_TRACE_REGS) {
+          t->read[left] = 1;
+        }
+        kind = ZX_BOOLEAN;
+        op = ZX_TRACE_NOT;
+        break;
+      }
       if (a[1] != ZX_LUA_LEN || a[2] >= regs || t->store) {
         return 0;
       }
@@ -1292,6 +1305,18 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       int byte = key->length == 4 && key->text[0] == 'b' && key->text[1] == 'y' &&
                  key->text[2] == 't' && key->text[3] == 'e';
       op = ins->count == 4 ? ZX_TRACE_FLOOR : byte ? ZX_TRACE_BYTE : ZX_TRACE_XOR;
+      /* A negated unary call can consume a known boolean without invoking
+         user code. Only one closure is bound for the whole path. */
+      if (ins->count == 4 && !(a[1] & ZX_LUA_RECEIVER) && pc + 1 < tail &&
+          ins[1].op == ZX_OP_LUA_UNARY && ins[1].args[1] == ZX_LUA_NOT &&
+          ins[1].args[2] == dst) {
+        if (predicate) {
+          return 0;
+        }
+        predicate = 1;
+        op = ZX_TRACE_PREDICATE;
+        kind = ZX_BOOLEAN;
+      }
       if (callee->intrinsic && callee->intrinsic != op) {
         return 0;
       }
@@ -1748,6 +1773,18 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         return 0;
       }
       t->carry[t->carried++] = i;
+    }
+  }
+  /* A store through an alias could invalidate the predicate's captures.
+     Pure register updates cannot change the checked bindings. */
+  if (predicate) {
+    if (t->store || t->append || t->iterator || t->cells) {
+      return 0;
+    }
+    for (unsigned j = 0; j < t->carried; ++j) {
+      if (t->carry[j] >= regs) {
+        return 0;
+      }
     }
   }
   /* A skipped item still advances the cursor. */

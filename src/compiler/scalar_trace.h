@@ -92,6 +92,11 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
     } else if (s->op == ZX_TRACE_LEN) {
       fprintf(out, "      double t%u;\n      if (!zx_trace_length(t%u, &t%u)) break;\n",
               dst, s->left, dst);
+    } else if (s->op == ZX_TRACE_PREDICATE) {
+      fprintf(out,
+              "      double t%u;\n      if (!zx_trace_predicate(predicate,t%u,&t%u)) "
+              "break;\n",
+              dst, s->left, dst);
     } else if (s->op == ZX_TRACE_FLOOR) {
       fprintf(out, "      double t%u = floor(t%u);\n", dst, s->left);
     } else if (s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE) {
@@ -357,7 +362,9 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
   }
   if (t->binding_count) {
-    fputs("  static const ZxTraceBinding path[] = {", out);
+    fputs("  const ZxScalarCache *predicate = NULL;\n  static const ZxTraceBinding "
+          "path[] = {",
+          out);
     for (unsigned i = 0; i < t->binding_count; ++i) {
       const ZxTraceBinding *b = t->bindings + i;
       fprintf(out, "{%u,%u,%u},", b->source, b->key, b->intrinsic);
@@ -462,7 +469,8 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             c->slot, c->id, c->captures);
   }
   if (t->binding_count) {
-    fprintf(out, " && zx_trace_bindings(r,&frame,path,%u)", t->binding_count);
+    fprintf(out, " && zx_trace_bindings(r,&frame,path,%u,&predicate)",
+            t->binding_count);
   }
   fputs(") {\n", out);
   if (t->iterator) {

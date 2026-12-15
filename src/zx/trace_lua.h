@@ -9,7 +9,14 @@
    without metatables. Neither a proxy nor a replacement function can run here. */
 enum { ZX_TRACE_CAP = 0, ZX_TRACE_TEXT = 255, ZX_TRACE_BINDINGS = 24 };
 
-enum { ZX_TRACE_BYTE = 40, ZX_TRACE_XOR, ZX_TRACE_FLOOR, ZX_TRACE_LEN, ZX_TRACE_ITEM };
+enum {
+  ZX_TRACE_PREDICATE = 39,
+  ZX_TRACE_BYTE,
+  ZX_TRACE_XOR,
+  ZX_TRACE_FLOOR,
+  ZX_TRACE_LEN,
+  ZX_TRACE_ITEM
+};
 
 enum {
   ZX_FIELD_MAP,
@@ -378,7 +385,8 @@ typedef struct {
 } ZxTraceBinding;
 
 static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
-                                    const ZxTraceBinding *path, unsigned count) {
+                                    const ZxTraceBinding *path, unsigned count,
+                                    const ZxScalarCache **predicate) {
   ZxValue values[ZX_TRACE_BINDINGS + 1];
   if (count > ZX_TRACE_BINDINGS) {
     return 0;
@@ -402,7 +410,18 @@ static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
       }
       values[i] = zx_table_get(obj, key);
     }
-    if (b->intrinsic) {
+    if (b->intrinsic == ZX_TRACE_PREDICATE) {
+      ZxValue fn = values[i];
+      if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_CLOSURE ||
+          !zx_numeric_closure(r, fn, 0)) {
+        return 0;
+      }
+      ZxScalarCache *cache = ((ZxClosureHeap *)fn.heap)->scalar_cache;
+      if (!cache || !zx_scalar_valid(r, fn.heap, cache)) {
+        return 0;
+      }
+      *predicate = cache;
+    } else if (b->intrinsic) {
       ZxValue fn = values[i];
       if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_NATIVE ||
           fn.heap->length || fn.heap->function >= r->native_count) {
@@ -416,6 +435,23 @@ static inline int zx_trace_bindings(ZxRuntime *r, ZxFrame *frame,
       }
     }
   }
+  return 1;
+}
+
+/* The ordinary call fills this closure's scalar cache. A read-only batch
+   can reuse boolean hits until a miss returns control to that call. */
+static inline int zx_trace_predicate(const ZxScalarCache *cache, double input,
+                                     double *out) {
+  if (!(input >= 0 && input < 256) || signbit(input) || input != (unsigned)input) {
+    return 0;
+  }
+  unsigned key = (unsigned)input;
+  const ZxScalarEntry *entry =
+      &cache->entries[key % (sizeof cache->entries / sizeof *cache->entries)];
+  if (entry->key != key || entry->type != ZX_BOOLEAN) {
+    return 0;
+  }
+  *out = entry->number;
   return 1;
 }
 

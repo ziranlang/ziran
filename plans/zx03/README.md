@@ -28,6 +28,7 @@ Use a saved image to isolate execution from checkout and compiler startup.
 ./ziran run examples/greetings/main.ts
 ./ziran build examples/greetings/main.ts -o /tmp/greetings.zx
 ./ziran inspect /tmp/greetings.zx --details
+./ziran inspect /tmp/greetings.zx --graph
 ./ziran run /tmp/greetings.zx
 ./ziran build /tmp/greetings.zx --target native -o /tmp/greetings
 /tmp/greetings
@@ -113,6 +114,24 @@ provider imports and signatures. It reopens and verifies the image before writin
 The reader expands the graph into the shared execution IR. Inspection includes
 the image digest, block count, value count and resource offsets. Byte offsets
 refer to the portable image. Instruction counts refer to decoded operations.
+
+`ziran inspect IMAGE.zx --graph` includes `--details` and adds the verified
+portable graph before runtime lowering. Use `-` to read the image from stdin.
+The command rejects ZX02, corrupt images and source files. It does not execute
+initializers or load providers. The `graph` object uses zero-based array indices
+for the text and byte pools, signatures, imports, modules, resources, functions,
+blocks and instructions. Byte entries give payload offsets and lengths. Each
+instruction includes its byte offset, numeric opcode, mnemonic, result type and
+original operand words. Parameters and non-void results carry function-local
+SSA IDs. Branch edges list the true path first. `line` and `lua.scope` retain
+line markers where present.
+
+For each exported slot, `writes` identifies the assignment sites in the image.
+A `body` or `import` identifies a closure or host binding assigned there. A
+`fromGlobal` record identifies a source slot, including private C99 callbacks.
+The inspector follows one such slot when exactly one instruction writes it.
+Conditional writes, subsequent mutation or indirect values can change what a
+caller observes. The report makes no prediction about which sites execute.
 
 The loader checks both sides of each branch and every loop backedge against
 its target’s parameter count and types. Jump arguments move simultaneously,

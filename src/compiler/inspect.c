@@ -36,7 +36,8 @@ static void record_range(const size_t *offsets, uint32_t i, uint32_t count,
 
 /* Linker IDs and declaration signatures are retained for frontend consumers.
  * Inspection identities describe ZX modules independently of those frontends. */
-static void module_identity(Driver *d, uint32_t index) {
+static void module_identity(Driver *d, uint32_t index, uint32_t first,
+                            const uint32_t *next, uint32_t *seen) {
   ZxProgram *p = &d->runtime->program;
   char *id = zx_to_utf8(d->runtime, p->strings[p->modules[index].id]);
   const char *suffix = strrchr(id, '.');
@@ -54,29 +55,21 @@ static void module_identity(Driver *d, uint32_t index) {
   }
   free(id);
 
-  unsigned char *seen = calloc(p->string_count ? p->string_count : 1, 1);
-  if (!seen) {
-    zx_error("out of memory");
-  }
   fputs(", \"nativeBindings\": [", stdout);
   int separator = 0;
-  for (uint32_t i = 0; i < p->function_count; i++) {
-    const ZxFunction *function = &p->functions[i];
-    if (function->module != index) {
-      continue;
-    }
+  for (uint32_t id = first; id; id = next[id - 1]) {
+    const ZxFunction *function = &p->functions[id - 1];
     for (uint32_t j = 0; j < function->length; j++) {
       const ZxInstruction *op = &function->code[j];
-      if (op->op != ZX_OP_NATIVE || seen[op->args[1]]) {
+      if (op->op != ZX_OP_NATIVE || seen[op->args[1]] == index + 1) {
         continue;
       }
-      seen[op->args[1]] = 1;
+      seen[op->args[1]] = index + 1;
       fputs(separator++ ? ", " : "", stdout);
       string(d, stdout, p->strings[op->args[1]], 1);
     }
   }
   fputc(']', stdout);
-  free(seen);
 }
 
 static void image_details(Driver *d, const ZxImageLayout *layout) {
@@ -134,14 +127,31 @@ static void image_details(Driver *d, const ZxImageLayout *layout) {
   fputc(']', stdout);
 }
 
-void driver_inspect(Driver *d, const ZxImageLayout *layout) {
+#include "inspect_graph.h"
+
+void driver_inspect(Driver *d, const ZxImageLayout *layout,
+                    const unsigned char *graph) {
   ZxProgram *p = &d->runtime->program;
+  /* One-based links keep declaration order. Stamp each binding once per
+     module, then reuse the table for the program-wide service list. */
+  uint32_t *first = calloc(p->module_count, sizeof *first);
+  uint32_t *next = calloc(p->function_count, sizeof *next);
+  uint32_t *seen = calloc(p->string_count, sizeof *seen);
+  if ((!first && p->module_count) || (!next && p->function_count) ||
+      (!seen && p->string_count)) {
+    zx_error("out of memory");
+  }
+  for (uint32_t i = p->function_count; i; i--) {
+    uint32_t owner = p->functions[i - 1].module;
+    next[i - 1] = first[owner];
+    first[owner] = i;
+  }
   fputs("{\n  \"modules\": [", stdout);
   for (uint32_t i = 0; i < p->module_count; i++) {
     ZxModule *m = &p->modules[i];
     fputs(i ? ",\n    {\"id\": " : "\n    {\"id\": ", stdout);
     string(d, stdout, p->strings[m->id], 1);
-    module_identity(d, i);
+    module_identity(d, i, first[i], next, seen);
     if (layout) {
       printf(", \"init\": %u, \"slots\": %u", m->init, m->slots);
       record_range(layout->module_offsets, i, p->module_count, layout->functions);
@@ -169,19 +179,10 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout) {
       if (op->op != ZX_OP_SERVICE && op->op != ZX_OP_VALUE_SERVICE) {
         continue;
       }
-      int seen = 0;
-      for (uint32_t a = 0; a <= i; a++) {
-        for (uint32_t b = 0; b < (a == i ? j : p->functions[a].length); b++) {
-          ZxInstruction *old = &p->functions[a].code[b];
-          if ((old->op == ZX_OP_SERVICE || old->op == ZX_OP_VALUE_SERVICE) &&
-              old->args[1] == op->args[1]) {
-            seen = 1;
-          }
-        }
-      }
-      if (seen) {
+      if (seen[op->args[1]] == UINT32_MAX) {
         continue;
       }
+      seen[op->args[1]] = UINT32_MAX;
       if (separator++) {
         fputs(", ", stdout);
       }
@@ -189,10 +190,19 @@ void driver_inspect(Driver *d, const ZxImageLayout *layout) {
     }
   }
   fputc(']', stdout);
+  free(first);
+  free(next);
+  free(seen);
   if (layout) {
     image_details(d, layout);
   }
+  if (graph) {
+    inspect_graph(d, layout, graph);
+  }
   puts("\n}");
+  if (fflush(stdout) || ferror(stdout)) {
+    zx_error("cannot write inspection");
+  }
 }
 
 void driver_declarations(Driver *d, const char *image, const char *types,

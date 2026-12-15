@@ -37,7 +37,7 @@ On Linux, `./ziran run file.py` can also reuse a verified image for an unchanged
 
 ## Portable library imports
 
-The compiler links selected imports to [C99 modules](https://git.waozi.xyz/ziran/python). For example, `csv.reader` uses the shared CSV parser. `zlib` and `gzip` use the ZIP module’s DEFLATE codec. Integer seeds in `random` initialize MT19937.
+The compiler links selected imports to [C99 modules](https://git.waozi.xyz/ziran/python). For example, `csv.reader` uses the shared CSV parser. `zlib` and `gzip` use the ZIP module’s DEFLATE codec. Integer seeds in `random` initialize MT19937. `calendar` shares Gregorian arithmetic with `datetime` and returns numeric weekdays. `html.escape`, `keyword`, `genericpath.commonprefix`, `stat` and `_stat` provide portable text, path and file-mode operations.
 
 ```python
 import csv

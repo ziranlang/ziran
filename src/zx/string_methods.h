@@ -46,7 +46,7 @@ static ZxValue string_trim(ZxRuntime *r, ZxValue value, int left, int right,
   }
   return !start && end == value.heap->length && value.heap->builtin != ZX_HEAP_BYTES
              ? value
-             : zx_string(r, text + start, end - start);
+             : string_span(r, text + start, end - start);
 }
 
 /* Whitespace splitting needs one dense list and the nonempty spans. There
@@ -71,7 +71,7 @@ static ZxValue string_words(ZxRuntime *r, ZxValue value) {
       ++at;
     }
     result.heap->items[i] =
-        at - start == length ? value : zx_string(r, s + start, at - start);
+        at - start == length ? value : string_span(r, s + start, at - start);
   }
   return result;
 }
@@ -119,7 +119,7 @@ static ZxValue string_fields(ZxRuntime *r, ZxValue value, ZxValue delimiter,
     size_t end = at == SIZE_MAX ? s->length : at;
     result.heap->items[i] = !start && at == SIZE_MAX && s->builtin != ZX_HEAP_BYTES
                                 ? value
-                                : zx_string(r, s->text + start, end - start);
+                                : string_span(r, s->text + start, end - start);
     if (at == SIZE_MAX) {
       break;
     }
@@ -268,7 +268,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     }
     size_t at = (size_t)index;
     *result = index < 0 || at >= length ? zx_void()
-              : relative                ? zx_string(r, text + at, 1)
+              : relative                ? string_span(r, text + at, 1)
                                         : zx_number(next_point(text, length, &at));
     return 1;
   }
@@ -374,7 +374,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
       start = end;
       end = swap;
     }
-    *result = zx_string(r, text + start, end - start);
+    *result = string_span(r, text + start, end - start);
     return 1;
   }
   if (named(name, "startsWith") || named(name, "endsWith")) {
@@ -421,7 +421,7 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
       size_t count = length < limit ? length : limit;
       *result = heap(r, ZX_ARRAY, count);
       for (size_t at = 0; at < count; ++at) {
-        result->heap->items[at] = zx_string(r, text + at, 1);
+        result->heap->items[at] = string_span(r, text + at, 1);
       }
     }
     return 1;

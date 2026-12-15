@@ -134,7 +134,7 @@ static ZxValue string_case(ZxRuntime *r, ZxValue value, int upper, int language)
   }
   const uint16_t *text = value.heap->text;
   /* Default ASCII mappings have fixed width and no contextual rules.
-     Reuse unchanged strings and fill changed strings in their final storage. */
+     Share short results and fill longer results in their final storage. */
   if (language == CASE_DEFAULT && value.heap->builtin != ZX_HEAP_BYTES) {
     unsigned first = upper ? 'a' : 'A';
     size_t i = 0, change = length;
@@ -147,6 +147,13 @@ static ZxValue string_case(ZxRuntime *r, ZxValue value, int upper, int language)
     if (i == length) {
       if (change == length) {
         return value;
+      }
+      if (length <= SHORT_TEXT_LIMIT) {
+        uint16_t mapped[SHORT_TEXT_LIMIT];
+        for (i = 0; i < length; ++i) {
+          mapped[i] = text[i] - first < 26 ? text[i] ^ 32 : text[i];
+        }
+        return string_span(r, mapped, length);
       }
       ZxValue result = heap(r, ZX_STRING, length);
       memcpy(result.heap->text, text, change * sizeof *text);
@@ -200,7 +207,7 @@ static ZxValue string_case(ZxRuntime *r, ZxValue value, int upper, int language)
       base = point;
     }
   }
-  ZxValue result = zx_string(r, units, used);
+  ZxValue result = string_span(r, units, used);
   free(units);
   return result;
 }

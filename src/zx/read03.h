@@ -374,7 +374,7 @@ static void primitive03(Decode03 *d, uint32_t *a, uint32_t n, Value03 *v) {
         [ZX_GUARD_MIN] = 4,         [ZX_GUARD_MAX] = 4,
         [ZX_GUARD_LENGTH] = 4,      [ZX_GUARD_RANGE_SUM] = 7,
         [ZX_GUARD_MAP_GET] = 6,     [ZX_GUARD_MAP_GET_DEFAULT] = 7,
-        [ZX_GUARD_INT] = 4,
+        [ZX_GUARD_INT] = 4,         [ZX_GUARD_TEXT] = 4,
     };
     require03(in,
               a[1] == ZX_GUARD_MEMBER

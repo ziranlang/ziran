@@ -12,7 +12,6 @@ typedef struct {
   void *aot;
   struct RunImport *imports;
   size_t import_count, import_capacity;
-  int zx03;
   char aot_digest[65];
 } RunProviders;
 

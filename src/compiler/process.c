@@ -93,13 +93,18 @@ void driver_directory(const char *path) {
   free(copy);
 }
 
+CompilerImage driver_encode_zx03(Driver *d) {
+  ZxValue android = package_android_entries(d->runtime, &d->arena, d->sdk_lock);
+  return zx_encode_graph(&d->runtime->program, d->runtime, android);
+}
+
 void driver_write_image(const ZxProgram *p, const char *file) {
   driver_directory(file);
   FILE *out = host_fopen(file, "wb");
   if (!out) {
     zx_error("cannot open %s", file);
   }
-  CompilerImage image = compiler_image(p, 0);
+  CompilerImage image = zx_encode_graph(p, NULL, zx_void());
   if (fwrite(image.data, 1, image.length, out) != image.length || fclose(out)) {
     zx_error("cannot write %s", file);
   }

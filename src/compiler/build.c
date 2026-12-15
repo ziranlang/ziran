@@ -558,7 +558,8 @@ void driver_ui_libraries(Driver *d, Driver *link) {
   }
 }
 
-void driver_native(Driver *d, const char *target, const char *output) {
+void driver_native(Driver *d, const char *target, const char *output,
+                   CompilerImage image) {
   d->windows = !strcmp(target, "windows");
 #ifdef _WIN32
   int native_target = !strcmp(target, "native");
@@ -579,7 +580,7 @@ void driver_native(Driver *d, const char *target, const char *output) {
     zx_error("cannot write %s", source);
   }
   setvbuf(out, NULL, _IOFBF, 1024 * 1024);
-  zx2c_write(&d->runtime->program, out, 0, NULL);
+  zx2c_write(&d->runtime->program, out, 0, image);
   fputs("const char zx_app_root[]=\"", out);
   for (const char *c = d->app_root ? d->app_root : ""; *c; c++) {
     fprintf(out, *c == '"' || *c == '\\' ? "\\%c" : "%c", *c);

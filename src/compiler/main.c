@@ -56,26 +56,26 @@ static int ends(const char *s, const char *suffix) {
 }
 
 static int image_target(const char *target) {
-  return !strcmp(target, "zx") || !strcmp(target, "zx03") || !strcmp(target, "zx02");
+  return !strcmp(target, "zx") || !strcmp(target, "zx03");
 }
 
 static void usage(void) {
-  puts("ZX03 is the default ZX image format. Use --target zx02 for compatibility.\n"
+  puts("ZX images use ZX03.\n"
        "usage: ziran update | install\n"
        "       ziran link PACKAGE DIRECTORY | unlink PACKAGE\n"
        "       ziran clean [DIRECTORY]\n"
        "       ziran check SOURCE\n"
        "       ziran bindings MODULE.c\n"
        "       ziran run [DIRECTORY|SOURCE|IMAGE.zx] [--] [ARGUMENT...]\n"
-       "       ziran run --target zx|zx03|zx02 [DIRECTORY|SOURCE] [--] [ARGUMENT...]\n"
+       "       ziran run --target zx|zx03 [DIRECTORY|SOURCE] [--] [ARGUMENT...]\n"
        "       ziran build IMAGE.zx --target aot -o FILE.so\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
-       "       ziran build SOURCE|IMAGE.zx [--target zx|zx03|zx02|native|web|windows] "
+       "       ziran build SOURCE|IMAGE.zx [--target zx|zx03|native|web|windows] "
        "[-o "
        "PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
        "       ziran emit-native SOURCE|IMAGE.zx|- [-o FILE.c]\n"
-       "         [--functions-only [--metadata-out NATIVE.zx]]\n"
+       "         [--functions-only]\n"
        "       ziran inspect IMAGE.zx|- [--details] [--graph]\n"
        "       ziran inspect-html DOCUMENT.html|-");
 }
@@ -147,7 +147,6 @@ static void build_entries(Driver *d, const char *folder, const char *target,
 }
 
 static void emit(Driver *d, const char *command, const char *output, int functions_only,
-                 int native_metadata, const char *metadata_output, int zx03,
                  CompilerImage input) {
   const ZxProgram *program = &d->runtime->program;
   int native = !strcmp(command, "emit-native");
@@ -160,22 +159,9 @@ static void emit(Driver *d, const char *command, const char *output, int functio
   }
   setvbuf(out, NULL, _IOFBF, 1024 * 1024);
   if (native) {
-    FILE *metadata = NULL;
-    if (metadata_output) {
-      driver_directory(metadata_output);
-      metadata = host_fopen(metadata_output, "wb");
-      if (!metadata) {
-        zx_error("cannot open output %s", metadata_output);
-      }
-    }
-    zx2c_write(program, out, functions_only, metadata);
-    if (metadata && fclose(metadata)) {
-      zx_error("cannot finish %s", metadata_output);
-    }
+    zx2c_write(program, out, functions_only, input);
   } else {
-    CompilerImage image = input.data ? input
-                          : zx03     ? driver_encode_zx03(d)
-                                     : compiler_image(program, native_metadata);
+    CompilerImage image = input.data ? input : driver_encode_zx03(d);
     if (fwrite(image.data, 1, image.length, out) != image.length) {
       zx_error("cannot write ZX output");
     }
@@ -258,7 +244,7 @@ int main(int argc, char **argv) {
   const char *target = "zx";
   if (!strcmp(command, "run") && argc > 2 && !strcmp(argv[2], "--target")) {
     if (argc < 4 || !image_target(argv[3])) {
-      zx_error("run --target requires zx, zx03 or zx02 before a source entry");
+      zx_error("run --target requires zx or zx03 before a source entry");
     }
     target = argv[3];
     entry = 4;
@@ -269,9 +255,9 @@ int main(int argc, char **argv) {
     zx_error("missing source or ZX image");
   }
   const char *input = run_here ? "." : argv[entry], *output = NULL;
-  const char *sdk_from = NULL, *metadata_output = NULL;
+  const char *sdk_from = NULL;
   int external_packages = 0;
-  int functions_only = 0, native_metadata = 0, overlay = 0;
+  int functions_only = 0, overlay = 0;
   int graph = 0;
   ZxImageLayout layout = {0}, *details = NULL;
   int program_first = argc;
@@ -298,10 +284,6 @@ int main(int argc, char **argv) {
       details = &layout;
     } else if (!strcmp(argv[i], "--functions-only")) {
       functions_only = 1;
-    } else if (!strcmp(argv[i], "--native-metadata")) {
-      native_metadata = 1;
-    } else if (!strcmp(argv[i], "--metadata-out") && i + 1 < argc) {
-      metadata_output = argv[++i];
     } else {
       zx_error("unknown compiler option %s", argv[i]);
     }
@@ -317,12 +299,6 @@ int main(int argc, char **argv) {
   }
   if (functions_only && strcmp(command, "emit-native")) {
     zx_error("--functions-only requires emit-native");
-  }
-  if (native_metadata && strcmp(command, "encode")) {
-    zx_error("--native-metadata requires encode");
-  }
-  if (metadata_output && !functions_only) {
-    zx_error("--metadata-out requires emit-native --functions-only");
   }
   int bindings = !strcmp(command, "bindings");
   if (bindings && (argc != 3 || !ends(input, ".c"))) {
@@ -378,13 +354,10 @@ int main(int argc, char **argv) {
   }
   int source_input =
       !strcmp(command, "source") || (strcmp(input, "-") && !ends(input, ".zx"));
-  int zx03 =
-      source_input && !native_metadata && strcmp(target, "zx02") &&
-      (!strcmp(command, "run") || !strcmp(command, "package") ||
-       !strcmp(command, "source") || !strcmp(command, "encode") ||
-       (!strcmp(command, "build") && (image_target(target) || !strcmp(target, "web"))));
-  if ((!strcmp(command, "encode") || !strcmp(command, "source") ||
-       !strcmp(command, "package")) &&
+  int native = !strcmp(command, "emit-native") ||
+               (!strcmp(command, "build") &&
+                (!strcmp(target, "native") || !strcmp(target, "windows")));
+  if (strcmp(command, "build") && strcmp(command, "services") &&
       !image_target(target)) {
     zx_error("unsupported image target %s", target);
   }
@@ -433,7 +406,7 @@ int main(int argc, char **argv) {
 #ifdef __linux__
   /* Cache direct runs of self-contained Python programs. The linker must
      see the exact bytes used for the key, even during concurrent edits. */
-  if (!strcmp(command, "run") && zx03 && !overlay && !sdk_from && !d.sdk_lock &&
+  if (!strcmp(command, "run") && source_input && !overlay && !sdk_from && !d.sdk_lock &&
       ends(input, ".py")) {
     char *path = host_realpath(input);
     if (path && ends(path, ".py")) {
@@ -465,35 +438,29 @@ int main(int argc, char **argv) {
       buffers = &snapshot;
     }
     compiler_source(&runtime, script.source.path ? script.source.path : input, d.root,
-                    declarations, bindings ? stdout : NULL, buffers,
-                    external_packages | (zx03 ? LINK_KEEP_INTERFACES : 0),
+                    declarations, bindings ? stdout : NULL, buffers, external_packages,
                     script.source.path ? &script : NULL);
     if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
       zx_error("cannot finish public type declarations");
     }
-  } else if (aot || !strcmp(command, "run") || !strcmp(command, "package") ||
+  } else if (native || aot || !strcmp(command, "run") || !strcmp(command, "package") ||
              (!strcmp(command, "build") &&
               (image_target(target) || !strcmp(target, "web"))) ||
-             (!strcmp(command, "encode") && !native_metadata)) {
+             !strcmp(command, "encode")) {
     image = read_image(&d, input);
     zx_load(&runtime, image.data, image.length);
-    if ((!strcmp(target, "zx03") && memcmp(image.data, "ZX03", 4)) ||
-        (!strcmp(target, "zx02") && memcmp(image.data, "ZX02", 4))) {
-      zx_error("input image does not match --target %s", target);
-    }
   } else if (details || !strcmp(input, "-")) {
-    CompilerImage bytes = read_image(&d, input);
-    zx_load_with_layout(&runtime, bytes.data, bytes.length, details);
-    if (graph) {
-      if (layout.revision != 3) {
-        zx_error("--graph requires a ZX03 image");
-      }
-      image = bytes;
-    } else if (!strcmp(input, "-")) {
-      free(bytes.data);
-    }
+    image = read_image(&d, input);
+    zx_load_with_layout(&runtime, image.data, image.length, details);
   } else {
     zx_load_file(&runtime, input);
+  }
+  /* Generated functions and their embedded graph must agree on every slot. */
+  if (source_input && (native || !strcmp(command, "package"))) {
+    image = driver_encode_zx03(&d);
+    zx_dispose(&runtime);
+    runtime = (ZxRuntime){0};
+    zx_load(&runtime, image.data, image.length);
   }
   if (bindings) {
     if (fflush(stdout) || ferror(stdout)) {
@@ -503,23 +470,19 @@ int main(int argc, char **argv) {
     printf("%s: types and supported constructs verified\n", input);
   } else if (!strcmp(command, "inspect")) {
     driver_inspect(&d, details, graph ? image.data : NULL);
-    if (graph && !strcmp(input, "-")) {
-      free(image.data);
-    }
     free(layout.module_offsets);
     free(layout.function_offsets);
     free(layout.resource_payloads);
   } else if (!strcmp(command, "source") || !strcmp(command, "encode") ||
              !strcmp(command, "emit-native")) {
-    emit(&d, command, output, functions_only, native_metadata, metadata_output, zx03,
-         image);
+    emit(&d, command, output, functions_only, image);
   } else if (!strcmp(command, "services")) {
     if (strcmp(target, "android") || !output) {
       zx_error("services requires --target android -o BUILD_DIRECTORY");
     }
     driver_services(&d, target, driver_path(&d, output, "services.h"), 0);
   } else if (!strcmp(command, "run")) {
-    if (zx03 && !image.data) {
+    if (!image.data) {
       image = driver_encode_zx03(&d);
       if (script.source.path && driver_standalone(&d)) {
         python_write_script(&script, image);
@@ -527,13 +490,6 @@ int main(int argc, char **argv) {
     }
     driver_run_image(&d, input, image, argv + program_first, package_fd);
   } else if (!strcmp(command, "package")) {
-    if (zx03) {
-      image = driver_encode_zx03(&d);
-      /* AOT bindings must use the same register layout as the packaged reader. */
-      zx_dispose(&runtime);
-      runtime = (ZxRuntime){0};
-      zx_load(&runtime, image.data, image.length);
-    }
     driver_package_host(&d, input, output, image);
   } else if (aot) {
     driver_aot(&d, output, image);
@@ -563,15 +519,14 @@ int main(int argc, char **argv) {
           filename);
     }
     if (!strcmp(target, "native") || !strcmp(target, "windows")) {
-      driver_native(&d, target, output);
+      driver_native(&d, target, output, image);
       puts(output);
     } else if (!strcmp(target, "web")) {
-      d.web_image = image.data ? image : driver_encode_zx03(&d);
-      int status = driver_web(&d, output);
-      /* File inputs are owned by the driver arena. */
-      if (!image.data || !strcmp(input, "-")) {
-        free(d.web_image.data);
+      if (!image.data) {
+        image = driver_encode_zx03(&d);
       }
+      d.web_image = image;
+      int status = driver_web(&d, output);
       if (status) {
         return status;
       }
@@ -582,18 +537,16 @@ int main(int argc, char **argv) {
         puts(output);
       }
     } else {
-      if (image.data) {
-        emit(&d, "encode", output, 0, 0, NULL, 0, image);
-      } else if (zx03) {
-        driver_write_zx03(&d, output);
-      } else {
-        driver_write_image(&runtime.program, output);
-      }
+      emit(&d, "encode", output, 0, image);
       if (!lua_source) {
         driver_declarations(&d, output, public_types, types_size);
       }
       puts(output);
     }
+  }
+  /* File reads borrow driver storage. Streams and the encoder own buffers. */
+  if (image.capacity) {
+    free(image.data);
   }
   if (package_fd) {
     host_unlock(package_fd);

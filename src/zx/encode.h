@@ -7,7 +7,6 @@ typedef struct {
   size_t length, capacity;
 } CompilerImage;
 
-CompilerImage compiler_image(const ZxProgram *, int native_metadata);
-CompilerImage compiler_native_image(const ZxProgram *, const unsigned char *compiled);
+CompilerImage zx_encode_graph(const ZxProgram *, ZxRuntime *, ZxValue android);
 
 #endif

@@ -31,7 +31,6 @@ typedef struct {
   SourcePosition *positions;
   struct SourceDiagnostic *diagnostics;
   size_t diagnostic_count;
-  int zx03; /* Source lowering may emit guarded operations for this target. */
 } Arena;
 
 void *source_alloc(Arena *, size_t);
@@ -412,7 +411,7 @@ SourceModule *frontend_load_path(Frontend *, const char *path, int runtime);
 FILE *frontend_open(Frontend *, const char *path);
 char *frontend_read_source(Frontend *, const char *path, size_t *length);
 
-enum { LINK_EXTERNAL_PACKAGES = 1, LINK_KEEP_INTERFACES = 2 };
+enum { LINK_EXTERNAL_PACKAGES = 1 };
 
 struct PythonScript;
 void compiler_source(ZxRuntime *, const char *input, const char *compiler_root,

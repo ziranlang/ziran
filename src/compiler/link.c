@@ -776,7 +776,7 @@ static void split_c_entries(Link *link, IndexMap modules) {
   }
 }
 
-static void compact(Link *link, int library, int keep_interfaces) {
+static void compact(Link *link, int library) {
   ZxProgram *p = link->program;
   Arena *arena = &link->frontend->arena;
   IndexMap modules = index_map(arena, p->module_count);
@@ -797,8 +797,7 @@ static void compact(Link *link, int library, int keep_interfaces) {
       if (!library && i != p->root) {
         uint32_t kept = 0;
         for (uint32_t j = 0; j < module->export_count; j++) {
-          if (m->callbacks[j] ||
-              (keep_interfaces && m->slots[module->exports[j].slot])) {
+          if (m->callbacks[j] || m->slots[module->exports[j].slot]) {
             module->exports[kept++] = module->exports[j];
           }
         }
@@ -832,9 +831,7 @@ static void compact(Link *link, int library, int keep_interfaces) {
   }
   p->function_count = nf;
   relocate(arena, p, modules, functions);
-  if (arena->zx03) {
-    split_c_entries(link, modules);
-  }
+  split_c_entries(link, modules);
 }
 
 static void *copy_table(Arena *arena, const void *data, size_t bytes) {
@@ -932,6 +929,6 @@ void frontend_link(Frontend *f, int flags) {
   }
   index_statics(&link);
   trace(&link, library && !external);
-  compact(&link, library && !external, flags & LINK_KEEP_INTERFACES);
+  compact(&link, library && !external);
   frontend_pack_website(f);
 }

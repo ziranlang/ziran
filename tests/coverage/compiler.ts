@@ -1,10 +1,8 @@
 // Test bridge to the production C compiler; no source compilation happens here.
-import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { decode, encode, type ZxProgram } from "../../src/zx/format.ts";
+import { decode, type ZxProgram } from "../../src/zx/format.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -46,15 +44,4 @@ export function compile(source: string): ZxProgram {
 
 export function buildNativeImage(image: string, output: string) {
   run(["build", image, "--target", "native", "-o", output]);
-}
-
-export function buildNative(program: ZxProgram, output: string) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-native-"));
-  try {
-    const image = path.join(directory, "app.zx");
-    fs.writeFileSync(image, encode(program));
-    buildNativeImage(image, output);
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
 }

@@ -30,10 +30,8 @@ static void image_literal(FILE *out, const CompilerImage *image) {
 }
 
 void zx2c_emit_host(FILE *out, const ZxProgram *p, unsigned features,
-                    const unsigned char *compiled) {
-  CompilerImage image = compiler_native_image(p, compiled);
+                    CompilerImage image) {
   image_literal(out, &image);
-  free(image.data);
   if (p->view >= 0) {
     fputs("int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n", out);
   }

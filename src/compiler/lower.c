@@ -1241,7 +1241,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   }
   /* An unobserved arguments object need never exist. The wrapper copies the
      rest suffix directly to the final formal parameter, including for methods. */
-  int direct_rest = f->frontend->arena.zx03 && type->rest && !type->takes_arguments;
+  int direct_rest = type->rest && !type->takes_arguments;
   if (type->takes_arguments) {
     local(&child, frontend_find(node->scope, "arguments", 0));
     arity++;
@@ -2446,7 +2446,7 @@ static uint32_t expression(Function *f, Node *n) {
     } else {
       callee = expression(f, method ? n->a->a : n->a);
     }
-    if (f->frontend->arena.zx03 && !method && callee_symbol) {
+    if (!method && callee_symbol) {
       Node *names[ZX_TEXT_CHAIN_LIMIT];
       unsigned count = python_text_chain(f->module, callee_symbol, n, names);
       if (count >= 2) {
@@ -2463,7 +2463,7 @@ static uint32_t expression(Function *f, Node *n) {
         return temporary(f, ZX_OP_GUARDED, chain, 4 + count);
       }
     }
-    int range_guard = f->frontend->arena.zx03 && !method && !(n->flags & F_CONSTRUCT)
+    int range_guard = !method && !(n->flags & F_CONSTRUCT)
                           ? python_range_guard(f->module, callee_symbol, n->items)
                           : 0;
     if (range_guard) {
@@ -2495,9 +2495,8 @@ static uint32_t expression(Function *f, Node *n) {
         push(&args, undefined(f));
       }
     }
-    int guard = !method && f->frontend->arena.zx03
-                    ? python_guard(f->module, callee_symbol, n->items, args.count)
-                    : -1;
+    int guard =
+        !method ? python_guard(f->module, callee_symbol, n->items, args.count) : -1;
     if (guard == ZX_GUARD_MEMBER) {
       push(&args, string(f, "$type"));
     }
@@ -2998,7 +2997,7 @@ static uint32_t iterator_loop(Function *f, Node *n, Symbol *iter, Symbol *active
   /* Keep the original next method and close region. A successful pull has
      consumed exactly one item. On a miss only IteratorStep may advance. */
   uint32_t pull = 0, ready = 0;
-  if (child.frontend->arena.zx03 && !(n->flags & F_ASYNC)) {
+  if (!(n->flags & F_ASYNC)) {
     pull = TEMP(&child, GUARDED, ZX_GUARD_ITER_VALUE, next, iterator);
     uint32_t missing = TEMP(&child, BINARY, binary_id("==="), pull, undefined(&child));
     ready = EMIT(&child, BRANCH, missing, 0);

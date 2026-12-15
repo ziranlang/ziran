@@ -655,6 +655,7 @@ static Node *type_atom(Parser *p) {
           continue;
         }
       } else if (token_is(l, "(") || token_is(l, "<")) {
+        prop->flags |= F_METHOD_NAME;
         prop->annotation = signature(p, 0, ":", prop);
       } else if (!token_is(l, ":") &&
                  (token_is(l, ";") || token_is(l, ",") || token_is(l, "}") ||
@@ -677,9 +678,7 @@ static Node *type_atom(Parser *p) {
       if (strcmp(prop->text, "[]") && !(prop->flags & F_MAPPED)) {
         for (Node *prior = n->items; prior; prior = prior->next) {
           if (strcmp(prior->text, prop->text) ||
-              (prior->annotation && prop->annotation &&
-               prior->annotation->kind == N_TYPE_FUNCTION &&
-               prop->annotation->kind == N_TYPE_FUNCTION)) {
+              (prior->flags & prop->flags & F_METHOD_NAME)) {
             continue;
           }
           source_diagnostic(l->source, prior->start,

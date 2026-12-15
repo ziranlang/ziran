@@ -214,10 +214,11 @@ root.mainloop()
 </code></pre>
           <p>
             The harness runs the same source with CPython, an executable compiled by
-            Cython with embedded CPython, and the ZX interpreter reading separate ZX02
-            and ZX03 images. It creates a private X display and verifies identical
-            widget state and RGB pixels before timing. It rotates launch order over nine
-            repetitions per runtime. The
+            Cython with embedded CPython, the ZX interpreter reading ZX02 and ZX03
+            images, and a packaged ahead-of-time build of the same ZX03 image. On a
+            private X display it checks the execution tier, final widget state and RGB
+            pixels before timing. It rotates launch order over nine repetitions per
+            runtime. The
             <a href="https://ziran-lang.org/coverage/python#tk-benchmark">results</a>
             separate time to first window, 120 button callbacks with 2,400 rectangle
             updates, and complete process time. Compilation is excluded.

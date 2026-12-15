@@ -25,8 +25,12 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def measure(command, snapshot=False):
+def measure(command, snapshot=False, profile=None):
     env = os.environ.copy()
+    env.pop('ZIRAN_EXECUTION_PROFILE', None)
+    env.pop('ZIRAN_CPU_PROFILE', None)
+    if profile is not None:
+        env['ZIRAN_EXECUTION_PROFILE'] = str(profile)
     env.pop('ZIRAN_TK_SNAPSHOT', None)
     if snapshot:
         env['ZIRAN_TK_SNAPSHOT'] = '1'
@@ -65,10 +69,24 @@ def measure(command, snapshot=False):
             'launch_to_exit_ms': (end - start) / 1000}
 
 
+def execution_counts(path, compiled):
+    header, *rows = path.read_text().splitlines()
+    if header != 'function_id\tinterpreted\tcompiled':
+        raise RuntimeError('Invalid ZX execution profile')
+    totals = [0, 0]
+    for row in rows:
+        _, interpreted, native = row.split('\t')
+        totals[0] += int(interpreted)
+        totals[1] += int(native)
+    if totals[int(compiled)] <= 0 or totals[int(not compiled)] != 0:
+        raise RuntimeError(f'Unexpected ZX execution tier for {path.name}: {totals}')
+    return dict(interpreted=totals[0], compiled=totals[1])
+
+
 def run(work, runs):
     import Cython
     import tkinter
-    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
+    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', 'build/zx2c'], check=True)
     # Other builds may replace the stable executables between timed samples.
     compiler = Path(shutil.copy2(ROOT / 'build/ziran-compile', work))
     runner = Path(shutil.copy2(RUNNER, work))
@@ -88,8 +106,25 @@ def run(work, runs):
                 raise RuntimeError(f'Unexpected {target} image format')
         commands[name] = [str(runner), str(image)]
     artifacts = [SOURCE, runner, compiler, cython, *work.glob('*.zx')]
-    before = {p.name: digest(p) for p in artifacts}
-    frames = {name: measure(cmd, True) for name, cmd in commands.items()}
+    package = work / 'native'
+    subprocess.run([compiler, 'package', work / 'ZX03.zx', '-o', package],
+                   check=True, stdout=subprocess.DEVNULL)
+    if (digest(package / 'ZX03.zx') != digest(work / 'ZX03.zx') or
+            digest(package / 'ziran-run') != digest(runner)):
+        raise RuntimeError('ZX03 package changed the image or runner')
+    commands['ZX03 AOT'] = [str(package / 'ziran-run'), '--config', str(package / 'launch.json')]
+    artifacts.extend(p for p in package.rglob('*') if p.is_file())
+
+    def hashes():
+        return {str(p.relative_to(work)) if p != SOURCE else p.name: digest(p) for p in artifacts}
+
+    before = hashes()
+    frames, execution = {}, {}
+    for name, cmd in commands.items():
+        profile = work / (name + '.tsv') if name.startswith('ZX') else None
+        frames[name] = measure(cmd, True, profile)
+        if profile:
+            execution[name] = execution_counts(profile, name == 'ZX03 AOT')
     if len(set(frames.values())) != 1:
         raise RuntimeError(f'Rendered pixels differ: {frames}')
     samples = {name: [] for name in commands}
@@ -98,7 +133,7 @@ def run(work, runs):
         for name in names:
             samples[name].append(measure(commands[name]))
         names = names[1:] + names[:1]
-    if {p.name: digest(p) for p in artifacts} != before:
+    if hashes() != before:
         raise RuntimeError('Benchmark inputs changed during measurement')
     medians = {name: {key: statistics.median(row[key] for row in rows) for key in rows[0]}
                for name, rows in samples.items()}
@@ -107,7 +142,7 @@ def run(work, runs):
     window.destroy()
     return dict(measured=datetime.now(timezone.utc).isoformat(), python=platform.python_version(),
                 tk=tk_version, cython=Cython.__version__, platform=platform.machine(),
-                source=before, pixels=frames, samples=samples, medians=medians)
+                source=before, pixels=frames, execution=execution, samples=samples, medians=medians)
 
 
 if __name__ == '__main__':
@@ -125,6 +160,7 @@ if __name__ == '__main__':
         os.environ.pop(key, None)
     os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
     os.environ['ZIRAN_ROOT'] = str(ROOT)
+    os.environ['BUILD_DIR'] = str(ROOT / 'build')
     with tempfile.TemporaryDirectory(prefix='ziran-tk-') as directory:
         code = ('import runpy,sys,json,pathlib; m=runpy.run_path(sys.argv[1]); '
                 'print(json.dumps(m["run"](pathlib.Path(sys.argv[2]), int(sys.argv[3]))))')

@@ -573,9 +573,9 @@
         <p>
           Median of 9 launches per runtime on Linux x86_64 with Tk 8.6.16 and Xvfb. The
           same Python program ran under CPython 3.13.5, Cython 3.0.11 with embedded
-          CPython, and the ZX interpreter with saved ZX02 and ZX03 images. The
-          development build includes ZX03 optimizations for numeric operations and range
-          loops. Compilation is excluded. Lower times are faster.
+          CPython, the ZX interpreter with saved ZX02 and ZX03 images, and an
+          experimental ahead-of-time (AOT) build of the same ZX03 image. Compilation is
+          excluded. Lower times are faster.
         </p>
         <div class="table-wrap">
           <table class="inventory" aria-label="Python Tk medians">
@@ -590,27 +590,33 @@
             <tbody>
               <tr>
                 <th scope="row">CPython</th>
-                <td data-label="First window">58.24 ms</td>
-                <td data-label="120 updates">10.81 ms</td>
-                <td data-label="Launch to exit">76.94 ms</td>
+                <td data-label="First window">66.00 ms</td>
+                <td data-label="120 updates">12.79 ms</td>
+                <td data-label="Launch to exit">86.77 ms</td>
               </tr>
               <tr>
                 <th scope="row">Cython</th>
-                <td data-label="First window">58.02 ms</td>
-                <td data-label="120 updates">12.15 ms</td>
-                <td data-label="Launch to exit">79.92 ms</td>
+                <td data-label="First window">61.30 ms</td>
+                <td data-label="120 updates">22.99 ms</td>
+                <td data-label="Launch to exit">100.19 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX02</th>
-                <td data-label="First window">42.41 ms</td>
-                <td data-label="120 updates">51.19 ms</td>
-                <td data-label="Launch to exit">101.65 ms</td>
+                <td data-label="First window">53.14 ms</td>
+                <td data-label="120 updates">49.95 ms</td>
+                <td data-label="Launch to exit">106.25 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03</th>
-                <td data-label="First window">44.35 ms</td>
-                <td data-label="120 updates">18.11 ms</td>
-                <td data-label="Launch to exit">68.00 ms</td>
+                <td data-label="First window">54.08 ms</td>
+                <td data-label="120 updates">19.65 ms</td>
+                <td data-label="Launch to exit">81.34 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">ZX03 AOT</th>
+                <td data-label="First window">57.84 ms</td>
+                <td data-label="120 updates">15.13 ms</td>
+                <td data-label="Launch to exit">81.28 ms</td>
               </tr>
             </tbody>
           </table>
@@ -619,6 +625,7 @@
           First window ends after the initial Tk update. Each button invocation changes
           the label, moves 20 rectangles and flushes idle drawing tasks. Separate
           validation runs compared final widget state and all 480 × 320 RGB pixels. The
+          ZX03 AOT validation recorded 4,505 compiled calls and 0 interpreted calls. The
           phases are independent medians. This workload measures one Tk application.
         </p>
         <p>

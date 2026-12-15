@@ -3565,6 +3565,19 @@ static void check_void_condition(Node *n, size_t at, Type *type) {
   }
 }
 
+void check_statement_condition(Check *c, Node *statement, Node *condition) {
+  Type *value = check_expression(c, condition, NULL);
+  size_t start = statement->name_start;
+  /* Only parsed conditions have a source span. Exclude generated guards. */
+  if (start) {
+    check_truthiness(condition, start);
+    check_void_condition(condition, start, value);
+    if (statement->kind == N_IF) {
+      check_callable_condition(statement, value);
+    }
+  }
+}
+
 /* The right operand observes the left on its short-circuit failure path. */
 static Type *short_circuit_type(Frontend *f, Type *t, int nullish_only) {
   if (t->kind == TYPE_UNION) {
@@ -4773,11 +4786,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     check_truthiness(n->a, n->name_start);
     Type *test = check_expression(c, n->a, NULL);
     check_void_condition(n->a, n->name_start, test);
-    if (test->kind == ZX_FUNCTION && (n->a->kind == N_NAME || n->a->kind == N_GET)) {
-      source_diagnostic(n->source, n->name_start,
-                        "TS2774: This condition is always true since this function is "
-                        "always defined.");
-    }
+    check_callable_condition(n, test);
     Check yes = *c, no = *c;
     int condition = boolean_condition(n->a);
     yes.unreachable |= condition < 0;

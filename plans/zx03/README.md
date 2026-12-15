@@ -57,9 +57,12 @@ layout and cell identity. The cursor and accumulators resume at the last
 complete iteration, so the normal loop restores the final binding and handles
 exhaustion, exceptions and type changes. A single numeric
 append can run in a batch when the loop cannot read back array contents.
-For numeric updates to a plain list or a dense Lua table, each iteration can
-read through aliases before its single write. It commits the write after all
-guards succeed. No allocation or callback can intervene. The executor undoes
+Numeric indices can address a plain list, a dictionary or a dense Lua table.
+Each iteration can read through aliases before its single write. It commits
+the write after all guards succeed. A dictionary can accept a new key when
+its current index and storage have room. Sequential integer keys use the
+insertion array directly until a different key requires a hash index.
+No allocation or callback can intervene during the batch. The executor undoes
 only the last completed write before reconstructing that iteration, so an
 exception in the next iteration observes every earlier write exactly once.
 Loops over existing numeric dictionary or Lua table fields can keep several

@@ -89,8 +89,16 @@ static inline ZxValue *zx_guard_element(const ZxHeap *h, double x) {
   return NULL;
 }
 
+ZxValue *zx_map_number(const ZxHeap *, double, int *);
+void zx_map_undo_insert(ZxHeap *);
+
+static inline int zx_trace_indexable(ZxValue v) {
+  return v.type == ZX_ARRAY || zx_collection_kind(v) == ZX_BUILTIN_MAP;
+}
+
 static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *out) {
-  const ZxValue *item = zx_guard_element(h, x);
+  const ZxValue *item =
+      h->type == ZX_USERDATA ? zx_map_number(h, x, NULL) : zx_guard_element(h, x);
   if (!item || item->type != ZX_NUMBER) {
     return 0;
   }

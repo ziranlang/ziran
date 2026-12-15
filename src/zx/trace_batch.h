@@ -37,7 +37,8 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     }
     const ZxValue *value =
         i < frame->nregisters ? regs + i : extra[i - frame->nregisters];
-    if (value->type != t->type[i]) {
+    if (t->type[i] == ZX_TRACE_INDEXABLE ? !zx_trace_indexable(*value)
+                                         : value->type != t->type[i]) {
       return 0;
     }
     if (t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN) {

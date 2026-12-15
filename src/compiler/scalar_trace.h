@@ -130,8 +130,8 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     const ZxTraceField *field = t->fields + i;
     if (field->kind == ZX_FIELD_DEFAULT) {
       fprintf(out,
-              "  ZxValue default%u = zx_literal_number(UINT64_C(0x%016" PRIx64 "));\n",
-              i, field->bits);
+              "  ZxValue default%u = zx_number_bits(UINT64_C(0x%016" PRIx64 "));\n", i,
+              field->bits);
     }
   }
   fputs("  if (!r->lua_debug_event", out);

@@ -1061,9 +1061,19 @@ static void statement(Emit *e, LuaNode *n) {
 }
 
 static void lower_block(Emit *e, LuaNode *statements) {
+  /* A statement keeps only its new, uncaptured locals, allocated before
+     its temporaries. Reuse the rest, retaining the peak for the frame size
+     and for the CLEAR that releases the block's roots on exit. */
+  uint32_t peak = e->registers;
   for (LuaNode *n = statements; n; n = n->next) {
+    uint32_t mark = e->registers;
     statement(e, n);
+    if (e->registers > peak) {
+      peak = e->registers;
+    }
+    e->registers = mark + kept_registers(n);
   }
+  e->registers = peak;
 }
 
 /* Functions */

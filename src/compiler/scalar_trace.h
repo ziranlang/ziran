@@ -306,6 +306,68 @@ static void emit_trace_miss(FILE *out, const ZxFunction *f, const Registers *reg
           top, tail, regs->count < f->registers ? "map,locals" : "NULL,NULL");
 }
 
+/* A read-only loop over consecutive Lua array entries can check its bounds
+   once. Keep the tag and the branch on each element. Stop before the first
+   miss, preserving the ordinary trace's last-iteration replay convention. */
+static void emit_trace_scan(FILE *out, const ZxScalarTrace *t) {
+  if (t->carried != 1 || t->store || t->append || t->iterator || t->row ||
+      t->count < t->invariant + 6) {
+    return;
+  }
+  unsigned id = t->carry[0], first = t->invariant, value = ZX_TRACE_REGS + first;
+  const ZxTraceStep *s = t->steps + first;
+  const ZxTraceStep *step = t->steps + t->count - 1;
+  if (s[0].op != ZX_GUARD_LE || s[0].left != id || s[0].right == id ||
+      s[1].op != ZX_TRACE_TRUE || s[1].left != value || s[2].op != ZX_TRACE_ITEM ||
+      s[2].right != id || step->op != ZX_TRACE_PLAIN || step->left != id ||
+      step->right == id || step->right >= value ||
+      t->alias[id] != ZX_TRACE_REGS + t->count - 1) {
+    return;
+  }
+  /* Only expressions depending on the element or an invariant may be
+     copied into the pointer loop. The counter stays live at batch exits. */
+  for (unsigned i = first + 3; i < t->count - 1; ++i) {
+    const ZxTraceStep *op = t->steps + i;
+    if (op->left == id || (op->left >= value && op->left < value + 2)) {
+      return;
+    }
+    switch (op->op) {
+    case ZX_TRACE_NOT:
+    case ZX_TRACE_TRUE:
+    case ZX_TRACE_FALSE:
+    case ZX_TRACE_PREDICATE:
+      break;
+    case ZX_GUARD_EQ:
+    case ZX_GUARD_NE:
+    case ZX_GUARD_LT:
+    case ZX_GUARD_LE:
+    case ZX_GUARD_GT:
+    case ZX_GUARD_GE:
+      if (op->right == id || (op->right >= value && op->right < value + 2)) {
+        return;
+      }
+      break;
+    default:
+      return;
+    }
+  }
+  fprintf(out,
+          "    unsigned count = zx_trace_scan_count(t%u,t%u,t%u,t%u,%u);\n"
+          "    if (count) {\n"
+          "      const ZxValue *scan = t%u->items + ((uint32_t)t%u - 1);\n"
+          "      for (; batch < count; ++batch) {\n"
+          "        if (scan[batch].type != ZX_NUMBER) break;\n"
+          "        double t%u = scan[batch].number;\n",
+          s[2].left, id, s->right, step->right, zx_trace_limit(t), s[2].left, id,
+          value + 2);
+  emit_trace_steps(out, t, first + 3, t->count - 1);
+  fputs("      }\n", out);
+  if (!t->commit) {
+    fprintf(out, "      if (batch) last%u = t%u + batch - 1;\n", id, id);
+  }
+  fprintf(out, "      t%u += batch;\n    }\n", id);
+}
+
 static void emit_trace_loop(FILE *out, const ZxScalarTrace *t,
                             const ZxScalarTrace *other, unsigned fork,
                             const ZxTraceNest *nest, unsigned wide) {
@@ -315,6 +377,9 @@ static void emit_trace_loop(FILE *out, const ZxScalarTrace *t,
         "    for (unsigned remaining = %u; remaining; ++batch) {\n      --remaining;\n",
         ZX_TRACE_BATCH);
   } else {
+    if (fork >= t->count && wide == ZX_TRACE_REGS) {
+      emit_trace_scan(out, t);
+    }
     fprintf(out, "    for (; batch < %u; ++batch) {\n", zx_trace_limit(t));
   }
   if (nest) {

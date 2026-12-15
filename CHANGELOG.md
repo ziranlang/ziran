@@ -87,6 +87,10 @@
 - Support `droppedFiles()` in web apps. Browser providers can retrieve each dropped
   file once through `host.takeDroppedFile(path)` without exposing local file paths.
 
+- Read changed xterm rows in a single pass and skip named-key lookups for
+  ordinary text. Use SSE2 on x86-64 for long JSON strings while preserving
+  portable C behavior for other targets.
+
 - Compile larger web functions with independent branches, including terminal text
   processing, by limiting actual nesting depth instead of counting every jump.
 

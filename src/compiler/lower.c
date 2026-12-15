@@ -2423,6 +2423,9 @@ static uint32_t expression(Function *f, Node *n) {
     int guard = !method && f->frontend->arena.zx03
                     ? python_guard(f->module, callee_symbol, n->items, args.count)
                     : -1;
+    if (guard == ZX_GUARD_MEMBER) {
+      push(&args, string(f, "$type"));
+    }
     if (guard >= 0) {
       push(&args, 0);
       memmove(args.data + 1, args.data, (args.count - 1) * sizeof *args.data);

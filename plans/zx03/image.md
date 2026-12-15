@@ -270,6 +270,12 @@ returns null and `25` returns the supplied default. Neither operation inserts
 an entry. Call the supplied operation with the original arguments on a guard
 miss, including a user-defined receiver or another method name.
 
+Selector `26` takes a receiver, method name, zero or more arguments and a
+class marker key. When the marker and method are both own function values
+on a plain record, invoke the current method with the receiver and the
+arguments. Read both fields after evaluating the arguments. On a miss,
+call the supplied operation with all operands except the marker key.
+
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the
 strict arguments object. Mode `0` omits that private parameter.

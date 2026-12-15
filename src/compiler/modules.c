@@ -121,6 +121,14 @@ Scope *frontend_scope(Frontend *f, Scope *parent, Node *owner) {
   return s;
 }
 
+/* The receiver and type parameters remain in the factory's environment. */
+Scope *frontend_field_scope(Frontend *f, Scope *parent, Node *owner) {
+  Scope *scope = frontend_scope(f, parent, owner);
+  Node *factory = owner->kind == N_FUNCTION ? owner : owner->declaring_class;
+  scope->field_outer = factory->scope->parent;
+  return scope;
+}
+
 /* Retain every declaration site for TS2428. Constraint types can depend on
  * declarations later in the file, so only merge the parameter slots here. */
 static void remember_parameters(Node *first, Node *part) {
@@ -365,13 +373,22 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
 }
 
 Symbol *frontend_find(Scope *scope, const char *name, int is_type) {
-  for (; scope; scope = scope->parent) {
+  while (scope) {
+    /* Instance fields retain the class receiver, private slots and generated
+     * keys. Ordinary free variables bypass the constructor's locals, even
+     * when the read is in an arrow or in a deferred super() initializer. */
+    if (scope->field_outer && !is_type && name[0] != '#' && name[0] != '[' &&
+        strcmp(name, "this") && strcmp(name, "super")) {
+      scope = scope->field_outer;
+      continue;
+    }
     for (Symbol *s = scope_candidates(scope, name); s;
          s = scope->buckets ? s->bucket_next : s->next) {
       if (s->is_type == is_type && !strcmp(s->name, name)) {
         return s;
       }
     }
+    scope = scope->parent;
   }
   return NULL;
 }

@@ -2335,7 +2335,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           field->annotation = param->annotation;
           field->b = class_node(param, N_NAME, field->text);
           parse_append(&shape->items, &properties, field);
-          parse_append(&fields, &last_field, class_initializer(field, field->b));
+          Node *init = class_initializer(field, field->b);
+          init->flags |= F_PARAMETER_PROPERTY;
+          parse_append(&fields, &last_field, init);
         }
         continue;
       }
@@ -2582,6 +2584,13 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->local_classes = local;
     }
     return binding;
+  }
+  /* A field is evaluated on the new instance, but its free names belong to
+   * the class definition. Parameter properties intentionally read arguments. */
+  for (Node *init = fields; init; init = init->next) {
+    if (!(init->flags & F_PARAMETER_PROPERTY)) {
+      init->declaring_class = factory;
+    }
   }
   Node *body = factory->a = class_node(factory, N_BLOCK, NULL), *tail = NULL;
   parse_append(&body->items, &tail, before_super);

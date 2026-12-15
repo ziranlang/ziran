@@ -236,7 +236,7 @@ struct Node {
   const char *text;
   double number;
   Node *a, *b, *c, *d, *items, *next, *annotation, *type_parameters;
-  /* Non-owning class identity for restricted members and lowered static blocks. */
+  /* Non-owning class identity for restricted members and lowered initializers. */
   Node *declaring_class;
   Type *type;
   Symbol *symbol;
@@ -250,7 +250,8 @@ int source_enum_number(Node *, double *);
 
 struct Scope {
   Scope *parent;
-  Scope *queries; /* Value declarations visible only through typeof. */
+  Scope *field_outer; /* Lexical environment outside the lowered constructor. */
+  Scope *queries;     /* Value declarations visible only through typeof. */
   Symbol *symbols, **buckets;
   size_t symbol_count, bucket_count;
   Node *owner;

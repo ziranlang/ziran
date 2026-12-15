@@ -139,7 +139,7 @@ function buildTsDriver(
 ): string {
   const lines = [`import { print } from "ziran";`];
   for (const [alias, file] of Object.entries(mods)) {
-    const modPath = JSON.stringify(path.join(root, "modules/python", file));
+    const modPath = JSON.stringify(path.join(root, "modules", file));
     lines.push(`import * as ${alias} from ${modPath};`);
   }
   lines.push("export function main(): void {");
@@ -164,7 +164,7 @@ function buildLuaDriver(
   const realDir = fs.realpathSync(dir);
   const lines: string[] = [];
   for (const [alias, file] of Object.entries(mods)) {
-    const targetMod = fs.realpathSync(path.join(root, "modules/python", file));
+    const targetMod = fs.realpathSync(path.join(root, "modules", file));
     let rel = path.relative(realDir, targetMod).replace(/\\/g, "/");
     if (!rel.startsWith(".")) {
       rel = `./${rel}`;
@@ -225,7 +225,7 @@ function buildCDriver(
   for (let i = 0; i < probes.length; i++) {
     lines.push(`static void _case_${i}(void) {`);
     for (const [alias, file] of Object.entries(mods)) {
-      const modPath = JSON.stringify(path.join(root, "modules/python", file));
+      const modPath = JSON.stringify(path.join(root, "modules", file));
       if (
         probes[i].c.includes(alias + "(") ||
         (probes[i].cSetup ?? []).some((s) => s.includes(alias + "("))

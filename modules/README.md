@@ -51,7 +51,34 @@ Habits, and UI components use the optional UI host.
 | `paint/` | Optional coloring pages: fills that stop at the lines, stencil layers, pencil, undo, documents, sharp vector outlines and PNG/PDF export |
 | `place/` | Optional time zone and its city from the system zone table, for weather or daylight without a location request |
 | `print/` | Optional printing of an app-made PDF to the system printer |
-| `python/` | Portable Python library adapters, exception classes, image pixels and YAML loading |
+| `numpy/` | C99 compatibility for `numpy`, `numpy_linalg` |
+| `pillow/` | C99 compatibility for `pil` |
+| `python/` | Python intrinsic bindings, buffers, built-in streams, JSON strings and exception types |
+| `python-argparse/` | C99 compatibility for `argparse` |
+| `python-binascii/` | C99 compatibility for `binascii`, `base64` |
+| `python-codecs/` | C99 compatibility for `codecs`, `encodings` |
+| `python-collections/` | C99 compatibility for `collections`, `heapq`, `bisect`, `queue`, `simple_queue` |
+| `python-colorsys/` | C99 compatibility for `colorsys` |
+| `python-compression/` | C99 compatibility for `zlib`, `gzip` |
+| `python-contextvars/` | C99 compatibility for `contextvars` |
+| `python-csv/` | C99 compatibility for `csv` |
+| `python-datetime/` | C99 compatibility for `calendar`, `datetime` |
+| `python-difflib/` | C99 compatibility for `difflib` |
+| `python-html/` | C99 compatibility for `html` |
+| `python-io/` | C99 compatibility for `io`, `pyio` |
+| `python-itertools/` | C99 compatibility for `itertools`, `functools`, `operator` |
+| `python-keyword/` | C99 compatibility for `keyword` |
+| `python-pathlib/` | C99 compatibility for `pathlib`, `os_path`, `stat`, `genericpath`, `fnmatch` |
+| `python-random/` | C99 compatibility for `random` |
+| `python-re/` | C99 compatibility for `re` |
+| `python-shlex/` | C99 compatibility for `shlex` |
+| `python-statistics/` | C99 compatibility for `statistics` |
+| `python-string/` | C99 compatibility for `formatter`, `textwrap` |
+| `python-struct/` | C99 compatibility for `struct` |
+| `python-urllib/` | C99 compatibility for `urllib_parse` |
+| `pyyaml/` | C99 compatibility for `yaml` |
+| `requests/` | C99 compatibility for `requests` |
+| `tkinter/` | C99 compatibility for `tkinter`, `tkinter_ttk`, `tkinter_messagebox` |
 | `raylib/` | C99 raylib software rendering, images, text, input and data operations, plus raygui immediate-mode controls |
 | `raster/` | Optional pixel canvases with text drawn by the platform fonts, shown through runtime image providers |
 | `react/` | React-style function components, keyed children, hooks and element helpers compiled to ZX. See the [Material UI example](../examples/react/main.tsx). |

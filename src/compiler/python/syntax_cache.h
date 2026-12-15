@@ -130,7 +130,7 @@ static void python_cache_write(Arena *arena, const PythonCacheEntry *cache,
 /* Only direct sibling imports and fixed SDK paths have a stable resolution
    rule. Reject package or extension searches, aliases and traversal. */
 static int sdk_input(const char *name) {
-  return (!strncmp(name, "modules/python/", sizeof "modules/python/" - 1) ||
+  return (!strncmp(name, "modules/", sizeof "modules/" - 1) ||
           !strncmp(name, "src/compiler/c99/include/",
                    sizeof "src/compiler/c99/include/" - 1)) &&
          package_subpath(name);

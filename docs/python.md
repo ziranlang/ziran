@@ -37,7 +37,11 @@ On Linux, `./ziran run file.py` can also reuse a verified image for an unchanged
 
 ## Portable library imports
 
-The compiler links selected imports to [C99 modules](https://git.waozi.xyz/ziran/python). For example, `csv.reader` uses the shared CSV parser. `zlib` and `gzip` use the ZIP module’s DEFLATE codec. Integer seeds in `random` initialize MT19937. `calendar` shares Gregorian arithmetic with `datetime` and returns numeric weekdays. `html.escape`, `keyword`, `genericpath.commonprefix`, `stat` and `_stat` provide portable text, path and file-mode operations.
+The compiler links each import to its [C99 package](../modules/README.md). `ziran/python` supplies intrinsic buffers, built-in streams, JSON strings, exceptions and Python argument handling. Library packages own their public signatures, types and errors. They call shared Ziran modules for reusable operations.
+
+[NumPy](https://git.waozi.xyz/ziran/numpy) uses `math` for dense linear algebra, `statistics` for covariance, `time` for Gregorian dates and `bytes` for floating-point storage. The same kernels serve the Python `statistics`, `datetime` and `struct` adapters. The `re` adapter translates Python flags and errors around the `text` matching engine.
+
+For example, `csv.reader` uses the shared CSV parser. `zlib` and `gzip` use the ZIP module’s DEFLATE codec. Integer seeds in `random` initialize MT19937. `calendar` shares Gregorian arithmetic with `datetime` and returns numeric weekdays. `html.escape`, `keyword`, `genericpath.commonprefix`, `stat` and `_stat` provide portable text, path and file-mode operations.
 
 ```python
 import csv

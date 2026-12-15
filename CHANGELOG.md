@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Split Python library bindings into 27 public SDK packages. Share C99 matrix
+  solvers, statistics, random streams, calendar arithmetic, byte codecs, regular
+  expressions and color conversions with other Ziran callers. Keep Python imports
+  unchanged and track the new source paths in coverage reports.
+
 - Refresh TypeScript coverage with 2,021 passing cases across all 1,966 tracked
   features, retaining the separate measured diagnostic mismatch count.
 

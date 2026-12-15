@@ -1,3 +1,18 @@
+import { numpyTypesCases } from "./numpy_types.ts";
+import { numpySignalCases } from "./numpy_signal.ts";
+import { numpyShapeCases } from "./numpy_shape.ts";
+import { numpyReduceCases } from "./numpy_reduce.ts";
+import { numpyPolyCases } from "./numpy_poly.ts";
+import { numpyOrderCases } from "./numpy_order.ts";
+import { numpyOptionsCases } from "./numpy_options.ts";
+import { numpyNumericCases } from "./numpy_numeric.ts";
+import { numpyMethodsCases } from "./numpy_methods.ts";
+import { numpyMathCases } from "./numpy_math.ts";
+import { numpyLinalgCases } from "./numpy_linalg.ts";
+import { numpyJoinCases } from "./numpy_join.ts";
+import { numpyIoCases } from "./numpy_io.ts";
+import { numpyIndexCases } from "./numpy_index.ts";
+import { numpyDatesCases } from "./numpy_dates.ts";
 import { randomCases } from "./random.ts";
 import { collectionsCases } from "./collections.ts";
 import { pathlibCases } from "./pathlib.ts";
@@ -31,7 +46,7 @@ export type SuiteCases = {
 export const SUITE_CASES: Record<string, SuiteCases> = {
   re: {
     pyImports: ["import re"],
-    mods: { re: "re.c" },
+    mods: { re: "python-re/re.c" },
     probes: [
       ...reCases,
       {
@@ -149,11 +164,11 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
       "import pathlib, posixpath, operator, io, struct"
     ],
     mods: {
-      pathlib: "pathlib.c",
-      posixpath: "os_path.c",
-      operator: "operator.c",
-      streams: "io.c",
-      st: "struct.c"
+      pathlib: "python-pathlib/pathlib.c",
+      posixpath: "python-pathlib/os_path.c",
+      operator: "python-itertools/operator.c",
+      streams: "python-io/io.c",
+      st: "python-struct/struct.c"
     },
     probes: [
       ...posixpathCases,
@@ -255,12 +270,12 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
       "import collections, heapq, bisect, operator, itertools, functools"
     ],
     mods: {
-      col: "collections.c",
-      operator: "operator.c",
-      it: "itertools.c",
-      fn: "functools.c",
-      heapq: "heapq.c",
-      bisect: "bisect.c"
+      col: "python-collections/collections.c",
+      operator: "python-itertools/operator.c",
+      it: "python-itertools/itertools.c",
+      fn: "python-itertools/functools.c",
+      heapq: "python-collections/heapq.c",
+      bisect: "python-collections/bisect.c"
     },
     probes: [
       ...collectionsCases,
@@ -398,7 +413,7 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   datetime: {
     pyImports: ["import datetime"],
-    mods: { dt: "datetime.c", op: "operator.c" },
+    mods: { dt: "python-datetime/datetime.c", op: "python-itertools/operator.c" },
     probes: [
       ...datetimeCases,
       {
@@ -479,7 +494,11 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   struct: {
     pyImports: ["import struct, base64, io"],
-    mods: { st: "struct.c", b64: "base64.c", streams: "io.c" },
+    mods: {
+      st: "python-struct/struct.c",
+      b64: "python-binascii/base64.c",
+      streams: "python-io/io.c"
+    },
     probes: [
       ...structCases,
       {
@@ -552,7 +571,12 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   random: {
     pyImports: ["import random, statistics, struct"],
-    mods: { rnd: "random.c", stat: "statistics.c", st: "struct.c", fn: "functools.c" },
+    mods: {
+      rnd: "python-random/random.c",
+      stat: "python-statistics/statistics.c",
+      st: "python-struct/struct.c",
+      fn: "python-itertools/functools.c"
+    },
     probes: [
       ...randomCases,
       {
@@ -637,7 +661,7 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   requests: {
     pyImports: ["import requests", "import urllib.parse"],
-    mods: { req: "requests.c", up: "urllib_parse.c" },
+    mods: { req: "requests/requests.c", up: "python-urllib/urllib_parse.c" },
     probes: [
       {
         id: "request-prepare",
@@ -714,8 +738,23 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   numpy: {
     pyImports: ["import numpy as np"],
-    mods: { np: "numpy.c" },
+    mods: { np: "numpy/numpy.c", st: "python-struct/struct.c" },
     probes: [
+      ...numpyDatesCases,
+      ...numpyIndexCases,
+      ...numpyIoCases,
+      ...numpyJoinCases,
+      ...numpyLinalgCases,
+      ...numpyMathCases,
+      ...numpyMethodsCases,
+      ...numpyNumericCases,
+      ...numpyOptionsCases,
+      ...numpyOrderCases,
+      ...numpyPolyCases,
+      ...numpyReduceCases,
+      ...numpyShapeCases,
+      ...numpySignalCases,
+      ...numpyTypesCases,
       {
         id: "array-shape",
         feature: "array",
@@ -811,10 +850,10 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   itertools: {
     pyImports: ["import itertools, functools, operator"],
     mods: {
-      it: "itertools.c",
-      fn: "functools.c",
-      np: "numpy.c",
-      operator: "operator.c"
+      it: "python-itertools/itertools.c",
+      fn: "python-itertools/functools.c",
+      np: "numpy/numpy.c",
+      operator: "python-itertools/operator.c"
     },
     probes: [
       ...itertoolsCases,
@@ -856,7 +895,11 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   argparse: {
     pyImports: ["import argparse, io, functools"],
-    mods: { ap: "argparse.c", streams: "io.c", fn: "functools.c" },
+    mods: {
+      ap: "python-argparse/argparse.c",
+      streams: "python-io/io.c",
+      fn: "python-itertools/functools.c"
+    },
     probes: [
       ...argparseCases,
       {
@@ -963,7 +1006,11 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
 
   tkinter: {
     pyImports: ["import tkinter", "import tkinter.ttk", "import tkinter.messagebox"],
-    mods: { tk: "tkinter.c", ttk: "tkinter_ttk.c", mb: "tkinter_messagebox.c" },
+    mods: {
+      tk: "tkinter/tkinter.c",
+      ttk: "tkinter/tkinter_ttk.c",
+      mb: "tkinter/tkinter_messagebox.c"
+    },
     probes: [
       {
         id: "tk-window-title-geometry",

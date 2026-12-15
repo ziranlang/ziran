@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add portable raylib C99 geometry, colors, text and CPU images. Compare
+  their behavior against the public raylib 6.2 API on the coverage page.
+
 - Link Python imports to portable C99 libraries. Add exception inheritance,
   async iterator builtins, integer-seeded MT19937 sequences, in-memory Pillow
   pixels, YAML loading, CSV reading, checksums and compression.

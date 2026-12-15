@@ -57,6 +57,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/place` | [ziran/place](https://git.waozi.xyz/ziran/place) |
 | `modules/print` | [ziran/print](https://git.waozi.xyz/ziran/print) |
 | `modules/python` | [ziran/python](https://git.waozi.xyz/ziran/python) |
+| `modules/raylib` | [ziran/raylib](https://git.waozi.xyz/ziran/raylib) |
 | `modules/private-storage` | [ziran/private-storage](https://git.waozi.xyz/ziran/private-storage) |
 | `modules/process` | [ziran/process](https://git.waozi.xyz/ziran/process) |
 | `modules/qr` | [ziran/qr](https://git.waozi.xyz/ziran/qr) |

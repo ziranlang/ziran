@@ -374,3 +374,7 @@
 	path = modules/python
 	url = https://git.waozi.xyz/ziran/python.git
 	branch = master
+[submodule "modules/raylib"]
+	path = modules/raylib
+	url = https://git.waozi.xyz/ziran/raylib.git
+	branch = master

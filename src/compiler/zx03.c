@@ -685,11 +685,14 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       v = EMIT(GET, DYN, l->captures[a[1]]);
       break;
     case ZX_OP_CELL_LOCAL:
-      v = l->locals[a[1]];
-      break;
     case ZX_OP_CELL_CAPTURE:
-      v = l->captures[a[1]];
-      break;
+      /* The frontends assemble captures immediately before CLOSURE. A
+         temporary can share a register number with a named Lua local in
+         another scope. Keep its cell identity in SSA, outside the local's
+         dynamic spill slot, until the closure consumes it. */
+      l->value[a[0]] = code == ZX_OP_CELL_LOCAL ? l->locals[a[1]] : l->captures[a[1]];
+      l->dirty[a[0]] = l->numbers[a[0]] = 0;
+      continue;
     case ZX_OP_LOCAL_NEW:
       v = read_value(l, a[1]);
       EMIT(RENEW, VOID, l->locals[a[0]], v);
@@ -710,7 +713,10 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       uint32_t *args = slots(op->count - 1);
       args[0] = a[1];
       for (uint32_t k = 2; k < op->count; k++) {
-        args[k - 1] = read_value(l, a[k]);
+        if (l->value[a[k]] == NONE) {
+          zx_error("ZX03 missing closure cell");
+        }
+        args[k - 1] = l->value[a[k]];
       }
       raw = instruction(l, V3_CLOSURE, V3_FN, op->count - 1, args);
       free(args);

@@ -893,10 +893,48 @@ function showGameProfile(data) {
     throw new Error("Incomplete Shovey run pairs");
   }
   const metrics = new Map(data.metrics.map((metric) => [metric.id, metric]));
+  if (metrics.size !== data.metrics.length) {
+    throw new Error("Duplicate Shovey measurements");
+  }
+  // The summary charts cover only part of the full-game report. Require
+  // the remaining phases as well, even when their details are collapsed.
+  for (const id of [
+    "process_ms",
+    "cpu_ms",
+    "startup_first_draw_completed_ms",
+    "entry_evaluation_ms",
+    "load_ms",
+    "load_campaign_ms",
+    "load_json_ms",
+    "load_atlas_ms",
+    "load_atlasJson_ms",
+    "load_images_ms",
+    "solve_ms",
+    "move_frame_ms",
+    "move_total_ms",
+    "move_encode_ms",
+    "move_reload_ms",
+    "move_write_ms",
+    "move_draw_ms",
+    "frame_interval_median_ms",
+    "frame_interval_p95_ms",
+    "update_median_ms",
+    "update_p95_ms",
+    "draw_median_ms",
+    "draw_p95_ms",
+    "jank_percent",
+    "peak_process_rss_bytes",
+    "payload_bytes"
+  ]) {
+    if (!metrics.has(id)) {
+      throw new Error(`Missing Shovey measurement for ${id}`);
+    }
+  }
   for (const metric of metrics.values()) {
-    const count = metric.group === "size" ? 1 : pairs;
+    const count = metric.id === "payload_bytes" ? 1 : pairs;
     if (
       metric.error ||
+      !["ms", "bytes", "percent"].includes(metric.unit) ||
       !engines.every(
         (key) =>
           metric[key]?.length === count &&
@@ -994,6 +1032,36 @@ function showGameProfile(data) {
   }
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${game.frames} frames`;
+  const stock = data.participants.love;
+  const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
+  byId("platform-note").textContent =
+    `${measurementDate(data.measured)} · Linux · ZX03 AOT vs ${version} + LuaJIT`;
+  const writes = engines.map((key) =>
+    median(
+      runs[key].map((run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0))
+    )
+  );
+  for (const [label, value] of [
+    ["Game", `Shovey ${data.application.version} · Classic ${game.level}`],
+    [
+      "Validation",
+      `${2 * pairs} matching runs · ${game.moves} moves · ${game.result_frames} result frames · identical save bytes`
+    ],
+    ["Ziran", "ZX03 with ahead-of-time compilation"],
+    ["Stock player", `${version} · ${data.host.stock_lua}`],
+    ["Shared services", stock.instrumentation],
+    [
+      "Save writes per run",
+      `Ziran ${displayTime(writes[0])} · LÖVE ${displayTime(writes[1])} · median total across ${game.moves} moves`
+    ],
+    [
+      "Machine",
+      `${data.host.cpu} · Linux ${data.host.kernel} · ${data.host.save_filesystem}`
+    ],
+    ["Display", data.host.display]
+  ]) {
+    byId("machine").append(element("dt", label), element("dd", value));
+  }
   result.hidden = graph.hidden = false;
 }
 
@@ -1011,9 +1079,6 @@ function showApplication(data) {
   }
   showGameProfile(data);
   for (const metric of data.metrics) {
-    if (!["ms", "bytes", "percent"].includes(metric.unit)) {
-      throw new Error("Unknown application metric unit");
-    }
     const details = element("details");
     const summary = element("summary");
     const work = element("span", "", "work");
@@ -1076,6 +1141,8 @@ function showApplication(data) {
     details.append(summary, breakdown);
     byId("application-metrics").append(details);
   }
+  byId("game-link").textContent = `All ${data.metrics.length} measurements`;
+  byId("game-link").hidden = false;
   byId("application-results").hidden = false;
   byId("status").hidden = true;
 }
@@ -1095,7 +1162,7 @@ async function select(id, platform, kind) {
   selection = `${kind}/${id}/${platform}`;
   byId("game-result").hidden = true;
   byId("game-details").open = false;
-  byId("method").hidden = byId("platform-note").hidden = kind === "applications";
+  byId("game-link").hidden = true;
   byId("workload-statistics").hidden = kind === "applications";
 
   const execution = platform === "windows" ? "wine" : "native";
@@ -1246,8 +1313,10 @@ byId("framework").onchange = () =>
     params.set("compare", byId("framework").value);
     params.delete("metric");
   });
-document.querySelector('a[href="#method"]').onclick = () => {
-  byId("method").open = true;
-};
+for (const id of ["method", "game-details"]) {
+  document.querySelector(`a[href="#${id}"]`).onclick = () => {
+    byId(id).open = true;
+  };
+}
 window.addEventListener("popstate", fromLocation);
 fromLocation();

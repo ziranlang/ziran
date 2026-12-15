@@ -339,7 +339,7 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
   }
   if (t->cells) {
-    fprintf(out, " && zx_trace_cells(&frame,%u,extra)", t->cells);
+    fprintf(out, " && zx_trace_cells(&frame,%u,extra + %u)", t->cells, t->globals);
   }
   if (t->missing) {
     fputs(" && ", out);

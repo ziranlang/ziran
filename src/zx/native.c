@@ -26,51 +26,114 @@ int zx_native_name(const uint16_t *text, size_t length) {
   return 1;
 }
 
-static ZxNativeEntry *entry_for_function(ZxRuntime *r, ZxNative function) {
-  /* Anonymous providers are added only after a miss. Cache their indices,
-   * never pointers into the growable registry. A different runtime may use
-   * the same slot, so validate both the function and its anonymous status.
-   * Named aliases still resolve to the first registration. */
-  static _Thread_local uint32_t hints[64];
+/* Keep the two lookup tables after the entries in one runtime-owned allocation.
+ * Slots hold one-based indices so no pointer survives a registry resize. Named
+ * aliases have distinct entries but lookup by function keeps the first one. */
+typedef struct {
+  uint32_t name, function;
+} NativeSlot;
+
+/* Tiny hosts can scan their first allocation more cheaply than hashing it. */
+enum { NATIVE_SCAN_LIMIT = 16 };
+
+static NativeSlot *native_slots(ZxRuntime *r) {
+  return (NativeSlot *)(r->natives + r->native_capacity);
+}
+
+static uint32_t *function_slot(ZxRuntime *r, ZxNative function) {
+  NativeSlot *slots = native_slots(r);
+  size_t mask = r->native_capacity * 2 - 1;
   uintptr_t address = (uintptr_t)function;
-  unsigned slot = ((address >> 3) ^ (address >> 9)) & 63;
-  size_t hint = hints[slot];
-  if (hint < r->native_count && r->natives[hint].function == function &&
-      !r->natives[hint].name) {
-    return &r->natives[hint];
+  size_t i = (address ^ (address >> 4) ^ (address >> 12)) & mask;
+  while (slots[i].function && r->natives[slots[i].function - 1].function != function) {
+    i = (i + 1) & mask;
   }
-  for (size_t i = 0; i < r->native_count; i++) {
-    if (r->natives[i].function == function) {
-      if (!r->natives[i].name) {
-        hints[slot] = (uint32_t)i;
+  return &slots[i].function;
+}
+
+static uint32_t *name_slot(ZxRuntime *r, const char *name) {
+  uint32_t hash = 2166136261u;
+  for (const unsigned char *p = (const unsigned char *)name; *p; p++) {
+    hash = (hash ^ *p) * 16777619u;
+  }
+  NativeSlot *slots = native_slots(r);
+  size_t mask = r->native_capacity * 2 - 1;
+  size_t i = hash & mask;
+  while (slots[i].name && strcmp(r->natives[slots[i].name - 1].name, name)) {
+    i = (i + 1) & mask;
+  }
+  return &slots[i].name;
+}
+
+static ZxNativeEntry *entry_for_function(ZxRuntime *r, ZxNative function) {
+  if (r->native_capacity <= NATIVE_SCAN_LIMIT) {
+    for (size_t i = 0; i < r->native_count; i++) {
+      if (r->natives[i].function == function) {
+        return &r->natives[i];
       }
-      return &r->natives[i];
     }
+    return NULL;
   }
-  return NULL;
+  uint32_t id = *function_slot(r, function);
+  return id ? &r->natives[id - 1] : NULL;
 }
 
 static ZxNativeEntry *entry_for_name(ZxRuntime *r, const char *name) {
-  for (size_t i = 0; i < r->native_count; i++) {
-    if (r->natives[i].name && !strcmp(r->natives[i].name, name)) {
-      return &r->natives[i];
+  if (r->native_capacity <= NATIVE_SCAN_LIMIT) {
+    for (size_t i = 0; i < r->native_count; i++) {
+      if (r->natives[i].name && !strcmp(r->natives[i].name, name)) {
+        return &r->natives[i];
+      }
+    }
+    return NULL;
+  }
+  uint32_t id = *name_slot(r, name);
+  return id ? &r->natives[id - 1] : NULL;
+}
+
+static void index_entry(ZxRuntime *r, size_t i) {
+  ZxNativeEntry *entry = &r->natives[i];
+  uint32_t *slot = function_slot(r, entry->function);
+  if (!*slot) {
+    *slot = (uint32_t)i + 1;
+  }
+  if (entry->name) {
+    slot = name_slot(r, entry->name);
+    if (!*slot) {
+      *slot = (uint32_t)i + 1;
     }
   }
-  return NULL;
 }
 
 static ZxNativeEntry *add_entry(ZxRuntime *r, const char *name, ZxNative function) {
   if (r->native_count == r->native_capacity) {
-    size_t capacity = r->native_capacity ? r->native_capacity * 2 : 64;
-    ZxNativeEntry *grown = realloc(r->natives, capacity * sizeof *grown);
+    size_t capacity = r->native_capacity ? r->native_capacity * 2 : NATIVE_SCAN_LIMIT;
+    size_t width = sizeof(ZxNativeEntry);
+    if (capacity > NATIVE_SCAN_LIMIT) {
+      width += 2 * sizeof(NativeSlot);
+    }
+    if (capacity <= r->native_capacity || capacity > UINT32_MAX ||
+        capacity > SIZE_MAX / width) {
+      zx_error("native registry too large");
+    }
+    ZxNativeEntry *grown = realloc(r->natives, capacity * width);
     if (!grown) {
       zx_error("out of memory");
     }
     r->natives = grown;
     r->native_capacity = capacity;
+    if (capacity > NATIVE_SCAN_LIMIT) {
+      memset(native_slots(r), 0, capacity * 2 * sizeof(NativeSlot));
+      for (size_t i = 0; i < r->native_count; i++) {
+        index_entry(r, i);
+      }
+    }
   }
   ZxNativeEntry *entry = &r->natives[r->native_count++];
   *entry = (ZxNativeEntry){.name = name, .function = function, .value = zx_void()};
+  if (r->native_capacity > NATIVE_SCAN_LIMIT) {
+    index_entry(r, r->native_count - 1);
+  }
   return entry;
 }
 
@@ -215,13 +278,25 @@ int zx_guest_native_allowed(ZxValue name) {
   return 0;
 }
 
-static ZxNativeEntry *guest_entry(ZxRuntime *r, ZxValue name) {
-  if (!zx_guest_native_allowed(name)) {
-    return NULL;
+/* Provider identifiers normally fit on the stack. Preserve UTF-8 conversion
+ * and the same lookup semantics for host-supplied names of any length. */
+static ZxNativeEntry *entry_for_value(ZxRuntime *r, ZxValue name) {
+  if (name.type == ZX_STRING && name.heap->length <= 127) {
+    char text[3 * 127 + 1];
+    zx_encode_utf8(name.heap, text);
+    return entry_for_name(r, text);
   }
   char *text = zx_to_utf8(r, name);
   ZxNativeEntry *entry = entry_for_name(r, text);
   free(text);
+  return entry;
+}
+
+static ZxNativeEntry *guest_entry(ZxRuntime *r, ZxValue name) {
+  if (!zx_guest_native_allowed(name)) {
+    return NULL;
+  }
+  ZxNativeEntry *entry = entry_for_value(r, name);
   return entry && (entry->value.type != ZX_FUNCTION || !entry->value.heap->length)
              ? entry
              : NULL;
@@ -333,15 +408,14 @@ int zx_link_guest_grant(ZxRuntime *child, ZxRuntime *parent, const char *grant) 
 }
 
 ZxValue zx_native(ZxRuntime *r, ZxValue name) {
-  char *text = zx_to_utf8(r, name);
-  ZxNativeEntry *entry = entry_for_name(r, text);
+  ZxNativeEntry *entry = entry_for_value(r, name);
   if (!entry) {
+    char *text = zx_to_utf8(r, name);
     char missing[256];
     snprintf(missing, sizeof missing, "%s", text);
     free(text);
     zx_error("native %s is not linked into this program", missing);
   }
-  free(text);
   if (entry->value.type != ZX_FUNCTION) {
     entry->value = function_value(r, (size_t)(entry - r->natives), NULL, 0);
   }

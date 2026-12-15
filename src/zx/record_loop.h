@@ -222,20 +222,10 @@ static int make_records(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
   return 1;
 }
 
-static int loop_records(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
-                        const ZxLoop *outer) {
-  if (outer->end <= outer->body || outer->end_temp - outer->first_temp > RECORD_REGS) {
+static int record_body(ZxRuntime *r, ZxFrame *frame, const ZxLoop *outer,
+                       const ZxLoop *loop, uint32_t repeats) {
+  if (loop->end <= loop->body || loop->end_temp - loop->first_temp > RECORD_REGS) {
     return 0;
-  }
-  ZxLoop inner;
-  const ZxLoop *loop = outer;
-  uint32_t repeats = 1;
-  if (outer->end[-1].op == ZX_OP_JUMP) {
-    if (!record_traversal(frame, code, outer, &inner)) {
-      return 0;
-    }
-    loop = &inner;
-    repeats = outer->count;
   }
   ZxRecordSlot slots[RECORD_REGS] = {0};
   ZxRecordPlan plan = {0};
@@ -244,7 +234,7 @@ static int loop_records(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
   uint32_t sum = UINT32_MAX, pending = UINT32_MAX;
   if (loop->end > loop->body && loop->end[-1].op == ZX_OP_MOVE) {
     sum = loop->end[-1].args[0];
-    if (loop != outer || sum >= loop->counter || sum >= loop->step ||
+    if (repeats != 1 || loop != outer || sum >= loop->counter || sum >= loop->step ||
         sum >= loop->limit || frame->registers[sum].type != ZX_NUMBER) {
       return 0;
     }
@@ -278,7 +268,7 @@ static int loop_records(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
       out.series = slots[0].series;
       out.series.operation = ZX_SERIES_NEGATE;
     } else if (op->op == ZX_OP_LUA_TABLE && loop->end - op == 2 && !plan.n &&
-               loop == outer && !plan.rows.heap) {
+               repeats == 1 && loop == outer && !plan.rows.heap) {
       return make_records(r, frame, loop, slots, op);
     } else if (op->op == ZX_OP_MOVE && a[1] > first && a[1] < end &&
                slots[a[1] - first].kind == RECORD_ROW) {
@@ -354,5 +344,23 @@ static int loop_records(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
     slots[a[0] - first] = out;
   }
   return pending == UINT32_MAX && !plan.sum && apply_record_plan(&plan, loop, repeats);
+}
+
+static int loop_records(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
+                        const ZxLoop *outer) {
+  if (outer->end <= outer->body || outer->end_temp - outer->first_temp > RECORD_REGS) {
+    return 0;
+  }
+  ZxLoop inner;
+  const ZxLoop *loop = outer;
+  uint32_t repeats = 1;
+  if (outer->end[-1].op == ZX_OP_JUMP) {
+    if (!record_traversal(frame, code, outer, &inner)) {
+      return 0;
+    }
+    loop = &inner;
+    repeats = outer->count;
+  }
+  return record_body(r, frame, outer, loop, repeats);
 }
 #endif

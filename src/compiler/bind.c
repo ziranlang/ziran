@@ -575,6 +575,10 @@ static Node *namespace_receiver(Node *path) {
  * and nested namespaces. Merge each shared export before the new body
  * reads it, while leaving private bindings in their own lexical scopes. */
 static void reopen_exports(Node *prior, Node *body, Node *receiver) {
+  /* Remember the preceding namespace body until both lexical scopes have
+   * been created. Only its public type names are visible without a prefix. */
+  body->flags |= F_NAMESPACE;
+  body->d = prior;
   for (Node *item = body->items; item; item = item->next) {
     if (item->kind != N_VARIABLES || !(item->flags & F_EXPORT) ||
         (!(item->flags & F_NAMESPACE) && !is_enum_binding(item->items) &&
@@ -588,14 +592,8 @@ static void reopen_exports(Node *prior, Node *body, Node *receiver) {
         continue;
       }
       int nested = old->flags & item->flags & F_NAMESPACE;
-      Node *before = parse_class_factory(old->items->b);
-      Node *after = parse_class_factory(binding->b);
-      if (before && after && (before->flags & after->flags & F_CLASS)) {
-        source_diagnostic(old->source, old->items->a->start,
-                          "TS2300: Duplicate identifier '%s'.", binding->a->text);
-        source_diagnostic(item->source, binding->a->start,
-                          "TS2300: Duplicate identifier '%s'.", binding->a->text);
-      }
+      /* Duplicate class exports are diagnosed when their qualified type
+       * declarations enter the same scope. Only runtime containers merge. */
       if (!nested && !(is_enum_binding(old->items) && is_enum_binding(binding))) {
         continue;
       }
@@ -678,6 +676,7 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
           instance->text = b->a->text;
           instance->annotation = factory->annotation;
           instance->type_parameters = factory->type_parameters;
+          instance->d = b->d;
           instance->flags = n->flags;
           /* F_TEMPLATE marks a class instance type declaration, so a same-name
            * interface merges with the class instead of duplicating it. */
@@ -741,6 +740,20 @@ static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int gl
     hoist_variables(f, m, scope, node, global);
   }
   predeclare(f, m, scope, node->items, global);
+  if ((node->flags & F_NAMESPACE) && node->d && node->d->scope) {
+    Scope *prior = node->d->scope;
+    node->d = NULL;
+    for (Symbol *s = prior->symbols; s; s = s->next) {
+      if (s->is_type != 1 || !s->declaration || !(s->declaration->flags & F_EXPORT)) {
+        continue;
+      }
+      Symbol *local = frontend_find(scope, s->name, 1);
+      if (!local || local->scope != scope) {
+        frontend_declare(f, scope, s->name, s->declaration, 1)->alias =
+            frontend_resolve(s);
+      }
+    }
+  }
   for (Node *n = node->items; n; n = n->next) {
     bind_node(f, m, scope, n);
   }

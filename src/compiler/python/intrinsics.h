@@ -1,7 +1,11 @@
+#include "library.h"
+
 static const char *const builtins[] = {"print",
                                        "len",
                                        "str",
                                        "bool",
+                                       "complex",
+                                       "frozenset",
                                        "int",
                                        "float",
                                        "range",
@@ -47,6 +51,10 @@ static const char *const builtins[] = {"print",
 static const struct {
   const char *name, *body;
 } intrinsics[] = {
+    {"$complex", complex_source},
+    {"$frozenset", frozen_source},
+    {"$lib_json", json_source},
+    {"$lib_string", string_source},
     {"$error", "function $error(kind) {\n"
                "  const make = (message = \"\") => ({ kind, message });\n"
                "  make.kind = kind;\n"
@@ -108,6 +116,7 @@ static const struct {
                "  return a;\n"
                "}\n"},
     {"$iter", "function $iter(x) {\n"
+              "  if (x != null && x.__iter__) return $iter(x.__iter__());\n"
               "  return x instanceof Map ? x.keys() : x;\n"
               "}\n"},
     {"$iterator", "function $iterator(x) {\n"
@@ -323,15 +332,22 @@ static const struct {
      "    if (Array.isArray(a) && Array.isArray(b))\n"
      "      return a.$tuple ? $tuple(a.concat(b)) : a.concat(b);\n"
      "    if (a != null && a.__add__) return a.__add__(b);\n"
+     "    if (b != null && b.__radd__) return b.__radd__(a);\n"
      "    if (typeof a === \"string\" && typeof b === \"string\") return a + b;\n"
      "    if (typeof a === \"string\" || typeof b === \"string\" || a === null || b "
      "=== null)\n"
      "      throw $TypeError(\"invalid addition\");\n"
      "    return a + b;\n"
      "  }\n"
-     "  if (op === \"-\") return a - b;\n"
+     "  if (op === \"-\") {\n"
+     "    if (a != null && a.__sub__) return a.__sub__(b);\n"
+     "    if (b != null && b.__rsub__) return b.__rsub__(a);\n"
+     "    return a - b;\n"
+     "  }\n"
      "  if (op === \"@\") return a.__matmul__(b);\n"
      "  if (op === \"*\") {\n"
+     "    if (a != null && a.__mul__) return a.__mul__(b);\n"
+     "    if (b != null && b.__rmul__) return b.__rmul__(a);\n"
      "    if (typeof b === \"string\" || Array.isArray(b)) {\n"
      "      if (!Number.isInteger(a)) throw $TypeError(\"invalid repetition\");\n"
      "      return $binary(\"*\", b, a);\n"
@@ -349,9 +365,11 @@ static const struct {
      "  if (op === \"**\") return a ** b;\n"
      "  if (op === \"<<\") return a << b;\n"
      "  if (op === \">>\") return a >> b;\n"
-     "  if (op === \"&\") return a & b;\n"
-     "  if (op === \"|\") return a | b;\n"
-     "  if (op === \"^\") return a ^ b;\n"
+     "  if (op === \"&\") return a != null && a.__and__ ? a.__and__(b) : a & b;\n"
+     "  if (op === \"|\") return a != null && a.__or__ ? a.__or__(b) : a | b;\n"
+     "  if (op === \"^\") return a != null && a.__xor__ ? a.__xor__(b) : a ^ b;\n"
+     "  if (op === \"/\" && a != null && a.__truediv__) return a.__truediv__(b);\n"
+     "  if (op === \"/\" && b != null && b.__rtruediv__) return b.__rtruediv__(a);\n"
      "  if (b === 0) throw $ZeroDivisionError(\"division by zero\");\n"
      "  if (op === \"/\") return a / b;\n"
      "  if (op === \"//\") return Math.floor(a / b);\n"
@@ -512,7 +530,7 @@ static const struct {
              "> b ? a : b));\n"
              "}\n"},
     {"$abs", "function $abs(x) {\n"
-             "  return Math.abs(x);\n"
+             "  return x != null && x.__abs__ ? x.__abs__() : Math.abs(x);\n"
              "}\n"},
     {"$pow", "function $pow(x, y) {\n"
              "  return x ** y;\n"

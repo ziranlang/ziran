@@ -65,7 +65,8 @@ static const char grammar[] =
     "                record(key, value)\n"
     "    else:\n"
     "        if isinstance(node, bytes): node = None\n"
-    "        if literal and kind not in ('complex', 'ellipsis'):\n"
+    "        if isinstance(node, complex): node = [node.real, node.imag]\n"
+    "        if literal and kind != 'ellipsis':\n"
     "            node = json.dumps(node)\n"
     "        print(field, kind, 0, node)\n"
     "    print()\n"
@@ -228,6 +229,7 @@ static const char *tk_module(const char *module) {
                                       "tkinter.constants",
                                       "tkinter.messagebox",
                                       "tkinter.filedialog",
+                                      "tkinter.font",
                                       NULL};
   for (size_t i = 0; names[i]; ++i) {
     if (!strcmp(names[i], module)) {
@@ -562,7 +564,11 @@ static void expr(Python *p, Tree *n) {
   }
   Tree *value = field(n, "value"), *op = field(n, "op");
   if (is(n, "Constant") || is(n, "MatchSingleton")) {
-    if (is(value, "complex") || is(value, "ellipsis") || is(value, "bytes")) {
+    if (is(value, "complex")) {
+      emit(p, "$complex(...%s)", value->text);
+      return;
+    }
+    if (is(value, "ellipsis") || is(value, "bytes")) {
       unsupported(p, n, "literal");
     }
     int big = is(value, "int") && strtoull(value->text, NULL, 10) > 9007199254740991ULL;
@@ -576,6 +582,14 @@ static void expr(Python *p, Tree *n) {
     expr(p, field(n, "right"));
     emit(p, ")");
   } else if (is(n, "UnaryOp")) {
+    if (is(op, "USub") || is(op, "UAdd")) {
+      emit(p, "(($n)=>$n!=null&&$n.%s?$n.%s():%s$n)(",
+           is(op, "USub") ? "__neg__" : "__pos__",
+           is(op, "USub") ? "__neg__" : "__pos__", operator_name(p, op));
+      expr(p, field(n, "operand"));
+      emit(p, ")");
+      return;
+    }
     emit(p, "(%s(", is(op, "Not") ? "!$bool" : operator_name(p, op));
     expr(p, field(n, "operand"));
     emit(p, "))");
@@ -1044,6 +1058,14 @@ static void import_module(Python *p, Tree *n, unsigned id) {
     const char *module = from ? text(n, "module") : text(a, "name");
     const char *asname = field(a, "asname") ? text(a, "asname") : NULL;
     const char *name = asname ? asname : text(a, "name");
+    if ((!strcmp(module, "json") || !strcmp(module, "string")) && strcmp(name, "*")) {
+      emit(p, "$v_%s=$lib_%s", name, module);
+      if (from) {
+        emit(p, ".%s", text(a, "name"));
+      }
+      emit(p, ";");
+      continue;
+    }
     const char *suffix = tk_module(module);
     if (suffix) {
       if (!strcmp(name, "*")) {

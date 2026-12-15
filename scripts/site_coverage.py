@@ -1235,6 +1235,10 @@ def validated_capture(suite):
             "audio_provider", "audio_browser_worker", "audio_image", "audio_web_html",
             "audio_web_js", "audio_web_image", "audio_web_module", "audio_web_wasm"}
     if suite["name"] == "raylib":
+        if any(result["id"].startswith("cases.c-") and "browser" in result.get("backends", {})
+               for result in suite["results"]):
+            expected_artifacts |= {"graphics_image", "graphics_web_html", "graphics_web_js",
+                                   "graphics_web_image"}
         for program in ("window", "managed", "borderless"):
             if any(result["id"].startswith(f"{program}.c-") for result in suite["results"]):
                 expected_artifacts.add("window_provider")

@@ -99,27 +99,24 @@ export function raylib(
     path.join(root, "tests/coverage/raylib/browser.ts"),
     browserWorker
   );
-  let controls: Map<string, string> | undefined;
+  const main = suite === "raygui" ? "controls" : "graphics";
+  const mainWeb = path.join(dir, main);
+  const mainFeatures = path.join(dir, `${main}-features.json`);
+  fs.writeFileSync(mainFeatures, JSON.stringify([...expected.keys()]));
+  run(compiler, ["build", image, "--target", "web", "-o", mainWeb]);
+  frozen.verifyInputs();
+  if (!fs.readFileSync(image).equals(fs.readFileSync(mainWeb + "-web.zx"))) {
+    throw Error(`Packaged ${suite} image differs from the interpreter image`);
+  }
+  frozen.addArtifacts({
+    [suite === "raygui" ? "browser_worker" : "audio_browser_worker"]: browserWorker,
+    [`${main}_image`]: image,
+    [`${main}_web_html`]: mainWeb + ".html",
+    [`${main}_web_js`]: mainWeb + ".js",
+    [`${main}_web_image`]: mainWeb + "-web.zx"
+  });
   if (suite === "raygui") {
-    const web = path.join(dir, "controls");
-    const features = path.join(dir, "features.json");
-    fs.writeFileSync(features, JSON.stringify([...expected.keys()]));
-    run(compiler, ["build", image, "--target", "web", "-o", web]);
-    frozen.verifyInputs();
-    if (!fs.readFileSync(image).equals(fs.readFileSync(web + "-web.zx"))) {
-      throw Error("Packaged raygui image differs from the interpreter image");
-    }
-    frozen.addArtifacts({
-      browser_worker: browserWorker,
-      controls_image: image,
-      controls_web_html: web + ".html",
-      controls_web_js: web + ".js",
-      controls_web_image: web + "-web.zx"
-    });
     process.stderr.write("Raygui browser and native execution artifacts frozen.\n");
-    controls = observations(
-      run(process.execPath, [browserWorker, root, web, features])
-    );
   } else {
     const audioSource = "tests/coverage/raylib/audio.c";
     const audioImage = path.join(dir, "audio.zx");
@@ -138,7 +135,6 @@ export function raylib(
     run(compiler, ["build", audioImage, "--target", "web", "-o", web]);
     frozen.verifyInputs();
     frozen.addArtifacts({
-      audio_browser_worker: browserWorker,
       audio_image: audioImage,
       audio_web_html: web + ".html",
       audio_web_js: web + ".js",
@@ -236,7 +232,9 @@ export function raylib(
     ...compare(source, expected, {
       zx: observations(run(runner, [image], dir)),
       portable: observations(run(process.execPath, [worker, image], dir)),
-      ...(controls ? { browser: controls } : {}),
+      browser: observations(
+        run(process.execPath, [browserWorker, root, mainWeb, mainFeatures])
+      ),
       native: observations(run(native(image), [], dir))
     })
   );

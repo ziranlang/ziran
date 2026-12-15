@@ -144,7 +144,9 @@ try {
     ? page.context().waitForEvent("page", { timeout: 15000 })
     : undefined;
   release();
-  await page.waitForLoadState("load");
+  // Offscreen graphics run synchronously during page load and may take minutes.
+  const timeout = stem === "graphics" ? 540000 : 60000;
+  await page.waitForLoadState("load", { timeout });
   if (navigation) {
     const target = await navigation;
     await target.waitForLoadState("load");
@@ -154,7 +156,7 @@ try {
     assert.equal(target.url(), `http://127.0.0.1:${address.port}${opened[0]}`);
     output += `OpenURL ${opened[0]}\n`;
   }
-  const deadline = Date.now() + 60000;
+  const deadline = Date.now() + timeout;
   const complete = () =>
     output.endsWith("\n") && output.trimEnd().split("\n").length >= names.size;
   while (!complete() && !errors.length && Date.now() < deadline) {

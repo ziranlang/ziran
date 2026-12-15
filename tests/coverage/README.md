@@ -122,16 +122,17 @@ linking the upstream archive. The reference runs in a private `xvfb-run` display
 `RAYLIB_ARCHIVE` to a local copy of the release tarball to run offline. The
 runner verifies the archive and header digests and checks all 619 public
 function declarations against the saved inventory. Each offscreen case must
-agree on ZX, portable JavaScript and the emitted native executable.
+agree on ZX, portable JavaScript, packaged Chromium and the emitted native
+executable. The runner compares application images byte for byte before browser
+execution.
 The separate `audio.c` program compares device, sound, stream and music behavior
 on ZX with the native Audio provider, the emitted native executable with that
 provider linked in, and a packaged web application in private Chromium. It needs
 the Audio provider's native development packages and Chromium. The browser gets
 a trusted keyboard event before starting, with the normal autoplay policy and
-the real AudioContext. Audio cases report a `browser` target instead of the
-graphics program's portable Node target. These checks compare API observations;
-they do not record physical speaker output. The provider, browser application,
-Wasm module and worker hashes are captured with the compiler and source inputs.
+the real AudioContext. These checks compare API observations. They do not record
+physical speaker output. The runner captures hashes of the provider, browser
+application, Wasm module and worker alongside the compiler and source inputs.
 
 `window.c` runs on a private 1280 × 1024 X11 display and a packaged Chromium
 canvas at the same screen size and scale. The Linux ZX and native builds need

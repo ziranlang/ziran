@@ -32,6 +32,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Check TypeScript assignments against the declaring class and preserve
+  read-only fields across unions and intersections. Resolve private members
+  inherited through interfaces and diagnose conflicting field declarations.
+
 - Register Python copy reducers and extension codes through `copyreg`. Restore
   state, sequence items and mapping entries from custom reduction methods,
   preserving cycles in deep copies.

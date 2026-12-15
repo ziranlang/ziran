@@ -216,6 +216,32 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   return s;
 }
 
+static void check_property_pair(Symbol *p, Symbol *q) {
+  Node *here = p->declaration, *prior = q->declaration;
+  int differences = here->flags ^ prior->flags;
+  /* Getter-only access is read-only by inference, not by modifier. */
+  if (prior->c || here->c) {
+    differences &= ~F_READONLY;
+  }
+  if (differences & (F_OPTIONAL | F_READONLY | F_PRIVATE | F_PROTECTED)) {
+    source_diagnostic(prior->source, prior->name_start,
+                      "TS2687: All declarations of '%s' must have identical modifiers.",
+                      p->name);
+    source_diagnostic(here->source, here->name_start,
+                      "TS2687: All declarations of '%s' must have identical modifiers.",
+                      p->name);
+  }
+  if ((differences & F_OPTIONAL) || p->type->kind != q->type->kind ||
+      !check_assignable(p->type, q->type, 0) ||
+      !check_assignable(q->type, p->type, 0)) {
+    source_diagnostic(
+        here->source, here->name_start,
+        (here->flags & F_PARAMETER_PROPERTY)
+            ? "TS2403: Subsequent variable declarations must have the same type."
+            : "TS2717: Subsequent property declarations must have the same type.");
+  }
+}
+
 /* An override can make a protected member public. A private member has
  * one declaring class and can never be redeclared in a subclass. */
 static int incompatible_access(Node *base, Node *derived) {
@@ -1234,12 +1260,16 @@ static int covers_members(Type *base, Type *other) {
     return 0;
   }
   for (Symbol *p = other->properties; p; p = p->next) {
-    if (p->optional) {
+    int writable = !p->declaration || !(p->declaration->flags & F_READONLY);
+    if (p->optional || writable) {
       Symbol *q = base->properties;
       while (q && strcmp(p->name, q->name)) {
         q = q->next;
       }
-      if (!q) {
+      /* A writable constituent makes the intersection writable even if the
+       * more specific type already supplies the entire property shape. */
+      if ((!q && p->optional) ||
+          (q && q->declaration && (q->declaration->flags & F_READONLY) && writable)) {
         return 0;
       }
     }
@@ -1372,7 +1402,7 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
       : a->symbol_index ? a->symbol_index
                         : b->symbol_index;
   for (Symbol *p = a->properties; p; p = p->next) {
-    property(f, out, p->name, p->type, p->optional);
+    property(f, out, p->name, p->type, p->optional)->declaration = p->declaration;
   }
   for (Symbol *p = b->properties; p; p = p->next) {
     Symbol *q = out->properties;
@@ -1382,8 +1412,11 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     if (q) {
       q->type = intersect_types(f, p->type, q->type, depth + 1);
       q->optional &= p->optional;
+      if (!p->declaration || !(p->declaration->flags & F_READONLY)) {
+        q->declaration = p->declaration;
+      }
     } else {
-      property(f, out, p->name, p->type, p->optional);
+      property(f, out, p->name, p->type, p->optional)->declaration = p->declaration;
     }
   }
   return out;
@@ -2436,6 +2469,25 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
         Symbol *member = property(f, t, name, pt, !!(prop->flags & F_OPTIONAL));
         member->declaration = origin && (prop->flags & F_PRIVATE) ? origin : prop;
+        /* The parser reports the duplicate name. Check the data property's
+         * type and modifiers once both declaration types are available. */
+        if (prop->annotation && !(prop->flags & F_METHOD_NAME) && !prop->c &&
+            !prop->d && !frontend_javascript_source(prop->source)) {
+          for (Symbol *prior = member->next; prior; prior = prior->next) {
+            Node *other = prior->declaration;
+            if (other && other->kind == N_PROPERTY && !other->d &&
+                (other->c || !(other->flags & F_METHOD_NAME)) &&
+                !strcmp(prior->name, name)) {
+              check_property_pair(member, prior);
+              /* The first declaration owns the member seen by subsequent
+               * reads, including its visibility and optionality. */
+              if (n->flags & F_CLASS) {
+                t->properties = member->next;
+              }
+              break;
+            }
+          }
+        }
       }
     }
     if (!n->a || n->a->kind == N_TYPE_FUNCTION) {
@@ -3351,22 +3403,7 @@ static void check_merged_members(Type *type) {
       if (!prior || !q->name || strcmp(q->name, p->name)) {
         continue;
       }
-      int differences = here->flags ^ prior->flags;
-      if (differences & (F_OPTIONAL | F_READONLY | F_PRIVATE | F_PROTECTED)) {
-        source_diagnostic(
-            prior->source, prior->name_start,
-            "TS2687: All declarations of '%s' must have identical modifiers.", p->name);
-        source_diagnostic(
-            here->source, here->name_start,
-            "TS2687: All declarations of '%s' must have identical modifiers.", p->name);
-      }
-      if ((differences & F_OPTIONAL) || p->type->kind != q->type->kind ||
-          !check_assignable(p->type, q->type, 0) ||
-          !check_assignable(q->type, p->type, 0)) {
-        source_diagnostic(
-            here->source, here->name_start,
-            "TS2717: Subsequent property declarations must have the same type.");
-      }
+      check_property_pair(p, q);
       break;
     }
   }
@@ -3400,6 +3437,12 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         !strncmp(first->items->a->text, "[[Class", 7)) {
       return function_type(f, first->items->b);
     }
+  }
+  /* A static method can use typeof its own class before the rest of the
+   * constructor signature is filled in. Preserve the shared constructor. */
+  if (s->checking && init && init->kind == N_FUNCTION && (init->flags & F_CLASS) &&
+      init->type && init->type->constructor) {
+    return init->type;
   }
   if (s->checking) {
     Node *decl = s->declaration;

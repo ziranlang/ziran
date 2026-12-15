@@ -926,7 +926,7 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
   return primitive(c, TYPE_ANY);
 }
 
-static int check_field_write(Node *, Type *);
+static int check_field_write(Frontend *, Node *, Type *);
 
 /* A setter may accept a wider type than the getter exposes. Its parameter
  * was resolved in the declaration scope, including any generic arguments. */
@@ -960,7 +960,7 @@ static Type *writable_member(Check *c, Node *member, Type *current) {
   Type *object = check_expression(c, member->a, NULL);
   c->array_target = saved;
   object = declared_read(c, member->a, object);
-  if (!check_field_write(member, object)) {
+  if (!check_field_write(c->frontend, member, object)) {
     return NULL;
   }
   Type *write = setter_parameter(member, object);
@@ -1346,6 +1346,11 @@ static int field_paths(Node *n, const char *key) {
     return n->d && !field_paths(n->d, key) ? 0 : paths;
   }
   case N_EXPR: {
+    /* Installing a parameter property does not initialize a separate
+     * declaration with the same name. */
+    if (n->flags & F_PARAMETER_PROPERTY) {
+      return FIELD_PENDING;
+    }
     Node *expr = n->a;
     if (expr->kind == N_BINARY && !strcmp(expr->text, "=")) {
       Node *left = expr->a;
@@ -1577,6 +1582,20 @@ static void check_class_fields(Check *c, Node *n) {
       continue;
     }
     Type *type = frontend_type(c->frontend, field_scope, field->annotation);
+    /* When a field collides with an accessor, definite assignment uses
+     * the property's read type, including an implicit any setter. */
+    for (Node *other = shape->items; other; other = other->next) {
+      if (other == field || strcmp(other->text, field->text)) {
+        continue;
+      }
+      if (other->c && !other->b) {
+        type = other->annotation
+                   ? frontend_type(c->frontend, field_scope, other->annotation)
+                   : primitive(c, TYPE_ANY);
+      } else if (other->flags & F_OPTIONAL) {
+        type = check_union(c->frontend, type, frontend_undefined(c->frontend));
+      }
+    }
     if (!check_assignable(frontend_undefined(c->frontend), type, 0) &&
         field_paths(n->a, field->text)) {
       source_diagnostic(field->source, field->start,
@@ -3680,7 +3699,7 @@ static Type *jsx(Check *c, Node *n) {
   return primitive(c, TYPE_ELEMENT);
 }
 
-static int readonly_field(Node *access, Type *object) {
+static int readonly_field(Frontend *f, Node *access, Type *object) {
   const char *key = access->kind == N_GET         ? access->text
                     : access->b->kind == N_STRING ? access->b->text
                                                   : NULL;
@@ -3692,36 +3711,52 @@ static int readonly_field(Node *access, Type *object) {
     return 1;
   }
   if (object->kind == TYPE_UNION) {
-    return readonly_field(access, object->element) ||
-           readonly_field(access, object->result);
-  }
-  Node *shape = object->syntax;
-  if (!shape || !(shape->flags & F_CLASS)) {
-    for (Symbol *member = object->properties; key && member; member = member->next) {
-      if (member->declaration && (member->declaration->flags & F_READONLY) &&
-          !strcmp(member->name, key)) {
-        return 1;
-      }
+    /* Only a property present on the entire union has a write constraint.
+     * Nullish receivers are diagnosed separately at the point of access. */
+    if (!key || !check_property(f, strip_nullish(f, object), key)) {
+      return 0;
     }
-    return 0;
+    return readonly_field(f, access, object->element) ||
+           readonly_field(f, access, object->result);
   }
-  for (Node *field = shape->items; key && field; field = field->next) {
-    if ((field->flags & F_READONLY) && !strcmp(key, field->text)) {
+  for (Symbol *member = object->properties; key && member; member = member->next) {
+    if (strcmp(member->name, key)) {
+      continue;
+    }
+    Node *decl = member->declaration;
+    if (!decl || !(decl->flags & F_READONLY)) {
+      return 0;
+    }
+    /* The generated this.field initializer defines an own property. It
+     * has no source member token, unlike an assignment in user code. */
+    if (access->kind == N_GET && !access->name_start && access->a->kind == N_NAME &&
+        !strcmp(access->a->text, "this")) {
+      return 0;
+    }
+    /* Only the declaring constructor can initialize its own instance
+     * fields. Inherited members retain their original declarations. */
+    Node *shape = object->syntax;
+    if (shape && shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS) && !decl->c &&
+        access->a->kind == N_NAME && !strcmp(access->a->text, "this")) {
       Scope *scope = access->scope;
       while (scope && scope->owner && scope->owner->kind != N_FUNCTION) {
         scope = scope->parent;
       }
-      if (!scope || !scope->owner || scope->owner->annotation != shape ||
-          access->a->kind != N_NAME || strcmp(access->a->text, "this")) {
-        return 1;
+      if (scope && same_class(enclosing_class(scope), shape)) {
+        for (Node *field = shape->items; field; field = field->next) {
+          if (field == decl) {
+            return 0;
+          }
+        }
       }
     }
+    return 1;
   }
   return 0;
 }
 
-static int check_field_write(Node *access, Type *object) {
-  if (readonly_field(access, object)) {
+static int check_field_write(Frontend *f, Node *access, Type *object) {
+  if (readonly_field(f, access, object)) {
     size_t at = access->kind == N_INDEX ? access->b->start : access->name_start;
     source_diagnostic(access->source, at ? at : access->start,
                       "TS2540: Cannot assign to a read-only property.");
@@ -4061,24 +4096,48 @@ static Node *private_shape(Type *receiver) {
   return shape;
 }
 
-static Node *private_owner(Type *receiver, const char *name) {
-  Node *shape = private_shape(receiver);
-  int constructor =
-      receiver->constructor && receiver->syntax && receiver->syntax->kind == N_FUNCTION;
-  for (unsigned depth = 0;
-       depth < 128 && shape && shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS);
-       depth++) {
+/* An interface can inherit a private slot through any of its bases. Those
+ * slots are not ordinary object keys and must retain their declaring class. */
+static Node *private_base_owner(Node *base, const char *name, unsigned depth) {
+  if (!base || depth >= 128) {
+    return NULL;
+  }
+  if (base->kind == N_TYPE_INTERSECTION) {
+    Node *owner = private_base_owner(base->a, name, depth + 1);
+    return owner ? owner : private_base_owner(base->b, name, depth + 1);
+  }
+  Node *shape = base->type ? base->type->syntax : NULL;
+  if (shape && shape->kind == N_INTERFACE) {
+    return private_base_owner(shape->a, name, depth + 1);
+  }
+  if (shape && shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS)) {
     for (Node *key = shape->b; key; key = key->next) {
-      if (!!(key->flags & F_CONSTRUCT) == constructor && !strcmp(key->text, name)) {
+      if (!(key->flags & F_CONSTRUCT) && !strcmp(key->text, name)) {
         return shape;
       }
     }
-    if (constructor || !shape->c || !shape->c->type) {
-      break;
-    }
-    shape = shape->c->type->syntax;
+    return private_base_owner(shape->c, name, depth + 1);
   }
   return NULL;
+}
+
+static Node *private_owner(Type *receiver, const char *name) {
+  Node *shape = receiver->syntax;
+  if (shape && shape->kind == N_INTERFACE) {
+    return private_base_owner(shape->a, name, 0);
+  }
+  shape = private_shape(receiver);
+  if (!shape || shape->kind != N_TYPE_OBJECT || !(shape->flags & F_CLASS)) {
+    return NULL;
+  }
+  int constructor =
+      receiver->constructor && receiver->syntax && receiver->syntax->kind == N_FUNCTION;
+  for (Node *key = shape->b; key; key = key->next) {
+    if (!!(key->flags & F_CONSTRUCT) == constructor && !strcmp(key->text, name)) {
+      return shape;
+    }
+  }
+  return constructor ? NULL : private_base_owner(shape->c, name, 0);
 }
 
 static void check_private_receiver(Check *c, Node *n, Type *receiver) {
@@ -4096,11 +4155,6 @@ static void check_private_receiver(Check *c, Node *n, Type *receiver) {
     return;
   }
   Node *shape = private_shape(receiver);
-  if (!shape || shape->kind != N_TYPE_OBJECT || !(shape->flags & F_CLASS)) {
-    source_diagnostic(n->source, n->name_start,
-                      "TS2339: Property '%s' does not exist on this type.", n->text);
-    return;
-  }
   Node *owner = private_owner(receiver, n->text);
   /* Direct this accesses were already validated in their static or instance
    * context before lowering. A derived instance retains its base slots even
@@ -4427,7 +4481,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
             n->source, n->name_start,
             "TS18013: Property '%s' is not accessible outside its declaring class.",
             n->text);
-      } else if (receiver->kind == TYPE_ANY && !(n->flags & F_CLASS)) {
+      } else if ((receiver->kind == TYPE_ANY || receiver->kind == TYPE_UNKNOWN) &&
+                 !(n->flags & F_CLASS)) {
         source_diagnostic(
             n->source, n->name_start,
             "TS18016: Private identifiers are not allowed outside class bodies.");
@@ -4879,6 +4934,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
        * inferred return type must not contextually type this method. */
       if ((n->flags & F_METHOD_INSTALL) && n->b->kind == N_FUNCTION) {
         a = frontend_infer(c->frontend, c->scope, n->b);
+      } else if (n->annotation && n->annotation->type) {
+        a = n->annotation->type;
       }
       Node *empty = write_var ? check_evolving_literal(n->a) : NULL;
       t = check_expression(c, n->b, empty ? NULL : a);
@@ -5097,7 +5154,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       }
       if (member) {
         Type *object = check_expression(c, operand->a, NULL);
-        check_field_write(operand, object);
+        check_field_write(c->frontend, operand, object);
         if (operand->kind == N_INDEX && operand->b->kind != N_STRING &&
             frontend_readonly_array(object)) {
           source_diagnostic(n->source, at, "TS2542: cannot write to a readonly array");
@@ -5124,7 +5181,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                           "TS2703: expected a property access after delete");
       } else {
         Type *object = check_expression(c, operand->a, NULL);
-        if (readonly_field(operand, object)) {
+        if (readonly_field(c->frontend, operand, object)) {
           source_diagnostic(n->source, operand->start,
                             "TS2704: Cannot delete a read-only property.");
         } else if ((operand->kind == N_GET || operand->b->kind == N_STRING) &&

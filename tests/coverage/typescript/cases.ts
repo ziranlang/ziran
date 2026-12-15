@@ -1,6 +1,18 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "class-field-override",
+    "syntax/ClassDeclaration",
+    "class A {static readonly label='class'; constructor(readonly x:number) {this.x = x+1;} } class B extends A {constructor(readonly x:number) {super(x); this.x = x+3;} } class C extends A {constructor(public x:number) {super(x); this.x=x*2;} } class D extends A {static read(input: typeof D) {return input.label;} } export function main(){const a=new A(1);const b=new B(1);const c=new C(1);c.x++;const d=new D(4);print(a.x,b.x,c.x,d.x,D.read(D));}",
+    "2 4 3 5 class"
+  ],
+  [
+    "interface-private-base",
+    "syntax/ClassDeclaration",
+    "class Counter { #n=3; add(a: Extended){a.#n++; return a.#n;} } interface Tagged { label: string; } interface Item extends Tagged, Counter {} interface Extended extends Item {} class Labelled extends Counter {label='ok';} export function main(){const a=new Labelled();const b=new Counter();print(b.add(a),a.add(a),a.label);}",
+    "4 5 ok"
+  ],
+  [
     "class-base-value",
     "syntax/HeritageClause",
     "let calls=0; class Base { static category='base'; constructor(public value:number){} read(){return this.value;} } function choose(){calls++;return {Base};} class Derived extends (choose()).Base { read(){return super.read()+1;} } const Alias=Base; class Offset extends Alias { constructor(n:number){super(n+3);} } export function main(){const a=new Derived(2);const b=new Derived(9);const c=new Offset(4);print(calls,a.read(),b.read(),Derived.category,c.read());}",
@@ -485,6 +497,42 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "class-inherited-write",
+    "syntax/PropertyDeclaration",
+    "class A{constructor(readonly id:number){}}class B extends A{constructor(){super(1);this.id=2;}}export function main(){}",
+    "TS2540"
+  ],
+  [
+    "class-optional-collision",
+    "syntax/PropertyDeclaration",
+    "class A{x?:number;constructor(private x:number){}}export function main(){}",
+    "TS2687"
+  ],
+  [
+    "class-static-receiver",
+    "syntax/ClassDeclaration",
+    "class A{static n=1;static read(x: typeof A){const word:string=x.n;return word;}}export function main(){}",
+    "TS2322"
+  ],
+  [
+    "intersection-readonly",
+    "syntax/IntersectionType",
+    "function update(v:{readonly x:number}&{y:number}){v.x=1;}export function main(){}",
+    "TS2540"
+  ],
+  [
+    "duplicate-numeric-name",
+    "syntax/TypeLiteral",
+    "type Key={'1':number;1.0:string};export function main(){}",
+    "TS2717"
+  ],
+  [
+    "interface-private-access",
+    "syntax/ClassDeclaration",
+    "class C{#x=1;}interface I extends C{}function read(x:I){return x.#x;}export function main(){}",
+    "TS18013"
+  ],
   [
     "class-circular-base",
     "syntax/HeritageClause",

@@ -411,12 +411,45 @@ static const char *const *tk_names(const char *suffix) {
   return NULL;
 }
 
+/* Use the same ordered __all__ for lexical bindings, import execution and
+ * module introspection. A module may also expose names outside __all__. */
+static const char *const *library_exports(const char *module) {
+  static const char *const getopt_names[] = {"GetoptError", "error", "getopt",
+                                             "gnu_getopt", NULL};
+  static const char *const graphlib_names[] = {"TopologicalSorter", "CycleError", NULL};
+  static const char *const copy_names[] = {"Error", "copy", "deepcopy", "replace",
+                                           NULL};
+  static const char *const copyreg_names[] = {
+      "pickle",           "constructor",           "add_extension",
+      "remove_extension", "clear_extension_cache", NULL};
+  if (!strcmp(module, "getopt")) {
+    return getopt_names;
+  }
+  if (!strcmp(module, "graphlib")) {
+    return graphlib_names;
+  }
+  if (!strcmp(module, "copy")) {
+    return copy_names;
+  }
+  if (!strcmp(module, "copyreg")) {
+    return copyreg_names;
+  }
+  return NULL;
+}
+
 static void collect(Python *p, Tree *n) {
   if (!p->scope->parent && is(n, "AnnAssign")) {
     p->module_annotations = 1;
     bind_name(p, "__annotations__", 0);
   }
   if (is(n, "ImportFrom")) {
+    const char *const *exports = library_exports(text(n, "module"));
+    if (exports && !strcmp(text(field(n, "names"), "name"), "*")) {
+      for (size_t i = 0; exports[i]; i++) {
+        bind_name(p, exports[i], 0);
+      }
+      return;
+    }
     const char *suffix = tk_module(text(n, "module"));
     if (suffix) {
       p->uses_tk = 1;
@@ -2006,9 +2039,15 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       emit(p, ";");
       continue;
     }
-    if ((!strcmp(module, "json") || !strcmp(module, "string") ||
-         !strcmp(module, "copy") || !strcmp(module, "copyreg") ||
-         !strcmp(module, "contextlib") || !strcmp(module, "graphlib")) &&
+    const char *const *exports = library_exports(module);
+    if (exports && !strcmp(name, "*")) {
+      for (size_t i = 0; exports[i]; i++) {
+        emit(p, "$v_%s=$lib_%s.%s;", exports[i], module, exports[i]);
+      }
+      continue;
+    }
+    if ((exports || !strcmp(module, "json") || !strcmp(module, "string") ||
+         !strcmp(module, "contextlib")) &&
         strcmp(name, "*")) {
       emit(p, "$v_%s=$lib_%s", name, module);
       if (from) {
@@ -2329,6 +2368,17 @@ static size_t link_intrinsics(Python *p) {
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
     if (used[i]) {
       emit(p, "%s", intrinsics[i].body);
+      const char *name = intrinsics[i].name;
+      if (!strncmp(name, "$lib_", 5)) {
+        const char *const *exports = library_exports(name + 5);
+        if (exports) {
+          emit(p, "%s.__name__='%s';%s.__all__=[", name, name + 5, name);
+          for (size_t j = 0; exports[j]; j++) {
+            emit(p, "%s'%s'", j ? "," : "", exports[j]);
+          }
+          emit(p, "];\n");
+        }
+      }
     }
   }
   if (extra) {

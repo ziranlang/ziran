@@ -65,6 +65,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Parse Python `getopt` and `gnu_getopt` options, including long option
+  prefixes, grouped flags and `GetoptError` details. Support wildcard
+  imports and `__all__` for getopt, graphlib, copy and copyreg.
+
 - Export destructured TypeScript namespace bindings, preserve nested tuple
   defaults and ambient rest types, and diagnose excess object keys and
   instance access to static class members.

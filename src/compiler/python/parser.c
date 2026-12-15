@@ -496,10 +496,13 @@ static void call(Python *p, Tree *n) {
     emit(p, "(await ");
   }
   if (is(fn, "Attribute")) {
-    emit(p, p->uses_tk ? "$tkMethod(" : "$method(");
+    emit(p, p->uses_tk ? "$tkAttribute(" : "$method(");
     expr(p, field(fn, "value"));
     emit(p, ",\"%s\"", text(fn, "attr"));
-    arguments(p, n, 1);
+    if (p->uses_tk) {
+      emit(p, ",true)(");
+    }
+    arguments(p, n, !p->uses_tk);
   } else {
     expr(p, fn);
     emit(p, "(");

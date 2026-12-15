@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Match CPython random streams for numeric, text and binary seeds, restore
+  generator state and sample from the host entropy source with `SystemRandom`.
+  Add distribution sampling, weighted statistics, normal models and nine
+  density kernels. Compare all 73 pinned `random` and `statistics` names.
+
 - Document the Windows UI milestone, from a portable ZX03 image to a native
   executable, with host boundaries and on-device acceptance checks.
 

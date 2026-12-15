@@ -180,7 +180,7 @@ def build_instrumented_image(tree, log_path, image_format, compiler):
                            env=environment, stdout=log)
         image = subprocess.run(
             [environment["ZIRAN"], "build", str(tree / "main.lua"),
-             "--target", "zx03" if image_format == "ZX03" else "zx",
+             "--target", "zx",
              "-o", str(tree / "build" / "shovey.zx")],
             cwd=tree, env=environment, stdout=log, stderr=subprocess.STDOUT)
     if image.returncode != 0:
@@ -219,6 +219,12 @@ def assemble_runtime(tree, player, aot, log_path, compiler):
                 if sha256(path) != sha256(runtime / relative):
                     raise SystemExit(f"Packaged runtime changed at {relative}")
         seconds = time.perf_counter() - started
+    else:
+        config = json.loads((runtime / "launch.json").read_text())
+        if config.pop("aot", None) != "program.so":
+            raise SystemExit("Expected the production ZX03 package")
+        (runtime / "program.so").unlink()
+        (runtime / "launch.json").write_text(json.dumps(config) + "\n")
     shutil.copyfile(player / "shovey-assets.zip", out / "shovey-assets.zip")
     launcher = out / "shovey"
     shutil.copyfile(player / "shovey", launcher)
@@ -706,7 +712,7 @@ def performance(runs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--runs", type=int, default=7)
     parser.add_argument("--json", type=Path, default=DEFAULT_JSON)
     parser.add_argument("--keep", action="store_true",
                         help="keep the scratch tree under TMPDIR for debugging")
@@ -714,16 +720,16 @@ def main():
     tier.add_argument("--zx03-aot", action="store_true",
                       help="build the native Linux player and compile the wrapped image separately")
     tier.add_argument("--zx03", action="store_true",
-                      help="measure an experimental ZX03 entry with the packaged runner")
+                      help="measure the ZX03 reference interpreter without AOT")
     parser.add_argument("--cpu-profile", action="store_true",
                         help="sample the native player during the untimed diagnostic replay")
     options = parser.parse_args()
-    if options.cpu_profile and not options.zx03_aot:
-        parser.error("--cpu-profile requires --zx03-aot")
-    aot = options.zx03_aot
-    image_format = "ZX03" if options.zx03 or aot else "ZX02"
-    if image_format == "ZX03" and options.json.resolve() == DEFAULT_JSON.resolve():
-        parser.error("ZX03 requires a separate report path via --json or --output")
+    aot = not options.zx03
+    if options.cpu_profile and not aot:
+        parser.error("--cpu-profile requires AOT")
+    image_format = "ZX03"
+    if not aot and options.json.resolve() == DEFAULT_JSON.resolve():
+        parser.error("Reference execution requires a separate report via --json or --output")
     if options.runs < 1:
         parser.error("--runs must be positive")
 

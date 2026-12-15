@@ -29,8 +29,8 @@ static int has_extension(const char *text) {
 }
 
 static char *search(Frontend *f, const char *base) {
-  static const char *const suffixes[] = {".lua",      "/init.lua", ".ts", ".tsx",
-                                         "/index.ts", ".zx",       ".c",  NULL};
+  static const char *const suffixes[] = {
+      ".lua", "/init.lua", ".ts", ".tsx", "/index.ts", ".zx", ".c", "/index.c", NULL};
   size_t length = strlen(base);
   char *candidate = source_alloc(&f->arena, length + 16);
   if (has_extension(base)) {

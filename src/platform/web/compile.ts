@@ -353,6 +353,12 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number) {
           kind = "apply";
         }
         break;
+      case OP.DIRECT:
+        expression = `vm.normalizeArray(vm.direct(${b})(${instruction.slice(3).map(reg)}))`;
+        break;
+      case OP.GUARDED:
+        expression = `vm.normalizeArray(vm.guarded(${b},${reg(c)},[${instruction.slice(4).map(reg)}]))`;
+        break;
       case OP.CALL: {
         const args = instruction.slice(3).map(reg);
         // For a known unary intrinsic, keep the original binding when it

@@ -30,7 +30,7 @@ def main():
                         help="keep the harness scratch tree under TMPDIR")
     tier = parser.add_mutually_exclusive_group()
     tier.add_argument("--zx03-aot", action="store_true", help="measure a packaged native ZX03 build")
-    tier.add_argument("--zx03", action="store_true", help="measure an experimental ZX03 image")
+    tier.add_argument("--zx03", action="store_true", help="measure the ZX03 reference interpreter")
     parser.add_argument("--cpu-profile", action="store_true", help="sample the untimed native replay")
     options = parser.parse_args()
     command = [sys.executable, "-u", str(APPS[options.app])]

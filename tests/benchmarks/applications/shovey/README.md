@@ -11,7 +11,7 @@ TMPDIR=/mnt/storage/Projects/tmp \
   tests/benchmarks/applications/run --app shovey --platform linux
 ```
 
-`--runs N` sets the number of pairs (default five). `--output FILE` changes
+`--runs N` sets the number of pairs (default seven). `--output FILE` changes
 the report path from `site/assets/shovey-benchmarks-linux.json`. `--keep`
 retains the scratch tree under TMPDIR. Use the same filesystem for all runs
 when comparing reports. It holds both participants' isolated save folders.
@@ -21,28 +21,16 @@ seven alternating pairs. The production Ziran player's median launch-to-exit
 time must be at most half the stock LÖVE median in that same comparison.
 `validation.passed` records workload correctness. Evaluate speed separately.
 
-To compare the experimental image with stock LÖVE, use a separate output file.
+The default Linux player uses ZX03 ahead-of-time compilation. The explicit
+`--zx03-aot` option selects the same configuration. To measure the reference
+interpreter separately, use `--zx03 --output /tmp/shovey-interpreter.json`.
 
-```sh
-TMPDIR=/mnt/storage/Projects/tmp \
-  tests/benchmarks/applications/run --app shovey --platform linux --zx03 \
-  --runs 7 --output /tmp/shovey-zx03.json
-```
-
-The experiment changes the instrumented entry format only. It retains the
-packaged runner, providers and assets. `artifacts.zx.image.format` identifies
-the production package. `artifacts.zx.bench_image.format` identifies the timed
-image. A false `performance.matches_production_format` means the result cannot
-qualify the shipping player. The harness keeps the production report separate.
-
-For the experimental Linux player with compiled application code, replace
-`--zx03` with `--zx03-aot` and choose a separate output file. This builds a
+The production benchmark builds a
 ZX03 archive under the scratch directory. Both entries use one compiler
 binary, the same packaged runner, providers and assets. The wrapper changes
 function IDs and the image digest, so each image gets its own `program.so`.
 The harness records both code digests and rejects an interpreted or mixed
-execution profile. Matching the experimental archive format alone does not
-qualify the default shipping player.
+execution profile.
 
 Add `--cpu-profile` to `--zx03-aot` on Linux glibc x86-64 or AArch64 with
 `nm` installed. Only the separate diagnostic replay requests samples. The

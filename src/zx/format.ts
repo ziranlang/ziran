@@ -1,3 +1,4 @@
+import { readGraph } from "./reader.ts";
 import { schema } from "./opcodes.ts";
 
 export { schema };
@@ -9,7 +10,22 @@ function hasImageMagic(bytes: Uint8Array): boolean {
   return bytes.length >= 8 && imageMagic.every((byte, index) => bytes[index] === byte);
 }
 
+export function isGraph(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 4 &&
+    new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0, true) === 0x3330585a
+  );
+}
+
 export function isCurrentZxImage(bytes: Uint8Array): boolean {
+  if (isGraph(bytes) && bytes.length >= 16) {
+    const header = new DataView(bytes.buffer, bytes.byteOffset, 16);
+    return (
+      header.getUint32(4, true) === 3 &&
+      header.getUint32(8, true) === bytes.length &&
+      header.getUint32(12, true) === 0
+    );
+  }
   return (
     hasImageMagic(bytes) &&
     new DataView(bytes.buffer, bytes.byteOffset, 8).getUint32(4, true) === imageVersion
@@ -95,7 +111,8 @@ export function validate(p: ZxProgram): ZxProgram {
 function checkProgram(
   p: ZxProgram,
   bodies?: DataView[],
-  bindings?: ZxBindings
+  bindings?: ZxBindings,
+  verifiedGraph = false
 ): ZxProgram {
   const uint = (x) => Number.isInteger(x) && x >= 0 && x <= 0xffffffff;
   for (const resource of p.resources ?? []) {
@@ -126,8 +143,8 @@ function checkProgram(
   }
   function checkOp(length: number, op: number, n: number, a: number, b: number) {
     const count = operandCounts[op];
-    if (!count) {
-      throw Error("invalid instruction");
+    if (!count || (op === OP.DIRECT && !verifiedGraph)) {
+      throw Error(`invalid instruction ${op}`);
     }
     if (count > 0 ? n !== count : n < -count) {
       throw Error("invalid operand count");
@@ -378,8 +395,9 @@ export function decode(
   buffer: ArrayBuffer | Uint8Array,
   bindings?: ZxBindings
 ): ZxProgram {
-  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer),
-    view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const image = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  const bytes = isGraph(image) ? readGraph(image) : image;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let at = 0;
   const word = () => {
     if (at + 4 > bytes.length) {
@@ -574,6 +592,7 @@ export function decode(
       view: viewSlot
     },
     bodies,
-    bindings
+    bindings,
+    isGraph(image)
   );
 }

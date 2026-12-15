@@ -994,9 +994,14 @@ void driver_package_host(Driver *d, const char *input, const char *output,
   }
   const char *name = image_filename(d, input);
   const char *file = driver_path(d, output, name);
-  int aot = image.length >= 4 && !memcmp(image.data, "ZX03", 4);
+  int aot = 0;
+#ifdef __linux__
+  aot = image.length >= 4 && !memcmp(image.data, "ZX03", 4);
+#endif
   if (aot) {
     driver_aot(d, driver_path(d, output, "program.so"), image);
+  }
+  if (image.data) {
     write_bytes(file, image.data, image.length);
   } else {
     driver_write_image(&d->runtime->program, file);

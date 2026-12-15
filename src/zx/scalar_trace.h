@@ -593,9 +593,18 @@ static inline unsigned zx_trace_limit(const ZxScalarTrace *t) {
   return ZX_TRACE_BATCH / (1 + t->unrolled);
 }
 
-static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
-                                const ZxFunction *f, unsigned top, unsigned tail,
-                                unsigned reverse, const ZxValue *live) {
+/* An AOT backend can splice one independently proven numeric loop into
+   an outer plan. Keep the inner values private until its normal exit. */
+typedef struct {
+  ZxScalarTrace body;
+  unsigned top, tail, start, test;
+  unsigned char input[ZX_TRACE_REGS], written[ZX_TRACE_REGS];
+} ZxTraceNest;
+
+static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
+                                     const ZxFunction *f, unsigned top, unsigned tail,
+                                     unsigned reverse, const ZxValue *live,
+                                     ZxTraceNest *nest) {
   unsigned regs = f->registers;
   if (regs > ZX_TRACE_REGS || top >= tail || tail - top > ZX_TRACE_STEPS) {
     return 0;
@@ -617,6 +626,36 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   int exit = 0, reads_map = 0;
   unsigned inner_tail = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
+    if (nest && pc == nest->top) {
+      const ZxScalarTrace *body = &nest->body;
+      if (nest->start || !t->count || t->count + body->carried > ZX_TRACE_STEPS) {
+        return 0;
+      }
+      nest->start = t->count;
+      for (unsigned i = 0; i < regs; ++i) {
+        unsigned id = t->alias[i];
+        if (body->type[i]) {
+          if (id >= ZX_TRACE_FIRST_LIST || !zx_trace_expect(t, id, ZX_NUMBER)) {
+            return 0;
+          }
+          nest->input[i] = id;
+          if (id < ZX_TRACE_REGS) {
+            t->read[id] = 1;
+          }
+        }
+        if (nest->written[i]) {
+          path[i] = 0;
+          t->alias[i] = 255;
+        }
+      }
+      for (unsigned j = 0; j < body->carried; ++j) {
+        unsigned id = ZX_TRACE_REGS + t->count++;
+        t->alias[body->carry[j]] = id;
+        t->type[id] = ZX_NUMBER;
+      }
+      pc = nest->tail;
+      continue;
+    }
     const ZxInstruction *ins = &f->code[pc];
     const uint32_t *a = ins->args;
     if (!ins->count) {
@@ -1438,11 +1477,24 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   if (!t->carried && !t->iterator) {
     return 0;
   }
+  if (nest) {
+    /* Nested input and output IDs must retain their positions. No deferred
+       effect may become visible when abandoning an incomplete outer row. */
+    return nest->start && !inner_tail && !t->forks && !t->iterator && !t->append &&
+           !t->store && !t->cells && !t->field_count && !t->method_count &&
+           !t->callee_count && !t->binding_count && !t->reads_array && !list_count;
+  }
   if (list_count || f->result != ZX_RESULT_LUA) {
     zx_trace_prune_literals(t);
   }
   zx_trace_hoist(t);
   return 1;
+}
+
+static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
+                                const ZxFunction *f, unsigned top, unsigned tail,
+                                unsigned reverse, const ZxValue *live) {
+  return zx_trace_plan_body(t, program, f, top, tail, reverse, live, NULL);
 }
 
 /* Prove that a scratch register is overwritten before any possible read.

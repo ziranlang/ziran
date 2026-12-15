@@ -996,6 +996,44 @@ static void assign(Python *p, Tree *t, unsigned id) {
   }
 }
 
+/* A fresh, fixed-width tuple or list used only for unpacking has no
+   observable identity. Finish every RHS expression before the first target
+   store, then visit targets in source order, including repeated names and
+   subscriptions whose addresses can depend on an earlier assignment. */
+static int unpack_literal(Python *p, Tree *target, Tree *value) {
+  if (!p->arena->zx03 || more(target) ||
+      (!is(target, "Tuple") && !is(target, "List")) ||
+      (!is(value, "Tuple") && !is(value, "List"))) {
+    return 0;
+  }
+  Tree *targets = field(target, "elts"), *values = field(value, "elts");
+  Tree *a = targets, *b = values;
+  unsigned size = 0;
+  while (a && b) {
+    if (is(a, "Starred") || is(b, "Starred")) {
+      return 0;
+    }
+    size++;
+    a = more(a);
+    b = more(b);
+  }
+  if (a || b) {
+    return 0;
+  }
+  unsigned first = p->serial + 1;
+  p->serial += size;
+  unsigned id = first;
+  for (b = values; b; b = more(b)) {
+    emit(p, "const $tmp%u=", id++);
+    expr(p, b);
+    emit(p, ";");
+  }
+  for (a = targets; a; a = more(a)) {
+    assign(p, a, first++);
+  }
+  return 1;
+}
+
 static int counted_range(Python *p, Tree *n, unsigned id) {
   Tree *iter = field(n, "iter");
   if (!is(n, "For") || !range_call(p, iter)) {
@@ -1333,7 +1371,7 @@ static void block(Python *p, Tree *body) {
       expr(p, v);
       emit(p, ";");
     } else if (is(n, "Assign") || is(n, "AnnAssign")) {
-      if (!v) {
+      if (!v || unpack_literal(p, t ? t : field(n, "targets"), v)) {
         continue;
       }
       emit(p, "const $tmp%u=", id);

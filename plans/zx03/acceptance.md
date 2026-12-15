@@ -263,7 +263,7 @@ The comparison isolates the two compiled libraries and excludes normal
 rendering and progress writes. Only the separate LÖVE pairs determine the
 2× verdict.
 
-The [current Linux report](../../site/assets/shovey-benchmarks-linux.json)
+The [19:30 UTC report](https://git.waozi.xyz/ziran/ziran/raw/commit/f93728fb25aa22313b810c073dd6b2b3646522cf/site/assets/shovey-benchmarks-linux.json)
 uses the same game revision and a frozen compiler with local SDK changes.
 **ZX03 met the rendered target** at **1,312.301 ms versus 2,788.445 ms**
 (2.125×). It won all seven pairs and reached 2× in five. Every run matched
@@ -309,6 +309,43 @@ in the two scan functions. These are exclusive sample counts. Timer overruns
 and inlining limit attribution. Prioritize direct typed scan loops, guarded
 field slots and inlining small pure rule functions. Verify invalidation on
 mutation and compare all board digests before accepting a speedup.
+
+### Byte classifiers and loop arithmetic, 15 December 2026
+
+In the [20:29 UTC batch](../../site/assets/shovey-benchmarks-linux.json),
+[Shovey e438813](https://git.waozi.xyz/waozi/shovey/commit/e438813b43bbbfa3734052459ae8bddc54e34a9b)
+used a frozen compiler (`33092860c356`) with local SDK changes. The Android
+packaging function changed during the build. The Linux packaging code,
+game sources and assets matched the recorded inputs. Both ZX03 packages
+used the same runner and providers. Production compilation took 200.1 s and
+packaging the instrumented image took 187.548 s, outside the measured runs.
+
+The rendered game met the 2× target. ZX03 took **1,308.977 ms** versus
+**2,674.226 ms** for LÖVE (2.043×). It won all seven pairs, four by at least
+2×. All 14 runs matched the keys, 51 moves, 176 frames and checkpoint digest.
+The execution profile counted 514,469 compiled calls and zero interpreted
+calls. Median move writes totaled 15.252 ms versus 689.097 ms. Subtracting
+writes per run yielded 1,293.725 ms versus 1,917.262 ms (1.482×). A separate
+pair recorded 6 versus 58 synchronizations of the checkpoint. This result
+depends on storage latency and each player’s normal synchronization policy.
+
+In the campaign LÖVE still won by **1.603×**, with 464.028 ms versus
+743.647 ms. All 14 runs matched every board. The game artwork and host load
+changed between batches. To isolate the ZX03 changes, both versions ran one
+image (`3fea311adcc4`) containing the same rules, boards and solution strings.
+This omitted JSON loading, graphics and persistent saves. Both matched LuaJIT
+on all 176 boards. The new package won all nine alternating pairs, reducing
+median elapsed time from 681.930 ms to 416.558 ms (38.9%). See the
+[paired samples](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey#game-history).
+
+In the [separate phase diagnostic](../../site/assets/shovey-phases-linux.json),
+setup took 81.183 ms versus 18.064 ms, actions 258.703 ms versus 59.446 ms and
+encoding 92.426 ms versus 14.441 ms. Each campaign profile counted 1,807,498
+compiled calls and zero interpreted calls. Three profiles yielded 461 CPU
+samples, with 1,380 timer overruns. Of those samples 29 fell in `zx_lua_fetch`,
+28 in `ShoveyLoadData`, 20 in `ShoveyShootersStep`, 14 in `ShoveyShadowAdvance`
+and 11 in `zx_lua_invoke`. Use these counts to prioritize field lookup and
+board traversal. The overruns and inlining limit time attribution.
 
 ## Implementation sequence and exit criteria
 

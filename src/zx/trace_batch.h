@@ -123,7 +123,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   ZxLoopCode *code = compiler && compiler->runtime == r && slot < ZX_JIT_SLOTS
                          ? compiler->slots + slot
                          : NULL;
-  if (code && code->page) {
+  if (code && code->page && code->heat >= ZX_JIT_THRESHOLD) {
     double previous[6];
     ZxLoopOutput output = {.items = compiler->output};
     if (t->store) {
@@ -161,6 +161,12 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         code->lookahead =
             completed < ZX_TRACE_BATCH / 2 ? completed * 2 : ZX_TRACE_BATCH;
       }
+    }
+    /* A side exit can retire no work, including when its only iteration
+       must be replayed. Requalify the existing page through successful
+       scalar batches before speculating again on the current inputs. */
+    if (!completed || (!t->commit && completed == 1)) {
+      code->heat = 0;
     }
     if (!completed) {
       return 0;
@@ -351,9 +357,10 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
 done:
 #ifdef ZX_TRACE_X64
-  if (code && code->heat < ZX_JIT_THRESHOLD && compiler->attempts < ZX_JIT_BUDGET) {
+  if (code && code->heat < ZX_JIT_THRESHOLD &&
+      (code->page || compiler->attempts < ZX_JIT_BUDGET)) {
     code->heat += iteration;
-    if (code->heat >= ZX_JIT_THRESHOLD) {
+    if (!code->page && code->heat >= ZX_JIT_THRESHOLD) {
       zx_jit_compile(compiler, code, primary, other, fork);
     }
   }

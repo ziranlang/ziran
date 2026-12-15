@@ -35,7 +35,7 @@ static inline ZxLoopEntry loop_entry(const ZxLoopCode *code) {
 
 typedef struct {
   unsigned char data[ZX_JIT_BYTES];
-  unsigned used, exits, fixups[4 * ZX_TRACE_STEPS + 4];
+  unsigned used, exits, fixups[6 * ZX_TRACE_STEPS + 4];
   unsigned char location[ZX_TRACE_FIRST_LIST], last[ZX_TRACE_FIRST_LIST];
   int checked;
 } ZxLoopBuffer;
@@ -172,6 +172,24 @@ static void loop_zero_guard(ZxLoopBuffer *b, unsigned slot, int exit_on_zero) {
   loop_exit(b, exit_on_zero ? 0x85 : 0x84);
 }
 
+/* For signed 32-bit integers the distance from a nonintegral quotient to
+   the nearest integer is at least 1/abs(y), larger than its rounding error.
+   Truncation therefore yields the exact quotient. The product fits exactly
+   in a double too. Reject nonintegers, unordered values and zero divisors
+   before changing any live state. */
+static void loop_integer_operand(ZxLoopBuffer *b, unsigned slot, int divisor) {
+  loop_operand(b, 0x10, 0, slot);
+  ZX_EMIT(0xf2, 0x0f, 0x2c, 0xc8); /* cvttsd2si ecx,xmm0 */
+  if (divisor) {
+    ZX_EMIT(0x85, 0xc9); /* test ecx,ecx */
+    loop_exit(b, 0x84);
+  }
+  ZX_EMIT(0xf2, 0x0f, 0x2a, 0xc9);    /* cvtsi2sd xmm1,ecx */
+  ZX_EMIT(0xf2, 0x0f, 0xc2, 0xc8, 0); /* cmpeqsd xmm1,xmm0 */
+  ZX_EMIT(0x66, 0x0f, 0x50, 0xc9, 0xf6, 0xc1, 1);
+  loop_exit(b, 0x84);
+}
+
 static void loop_boolean(ZxLoopBuffer *b) {
   loop_immediate(b, 1, UINT64_C(0x3ff0000000000000));
   ZX_EMIT(0x66, 0x0f, 0x54, 0xc1); /* andpd mask, 1.0 */
@@ -216,6 +234,18 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
       ZX_EMIT(0xf2, 0x0f, 0xc2, 0xc1, 0);
     }
     loop_boolean(b);
+  } else if (op == ZX_TRACE_REMAINDER) {
+    loop_integer_operand(b, y, 1);
+    loop_integer_operand(b, x, 0);
+    /* Preserve the sign of the dividend, even for an exact multiple. */
+    ZX_EMIT(0x66, 0x0f, 0x50, 0xd0, 0x48, 0xc1, 0xe2, 63);
+    loop_operand(b, 0x5e, 0, y);
+    ZX_EMIT(0x66, 0x0f, 0x3a, 0x0b, 0xc0, 3); /* roundsd toward zero */
+    loop_operand(b, 0x59, 0, y);
+    loop_operand(b, 0x10, 1, x);
+    ZX_EMIT(0xf2, 0x0f, 0x5c, 0xc8);       /* subsd xmm1,xmm0 */
+    ZX_EMIT(0x66, 0x48, 0x0f, 0x6e, 0xc2); /* movq xmm0,rdx */
+    ZX_EMIT(0x66, 0x0f, 0x56, 0xc1);       /* orpd xmm0,xmm1 */
   } else if (op == ZX_TRACE_FLOOR || op == ZX_GUARD_FLOOR_DIV ||
              op == ZX_GUARD_FLOOR_MOD) {
     if (op != ZX_TRACE_FLOOR) {

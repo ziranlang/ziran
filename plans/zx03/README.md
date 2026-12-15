@@ -69,7 +69,9 @@ property name and closure factory to predict the target. Each batch checks
 the actual method wrapper, target body, class marker and bound receiver.
 A replaced method or a method borrowed from another object uses normal
 dispatch. A failed arithmetic guard leaves all fields unchanged
-until ordinary execution reaches the corresponding write.
+until ordinary execution reaches the corresponding write. Numeric helper
+calls can consume method results and supply arguments within the same loop.
+Direct execution can replace a cached plan when a live method changes.
 
 For direct uses of Python's built-in `range`, the frontend evaluates fixed
 positional bounds once in order. Numeric loops and eager comprehensions use

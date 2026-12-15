@@ -253,7 +253,8 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       return 1;
     }
     /* Only another branch or a changed callee can yield a different plan. */
-    if (!site->primary.forks && !site->primary.callee_count) {
+    if (!site->primary.forks && !site->primary.callee_count &&
+        !site->primary.method_count) {
       return 0;
     }
   }

@@ -822,7 +822,7 @@ static uint32_t intern_ascii(Graph *g, const ZxProgram *p, const char *name,
   return id;
 }
 
-void driver_write_zx03(Driver *d, const char *path) {
+CompilerImage driver_encode_zx03(Driver *d) {
   const ZxProgram *p = &d->runtime->program;
   ZxValue android = package_android_entries(d->runtime, &d->arena, d->sdk_lock);
   uint32_t scoped[3] = {0};
@@ -1148,10 +1148,15 @@ void driver_write_zx03(Driver *d, const char *path) {
   ZxRuntime verifier = {0};
   zx_load(&verifier, data, g->size * 4);
   zx_dispose(&verifier);
+  return (CompilerImage){data, g->size * 4, g->capacity * 4};
+}
+
+void driver_write_zx03(Driver *d, const char *path) {
+  CompilerImage image = driver_encode_zx03(d);
   driver_directory(path);
   FILE *out = host_fopen(path, "wb");
-  if (!out || fwrite(data, 4, g->size, out) != g->size || fclose(out)) {
+  if (!out || fwrite(image.data, 1, image.length, out) != image.length || fclose(out)) {
     zx_error("cannot write %s", path);
   }
-  free(data);
+  free(image.data);
 }

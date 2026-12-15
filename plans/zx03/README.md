@@ -7,7 +7,13 @@ The format and implementation choices below are proposed engineering decisions.
 The CLI implements a subset. Keep the release target on ZX02 until the
 [acceptance gates](acceptance.md) are met.
 
+Use `run --target zx03` before a source file or project directory for a
+one-step direct run. It builds the same verified image in memory and runs
+it through the reference executor. Source compilation is part of this
+command's elapsed time. Use a saved image for repeated measurements.
+
 ```sh
+./ziran run --target zx03 examples/greetings/main.ts
 ./ziran build examples/greetings/main.ts --target zx03 -o /tmp/greetings.zx
 ./ziran inspect /tmp/greetings.zx --details
 ./ziran run /tmp/greetings.zx

@@ -1566,6 +1566,17 @@ static const char *stdlib_module(const char *module) {
   static const struct {
     const char *name, *file;
   } entries[] = {
+      {"_bisect", "bisect.c"},
+      {"_collections", "collections.c"},
+      {"_csv", "csv.c"},
+      {"_datetime", "datetime.c"},
+      {"_functools", "functools.c"},
+      {"_heapq", "heapq.c"},
+      {"_operator", "operator.c"},
+      {"_pydatetime", "datetime.c"},
+      {"_random", "random.c"},
+      {"_struct", "struct.c"},
+      {"operator", "operator.c"},
       {"csv", "csv.c"},
       {"zlib", "zlib.c"},
       {"gzip", "gzip.c"},
@@ -1640,6 +1651,13 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       }
       continue;
     }
+    /* Importing a submodule from its package binds the module itself. */
+    if (from && !strcmp(module, "os") && !strcmp(text(a, "name"), "path")) {
+      module = "os.path";
+    } else if (from && !strcmp(module, "urllib") && !strcmp(text(a, "name"), "parse")) {
+      module = "urllib.parse";
+    }
+    int submodule = from && strcmp(module, text(n, "module"));
     const char *stdlib = stdlib_module(module);
     int package = from && !strncmp(module, "ziran.", 6);
     if (!strcmp(name, "*") || (!package && !stdlib && strchr(module, '.')) ||
@@ -1677,7 +1695,7 @@ static void import_module(Python *p, Tree *n, unsigned id) {
                module, (int)(dot - module), module, dot + 1, id);
         } else {
           emit(p, "$v_%s=$module%u", name, id);
-          if (from) {
+          if (from && !submodule) {
             emit(p, ".%s", text(a, "name"));
           }
         }

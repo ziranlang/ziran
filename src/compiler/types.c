@@ -651,6 +651,10 @@ static Type *instantiate_alias(Frontend *, Scope *, Symbol *, Node *);
  * module-local declaration with the same spelling does not augment it. */
 Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
                                 const char *name) {
+  while (receiver && receiver->syntax && receiver->syntax->kind == N_TYPE_PARAMETER &&
+         receiver->element) {
+    receiver = receiver->element;
+  }
   int kind = frontend_kind(receiver);
   const char *wrapper = kind == ZX_NUMBER    ? "Number"
                         : kind == ZX_BOOLEAN ? "Boolean"
@@ -1214,6 +1218,24 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   }
   if (b->syntax && b->syntax->kind == N_TYPE_PARAMETER && check_assignable(b, a, 0)) {
     return b;
+  }
+  /* Intersect a parameter's union constraint with a primitive without
+   * erasing the parameter itself. T & number still flows back to T. */
+  for (int side = 0; side < 2; side++) {
+    Type *parameter = side ? b : a, *other = side ? a : b;
+    if (parameter->syntax && parameter->syntax->kind == N_TYPE_PARAMETER &&
+        parameter->element && parameter->element->kind == TYPE_UNION &&
+        (other->kind == ZX_STRING || other->kind == ZX_NUMBER ||
+         other->kind == ZX_BOOLEAN || other->kind == TYPE_LITERAL)) {
+      Type *bound = intersect_types(f, parameter->element, other, depth + 1);
+      if (bound->kind == TYPE_NEVER) {
+        return bound;
+      }
+      Type *refined = frontend_primitive(f, parameter->kind);
+      *refined = *parameter;
+      refined->element = bound;
+      return refined;
+    }
   }
   if (a->syntax && a->syntax->kind == N_TYPE_PARAMETER && a->element &&
       a->element->kind == ZX_OBJECT && b->syntax &&

@@ -24,6 +24,13 @@ static Type *switch_type(Check *c, Node *n, Type *context) {
 
 /* A case can match if any pair of union constituents is comparable. */
 static int case_overlaps(Type *subject, Type *test) {
+  if (subject->syntax && subject->syntax->kind == N_TYPE_PARAMETER &&
+      subject->element) {
+    return case_overlaps(subject->element, test);
+  }
+  if (test->syntax && test->syntax->kind == N_TYPE_PARAMETER && test->element) {
+    return case_overlaps(subject, test->element);
+  }
   if (subject->kind == TYPE_UNION) {
     return case_overlaps(subject->element, test) ||
            case_overlaps(subject->result, test);

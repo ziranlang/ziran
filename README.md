@@ -2,7 +2,7 @@
 
 Ziran is a portable application platform written in C. Its compiler turns
 JavaScript, TypeScript/TSX, Lua, C, [Python](docs/python.md) and a [Java subset](docs/java.md) into
-[ZX](docs/bundle.md) images that
+[ZX03](plans/zx03/image.md) images that
 run in the browser and on native hosts. The long-term goal is a portable
 operating system inspired by Inferno and Limbo. See the [vision](docs/vision.md).
 
@@ -12,8 +12,8 @@ The compiler and linker produce one ZX program. `ziran run` executes it on a
 ZX runner. `ziran build --target native` translates its instructions to C and
 invokes the target C compiler. Both paths use the same module interfaces and
 ZX runtime. See [architecture](docs/architecture.md) and
-[packaging](docs/packaging.md). The [ZX03 specification draft](plans/zx03/README.md)
-describes the proposed successor to ZX02 and its performance requirements.
+[packaging](docs/packaging.md). The [ZX03 specification](plans/zx03/README.md)
+describes the default image and its execution tiers. Use `--target zx02` for [older readers](docs/zx02.md).
 
 ## Build and run
 

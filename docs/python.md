@@ -55,7 +55,7 @@ ttk.Button(root, text='Advance', command=advance).pack()
 root.mainloop()
 ```
 
-Save the example as `counter.py`. Run `./ziran run --target zx03 counter.py` to try the experimental ZX03 interpreter on Linux. The flag goes before the entry file. Plain `./ziran run counter.py` still selects ZX02.
+Save the example as `counter.py`. Run `./ziran run counter.py` to use ZX03. For compatibility, `./ziran run --target zx02 counter.py` selects the previous format.
 
 For repeated launches, build once with `./ziran build counter.py --target zx03 -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
 
@@ -63,7 +63,7 @@ Examples exercise classic and themed widgets, layout, text editing, variables, m
 
 ## Compare Python core performance
 
-Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, the experimental ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
+Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, the opt-in ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
 
 ```sh
 python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json

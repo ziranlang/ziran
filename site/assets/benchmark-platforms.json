@@ -129,8 +129,7 @@
       "platforms": {
         "linux": {
           "status": "measured",
-          "report": "assets/shovey-benchmarks-linux.json",
-          "developmentReport": "assets/shovey-zx03-aot-linux.json"
+          "report": "assets/shovey-benchmarks-linux.json"
         },
         "windows": {
           "status": "unmeasured",

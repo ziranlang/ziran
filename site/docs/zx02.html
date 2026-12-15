@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Legacy register format, binary layout and validation rules.">
+  <title>ZX02 image format — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/zx02"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="ZX02 image format — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/zx.css?v=143f5626c07d"><link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+  </head>
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button type="button" class="menu-button" aria-expanded="false" aria-controls="primary-nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../modules.html">Modules</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/showcase">Showcase <span aria-hidden="true">↗</span></a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran">Gitea <span aria-hidden="true">↗</span></a>
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19" />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input type="radio" name="site-theme" value="system" aria-label="System theme" checked />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="zx02-image-format">ZX02 image format</h1><p>Legacy register format, binary layout and validation rules.</p></div>
+  <div class="article-grid"><nav class="page-toc" aria-label="Format specification"><a href="../zx.html">← ZX formats</a><a href="#container">Container</a><a href="#instructions-and-types">Instructions and types</a><a href="#validation">Validation</a><a href="#compact-records-in-web-builds">Compact records in web builds</a><a href="#build-and-inspect">Build and inspect</a></nav><article class="article-body">
+<p>A ZX02 image packages modules, typed exports, instructions and resources for a
+library, console program, service or UI. For revision 3, see the
+<a href="zx03.html">ZX03 specification</a>.</p>
+<h2 id="container">Container</h2>
+<p>The eight-byte header is <code>5a 58 30 32 02 00 00 00</code>. Bytes 0–3 spell <code>ZX02</code>
+in ASCII. Bytes 4–7 encode revision <code>2</code>. The string count begins at byte 8.</p>
+<p>Unless specified otherwise, counts, indices and instruction operands are
+unsigned little-endian 32-bit words. Indices begin at zero. Read the sections
+below in order, with no padding between records. A word can begin at an
+unaligned byte offset.</p>
+<div class="zx-table"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Records</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strings</td>
+<td>Count, then a code-unit count and little-endian UTF-16 units per string.</td>
+</tr>
+<tr>
+<td>Modules</td>
+<td>Count, then a string ID, initializer function index, global slot count and export count per module. Each export gives a name string, slot, signature string and value type.</td>
+</tr>
+<tr>
+<td>Functions</td>
+<td>Count, then the name string, defining module, argument count and types, result type, capture/local/register counts, and instruction count per function. Each instruction gives an opcode, operand count and that many operands.</td>
+</tr>
+<tr>
+<td>Entry points</td>
+<td>Root module index, then signed global slot indices for the program and UI view. A slot of <code>-1</code> means the corresponding entry is absent.</td>
+</tr>
+<tr>
+<td>Resources</td>
+<td>Count, then a length-prefixed MIME type and length-prefixed opaque bytes per resource. Resource lengths count bytes.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="instructions-and-types">Instructions and types</h2>
+<p>An ordinary instruction stores its numeric opcode, operand count and operand
+words. For example, <code>12 00 00 00 01 00 00 00 03 00 00 00</code> encodes <code>RETURN</code>
+(opcode 18) with one operand, register 3. In the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/instructions.def">instruction definitions</a>,
+a negative operand count gives the negated minimum for a variable-length list.
+Opcode zero and the internal <code>DIRECT</code> opcode are invalid in an image.</p>
+<p>Export, parameter and result type words use <code>0</code> through <code>7</code> for void, number,
+boolean, string, array, object, function and null, respectively. <code>255</code> is also
+accepted. Only results may use <code>253</code> for async functions or <code>254</code> for Lua
+functions. See the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/runtime.h">runtime declarations</a>.</p>
+<h2 id="validation">Validation</h2>
+<p>Each module initializer must reference a function. An export slot must belong
+to its module. Functions need a valid module, at least one instruction and at
+least as many locals as parameters. Each present entry slot must belong to the
+root module. Encode an absent slot as <code>ff ff ff ff</code>.</p>
+<p>MIME types have two nonempty parts separated by one slash. Each part uses
+lowercase ASCII letters, digits, <code>.</code>, <code>+</code> or <code>-</code>. The resource payload is
+opaque. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/zx/load.c">native loader</a> rejects truncated records and
+trailing bytes after the last section.</p>
+<h2 id="compact-records-in-web-builds">Compact records in web builds</h2>
+<p>A precompiled web build retains every instruction in the ZX image. The web
+packager can set bit 31 in two record lengths. Module, entry and resource
+records remain unchanged. Both the native loader and the web runtime accept
+these forms. Ordinary <code>ziran build --target zx</code> and <code>ziran encode</code> continue to
+write the original fixed-width records.</p>
+<ul>
+<li>A flagged string length gives the UTF-8 byte count in bits 0 through 30.
+  A leading byte-order mark represents U+FEFF. Strings containing unpaired
+  surrogates or requiring as many UTF-8 bytes as UTF-16 bytes keep their
+  UTF-16 representation.</li>
+<li>A flagged instruction count gives the instruction count in bits 0 through
+  30. A fixed-width word follows with the total number of operands in the
+  function. Opcodes and operands use unsigned LEB128 with a 32-bit limit.
+  Fixed operand counts come from <code>src/zx/instructions.def</code>. For instructions
+  with variable arity, an unsigned LEB128 operand count follows the opcode.
+  The loader checks the total and applies the same instruction validation to
+  both encodings.</li>
+</ul>
+<p>Ship the web loader and its integrity-matched image together. Older readers
+that predate compact records require the ordinary ZX build.</p>
+<h2 id="build-and-inspect">Build and inspect</h2>
+<pre><code class="language-sh">./ziran build examples/greetings/main.ts -o build/greetings.zx
+./ziran inspect build/greetings.zx
+./ziran inspect build/greetings.zx --details
+./ziran run build/greetings.zx
+</code></pre>
+<p><code>inspect</code> accepts <code>-</code> to read a binary image from standard input. With
+<code>--details</code>, the JSON includes the format version, string count, section
+layout, module initializers, export slots and kinds, a <code>functionTable</code> and
+<code>resources</code>. Offsets start at byte zero. Section sizes include table counts.
+Each module record covers its header and exports, and each function record
+includes its instructions. Resource ranges cover just the payload bytes.</p>
+<p>Module inspection includes a language-agnostic <code>identity</code> ending in <code>.zx</code>,
+<code>cSource</code> when the module records a C source, and <code>nativeBindings</code> collected
+from its own compiled instructions. Export <code>slot</code> and ZX value <code>kind</code> are
+included with or without <code>--details</code>. The existing <code>id</code> and <code>type</code> fields
+remain for linker and frontend compatibility. Inspector interfaces use the ZX
+identity and value kinds, without rendering frontend declaration signatures.
+The opened image's actual path identifies its root module.</p>
+<p>Rebuild old scene executables from their TypeScript or TSX sources. Keep the
+application identity and durable data keys when replacing an existing app.
+The scalar store migrates the earlier integer-only SQLite table transactionally,
+keeping each instance ID, key and value. A conflicting value leaves the old
+and current tables intact for reconciliation.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="https://git.waozi.xyz/ziran/showcase">Showcase ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
+</html>

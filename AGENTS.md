@@ -8,8 +8,8 @@
 - The long-term goal is a portable operating system inspired by Inferno and
   Limbo, using ZX images as the shared executable/module format. Read
   `docs/vision.md` when changing architecture or module boundaries.
-- For ZX compiler, runtime or performance work, read the [ZX03 design
-  draft](plans/zx03/README.md) alongside the [current ZX02 contract](docs/bundle.md).
+- For ZX compiler, runtime or performance work, read the [ZX03
+  specification](plans/zx03/README.md) alongside the [ZX02 contract](docs/zx02.md).
   Distinguish a compiled host from compiled application and module bodies.
   Identify the tier actually executed by the package. Keep all frontends and
   portable C99 modules on one shared optimization path.

@@ -1,190 +1,85 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="Compile Python programs into ZX, import modules and understand the measured language subset."
-    />
-    <title>Python on ZX — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/python" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="Python on ZX — Ziran docs" />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Compile Python programs into ZX, import modules and understand the measured language subset.">
+  <title>Python on ZX — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/python"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Python on ZX — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../modules.html">Modules</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a class="external" href="https://kryonlabs.com"
-            >Kryon <span aria-hidden="true">↗</span></a
-          >
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="python-on-zx">Python on ZX</h1>
-        <p>
-          Compile Python programs into ZX, import modules and understand the measured
-          language subset.
-        </p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            Ziran compiles <code>.py</code> source files into ordinary ZX images. The
-            Python frontend is experimental. Put CPython 3.13 on <code>PATH</code> as
-            <code>python3</code> for compilation. Saved images and native executables
-            run without Python, Cython or a Python environment.
-          </p>
-          <h2 id="run-a-program">Run a program</h2>
-          <p>Save this as <code>main.py</code>.</p>
-          <pre><code class="language-python">def squares(limit):
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button type="button" class="menu-button" aria-expanded="false" aria-controls="primary-nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../modules.html">Modules</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/showcase">Showcase <span aria-hidden="true">↗</span></a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran">Gitea <span aria-hidden="true">↗</span></a>
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19" />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input type="radio" name="site-theme" value="system" aria-label="System theme" checked />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="python-on-zx">Python on ZX</h1><p>Compile Python programs into ZX, import modules and understand the measured language subset.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>Ziran compiles <code>.py</code> source files into ordinary ZX images. The Python frontend is experimental. Put CPython 3.13 on <code>PATH</code> as <code>python3</code> for compilation. Saved images and native executables run without Python, Cython or a Python environment.</p>
+<h2 id="run-a-program">Run a program</h2>
+<p>Save this as <code>main.py</code>.</p>
+<pre><code class="language-python">def squares(limit):
     return [n * n for n in range(limit) if n % 2]
 
 if __name__ == '__main__':
     print(squares(8))
 </code></pre>
-          <p>
-            From the SDK checkout, run the program directly or save an image and reopen
-            it.
-          </p>
-          <pre><code class="language-sh">./ziran check main.py
+<p>From the SDK checkout, run the program directly or save an image and reopen it.</p>
+<pre><code class="language-sh">./ziran check main.py
 ./ziran run main.py
 ./ziran build main.py --target zx -o build/squares.zx
 ./ziran run build/squares.zx
 </code></pre>
-          <p>
-            Both runs print <code>[1, 9, 25, 49]</code>. The entry runs the module body
-            once. A function named <code>main</code> runs only when Python code calls
-            it. Directory discovery recognizes <code>main.py</code>,
-            <code>app.py</code> and <code>index.py</code>.
-          </p>
-          <h2 id="imports-and-execution">Imports and execution</h2>
-          <p>
-            Use <code>import helper</code> or <code>from helper import scale</code> for
-            a sibling <code>helper.py</code>. Use
-            <code>from ziran.i18n.i18n import createI18n</code> to import the
-            <code>i18n</code> entry of a locked <code>ziran/i18n</code> package. The
-            usual <a href="packaging.html">package workflow</a> applies. The linker
-            resolves these imports while building the image.
-          </p>
-          <p>
-            CPython supplies the abstract syntax tree and validates the source without
-            running the program. The
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/compiler/python/parser.c"
-              >C frontend</a
-            >
-            translates Python operations, functions and control flow into the shared
-            dynamic syntax tree. The linker includes the required operations in the
-            image. There is no runtime source evaluation.
-          </p>
-          <p>
-            Repeated builds can reuse CPython’s syntax tree for each unchanged file in
-            the project cache. The key covers the source bytes, grammar driver and
-            installed Python executable’s path, size, change time and file identity on
-            POSIX. Source with parser warnings or errors and unsaved edits stay out of
-            the cache. Compilation still requires <code>python3</code> on
-            <code>PATH</code>.
-          </p>
-          <p>
-            On Linux, <code>./ziran run --target zx03 file.py</code> can also reuse a
-            verified image for an unchanged standalone script. Ziran checks the source
-            bytes and the identities of the compiler and Python interpreter. The runner
-            verifies the image in a fresh process on every launch. Imports built into
-            the compiler, such as <code>math</code>, <code>json</code> and
-            <code>tkinter</code>, can reuse the image. Imports that load another file,
-            project dependencies, native providers, separate UI hosts and embedded
-            resources require a fresh link.
-          </p>
-          <h2 id="tk-windows-on-linux">Tk windows on Linux</h2>
-          <p>
-            Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a
-            native executable. Install the Tcl and Tk 8.6 shared libraries and provide
-            an X display. The host opens the libraries when the first interpreter is
-            created. Headless programs that do not use Tk need neither library. Browser,
-            Android and Windows hosts do not provide this binding.
-          </p>
-          <pre><code class="language-python">import tkinter as tk
+<p>Both runs print <code>[1, 9, 25, 49]</code>. The entry runs the module body once. A function named <code>main</code> runs only when Python code calls it. Directory discovery recognizes <code>main.py</code>, <code>app.py</code> and <code>index.py</code>.</p>
+<h2 id="imports-and-execution">Imports and execution</h2>
+<p>Use <code>import helper</code> or <code>from helper import scale</code> for a sibling <code>helper.py</code>. Use <code>from ziran.i18n.i18n import createI18n</code> to import the <code>i18n</code> entry of a locked <code>ziran/i18n</code> package. The usual <a href="packaging.html">package workflow</a> applies. The linker resolves these imports while building the image.</p>
+<p>CPython supplies the abstract syntax tree and validates the source without running the program. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/src/compiler/python/parser.c">C frontend</a> translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.</p>
+<p>Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires <code>python3</code> on <code>PATH</code>.</p>
+<p>On Linux, <code>./ziran run --target zx03 file.py</code> can also reuse a verified image for an unchanged standalone script. Ziran checks the source bytes and the identities of the compiler and Python interpreter. The runner verifies the image in a fresh process on every launch. Imports built into the compiler, such as <code>math</code>, <code>json</code> and <code>tkinter</code>, can reuse the image. Imports that load another file, project dependencies, native providers, separate UI hosts and embedded resources require a fresh link.</p>
+<h2 id="tk-windows-on-linux">Tk windows on Linux</h2>
+<p>Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a native executable. Install the Tcl and Tk 8.6 shared libraries and provide an X display. The host opens the libraries when the first interpreter is created. Headless programs that do not use Tk need neither library. Browser, Android and Windows hosts do not provide this binding.</p>
+<pre><code class="language-python">import tkinter as tk
 from tkinter import ttk
 
 root = tk.Tk()
@@ -198,185 +93,30 @@ ttk.Label(root, textvariable=value).pack()
 ttk.Button(root, text='Advance', command=advance).pack()
 root.mainloop()
 </code></pre>
-          <p>
-            Save the example as <code>counter.py</code>. Run
-            <code>./ziran run --target zx03 counter.py</code> to try the experimental
-            ZX03 interpreter on Linux. The flag goes before the entry file. Plain
-            <code>./ziran run counter.py</code> still selects ZX02.
-          </p>
-          <p>
-            For repeated launches, build once with
-            <code>./ziran build counter.py --target zx03 -o build/counter.zx</code> and
-            use <code>./ziran run build/counter.zx</code>. To measure packaged native
-            code, run
-            <code>./ziran package build/counter.zx -o build/counter-player</code> and
-            launch
-            <code
-              >build/counter-player/ziran-run --config
-              build/counter-player/launch.json</code
-            >.
-          </p>
-          <p>
-            Examples exercise classic and themed widgets, layout, text editing,
-            variables, menus, images, fonts, events, timers and canvas drawing. Widget
-            calls use Tcl object arguments, including lists and Unicode text. Python
-            functions run as ZX callbacks. The interpreter also exposes
-            <code>root.tk.call</code> and <code>root.tk.eval</code>. Tkinter’s
-            Python-side behavior is incomplete. Check the examples for each export
-            before relying on its option conversions, event fields, callback lifecycle
-            or return types. Coverage includes examples for the public names in
-            <code>tkinter.__all__</code> and <code>ttk.__all__</code>. It does not count
-            all methods or submodules.
-          </p>
-          <h2 id="compare-python-core-performance">Compare Python core performance</h2>
-          <p>
-            Build the Linux compiler and runner, then compare the
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
-              >six programs</a
-            >
-            with CPython in isolated mode, direct ZX02 and ZX03 execution, the
-            experimental ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
-          </p>
-          <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
+<p>Save the example as <code>counter.py</code>. Run <code>./ziran run counter.py</code> to use ZX03. For compatibility, <code>./ziran run --target zx02 counter.py</code> selects the previous format.</p>
+<p>For repeated launches, build once with <code>./ziran build counter.py --target zx03 -o build/counter.zx</code> and use <code>./ziran run build/counter.zx</code>. To measure packaged native code, run <code>./ziran package build/counter.zx -o build/counter-player</code> and launch <code>build/counter-player/ziran-run --config build/counter-player/launch.json</code>.</p>
+<p>Examples exercise classic and themed widgets, layout, text editing, variables, menus, images, fonts, events, timers and canvas drawing. Widget calls use Tcl object arguments, including lists and Unicode text. Python functions run as ZX callbacks. The interpreter also exposes <code>root.tk.call</code> and <code>root.tk.eval</code>. Tkinter’s Python-side behavior is incomplete. Check the examples for each export before relying on its option conversions, event fields, callback lifecycle or return types. Coverage includes examples for the public names in <code>tkinter.__all__</code> and <code>ttk.__all__</code>. It does not count all methods or submodules.</p>
+<h2 id="compare-python-core-performance">Compare Python core performance</h2>
+<p>Build the Linux compiler and runner, then compare the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python">six programs</a> with CPython in isolated mode, direct ZX02 and ZX03 execution, the opt-in ZX03 loop JIT and a packaged ZX03 ahead-of-time build.</p>
+<pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 </code></pre>
-          <p>
-            The
-            <a href="https://ziran-lang.org/coverage/python#python-benchmark"
-              >results</a
-            >
-            measure fresh processes from launch to exit.
-            <strong>ZX03 first</strong> times
-            <code>./ziran run --target zx03 file.py</code> with an empty compiler cache.
-            <strong>ZX03 repeat</strong> runs the same command with the verified image
-            cached. Both include launcher checks. The first run also includes
-            compilation and linking. The <strong>ZX02</strong>,
-            <strong>ZX03</strong> and <strong>ZX03 AOT</strong> columns time prebuilt
-            programs and exclude compilation and packaging.
-          </p>
-          <p>
-            On Linux x86-64 with SSE4.1, use
-            <code>ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py</code> to enable
-            native compilation of hot numeric loops. Use
-            <code>ZIRAN_ZX03_JIT=profile</code> to see compiled loops, compilation time
-            and native iteration counts on standard error. The
-            <strong>ZX03 JIT first</strong> and <strong>ZX03 JIT repeat</strong> columns
-            include the same launcher and cache checks as the direct source runs. In the
-            prebuilt table, <strong>ZX03 JIT</strong> opens the same saved image as
-            <strong>ZX03</strong>. Every JIT measurement includes compiling loops in the
-            fresh process. A zero native iteration count means no iterations ran through
-            the JIT. Omit <code>--jit</code> to run the other comparisons on a Linux
-            host without JIT support.
-          </p>
-          <p>
-            Each round rotates launch order and compares every program’s output with
-            CPython. Separate profiling runs record compiled and interpreted calls,
-            allocations and garbage collection. The object benchmark updates a position
-            through two methods and reads the new coordinates through a third. Compare
-            each workload separately. The cost of creating a window and drawing widgets
-            appears in the Tk results below.
-          </p>
-          <h2 id="compare-tk-performance">Compare Tk performance</h2>
-          <p>
-            Run the
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/tk"
-              >benchmark</a
-            >
-            on Linux with CPython 3.13, Cython, Python development headers,
-            <code>cc</code>, Xvfb, xauth, xwininfo, ImageMagick and DejaVu Sans
-            installed.
-          </p>
-          <pre><code class="language-sh">python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
+<p>The <a href="https://ziran-lang.org/coverage/python#python-benchmark">results</a> measure fresh processes from launch to exit. <strong>ZX03 first</strong> times <code>./ziran run --target zx03 file.py</code> with an empty compiler cache. <strong>ZX03 repeat</strong> runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The <strong>ZX02</strong>, <strong>ZX03</strong> and <strong>ZX03 AOT</strong> columns time prebuilt programs and exclude compilation and packaging.</p>
+<p>On Linux x86-64 with SSE4.1, use <code>ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py</code> to enable native compilation of hot numeric loops. Use <code>ZIRAN_ZX03_JIT=profile</code> to see compiled loops, compilation time and native iteration counts on standard error. The <strong>ZX03 JIT first</strong> and <strong>ZX03 JIT repeat</strong> columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, <strong>ZX03 JIT</strong> opens the same saved image as <strong>ZX03</strong>. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit <code>--jit</code> to run the other comparisons on a Linux host without JIT support.</p>
+<p>Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.</p>
+<h2 id="compare-tk-performance">Compare Tk performance</h2>
+<p>Run the <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/tk">benchmark</a> on Linux with CPython 3.13, Cython, Python development headers, <code>cc</code>, Xvfb, xauth, xwininfo, ImageMagick and DejaVu Sans installed.</p>
+<pre><code class="language-sh">python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
 </code></pre>
-          <p>
-            The harness runs the same source with CPython, an executable compiled by
-            Cython with embedded CPython, the ZX interpreter reading separate ZX02 and
-            ZX03 images, and a package with native code for the same ZX03 image. It
-            creates a private X display and verifies identical widget state and RGB
-            pixels before timing. It rotates launch order over nine repetitions per
-            runtime. The
-            <a href="https://ziran-lang.org/coverage/python#tk-benchmark">results</a>
-            separate time to first window, 120 button callbacks with 2,400 rectangle
-            updates, and complete process time. Compilation is excluded.
-          </p>
-          <h2 id="scope-and-limits">Scope and limits</h2>
-          <p>
-            The
-            <a href="https://ziran-lang.org/coverage/python">coverage report</a>
-            includes all 92 syntax alternatives in the pinned Python 3.13 abstract
-            grammar, public builtins, standard library module names, Tkinter and ttk
-            exports, and four selected packages. One passing
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs"
-              >example</a
-            >
-            demonstrates only the behavior exercised. The score gives equal weight to
-            each entry, including individual constants and entire module names. Inspect
-            the category breakdown for a more useful view of support.
-          </p>
-          <ul>
-            <li>
-              The import system resolves sibling modules, explicit Ziran package entries
-              and selected library operations. A local CPython installation does not
-              make arbitrary Python packages or extension modules available in ZX.
-              Dynamic imports remain unsupported.
-            </li>
-            <li>
-              Classes support bound instance methods, single inheritance and
-              zero-argument <code>super()</code> in derived methods. Multiple
-              inheritance, metaclasses, class decorators and the complete descriptor
-              protocol are unsupported.
-            </li>
-            <li>
-              Numbers use ZX numbers and large integers use BigInt operations. Integer
-              and floating-point type distinctions, identity, formatting and conversions
-              can differ from CPython. Complex literals and basic arithmetic are
-              available. Complex powers, some string conversions and exact
-              floating-point output remain incomplete.
-            </li>
-            <li>
-              List slice assignment supports resizing and extended slices. Container
-              methods, exceptions and pattern matching still have gaps, including
-              exception chaining, positional class patterns and mapping rest captures.
-              Annotations do not enforce types.
-            </li>
-          </ul>
-          <p>
-            Run <code>npm run coverage:python</code> to reproduce the comparison. The
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#python"
-              >coverage workflow</a
-            >
-            lists its dependencies.
-          </p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="https://kryonlabs.com">Kryon ↗</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<p>The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading separate ZX02 and ZX03 images, and a package with native code for the same ZX03 image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The <a href="https://ziran-lang.org/coverage/python#tk-benchmark">results</a> separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.</p>
+<h2 id="scope-and-limits">Scope and limits</h2>
+<p>The <a href="https://ziran-lang.org/coverage/python">coverage report</a> includes all 92 syntax alternatives in the pinned Python 3.13 abstract grammar, public builtins, standard library module names, Tkinter and ttk exports, and four selected packages. One passing <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">example</a> demonstrates only the behavior exercised. The score gives equal weight to each entry, including individual constants and entire module names. Inspect the category breakdown for a more useful view of support.</p>
+<ul>
+<li>The import system resolves sibling modules, explicit Ziran package entries and selected library operations. A local CPython installation does not make arbitrary Python packages or extension modules available in ZX. Dynamic imports remain unsupported.</li>
+<li>Classes support bound instance methods, single inheritance and zero-argument <code>super()</code> in derived methods. Multiple inheritance, metaclasses, class decorators and the complete descriptor protocol are unsupported.</li>
+<li>Numbers use ZX numbers and large integers use BigInt operations. Integer and floating-point type distinctions, identity, formatting and conversions can differ from CPython. Complex literals and basic arithmetic are available. Complex powers, some string conversions and exact floating-point output remain incomplete.</li>
+<li>List slice assignment supports resizing and extended slices. Container methods, exceptions and pattern matching still have gaps, including exception chaining, positional class patterns and mapping rest captures. Annotations do not enforce types.</li>
+</ul>
+<p>Run <code>npm run coverage:python</code> to reproduce the comparison. The <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/README.md#python">coverage workflow</a> lists its dependencies.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="https://git.waozi.xyz/ziran/showcase">Showcase ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

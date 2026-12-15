@@ -1,326 +1,181 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta
-      name="description"
-      content="The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C compiler."
-    />
-    <title>Lua sources — Ziran docs</title>
-    <link rel="canonical" href="https://ziran-lang.org/docs/lua" />
-    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
-    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
-    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="Lua sources — Ziran docs" />
-    <meta name="twitter:card" content="summary" />
-    <script defer src="../site.js?v=7cdaed1913aa"></script>
-    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <meta name="description" content="The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C compiler.">
+  <title>Lua sources — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/lua"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js?v=ad2ab68f39d9"></script><link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca"><link rel="stylesheet" href="../styles.css?v=f747ff90f05d"><meta property="og:type" content="article"><meta property="og:title" content="Lua sources — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js?v=7cdaed1913aa"></script>
+<link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="../index.html" aria-label="Ziran home">
-          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
-          <span>Ziran</span>
-        </a>
-        <button
-          type="button"
-          class="menu-button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-          Menu
-        </button>
-        <nav class="header-nav" id="primary-nav" aria-label="Primary">
-          <a href="../index.html">Home</a>
-          <a href="../get-started.html">Get started</a>
-          <a href="../examples.html">Examples</a>
-          <a href="../ui.html">UI</a>
-          <a href="../docs.html" aria-current="page">Docs</a>
-          <a href="../coverage.html">Coverage</a>
-          <a href="../modules.html">Modules</a>
-          <a href="../benchmarks.html">Benchmarks</a>
-          <a class="external" href="https://kryonlabs.com"
-            >Kryon <span aria-hidden="true">↗</span></a
-          >
-          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
-            >Gitea <span aria-hidden="true">↗</span></a
-          >
-        </nav>
-        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
-          <label title="Light theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="light"
-              aria-label="Light theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
-              />
-            </svg>
-          </label>
-          <label title="Use system theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="system"
-              aria-label="System theme"
-              checked
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2.5" y="4" width="19" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-          </label>
-          <label title="Dark theme">
-            <input
-              type="radio"
-              name="site-theme"
-              value="dark"
-              aria-label="Dark theme"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
-            </svg>
-          </label>
-        </div>
-      </div>
-    </header>
-    <main id="main" class="article-layout">
-      <div class="article-head">
-        <p class="eyebrow">Documentation</p>
-        <h1 id="lua-sources">Lua sources</h1>
-        <p>
-          The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C
-          compiler.
-        </p>
-      </div>
-      <div class="article-grid">
-        <article class="article-body">
-          <p>
-            Ziran compiles Lua 5.1 with the LuaJIT extensions into ZX, next to
-            TypeScript and TSX. The Lua frontend resolves locals, upvalues and globals
-            and emits ZX instructions. The program runs on the same ZX engine as other
-            Ziran languages, without a separate Lua interpreter.
-          </p>
-          <pre><code class="language-sh">./ziran run game/main.lua
+<body><a class="skip-link" href="#main">Skip to content</a><header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="../index.html" aria-label="Ziran home">
+      <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+      <span>Ziran</span>
+    </a>
+    <button type="button" class="menu-button" aria-expanded="false" aria-controls="primary-nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+      Menu
+    </button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="../index.html">Home</a>
+      <a href="../get-started.html">Get started</a>
+      <a href="../examples.html">Examples</a>
+      <a href="../ui.html">UI</a>
+      <a href="../docs.html" aria-current="page">Docs</a>
+      <a href="../coverage.html">Coverage</a>
+      <a href="../modules.html">Modules</a>
+      <a href="../benchmarks.html">Benchmarks</a>
+      <a class="external" href="https://git.waozi.xyz/ziran/showcase">Showcase <span aria-hidden="true">↗</span></a>
+      <a class="external" href="https://git.waozi.xyz/ziran/ziran">Gitea <span aria-hidden="true">↗</span></a>
+    </nav>
+    <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="site-theme" value="light" aria-label="Light theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19" />
+        </svg>
+      </label>
+      <label title="Use system theme">
+        <input type="radio" name="site-theme" value="system" aria-label="System theme" checked />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4" width="19" height="13" rx="2" />
+          <path d="M12 17v3m-4 0h8" />
+        </svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="site-theme" value="dark" aria-label="Dark theme" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+        </svg>
+      </label>
+    </div>
+  </div>
+</header>
+<main id="main" class="article-layout">
+  <div class="article-head"><p class="eyebrow">Documentation</p><h1 id="lua-sources">Lua sources</h1><p>The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C compiler.</p></div>
+  <div class="article-grid"><article class="article-body">
+<p>Ziran compiles Lua 5.1 with the LuaJIT extensions into ZX, next to TypeScript
+and TSX. The Lua frontend resolves locals, upvalues and globals and emits
+ZX instructions. The program runs on the same ZX engine as other Ziran
+languages, without a separate Lua interpreter.</p>
+<pre><code class="language-sh">./ziran run game/main.lua
 ./ziran build game/main.lua --target native -o build/game
 ./ziran check game/main.lua
 </code></pre>
-          <p>
-            <code>ziran build game/main.lua</code> writes <code>build/main.zx</code>.
-            The ZX runner executes the compiled instructions. For native builds, the
-            shared <code>zx2c</code> translator consumes the linked ZX program and the
-            target C compiler produces the executable. The standalone
-            <code>zx2c</code> command can also translate a saved image. See
-            <a href="architecture.html#native-compilation">native compilation</a>.
-          </p>
-          <h2 id="modules">Modules</h2>
-          <p>
-            Each <code>.lua</code> file is one ZX module. Its chunk runs as the module
-            initializer, and the value it returns is the module's default export.
-          </p>
-          <ul>
-            <li>
-              At build time, <code>require("x.y")</code> with a literal name looks for
-              <code>x/y.lua</code>, <code>x/y/init.lua</code>, <code>x/y.ts</code>,
-              <code>x/y.tsx</code>, <code>x/y/index.ts</code> or
-              <code>x/y.zx</code> beside the entry file, then under
-              <code>modules/</code>. <code>require("./x")</code> is relative to the
-              requiring file. Found modules are compiled into the program and initialize
-              before the requiring module.
-            </li>
-            <li>
-              Requiring a TypeScript or C module returns an object of its exports. Use
-              <code>require("./widget.c")</code> for C and
-              <code>require("./preview.css")</code> for stylesheets.
-            </li>
-            <li>
-              TypeScript imports a Lua module's returned value with
-              <code>import thing from "./thing.lua"</code>; it has type
-              <code>any</code>.
-            </li>
-            <li>
-              Other <code>require</code> calls use <code>package.loaded</code> and
-              <code>package.loaders</code> at run time. The default loaders check
-              <code>package.preload</code> and search <code>package.path</code> for Lua
-              files. <code>module</code> and <code>package.seeall</code> are available
-              for Lua 5.1 modules.
-            </li>
-            <li>
-              Stock Lua 5.1 shared libraries need the <code>lua_State</code> ABI. Use
-              Ziran native providers for C extensions.
-            </li>
-          </ul>
-          <p>
-            To start a UI directly from Lua, put <code>--!view</code> on the first line
-            of the entry file and return its root element. A plain Lua entry still runs
-            as a script. See the Lua tab in the
-            <a href="https://ziran-lang.org/cui/button">CUI button</a> and
-            <a href="https://ziran-lang.org/mui/button">Material UI button</a> examples.
-          </p>
-          <p>
-            For dynamically typed parameters or nested properties,
-            <code>table.array(a, b, c)</code> builds a ZX array and preserves
-            <code>nil</code> positions. <code>table.torecord(t)</code> copies string
-            keys into a ZX object. Both operations are shallow. Convert nested tables
-            explicitly.
-          </p>
-          <p>
-            A Lua program that uses a global provided by a module, such as
-            <code>love</code>, gets that module automatically. The module's
-            <code>native.json</code> declares it under <code>"lua"</code>. A
-            <code>conf.lua</code> beside the entry runs before it, as in LÖVE. See
-            <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/love/README.md"
-              >modules/love</a
-            >.
-          </p>
-          <h2 id="values">Values</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Lua</th>
-                <th>ZX</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>nil</td>
-                <td>undefined (TypeScript <code>null</code> also reads as nil)</td>
-              </tr>
-              <tr>
-                <td>boolean, number</td>
-                <td>boolean, IEEE-754 double</td>
-              </tr>
-              <tr>
-                <td>string</td>
-                <td>string holding one byte per unit</td>
-              </tr>
-              <tr>
-                <td>table</td>
-                <td>table: array part, hash part, metatable</td>
-              </tr>
-              <tr>
-                <td>function</td>
-                <td>closure</td>
-              </tr>
-              <tr>
-                <td>userdata</td>
-                <td>C object from a native module, with methods</td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            Strings cross the boundary as text. A Lua string passed to a TypeScript
-            function, or read by TypeScript from a table, becomes UTF-16 text. A
-            TypeScript string used by Lua becomes UTF-8 bytes. TypeScript reads a Lua
-            table as a record and as a zero-based sequence: index 0 is Lua key 1, and
-            <code>length</code> is the sequence border. Lua sees TypeScript arrays
-            one-based. A Lua table passed to a TypeScript parameter typed as an array or
-            a record arrives as a copy of that kind, so
-            <code>sha.digestSha256({97, 98, 99})</code> works from Lua.
-            <code>require("crypto.sha256")</code> finds
-            <code>modules/crypto/sha256.ts</code>.
-          </p>
-          <p>
-            Multiple results and varargs travel as value packs. Calls from TypeScript or
-            C receive the first result.
-          </p>
-          <h2 id="supported">Supported</h2>
-          <ul>
-            <li>
-              The whole Lua 5.1 grammar, plus <code>goto</code> and labels, and the
-              <code>\x</code>, <code>\z</code> and <code>\u{}</code> string escapes.
-            </li>
-            <li>
-              Metatables with every metamethod, including <code>__index</code> and
-              <code>__newindex</code> chains, <code>__call</code>,
-              <code>__concat</code>, <code>__eq</code>, <code>__lt</code>,
-              <code>__le</code>, <code>__len</code> on userdata,
-              <code>__tostring</code>, <code>__metatable</code> and weak tables
-              (<code>__mode</code>). The native runtime supports
-              <code>newproxy</code> and runs userdata <code>__gc</code> finalizers.
-            </li>
-            <li>
-              Varargs, multiple assignment and results, proper tail calls, closures
-              capturing fresh loop variables, coroutines, <code>pcall</code>,
-              <code>xpcall</code> and <code>error</code> with any value.
-            </li>
-            <li>
-              Errors report <code>module:line:</code>, name the variable involved
-              ("attempt to index local 't' (a nil value)", "attempt to call global 'f'")
-              and print a stack traceback.
-            </li>
-            <li>
-              Libraries include base, <code>string</code> (Lua patterns and
-              <code>format</code>), <code>table</code>, <code>math</code>,
-              <code>io</code>, <code>os</code>, <code>coroutine</code>,
-              <code>package</code>, <code>debug</code>, and LuaJIT's <code>bit</code>.
-              <code>xpcall</code> handlers run at the error, before unwinding.
-            </li>
-            <li>
-              <code>load</code>, <code>loadstring</code>, <code>loadfile</code>, and
-              <code>dofile</code> compile Lua source at run time with the same Lua
-              parser and ZX emitter used for source files. In these chunks even a
-              literal <code>require("x.y")</code> uses the running program’s package
-              loaders. Only the build compiler searches the SDK for modules, reads
-              native provider declarations and discovers <code>conf.lua</code>.
-            </li>
-            <li>
-              <code>string.dump</code> serializes functions without captured local
-              variables as ZX Lua chunks. The run-time loaders accept those chunks.
-            </li>
-            <li>
-              Native hosts provide files and subprocesses for <code>io</code> and
-              <code>os</code>. Portable Wasm uses its virtual filesystem, and
-              subprocesses require a host process callback. Guest programs have a
-              restricted set of libraries.
-            </li>
-          </ul>
-          <h2 id="not-implemented-yet">Not implemented yet</h2>
-          <p>
-            Nelua/Luau-style type annotations and the stock Lua 5.1 binary chunk format.
-          </p>
-        </article>
-      </div>
-    </main>
-    <footer>
-      <div class="footer-top">
-        <a class="brand" href="../index.html"
-          ><img
-            class="brand-icon"
-            src="../assets/logo-capybara.png"
-            alt=""
-            width="36"
-            height="36"
-          /><span>Ziran</span></a
-        >
-        <nav aria-label="Footer">
-          <a href="../get-started.html">Get started</a
-          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
-          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
-          ><a href="../index.html#support">Support</a
-          ><a href="https://kryonlabs.com">Kryon ↗</a
-          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
-        </nav>
-      </div>
-      <div class="footer-bottom">
-        <p>A language for useful software.</p>
-        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
-      </div>
-    </footer>
-  </body>
+<p><code>ziran build game/main.lua</code> writes <code>build/main.zx</code>. The ZX runner executes the
+compiled instructions. For native builds, the shared <code>zx2c</code> translator
+consumes the linked ZX program and the target C compiler produces the
+executable. The standalone <code>zx2c</code> command can also translate a saved image.
+See <a href="architecture.html#native-compilation">native compilation</a>.</p>
+<h2 id="modules">Modules</h2>
+<p>Each <code>.lua</code> file is one ZX module. Its chunk runs as the module initializer,
+and the value it returns is the module's default export.</p>
+<ul>
+<li>At build time, <code>require("x.y")</code> with a literal name looks for <code>x/y.lua</code>,
+  <code>x/y/init.lua</code>, <code>x/y.ts</code>, <code>x/y.tsx</code>, <code>x/y/index.ts</code>, <code>x/y.zx</code>, <code>x/y.c</code> or
+  <code>x/y/index.c</code> beside the entry file, then
+  under <code>modules/</code>. <code>require("./x")</code> is relative to the requiring file.
+  Found modules are compiled into the program and initialize before the
+  requiring module.</li>
+<li>Requiring a TypeScript or C module returns an object of its exports. Use
+  <code>require("./widget.c")</code> for C and <code>require("./preview.css")</code> for stylesheets.</li>
+<li>TypeScript imports a Lua module's returned value with
+  <code>import thing from "./thing.lua"</code>; it has type <code>any</code>.</li>
+<li>Other <code>require</code> calls use <code>package.loaded</code> and <code>package.loaders</code> at run time.
+  The default loaders check <code>package.preload</code> and search <code>package.path</code> for
+  Lua files. <code>module</code> and <code>package.seeall</code> are available for Lua 5.1 modules.</li>
+<li>Stock Lua 5.1 shared libraries need the <code>lua_State</code> ABI. Use Ziran native
+  providers for C extensions.</li>
+</ul>
+<p>To start a UI directly from Lua, put <code>--!view</code> on the first line of the entry
+file and return its root element. A plain Lua entry still runs as a script.
+See the Lua tab in the <a href="https://ziran-lang.org/cui/button">CUI button</a> and
+<a href="https://ziran-lang.org/mui/button">Material UI button</a> examples.</p>
+<p>For dynamically typed parameters or nested properties, <code>table.array(a, b, c)</code>
+builds a ZX array and preserves <code>nil</code> positions. <code>table.torecord(t)</code> copies
+string keys into a ZX object. Both operations are shallow. Convert nested tables
+explicitly.</p>
+<p>A Lua program that uses a global provided by a module, such as <code>love</code>, gets
+that module automatically. The module's <code>native.json</code> declares it under
+<code>"lua"</code>. A <code>conf.lua</code> beside the entry runs before it, as in LÖVE. See
+<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/love/README.md">modules/love</a>.</p>
+<h2 id="values">Values</h2>
+<table>
+<thead>
+<tr>
+<th>Lua</th>
+<th>ZX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nil</td>
+<td>undefined (TypeScript <code>null</code> also reads as nil)</td>
+</tr>
+<tr>
+<td>boolean, number</td>
+<td>boolean, IEEE-754 double</td>
+</tr>
+<tr>
+<td>string</td>
+<td>string holding one byte per unit</td>
+</tr>
+<tr>
+<td>table</td>
+<td>table: array part, hash part, metatable</td>
+</tr>
+<tr>
+<td>function</td>
+<td>closure</td>
+</tr>
+<tr>
+<td>userdata</td>
+<td>C object from a native module, with methods</td>
+</tr>
+</tbody>
+</table>
+<p>Strings cross the boundary as text. A Lua string passed to a TypeScript
+function, or read by TypeScript from a table, becomes UTF-16 text. A
+TypeScript string used by Lua becomes UTF-8 bytes. TypeScript reads a Lua
+table as a record and as a zero-based sequence: index 0 is Lua key 1, and
+<code>length</code> is the sequence border. Lua sees TypeScript arrays one-based. A Lua
+table passed to a TypeScript parameter typed as an array or a record arrives
+as a copy of that kind, so <code>sha.digestSha256({97, 98, 99})</code> works from Lua.
+<code>require("crypto.sha256")</code> finds <code>modules/crypto/sha256.ts</code>.</p>
+<p>Multiple results and varargs travel as value packs. Calls from TypeScript or
+C receive the first result.</p>
+<h2 id="supported">Supported</h2>
+<ul>
+<li>The whole Lua 5.1 grammar, plus <code>goto</code> and labels, and the <code>\x</code>, <code>\z</code> and
+  <code>\u{}</code> string escapes.</li>
+<li>Metatables with every metamethod, including <code>__index</code> and <code>__newindex</code>
+  chains, <code>__call</code>, <code>__concat</code>, <code>__eq</code>, <code>__lt</code>, <code>__le</code>, <code>__len</code> on userdata,
+  <code>__tostring</code>, <code>__metatable</code> and weak tables (<code>__mode</code>). The native runtime
+  supports <code>newproxy</code> and runs userdata <code>__gc</code> finalizers.</li>
+<li>Varargs, multiple assignment and results, proper tail calls, closures
+  capturing fresh loop variables, coroutines, <code>pcall</code>, <code>xpcall</code> and <code>error</code>
+  with any value.</li>
+<li>Errors report <code>module:line:</code>, name the variable involved ("attempt to
+  index local 't' (a nil value)", "attempt to call global 'f'") and print a
+  stack traceback.</li>
+<li>Libraries include base, <code>string</code> (Lua patterns and <code>format</code>), <code>table</code>,
+  <code>math</code>, <code>io</code>, <code>os</code>, <code>coroutine</code>, <code>package</code>, <code>debug</code>, and LuaJIT's <code>bit</code>.
+  <code>xpcall</code> handlers run at the error, before unwinding.</li>
+<li><code>load</code>, <code>loadstring</code>, <code>loadfile</code>, and <code>dofile</code> compile Lua source at run
+  time with the same Lua parser and ZX emitter used for source files. In
+  these chunks even a literal <code>require("x.y")</code> uses the running program’s
+  package loaders. Only the build compiler searches the SDK for modules,
+  reads native provider declarations and discovers <code>conf.lua</code>.</li>
+<li><code>string.dump</code> serializes functions without captured local variables as ZX
+  Lua chunks. The run-time loaders accept those chunks.</li>
+<li>Native hosts provide files and subprocesses for <code>io</code> and <code>os</code>. Portable
+  Wasm uses its virtual filesystem, and subprocesses require a host process
+  callback. Guest programs have a restricted set of libraries.</li>
+</ul>
+<h2 id="not-implemented-yet">Not implemented yet</h2>
+<p>Nelua/Luau-style type annotations and the stock Lua 5.1 binary chunk format.</p>  </article></div>
+</main>
+<footer><div class="footer-top"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><nav aria-label="Footer"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../ui.html">UI</a><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a><a href="../index.html#support">Support</a><a href="https://git.waozi.xyz/ziran/showcase">Showcase ↗</a><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a></nav></div><div class="footer-bottom"><p>A language for useful software.</p><p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p></div></footer></body>
 </html>

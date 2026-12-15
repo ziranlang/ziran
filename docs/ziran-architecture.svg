@@ -33,7 +33,7 @@
     <text x="540" y="257" font-size="14" font-weight="400">Application + shared modules → one linked ZX program</text>
     <path d="M540 275 V302" stroke="#3ecfb2" marker-end="url(#ar)"/>
     <rect x="290" y="302" width="500" height="65" rx="10" fill="#1e2128" stroke="#3ecfb2"/>
-    <text x="540" y="328">Portable ZX02 image · app.zx</text>
+    <text x="540" y="328">Portable ZX03 image · app.zx</text>
     <text x="540" y="349" font-size="14" font-weight="400">Instructions · typed exports · resources</text>
     <path d="M540 367 V390 H280 V415 M540 390 H800 V415" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
     <rect x="40" y="415" width="480" height="109" rx="10" fill="#1e2128" stroke="#475365"/>

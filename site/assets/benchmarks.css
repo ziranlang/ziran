@@ -489,89 +489,144 @@ dd {
   }
 }
 
-#game-profile h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.15rem;
+[data-comparison="shovey"] .links {
+  display: none;
 }
-#game-profile table {
-  width: 100%;
-  border-collapse: collapse;
+[data-comparison="shovey"] h1 {
+  margin-bottom: 0.4rem;
+}
+#game-result > strong {
+  display: block;
+  font-size: clamp(1.4rem, 3.2vw, 2.35rem);
+  letter-spacing: -0.035em;
+  margin: 1.2rem 0;
+  line-height: 1.12;
+}
+#game-profile h2,
+.race figcaption,
+.pair-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+#game-profile h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+#game-profile h2 small {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.pairs {
+  height: clamp(8rem, 14vw, 12rem);
+  display: flex;
+  gap: 1%;
+  margin: 1rem 0 2.25rem;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 calc(25% - 1px),
+    var(--line) calc(25% - 1px) 25%
+  );
+}
+.pairs button {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 6%;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0.35rem;
+}
+.pairs button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--zx) 10%, transparent);
+}
+.pairs button span {
+  width: 33%;
+  max-width: 1.2rem;
+  background: currentColor;
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+.pairs small {
+  position: absolute;
+  top: 100%;
+  margin-top: 0.15rem;
+  color: var(--muted);
+}
+.pair-note {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+#game-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.race {
+  margin: 0;
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
-#game-profile :is(th, td) {
-  padding: 0.38rem 0;
-  text-align: right;
-  border-bottom: 1px solid var(--line);
-}
-#game-profile th:first-child {
-  text-align: left;
-}
-#game-profile tbody th[scope="row"] {
-  font-weight: 500;
-}
-#game-profile th[scope="rowgroup"] {
-  padding-top: 0.9rem;
-  font-weight: 700;
-}
-#game-finding {
-  margin: 0.8rem 0 0;
-}
-@media (max-width: 540px) {
-  #game-profile {
-    padding: 0.9rem;
-  }
-  #game-profile table {
-    font-size: 0.8rem;
-  }
-}
-
-#game-builds {
-  margin-block: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-#game-builds h2 {
-  font-size: 1.15rem;
-  margin: 0;
-}
-#game-builds p {
-  font-size: 0.92rem;
-  margin: 0.5rem 0;
-}
-#build-choices {
-  display: grid;
-  gap: 0.5rem;
-  margin-block: 0.9rem;
-}
-#build-choices a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.22rem 0.6rem;
-  padding: 0.85rem 1rem;
+#game-metrics .race {
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  text-decoration: none;
-  color: inherit;
+  border-radius: 12px;
   background: var(--panel);
+  padding: 1rem;
 }
-#build-choices a:hover,
-#build-choices a[aria-current] {
-  border-color: var(--zx);
+.race figcaption {
+  font-weight: 650;
+  margin-bottom: 0.8rem;
 }
-#build-choices a[aria-current] {
-  box-shadow: inset 3px 0 var(--zx);
+.race figcaption b {
+  font-size: 0.8rem;
+  border-radius: 2rem;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 0.12rem 0.6rem;
 }
-#build-choices b {
-  font-size: 1.22rem;
-  color: var(--zx);
-  grid-column: 2;
-  grid-row: 1 / 3;
-  align-self: center;
+.race-row {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr 6rem;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.35rem;
 }
-#build-choices small {
-  font-size: 0.84rem;
-  color: var(--muted);
+.race-row span + span {
+  height: 0.66rem;
+  border-radius: 0.28rem;
+  background: linear-gradient(
+    to right,
+    currentColor var(--fill),
+    var(--line) var(--fill)
+  );
 }
-#build-source {
-  overflow-wrap: anywhere;
+.race-row strong {
+  text-align: right;
+  white-space: nowrap;
+}
+#game-details {
+  margin: 1.4rem 0;
+}
+#game-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  #game-profile {
+    padding: 0.85rem;
+  }
+  .pair-note {
+    font-size: 0.75rem;
+  }
+  .race-row {
+    font-size: 0.8rem;
+    grid-template-columns: 2.5rem 1fr 5.6rem;
+  }
 }

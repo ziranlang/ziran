@@ -191,8 +191,8 @@
   <url><loc>https://ziran-lang.org/benchmarks</loc></url>
   <url><loc>https://ziran-lang.org/zx</loc></url>
   <url><loc>https://ziran-lang.org/docs</loc></url>
+  <url><loc>https://ziran-lang.org/docs/zx03</loc></url>
   <url><loc>https://ziran-lang.org/docs/architecture</loc></url>
-  <url><loc>https://ziran-lang.org/docs/bundle</loc></url>
   <url><loc>https://ziran-lang.org/docs/c99</loc></url>
   <url><loc>https://ziran-lang.org/docs/embedding</loc></url>
   <url><loc>https://ziran-lang.org/docs/java</loc></url>
@@ -205,5 +205,5 @@
   <url><loc>https://ziran-lang.org/docs/ui-components</loc></url>
   <url><loc>https://ziran-lang.org/docs/vision</loc></url>
   <url><loc>https://ziran-lang.org/docs/windows</loc></url>
-  <url><loc>https://ziran-lang.org/docs/zx03</loc></url>
+  <url><loc>https://ziran-lang.org/docs/zx02</loc></url>
 </urlset>

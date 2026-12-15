@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Compare ZX02 and experimental ZX03 headers, binary layouts and instruction sets. Build and inspect both formats with Ziran."
+      content="Compare ZX03 and ZX02 headers, binary layouts and instruction sets. Build and inspect both formats with Ziran."
     />
     <link rel="canonical" href="https://ziran-lang.org/zx" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
@@ -14,7 +14,7 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/zx.css?v=3f81e22ebf24" />
+    <link rel="stylesheet" href="assets/zx.css?v=143f5626c07d" />
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -46,8 +46,8 @@
           <a href="coverage.html">Coverage</a>
           <a href="modules.html">Modules</a>
           <a href="benchmarks.html">Benchmarks</a>
-          <a class="external" href="https://kryonlabs.com"
-            >Kryon <span aria-hidden="true">↗</span></a
+          <a class="external" href="https://git.waozi.xyz/ziran/showcase"
+            >Showcase <span aria-hidden="true">↗</span></a
           >
           <a class="external" href="https://git.waozi.xyz/ziran/ziran"
             >Gitea <span aria-hidden="true">↗</span></a
@@ -112,8 +112,20 @@
         <h2 class="coverage-category" id="formats">Specifications<span>2</span></h2>
         <article class="standard-card zx-format">
           <div class="card-heading">
-            <h3><a class="card-link" href="docs/bundle.html">ZX02</a></h3>
+            <h3><a class="card-link" href="docs/zx03.html">ZX03</a></h3>
             <span class="zx-status">Default</span>
+          </div>
+          <p>
+            Typed blocks, signatures and explicit imports. The verifier checks types and
+            control flow before execution.
+          </p>
+          <div class="zx-bytes"><code>5a 58 30 33</code><code>03 00 00 00</code></div>
+          <span class="zx-action">Read the ZX03 specification →</span>
+        </article>
+        <article class="standard-card zx-format">
+          <div class="card-heading">
+            <h3><a class="card-link" href="docs/zx02.html">ZX02</a></h3>
+            <span class="zx-status legacy">Legacy</span>
           </div>
           <p>
             Register instructions, module exports and embedded resources. Web builds can
@@ -121,18 +133,6 @@
           </p>
           <div class="zx-bytes"><code>5a 58 30 32</code><code>02 00 00 00</code></div>
           <span class="zx-action">Read the ZX02 specification →</span>
-        </article>
-        <article class="standard-card zx-format">
-          <div class="card-heading">
-            <h3><a class="card-link" href="docs/zx03.html">ZX03</a></h3>
-            <span class="zx-status draft">Experimental</span>
-          </div>
-          <p>
-            Typed blocks, signatures and explicit imports. The compiler and runtime
-            implement part of this draft.
-          </p>
-          <div class="zx-bytes"><code>5a 58 30 33</code><code>03 00 00 00</code></div>
-          <span class="zx-action">Read the ZX03 draft →</span>
         </article>
       </div>
       <section aria-labelledby="header">
@@ -146,28 +146,28 @@
             <thead>
               <tr>
                 <th scope="col">Bytes</th>
-                <th scope="col">ZX02</th>
                 <th scope="col">ZX03</th>
+                <th scope="col">ZX02</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">0–3</th>
-                <td>Magic <code>ZX02</code></td>
                 <td>Magic <code>ZX03</code></td>
+                <td>Magic <code>ZX02</code></td>
               </tr>
               <tr>
                 <th scope="row">4–7</th>
-                <td>Revision <code>2</code></td>
                 <td>Revision <code>3</code></td>
+                <td>Revision <code>2</code></td>
               </tr>
               <tr>
                 <th scope="row">8–11</th>
-                <td rowspan="2">
-                  The <a href="docs/bundle.html#container">string table</a> starts at
-                  byte 8 with its count.
-                </td>
                 <td>Total file size in bytes</td>
+                <td rowspan="2">
+                  The <a href="docs/zx02.html#container">string table</a> starts at byte
+                  8 with its count.
+                </td>
               </tr>
               <tr>
                 <th scope="row">12–15</th>
@@ -187,16 +187,15 @@
           Compile the same example twice from the repository root. Compare the module
           offsets and function tables in the JSON output.
         </p>
-        <pre><code class="language-sh">./ziran build examples/greetings/main.ts --target zx -o build/greetings.zx
-./ziran build examples/greetings/main.ts --target zx03 -o build/greetings03.zx
+        <pre><code class="language-sh">./ziran build examples/greetings/main.ts -o build/greetings.zx
+./ziran build examples/greetings/main.ts --target zx02 -o build/greetings02.zx
 ./ziran inspect build/greetings.zx --details
-./ziran inspect build/greetings03.zx --details</code></pre>
+./ziran inspect build/greetings02.zx --details</code></pre>
         <p>
           For a decoder test, use the
           <a href="docs/zx03.html#reference-vector">ZX03 reference vector</a>. For the
           compact web encoding, see
-          <a href="docs/bundle.html#compact-records-in-web-builds"
-            >ZX02 compact records</a
+          <a href="docs/zx02.html#compact-records-in-web-builds">ZX02 compact records</a
           >.
         </p>
       </section>

@@ -22,7 +22,7 @@ exactly, and type-checks both sets of components. The two entry points in
 use an esbuild bundle with automatic JSX, minification and production mode.
 `./ziran build --target web` packages eligible ZX functions in the minified
 web host. The browser preloads the full ZX image, including all functions,
-with [compact string and instruction records](../../../docs/bundle.md).
+in the [ZX03 format](../../../plans/zx03/image.md).
 The size table counts the HTML, JavaScript and complete image. Both
 runtimes use their default component styles. The site's surrounding navigation
 and CSS are outside the test.

@@ -5,6 +5,7 @@ Pages project `ziran` from this directory.
 
 ## Pages
 
+The [showcase](https://git.waozi.xyz/ziran/showcase) accepts app listings by pull request.
 The primary navigation lives in `scripts/header.html`. The docs, coverage and
 UI gallery generators use `scripts/site_header.py` to mark the active section.
 `python3 scripts/site_assets.py` also synchronizes hand-written pages. Load
@@ -163,7 +164,7 @@ first paint. The site theme and exported Material UI theme are independent.
   records startup, frame pacing, callback timings, peak RSS and package sizes.
   An unavailable reference retains its real error and computes no gains.
 - `zx.html` compares the ZX02 and ZX03 headers. The docs generator renders
-  `docs/bundle.md` and the experimental `plans/zx03/image.md` as the two
+  `plans/zx03/image.md` and `docs/zx02.md` as the two
   linked specifications.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the

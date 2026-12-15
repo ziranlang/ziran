@@ -22,6 +22,9 @@ export default {
       });
     }
     const redirects = {
+      "/docs/bundle": "/docs/zx02",
+      "/docs/bundle.html": "/docs/zx02",
+      "/docs/bundle/": "/docs/zx02",
       "/api": "/docs",
       "/api.html": "/docs",
       "/language": "/docs",

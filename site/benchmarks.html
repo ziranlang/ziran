@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=1147e91baf3c" />
-    <script defer src="assets/benchmarks.js?v=422a2b3e2daf"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=37a4220b38e8" />
+    <script defer src="assets/benchmarks.js?v=7afe7da93fe7"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -47,8 +47,8 @@
           <a href="coverage.html">Coverage</a>
           <a href="modules.html">Modules</a>
           <a href="benchmarks.html" aria-current="page">Benchmarks</a>
-          <a class="external" href="https://kryonlabs.com"
-            >Kryon <span aria-hidden="true">↗</span></a
+          <a class="external" href="https://git.waozi.xyz/ziran/showcase"
+            >Showcase <span aria-hidden="true">↗</span></a
           >
           <a class="external" href="https://git.waozi.xyz/ziran/ziran"
             >Gitea <span aria-hidden="true">↗</span></a
@@ -141,20 +141,7 @@
               >
             </h1>
             <p id="intro">Same Lua. Verified results.</p>
-            <section id="game-builds" aria-labelledby="build-title" hidden>
-              <h2 id="build-title">Launch to exit</h2>
-              <p class="muted">
-                Each build has its own paired LÖVE runs. Select a build for its
-                breakdown or
-                <a
-                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx03/acceptance.md#repeatability-on-linux"
-                  >compare earlier batches</a
-                >.
-              </p>
-              <div id="build-choices"></div>
-              <p id="build-verdict"></p>
-              <p class="muted" id="build-source"></p>
-            </section>
+            <div id="game-result" hidden aria-live="polite"></div>
             <p class="links">
               <a href="/coverage/python#python-benchmark">Python core</a>
               <a href="/coverage/python#tk-benchmark">Tk</a>
@@ -163,21 +150,7 @@
               <a href="assets/love-benchmarks.json" id="raw" download>Samples ↓</a>
             </p>
           </div>
-          <section id="game-profile" aria-label="Shovey timing breakdown" hidden>
-            <h2 id="game-breakdown">Where time goes</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Median</th>
-                  <th class="zx">Ziran</th>
-                  <th class="love">LÖVE</th>
-                </tr>
-              </thead>
-              <tbody id="game-times"></tbody>
-              <tbody id="game-totals"></tbody>
-            </table>
-            <p class="muted" id="game-finding"></p>
-          </section>
+          <section id="game-profile" aria-label="Seven paired game times" hidden></section>
           <div id="score" hidden>
             <p class="eyebrow" id="metric-title">Performance</p>
             <div id="aggregate-charts"></div>
@@ -246,13 +219,9 @@
             </table>
           </div>
         </section>
-        <section id="application-results" aria-labelledby="application-title" hidden>
-          <div class="section-head">
-            <h2 id="application-title">Application metrics</h2>
-            <p id="application-date"></p>
-          </div>
-          <p id="application-summary" class="muted"></p>
-          <div id="application-metrics"></div>
+        <section id="application-results" aria-label="Performance by metric" hidden>
+          <div id="game-metrics"></div>
+          <details id="game-details"><summary>All measurements</summary><div id="application-metrics"></div></details>
         </section>
         <details id="method">
           <summary id="method-title">Method &amp; environment</summary>
@@ -424,7 +393,7 @@
           <div class="notes" data-suite="shovey" hidden>
             <div>
               <h3>Shovey on Linux</h3>
-              <p id="application-reference"></p>
+
               <p>
                 Each pair alternates launch order. Both games run on private Xvfb with
                 software GL and a fixed 1/60 second simulation step. Timings use wall

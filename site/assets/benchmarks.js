@@ -32,7 +32,7 @@ const suites = {
   },
   shovey: {
     key: "love",
-    title: "Shovey · Full game",
+    title: "Shovey · ZX03",
     intro: "Classic 1 · Startup, gameplay and memory"
   },
   wasm4: {
@@ -736,7 +736,7 @@ function moveWrites(run) {
   return ms;
 }
 
-function gameScore(data, aot) {
+function gameScore(data) {
   const checks = data.validation?.checks;
   const runs = data.scenarios?.[0]?.runs;
   const metric = data.metrics?.find((item) => item.id === "process_ms");
@@ -759,19 +759,17 @@ function gameScore(data, aot) {
     metric.lowerIsBetter !== true ||
     !Number.isFinite(Date.parse(data.measured)) ||
     !checks.end_state?.checkpoint_sha256 ||
-    (aot
-      ? score?.configuration !== "zx03-aot" ||
-        artifacts?.bench_image?.format !== "ZX03" ||
-        !artifacts.aot?.bench_sha256 ||
-        profile?.tier !== "compiled" ||
-        !(profile.compiled > 0) ||
-        profile.interpreted !== 0
-      : !data.participants?.zx?.label?.includes("ZX02") || artifacts?.aot)
+    score?.configuration !== "zx03-aot" ||
+    artifacts?.bench_image?.format !== "ZX03" ||
+    !artifacts.aot?.bench_sha256 ||
+    profile?.tier !== "compiled" ||
+    !(profile.compiled > 0) ||
+    profile.interpreted !== 0
   ) {
     throw new Error("Unverified Shovey build or execution tier");
   }
   const times = {};
-  const excludingWrites = {};
+
   for (const side of ["zx", "love"]) {
     if (runs?.[side]?.length !== 7 || metric[side]?.length !== 7) {
       throw new Error("Incomplete Shovey pairs");
@@ -798,9 +796,9 @@ function gameScore(data, aot) {
         return us;
       })
     );
-    excludingWrites[side] = median(
-      runs[side].map((run) => run.seconds * 1000 - moveWrites(run))
-    );
+    for (const run of runs[side]) {
+      moveWrites(run);
+    }
   }
   const met = 2 * times.zx <= times.love;
   if (
@@ -813,57 +811,39 @@ function gameScore(data, aot) {
   ) {
     throw new Error("Inconsistent Shovey score");
   }
-  return {
-    ...times,
-    met,
-    ratio: times.love / times.zx,
-    excludingWrites: excludingWrites.love / excludingWrites.zx
-  };
+  return times;
 }
 
-function showBuilds(reports, selected) {
-  const choices = byId("build-choices");
-  choices.replaceChildren();
-  for (const index of [1, 0]) {
-    const report = reports[index];
-    const title = index ? "ZX03 AOT · Experimental" : "ZX02 · Earlier run";
-    if (report.status === "rejected") {
-      choices.append(element("p", `${title} · ${report.reason.message}`, "muted"));
-      continue;
-    }
-    const { data, score } = report.value;
-    const url = new URL(location.href);
-    url.searchParams.set("tier", index ? "zx03-aot" : "zx02");
-    const link = element("a");
-    link.href = url.href;
-    link.append(
-      element("strong", title),
-      element(
-        "small",
-        `${(score.zx / 1000).toFixed(1)} ms vs LÖVE ${(score.love / 1000).toFixed(1)} ms`
-      ),
-      element("b", `${score.ratio.toFixed(3)}×`),
-      element("small", `${score.excludingWrites.toFixed(3)}× excluding move writes`)
+const gameNames = { zx: "Ziran", love: "LÖVE" };
+
+function raceBars(title, values, format, showWinner = true) {
+  const chart = element("figure", "", "race");
+  const heading = element("figcaption", title);
+  const winner =
+    values.zx === values.love ? null : values.zx < values.love ? "zx" : "love";
+  if (showWinner) {
+    heading.append(
+      element("b", winner ? `${gameNames[winner]} wins` : "Tie", winner || "muted")
     );
-    choices.append(link);
-    if (index !== selected) {
-      continue;
-    }
-    link.setAttribute("aria-current", "page");
-    const label = index ? "ZX03 AOT" : "ZX02";
-    const revision = data.participants.zx.revisions.ziran;
-    const budget = score.love / 2000;
-    byId("build-verdict").textContent =
-      `${label} was ${Math.abs(score.zx / 1000 - budget).toFixed(1)} ms ${score.met ? "under" : "over"} the 2× wall-time limit of ${budget.toFixed(1)} ms. LÖVE syncs each save to disk on Linux. Ziran syncs the save folder when the game requests a flush. Disk latency affects the overall ratio.`;
-    byId("build-source").textContent =
-      `${measurementDate(data.measured)} · Shovey ${data.application.version} · ${revision.commit.slice(0, 8)}${revision.dirty ? " with local changes" : ""}`;
-    byId("game-breakdown").textContent = `Where time goes · ${label}`;
-    byId("application-title").textContent = `${label} application metrics`;
   }
-  byId("game-builds").hidden = false;
+  chart.append(heading);
+  const maximum = Math.max(values.zx, values.love);
+  for (const key of ["zx", "love"]) {
+    const row = element("div", "", "race-row " + key);
+    const bar = element("span");
+    bar.style.setProperty("--fill", `${maximum ? (values[key] / maximum) * 100 : 0}%`);
+    row.append(
+      element("span", gameNames[key]),
+      bar,
+      element("strong", format(values[key]))
+    );
+    chart.append(row);
+  }
+  return chart;
 }
 
 function showGameProfile(data) {
+  const times = gameScore(data);
   const runs = data.scenarios[0].runs;
   const pairs = runs.zx.length;
   const game = data.validation.checks.end_state;
@@ -896,93 +876,81 @@ function showGameProfile(data) {
       throw new Error(`Missing verified measurements for ${metric.name}`);
     }
   }
-  const times = byId("game-times");
-  const totals = byId("game-totals");
-  times.replaceChildren();
-  totals.replaceChildren();
-  const perRun = (key, select) => median(runs[key].map(select));
-  const json = (key) =>
-    perRun(key, (run) => run.startup.parts_ms.json + run.startup.parts_ms.atlasJson);
-  const value = (id, key) => median(metrics.get(id)[key]);
-  function addRow(body, name, measure) {
-    const row = element("tr");
-    const heading = element("th", name);
-    heading.scope = "row";
-    row.append(heading);
-    for (const key of engines) {
-      const ms = typeof measure === "function" ? measure(key) : value(measure, key);
-      row.append(element("td", `${ms.toFixed(ms >= 100 ? 1 : 2)} ms`, key));
+  const winner = times.zx === times.love ? null : times.zx < times.love ? "zx" : "love";
+  const ratio = Math.max(times.zx, times.love) / Math.min(times.zx, times.love);
+  const verdict = element(
+    "strong",
+    winner ? `${gameNames[winner]} is ${ratio.toFixed(2)}× faster` : "Same median time",
+    winner || "muted"
+  );
+  const result = byId("game-result");
+  const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
+  result.replaceChildren(verdict, raceBars("Median game time", times, seconds, false));
+  const graph = byId("game-profile");
+  const samples = metrics.get("process_ms");
+  const ceiling = Math.max(...samples.zx, ...samples.love);
+  const bars = element("div", "", "pairs");
+  const note = element("output", "", "pair-note");
+  const selectPair = (i) => {
+    for (const button of bars.children) {
+      button.setAttribute("aria-pressed", String(button === bars.children[i]));
     }
-    body.append(row);
-  }
-  addRow(times, "Launch to exit", "process_ms");
-  addRow(times, "Total minus move writes", (key) =>
-    perRun(key, (run) => run.seconds * 1000 - moveWrites(run))
-  );
-  addRow(times, "CPU time", "cpu_ms");
-  addRow(times, "First draw", "startup_first_draw_completed_ms");
-  addRow(times, "Startup JSON", json);
-  addRow(times, "Frame interval · p95", "frame_interval_p95_ms");
-  addRow(times, "Outside the solve", (key) =>
-    perRun(key, (run) => run.seconds * 1000 - run.solve_ms)
-  );
-  addRow(times, "Level solve", "solve_ms");
-  addRow(times, "Solve minus file writes", (key) =>
-    perRun(key, (run) => run.solve_ms - moveWrites(run))
-  );
-  addRow(times, "Move frame", "move_frame_ms");
-  const sumMoves = (measure) => (key) =>
-    perRun(key, (run) =>
-      run.moves_ms.reduce((sum, move) => sum + measure(move, run), 0)
+    note.replaceChildren(
+      `Run ${i + 1}`,
+      ...engines.map((key) =>
+        element(
+          "strong",
+          `${gameNames[key]} ${(samples[key][i] / 1000).toFixed(3)} s`,
+          key
+        )
+      )
     );
-  const label = element("th", `All ${game.moves} moves`);
-  label.scope = "rowgroup";
-  label.colSpan = 3;
-  totals.insertRow().append(label);
-  const stages = [
-    ["Save encoding", sumMoves((move) => move.encode)],
-    ["File writes", sumMoves((move) => move.write)],
-    ["Move handling", sumMoves((move) => move.total - move.encode - move.write)],
-    ["Drawing", sumMoves((move, run) => run.frames.draws_ms[move.frame - 1])]
-  ];
-  let largestGap = 0;
-  let finding = "";
-  for (const [name, measure] of stages) {
-    addRow(totals, name, measure);
-    const gap = measure("zx") - measure("love");
-    if (gap > largestGap) {
-      largestGap = gap;
-      finding = `Across the measured move stages, Ziran’s largest delay over ${game.moves} moves is in ${name.toLowerCase()}, which takes ${gap.toFixed(1)} ms longer than in LÖVE. `;
+  };
+  for (let i = 0; i < pairs; i++) {
+    const pair = element("button");
+    pair.type = "button";
+    pair.setAttribute(
+      "aria-label",
+      `Run ${i + 1}, Ziran ${samples.zx[i]} ms, LÖVE ${samples.love[i]} ms`
+    );
+    for (const key of engines) {
+      const bar = element("span", "", key);
+      bar.style.height = `${(100 * samples[key][i]) / ceiling}%`;
+      pair.append(bar);
     }
+    pair.append(element("small", String(i + 1)));
+    pair.onclick = pair.onfocus = pair.onpointerenter = () => selectPair(i);
+    bars.append(pair);
   }
-  const reload = sumMoves((move) => move.reload);
-  const encodes = perRun("zx", (run) =>
-    run.moves_ms.reduce((sum, move) => sum + move.encodes, 0)
-  );
-  const share = perRun(
-    "zx",
-    (run) =>
-      (100 * run.moves_ms.reduce((sum, move) => sum + move.encode, 0)) / run.solve_ms
-  );
-  function relativeTime(id, name) {
-    const stock = value(id, "love");
-    const elapsed = value(id, "zx");
-    if (!stock) {
-      return `${elapsed.toFixed(1)} ms of ${name}`;
-    }
-    const percent = (100 * Math.abs(elapsed - stock)) / stock;
-    return percent < 0.05
-      ? `the same ${name}`
-      : `${percent.toFixed(1)}% ${elapsed < stock ? "less" : "more"} ${name}`;
+  const wins = samples.zx.filter((v, i) => v < samples.love[i]).length;
+  const losses = samples.zx.filter((v, i) => v > samples.love[i]).length;
+  const heading = element("h2", "Paired runs");
+  heading.append(element("small", `Wins · Ziran ${wins} · LÖVE ${losses}`));
+  graph.replaceChildren(heading, bars, note);
+  selectPair(0);
+  const charts = byId("game-metrics");
+  charts.replaceChildren();
+  for (const [id, title] of [
+    ["startup_first_draw_completed_ms", "First frame"],
+    ["solve_ms", "Level solve"],
+    ["frame_interval_p95_ms", "Frame time · p95"],
+    ["cpu_ms", "CPU time"],
+    ["peak_process_rss_bytes", "Peak memory"],
+    ["payload_bytes", "Package size"]
+  ]) {
+    const metric = metrics.get(id);
+    const values = Object.fromEntries(engines.map((key) => [key, median(metric[key])]));
+    charts.append(
+      raceBars(title, values, (value) =>
+        metric.unit === "bytes"
+          ? `${(value / 1048576).toFixed(1)} MiB`
+          : `${value.toFixed(1)} ms`
+      )
+    );
   }
-  const comparison = `From launch to exit, Ziran used ${relativeTime("process_ms", "wall time")} and ${relativeTime("cpu_ms", "CPU time")} compared with LÖVE. `;
-  byId("game-finding").textContent =
-    `${comparison}${finding}Encoding ${encodes} checkpoints takes ${share.toFixed(0)}% of Ziran’s solve time. That includes rebuilding the original board, which took ${reload("zx").toFixed(1)} ms in Ziran and ${reload("love").toFixed(1)} ms in LÖVE. Move handling excludes saves. Startup JSON includes campaign and sprite data.`;
   byId("intro").textContent =
-    `Classic ${game.level} · ${game.moves} moves · ${pairs} pairs · Matching saves`;
-  byId("application-summary").textContent =
-    `Stock LÖVE 11.5 runs the game in ${data.scenarios[0].runs.love[0].lua_jit} with a bridge for Ziran services. Its costs are included. The two rows excluding writes subtract the time spent writing files during moves from each run before taking the median. They still include save encoding and other I/O. Every run saved normally and rendered ${game.frames} frames, including ${game.result_frames} on the result screen. Lower is better. Expand a row for samples.`;
-  byId("game-profile").hidden = false;
+    `Classic ${game.level} · ${game.moves} moves · ${game.frames} frames`;
+  result.hidden = graph.hidden = false;
 }
 
 function showApplication(data) {
@@ -997,29 +965,7 @@ function showApplication(data) {
   ) {
     throw new Error("Invalid application measurement");
   }
-  byId("application-date").textContent = measurementDate(data.measured);
   showGameProfile(data);
-  const zx = data.participants.zx;
-  const profile = zx.execution;
-  const heap = profile?.heap;
-  const build = data.artifacts.zx;
-  const facts = [data.participants.love.instrumentation];
-  if (profile) {
-    facts.push(
-      `A separate replay recorded ${profile.compiled.toLocaleString("en-US")} compiled calls and ${profile.interpreted.toLocaleString("en-US")} interpreted calls in the root runtime.`
-    );
-  }
-  if (heap) {
-    facts.push(
-      `It allocated ${heap.allocated_objects.toLocaleString("en-US")} VM objects. Garbage collection took ${(heap.gc_ns / 1e6).toFixed(1)} ms across ${heap.collections} pauses.`
-    );
-  }
-  if (build.aot) {
-    facts.push(
-      `Packaging the instrumented image took ${build.aot.bench_package_seconds.toFixed(1)} s outside the timed runs.`
-    );
-  }
-  byId("application-reference").textContent = facts.join(" ");
   for (const metric of data.metrics) {
     if (!["ms", "bytes", "percent"].includes(metric.unit)) {
       throw new Error("Unknown application metric unit");
@@ -1029,7 +975,7 @@ function showApplication(data) {
     const work = element("span", "", "work");
     work.append(
       element("span", metric.group || "Full application", "eyebrow"),
-      element("strong", metric.name)
+      element("strong", metric.id === "process_ms" ? "Game time" : metric.name)
     );
     const times = element("span", "", "times");
     const verdict = element("span", "", "verdict");
@@ -1086,21 +1032,6 @@ function showApplication(data) {
     details.append(summary, breakdown);
     byId("application-metrics").append(details);
   }
-  for (const [name, value] of Object.entries(data.host || {})) {
-    byId("machine").append(
-      element("dt", name),
-      element("dd", typeof value === "object" ? JSON.stringify(value) : String(value))
-    );
-  }
-  if (data.scenarios?.length) {
-    byId("machine").append(
-      element("dt", "Scenarios"),
-      element(
-        "dd",
-        data.scenarios.map((scenario) => scenario.name || scenario.id).join(" · ")
-      )
-    );
-  }
   byId("application-results").hidden = false;
   byId("status").hidden = true;
 }
@@ -1113,14 +1044,16 @@ async function fetchReport(path, signal) {
   return response.json();
 }
 
-async function select(id, platform, kind, aot) {
+async function select(id, platform, kind) {
   request?.abort();
   request = new AbortController();
   const { signal } = request;
-  selection = `${kind}/${id}/${platform}/${aot}`;
-  byId("game-builds").hidden = true;
+  selection = `${kind}/${id}/${platform}`;
+  byId("game-result").hidden = true;
+  byId("game-details").open = false;
+  byId("method").hidden = byId("platform-note").hidden = kind === "applications";
   byId("workload-statistics").hidden = kind === "applications";
-  byId("build-source").textContent = byId("build-verdict").textContent = "";
+
   const execution = platform === "windows" ? "wine" : "native";
   const { key, title, intro } = suites[id];
   byId("framework").value = id;
@@ -1157,8 +1090,6 @@ async function select(id, platform, kind, aot) {
   }
   byId("love-command").textContent =
     `tests/benchmarks/love/run --platform ${platform}${platform === "android" ? " --serial DEVICE_ID" : ""}${execution === "wine" ? " --wine" : ""} --output /tmp/love-benchmarks-${platform}${execution === "wine" ? "-wine" : ""}.json`;
-  byId("application-command").textContent =
-    `tests/benchmarks/applications/run --app shovey --platform ${platform} --runs 7${aot ? " --zx03-aot --cpu-profile" : ""} --output /tmp/shovey-${aot ? "zx03-aot" : "benchmarks"}-${platform}.json`;
   try {
     const index = await manifest;
     if (signal.aborted) {
@@ -1175,32 +1106,8 @@ async function select(id, platform, kind, aot) {
         `${record?.status === "unsupported" ? "Not supported" : "Not measured"} on ${platformTitle}.`;
       return;
     }
-    let path = record.report,
-      data;
-    if (id === "shovey" && platform === "linux") {
-      const paths = [record.report, record.developmentReport];
-      const reports = await Promise.allSettled(
-        paths.map(async (url, index) => {
-          if (!url) {
-            throw new Error("Missing Shovey report");
-          }
-          const data = await fetchReport(url, signal);
-          return { data, score: gameScore(data, index === 1) };
-        })
-      );
-      if (signal.aborted) {
-        return;
-      }
-      const selected = Number(aot);
-      showBuilds(reports, selected);
-      if (reports[selected].status === "rejected") {
-        throw reports[selected].reason;
-      }
-      data = reports[selected].value.data;
-      path = paths[selected];
-    } else {
-      data = await fetchReport(path, signal);
-    }
+    const path = record.report;
+    const data = await fetchReport(path, signal);
     if (signal.aborted) {
       return;
     }
@@ -1235,7 +1142,8 @@ async function select(id, platform, kind, aot) {
 
 async function fromLocation() {
   const url = new URL(location.href);
-  if (url.searchParams.has("execution")) {
+  if (url.searchParams.has("execution") || url.searchParams.has("tier")) {
+    url.searchParams.delete("tier");
     url.searchParams.delete("execution");
     history.replaceState(null, "", url);
   }
@@ -1255,14 +1163,8 @@ async function fromLocation() {
       throw new Error("Unknown benchmark platform");
     }
     const platform = requested || index.suites[id].defaultPlatform;
-    const linuxGame = id === "shovey" && platform === "linux";
-    const tier = url.searchParams.get("tier") ?? "zx03-aot";
-    if (linuxGame && tier !== "zx03-aot" && tier !== "zx02") {
-      throw new Error("Unknown Shovey build");
-    }
-    const aot = linuxGame && tier === "zx03-aot";
-    if (selection !== `${kind}/${id}/${platform}/${aot}`) {
-      select(id, platform, kind, aot);
+    if (selection !== `${kind}/${id}/${platform}`) {
+      select(id, platform, kind);
     }
   } catch (error) {
     byId("status").hidden = false;

@@ -38,7 +38,7 @@
   color: var(--good);
   background: var(--good-bg);
 }
-.zx-status.draft {
+.zx-status.legacy {
   color: var(--warn);
   background: var(--warn-bg);
 }

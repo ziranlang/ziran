@@ -62,7 +62,8 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
   } else if (fn.type == ZX_VOID && p->function_count <= 2048) {
     for (unsigned i = 0; i < p->function_count; ++i) {
       const ZxFunction *f = p->functions + i;
-      if (f->module == module && zx_analyze_pack(p, f, &leaf) && leaf.arity == arity) {
+      if (f->module == module && zx_analyze_pack(p, f, &leaf) && !leaf.conditional &&
+          leaf.arity == arity) {
         if (id != UINT32_MAX) {
           return 0;
         }
@@ -71,7 +72,8 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
     }
   }
   if (id >= p->function_count || !zx_analyze_pack(p, p->functions + id, &leaf) ||
-      leaf.arity != arity || t->count + leaf.count > ZX_TRACE_STEPS) {
+      leaf.conditional || leaf.arity != arity ||
+      t->count + leaf.count > ZX_TRACE_STEPS) {
     return 0;
   }
   unsigned char map[ZX_PACK_ARGS + ZX_PACK_STEPS] = {0};

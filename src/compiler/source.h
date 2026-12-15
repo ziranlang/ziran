@@ -63,7 +63,7 @@ typedef struct {
 
 typedef struct {
   Source *source;
-  size_t at;
+  size_t at, previous_end;
   Token token;
   int java_literals;
 } Lexer;
@@ -180,6 +180,8 @@ enum {
   F_OMITTED = 1 << 19,
   /* Only on an N_NAME read diagnosed by definite assignment checking. */
   F_UNASSIGNED_READ = 1 << 17,
+  /* Untyped parameter of a function type, resolved in its type scope. */
+  F_SIGNATURE_PARAMETER = 1 << 17,
   /* Only on an index signature's N_PROPERTY. */
   F_INVALID_INDEX_PARAMETER = 1 << 17,
   F_MISSING_INDEX_TYPE = 1 << 18,
@@ -214,6 +216,8 @@ enum {
   F_METHOD_INSTALL = 1 << 26,
   /* N_EMPTY carrying a non-ambient function overload declaration. */
   F_FUNCTION_SIGNATURE = 1 << 22,
+  /* N_FUNCTION for a TypeScript getter, before its descriptor is built. */
+  F_GETTER = 1 << 17,
   /* N_FUNCTION introduced by the function keyword, distinct from a method. */
   F_ORDINARY_FUNCTION = 1 << 23,
   /* On a private N_GET until the enclosing class resolves its slots. */

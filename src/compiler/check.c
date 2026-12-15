@@ -267,6 +267,10 @@ int check_statement(Check *c, Node *n) {
   case N_IF: {
     check_statement_condition(c, n, n->a);
     Check yes = *c, no = *c;
+    if (n->a->kind == N_BOOL) {
+      yes.unreachable |= !n->a->number;
+      no.unreachable |= !!n->a->number;
+    }
     check_narrow(&yes, n->a, 1);
     check_narrow(&no, n->a, 0);
     int a = check_statement(&yes, n->b), b = n->c ? check_statement(&no, n->c) : 0;
@@ -290,7 +294,7 @@ int check_statement(Check *c, Node *n) {
     int exits = 0, has_default = 0, terminated = 1;
     Check branch = *c;
     branch.scope = n->b->scope;
-    branch.switch_break = &exits;
+    branch.break_target = &exits;
     Check declarations = branch, remaining = branch;
     for (Node *item = n->b->items; item; item = item->next) {
       if (item->kind == N_CASE) {
@@ -334,8 +338,10 @@ int check_statement(Check *c, Node *n) {
   case N_DO: {
     Check body = *c;
     body.in_loop++;
-    body.switch_break = NULL;
+    int exits = 0;
+    body.break_target = &exits;
     check_statement(&body, n->b);
+    terminal = !exits && n->a->kind == N_BOOL && n->a->number;
     check_statement_condition(&body, n, n->a);
     join_array_writes(c, &body, c->flow);
     c->result = check_union(c->frontend, c->result, body.result);
@@ -345,7 +351,7 @@ int check_statement(Check *c, Node *n) {
   case N_FOR_IN: {
     Check body = *c;
     body.in_loop++;
-    body.switch_break = NULL;
+    body.break_target = NULL;
     check_iteration(&body, n);
     check_statement(&body, n->d);
     join_array_writes(c, &body, c->flow);
@@ -355,8 +361,9 @@ int check_statement(Check *c, Node *n) {
   case N_WHILE:
   case N_FOR: {
     Check body = *c;
+    int exits = 0;
     body.in_loop++;
-    body.switch_break = NULL;
+    body.break_target = &exits;
     if (n->kind == N_FOR && n->a) {
       if (n->a->kind == N_VARIABLES) {
         check_statement(&body, n->a);
@@ -370,6 +377,8 @@ int check_statement(Check *c, Node *n) {
       check_narrow(&body, condition, 1);
     }
     check_statement(&body, n->kind == N_FOR ? n->d : n->b);
+    terminal =
+        !exits && (!condition || (condition->kind == N_BOOL && condition->number));
     if (n->kind == N_FOR && n->c) {
       check_expression(&body, n->c, NULL);
     }
@@ -421,9 +430,13 @@ int check_statement(Check *c, Node *n) {
                           "TS1116: A %s statement can only jump to a label of an "
                           "enclosing statement.",
                           n->kind == N_BREAK ? "break" : "continue");
+      } else if (n->kind == N_BREAK && !c->unreachable) {
+        found->exits = 1;
       }
-    } else if (n->kind == N_BREAK && c->switch_break) {
-      *c->switch_break = 1;
+    } else if (n->kind == N_BREAK && c->break_target) {
+      if (!c->unreachable) {
+        *c->break_target = 1;
+      }
     } else if (!c->in_loop) {
       source_diagnostic(n->source, n->start,
                         n->kind == N_BREAK
@@ -465,6 +478,7 @@ int check_statement(Check *c, Node *n) {
   }
   if (labeled) {
     c->labels = label.next;
+    terminal &= !label.exits;
   }
   c->scope = previous;
   return terminal;

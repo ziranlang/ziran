@@ -404,6 +404,18 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
         p->symbol = existing;
         return;
       }
+      if (decl->kind == N_PARAM && existing->declaration->kind == N_PARAM &&
+          !frontend_javascript_source(p->source)) {
+        /* Keep body lookup on the first parameter. Each redeclaration still
+         * needs its own type and diagnostic, including destructured names. */
+        Node *first = bound_name(existing->declaration->a, p->text);
+        if (first && first != p) {
+          duplicate_values(first, p);
+          p->symbol =
+              frontend_declare(f, frontend_scope(f, scope, NULL), p->text, decl, 0);
+          return;
+        }
+      }
       if (existing->declaration == decl && decl->kind == N_BIND &&
           !(decl->flags & F_VAR) && !frontend_javascript_source(p->source)) {
         /* For a repeated destructuring name, report each identifier rather
@@ -768,6 +780,16 @@ static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
            (existing->declaration->flags & F_VAR))) {
         n->symbol = existing;
         existing->declaration = n;
+        continue;
+      }
+      if (!frontend_javascript(m) && existing && existing->scope == scope &&
+          existing->declaration->kind == N_FUNCTION && existing->declaration != n) {
+        Node *first = existing->declaration;
+        source_diagnostic(first->source, first->name_start,
+                          "TS2393: Duplicate function implementation.");
+        source_diagnostic(n->source, n->name_start,
+                          "TS2393: Duplicate function implementation.");
+        n->symbol = frontend_declare(f, frontend_scope(f, scope, NULL), name, n, 0);
         continue;
       }
       if (!frontend_javascript(m) && existing && existing->scope == scope &&

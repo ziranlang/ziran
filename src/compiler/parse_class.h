@@ -2124,7 +2124,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                   ? "TS1221: Generators are not allowed in an ambient context."
                   : "TS1222: An overload signature cannot be declared as a generator.");
         }
-        signature_parameters(method->items);
+        signature_parameters(method->items, 0);
         method->kind = N_TYPE_FUNCTION;
         method->a = method->annotation;
         method->annotation = NULL;
@@ -2214,7 +2214,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         source_diagnostic(l->source, member_start,
                           "TS7032: Setter '%s' implicitly has an 'any' type.",
                           member->text);
-        signature_parameters(method->items);
+        signature_parameters(method->items, 0);
       }
       if (is_constructor && !frontend_javascript_source(l->source)) {
         for (Node *param = method->items; param; param = param->next) {
@@ -2248,10 +2248,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       p->constructor = is_constructor ? factory : NULL;
       method->a = function_body(p, method, generator, 0);
       p->constructor = outer;
-      if (accessor && !strcmp(accessor, "get") && !method->a->items &&
+      if (accessor && !strcmp(accessor, "get") &&
           !frontend_javascript_source(l->source)) {
-        source_diagnostic(l->source, member_start,
-                          "TS2378: A 'get' accessor must return a value.");
+        method->flags |= F_GETTER;
+        method->name_start = member_start;
       }
       if (generator) {
         generator_body(method);

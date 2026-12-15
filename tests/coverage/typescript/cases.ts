@@ -1,6 +1,24 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "catch-narrowing-intl-overloads",
+    "syntax/CatchClause",
+    "function explain(x:unknown){try{throw x;}catch(e){if(e instanceof Error)return e.message;if(e && typeof e==='object' && 'code' in e && typeof e.code==='string')return e.code.toUpperCase();return 'other';}} function pick(x:number):string;function pick(x:bigint):string;function pick(x:number|bigint){return typeof x;} export function main(){print(explain(new Error('oops')),explain({code:'ok'}),explain(42));const nf=new Intl.NumberFormat('en-US');print(nf.formatToParts()[0].type,nf.formatToParts(undefined)[0].value,nf.format(23n),nf.format('1.25'));print(pick(2n),pick(2));}",
+    "oops OK other\nnan NaN 23 1.25\nbigint number"
+  ],
+  [
+    "tuple-parameter-defaults",
+    "syntax/FunctionDeclaration",
+    "function pair([a,b='idle']=[3]){return b+':'+a;} function sum([a=1,b=2]=[]){return a+b;} export function main(){print(pair(),pair([7]),pair([9,'done']));print(sum(),sum([]),sum([4]),sum([4,5]));}",
+    "idle:3 idle:7 done:9\n3 3 6 9"
+  ],
+  [
+    "getter-return-flow",
+    "syntax/ClassDeclaration",
+    "class Reader {constructor(readonly n:number){} get value(){if(this.n>0)return this.n;throw new RangeError('empty');} get failure():never{throw new Error('read');} } export function main(){const r=new Reader(6);const obj={get label(){let s='';for(let i=0;i<3;i++)s+='a';return s;}};print(r.value,obj.label);try{print(r.failure);}catch{print('caught');}}",
+    "6 aaa\ncaught"
+  ],
+  [
     "namespace-binding-exports",
     "syntax/ModuleDeclaration",
     "namespace Pack {   export const [first,,...tail] = [1,2,3,4];   export const {a: alias, nested:{value}, b=7} = {a:'x', nested:{value:9}, b:5};   export function total(){return first+value+b;} } export function main(){print(Pack.first,Pack.alias,Pack.value,Pack.tail.join(','),Pack.total());}",
@@ -521,6 +539,108 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "catch-unknown",
+    "syntax/CatchClause",
+    "export function main(){try{throw 1;}catch(e){print(e.message);}}",
+    "TS18046"
+  ],
+  [
+    "guarded-unknown-property",
+    "syntax/BinaryExpression",
+    "function f(o:object){if('id' in o){const n:number=o.id;}}export function main(){}",
+    "TS2322"
+  ],
+  [
+    "generic-undefined-initializer",
+    "syntax/FunctionDeclaration",
+    "function f<T>(x:T=undefined){return x;}export function main(){}",
+    "TS2322"
+  ],
+  [
+    "jsdoc-dot-generic",
+    "syntax/VariableDeclaration",
+    "export function main(){let xs:Array.<number>=[1];}",
+    "TS8020"
+  ],
+  [
+    "jsdoc-prefix-type",
+    "syntax/FunctionDeclaration",
+    "function f(x:?string){}export function main(){}",
+    "TS17020"
+  ],
+  [
+    "jsdoc-suffix-type",
+    "syntax/VariableDeclaration",
+    "export function main(){let n:number! = 3;}",
+    "TS17019"
+  ],
+  [
+    "number-parts-invalid-input",
+    "syntax/CallExpression",
+    "export function main(){new Intl.NumberFormat('en-US').formatToParts('invalid');}",
+    "TS2769"
+  ],
+  [
+    "tuple-parameter-type",
+    "syntax/FunctionDeclaration",
+    "function f([x,y='a']=[1]){} export function main(){f([1,2]);}",
+    "TS2322"
+  ],
+  [
+    "tuple-parameter-implicit-any",
+    "syntax/FunctionDeclaration",
+    "function f([x,y]=[0]){} export function main(){}",
+    "TS7031"
+  ],
+  [
+    "parameter-same-name",
+    "syntax/FunctionDeclaration",
+    "function f(a:number,a:string){} export function main(){}",
+    "TS2300"
+  ],
+  [
+    "function-same-implementation",
+    "syntax/FunctionDeclaration",
+    "function f(){} function f(){} export function main(){}",
+    "TS2393"
+  ],
+  [
+    "getter-fallthrough",
+    "syntax/ClassDeclaration",
+    "class A {get item(){while(true){if(Math.random())break;}}}export function main(){}",
+    "TS2378"
+  ],
+  [
+    "getter-nested-function",
+    "syntax/ClassDeclaration",
+    "class A {get item(){function f(){return 1;}}}export function main(){}",
+    "TS2378"
+  ],
+  [
+    "super-call-in-static",
+    "syntax/ClassDeclaration",
+    "class A {} class B extends A {static v=super();} export function main(){}",
+    "TS2337"
+  ],
+  [
+    "parameter-decorated-this",
+    "syntax/FunctionDeclaration",
+    "declare const d:any;function f(@d() this: {}){} export function main(){}",
+    "TS1433"
+  ],
+  [
+    "signature-parameter-type-name",
+    "syntax/TypeAliasDeclaration",
+    "type MapValue=<T>(T)=>T;export function main(){}",
+    "TS7051"
+  ],
+  [
+    "signature-parameter-value-name",
+    "syntax/TypeAliasDeclaration",
+    "const x=1;type F=(x)=>number;export function main(){}",
+    "TS7006"
+  ],
   [
     "class-instance-static",
     "syntax/ClassDeclaration",

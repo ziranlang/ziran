@@ -127,10 +127,18 @@ export function oracle(
       );
     }
   }
-  const recovery = "invalid-MissingDeclaration.ts";
-  reject([...negatives.keys()].filter((name) => name !== recovery));
-  if (negatives.has(recovery)) {
-    reject([recovery]);
+  // A dangling decorator and a decorated `this` parameter both produce
+  // parse diagnostics. Check every file in the appropriate compiler phase.
+  const recovery: string[] = [];
+  const semantic: string[] = [];
+  for (const [file, code] of negatives) {
+    (code === "TS1146" || code === "TS1433" ? recovery : semantic).push(file);
+  }
+  if (semantic.length) {
+    reject(semantic);
+  }
+  if (recovery.length) {
+    reject(recovery);
   }
 
   fs.mkdirSync(path.join(directory, "node_modules/ziran"), { recursive: true });

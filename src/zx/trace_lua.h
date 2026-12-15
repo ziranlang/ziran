@@ -132,10 +132,36 @@ static inline int zx_trace_store(ZxHeap *h, double key, double value,
 /* A dynamic dictionary key is borrowed from a dense iterator or an indexed
    read. No allocation, callback or structural change can invalidate it before
    the final write. Missing text keys are inserted by the ordinary operation. */
-static inline const ZxValue *zx_trace_key_at(const ZxHeap *h, double index) {
-  const ZxValue *v = h->type == ZX_USERDATA ? zx_map_number(h, index, NULL)
-                                            : zx_guard_element(h, index);
+static inline const ZxValue *zx_trace_subscript(const ZxHeap *h, ZxValue key) {
+  if (key.type == ZX_NUMBER) {
+    return h->type == ZX_USERDATA ? zx_map_number(h, key.number, NULL)
+                                  : zx_guard_element(h, key.number);
+  }
+  if (key.type == ZX_STRING && h->type == ZX_USERDATA) {
+    return zx_map_slot((ZxValue){ZX_USERDATA, .heap = (ZxHeap *)h}, key);
+  }
+  return NULL;
+}
+
+static inline const ZxValue *zx_trace_key_at(const ZxHeap *h, ZxValue key) {
+  const ZxValue *v = zx_trace_subscript(h, key);
   return v && (v->type == ZX_STRING || v->type == ZX_NUMBER) ? v : NULL;
+}
+
+static inline int zx_trace_index(const ZxHeap *h, ZxValue key, int length,
+                                 double *out) {
+  const ZxValue *v = zx_trace_subscript(h, key);
+  if (!v) {
+    return 0;
+  }
+  if (length) {
+    return zx_plain_length(*v, out);
+  }
+  if (v->type != ZX_NUMBER) {
+    return 0;
+  }
+  *out = v->number;
+  return 1;
 }
 
 static inline int zx_trace_get(const ZxHeap *h, ZxValue key, int optional,

@@ -11,6 +11,14 @@ static void trace_reference(FILE *out, const ZxProgram *p, const ZxFunction *f,
   }
 }
 
+static void emit_trace_key(FILE *out, const ZxScalarTrace *t, unsigned key) {
+  if (zx_trace_boxed_key(t, key)) {
+    fprintf(out, "*t%u", key);
+  } else {
+    fprintf(out, "(ZxValue){ZX_NUMBER, .number=t%u}", key);
+  }
+}
+
 static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
                              unsigned end) {
   for (unsigned i = start; i < end; ++i) {
@@ -25,20 +33,21 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
     } else if (s->op == ZX_TRACE_KEY_NEXT || s->op == ZX_TRACE_KEY_AT) {
       fprintf(out, "      const ZxValue *t%u = zx_trace_key_at(", dst);
       if (s->op == ZX_TRACE_KEY_NEXT) {
-        fputs("state[0].heap, cursor + batch", out);
+        fputs("state[0].heap, (ZxValue){ZX_NUMBER, .number=cursor + batch}", out);
       } else {
-        fprintf(out, "t%u, t%u", s->left, s->right);
+        fprintf(out, "t%u, ", s->left);
+        emit_trace_key(out, t, s->right);
       }
       fprintf(out, ");\n      if (!t%u) break;\n", dst);
     } else if (s->op == ZX_GUARD_MAP_GET || s->op == ZX_GUARD_MAP_GET_DEFAULT) {
       fprintf(out, "      double t%u;\n      if (!zx_trace_get(t%u, ", dst, s->left);
-      if (zx_trace_boxed_key(t, s->right)) {
-        fprintf(out, "*t%u", s->right);
-      } else {
-        fprintf(out, "(ZxValue){ZX_NUMBER, .number=t%u}", s->right);
-      }
+      emit_trace_key(out, t, s->right);
       fprintf(out, ", %d, UINT64_C(0x%016" PRIx64 "), &t%u)) break;\n",
               s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits, dst);
+    } else if (s->op == ZX_GUARD_INDEX || s->op == ZX_TRACE_INDEX_LENGTH) {
+      fprintf(out, "      double t%u;\n      if (!zx_trace_index(t%u, ", dst, s->left);
+      emit_trace_key(out, t, s->right);
+      fprintf(out, ", %d, &t%u)) break;\n", s->op == ZX_TRACE_INDEX_LENGTH, dst);
     } else if (s->op == ZX_TRACE_NEXT) {
       fprintf(out,
               "      double t%u;\n      if "
@@ -65,10 +74,6 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
         fputs("zx_trace_xor(", out);
       } else if (s->op == ZX_TRACE_ITEM) {
         fputs("zx_trace_item(", out);
-      } else if (s->op == ZX_TRACE_INDEX_LENGTH) {
-        fputs("zx_index_length(", out);
-      } else if (s->op == ZX_GUARD_INDEX) {
-        fputs("zx_guard_numeric_element(", out);
       } else {
         fprintf(out, "zx_guard_number(%u, ", s->op);
       }

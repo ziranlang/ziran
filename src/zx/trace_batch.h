@@ -100,25 +100,32 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       case ZX_TRACE_NOT:
         *out = !v[s->left];
         break;
-      case ZX_TRACE_KEY_AT:
-        keys[i] =
-            zx_trace_key_at(zx_trace_container(frame, extra, s->left), v[s->right]);
-        if (!keys[i]) {
-          goto done;
-        }
-        break;
       case ZX_TRACE_KEY_NEXT:
-        if (!state || !(keys[i] = zx_trace_key_at(state[0].heap, cursor + iteration))) {
+        if (!state ||
+            !(keys[i] = zx_trace_key_at(
+                  state[0].heap, (ZxValue){ZX_NUMBER, .number = cursor + iteration}))) {
           goto done;
         }
         break;
+      case ZX_TRACE_KEY_AT:
+      case ZX_TRACE_INDEX_LENGTH:
+      case ZX_GUARD_INDEX:
       case ZX_GUARD_MAP_GET:
       case ZX_GUARD_MAP_GET_DEFAULT: {
         ZxValue key = zx_trace_boxed_key(t, s->right)
                           ? *keys[s->right - ZX_TRACE_REGS]
                           : (ZxValue){ZX_NUMBER, .number = v[s->right]};
-        if (!zx_trace_get(zx_trace_container(frame, extra, s->left), key,
-                          s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits, out)) {
+        ZxHeap *h = zx_trace_container(frame, extra, s->left);
+        if (s->op == ZX_TRACE_KEY_AT) {
+          if (!(keys[i] = zx_trace_key_at(h, key))) {
+            goto done;
+          }
+        } else if (s->op == ZX_GUARD_INDEX || s->op == ZX_TRACE_INDEX_LENGTH) {
+          if (!zx_trace_index(h, key, s->op == ZX_TRACE_INDEX_LENGTH, out)) {
+            goto done;
+          }
+        } else if (!zx_trace_get(h, key, s->op == ZX_GUARD_MAP_GET_DEFAULT, s->bits,
+                                 out)) {
           goto done;
         }
         break;
@@ -159,18 +166,6 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       case ZX_TRACE_FLOOR:
         *out = floor(v[s->left]);
-        break;
-      case ZX_TRACE_INDEX_LENGTH:
-        if (!zx_index_length(zx_trace_container(frame, extra, s->left), v[s->right],
-                             out)) {
-          goto done;
-        }
-        break;
-      case ZX_GUARD_INDEX:
-        if (!zx_guard_numeric_element(zx_trace_container(frame, extra, s->left),
-                                      v[s->right], out)) {
-          goto done;
-        }
         break;
       default:
         if (!zx_guard_number(s->op, v[s->left], v[s->right], out)) {

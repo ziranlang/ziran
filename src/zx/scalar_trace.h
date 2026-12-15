@@ -970,11 +970,16 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         continue;
       }
       right = t->alias[a[first + 1]];
-      if (right == 255 || !zx_trace_expect(t, right, ZX_NUMBER)) {
+      if (right == 255 ||
+          !(op == ZX_GUARD_INDEX ? zx_trace_plan_key(t, right)
+                                 : zx_trace_expect(t, right, ZX_NUMBER))) {
         return 0;
       }
       if (op == ZX_GUARD_INDEX) {
         reads_array = 1;
+        /* A borrowed string can name the same entry as a delayed literal
+           field. The batch must never observe the old backing value. */
+        reads_map |= zx_trace_boxed_key(t, right);
         if (t->store || left >= ZX_TRACE_REGS ||
             !zx_trace_expect(t, left, ZX_TRACE_INDEXABLE)) {
           return 0;

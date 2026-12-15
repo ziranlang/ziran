@@ -145,6 +145,8 @@ static int ends_block(uint32_t op) {
          op == ZX_OP_RETURN || op == ZX_OP_LUA_TAILCALL;
 }
 
+enum { FLOW_ARGUMENT = 1, FLOW_SHARED };
+
 /* Mark reads preceding a definition in a basic block. */
 static void analyze(Lower *l) {
   const ZxFunction *f = l->fn;
@@ -329,12 +331,30 @@ static void analyze(Lower *l) {
     if (l->named[i] || l->spill[i] == NONE) {
       continue;
     }
-    unsigned uses = 0;
-    for (uint32_t b = 1; b <= count && uses <= 4; b++) {
-      uses += !!(l->live[b * l->width + i / 32] & (1u << (i % 32)));
+    unsigned uses = 0, defs = 0, first = NONE;
+    for (uint32_t b = 1; b <= count; b++) {
+      size_t at = b * l->width + i / 32;
+      uint32_t mask = 1u << (i % 32);
+      defs += !!(defined[at] & mask);
+      if (l->live[at] & mask) {
+        if (!uses) {
+          first = b;
+        }
+        uses++;
+      }
+      if (defs > 1 && uses > 4) {
+        break;
+      }
     }
-    if (uses && uses <= 4) {
-      l->flow[i] = 1;
+    /* A live range starting after its only defining block cannot be
+       reached by any path bypassing the definition. Such a path would
+       propagate liveness back to entry. Reuse the outgoing SSA value
+       and any numeric proof instead of threading it through every edge. */
+    if (uses > 1 && defs == 1 && seen[i] < first) {
+      l->flow[i] = FLOW_SHARED;
+      l->spill[i] = NONE;
+    } else if (uses && uses <= 4) {
+      l->flow[i] = FLOW_ARGUMENT;
       l->spill[i] = NONE;
     }
   }
@@ -381,7 +401,8 @@ static void start_block(Lower *l, uint32_t params) {
 }
 
 static int block_input(const Lower *l, uint32_t block, uint32_t reg) {
-  return l->flow[reg] && (l->live[block * l->width + reg / 32] & (1u << (reg % 32)));
+  return l->flow[reg] == FLOW_ARGUMENT &&
+         (l->live[block * l->width + reg / 32] & (1u << (reg % 32)));
 }
 
 static void flow_block(Lower *l, uint32_t block) {
@@ -389,6 +410,9 @@ static void flow_block(Lower *l, uint32_t block) {
   size_t count = g->size;
   push(g, 0);
   for (uint32_t i = 0; i < l->fn->registers; i++) {
+    if (block > 1 && l->flow[i] == FLOW_SHARED) {
+      continue;
+    }
     l->numbers[i] = l->dirty[i] = 0;
     l->value[i] = NONE;
     if (block_input(l, block, i)) {
@@ -546,8 +570,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     const ZxInstruction *op = &f->code[i];
     const uint32_t *a = op->args;
     uint32_t v = 0, raw = 0, code = op->op, number = 0;
-    /* A raw id is valid only inside this block or for an entry parameter
-     * checked by the call boundary. Never infer types from source names. */
+    /* Raw IDs come from checked parameters or a local or dominating
+       definition. Never infer types from source names. */
     if ((code == ZX_OP_BINARY || code == ZX_OP_LUA_ARITH) && a[1] < 4 &&
         l->numbers[a[2]] && l->numbers[a[3]]) {
       const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV};

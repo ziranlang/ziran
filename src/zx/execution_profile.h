@@ -51,10 +51,9 @@ static inline void zx_count_entry(ZxRuntime *r, uint32_t index, int compiled) {
   if (profile && profile->runtime == r) {
     ZxEntryCounts *counts =
         index < profile->count ? &profile->entries[index] : &profile->loaded;
-    if (compiled) {
-      counts->compiled++;
-    } else {
-      counts->interpreted++;
+    uint64_t *counter = compiled ? &counts->compiled : &counts->interpreted;
+    if (*counter != UINT64_MAX) {
+      ++*counter;
     }
   }
 }

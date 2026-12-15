@@ -91,3 +91,58 @@ unsigned char *compiler_native_selection(const ZxProgram *program) {
   }
   return read_profile(program, path);
 }
+
+#ifdef __linux__
+#include "../zx/aot_profile.h"
+
+/* PGO always compiles the complete program. Bind counts to verified ZX03
+   bytes, independently of the older selective native compiler's format. */
+signed char *compiler_aot_profile(const ZxProgram *program, const char *digest,
+                                  char profile_digest[65]) {
+  const char *path = getenv("ZIRAN_ZX03_PROFILE");
+  if (!path) {
+    return NULL;
+  }
+  FILE *in = host_fopen(path, "rb");
+  if (!in) {
+    zx_error("cannot read ZX03 AOT training profile: %s", path);
+  }
+  char abi[65], *line = NULL;
+  zx_profile_abi(abi);
+  const char *header[] = {ZX_AOT_PROFILE_HEADER, digest, abi};
+  ZxSha256 hash = zx_sha256_begin();
+  size_t capacity = 0;
+  for (size_t i = 0; i < sizeof header / sizeof *header; ++i) {
+    profile_line(in, &line, &capacity);
+    if (strcmp(line, header[i])) {
+      zx_error("ZX03 AOT profile format, image or ABI mismatch: %s", path);
+    }
+    zx_sha256_update(&hash, line, strlen(line));
+    zx_sha256_update(&hash, "\n", 1);
+  }
+  signed char *heat = calloc(program->function_count ? program->function_count : 1, 1);
+  if (!heat) {
+    zx_error("out of memory");
+  }
+  int observed = 0;
+  for (uint32_t i = 0; i < program->function_count; ++i) {
+    profile_line(in, &line, &capacity);
+    char *end;
+    unsigned long long id, count;
+    if (!profile_number(line, &end, &id) || id != i || *end != '\t' ||
+        !profile_number(end + 1, &end, &count) || *end || count > UINT64_MAX) {
+      zx_error("invalid ZX03 AOT profile row for function %u", i);
+    }
+    observed |= count != 0;
+    heat[i] = count >= 1024 ? 1 : count ? 0 : -1;
+    zx_sha256_update(&hash, line, strlen(line));
+    zx_sha256_update(&hash, "\n", 1);
+  }
+  if (!observed || fgetc(in) != EOF || ferror(in) || fclose(in)) {
+    zx_error("empty or incomplete ZX03 AOT profile or extra rows: %s", path);
+  }
+  free(line);
+  zx_sha256_finish(hash, profile_digest);
+  return heat;
+}
+#endif

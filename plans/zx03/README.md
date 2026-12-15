@@ -252,6 +252,30 @@ still executes code constructed dynamically after startup through the language
 runtime. ZX02 packaging and other release defaults are unchanged. Keep the
 experimental measurement separate from the production benchmark.
 
+### Profile-guided Linux AOT
+
+Train an ordinary AOT package on a representative run, then rebuild from the
+same image. Use a fresh profile path and check the training process exited
+successfully. Keep training separate from measured launches.
+
+```sh
+ZIRAN_ZX03_TRAIN=/tmp/greetings.tsv /tmp/greetings-player/ziran-run \
+  --config /tmp/greetings-player/launch.json
+ZIRAN_ZX03_PROFILE=/tmp/greetings.tsv ./ziran package /tmp/greetings.zx \
+  -o /tmp/greetings-guided
+/tmp/greetings-guided/ziran-run --config /tmp/greetings-guided/launch.json
+```
+
+The compiler verifies the image digest, runtime layout, binder revision and
+one entry count per linked function. Within each translation unit it emits
+functions with at least 1,024 entries first, then other observed functions,
+then unobserved functions. All remain callable at their original indices.
+The guided build uses `-O2` and marks hot and cold functions below the large
+function limit. Ordinary AOT uses `-O1`. The library exports the training file
+SHA-256 as `zx_aot_profile_sha256`. These counts describe function entries
+only. A long loop in a function called once can dominate execution time.
+Report code size, build cost and measured run time separately for both modes.
+
 | Read | Question it settles |
 | --- | --- |
 | This document | Which code goes through ZX, what gets optimized and how execution stays correct |

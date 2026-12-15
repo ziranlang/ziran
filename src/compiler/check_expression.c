@@ -198,6 +198,45 @@ void require_type(Node *node, Type *value, Type *expected) {
                           "TS2322: value is not assignable to the declared type");
 }
 
+static int excess_field(Type *context, Type *field) {
+  return !field && context && context->kind == ZX_OBJECT && context->properties &&
+         !context->element && !context->number_index && !context->symbol_index &&
+         !context->library_name;
+}
+
+/* A contextual literal is checked one field at a time. If a surviving
+ * initializer already fails its field type, that field is the assignment
+ * error. The enclosing check still covers missing fields and spreads. */
+static void require_initializer(Check *c, Node *at, Node *expr, Type *value,
+                                Type *target) {
+  if (expr && expr->kind == N_OBJECT && target && target->kind == ZX_OBJECT && value &&
+      value->kind == ZX_OBJECT) {
+    for (Node *p = expr->items; p; p = p->next) {
+      if ((p->flags & F_SPREAD) || (p->b && p->b->kind != N_STRING) || !p->text ||
+          !p->a || !p->a->type) {
+        continue;
+      }
+      Type *field = check_context_property(c->frontend, target, p->text);
+      if (excess_field(target, field) ||
+          (field && !check_assignable(p->a->type, field, 0) &&
+           !check_object_overwritten(c->frontend, p))) {
+        return;
+      }
+    }
+  }
+  if (at->kind == N_CAST && at->name_start && !strcmp(at->text, "satisfies")) {
+    Node keyword = *at;
+    keyword.start = at->name_start;
+    if (!check_assignable(value, target, 0) &&
+        !check_missing_properties(&keyword, value, target)) {
+      source_diagnostic(at->source, keyword.start,
+                        "TS1360: Type does not satisfy the expected type.");
+    }
+    return;
+  }
+  require_type(at, value, target);
+}
+
 static void require_array_item(Node *node, Type *value, Type *array) {
   if (array->kind == TYPE_UNION) {
     require_array_item(node, value, array->element);
@@ -3822,6 +3861,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   }
   case N_OBJECT: {
     int spreading = expected && expected == c->spread_context;
+    Node *excess = NULL;
+    int conflict = 0;
     int has_spread = 0;
     for (Node *entry = n->items; entry; entry = entry->next) {
       has_spread |= !!(entry->flags & F_SPREAD);
@@ -3923,11 +3964,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         }
       }
       Type *target = check_context_property(c->frontend, context, p->text);
-      if (!spreading && !target && context && context->kind == ZX_OBJECT &&
-          context->properties && !context->element && !context->number_index &&
-          !context->symbol_index && !context->library_name) {
-        source_error(p->source, p->start,
-                     "TS2353: unknown property %s in object literal", p->text);
+      if (!spreading && !excess && excess_field(context, target)) {
+        excess = p;
       }
       /* A WebIDL dictionary can contain callbacks, just like an interface. */
       if (!target && context && context->kind == TYPE_ANY && context->name &&
@@ -3935,8 +3973,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         target = context;
       }
       Type *value = check_expression(c, p->a, target);
-      if (!spreading && !has_spread) {
-        require_type(p, value, target);
+      if (!spreading && !has_spread && target && !check_assignable(value, target, 0)) {
+        conflict = 1;
+        require_initializer(c, p, p->a, value, target);
       }
       Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
       prop->name = p->text;
@@ -3950,10 +3989,19 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       for (Node *entry = n->items; entry; entry = entry->next) {
         if (!(entry->flags & F_SPREAD) && (!entry->b || entry->b->kind == N_STRING) &&
             !check_object_overwritten(c->frontend, entry)) {
-          require_type(entry, entry->a->type,
-                       check_context_property(c->frontend, context, entry->text));
+          Type *field = check_context_property(c->frontend, context, entry->text);
+          if (field && !check_assignable(entry->a->type, field, 0)) {
+            conflict = 1;
+            require_initializer(c, entry, entry->a, entry->a->type, field);
+          }
         }
       }
+    }
+    /* Incompatible known fields take precedence over excess keys. Finish
+     * checking the literal so later reads see its actual properties. */
+    if (excess && !conflict) {
+      source_diagnostic(excess->source, excess->start,
+                        "TS2353: unknown property %s in object literal", excess->text);
     }
     break;
   }
@@ -4215,8 +4263,9 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       /* The resume slot holds the operand and then its iterator. */
       t = primitive(c, TYPE_ANY);
     } else if (!strcmp(n->text, "satisfies")) {
-      require_type(n, async_value ? frontend_awaited(c->frontend, value) : value,
-                   target);
+      require_initializer(c, n, n->a,
+                          async_value ? frontend_awaited(c->frontend, value) : value,
+                          target);
       t = value;
     } else {
       if (!assertion && (n->flags & F_ASSERTS) && target->kind != TYPE_NEVER &&
@@ -4399,7 +4448,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
                               (n->b->flags & F_UNASSIGNED_READ) && n->b->symbol
                           ? frontend_symbol_type(c->frontend, n->b->symbol)
                           : t;
-        require_type(location, value, a);
+        /* The assignment span includes grouping parentheses. Binding errors
+         * on an immutable name still refer to the name itself. */
+        Node span = *location;
+        if (location == n->a && n->start < location->start) {
+          span.start = n->start;
+        }
+        require_initializer(c, &span, n->b, value, a);
       }
       /* A successful write of a function to an optional callback establishes
          its declared signature. Keep the same type as the already-defined
@@ -4451,8 +4506,14 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         context = strip_nullish(c->frontend, declared);
       }
       Narrow *entry = branch.flow;
-      Type *b = check_expression(&branch, n->b, context ? context : expected);
-      t = frontend_logical(c->frontend, a, b, n);
+      /* Only possible result values are checked against the assignment
+       * target. Still check the right operand for its own errors. */
+      Type *right_context = context ? context : expected;
+      if (!continued && n->b->kind == N_OBJECT) {
+        right_context = NULL;
+      }
+      Type *b = check_expression(&branch, n->b, right_context);
+      t = !continued && returned ? returned : frontend_logical(c->frontend, a, b, n);
       /* Pure guards only narrow the right operand. Rejoining those facts
        * into the enclosing expression loses the original receiver type. */
       if (branch.flow == entry) {
@@ -4883,7 +4944,7 @@ void check_binding(Check *c, Node *n) {
         (declared->kind == ZX_VOID || declared->kind == ZX_NULL);
     if (!invalid_empty_pattern && (n->a->kind == N_NAME || n->b->kind != N_OBJECT ||
                                    before == c->frontend->arena.diagnostic_count)) {
-      require_type(n, value, declared);
+      require_initializer(c, n, n->b, value, declared);
     }
   } else if ((n->flags & F_CONST) && !(n->flags & F_AMBIENT)) {
     source_diagnostic(n->source, n->start,
@@ -4941,7 +5002,13 @@ void check_binding(Check *c, Node *n) {
     if (s->declaration != n) {
       Type *previous = frontend_symbol_type(c->frontend, s);
       Type *next = declared ? declared : widen(value);
-      if ((next->kind == ZX_FUNCTION && previous->kind == ZX_FUNCTION &&
+      /* An explicit any and a concrete type are mutually assignable, but
+       * they do not declare the same variable type. */
+      int declared_any = (previous->kind == TYPE_ANY && s->declaration &&
+                          (s->declaration->annotation || !s->declaration->b)) ||
+                         (declared && declared->kind == TYPE_ANY);
+      if ((declared_any && (next->kind == TYPE_ANY) != (previous->kind == TYPE_ANY)) ||
+          (next->kind == ZX_FUNCTION && previous->kind == ZX_FUNCTION &&
            next->arity != previous->arity) ||
           !check_assignable(next, previous, 0) ||
           !check_assignable(previous, next, 0)) {

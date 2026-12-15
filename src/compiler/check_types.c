@@ -448,6 +448,14 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   }
   int primitive =
       from->kind == ZX_STRING || from->kind == ZX_NUMBER || from->kind == ZX_BOOLEAN;
+  /* A scalar exposes its boxed toString method to structural views. */
+  if (primitive && to->kind == ZX_OBJECT && !to->element && !to->number_index &&
+      !to->symbol_index && to->properties && !to->properties->next &&
+      !strcmp(to->properties->name, "toString")) {
+    Type text = {.kind = ZX_STRING};
+    Type method = {.kind = ZX_FUNCTION, .result = &text};
+    return assignable(&method, to->properties->type, depth + 1, path);
+  }
   if (to->properties &&
       ((primitive && to->kind == from->kind) ||
        ((from->kind == ZX_FUNCTION || (primitive && from->properties)) &&

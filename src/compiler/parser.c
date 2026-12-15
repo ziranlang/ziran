@@ -2238,6 +2238,7 @@ Node *parse_expression(Parser *p, int minimum) {
       Node *cast = source_node(l->source, N_CAST, expression_start);
       cast->flags |= F_ASSERTS;
       cast->text = l->token.text;
+      cast->name_start = l->token.start;
       lex_next(l);
       cast->a = left;
       cast->annotation = parse_assertion_type(p);

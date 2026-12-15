@@ -263,8 +263,12 @@ static void declarations03(Decode03 *d) {
         Value03 *v = d->values + id - 1;
         *v = (Value03){.type = type, .block = b};
         if (op == V3_BOX && n == 1) {
-          v->known = 1;
+          v->known = UINT32_MAX;
           v->slot = zx_image_word(in.data + in.at);
+        } else if (op == V3_INTRINSIC && n == 3 &&
+                   zx_image_word(in.data + in.at) == ZX_OP_UNARY &&
+                   !zx_image_word(in.data + in.at + 4)) {
+          v->known = V3_BOOL;
         }
       }
       in.at += (size_t)n * 4;
@@ -272,7 +276,7 @@ static void declarations03(Decode03 *d) {
   }
   for (uint32_t i = d->count; i < id; ++i) {
     Value03 *v = d->values + i;
-    if (v->known) {
+    if (v->known == UINT32_MAX) {
       require03(d->in, v->slot < id, "undefined box input");
       v->known = d->values[v->slot].type;
       v->slot = 0;

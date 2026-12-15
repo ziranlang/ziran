@@ -57,6 +57,30 @@ unsupported. Class definitions support `@staticmethod`, `@classmethod`,
 
 These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
 
+`io` and `_io` provide `StringIO` and `BytesIO` for in-memory reads, writes,
+seeking, truncation and context management. Text streams count Unicode characters
+and use the default newline mode. `_pyio` supports `BytesIO` only. Its text wrapper
+uses a different position format.
+
+`codecs` and `_codecs` convert UTF-8, ASCII and Latin-1 data. The UTF-8 decoder
+accepts incomplete trailing sequences when `final` is false. Strict and replacement
+error handling are available. Ignoring errors during UTF-8 decoding is unsupported.
+`encodings.normalize_encoding` normalizes ASCII names.
+
+`contextvars` and `_contextvars` support `ContextVar` defaults, set and reset
+tokens, context copies and `Context.run`. `queue` supports FIFO, LIFO, priority
+and simple queues, including nonblocking operations, task accounting and shutdown.
+`_queue` provides `SimpleQueue` and `Empty`. Operations that would have to wait for
+another task raise `NotImplementedError`.
+
+## Names and identity
+
+`import builtins` and `from builtins import name` expose the implemented constructors, functions and exception classes even if a local name shadows one of them. Scope-dependent calls such as `locals()` currently require a direct call by name.
+
+At module scope, `globals()`, `locals()` and `vars()` share a mapping of initialized bindings. In functions, `locals()` and `vars()` take snapshots of arguments and local variables. `dir()` sorts the visible names. Only the zero-argument forms are supported. Dynamically adding names to a namespace does not create new compiler bindings.
+
+`id()` assigns integer identities within a compiled module. Primitive values use the execution engine’s identity rules. `hash()` supports numeric values including complex numbers, tuples, frozen sets, custom `__hash__` methods and rejection of mutable containers. String and byte hashes are implementation-specific. Do not persist them or compare them across runtimes.
+
 ## Tk windows on Linux
 
 Tkinter programs can create real Tk 8.6 windows from a saved ZX image or a native executable. Install the Tcl and Tk 8.6 shared libraries and provide an X display. The host opens the libraries when the first interpreter is created. Headless programs that do not use Tk need neither library. Browser, Android and Windows hosts do not provide this binding.

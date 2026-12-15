@@ -286,17 +286,8 @@ if [ "$NEEDS_SQLITE" = 1 ]; then
     fi
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
-if [ -s "$BUILD/services.permissions" ]; then
-    node --input-type=module - "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" <<'JS'
-import fs from 'node:fs';
-const [source,permissions,output] = process.argv.slice(2);
-const text = fs.readFileSync(source,'utf8');
-const declarations = fs.readFileSync(permissions,'utf8').split('\n').filter(Boolean).map(name => {
-    if (!/^[a-zA-Z0-9_.]+$/.test(name)) throw Error('invalid Android permission');
-    return `<uses-permission android:name="${name}"/>`;
-}).join('\n');
-fs.writeFileSync(output,text.replace('</manifest>',declarations+'\n</manifest>'));
-JS
+if [ -s "$BUILD/services.permissions" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
+    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION"
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 

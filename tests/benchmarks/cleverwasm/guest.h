@@ -54,6 +54,7 @@ static u32 grow(u32 count) {
 #define wasm_sqrt sqrt
 #define wasm_sqrtf(x) ((f32)sqrt(x))
 #define wasm_ceil ceil
+#define wasm_ceilf(x) ((f32)ceil(x))
 #define wasm_floor floor
 #define wasm_trunc trunc
 #define wasm_truncf(x) ((f32)trunc(x))
@@ -98,6 +99,10 @@ static u64 I64_POPCNT(u64 x) {
     count++;
   }
   return count;
+}
+
+static u32 I32_POPCNT(u32 x) {
+  return (u32)I64_POPCNT(x);
 }
 
 static u32 word(zx_value buffer, int offset) {

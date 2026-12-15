@@ -2,6 +2,8 @@
 from pathlib import Path
 import re
 
+from indirect import lower_indirect
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -10,8 +12,6 @@ def adapt(path, case, samples=5, warmups=3):
     head, sep, body = raw.rpartition('  return NULL;\n}')
     if not sep or 'FUNC_PROLOGUE' not in body:
         raise ValueError('Unrecognized wasm2c output')
-    if 'CALL_INDIRECT(' in body:
-        raise ValueError('Indirect function table')
     if case['id'].startswith('calls/'):
         raise ValueError('Host boundary requires an equivalent external call')
     pieces = [(HERE / 'guest.h').read_text()]
@@ -39,6 +39,9 @@ def adapt(path, case, samples=5, warmups=3):
     instantiate = re.search(r'void wasm2c_guest_instantiate\(.*?\) \{(.*?)\n}',head,re.S)
     if instantiate:
         init.extend(f'{name}();' for name in re.findall(r'^  (w2c_guest_\w+)\(instance\);',instantiate[1],re.M))
+    dispatchers = []
+    if 'CALL_INDIRECT(' in body:
+        body, dispatchers = lower_indirect(head, body)
     # A single instance per process. Preserve every guest body, including helpers.
     body = re.sub(r'#if WASM_RT_USE_SEGUE_FOR_THIS_MODULE\n[^#]*#endif', '',body)
     body = re.sub(r'w2c_guest\* instance(?:, )?', '', body)
@@ -63,6 +66,7 @@ def adapt(path, case, samples=5, warmups=3):
         raise ValueError('Expected an i32 export')
     for signature in re.findall(r'^(?:u32|u64|f32|f64|void) w2c_guest_\w+\([^)]*\) \{',body,re.M):
         pieces.append('static '+signature[:-2]+';')
+    pieces.extend(dispatchers)
     pieces.append(body)
     args = ', '.join(str(x)+'u' for x in case['args'])
     pieces.append(f'''int main(void) {{

@@ -182,7 +182,7 @@ int main(int argc, char **argv) {
     if (strcmp(jit, "1") && strcmp(jit, "profile")) {
       zx_error("ZIRAN_ZX03_JIT expects 0, 1 or profile");
     }
-    if (!providers.zx03 || providers.aot) {
+    if (providers.aot) {
       zx_error("the loop JIT requires direct ZX03 execution");
     }
 #ifdef ZX_TRACE_X64

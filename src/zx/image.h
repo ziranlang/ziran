@@ -5,14 +5,14 @@
 #include <stdint.h>
 #include <string.h>
 
-#define ZX_IMAGE_MAGIC "ZX02"
+#define ZX_IMAGE_MAGIC "ZX03"
 
-enum { ZX_IMAGE_HEADER_SIZE = 8, ZX_IMAGE_VERSION = 2 };
+enum { ZX_IMAGE_HEADER_SIZE = 16, ZX_IMAGE_VERSION = 3 };
 
 /* Optional byte positions from the validating reader. Only inspectors request
  * these tables. The caller owns all three allocated arrays. */
 typedef struct {
-  uint32_t revision, blocks, values;
+  uint32_t blocks, values;
   char digest[65];
   size_t modules, functions, entries, resources, end;
   size_t *module_offsets, *function_offsets, *resource_payloads;
@@ -43,12 +43,8 @@ static inline int zx_image_has_magic(const void *bytes, size_t size) {
 
 static inline int zx_image_is_current(const void *bytes, size_t size) {
   const unsigned char *p = bytes;
-  if (size >= 16 && !memcmp(p, "ZX03", 4)) {
-    return zx_image_word(p + 4) == 3 && zx_image_word(p + 8) == size &&
-           zx_image_word(p + 12) == 0;
-  }
-  return zx_image_has_magic(bytes, size) &&
-         zx_image_word((const unsigned char *)bytes + 4) == ZX_IMAGE_VERSION;
+  return zx_image_has_magic(bytes, size) && zx_image_word(p + 4) == ZX_IMAGE_VERSION &&
+         zx_image_word(p + 8) == size && zx_image_word(p + 12) == 0;
 }
 
 #endif

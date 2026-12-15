@@ -1,8 +1,7 @@
 /* Convert the linked frontend IR into the portable, explicitly typed graph.
  * Branches split blocks. Short-lived temporaries cross edges as explicit
  * arguments. Within a block moves are SSA aliases, never copies. */
-#include "driver.h"
-#include "packages.h"
+#include "../zx/encode.h"
 #include "../zx/ops03.h"
 #include "../zx/lua_ops.h"
 #include <stdlib.h>
@@ -931,9 +930,7 @@ static uint32_t intern_ascii(Graph *g, const ZxProgram *p, const char *name,
   return id;
 }
 
-CompilerImage driver_encode_zx03(Driver *d) {
-  const ZxProgram *p = &d->runtime->program;
-  ZxValue android = package_android_entries(d->runtime, &d->arena, d->sdk_lock);
+CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue android) {
   uint32_t scoped[3] = {0};
   uint32_t *mime = slots(p->resource_count), *imports[3], interface[3] = {0}, abi = 0,
            import_count = 0;
@@ -1008,7 +1005,7 @@ CompilerImage driver_encode_zx03(Driver *d) {
         if (i && android.type == ZX_OBJECT) {
           for (uint32_t j = 0; j < p->string_count; j++) {
             if (imports[i][j] &&
-                zx_get(d->runtime, android, p->strings[j]).type != ZX_VOID) {
+                zx_get(runtime, android, p->strings[j]).type != ZX_VOID) {
               if (!scoped[i]) {
                 scoped[i] = intern_ascii(g, p, zx03_android_interfaces[i], table);
               }
@@ -1260,14 +1257,4 @@ CompilerImage driver_encode_zx03(Driver *d) {
   zx_load(&verifier, data, g->size * 4);
   zx_dispose(&verifier);
   return (CompilerImage){data, g->size * 4, g->capacity * 4};
-}
-
-void driver_write_zx03(Driver *d, const char *path) {
-  CompilerImage image = driver_encode_zx03(d);
-  driver_directory(path);
-  FILE *out = host_fopen(path, "wb");
-  if (!out || fwrite(image.data, 1, image.length, out) != image.length || fclose(out)) {
-    zx_error("cannot write %s", path);
-  }
-  free(image.data);
 }

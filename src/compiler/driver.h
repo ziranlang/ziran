@@ -37,7 +37,6 @@ char *driver_path(Driver *, const char *, const char *);
 char *driver_read(Driver *, const char *, size_t *);
 void driver_directory(const char *);
 CompilerImage driver_encode_zx03(Driver *);
-void driver_write_zx03(Driver *, const char *);
 const char *driver_project(Driver *, const char *);
 char *driver_build_scratch(Driver *);
 void driver_remove_build(const char *);
@@ -45,7 +44,7 @@ void driver_write_image(const ZxProgram *, const char *);
 void driver_aot(Driver *, const char *output, CompilerImage);
 void driver_package_host(Driver *, const char *input, const char *output,
                          CompilerImage);
-void driver_native(Driver *, const char *target, const char *output);
+void driver_native(Driver *, const char *target, const char *output, CompilerImage);
 void driver_services(Driver *, const char *, const char *, int);
 char *driver_web_services(Driver *);
 char *driver_web_natives(Driver *);

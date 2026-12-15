@@ -846,11 +846,7 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
   int discover = 1;
   const char *runner = prepare_runner(d, &discover);
   ZxValue modules = prepare_providers(d, NULL, discover);
-  CompilerImage encoded = {0};
-  if (!image.data) {
-    encoded = compiler_image(&d->runtime->program, 0);
-    image = encoded;
-  }
+
 #ifdef _WIN32
   /* The Windows child opens its own files. Keep the configuration out of
    * the app's arguments, and remove both files after it has finished. */
@@ -876,7 +872,6 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
   pass_descriptors(d, image_fd, modules);
   driver_argument(d, input);
 #endif
-  free(encoded.data);
   for (size_t i = 0; args[i]; i++) {
     driver_argument(d, args[i]);
   }
@@ -1002,18 +997,12 @@ void driver_package_host(Driver *d, const char *input, const char *output,
   }
   const char *name = image_filename(d, input);
   const char *file = driver_path(d, output, name);
-  int aot = 0;
+  write_bytes(file, image.data, image.length);
 #ifdef __linux__
-  aot = image.length >= 4 && !memcmp(image.data, "ZX03", 4);
+  driver_aot(d, driver_path(d, output, "program.so"), image);
+  write_launch(d, output, ".", name, libraries, 1);
+#else
+  write_launch(d, output, ".", name, libraries, 0);
 #endif
-  if (aot) {
-    driver_aot(d, driver_path(d, output, "program.so"), image);
-  }
-  if (image.data) {
-    write_bytes(file, image.data, image.length);
-  } else {
-    driver_write_image(&d->runtime->program, file);
-  }
-  write_launch(d, output, ".", name, libraries, aot);
   puts(output);
 }

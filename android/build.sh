@@ -141,7 +141,7 @@ EOF
 LDFLAGS=""
 image_format=$(head -c 4 "$IMAGE")
 case "$image_format" in
-    ZX03|ZX02) ;;
+    ZX03) ;;
     *)
         echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
         exit 1 ;;
@@ -155,15 +155,8 @@ if [ "$RUNNER" = 1 ]; then
 else
     APP_SOURCE=$BUILD/app.c
     CFLAGS="$CFLAGS -DZIRAN_NATIVE"
-    # The stripped native metadata encoder writes ZX02. Keep the original
-    # ZX03 module graph alongside native bindings from that same image.
-    if [ "$image_format" = ZX03 ]; then
-        "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.c"
-        cp "$IMAGE" "$BUILD/assets/app.zx"
-    else
-        "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only \
-            -o "$BUILD/app.c" --metadata-out "$BUILD/assets/app.zx"
-    fi
+    "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.c"
+    cp "$IMAGE" "$BUILD/assets/app.zx"
 fi
 if [ -n "${ZIRAN_ANDROID_RECEIPT:-}" ]; then
     node --input-type=module - "$BUILD/assets" "$ZIRAN_ANDROID_RECEIPT" <<'JS'

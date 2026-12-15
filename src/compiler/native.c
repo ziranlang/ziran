@@ -746,7 +746,8 @@ void compiler_emit_group(FILE *out, const ZxProgram *p, uint32_t first, uint32_t
 }
 
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
-                          const unsigned char *compiled) {
+                          const unsigned char *compiled, CompilerImage image,
+                          const char *digest) {
   fputs("#include \"zx/native_ops.h\"\n#include <stdio.h>\n\n", out);
   if (compiled) {
     /* Counts from a partial build would report every bytecode function as
@@ -756,7 +757,7 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
           "#endif\n\n",
           out);
   }
-  compiler_emit_native_counts(out, p);
+  compiler_emit_native_counts(out, p, digest);
   if (uses_scalar_data(p)) {
     fputs("#define ZIRAN_SCALAR_DATA 1\n", out);
   }
@@ -797,5 +798,5 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
   if (functions_only) {
     return;
   }
-  zx2c_emit_host(out, p, features, compiled);
+  zx2c_emit_host(out, p, features, image);
 }

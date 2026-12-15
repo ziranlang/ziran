@@ -38,7 +38,7 @@ char zx_app_root[PATH_MAX];
 struct RunLibrary {
   char *path, *name, *entry;
   void *library, *registration;
-  int string_service, ui, built_in, runtime_only, zx03_only;
+  int string_service, ui, built_in, runtime_only;
 };
 
 static ZxValue property(ZxRuntime *r, ZxValue object, const char *name) {
@@ -235,10 +235,7 @@ static const RunLibrary standard[] = {
                        .entry = "zx_timed_clipboard_prepare",
                        .path = "$ORIGIN/zx-clipboard.so"},
     {.name = "desktop", .entry = "zx_desktop_prepare", .path = "$ORIGIN/zx-desktop.so"},
-    {.name = "http",
-     .entry = "zx_http_prepare",
-     .path = "$ORIGIN/zx-http.so",
-     .zx03_only = 1},
+    {.name = "http", .entry = "zx_http_prepare", .path = "$ORIGIN/zx-http.so"},
     {.name = "namespace",
      .entry = "zx_namespace_prepare",
      .path = "$ORIGIN/zx-namespace.so"},
@@ -269,7 +266,7 @@ typedef struct {
 static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_t id) {
   RunBindings *bindings = host;
   RunProviders *providers = bindings->providers;
-  if (providers->zx03 && op != ZX_OP_BUILTIN) {
+  if (op != ZX_OP_BUILTIN) {
     if (providers->import_count == providers->import_capacity) {
       size_t n = providers->import_capacity ? providers->import_capacity * 2 : 16;
       if (n < providers->import_capacity || n > SIZE_MAX / sizeof(RunImport)) {
@@ -295,9 +292,6 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
   } else {
     const ZxHeap *name = r->program.strings[id].heap;
     for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {
-      if (standard[k].zx03_only && !providers->zx03) {
-        continue;
-      }
       const char *key = standard[k].name;
       size_t i = 0;
       while (i < name->length && key[i] && name->text[i] == (unsigned char)key[i]) {
@@ -316,10 +310,9 @@ static void read_program(ZxRuntime *r, int fd, const char *name,
                          ZxImageLayout *layout) {
   size_t length;
   void *bytes = zx_posix_map_file(fd, name, &length);
-  providers->zx03 = length >= 4 && !memcmp(bytes, "ZX03", 4);
   RunBindings requirements = {providers, needed};
   ZxImageBindings bindings = {&requirements, require_binding};
-  zx_load_image(r, bytes, length, layout, needed || providers->zx03 ? &bindings : NULL);
+  zx_load_image(r, bytes, length, layout, &bindings);
   munmap(bytes, length);
 }
 
@@ -386,9 +379,6 @@ static void *load_aot(ZxRuntime *runtime, const char *image, const char *library
   free(layout.module_offsets);
   free(layout.function_offsets);
   free(layout.resource_payloads);
-  if (layout.revision != 3) {
-    zx_error("AOT package requires a ZX03 image");
-  }
   void *handle = dlopen(library, RTLD_NOW | RTLD_LOCAL);
   if (!handle) {
     zx_error("cannot open ZX03 compiled code: %s", dlerror());
@@ -620,11 +610,7 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
 #else
     void *entry = dlsym(library->library, library->entry);
 #ifdef __linux__
-    /* Legacy string services exchange only UTF-8 buffers. All other
-       providers receive runtime values, including when reading ZX02. */
-    if (providers.zx03 || !library->string_service) {
-      check_provider_layout(library->library, library->name);
-    }
+    check_provider_layout(library->library, library->name);
 #endif
 #endif
     if (!entry) {

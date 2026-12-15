@@ -1278,7 +1278,6 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   }
   free(operations);
   if (layout) {
-    layout->revision = 3;
     layout->modules = in->at;
     zx_sha256_hex((const char *)in->data, in->length, layout->digest);
   }

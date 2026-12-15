@@ -1,14 +1,9 @@
 /* Optional generated-function entry counts, separate from production timing. */
 #include "../zx2c/emit.h"
-#include "../zx/sha256.h"
 #include <stdlib.h>
 
-void compiler_emit_native_counts(FILE *out, const ZxProgram *program) {
-  CompilerImage image = compiler_image(program, 0);
-  char digest[65];
-  zx_sha256_hex((const char *)image.data, image.length, digest);
-  free(image.data);
-
+void compiler_emit_native_counts(FILE *out, const ZxProgram *program,
+                                 const char *digest) {
   fputs("#ifdef ZIRAN_NATIVE_COUNTS\n"
         "#include <stdlib.h>\n\n",
         out);

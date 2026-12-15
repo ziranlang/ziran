@@ -797,7 +797,7 @@ static void comp(Python *, Tree *, const PyConsumer *);
 
 static void call(Python *p, Tree *n) {
   Tree *fn = field(n, "func"), *arg = field(n, "args");
-  if (p->arena->zx03 && is(fn, "Name") && is(arg, "GeneratorExp") && !more(arg) &&
+  if (is(fn, "Name") && is(arg, "GeneratorExp") && !more(arg) &&
       !field(n, "keywords") && !name_bound(p, text(fn, "id"))) {
     for (size_t i = 0; i < sizeof consumers / sizeof *consumers; i++) {
       if (!strcmp(text(fn, "id"), consumers[i].name)) {
@@ -836,7 +836,7 @@ static void call(Python *p, Tree *n) {
 /* A direct use of the builtin with fixed arity needs only its induction
    values. Keep evaluation left to right, including for empty ranges. */
 static int range_call(Python *p, Tree *iter) {
-  if (!p->arena->zx03 || !is(iter, "Call") || field(iter, "keywords")) {
+  if (!is(iter, "Call") || field(iter, "keywords")) {
     return 0;
   }
   Tree *fn = field(iter, "func");
@@ -967,11 +967,10 @@ static void comp(Python *p, Tree *n, const PyConsumer *consumer) {
     expr(p, field(n, "value"));
   } else {
     emit(p, "%s",
-         consumer         ? consumer->before
-         : generator      ? "yield ("
-         : set            ? "$out.add("
-         : p->arena->zx03 ? "$method($out,'append',"
-                          : "$out.push(");
+         consumer    ? consumer->before
+         : generator ? "yield ("
+         : set       ? "$out.add("
+                     : "$method($out,'append',");
     expr(p, field(n, "elt"));
   }
   emit(p, "%s", consumer ? consumer->after : ");");
@@ -1016,7 +1015,7 @@ static void expr(Python *p, Tree *n) {
     name_ref(p, n);
   } else if (is(n, "BinOp")) {
     double folded;
-    if (p->arena->zx03 && constant_integer(p, n, 24, &folded)) {
+    if (constant_integer(p, n, 24, &folded)) {
       emit(p, "(%lld)", (long long)folded);
       return;
     }
@@ -1321,8 +1320,7 @@ static void assign(Python *p, Tree *t, unsigned id) {
    store, then visit targets in source order, including repeated names and
    subscriptions whose addresses can depend on an earlier assignment. */
 static int unpack_literal(Python *p, Tree *target, Tree *value) {
-  if (!p->arena->zx03 || more(target) ||
-      (!is(target, "Tuple") && !is(target, "List")) ||
+  if (more(target) || (!is(target, "Tuple") && !is(target, "List")) ||
       (!is(value, "Tuple") && !is(value, "List"))) {
     return 0;
   }
@@ -1665,6 +1663,9 @@ static const char *stdlib_module(const char *module) {
   static const struct {
     const char *name, *file;
   } entries[] = {
+      {"io", "io.c"},
+      {"_io", "io.c"},
+      {"_pyio", "pyio.c"},
       {"_stat", "stat.c"},
       {"calendar", "calendar.c"},
       {"stat", "stat.c"},
@@ -2114,7 +2115,7 @@ Node *python_parse(const char *compiler_root, Source *source, int entry) {
   size_t helpers = link_intrinsics(p);
   p->generated->text = p->buffer;
   Node *root = source_parse(p->generated, 0);
-  if (root && p->arena->zx03) {
+  if (root) {
     python_selectors(root, "$method", "name", 1);
     python_selectors(root, "$compare", "op", 0);
     python_selectors(root, "$binary", "op", 0);

@@ -63,7 +63,7 @@ ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/t
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops03.h src/zx/i32.h src/zx/read03.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
-ZX2C_SRCS := src/compiler/image.c src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
+ZX2C_SRCS := src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
 ZX2C_SRCS += src/zx2c/io.c src/zx2c/features.c src/zx2c/host.c
 ZX2C_HEADERS := src/compiler/byte_builder.h src/compiler/scalar_trace.h src/compiler/numeric_leaf.h src/compiler/packed_leaf.h src/zx/encode.h src/zx2c/emit.h src/compiler/compiler.h src/platform/compat.h
 COMPILER_SRCS := src/compiler/main.c src/compiler/zx03.c $(ZX2C_SRCS)
@@ -195,7 +195,7 @@ $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o $@ $(filter %.c,$^) -lsqlite3 -lm
 
 ZX_PACK_MODULES := src/zx/lua modules/math modules/json modules/host
-ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/emit.h src/compiler/image.c $(ZX_HEADERS)
+ZX_PACK_INPUTS := tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) $(wildcard src/compiler/lua/*) src/compiler/emit.h src/compiler/zx03.c $(ZX_HEADERS)
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
@@ -309,7 +309,7 @@ endif
 
 # Compile the shared graph reader only for clients of the JavaScript VM.
 EMCC ?= $(if $(shell command -v emcc),emcc,$(HOME)/emsdk/upstream/emscripten/emcc)
-$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c src/compiler/image.c $(ZX_HEADERS) src/zx/encode.h src/compiler/compiler.h
+$(BUILD_DIR)/zx-reader.wasm: tools/web/reader.c src/zx/load.c src/zx/value.c src/zx/native.c $(ZX_HEADERS)
 	@mkdir -p $(@D)
 	EMCC_CORES=1 $(EMCC) -Oz -Isrc -ffunction-sections -fdata-sections --no-entry \
 		-sSTANDALONE_WASM -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 \

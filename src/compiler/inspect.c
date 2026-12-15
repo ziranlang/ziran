@@ -74,29 +74,21 @@ static void module_identity(Driver *d, uint32_t index, uint32_t first,
 
 static void image_details(Driver *d, const ZxImageLayout *layout) {
   ZxProgram *p = &d->runtime->program;
-  const char *names[] = {"Header",    "Strings",      "Modules",
-                         "Functions", "Entry points", "Resources"};
+  const char *names[] = {"Header",    "Literals, signatures and imports",
+                         "Modules",   "Functions",
+                         "Resources", "Entry and locations"};
   size_t positions[] = {0,
                         ZX_IMAGE_HEADER_SIZE,
                         layout->modules,
                         layout->functions,
-                        layout->entries,
                         layout->resources,
+                        layout->entries,
                         layout->end};
-  if (layout->revision == 3) {
-    names[1] = "Literals, signatures and imports";
-    names[4] = "Resources";
-    names[5] = "Entry and locations";
-    positions[1] = 16;
-    positions[4] = layout->resources;
-    positions[5] = layout->entries;
-    printf(",\n  \"sha256\": \"%s\", \"blocks\": %u, \"values\": %u", layout->digest,
-           layout->blocks, layout->values);
-  }
+  printf(",\n  \"sha256\": \"%s\", \"blocks\": %u, \"values\": %u", layout->digest,
+         layout->blocks, layout->values);
   printf(
       ",\n  \"format\": \"%s\", \"version\": %u, \"strings\": %u,\n  \"sections\": [",
-      layout->revision == 3 ? "ZX03" : ZX_IMAGE_MAGIC,
-      layout->revision == 3 ? 3 : ZX_IMAGE_VERSION, p->string_count);
+      ZX_IMAGE_MAGIC, ZX_IMAGE_VERSION, p->string_count);
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     printf("%s{\"name\": \"%s\", \"offset\": %zu, \"size\": %zu}", i ? ", " : "",
            names[i], positions[i], positions[i + 1] - positions[i]);

@@ -25,24 +25,21 @@ int ziran_main(int argc, char **argv) {
 #else
 int main(int argc, char **argv) {
 #endif
-  const char *input = NULL, *output = NULL, *metadata = NULL;
+  const char *input = NULL, *output = NULL;
   int functions_only = 0;
   for (int i = 1; i < argc; i++) {
     const char *arg = argv[i];
     if (!strcmp(arg, "--help") || !strcmp(arg, "-h")) {
-      puts("usage: zx2c IMAGE.zx|- [-o FILE.c] [--functions-only [--metadata-out "
-           "NATIVE.zx]]\n"
-           "Read a linked ZX image and write C to stdout or FILE.c.\n"
-           "An embedding host must bind functions to their matching native metadata.");
+      puts("usage: zx2c IMAGE.zx|- [-o FILE.c] [--functions-only]\n"
+           "Read a linked ZX03 image and write C to stdout or FILE.c.");
       return 0;
     } else if (!strcmp(arg, "--functions-only")) {
       functions_only = 1;
-    } else if (!strcmp(arg, "-o") || !strcmp(arg, "--metadata-out")) {
-      const char **option = !strcmp(arg, "-o") ? &output : &metadata;
-      if (*option || ++i == argc || !*argv[i]) {
-        zx_error("%s requires a single output path", arg);
+    } else if (!strcmp(arg, "-o")) {
+      if (output || ++i == argc || !*argv[i]) {
+        zx_error("-o requires a single output path");
       }
-      *option = argv[i];
+      output = argv[i];
     } else if (input || (arg[0] == '-' && arg[1])) {
       zx_error("unexpected argument %s", arg);
     } else {
@@ -52,30 +49,25 @@ int main(int argc, char **argv) {
   if (!input) {
     zx_error("expected a ZX image or - for stdin (see zx2c --help)");
   }
-  if (metadata && !functions_only) {
-    zx_error("--metadata-out requires --functions-only");
-  }
-  if (same_path(input, output) || same_path(input, metadata) ||
-      same_path(output, metadata)) {
-    zx_error("input, C output and native metadata must use distinct paths");
+  if (same_path(input, output)) {
+    zx_error("input and C output must use distinct paths");
   }
   ZxRuntime runtime = {0};
-  if (!strcmp(input, "-")) {
-    CompilerImage image = zx_read_stdin("ZX");
-    zx_load(&runtime, image.data, image.length);
-    free(image.data);
-  } else {
-    zx_load_file(&runtime, input);
+  FILE *file = !strcmp(input, "-") ? stdin : host_fopen(input, "rb");
+  if (!file) {
+    zx_error("cannot open %s", input);
   }
+  CompilerImage image = zx_read_stream(file, "ZX03");
+  if (file != stdin) {
+    fclose(file);
+  }
+  zx_load(&runtime, image.data, image.length);
   FILE *source = output ? open_output(output) : stdout;
-  if (same_path(output, metadata)) {
-    zx_error("C output and native metadata must use distinct paths");
-  }
-  FILE *native = metadata ? open_output(metadata) : NULL;
-  zx2c_write(&runtime.program, source, functions_only, native);
-  if ((output && fclose(source)) || (native && fclose(native))) {
+  zx2c_write(&runtime.program, source, functions_only, image);
+  if (output && fclose(source)) {
     zx_error("cannot finish native output");
   }
+  free(image.data);
   zx_dispose(&runtime);
   return 0;
 }

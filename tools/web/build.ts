@@ -6,8 +6,6 @@ import { build } from "esbuild";
 import {
   ASYNC_RESULT,
   decode,
-  encode,
-  isGraph,
   hasMountedService,
   OP,
   type ZxProgram
@@ -123,12 +121,6 @@ export async function buildWeb(
   const compiled =
     !runner && !preview && !cExecutor ? compileBundle(program) : undefined;
   const factory = compiled?.source;
-  // Retain the entire portable program. Pack its string and instruction
-  // records before hashing so the preload and fetch verify the bytes served.
-  if (factory && !isGraph(image)) {
-    image = encode(program, true);
-    fs.writeFileSync(path.join(output, "app.zx"), image);
-  }
   // Keep code and data together if a browser or CDN caches just one file.
   const integrity = factory
     ? "sha256-" + createHash("sha256").update(image).digest("base64")

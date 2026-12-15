@@ -32,7 +32,7 @@ interface GraphReader {
   memory: WebAssembly.Memory;
   _initialize(): void;
   malloc(size: number): number;
-  read_graph(bytes: number, size: number, length: number): number;
+  read_graph(bytes: number, size: number): number;
 }
 
 export function readGraph(bytes: Uint8Array) {
@@ -60,12 +60,11 @@ export function readGraph(bytes: Uint8Array) {
     }
   }).exports as unknown as GraphReader;
   wasm._initialize();
-  const at = wasm.malloc(bytes.length + 4);
+  const at = wasm.malloc(bytes.length);
   if (!at) {
     throw Error("Cannot allocate ZX image");
   }
-  new Uint8Array(wasm.memory.buffer, at + 4, bytes.length).set(bytes);
-  const start = wasm.read_graph(at + 4, bytes.length, at);
-  const length = new DataView(wasm.memory.buffer).getUint32(at, true);
-  return new Uint8Array(wasm.memory.buffer, start, length);
+  new Uint8Array(wasm.memory.buffer, at, bytes.length).set(bytes);
+  const start = wasm.read_graph(at, bytes.length);
+  return { memory: wasm.memory.buffer, start };
 }

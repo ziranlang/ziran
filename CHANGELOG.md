@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Use ZX03 for every ZX image, including embedded native programs. Rebuild older images from source.
+
 - Add `ziran server` to compile web projects on localhost and reload browsers on save.
 
 - Support `droppedFiles()` in web apps. Browser providers can retrieve each dropped
@@ -1278,8 +1280,8 @@
   through clean, cache unchanged browser hosts, and bundle browser adapters into
   the app script instead of publishing one JavaScript file per runtime module.
 
-- Sign and import protected single-module Mesh release-v2 packets from current
-  ZX02 builds using the app's release ledger and publisher pin. Keep signed
+- Sign and import protected single-module Mesh release-v2 packets from
+  signed builds using the app's release ledger and publisher pin. Keep signed
   releases for older loaders in the app's update history.
 
 - Validate the complete LÖVE 11.5 keyboard vocabulary and track held keys by

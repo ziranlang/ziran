@@ -215,6 +215,9 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
       p->functions[index].captures != 1) {
     zx_error("unable to dump given function");
   }
+  if (p->function_count == UINT32_MAX) {
+    zx_error("binary chunk is too large");
+  }
   uint32_t module = p->functions[index].module;
   ZxModule image_module = {.id = p->modules[module].id,
                            .slots = p->modules[module].slots};
@@ -224,7 +227,7 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
       .module = module,
       .functions = new_map(p->function_count),
       .strings = new_map(p->string_count)};
-  dump.chunk.functions = allocate(NULL, p->function_count, sizeof *p->functions);
+  dump.chunk.functions = allocate(NULL, p->function_count + 1, sizeof *p->functions);
   dump.chunk.strings = allocate(NULL, p->string_count, sizeof *p->strings);
   int ok = string_ref(&dump, &image_module.id) && enqueue(&dump, index);
   uint32_t done = 0;
@@ -235,7 +238,15 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
     fn->module = 0;
     ok = string_ref(&dump, &fn->name) && copy_code(&dump, fn, &p->functions[original]);
   }
-  CompilerImage image = ok ? compiler_image(&dump.chunk, 0) : (CompilerImage){0};
+  /* A module initializer has no arguments or return value. Keep the dumped
+     prototype a callable function, including its Lua argument pack. */
+  uint32_t zero = 0;
+  ZxInstruction init[] = {{ZX_OP_UNDEFINED, 1, &zero}, {ZX_OP_RETURN, 1, &zero}};
+  image_module.init = dump.chunk.function_count++;
+  dump.chunk.functions[image_module.init] =
+      (ZxFunction){.name = image_module.id, .registers = 1, .length = 2, .code = init};
+  CompilerImage image =
+      ok ? zx_encode_graph(&dump.chunk, NULL, zx_void()) : (CompilerImage){0};
   for (uint32_t i = 0; i < done; i++) {
     ZxFunction *fn = &dump.chunk.functions[i];
     for (uint32_t j = 0; fn->code && j < fn->length; j++) {
@@ -280,10 +291,14 @@ ZxValue lua_load_binary(ZxRuntime *r, const char *text, size_t length,
   uint32_t strings = p->string_count, functions = p->function_count,
            module = p->module_count;
   int ok = chunk->module_count == 1 && !chunk->resource_count && chunk->entry == -1 &&
-           chunk->view == -1 && chunk->modules[0].init == 0 &&
+           chunk->view == -1 && chunk->function_count >= 2 &&
+           chunk->modules[0].init == chunk->function_count - 1 &&
            !chunk->modules[0].export_count && chunk->functions[0].captures == 1 &&
            chunk->string_count <= UINT32_MAX - strings &&
            chunk->function_count <= UINT32_MAX - functions && module < UINT32_MAX;
+  if (ok) {
+    zx_dispose_function(&chunk->functions[--chunk->function_count]);
+  }
   Dump dump = {.source = chunk, .strings = new_map(chunk->string_count)};
   for (uint32_t i = 0; i < chunk->string_count; i++) {
     dump.strings[i] = strings + i;

@@ -30,7 +30,8 @@ static int profile_number(const char *text, char **end, unsigned long long *valu
   return !errno;
 }
 
-static unsigned char *read_profile(const ZxProgram *program, const char *path) {
+static unsigned char *read_profile(const ZxProgram *program, const char *path,
+                                   const char *digest) {
   FILE *in = host_fopen(path, "r");
   if (!in) {
     zx_error("cannot read native profile: %s", path);
@@ -42,10 +43,7 @@ static unsigned char *read_profile(const ZxProgram *program, const char *path) {
     zx_error("unsupported native profile format: %s", path);
   }
 
-  CompilerImage image = compiler_image(program, 0);
-  char digest[65], expected[96];
-  zx_sha256_hex((const char *)image.data, image.length, digest);
-  free(image.data);
+  char expected[96];
   snprintf(expected, sizeof expected, "# image-sha256\t%s", digest);
   profile_line(in, &line, &capacity);
   if (strcmp(line, expected)) {
@@ -81,7 +79,7 @@ static unsigned char *read_profile(const ZxProgram *program, const char *path) {
   return compiled;
 }
 
-unsigned char *compiler_native_selection(const ZxProgram *program) {
+unsigned char *compiler_native_selection(const ZxProgram *program, const char *digest) {
   const char *path = getenv("ZIRAN_NATIVE_PROFILE");
   if (!path) {
     return NULL;
@@ -89,7 +87,7 @@ unsigned char *compiler_native_selection(const ZxProgram *program) {
   if (!*path) {
     zx_error("ZIRAN_NATIVE_PROFILE must name a profile file when set");
   }
-  return read_profile(program, path);
+  return read_profile(program, path, digest);
 }
 
 #ifdef __linux__

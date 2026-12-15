@@ -82,23 +82,21 @@ build/zx2c - < build/greetings.zx > /tmp/from-stdin.c
 ```
 
 `zx2c` needs only the translator and the full image. It validates the image,
-generates functions and embeds their matching ZX metadata and resources.
+generates functions and embeds the original ZX03 image.
 Compiling the result requires the matching SDK headers, ZX runtime, host and
 any providers the application uses. The Ziran driver handles that selection,
 including library paths and package locks. Windows uses the same emitter with
 its target compiler. No source parser runs inside `zx2c`.
 
-For a host with its own entry point, generate functions and metadata together.
+For a host with its own entry point, generate just the functions.
 
 ```sh
-build/zx2c build/greetings.zx --functions-only -o /tmp/functions.c --metadata-out /tmp/native.zx
+build/zx2c build/greetings.zx --functions-only -o /tmp/functions.c
 ```
 
-Load the matching metadata and call `zx_native_bind` before initialization.
-Keep the full portable image. The smaller native metadata can replace compiled
-function bodies with stubs and depends on those exact C functions. Android app
-builds use this mode through `ziran emit-native` and the NDK. The Android
-**document runner** opens complete portable images directly.
+Load `build/greetings.zx` and call `zx_native_bind` before initialization.
+Android builds pair the same full image with code generated through
+`ziran emit-native` and the NDK. The Android document runner opens the image directly.
 
 By default, the emitter compiles every linked function. An explicit
 `ZIRAN_NATIVE_PROFILE` can select a subset by call count. It must match the

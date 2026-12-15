@@ -1501,6 +1501,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   }
   Type *t = NULL;
   switch (n->kind) {
+  case N_TYPE_INTRINSIC:
+    /* Compiler-provided aliases use a marker with the same any type as TS. */
+    return n->type = frontend_primitive(f, TYPE_ANY);
   case N_TYPE_NAME: {
     const char *name = n->text;
     if (n->flags & F_TYPE_ONLY) {

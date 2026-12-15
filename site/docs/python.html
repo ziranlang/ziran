@@ -204,7 +204,7 @@ root.mainloop()
             Build the Linux compiler and runner, then compare the
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
-              >five programs</a
+              >six programs</a
             >
             with CPython in isolated mode, direct ZX02 and ZX03 execution, and a
             packaged ZX03 ahead-of-time build.
@@ -219,8 +219,10 @@ root.mainloop()
             include process startup and exclude compilation and packaging. Each round
             rotates launch order and compares every program’s output with CPython.
             Separate profiling runs record compiled and interpreted calls, allocations
-            and garbage collection. Compare each workload separately. The cost of
-            creating a window and drawing widgets appears in the Tk results below.
+            and garbage collection. The object benchmark updates a position through two
+            methods and reads the new coordinates through a third. Compare each workload
+            separately. The cost of creating a window and drawing widgets appears in the
+            Tk results below.
           </p>
           <h2 id="compare-tk-performance">Compare Tk performance</h2>
           <p>

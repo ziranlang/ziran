@@ -592,38 +592,45 @@
             <tbody>
               <tr>
                 <th scope="row">Nested loops</th>
-                <td data-label="CPython">27.61 ms</td>
-                <td data-label="ZX02">1960.38 ms</td>
-                <td data-label="ZX03">24.20 ms</td>
-                <td data-label="ZX03 AOT">10.58 ms</td>
+                <td data-label="CPython">27.30 ms</td>
+                <td data-label="ZX02">1891.31 ms</td>
+                <td data-label="ZX03">23.36 ms</td>
+                <td data-label="ZX03 AOT">10.51 ms</td>
               </tr>
               <tr>
                 <th scope="row">Filtered list</th>
                 <td data-label="CPython">15.87 ms</td>
-                <td data-label="ZX02">535.61 ms</td>
-                <td data-label="ZX03">5.62 ms</td>
-                <td data-label="ZX03 AOT">4.14 ms</td>
+                <td data-label="ZX02">530.46 ms</td>
+                <td data-label="ZX03">5.58 ms</td>
+                <td data-label="ZX03 AOT">4.18 ms</td>
               </tr>
               <tr>
                 <th scope="row">Generator sum</th>
-                <td data-label="CPython">15.78 ms</td>
-                <td data-label="ZX02">1316.96 ms</td>
-                <td data-label="ZX03">5.55 ms</td>
-                <td data-label="ZX03 AOT">3.12 ms</td>
+                <td data-label="CPython">16.12 ms</td>
+                <td data-label="ZX02">1269.59 ms</td>
+                <td data-label="ZX03">5.60 ms</td>
+                <td data-label="ZX03 AOT">2.94 ms</td>
               </tr>
               <tr>
                 <th scope="row">Word counts</th>
-                <td data-label="CPython">17.80 ms</td>
-                <td data-label="ZX02">909.49 ms</td>
-                <td data-label="ZX03">8.30 ms</td>
-                <td data-label="ZX03 AOT">6.95 ms</td>
+                <td data-label="CPython">17.73 ms</td>
+                <td data-label="ZX02">926.34 ms</td>
+                <td data-label="ZX03">8.26 ms</td>
+                <td data-label="ZX03 AOT">7.00 ms</td>
               </tr>
               <tr>
                 <th scope="row">Text records</th>
-                <td data-label="CPython">12.92 ms</td>
-                <td data-label="ZX02">405.08 ms</td>
-                <td data-label="ZX03">9.70 ms</td>
-                <td data-label="ZX03 AOT">7.99 ms</td>
+                <td data-label="CPython">12.46 ms</td>
+                <td data-label="ZX02">390.61 ms</td>
+                <td data-label="ZX03">9.37 ms</td>
+                <td data-label="ZX03 AOT">7.83 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Object methods</th>
+                <td data-label="CPython">26.12 ms</td>
+                <td data-label="ZX02">1757.09 ms</td>
+                <td data-label="ZX03">5.50 ms</td>
+                <td data-label="ZX03 AOT">4.02 ms</td>
               </tr>
             </tbody>
           </table>
@@ -631,8 +638,8 @@
         <p>
           Launch order rotates each round. Every run must match CPython’s output.
           Separate profiling runs verify which functions ran as native code. These
-          programs exercise loops, lists, generators, dictionaries and strings. The Tk
-          comparison below includes window creation and drawing.
+          programs exercise loops, lists, generators, dictionaries, strings and object
+          methods. The Tk comparison below includes window creation and drawing.
         </p>
         <p>
           <a href="/assets/python-benchmarks.json">Samples, profiles and hashes</a> ·

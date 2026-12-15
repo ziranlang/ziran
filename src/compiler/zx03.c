@@ -2,6 +2,7 @@
  * Branches split blocks. Only values live across a block boundary need
  * shared storage. Within a block moves are SSA aliases, never copies. */
 #include "driver.h"
+#include "packages.h"
 #include "../zx/ops03.h"
 #include <stdlib.h>
 #include <string.h>
@@ -681,7 +682,10 @@ static uint32_t intern_ascii(Graph *g, const ZxProgram *p, const char *name,
   return id;
 }
 
-void driver_write_zx03(const ZxProgram *p, const char *path) {
+void driver_write_zx03(Driver *d, const char *path) {
+  const ZxProgram *p = &d->runtime->program;
+  ZxValue android = package_android_entries(d->runtime, &d->arena, d->sdk_lock);
+  uint32_t scoped[3] = {0};
   uint32_t *mime = slots(p->resource_count), *imports[3], interface[3] = {0}, abi = 0,
            import_count = 0;
   for (int i = 0; i < 3; i++) {
@@ -752,6 +756,17 @@ void driver_write_zx03(const ZxProgram *p, const char *path) {
     for (int i = 0; i < 3; i++) {
       if (interface[i]) {
         interface[i] = intern_ascii(g, p, zx03_interfaces[i], table);
+        if (i && android.type == ZX_OBJECT) {
+          for (uint32_t j = 0; j < p->string_count; j++) {
+            if (imports[i][j] &&
+                zx_get(d->runtime, android, p->strings[j]).type != ZX_VOID) {
+              if (!scoped[i]) {
+                scoped[i] = intern_ascii(g, p, zx03_android_interfaces[i], table);
+              }
+              imports[i][j] = 2;
+            }
+          }
+        }
       }
     }
   }
@@ -866,8 +881,8 @@ void driver_write_zx03(const ZxProgram *p, const char *path) {
   for (int i = 0; i < 3; i++) {
     for (uint32_t j = 0; j < p->string_count; j++) {
       if (imports[i][j]) {
+        push(g, imports[i][j] == 2 ? scoped[i] : interface[i]);
         imports[i][j] = ++id;
-        push(g, interface[i]);
         push(g, j);
         push(g, abi);
         push(g, packed);

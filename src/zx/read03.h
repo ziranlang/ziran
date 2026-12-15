@@ -21,6 +21,7 @@ typedef struct {
 
 typedef struct {
   uint32_t op, name;
+  int android;
 } Binding03;
 
 typedef struct {
@@ -783,13 +784,18 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
     ZxValue abi = p->strings[index03(in, text)];
     Signature03 signature = sig[index03(in, ns)];
     int provider = 0;
+    int android = 0;
     while (provider < 3 && !equal03(interface, zx03_interfaces[provider])) {
+      if (provider && equal03(interface, zx03_android_interfaces[provider])) {
+        android = 1;
+        break;
+      }
       provider++;
     }
     require03(in, provider < 3 && equal03(abi, "1") && signature.pack == 1,
               "unsupported host ABI");
     name03(in, p, name, operations + 2 * (size_t)provider * import_count, import_count);
-    imports[i] = (Binding03){zx03_bindings[provider], name};
+    imports[i] = (Binding03){zx03_bindings[provider], name, android};
   }
   free(operations);
   if (layout) {
@@ -1005,6 +1011,11 @@ static void load03(ZxRuntime *r, Reader *in, ZxImageLayout *layout,
   if (bindings) {
     /* Bind declarations once, including imports that occur only on cold paths. */
     for (uint32_t i = 0; i < import_count; i++) {
+#ifndef __ANDROID__
+      if (imports[i].android) {
+        continue;
+      }
+#endif
       bindings->visit(bindings->host, r, imports[i].op, imports[i].name);
     }
     for (uint32_t i = 0; i < p->function_count; i++) {

@@ -65,6 +65,11 @@ static const char *const zx03_interfaces[] = {"zx.native", "zx.service",
 static const uint32_t zx03_bindings[] = {ZX_OP_NATIVE, ZX_OP_SERVICE,
                                          ZX_OP_VALUE_SERVICE};
 
+/* [entries.android] is part of the portable import contract. The request
+   ABI is unchanged, but only Android must register this provider. */
+static const char *const zx03_android_interfaces[] = {NULL, "zx.android-service",
+                                                      "zx.android-value-service"};
+
 static inline int zx03_interface(uint32_t op) {
   for (int i = 0; i < 3; ++i) {
     if (op == zx03_bindings[i]) {

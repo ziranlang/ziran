@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reduce keyboard latency in native views by dispatching queued key presses in
+  bounded batches before the next frame. Native and web `onKeyDown` handlers
+  can set `event.refresh = false` when consuming input with no visual change.
+
 - Parse internal XML entities and in-memory DTD and parsed entity inputs on the
   native DOM host. Compare all 85 pinned grammar productions with Chromium and
   Expat across six frontends.

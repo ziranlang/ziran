@@ -1091,6 +1091,7 @@ static Type *core_type(Frontend *f, const char *name, Type *argument) {
     }
     if (!strcmp(name, "KeyEvent")) {
       property(f, t, "key", frontend_primitive(f, ZX_STRING), 0);
+      property(f, t, "refresh", frontend_primitive(f, ZX_BOOLEAN), 1);
     }
   }
   return t;

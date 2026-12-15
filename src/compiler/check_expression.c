@@ -3392,6 +3392,13 @@ static int check_field_write(Node *access, Type *object) {
                       "TS2540: Cannot assign to a read-only property.");
     return 0;
   }
+  if (!(access->kind == N_INDEX && class_key_reference(access->b)) &&
+      frontend_readonly_index(object, access)) {
+    size_t end = access->kind == N_GET ? access->name_start : access->b->start;
+    source_range_diagnostic(access->source, access->start, end,
+                            "TS2542: Index signature only permits reading.");
+    /* The assigned value is still checked against the index's value type. */
+  }
   return 1;
 }
 

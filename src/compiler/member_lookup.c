@@ -133,10 +133,11 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
       (frontend_kind(key) == ZX_NUMBER || key->kind == TYPE_ANY)) {
     return object->number_index;
   }
-  if (object->kind == ZX_OBJECT && key->kind == TYPE_SYMBOL) {
+  if ((object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION) &&
+      key->kind == TYPE_SYMBOL) {
     return object->symbol_index;
   }
-  if (object->kind == ZX_OBJECT && object->element) {
+  if ((object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION) && object->element) {
     return object->element;
   }
   return NULL;

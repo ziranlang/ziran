@@ -1180,9 +1180,14 @@ static int covers_members(Type *base, Type *other) {
   if (base == other || base->kind != ZX_OBJECT || other->kind != ZX_OBJECT) {
     return 1;
   }
-  if ((other->element && !base->element) ||
-      (other->number_index && !base->number_index) ||
-      (other->symbol_index && !base->symbol_index)) {
+  if ((other->element && (!base->element || (base->readonly_string_index &&
+                                             !other->readonly_string_index))) ||
+      (other->number_index &&
+       (!base->number_index ||
+        (base->readonly_number_index && !other->readonly_number_index))) ||
+      (other->symbol_index &&
+       (!base->symbol_index ||
+        (base->readonly_symbol_index && !other->readonly_symbol_index)))) {
     return 0;
   }
   for (Symbol *p = other->properties; p; p = p->next) {
@@ -1265,6 +1270,15 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
                    : a->element ? a->element
                                 : b->element;
   }
+  out->readonly_string_index =
+      (a->readonly_string_index && (!b->element || b->readonly_string_index)) ||
+      (!a->element && b->readonly_string_index);
+  out->readonly_number_index =
+      (a->readonly_number_index && (!b->number_index || b->readonly_number_index)) ||
+      (!a->number_index && b->readonly_number_index);
+  out->readonly_symbol_index =
+      (a->readonly_symbol_index && (!b->symbol_index || b->readonly_symbol_index)) ||
+      (!a->symbol_index && b->readonly_symbol_index);
   out->number_index =
       a->number_index && b->number_index
           ? intersect_types(f, a->number_index, b->number_index, depth + 1)
@@ -1329,7 +1343,7 @@ static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) 
     keys = frontend_union(f, frontend_primitive(f, ZX_NUMBER),
                           frontend_literal(f, &(Node){.text = "length"}, ZX_STRING));
   } else if (object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION) {
-    if (object->kind == ZX_OBJECT && object->element) {
+    if (object->element) {
       keys = frontend_union(f, frontend_primitive(f, ZX_STRING),
                             frontend_primitive(f, ZX_NUMBER));
     } else if (object->number_index) {
@@ -1368,16 +1382,19 @@ static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) 
 #include "utility_types.h"
 #include "member_types.h"
 
-static void set_index_type(Type *object, Type *key, Type *value) {
+static void set_index_type(Type *object, Type *key, Type *value, int readonly) {
   if (key->kind == TYPE_UNION) {
-    set_index_type(object, key->element, value);
-    set_index_type(object, key->result, value);
+    set_index_type(object, key->element, value, readonly);
+    set_index_type(object, key->result, value, readonly);
   } else if (key->kind == TYPE_SYMBOL) {
     object->symbol_index = value;
+    object->readonly_symbol_index = readonly;
   } else if (key->kind == ZX_NUMBER) {
     object->number_index = value;
+    object->readonly_number_index = readonly;
   } else {
     object->element = value;
+    object->readonly_string_index = readonly;
   }
 }
 
@@ -1391,7 +1408,7 @@ static void record_keys(Frontend *f, Type *object, Type *key, Type *value) {
              (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER)) {
     property(f, object, key->name, value, 0);
   } else if (key->kind != TYPE_NEVER) {
-    set_index_type(object, key, value);
+    set_index_type(object, key, value, 0);
   }
 }
 
@@ -2016,8 +2033,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       if (n->c) {
         Type *base = frontend_type(f, scope, n->c);
         t->element = base->element;
+        t->readonly_string_index = base->readonly_string_index;
         t->number_index = base->number_index;
+        t->readonly_number_index = base->readonly_number_index;
         t->symbol_index = base->symbol_index;
+        t->readonly_symbol_index = base->readonly_symbol_index;
         /* An interface merged with this class can supply inherited members
          * even when the class body has no corresponding declaration. */
         Symbol *merged = n->text ? frontend_find(scope, n->text, 1) : NULL;
@@ -2157,7 +2177,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       }
       if (!strcmp(prop->text, "[]")) {
         Type *index = frontend_type(f, scope, prop->a);
-        set_index_type(t, index, pt);
+        set_index_type(t, index, pt, !!(prop->flags & F_READONLY));
       } else if (!append_overload(t, n->items, prop, pt)) {
         const char *name = prop->text;
         Type *key = prop->d ? prop->d->type : NULL;
@@ -2525,7 +2545,8 @@ static Type *function_type(Frontend *f, Node *n) {
                         ? frontend_type(f, static_scope, field->annotation)
                         : frontend_infer(f, static_scope, field->a);
       if (!strcmp(field->text, "[]")) {
-        set_index_type(t, frontend_type(f, static_scope, field->a), value);
+        set_index_type(t, frontend_type(f, static_scope, field->a), value,
+                       !!(field->flags & F_READONLY));
       } else {
         property(f, t, field->text, value, 0)->declaration = field;
       }
@@ -2536,17 +2557,8 @@ static Type *function_type(Frontend *f, Node *n) {
   if (shape && shape->c && shape->c->kind == N_TYPE_NAME && shape->c->text) {
     Symbol *parent = frontend_find(n->scope->parent, shape->c->text, 0);
     Type *base = parent && !parent->checking ? frontend_symbol_type(f, parent) : NULL;
-    if (base && base != t) {
-      if (!t->element) {
-        t->element = base->element;
-      }
-      if (!t->number_index) {
-        t->number_index = base->number_index;
-      }
-      if (!t->symbol_index) {
-        t->symbol_index = base->symbol_index;
-      }
-    }
+    /* A derived constructor inherits named statics, but a static index
+     * signature describes only the class that declares it. */
     int restricted = 0;
     for (Symbol *field = base && base != t ? base->properties : NULL; field;
          field = field->next) {
@@ -2734,8 +2746,11 @@ static void inherit_signatures(Frontend *f, Type *type, Type *base) {
       type->syntax = own.syntax;
     }
     type->number_index = own.number_index;
+    type->readonly_number_index = own.readonly_number_index;
     type->symbol_index = own.symbol_index;
+    type->readonly_symbol_index = own.readonly_symbol_index;
     type->element = own.element;
+    type->readonly_string_index = own.readonly_string_index;
     type->next = NULL;
     base = base->next;
   }
@@ -2814,12 +2829,15 @@ static void inherit_interface(Frontend *f, Scope *scope, Node *decl, Type *type,
   }
   if (!type->number_index) {
     type->number_index = base->number_index;
+    type->readonly_number_index = base->readonly_number_index;
   }
   if (!type->element) {
     type->element = base->element;
+    type->readonly_string_index = base->readonly_string_index;
   }
   if (!type->symbol_index) {
     type->symbol_index = base->symbol_index;
+    type->readonly_symbol_index = base->readonly_symbol_index;
   }
   if (checking) {
     check_member_indexes(f, decl->annotation, type, base);

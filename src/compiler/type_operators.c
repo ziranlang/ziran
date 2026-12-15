@@ -176,7 +176,7 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
   if (kind == ZX_NUMBER && object->number_index) {
     return object->number_index;
   }
-  if (object->kind == ZX_OBJECT && object->element) {
+  if ((object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION) && object->element) {
     return object->element;
   }
   return NULL;

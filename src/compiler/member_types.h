@@ -36,6 +36,52 @@ static int numeric_member_name(const char *name) {
   return !strcmp(name, canonical);
 }
 
+/* A declared member takes precedence over an index signature. Numbers
+ * use the string signature only if there is no numeric signature. */
+static int readonly_key(Type *object, Type *key, const char *name) {
+  if (key && key->kind == TYPE_UNION) {
+    return readonly_key(object, key->element, name) ||
+           readonly_key(object, key->result, name);
+  }
+  if (!name && key && key->kind == TYPE_LITERAL) {
+    name = key->name;
+  }
+  for (Symbol *p = object->properties; name && p; p = p->next) {
+    if (!strcmp(p->name, name)) {
+      return 0;
+    }
+  }
+  if (frontend_kind(key) == TYPE_SYMBOL) {
+    return object->readonly_symbol_index;
+  }
+  if (object->number_index &&
+      (frontend_kind(key) == ZX_NUMBER || (name && numeric_member_name(name)))) {
+    return object->readonly_number_index;
+  }
+  return object->readonly_string_index;
+}
+
+int frontend_readonly_index(Type *object, Node *access) {
+  if (object->kind == TYPE_UNION) {
+    return frontend_readonly_index(object->element, access) ||
+           frontend_readonly_index(object->result, access);
+  }
+  if (!object->readonly_string_index && !object->readonly_number_index &&
+      !object->readonly_symbol_index) {
+    return 0;
+  }
+  if (access->kind == N_GET) {
+    return readonly_key(object, NULL, access->text);
+  }
+  Node *key = access->b;
+  if (key->kind == N_NUMBER) {
+    char name[48];
+    zx_format_number(key->number, name, sizeof name);
+    return readonly_key(object, key->type, name);
+  }
+  return readonly_key(object, key->type, key->kind == N_STRING ? key->text : NULL);
+}
+
 static void check_member_index(Frontend *f, Symbol *member, Type *index,
                                const char *kind, Node *location) {
   if (!index || !location) {

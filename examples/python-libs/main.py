@@ -17,6 +17,9 @@ import tkinter.ttk as ttk
 import colorsys
 import fnmatch
 import textwrap
+import shlex
+
+print("shlex:", shlex.join(['echo', 'a b']))
 
 print("colorsys:", colorsys.rgb_to_hsv(0.2, 0.4, 0.4))
 print("fnmatch:", fnmatch.filter(['log.txt', 'image.png'], '*.txt'))

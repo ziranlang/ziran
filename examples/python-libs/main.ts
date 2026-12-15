@@ -1,4 +1,5 @@
 import { print } from "ziran";
+import * as shlex from "../../modules/python/shlex";
 import * as re from "../../modules/python/re";
 import * as pathlib from "../../modules/python/pathlib";
 import * as collections from "../../modules/python/collections";
@@ -20,6 +21,7 @@ import * as fnmatch from "../../modules/python/fnmatch";
 import * as textwrap from "../../modules/python/textwrap";
 
 export function main(): void {
+  print("shlex: " + shlex.join(["echo", "a b"]));
   print("colorsys: " + JSON.stringify(colorsys.rgb_to_hsv(0.2, 0.4, 0.4)));
   print(
     "fnmatch: " + JSON.stringify(fnmatch.filter(["log.txt", "image.png"], "*.txt"))

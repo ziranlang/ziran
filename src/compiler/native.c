@@ -536,7 +536,7 @@ static void number_literal(FILE *out, const ZxProgram *p, const ZxFunction *f,
 #include "scalar_trace.h"
 #include "byte_builder.h"
 
-static void function(FILE *out, const ZxProgram *p, uint32_t index) {
+static void function(FILE *out, const ZxProgram *p, uint32_t index, int temperature) {
   const ZxFunction *f = &p->functions[index];
   Registers registers = register_slots(f);
   unsigned char *labels = calloc(f->length, 1);
@@ -565,6 +565,9 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   /* Expanding C lookup tables and large switches can produce tens of thousands
      of frame accesses in a single function. Bound the optimizer's work on
      those functions without changing the rest of the native translation unit. */
+  if (temperature && f->length < 8192) {
+    fputs(temperature > 0 ? "__attribute__((hot))\n" : "__attribute__((cold))\n", out);
+  }
   if (f->length >= 8192) {
     fputs("#if defined(__clang__)\n"
           "__attribute__((optnone, noinline))\n"
@@ -701,10 +704,17 @@ static int uses_scalar_data(const ZxProgram *p) {
 
 /* Bound the host compiler's peak memory without losing any function bodies.
  * Each translation unit owns its functions and publishes a contiguous table. */
-void compiler_emit_group(FILE *out, const ZxProgram *p, uint32_t first, uint32_t end) {
+void compiler_emit_group(FILE *out, const ZxProgram *p, uint32_t first, uint32_t end,
+                         const signed char *heat) {
   fputs("#include \"zx/native_ops.h\"\n#define ZX_NATIVE_COUNT(i) ((void)0)\n", out);
-  for (uint32_t i = first; i < end; i++) {
-    function(out, p, i);
+  /* Order definitions by measured activity. Keep the binding tables in
+     image order, including all unobserved functions. */
+  for (int level = heat ? 1 : 0; level >= (heat ? -1 : 0); --level) {
+    for (uint32_t i = first; i < end; i++) {
+      if (!heat || heat[i] == level) {
+        function(out, p, i, level);
+      }
+    }
   }
   fprintf(out, "const ZxNative zx_group_%u[] = {\n", first);
   for (uint32_t i = first; i < end; i++) {
@@ -748,7 +758,7 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only,
   }
   for (uint32_t i = 0; i < p->function_count; i++) {
     if (!compiled || compiled[i]) {
-      function(out, p, i);
+      function(out, p, i, 0);
     }
   }
   fputs("void zx_native_bind(ZxRuntime *r) {\n", out);

@@ -897,14 +897,21 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
   }
   driver_directory(output);
   const ZxProgram *program = &d->runtime->program;
+  char digest[65], profile_digest[65];
+  zx_sha256_hex((const char *)image.data, image.length, digest);
+  signed char *heat = compiler_aot_profile(program, digest, profile_digest);
   const char *scratch = driver_build_scratch(d);
   const char *table = driver_path(d, scratch, "bindings.c");
   FILE *index = host_fopen(table, "wb");
   if (!index) {
     zx_error("cannot create AOT binding table");
   }
-  char digest[65];
-  zx_sha256_hex((const char *)image.data, image.length, digest);
+  if (heat) {
+    fprintf(index,
+            "__attribute__((visibility(\"default\")))\n"
+            "const char zx_aot_profile_sha256[] = \"%s\";\n",
+            profile_digest);
+  }
   fprintf(index,
           "#include \"zx/native_abi.h\"\n"
           "__attribute__((visibility(\"default\")))\n"
@@ -916,7 +923,7 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
   Driver cc = {0};
   driver_argument(&cc, provider_compiler(d));
   driver_argument(&cc, "-std=gnu11");
-  driver_argument(&cc, "-O1");
+  driver_argument(&cc, heat ? "-O2" : "-O1");
   driver_argument(&cc, "-fPIC");
   driver_argument(&cc, "-fvisibility=hidden");
   driver_argument(&cc, "-shared");
@@ -936,7 +943,7 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
     if (!file) {
       zx_error("cannot create AOT source");
     }
-    compiler_emit_group(file, program, first, end);
+    compiler_emit_group(file, program, first, end, heat);
     if (ferror(file) || fclose(file)) {
       zx_error("cannot finish AOT source");
     }
@@ -951,6 +958,7 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
             first, first, first, end, first, first, first, first);
     first = end;
   }
+  free(heat);
   fputs("  return 1;\n}\n", index);
   if (ferror(index) || fclose(index)) {
     zx_error("cannot finish AOT binding table");

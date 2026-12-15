@@ -399,6 +399,7 @@ static void *load_aot(ZxRuntime *runtime, const char *image, const char *library
       !bind(runtime, layout.digest, zx_native_layout, sizeof zx_native_layout)) {
     zx_error("ZX03 compiled code does not match the image or runner ABI");
   }
+  memcpy(providers->aot_digest, layout.digest, sizeof providers->aot_digest);
   for (uint32_t i = 0; i < runtime->program.function_count; i++) {
     if (!runtime->program.functions[i].native) {
       zx_error("ZX03 compiled code missing function %u", i);

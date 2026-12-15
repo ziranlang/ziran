@@ -15,6 +15,26 @@
 #include "trace_compiler.h"
 #include <inttypes.h>
 #include "cpu_profile.h"
+#ifdef __linux__
+#include "aot_profile.h"
+
+static void write_training(const char *path, const ZxExecutionProfile *profile,
+                           const char *image) {
+  char abi[65];
+  zx_profile_abi(abi);
+  FILE *out = fopen(path, "w");
+  if (!out) {
+    zx_error("cannot create ZX03 training profile: %s", path);
+  }
+  fprintf(out, ZX_AOT_PROFILE_HEADER "\n%s\n%s\n", image, abi);
+  for (uint32_t i = 0; i < profile->count; ++i) {
+    fprintf(out, "%u\t%" PRIu64 "\n", i, profile->entries[i].compiled);
+  }
+  if (ferror(out) || fclose(out)) {
+    zx_error("cannot finish ZX03 training profile: %s", path);
+  }
+}
+#endif
 
 static void write_heap_profile(const char *path, ZxHeapProfile *profile) {
   zx_profile_allocations(profile, profile->runtime);
@@ -176,7 +196,20 @@ int main(int argc, char **argv) {
   }
   const char *profile_path = getenv("ZIRAN_EXECUTION_PROFILE");
   ZxExecutionProfile profile = {.runtime = &runtime, .count = program->function_count};
-  if (profile_path && *profile_path) {
+  int collect_entries = profile_path && *profile_path;
+#ifdef __linux__
+  const char *training = getenv("ZIRAN_ZX03_TRAIN");
+  if (training) {
+    if (!*training || !providers.aot || list) {
+      zx_error("ZIRAN_ZX03_TRAIN requires a path and a running ZX03 AOT package");
+    }
+    if (collect_entries && !strcmp(training, profile_path)) {
+      zx_error("use separate paths for ZX03 training and execution profiles");
+    }
+    collect_entries = 1;
+  }
+#endif
+  if (collect_entries) {
     profile.entries =
         calloc(profile.count ? profile.count : 1, sizeof *profile.entries);
     if (!profile.entries) {
@@ -236,7 +269,14 @@ int main(int argc, char **argv) {
   }
   if (zx_execution_profile) {
     zx_execution_profile = NULL;
-    write_profile(profile_path, &profile);
+    if (profile_path && *profile_path) {
+      write_profile(profile_path, &profile);
+    }
+#ifdef __linux__
+    if (training && !runtime.exit_status) {
+      write_training(training, &profile, providers.aot_digest);
+    }
+#endif
     free(profile.entries);
   }
 #endif

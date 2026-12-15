@@ -279,6 +279,14 @@ independent guarded additions, subtractions, multiplications, divisions,
 floor divisions and floor remainders. Partial groups and other CPUs use
 the scalar operations. No executable memory is required.
 
+Plain floating-point sums and differences use the same groups for
+independent terms, including truncating remainder. The accumulator keeps
+its original operand order and rounding, even above the exact integer
+range. Only guarded integer updates can request widening. A numeric branch
+converts zero and NaN to false. Lua truth tests stay separate. A Lua scope
+marker alone does not identify an iterator, so numeric `while` loops can
+also enter the shared planner.
+
 For one isolated integer sum or difference, the direct executor and generated
 C99 can continue after the total leaves the exact 53-bit range. Both arms
 must leave the total unobserved except for the update. A starting magnitude

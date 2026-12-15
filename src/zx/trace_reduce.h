@@ -67,6 +67,11 @@ static int zx_reduce_column(const ZxColumn *c, unsigned n) {
       }                                                                                \
     }                                                                                  \
     return 1
+    ZX_COLUMN_OP(ZX_TRACE_PLAIN + 0);
+    ZX_COLUMN_OP(ZX_TRACE_PLAIN + 1);
+    ZX_COLUMN_OP(ZX_TRACE_PLAIN + 2);
+    ZX_COLUMN_OP(ZX_TRACE_PLAIN + 3);
+    ZX_COLUMN_OP(ZX_TRACE_REMAINDER);
     ZX_COLUMN_OP(ZX_GUARD_ADD);
     ZX_COLUMN_OP(ZX_GUARD_SUB);
     ZX_COLUMN_OP(ZX_GUARD_MUL);
@@ -204,15 +209,21 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
   const ZxTraceStep *test = primary->steps + k;
   unsigned counter = state ? ZX_TRACE_REGS + k : test->left;
   unsigned bound = state ? 255 : test->right;
+  double end = 0;
   if (state) {
     if (test->op != ZX_TRACE_NEXT || primary->commit) {
       return 0;
     }
   } else if ((test->op != ZX_GUARD_LT && test->op != ZX_GUARD_GT) ||
              test[1].op != ZX_TRACE_TRUE || test[1].left != ZX_TRACE_REGS + k ||
-             counter >= ZX_TRACE_REGS || bound >= ZX_TRACE_REGS ||
-             primary->type[counter] != ZX_NUMBER || primary->type[bound] != ZX_NUMBER ||
-             primary->alias[bound] != bound) {
+             counter >= ZX_TRACE_REGS || primary->type[counter] != ZX_NUMBER) {
+    return 0;
+  } else if (bound < ZX_TRACE_REGS) {
+    if (primary->type[bound] != ZX_NUMBER || primary->alias[bound] != bound) {
+      return 0;
+    }
+    end = v[bound];
+  } else if (!zx_trace_sample(primary, bound, NULL, 0, &end)) {
     return 0;
   }
   unsigned sum = ZX_TRACE_REGS;
@@ -253,8 +264,8 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     term = t->element;
   } else {
     if (sum == ZX_TRACE_REGS || (wide != ZX_TRACE_REGS && wide != sum) ||
-        !zx_trace_reduction(primary, sum) ||
-        (idle && !zx_trace_reduction(other, sum))) {
+        !zx_trace_sum(primary, sum, wide == ZX_TRACE_REGS) ||
+        (idle && !zx_trace_sum(other, sum, wide == ZX_TRACE_REGS))) {
       return 0;
     }
     if (idle && primary->alias[sum] == sum) {
@@ -361,7 +372,7 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     }
   }
   double value = destination ? 0 : v[sum], before = 0, last = 0, prior = 0;
-  double x = state ? 0 : v[counter], end = state ? 0 : v[bound];
+  double x = state ? 0 : v[counter];
   unsigned completed = 0, limit = zx_trace_limit(primary);
   int take = filter && t->steps[fork].op == ZX_TRACE_TRUE;
   /* For an exact integer range entirely inside the bound we can form
@@ -409,6 +420,17 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
       if (!zx_reduce_integers(terms, filter, take, n, update->op == ZX_GUARD_SUB,
                               &total, &previous)) {
         break;
+      }
+    } else if (update->op >= ZX_TRACE_PLAIN) {
+      /* Keep each rounding and the original operand order. IEEE arithmetic
+         does not widen when the result leaves the exact integer range. */
+      for (unsigned j = 0; j < n; ++j) {
+        before = value;
+        if (!filter || (filter[j] != 0) == take) {
+          value = update->op == ZX_TRACE_PLAIN + 1 ? value - terms[j]
+                  : update->left == sum            ? value + terms[j]
+                                                   : terms[j] + value;
+        }
       }
     } else {
       /* Floating point additions must stay ordered, including every

@@ -1379,11 +1379,24 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       break;
     case ZX_OP_BRANCH: {
       left = t->alias[dst];
-      if (left == 255 || !zx_trace_expect(t, left, ZX_BOOLEAN) || a[1] <= pc) {
+      if (left >= ZX_TRACE_FIRST_LIST || a[1] <= pc) {
         return 0;
       }
       if (left < ZX_TRACE_REGS) {
         t->read[left] = 1;
+      }
+      /* A numeric branch needs the same truth conversion as zx_condition.
+         Testing the raw double would incorrectly accept NaN. */
+      if (t->type[left] == ZX_NUMBER) {
+        if (t->count + 1 >= ZX_TRACE_STEPS) {
+          return 0;
+        }
+        *step++ = (ZxTraceStep){.op = ZX_GUARD_TRUTH, .left = left, .right = left};
+        t->type[result] = ZX_BOOLEAN;
+        left = result++;
+        ++t->count;
+      } else if (!zx_trace_expect(t, left, ZX_BOOLEAN)) {
+        return 0;
       }
       if (a[1] <= tail && f->code[a[1] - 1].op == ZX_OP_JUMP &&
           f->code[a[1] - 1].args[0] > top && f->code[a[1] - 1].args[0] <= pc &&
@@ -1839,7 +1852,7 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
 /* With a single isolated reduction, substituting zero for the running sum
    gives its signed increment. Prove this for each arm, including a filter
    that skips the update. Neither the old nor the new total may escape. */
-static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
+static inline int zx_trace_sum(const ZxScalarTrace *t, unsigned id, int allow_plain) {
   if (t->field_count != t->globals || t->store || t->append || t->row || t->split ||
       t->reads_array || t->method_count || t->callee_count) {
     return 0;
@@ -1858,8 +1871,9 @@ static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
       return 0;
     }
     if (ZX_TRACE_REGS + i == result) {
-      if ((s->op != ZX_GUARD_ADD && !(s->op == ZX_GUARD_SUB && s->left == id)) ||
-          (s->left == id) == (s->right == id)) {
+      int add = s->op == ZX_GUARD_ADD || (allow_plain && s->op == ZX_TRACE_PLAIN);
+      int sub = s->op == ZX_GUARD_SUB || (allow_plain && s->op == ZX_TRACE_PLAIN + 1);
+      if ((!add && !(sub && s->left == id)) || (s->left == id) == (s->right == id)) {
         return 0;
       }
     } else if (s->op != ZX_TRACE_CONSTANT && (s->left == id || s->left == result ||
@@ -1877,6 +1891,11 @@ static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
     }
   }
   return carried;
+}
+
+/* Only guarded integer arithmetic can widen into a two-word total. */
+static inline int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
+  return zx_trace_sum(t, id, 0);
 }
 
 /* With no externally visible writes and only carried numbers live at the

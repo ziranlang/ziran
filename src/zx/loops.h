@@ -362,7 +362,9 @@ static int zx_loop_batch(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
   if (r->lua_debug_event) {
     return 0;
   }
-  if (code[top].op == ZX_OP_LUA_DEBUG_SCOPE) {
+  /* A while loop can start with the same scope marker as a generic for.
+     Only the latter pulls a result pack from a Lua iterator. */
+  if (code[top].op == ZX_OP_LUA_DEBUG_SCOPE && code[top + 1].op == ZX_OP_LUA_CALL) {
     return loop_iterator(r, frame, code, top, tail);
   }
   if (code[0].op == ZX_OP_LUA_DEBUG_INFO && block_loop(r, frame, code, top, tail)) {

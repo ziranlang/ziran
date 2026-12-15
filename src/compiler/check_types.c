@@ -152,7 +152,7 @@ static int signature_assignable(Type *from, Type *to, unsigned depth,
   if (from_rest && to_rest && !assignable(to_rest, from_rest, depth + 1, path)) {
     return 0;
   }
-  return to->result->kind == ZX_VOID ||
+  return (to->result->kind == ZX_VOID && !to->result->name) ||
          assignable(from->result, to->result, depth + 1, path);
 }
 
@@ -321,6 +321,11 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (to->kind == TYPE_INDEXED) {
     return from->kind == TYPE_INDEXED && from->element == to->element && depth < 64 &&
            assignable(from->result, to->result, depth + 1, path);
+  }
+  /* An expression of type void can discard its value. Only an explicit
+   * undefined result guarantees that no other value is returned. */
+  if (from->kind == ZX_VOID && to->kind == ZX_VOID) {
+    return !to->name || from->name != NULL;
   }
   if (frontend_same_application(from, to)) {
     return 1;

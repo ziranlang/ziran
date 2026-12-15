@@ -3652,8 +3652,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case ZX_BUILTIN_MONITOR_BOUNDS:
   case 28: {
     static const char *names[] = {"x", "y", "width", "height", NULL};
-    return frontend_union(f, object_fields(f, names, ZX_NUMBER),
-                          frontend_primitive(f, ZX_VOID));
+    return frontend_union(f, object_fields(f, names, ZX_NUMBER), frontend_undefined(f));
   }
   case ZX_BUILTIN_COUNT:
   case ZX_BUILTIN_VALUE_SERVICE_BINDING: {
@@ -3662,10 +3661,10 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     t->parameters = source_alloc(&f->arena, sizeof *t->parameters);
     t->parameters[0] =
         frontend_primitive(f, id == ZX_BUILTIN_COUNT ? ZX_STRING : TYPE_UNKNOWN);
-    t->result = id == ZX_BUILTIN_COUNT
-                    ? frontend_union(f, frontend_primitive(f, ZX_STRING),
-                                     frontend_primitive(f, ZX_VOID))
-                    : frontend_primitive(f, TYPE_UNKNOWN);
+    t->result =
+        id == ZX_BUILTIN_COUNT
+            ? frontend_union(f, frontend_primitive(f, ZX_STRING), frontend_undefined(f))
+            : frontend_primitive(f, TYPE_UNKNOWN);
     return t;
   }
   default:

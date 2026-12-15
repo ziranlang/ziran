@@ -102,7 +102,9 @@ static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
   for (unsigned j = 0; j < t->carried; ++j) {
     unsigned id = t->carry[j];
     fprintf(out, "      double next%u = t%u;\n      ", id, t->alias[id]);
-    fprintf(out, "last%u = t%u;\n", id, id);
+    if (!t->commit) {
+      fprintf(out, "last%u = t%u;\n", id, id);
+    }
   }
   for (unsigned j = 0; j < t->carried; ++j) {
     fprintf(out, "      t%u = next%u;\n", t->carry[j], t->carry[j]);
@@ -260,7 +262,7 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->append) {
     fputs("    ZxValue pending = {ZX_VOID};\n", out);
   }
-  for (unsigned j = 0; j < t->carried; ++j) {
+  for (unsigned j = 0; !t->commit && j < t->carried; ++j) {
     fprintf(out, "    double last%u = t%u;\n", t->carry[j], t->carry[j]);
   }
   fputs("    unsigned batch = 0;\n", out);
@@ -287,8 +289,8 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->invariant) {
     fputs("    } while (0);\n", out);
   }
-  /* Commit the inputs of the last complete iteration once. The ordinary
-     loop rebuilds all other live registers and handles the first miss. */
+  /* Save the last completed outputs when the scratch values are dead.
+     Otherwise resume one iteration earlier to reconstruct live registers. */
   if (t->iterator) {
     fputs("    if (batch) state[1].number = cursor + batch - 1;\n", out);
   }
@@ -296,7 +298,7 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     unsigned id = t->carry[j];
     fputs("    ", out);
     trace_reference(out, p, f, regs, id);
-    fprintf(out, ".number = last%u;\n", id);
+    fprintf(out, ".number = %s%u;\n", t->commit ? "t" : "last", id);
   }
   if (t->store) {
     fputs("    zx_trace_restore(undo);\n", out);
@@ -310,15 +312,21 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   return fork < t->count && t->forks == 1 && other.forks == 1;
 }
 
-static void emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f,
-                              const Registers *regs, unsigned tail) {
+static int emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                             const Registers *regs, unsigned tail, int entry) {
   unsigned top = f->code[tail].args[0];
   ZxScalarTrace t;
   if (zx_trace_plan(&t, p, f, top, tail, 0, NULL)) {
+    t.commit = zx_trace_can_commit(&t, f, top);
+    if (entry && !t.commit) {
+      return 0;
+    }
     int joined = emit_trace_path(out, p, f, regs, &t, top, tail, 0);
     if (!joined && t.forks && zx_trace_plan(&t, p, f, top, tail, ~0u, NULL)) {
       emit_trace_path(out, p, f, regs, &t, top, tail, ~0u);
     }
+    return 1;
   }
+  return 0;
 }
 #endif

@@ -546,7 +546,10 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = &f->code[i];
     if (op->op == ZX_OP_JUMP) {
-      labels[op->args[0]] = 1;
+      /* A short backward jump identifies a candidate loop header. Keep the
+         distance with the label so we need no second instruction table. */
+      unsigned top = op->args[0];
+      labels[top] = top < i && i - top <= ZX_TRACE_STEPS ? i - top + 1 : 1;
     }
     if (op->op == ZX_OP_BRANCH) {
       labels[op->args[1]] = 1;
@@ -618,6 +621,10 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
     if (labels[i]) {
       memset(known, 0, f->registers);
       fprintf(out, "L%u:\n", i);
+      if (labels[i] > 1 &&
+          !emit_scalar_trace(out, p, f, &registers, i + labels[i] - 1, 1)) {
+        labels[i] = 1;
+      }
     }
     if (emit_numeric(out, p, f, &registers, op, known)) {
       continue;
@@ -627,8 +634,8 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
     }
     switch (op->op) {
     case ZX_OP_JUMP:
-      if (op->args[0] < i) {
-        emit_scalar_trace(out, p, f, &registers, i);
+      if (op->args[0] < i && labels[op->args[0]] != i - op->args[0] + 1) {
+        emit_scalar_trace(out, p, f, &registers, i, 0);
       }
       if (op->args[0] <= i) {
         fputs("  zx_heap_safepoint(r);\n", out);

@@ -113,6 +113,15 @@ A failed entry check resumes with the original inputs. Python lengths count
 Unicode code points, while JavaScript retains UTF-16 length and Lua byte
 strings retain their byte lengths.
 
+For straight numeric loops, the planner follows control flow through the
+loop exit and enclosing loops. If every changed register outside the carried
+numbers is overwritten before its next read, a batch can commit all completed
+iterations. Generated code enters that batch at the loop header. The direct
+executor can reuse the last successful plan when it reaches the same header
+again. A guard failure resumes with the inputs of the first unfinished
+iteration. A live temporary, an unknown operation or an edge outside the
+256-instruction analysis window keeps the final iteration replay.
+
 Within a numeric loop both tiers can keep the elements of short, temporary
 lists in scalar values. Constant, in-bounds reads and local aliases use those
 values directly. The final iteration reconstructs the live lists and their

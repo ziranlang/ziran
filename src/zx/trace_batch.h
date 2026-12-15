@@ -17,6 +17,8 @@ static inline ZxHeap *zx_trace_container(const ZxFrame *frame, ZxValue **extra,
                                 : extra[id - frame->nregisters]->heap;
 }
 
+enum { ZX_TRACE_COMMITTED = 2 };
+
 static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
                         const ZxScalarTrace *other, unsigned fork) {
   const ZxScalarTrace *t = primary;
@@ -211,6 +213,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     for (unsigned j = 0; j < t->carried; ++j) {
       unsigned id = t->carry[j];
       next[j] = v[t->alias[id]];
+      if (t->commit) {
+        continue;
+      }
       if (id < frame->nregisters) {
         regs[id].number = v[id];
       } else {
@@ -222,6 +227,13 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     }
   }
 done:
+  if (primary->commit) {
+    for (unsigned j = 0; j < primary->carried; ++j) {
+      unsigned id = primary->carry[j];
+      regs[id].number = v[id];
+    }
+    return iteration ? ZX_TRACE_COMMITTED : 0;
+  }
   if (state && iteration) {
     state[1].number = cursor + iteration - 1;
   }
@@ -238,6 +250,21 @@ done:
   return iteration > 1;
 }
 
+static size_t zx_trace_slot(ZxRuntime *r, unsigned function, unsigned tail) {
+  return (function * 31u + tail) % (sizeof r->trace_sites / sizeof *r->trace_sites);
+}
+
+static inline int zx_trace_enter(ZxRuntime *r, ZxFrame *frame, unsigned function,
+                                 unsigned top, unsigned tail) {
+  ZxTraceSite *site = r->trace_sites[zx_trace_slot(r, function, tail)];
+  if (!site || site->function != function || site->top != top || site->tail != tail ||
+      !site->primary.commit || r->lua_debug_event) {
+    return 0;
+  }
+  zx_trace_run(r, &site->primary, frame, &site->other, site->fork);
+  return 1;
+}
+
 static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail) {
   const ZxFunction *fn = &r->program.functions[frame->closure.heap->function];
   if (fn->registers != frame->nregisters || fn->registers > ZX_TRACE_REGS ||
@@ -245,12 +272,12 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
     return 0;
   }
   unsigned function = frame->closure.heap->function;
-  size_t slots = sizeof r->trace_sites / sizeof *r->trace_sites;
-  size_t slot = (function * 31u + tail) % slots;
+  size_t slot = zx_trace_slot(r, function, tail);
   ZxTraceSite *site = r->trace_sites[slot];
   if (site && site->function == function && site->top == top && site->tail == tail) {
-    if (zx_trace_run(r, &site->primary, frame, &site->other, site->fork)) {
-      return 1;
+    int result = zx_trace_run(r, &site->primary, frame, &site->other, site->fork);
+    if (result) {
+      return result;
     }
     /* Only another branch or a changed callee can yield a different plan. */
     if (!site->primary.forks && !site->primary.callee_count &&
@@ -264,7 +291,9 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       return 0;
     }
     unsigned fork = zx_trace_fork(&t, &other, &r->program, fn, top, tail, reverse);
-    if (zx_trace_run(r, &t, frame, &other, fork)) {
+    t.commit = zx_trace_can_commit(&t, fn, top);
+    int result = zx_trace_run(r, &t, frame, &other, fork);
+    if (result) {
       if (!site) {
         site = malloc(sizeof *site);
         if (!site) {
@@ -281,7 +310,7 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       if (fork < ZX_TRACE_STEPS) {
         site->other = other;
       }
-      return 1;
+      return result;
     }
     if (reverse || !t.forks) {
       return 0;

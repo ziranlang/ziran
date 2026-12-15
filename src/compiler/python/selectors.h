@@ -167,4 +167,78 @@ static void python_selectors(Node *root, const char *function, const char *param
     }
   }
 }
+
+/* Selector folding can remove the last use of a whole family of private
+   helpers. Keep every initializer and all user code as roots. References
+   include first-class values and callbacks, not just direct calls. */
+typedef struct {
+  const Node *functions[128];
+  unsigned count, live, budget;
+} PythonHelpers;
+
+static int private_helper(const Node *n, size_t prefix) {
+  return n->start < prefix && n->kind == N_FUNCTION && n->text && n->text[0] == '$' &&
+         !(n->flags & (F_EXPORT | F_DEFAULT | F_CLASS));
+}
+
+static int helper_references(PythonHelpers *set, const Node *n, unsigned depth) {
+  if (depth > 256 || !set->budget) {
+    return 0;
+  }
+  set->budget--;
+  if (n->kind == N_NAME && n->text && n->text[0] == '$') {
+    for (unsigned i = set->live; i < set->count; ++i) {
+      const Node *fn = set->functions[i];
+      if (!strcmp(n->text, fn->text)) {
+        set->functions[i] = set->functions[set->live];
+        set->functions[set->live++] = fn;
+        break;
+      }
+    }
+  }
+  const Node *children[] = {n->a, n->b, n->c, n->d, n->items};
+  for (unsigned i = 0; i < sizeof children / sizeof *children; ++i) {
+    for (const Node *child = children[i]; child; child = child->next) {
+      if (!helper_references(set, child, depth + 1)) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
+static void python_prune_helpers(Node *root, size_t prefix) {
+  PythonHelpers set = {.budget = 65536};
+  for (Node *n = root->items; n; n = n->next) {
+    if (private_helper(n, prefix)) {
+      if (set.count == sizeof set.functions / sizeof *set.functions) {
+        return;
+      }
+      set.functions[set.count++] = n;
+    }
+  }
+  for (Node *n = root->items; n; n = n->next) {
+    if (!private_helper(n, prefix) && !helper_references(&set, n, 0)) {
+      return;
+    }
+  }
+  /* The live prefix doubles as a queue, including mutually recursive groups. */
+  for (unsigned i = 0; i < set.live; ++i) {
+    if (!helper_references(&set, set.functions[i], 0)) {
+      return;
+    }
+  }
+  Node **link = &root->items;
+  while (*link) {
+    unsigned i = set.live;
+    while (i < set.count && set.functions[i] != *link) {
+      ++i;
+    }
+    if (i < set.count) {
+      *link = (*link)->next;
+    } else {
+      link = &(*link)->next;
+    }
+  }
+}
 #endif

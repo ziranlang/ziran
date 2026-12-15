@@ -1977,7 +1977,7 @@ static void require_intrinsics(const char *code, unsigned char *used) {
   }
 }
 
-static void link_intrinsics(Python *p) {
+static size_t link_intrinsics(Python *p) {
   unsigned char used[sizeof intrinsics / sizeof *intrinsics] = {0};
   char *body = p->buffer;
   require_intrinsics(body, used);
@@ -2036,7 +2036,9 @@ static void link_intrinsics(Python *p) {
        pos = pos->previous) {
     pos->offset += p->generated->length;
   }
+  size_t prefix = p->generated->length;
   emit(p, "%s", body);
+  return prefix;
 }
 
 Node *python_parse(const char *compiler_root, Source *source, int entry) {
@@ -2078,13 +2080,14 @@ Node *python_parse(const char *compiler_root, Source *source, int entry) {
       emit(p, "export {$v_%s as %s};\n", b->name, b->name);
     }
   }
-  link_intrinsics(p);
+  size_t helpers = link_intrinsics(p);
   p->generated->text = p->buffer;
   Node *root = source_parse(p->generated, 0);
   if (root && p->arena->zx03) {
     python_selectors(root, "$method", "name", 1);
     python_selectors(root, "$compare", "op", 0);
     python_selectors(root, "$binary", "op", 0);
+    python_prune_helpers(root, helpers);
   }
   return root;
 }

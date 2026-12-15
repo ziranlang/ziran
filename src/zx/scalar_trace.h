@@ -20,7 +20,8 @@ enum {
   ZX_TRACE_BATCH = 4096,
   ZX_TRACE_FIRST_LIST = ZX_TRACE_REGS + ZX_TRACE_STEPS,
   ZX_TRACE_LISTS = 8,
-  ZX_TRACE_ITEMS = 8
+  ZX_TRACE_ITEMS = 8,
+  ZX_TRACE_INDEXABLE = 254
 };
 
 /* IDs above the scalar temporaries describe fresh lists. They have no runtime
@@ -65,7 +66,12 @@ typedef struct {
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
-  if (id < ZX_TRACE_REGS && !t->type[id]) {
+  /* An independent length or JS array guard narrows a generic index. */
+  if (id < ZX_TRACE_REGS && t->type[id] == ZX_ARRAY && type == ZX_TRACE_INDEXABLE) {
+    return 1;
+  }
+  if (id < ZX_TRACE_REGS &&
+      (!t->type[id] || (t->type[id] == ZX_TRACE_INDEXABLE && type == ZX_ARRAY))) {
     t->type[id] = type;
   }
   return t->type[id] == type;
@@ -408,7 +414,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       unsigned array = t->alias[a[arg]], key = t->alias[a[arg + 1]],
                item = t->alias[a[arg + 2]];
       if (array >= ZX_TRACE_REGS || key == 255 || item == 255 ||
-          !zx_trace_expect(t, array, lua_store ? ZX_TABLE : ZX_ARRAY) ||
+          !zx_trace_expect(t, array, lua_store ? ZX_TABLE : ZX_TRACE_INDEXABLE) ||
           !zx_trace_expect(t, key, ZX_NUMBER) || !zx_trace_expect(t, item, ZX_NUMBER)) {
         return 0;
       }
@@ -796,7 +802,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
       if (op == ZX_GUARD_INDEX) {
         reads_array = 1;
-        if (t->store || left >= ZX_TRACE_REGS || !zx_trace_expect(t, left, ZX_ARRAY)) {
+        if (t->store || left >= ZX_TRACE_REGS ||
+            !zx_trace_expect(t, left, ZX_TRACE_INDEXABLE)) {
           return 0;
         }
       } else {

@@ -95,6 +95,18 @@ static CollectionEntry *collection_find(Collection *c, ZxValue key) {
   if (!c->size) {
     return NULL;
   }
+  /* A dense integer key often coincides with its insertion ordinal. Test
+     the actual live key, since deletions and mixed keys break that relation. */
+  if (key.type == ZX_NUMBER && key.number >= 0 && key.number < c->used &&
+      (size_t)key.number == key.number) {
+    CollectionEntry *e = c->entries + (size_t)key.number;
+    if (e->live && e->key.type == ZX_NUMBER && e->key.number == key.number) {
+      return e;
+    }
+  }
+  if (!c->buckets) {
+    return NULL;
+  }
   size_t at = c->buckets[collection_hash(key) & (c->capacity - 1)];
   while (at) {
     CollectionEntry *e = &c->entries[at - 1];
@@ -133,7 +145,8 @@ static void collection_delete(Collection *c, CollectionEntry *e) {
 
 static void collection_append(Collection *c, ZxValue key, ZxValue value,
                               ZxValue token) {
-  if (c->used == c->capacity) {
+  int grow = c->used == c->capacity;
+  if (grow) {
     if (c->capacity > SIZE_MAX / 2 / sizeof(CollectionEntry)) {
       zx_error("collection too large");
     }
@@ -143,6 +156,19 @@ static void collection_append(Collection *c, ZxValue key, ZxValue value,
       zx_error("out of memory");
     }
     c->entries = entries;
+    c->capacity = capacity;
+  }
+  /* While every live key is its insertion ordinal, the insertion array is
+     already a complete index. On the first mismatch, including reinsertion
+     into a deleted position, index all live entries in one pass. */
+  if (!c->buckets && key.type == ZX_NUMBER && key.number == c->used) {
+    c->entries[c->used++] = (CollectionEntry){key, value, token, 0, 1};
+    c->size++;
+    return;
+  }
+  if (grow || !c->buckets) {
+    size_t capacity = c->capacity;
+    CollectionEntry *entries = c->entries;
     size_t *buckets = allocate(capacity * sizeof *buckets);
     for (size_t i = 0; i < c->used; i++) {
       if (!entries[i].live) {
@@ -154,12 +180,39 @@ static void collection_append(Collection *c, ZxValue key, ZxValue value,
     }
     free(c->buckets);
     c->buckets = buckets;
-    c->capacity = capacity;
   }
   size_t slot = collection_hash(key) & (c->capacity - 1);
   c->entries[c->used] = (CollectionEntry){key, value, token, c->buckets[slot], 1};
   c->buckets[slot] = ++c->used;
   c->size++;
+}
+
+/* The trace has checked the receiver class. A store may append within
+   reserved space. Never move the entries or run user code during a batch. */
+ZxValue *zx_map_number(const ZxHeap *h, double index, int *inserted) {
+  Collection *c = h->data;
+  ZxValue key = {ZX_NUMBER, index == 0 ? 0 : index, NULL};
+  CollectionEntry *e = collection_find(c, key);
+  if (e) {
+    return &e->value;
+  }
+  if (!inserted || c->used == c->capacity || (!c->buckets && index != c->used)) {
+    return NULL;
+  }
+  collection_append(c, key, (ZxValue){ZX_NUMBER, 0, NULL}, (ZxValue){0});
+  *inserted = 1;
+  return &c->entries[c->used - 1].value;
+}
+
+/* No other mutation can have occurred after the last complete store. Its
+   insertion is still the bucket head and the final insertion-order entry. */
+void zx_map_undo_insert(ZxHeap *h) {
+  Collection *c = h->data;
+  CollectionEntry *e = c->entries + --c->used;
+  if (c->buckets) {
+    c->buckets[collection_hash(e->key) & (c->capacity - 1)] = e->next;
+  }
+  --c->size;
 }
 
 static int weak_key(ZxValue key) {

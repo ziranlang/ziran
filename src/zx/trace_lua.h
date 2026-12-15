@@ -98,6 +98,14 @@ static inline int zx_trace_store(ZxHeap *h, double key, double value,
       return 0;
     }
     slot = h->items + (size_t)key - 1;
+  } else if (h->type == ZX_USERDATA) {
+    int inserted = 0;
+    slot = zx_map_number(h, key, &inserted);
+    if (inserted) {
+      slot->number = value;
+      *undo = (ZxTraceWrite){.appended = h};
+      return 1;
+    }
   } else {
     slot = zx_guard_element(h, key);
   }
@@ -112,7 +120,11 @@ static inline int zx_trace_store(ZxHeap *h, double key, double value,
 static inline void zx_trace_restore(ZxTraceWrite undo) {
   if (undo.appended) {
     ZxHeap *h = undo.appended;
-    h->items[--h->length] = (ZxValue){0};
+    if (h->type == ZX_USERDATA) {
+      zx_map_undo_insert(h);
+    } else {
+      h->items[--h->length] = (ZxValue){0};
+    }
   } else if (undo.slot) {
     undo.slot->number = undo.previous;
   }

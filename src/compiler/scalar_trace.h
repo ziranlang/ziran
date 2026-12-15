@@ -130,6 +130,12 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     if (!t->type[i]) {
       continue;
     }
+    if (t->type[i] == ZX_TRACE_INDEXABLE) {
+      fputs(" && zx_trace_indexable(", out);
+      trace_reference(out, p, f, regs, i);
+      fputs(")", out);
+      continue;
+    }
     fputs(" && ", out);
     trace_reference(out, p, f, regs, i);
     fprintf(out, ".type == %s",

@@ -667,10 +667,31 @@ static void data_cases(void) {
   printf("IsWaveValid %d %d\n", IsWaveValid(wave), IsWaveValid((Wave){0}));
   bool saved = ExportWave(wave, "clip.wav");
   bytes = LoadFileData("clip.wav", &n);
-  printf("ExportWave %d %d %d %d\n", saved, n, bytes[0], bytes[n - 1]);
+  float fractional[] = {0.5f, -0.25f, 0.1f};
+  bool savedFloat = ExportWave((Wave){3, 48000, 32, 1, fractional}, "float.wav");
+  int floatLength = 0;
+  unsigned char *floatBytes = LoadFileData("float.wav", &floatLength);
+  printf("ExportWave %d %d %d %d %d", saved, n, bytes[0], bytes[n - 1], savedFloat);
+  if (floatBytes && floatLength >= 12) {
+    for (int i = floatLength - 12; i < floatLength; i++) {
+      printf(" %d", floatBytes[i]);
+    }
+  }
+  printf("\n");
+  Wave decoded = LoadWaveFromMemory(".wav", floatBytes, floatLength);
   Wave clip = LoadWaveFromMemory(".wav", bytes, n);
-  printf("LoadWaveFromMemory %d %d %d %d\n", clip.frameCount, clip.channels,
-         clip.sampleSize, ((short *)clip.data)[2]);
+  printf("LoadWaveFromMemory %d %d %d %d %d %d", clip.frameCount, clip.channels,
+         clip.sampleSize, ((short *)clip.data)[2], decoded.frameCount,
+         decoded.sampleSize);
+  if (decoded.data && decoded.frameCount == 3 && decoded.sampleSize == 16) {
+    for (int i = 0; i < 3; i++) {
+      printf(" %d", ((short *)decoded.data)[i]);
+    }
+  }
+  printf("\n");
+  UnloadWave(decoded);
+  UnloadFileData(floatBytes);
+  FileRemove("float.wav");
   UnloadWave(clip);
   UnloadFileData(bytes);
   clip = LoadWave("clip.wav");

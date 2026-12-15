@@ -51,8 +51,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--suite', choices=['raylib', 'raygui'], default='raylib')
+    parser.add_argument('--audio', action='store_true', help='Run the raylib device and playback cases')
     parser.add_argument('--refresh', action='store_true')
     args = parser.parse_args()
+    if args.audio and (args.suite != 'raylib' or args.refresh):
+        parser.error('--audio requires a raylib comparison run')
     directory = args.directory.resolve()
     directory.mkdir(parents=True, exist_ok=True)
     if 'RAYLIB_ARCHIVE' in os.environ:
@@ -93,8 +96,9 @@ def main():
         return
     if json.loads(pinned.read_text()) != expected:
         raise ValueError('Pinned raylib inventory differs from the release header')
-    binary = directory / 'reference'
-    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, suite / 'cases.c',
+    source = suite / ('audio.c' if args.audio else 'cases.c')
+    binary = directory / ('audio-reference' if args.audio else 'reference')
+    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source,
                     directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
                     '-o', binary], check=True)
     env = os.environ.copy()

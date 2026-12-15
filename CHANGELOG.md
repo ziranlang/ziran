@@ -26,7 +26,9 @@
   layouts, backed by portable C99 file and directory state and a reusable raster
   GIF decoder. Support TrueType glyphs, font atlases and C header export,
   normalized touch gestures, offscreen stereo rendering and shader location
-  queries for the default software material.
+  queries for the default software material. Play sounds, two-block PCM streams
+  and WAV music through the shared native and browser audio service. Decode
+  8-, 16-, 24- and 32-bit PCM WAV files and preserve IEEE float samples on export.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

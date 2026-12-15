@@ -140,7 +140,22 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   p->function_depth++;
   p->jump_depth++;
   p->statement_depth++;
-  Node *body = expression ? parse_expression(p, 2) : parse_statement(p);
+  Node *body;
+  Lexer *l = &p->lex;
+  if (expression && !frontend_javascript_source(l->source) &&
+      (token_is(l, "var") || token_is(l, "const") || token_is(l, "return") ||
+       token_is(l, "throw"))) {
+    source_syntax_diagnostic(l->source, l->token.start, "TS1005: '{' expected.");
+    p->syntax_error = 1;
+    body = make(p, N_BLOCK);
+    Node *last = NULL;
+    while (l->token.kind != TOK_END && !token_take(l, "}")) {
+      parse_append(&body->items, &last, parse_statement(p));
+    }
+    expression = 0;
+  } else {
+    body = expression ? parse_expression(p, 2) : parse_statement(p);
+  }
   p->statement_depth--;
   p->jump_depth--;
   p->function_depth--;
@@ -404,6 +419,7 @@ static int arrow_ahead(Lexer from) {
   if (token_is(&l, "=>")) {
     return 1;
   }
+  int empty = token_is(&first, ")");
   if (!token_is(&l, ":")) {
     return 0;
   }
@@ -423,7 +439,7 @@ static int arrow_ahead(Lexer from) {
     }
     lex_next(&l);
   }
-  return token_is(&l, "=>");
+  return empty || token_is(&l, "=>");
 }
 
 static int generic_ahead(Lexer l, int arrow);
@@ -950,7 +966,8 @@ static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
   if (!frontend_javascript_source(l->source) &&
-      (token_is(l, ";") || l->token.kind == TOK_END ||
+      (token_is(l, ";") || token_is(l, "finally") || token_is(l, "catch") ||
+       l->token.kind == TOK_END ||
        (p->switch_depth && (token_is(l, "case") || token_is(l, "default"))))) {
     /* Preserve the delimiter for its enclosing production. A missing operand
      * must not hide syntax errors in the following declaration. */
@@ -1197,6 +1214,11 @@ static Node *primary(Parser *p) {
                      "array literal default items are unsupported");
       }
       parse_append(&n->items, &tail, item);
+      if (token_is(l, ";") && !frontend_javascript_source(l->source)) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: ']' expected.");
+        p->syntax_error = 1;
+        break;
+      }
       if (!token_is(l, "]")) {
         token_expect(l, ",");
       }
@@ -2380,7 +2402,7 @@ void parse_semicolon(Parser *p) {
     return;
   }
   if (frontend_javascript_source(l->source) ||
-      !(l->token.kind == TOK_NAME || l->token.kind == TOK_NUMBER ||
+      !(l->token.kind == TOK_NAME || l->token.kind == TOK_NUMBER || token_is(l, "{") ||
         l->token.kind == TOK_STRING || token_is(l, "~") || token_is(l, "!") ||
         token_is(l, "+") || token_is(l, "-") || token_is(l, "++") ||
         token_is(l, "--"))) {
@@ -3456,15 +3478,29 @@ static Node *parse_statement_body(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  if (token_take(l, "try")) {
+  /* A detached handler still owns its following block. Recover an empty
+   * try body so the next statement is parsed in the enclosing scope. */
+  int detached_handler = !frontend_javascript_source(l->source) &&
+                         (token_is(l, "catch") || token_is(l, "finally"));
+  if (detached_handler || token_take(l, "try")) {
     n->kind = N_TRY;
-    n->a = parse_statement(p);
+    if (detached_handler) {
+      source_syntax_diagnostic(l->source, n->start, "TS1005: 'try' expected.");
+      p->syntax_error = 1;
+      n->a = make(p, N_BLOCK);
+    } else {
+      n->a = parse_statement(p);
+    }
     if (n->a->kind != N_BLOCK) {
       source_error(l->source, n->start, "try requires a block body");
     }
     if (token_take(l, "catch")) {
       if (token_take(l, "(")) {
-        if (token_is(l, "#")) {
+        if (token_is(l, ")") && !frontend_javascript_source(l->source)) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1003: Identifier expected.");
+          p->syntax_error = 1;
+        } else if (token_is(l, "#")) {
           size_t hash_at = l->token.start;
           token_take(l, "#");
           const char *key = private_identifier(p, hash_at);
@@ -3495,13 +3531,23 @@ static Node *parse_statement_body(Parser *p) {
       }
     }
     if (token_take(l, "finally")) {
+      if (!frontend_javascript_source(l->source) && !token_is(l, "{")) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: '{' expected.");
+        p->syntax_error = 1;
+        return n;
+      }
       n->d = parse_statement(p);
       if (n->d->kind != N_BLOCK) {
         source_error(l->source, n->start, "finally requires a block body");
       }
     }
     if (!n->c && !n->d) {
-      source_error(l->source, n->start, "try requires a catch or finally clause");
+      if (frontend_javascript_source(l->source)) {
+        source_error(l->source, n->start, "try requires a catch or finally clause");
+      }
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1472: 'catch' or 'finally' expected.");
+      p->syntax_error = 1;
     }
     return n;
   }

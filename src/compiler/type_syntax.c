@@ -1197,6 +1197,11 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
     parse_append(&head, &tail, n);
     if (!token_is(l, ")")) {
       size_t comma = l->token.start;
+      if (!frontend_javascript_source(l->source) && token_is(l, "{")) {
+        source_syntax_diagnostic(l->source, comma, "TS1005: ',' expected.");
+        p->syntax_error = 1;
+        continue;
+      }
       token_expect(l, ",");
       if (rest && (!token_is(l, ")") || !p->ambient)) {
         source_diagnostic(

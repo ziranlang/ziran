@@ -1566,6 +1566,12 @@ static const char *stdlib_module(const char *module) {
   static const struct {
     const char *name, *file;
   } entries[] = {
+      {"_stat", "stat.c"},
+      {"calendar", "calendar.c"},
+      {"stat", "stat.c"},
+      {"html", "html.c"},
+      {"keyword", "keyword.c"},
+      {"genericpath", "genericpath.c"},
       {"_bisect", "bisect.c"},
       {"_collections", "collections.c"},
       {"_csv", "csv.c"},

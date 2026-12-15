@@ -23,7 +23,7 @@ typedef struct {
   ZxValue token;
   unsigned long revision;
   int end, style;
-  size_t first_event, end_event;
+  size_t first_event, end_event, token_slot;
 } NativeRegion;
 
 static NativeRegion regions[BUNDLE_MAX_NODE], prior_regions[BUNDLE_MAX_NODE];
@@ -277,14 +277,16 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
   }
 }
 
-static void retain_region_token(ZxValue token) {
+static size_t retain_region_token(ZxValue token) {
   ZxRuntime *runtime = zx_ui.runtime;
   if (region_tokens.type != ZX_ARRAY) {
     region_tokens = zx_array(runtime, NULL, 0);
     ZxValue pair[] = {zx_ui.events, region_tokens};
     runtime->retained = zx_array(runtime, pair, 2);
   }
-  zx_set(runtime, region_tokens, zx_number((double)region_tokens.heap->length), token);
+  size_t slot = region_tokens.heap->length;
+  zx_set(runtime, region_tokens, zx_number((double)slot), token);
+  return slot;
 }
 
 static int restore_region(ZxValue token, Node *parent) {
@@ -385,9 +387,13 @@ static int restore_region(ZxValue token, Node *parent) {
            prior_events.heap->items[region->first_event + i]);
   }
   prior_region_index[slot].index = -1;
-  retain_region_token(token);
-  regions[id] = (NativeRegion){token,       region->revision, end,
-                               first_style, first_event,      first_event + events};
+  regions[id] = (NativeRegion){token,
+                               region->revision,
+                               end,
+                               first_style,
+                               first_event,
+                               first_event + events,
+                               retain_region_token(token)};
   region_count++;
   return 1;
 }
@@ -438,9 +444,9 @@ static void build_children(ZxValue element, Node *parent, int depth,
   if (frame_count == zx_ui.frames.count && revision == css_revision() &&
       b->nstyle - style == b->nnode - id - 1 && can_retain_region(id)) {
     size_t end = zx_ui.events.heap->length;
-    retain_region_token(token);
     parent->retained_end = b->nnode;
-    regions[id] = (NativeRegion){token, revision, b->nnode, style, first_event, end};
+    regions[id] = (NativeRegion){
+        token, revision, b->nnode, style, first_event, end, retain_region_token(token)};
     region_count++;
   }
 }
@@ -456,6 +462,92 @@ static void append_text(Node *node, const char *part, size_t length) {
   memcpy(text + node->text_length, part, length + 1);
   node->text = text;
   node->text_length += length;
+}
+
+/* A frame may replace the text in a mounted row of immutable, styled spans.
+ * Only a matching run list can describe this mount. Structural, event or
+ * style changes require normal reconciliation. Validate before changing it. */
+static ZxValue run_text(ZxValue run) {
+  if (run.type != ZX_OBJECT) {
+    return zx_void();
+  }
+  ZxValue children = zx_ui_get(run, "children");
+  if (children.type != ZX_ARRAY || children.heap->length != 1 ||
+      !zx_ui_key_is(zx_ui_get(run, "tag"), "span")) {
+    return zx_void();
+  }
+  return children.heap->items[0];
+}
+
+static int same_run_style(ZxValue a, ZxValue b) {
+  ZxValue p = zx_ui_get(a, "props"), q = zx_ui_get(b, "props");
+  if (p.type != ZX_OBJECT || q.type != ZX_OBJECT || p.heap->length != 1 ||
+      q.heap->length != 1) {
+    return 0;
+  }
+  ZxValue x = zx_ui_get(p, "style"), y = zx_ui_get(q, "style");
+  return x.type == ZX_STRING && y.type == ZX_STRING &&
+         x.heap->length == y.heap->length &&
+         !memcmp(x.heap->text, y.heap->text, x.heap->length * sizeof *x.heap->text);
+}
+
+int zx_ui_text_frame(int index, ZxValue result) {
+  Bundle *b = zx_ui.bundle;
+  const Node *parent = &b->node[index];
+  ZxValue at = zx_ui_get(result, "textRow");
+  if (at.type != ZX_NUMBER || !(at.number >= 0 && at.number < parent->nkids) ||
+      at.number != (int)at.number || region_tokens.type != ZX_ARRAY) {
+    return 0;
+  }
+  int id = parent->kids[(int)at.number];
+  Node *row = &b->node[id];
+  NativeRegion *region = &regions[id];
+  ZxValue old = zx_ui_get(result, "previousRuns"), runs = zx_ui_get(result, "runs");
+  if (old.type != ZX_ARRAY || runs.type != ZX_ARRAY || !row->nkids ||
+      row->inline_offset || region->token.type != ZX_ARRAY ||
+      region->token.heap != old.heap || region->end != id + 1 + row->nkids ||
+      region->first_event != region->end_event ||
+      old.heap->length != (size_t)row->nkids || runs.heap->length != old.heap->length) {
+    return 0;
+  }
+  size_t length = 0;
+  for (int i = 0; i < row->nkids; i++) {
+    const Node *span = &b->node[row->kids[i]];
+    ZxValue prev = old.heap->items[i], next = runs.heap->items[i];
+    if (span->tag != UI_TAG_span || span->nkids || span->inline_offset != length + 1 ||
+        run_text(prev).type != ZX_STRING || run_text(next).type != ZX_STRING ||
+        !same_run_style(prev, next)) {
+      return 0;
+    }
+    length += span->text_length;
+  }
+  if (length != row->text_length) {
+    return 0;
+  }
+  bundle_layout_cache_free(row->layout_cache);
+  row->layout_cache = NULL;
+  if (row->text != empty_text) {
+    free(row->text);
+  }
+  row->text = NULL;
+  row->text_length = 0;
+  for (int i = 0; i < row->nkids; i++) {
+    Node *span = &b->node[row->kids[i]];
+    if (span->text != empty_text) {
+      free(span->text);
+    }
+    span->text = zx_ui_text_value(run_text(runs.heap->items[i]));
+    span->text_length = strlen(span->text);
+    span->parent_text_offset = row->text_length;
+    span->inline_offset = row->text_length + 1;
+    append_text(row, span->text, span->text_length);
+  }
+  if (!row->text) {
+    row->text = empty_text;
+  }
+  zx_set(zx_ui.runtime, region_tokens, zx_number((double)region->token_slot), runs);
+  region->token = runs;
+  return 1;
 }
 
 static void build_inner(ZxValue *root, Node *parent, int depth,

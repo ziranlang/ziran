@@ -114,7 +114,12 @@ int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue ev
     }
     int mode = ZX_FRAME_REBUILD;
     if (result.type == ZX_OBJECT && events.heap == zx_ui.events.heap) {
-      mode = image_frame(b, (int)callbacks[i + 1].number, result);
+      int index = (int)callbacks[i + 1].number;
+      ZxRoots roots = {r->roots, &result, 1};
+      r->roots = &roots;
+      mode = zx_ui_text_frame(index, result) ? ZX_FRAME_LAYOUT
+                                             : image_frame(b, index, result);
+      r->roots = roots.parent;
     }
     if (changed < mode) {
       changed = mode;

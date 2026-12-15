@@ -654,6 +654,7 @@ static Node *template(Parser *p, Node *tag) {
     }
     l->at = at + 2;
     lex_next(l);
+    size_t value_start = l->token.start;
     Node *value = parse_expression(p, 1);
     check_yield_result(p, value);
     if (!token_is(l, "}")) {
@@ -667,6 +668,7 @@ static Node *template(Parser *p, Node *tag) {
       add->flags = F_TEMPLATE;
       add->a = out;
       add->b = value;
+      add->name_start = value_start;
       out = add;
     }
     start = at = l->token.end;
@@ -936,6 +938,7 @@ static Node *literal_accessors(Node *object, Node *prototype) {
     result->next = key;
     key->next = descriptor;
     result = object_call(prop, "defineProperty", result);
+    result->name_start = prop->name_start;
     result->flags |= F_LITERAL_DESCRIPTOR | (prop->flags & F_METHOD_NAME);
   }
   if (!explicit_shape) {

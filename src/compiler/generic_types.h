@@ -1294,7 +1294,8 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
   /* Try viable signatures in declaration order. For an invalid call, use
    * the nearest arity to locate the first excess argument, keeping the
    * earlier declaration when two intervals are equally close. */
-  if (fn && fn->kind == ZX_FUNCTION && fn->next) {
+  if (fn && fn->kind == ZX_FUNCTION && fn->next &&
+      !(call->flags & F_FORWARD_CONSTRUCTOR)) {
     if (fn->syntax && fn->syntax->kind == N_FUNCTION && fn->syntax->c) {
       fn = fn->next;
     }

@@ -1787,11 +1787,20 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     t = frontend_infer(f, scope, n->a);
     break;
   case N_TYPE_INHERITED_PARAMETER: {
-    Node call = {.kind = N_CALL, .a = n->a, .source = n->source, .start = n->start};
-    Type *base = frontend_instantiate_call(f, scope, &call,
-                                           frontend_infer(f, scope, n->a), NULL);
+    /* Resolve the corresponding signature, without selecting an overload
+     * for a fictitious call with zero arguments. Index zero is the body. */
+    Node call = {.kind = N_CALL,
+                 .flags = F_CONSTRUCT | F_FORWARD_CONSTRUCTOR,
+                 .a = n->a,
+                 .source = n->source,
+                 .start = n->start};
+    Type *base = frontend_infer(f, scope, n->a);
+    for (size_t i = n->b ? (size_t)n->b->number : 0; i && base; i--) {
+      base = base->next;
+    }
+    base = frontend_instantiate_call(f, scope, &call, base, NULL);
     size_t index = (size_t)n->number;
-    if (!base->constructor || index >= base->arity) {
+    if (!base || !base->constructor || index >= base->arity) {
       source_error(n->source, n->start, "invalid inherited constructor parameter");
     }
     t = base->parameters[index];

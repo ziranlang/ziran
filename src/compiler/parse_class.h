@@ -1373,6 +1373,24 @@ static int heritage_clause(Lexer *l, const char *keyword) {
   return 0;
 }
 
+static Node *inherited_parameter(Node *base, Node *param, size_t index,
+                                 size_t signature) {
+  Node *copy = class_node(param, N_PARAM, NULL);
+  copy->flags = param->flags & (F_OPTIONAL | F_REST);
+  Node *type = copy->annotation = class_node(base, N_TYPE_INHERITED_PARAMETER, NULL);
+  type->a = base;
+  type->number = (double)index;
+  if (signature) {
+    type->b = class_node(base, N_NUMBER, NULL);
+    type->b->number = (double)signature;
+  }
+  if (copy->flags & F_REST) {
+    copy->annotation = class_node(param, N_TYPE_ARRAY, NULL);
+    copy->annotation->a = type;
+  }
+  return copy;
+}
+
 static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                               Node **allocation) {
   Lexer *l = &p->lex;
@@ -2619,17 +2637,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
        * when the base constructor itself uses a destructuring pattern. */
       char *argument = source_alloc(l->source->arena, 48);
       snprintf(argument, 48, "[[BaseArgument%zu]]", index);
-      Node *copy = class_node(param, N_PARAM, NULL);
+      Node *copy = inherited_parameter(base, param, index, 0);
       copy->a = class_node(param, N_NAME, argument);
-      copy->annotation = class_node(base, N_TYPE_INHERITED_PARAMETER, NULL);
-      copy->annotation->a = base;
-      copy->annotation->number = (double)index;
-      copy->flags = param->flags & (F_OPTIONAL | F_REST);
       Node *forward = class_node(param, N_NAME, argument);
       if (copy->flags & F_REST) {
-        Node *array = class_node(param, N_TYPE_ARRAY, NULL);
-        array->a = copy->annotation;
-        copy->annotation = array;
         Node *spread = class_node(param, N_EMPTY, NULL);
         spread->flags = F_SPREAD;
         spread->a = forward;
@@ -2637,6 +2648,23 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       parse_append(&factory->items, &param_tail, copy);
       parse_append(&base_arguments, &arg_tail, forward);
+    }
+    /* Each inherited public signature returns the derived instance. Resolve
+     * its parameter types through the base's actual type arguments. */
+    Node *last = NULL;
+    size_t signature = 0;
+    for (Node *part = parent->c; part; part = part->next) {
+      Node *member = class_node(part, N_PROPERTY, part->text);
+      Node *sig = member->annotation = class_node(part, N_TYPE_FUNCTION, NULL);
+      Node *end = NULL;
+      signature++;
+      index = 0;
+      for (Node *param = part->annotation->items; param; param = param->next) {
+        Node *copy = inherited_parameter(base, param, index++, signature);
+        copy->a = param->a;
+        parse_append(&sig->items, &end, copy);
+      }
+      parse_append(&factory->c, &last, member);
     }
   }
   if (error_base && !constructor) {
@@ -2723,6 +2751,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
        * private state against that result, including host-owned objects. */
       receiver->a = class_node(base, N_CALL, NULL);
       receiver->a->flags = F_CONSTRUCT;
+      if (!constructor && parent && parent->c && !java_base) {
+        receiver->a->flags |= F_FORWARD_CONSTRUCTOR;
+      }
       receiver->a->a = base;
       receiver->a->items = base_arguments;
       if (super_branch) {

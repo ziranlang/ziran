@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=1147e91baf3c" />
-    <script defer src="assets/benchmarks.js?v=fc1cb9817f11"></script>
+    <script defer src="assets/benchmarks.js?v=422a2b3e2daf"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -144,15 +144,20 @@
             <section id="game-builds" aria-labelledby="build-title" hidden>
               <h2 id="build-title">Launch to exit</h2>
               <p class="muted">
-                Select a build for its breakdown. Each row uses its own paired LÖVE
-                runs.
+                Each build has its own paired LÖVE runs. Select a build for its
+                breakdown or
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx03/acceptance.md#repeatability-on-linux"
+                  >compare earlier batches</a
+                >.
               </p>
               <div id="build-choices"></div>
               <p id="build-verdict"></p>
               <p class="muted" id="build-source"></p>
             </section>
             <p class="links">
-              <a href="/coverage/python#tk-benchmark">Python and Tk</a>
+              <a href="/coverage/python#python-benchmark">Python core</a>
+              <a href="/coverage/python#tk-benchmark">Tk</a>
               <a href="#method">Method</a>
               <a href="#sizes" data-suite="mui" hidden>Bundle sizes</a>
               <a href="assets/love-benchmarks.json" id="raw" download>Samples ↓</a>

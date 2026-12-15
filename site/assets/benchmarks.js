@@ -824,7 +824,8 @@ function gameScore(data, aot) {
 function showBuilds(reports, selected) {
   const choices = byId("build-choices");
   choices.replaceChildren();
-  for (const [index, report] of reports.entries()) {
+  for (const index of [1, 0]) {
+    const report = reports[index];
     const title = index ? "ZX03 AOT · Experimental" : "ZX02 · Earlier run";
     if (report.status === "rejected") {
       choices.append(element("p", `${title} · ${report.reason.message}`, "muted"));
@@ -832,11 +833,7 @@ function showBuilds(reports, selected) {
     }
     const { data, score } = report.value;
     const url = new URL(location.href);
-    if (index) {
-      url.searchParams.set("tier", "zx03-aot");
-    } else {
-      url.searchParams.delete("tier");
-    }
+    url.searchParams.set("tier", index ? "zx03-aot" : "zx02");
     const link = element("a");
     link.href = url.href;
     link.append(
@@ -1258,10 +1255,12 @@ async function fromLocation() {
       throw new Error("Unknown benchmark platform");
     }
     const platform = requested || index.suites[id].defaultPlatform;
-    const aot =
-      id === "shovey" &&
-      platform === "linux" &&
-      url.searchParams.get("tier") === "zx03-aot";
+    const linuxGame = id === "shovey" && platform === "linux";
+    const tier = url.searchParams.get("tier") ?? "zx03-aot";
+    if (linuxGame && tier !== "zx03-aot" && tier !== "zx02") {
+      throw new Error("Unknown Shovey build");
+    }
+    const aot = linuxGame && tier === "zx03-aot";
     if (selection !== `${kind}/${id}/${platform}/${aot}`) {
       select(id, platform, kind, aot);
     }

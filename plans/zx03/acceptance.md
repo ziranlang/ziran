@@ -137,14 +137,21 @@ mistaken for a new result.
 
 ### Repeatability on Linux
 
-The [first ZX03 AOT batch](https://git.waozi.xyz/ziran/ziran/src/commit/5fe0d6bd3efb9a7521cea87dc34fced66156428c/site/assets/shovey-zx03-aot-linux.json)
-reached 2.165×. A [complete repeat](../../site/assets/shovey-zx03-aot-linux.json)
-reached 1.474×. Both ran Shovey 0.6.179 with local Ziran changes and passed
-all 14 validations. Ziran improved from 1430 to 1364 ms, while LÖVE fell from
-3096 to 2011 ms. Its median timed move writes fell from 1331 to 429 ms.
-Subtracting those writes within each run on both sides gives 1.215× and
-1.171× respectively. The 2× launch-to-exit result is sensitive to storage
-latency and has yet to reproduce consistently.
+Each batch ran Shovey 0.6.179 with local Ziran changes. All 42 runs passed
+the same game and save checks. Each row links to all seven pairs. Times are
+medians in milliseconds, with move writes summed within each run.
+
+| ZX03 AOT batch | Ziran | LÖVE | Ziran writes | LÖVE writes | Launch to exit | Excluding move writes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [First](https://git.waozi.xyz/ziran/ziran/src/commit/5fe0d6bd3efb9a7521cea87dc34fced66156428c/site/assets/shovey-zx03-aot-linux.json) | 1430 | 3096 | 12 | 1331 | 2.165× | 1.215× |
+| [Second](https://git.waozi.xyz/ziran/ziran/src/commit/81549fd14496ce33ec98bb4287970a8f3f90e5ed/site/assets/shovey-zx03-aot-linux.json) | 1364 | 2011 | 11 | 429 | 1.474× | 1.171× |
+| [Third](../../site/assets/shovey-zx03-aot-linux.json) | 1355 | 2158 | 11 | 492 | 1.592× | 1.230× |
+
+Only the first batch reached 2×. Storage latency changed the verdict. The
+third batch needed another 276 ms off Ziran’s median to meet its target.
+Checkpoint encoding took 110 ms in Ziran and 27 ms in LÖVE, including 63 ms
+and 6 ms respectively to reload the board. Closing that gap alone would
+still leave substantial work outside checkpoint encoding.
 
 ## Implementation sequence and exit criteria
 

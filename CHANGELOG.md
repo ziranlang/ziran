@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh the full TypeScript diagnostic measurement to 203 exact mismatches,
+  down from 221 with no new regressions. Keep all 3,195 corpus inputs,
+  report 2,190 matching rejection comparisons and 3,118 matching first
+  diagnostics or acceptances, and preserve 16 passing declaration checks.
+
 - Refresh Python coverage to 524 passing ZX and native cases, including 364
   portable JavaScript cases and new contextlib, copyreg and graphlib checks.
   Preserve all 507 previous results; exercise 457 of 686 tracked features

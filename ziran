@@ -1,7 +1,12 @@
 #!/bin/sh
 set -eu
 case "$0" in */*) directory=${0%/*} ;; *) directory=. ;; esac
-ZIRAN_ROOT=$(CDPATH= cd -- "${directory:-/}" && pwd)
+case "$directory" in
+    .) ZIRAN_ROOT=$PWD ;;
+    *//*|*/.|*/./*|*/..|*/../*) ZIRAN_ROOT=$(CDPATH= cd -- "$directory" && pwd) ;;
+    /*) ZIRAN_ROOT=$directory ;;
+    *) ZIRAN_ROOT=$(CDPATH= cd -- "${directory:-/}" && pwd) ;;
+esac
 export ZIRAN_ROOT
 if [ "${1:-}" = . ]; then
     set -- run "$@"

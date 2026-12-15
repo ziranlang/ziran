@@ -300,6 +300,13 @@ integer in decimal or return `True`, `False` or `None` for Boolean and null
 values. Byte strings, objects, other numbers and user conversions call the
 original operation once with the evaluated argument.
 
+Selector `29` takes a receiver, two to eight literal method names in call
+order and a class marker key. Apply selector `26` with no extra arguments at
+each step, using the previous result as the next receiver. A plain text
+implementation can combine `strip`, `lower`, `upper` and a final `split`
+when it preserves the case mapping, whitespace rules and fresh list identity.
+Dynamic methods run exactly once in order and an exception ends the chain.
+
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the
 strict arguments object. Mode `0` omits that private parameter.

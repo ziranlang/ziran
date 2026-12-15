@@ -137,7 +137,7 @@ mistaken for a new result.
 
 ### Repeatability on Linux
 
-Each batch ran Shovey 0.6.179 with local Ziran changes. All 56 runs passed
+Each batch ran Shovey 0.6.179 with local Ziran changes. All 70 runs passed
 the same game and save checks. Each row links to all seven pairs. Times are
 medians in milliseconds, with move writes summed within each run.
 
@@ -146,15 +146,16 @@ medians in milliseconds, with move writes summed within each run.
 | [First](https://git.waozi.xyz/ziran/ziran/src/commit/5fe0d6bd3efb9a7521cea87dc34fced66156428c/site/assets/shovey-zx03-aot-linux.json) | 1430 | 3096 | 12 | 1331 | 2.165× | 1.215× |
 | [Second](https://git.waozi.xyz/ziran/ziran/src/commit/81549fd14496ce33ec98bb4287970a8f3f90e5ed/site/assets/shovey-zx03-aot-linux.json) | 1364 | 2011 | 11 | 429 | 1.474× | 1.171× |
 | [Third](https://git.waozi.xyz/ziran/ziran/src/commit/745f0e67512b9c056e3e417c8f481d4ebe16963a/site/assets/shovey-zx03-aot-linux.json) | 1355 | 2158 | 11 | 492 | 1.592× | 1.230× |
-| [Fourth](../../site/assets/shovey-zx03-aot-linux.json) | 1337 | 2071 | 12 | 459 | 1.548× | 1.202× |
+| [Fourth](https://git.waozi.xyz/ziran/ziran/src/commit/4915c3559fc345e5d708bab1aa60ae2ef45b0533/site/assets/shovey-zx03-aot-linux.json) | 1337 | 2071 | 12 | 459 | 1.548× | 1.202× |
+| [Fifth](../../site/assets/shovey-zx03-aot-linux.json) | 1334 | 2045 | 11 | 450 | 1.533× | 1.207× |
 
 Only the first batch reached 2×. Storage latency changed the verdict. In
-the fourth batch Ziran's median fell by 18 ms and LÖVE's fell by 87 ms.
-The target was 1,035.491 ms, leaving a 301.999 ms gap. Checkpoint encoding
-took 107 ms in Ziran and 27 ms in LÖVE, including 60 ms and 6 ms respectively
+the fifth batch Ziran took 1,333.626 ms and LÖVE took 2,044.828 ms. The
+target was 1,022.414 ms, leaving a 311.212 ms gap. Checkpoint encoding
+took 100 ms in Ziran and 25 ms in LÖVE, including 61 ms and 5 ms respectively
 to reload the board. Even eliminating encoding would leave a gap. First draw
-completed at 471 ms in Ziran and 598 ms in LÖVE. All 1,517,746 profiled ZX
-calls used compiled code.
+completed at 456 ms in Ziran and 601 ms in LÖVE. All 1,517,746 profiled ZX
+calls used compiled code. This batch used ordinary AOT without training.
 
 ## Implementation sequence and exit criteria
 

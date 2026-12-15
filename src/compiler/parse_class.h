@@ -873,7 +873,8 @@ static Node *class_method_definition(Node *member, Node *method) {
 
 /* Install JavaScript methods once on the class prototype.
  * Ordinary method calls and accessors receive their own dynamic this. */
-static Node *class_prototype_body(Node *name, Node *base, Node *shape, Node *methods) {
+static Node *class_prototype_body(Node *name, Node *base, Node *shape, Node *methods,
+                                  Node *type_parameters) {
   Node *body = class_node(name, N_BLOCK, NULL), *tail = NULL;
   parse_append(&body->items, &tail,
                class_binding(class_node(name, N_NAME, "this"), class_prototype(name)));
@@ -901,6 +902,15 @@ static Node *class_prototype_body(Node *name, Node *base, Node *shape, Node *met
           continue;
         }
         step->a = class_method_definition(member, member->b);
+        if (!frontend_javascript_source(name->source) && shape->text) {
+          Node *instance = class_node(name, N_TYPE_NAME, shape->text);
+          Node *end = NULL;
+          for (Node *param = type_parameters; param; param = param->next) {
+            parse_append(&instance->items, &end,
+                         class_node(param, N_TYPE_NAME, param->text));
+          }
+          member->b->items->annotation = instance;
+        }
         break;
       }
     }
@@ -911,12 +921,17 @@ static Node *class_prototype_body(Node *name, Node *base, Node *shape, Node *met
   return body;
 }
 
+static Node *class_throw(Node *at, const char *error) {
+  Node *statement = class_node(at, N_THROW, NULL);
+  statement->a = class_node(at, N_CALL, NULL);
+  statement->a->a = class_node(at, N_NAME, error);
+  return statement;
+}
+
 static Node *class_guard(Node *at, Node *condition, const char *error) {
   Node *guard = class_node(at, N_IF, NULL);
   guard->a = condition;
-  guard->b = class_node(at, N_THROW, NULL);
-  guard->b->a = class_node(at, N_CALL, NULL);
-  guard->b->a->a = class_node(at, N_NAME, error);
+  guard->b = class_throw(at, error);
   return guard;
 }
 
@@ -1224,7 +1239,7 @@ static void computed_key_types(Node *key, Node *parameters, unsigned depth) {
  * A nested function has its own execution time. Its body cannot initialize
  * the enclosing receiver, even when the function is an arrow. */
 typedef struct {
-  int called, initialized, uses_base_member, forward_target, computed_key;
+  int called, initialized, uses_base_member, forward_target, computed_key, null_base;
   Node *base_type, *base;
 } ConstructorFlow;
 
@@ -1237,7 +1252,10 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
     if (!(n->flags & F_CLASS)) {
       int outer_key = flow->computed_key;
       flow->computed_key = 0;
+      int outer_null = flow->null_base;
+      flow->null_base &= !!(n->flags & F_ARROW);
       constructor_flow(n->a, flow, 1, depth + 1);
+      flow->null_base = outer_null;
       flow->computed_key = outer_key;
     }
     return;
@@ -1255,6 +1273,11 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
               : "TS2337: Super calls are not permitted outside constructors or "
                 "in nested functions inside constructors.");
       n->a->flags |= F_INVALID_SUPER;
+    } else if (flow->null_base) {
+      n->a->flags |= F_INVALID_SUPER;
+      source_diagnostic(n->source, n->start,
+                        "TS17005: A constructor cannot contain a 'super' call when its "
+                        "class extends 'null'.");
     } else {
       /* A second super() is well typed. Evaluate the base constructor and
        * its arguments before rejecting the attempt to reinitialize this. */
@@ -1287,7 +1310,23 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
     }
     return;
   }
+  if (flow->null_base && !nested && n->kind == N_RETURN && !n->a) {
+    n->kind = N_THROW;
+    n->a = class_throw(n, "ReferenceError")->a;
+    return;
+  }
   if (n->kind == N_NAME) {
+    if (flow->null_base && n->text && !strcmp(n->text, "this")) {
+      /* The receiver stays uninitialized, even when the constructor can
+       * otherwise return a valid object. Fail only on the executed path. */
+      n->kind = N_CALL;
+      n->a = class_node(n, N_FUNCTION, NULL);
+      n->a->flags = F_ARROW;
+      n->a->annotation = flow->base_type;
+      n->a->a = class_node(n, N_BLOCK, NULL);
+      n->a->a->items = class_throw(n, "ReferenceError");
+      return;
+    }
     if (n->text && !strcmp(n->text, "super")) {
       flow->uses_base_member = 1;
     }
@@ -1461,7 +1500,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       Node *invalid = parse_expression(p, 15);
       source_diagnostic(l->source, invalid->start,
                         "TS2507: Type is not a constructor function type.");
-    } else if (js_class && token_is(l, "null")) {
+    } else if (token_is(l, "null")) {
       base = make(p, N_NULL);
       lex_next(l);
     } else if (js_class &&
@@ -1519,6 +1558,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
    * bases use the extend(initializer) convention. */
   const char *extension = strrchr(l->source->path, '.');
   int java_base = base && extension && !strcmp(extension, ".java");
+  int null_base = !js_class && base && base->kind == N_NULL;
   int source_base =
       parent || java_base ||
       (!js_class && base && base->kind == N_NAME && !strcmp(base->text, "Object"));
@@ -1562,11 +1602,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   shape->d = interfaces;
   if (inline_base) {
     shape->c = parent->annotation;
-  } else if (source_base || error_base || (p->ambient && base)) {
+  } else if (source_base || error_base || (p->ambient && base && !null_base)) {
     shape->c = class_node(base, N_TYPE_NAME, base->text);
     shape->c->items = base->annotation;
   }
-  int dynamic_base = js_class && base;
+  int dynamic_base = (js_class || null_base) && base;
   if (dynamic_base && !inline_base && base->kind != N_NULL) {
     /* Evaluate heritage once, before any computed names or static fields. */
     char *key = source_alloc(l->source->arena, 48);
@@ -1649,7 +1689,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       if (element_decorators) {
         source_error(l->source, l->token.start, "cannot decorate a static block");
       }
-      if ((!js_class && base && !source_base && !error_base) || p->ambient) {
+      if ((!dynamic_base && base && !source_base && !error_base) || p->ambient) {
         source_error(l->source, l->token.start,
                      "expected a source class for a static block");
       }
@@ -2191,12 +2231,21 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           continue;
         }
         if (dynamic_base) {
-          deferred_super = 1;
+          if (null_base) {
+            /* A null heritage has no base constructor. It may return an
+             * object explicitly, and TypeScript does not require super(). */
+            ConstructorFlow flow = {
+                .initialized = 1, .null_base = 1, .base_type = shape};
+            for (Node *param = method->items; param; param = param->next) {
+              constructor_flow(param->b, &flow, 0, 0);
+            }
+            constructor_flow(method->a, &flow, 0, 0);
+          }
+          deferred_super = !null_base;
         } else if (base) {
           /* A source base receives the super arguments. Host adapters own
            * construction and require a leading, argument-free super(). */
-          int check_receiver = !java_base && !frontend_javascript_source(l->source) &&
-                               !(base->kind == N_NAME && !strcmp(base->text, "null"));
+          int check_receiver = !java_base && !frontend_javascript_source(l->source);
           ConstructorFlow flow = {
               .base_type = shape->c,
               .base = source_base && base->kind == N_NAME ? base : NULL,
@@ -2403,7 +2452,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     } else if (is_static && !index_signature) {
       member->a = member->b;
       member->b = NULL;
-      if (member->a && (js_class || !base || source_base || error_base)) {
+      if (member->a && (dynamic_base || !base || source_base || error_base)) {
         Node *init = class_initializer(member, member->a);
         if (js_class && is_method) {
           init->a = class_method_definition(member, member->a);
@@ -2539,16 +2588,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   Node *value = factory;
   /* A source class already has an allocation function. Imported component
    * bases and HTML elements supply their own extend adapter instead. */
-  int adapter = base && !source_base && !js_class && !error_base;
+  int adapter = base && !source_base && !dynamic_base && !error_base;
   char *brand = NULL;
-  if (!js_class && !adapter) {
+  if (!js_class && !adapter && !null_base) {
     brand = source_alloc(l->source->arena, 48);
     snprintf(brand, 48, "[[Brand%zu]]", factory->start);
   }
-  if (dynamic_base && !constructor) {
+  if (dynamic_base && !constructor && !null_base) {
     factory->items = base_parameters(factory);
   }
-  if (js_class && !name) {
+  if ((js_class || null_base) && !name) {
     char *key = source_alloc(l->source->arena, 48);
     snprintf(key, 48, "[[Class%zu]]", factory->start);
     name = class_node(factory, N_NAME, key);
@@ -2606,7 +2655,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       parse_append(&keys, &last_key, decorations[phase]);
     }
     if (base || methods) {
-      parse_append(&keys, &last_key, class_prototype_body(name, base, shape, methods));
+      parse_append(&keys, &last_key,
+                   class_prototype_body(name, base, shape, methods, NULL));
     }
     /* Public methods are shared. Only private elements are installed on
      * each receiver before its field initializers run. */
@@ -2736,7 +2786,27 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     factory->annotation = shape;
     Node *receiver = class_node(factory, N_CAST, "as");
     receiver->annotation = shape;
-    if (dynamic_base) {
+    if (null_base) {
+      /* Keep source returns in the class scope. A null superclass can never
+       * allocate this, so executing the implicit allocation always throws,
+       * before any field initialization can take effect. */
+      factory->flags |= F_NULL_BASE;
+      Node *prototype =
+          class_prototype_body(name, base, shape, methods, factory->type_parameters);
+      prototype->type_parameters = factory->type_parameters;
+      prototype->flags |= F_NULL_BASE;
+      parse_append(&keys, &last_key, prototype);
+      methods = NULL;
+      if (constructor) {
+        parse_append(&body->items, &tail, constructor);
+      }
+      receiver->a = class_node(base, N_CALL, NULL);
+      Node *fail = receiver->a->a = class_node(base, N_FUNCTION, NULL);
+      fail->flags = F_ARROW;
+      fail->a = class_node(base, N_BLOCK, NULL);
+      fail->a->items = class_throw(base, constructor ? "ReferenceError" : "TypeError");
+      constructor = NULL;
+    } else if (dynamic_base) {
       Node *target = class_node(base, base->kind, base->text);
       /* Keep the actual forwarded callee for literal Function sources.
        * Heritage and the class's public prototype retain the original base. */
@@ -2808,7 +2878,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     parse_append(&body->items, &tail,
                  class_binding(class_node(base, N_NAME, "super"), cast));
   }
-  if (private_fields && base && !deferred_super) {
+  if (private_fields && base && !deferred_super && !null_base) {
     Node *check = class_node(factory, N_EXPR, NULL);
     check->flags = F_PRIVATE_RECEIVER;
     check->a = class_node(factory, N_NAME, "this");

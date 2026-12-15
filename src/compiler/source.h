@@ -198,6 +198,8 @@ enum {
   F_INVALID_SUPER = 1 << 20,
   /* Synthetic N_CALL forwarding the implementation's parameters to its base. */
   F_FORWARD_CONSTRUCTOR = 1 << 27,
+  /* A typed class factory whose instances use the actual prototype chain. */
+  F_NULL_BASE = 1 << 28,
   /* N_AWAIT or N_FOR_OF in an invalid static initialization context. */
   F_STATIC_BLOCK = 1 << 22,
   /* Synthetic N_BINARY assignments to existing iteration targets. */

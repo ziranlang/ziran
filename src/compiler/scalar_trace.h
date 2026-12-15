@@ -6,21 +6,37 @@
    compiler can propagate the selectors and keep carried values in registers. */
 static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
                             const Registers *regs, const ZxScalarTrace *t) {
-  fputs("  if (1", out);
+  fputs("  {\n", out);
+  if (t->binding_count) {
+    fputs("  static const ZxTraceBinding path[] = {", out);
+    for (unsigned i = 0; i < t->binding_count; ++i) {
+      const ZxTraceBinding *b = t->bindings + i;
+      fprintf(out, "{%u,%u,%u},", b->source, b->key, b->intrinsic);
+    }
+    fputs("};\n", out);
+  }
+  fputs("  if (!r->lua_debug_event", out);
   for (unsigned i = 0; i < f->registers; ++i) {
     if (!t->type[i]) {
       continue;
     }
     fputs(" && ", out);
     reference(out, p, f, regs, 'R', i);
-    fprintf(out, ".type == %s", t->type[i] == ZX_NUMBER ? "ZX_NUMBER" : "ZX_ARRAY");
+    fprintf(out, ".type == %s",
+            t->type[i] == ZX_NUMBER    ? "ZX_NUMBER"
+            : t->type[i] == ZX_BOOLEAN ? "ZX_BOOLEAN"
+            : t->type[i] == ZX_STRING  ? "ZX_STRING"
+                                       : "ZX_ARRAY");
+  }
+  if (t->binding_count) {
+    fprintf(out, " && zx_trace_bindings(r,&frame,path,%u)", t->binding_count);
   }
   fputs(") {\n", out);
   for (unsigned i = 0; i < f->registers; ++i) {
     if (!t->type[i]) {
       continue;
     }
-    int num = t->type[i] == ZX_NUMBER;
+    int num = t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN;
     fprintf(out, "    %s t%u = ", num ? "double" : "const ZxHeap *", i);
     reference(out, p, f, regs, 'R', i);
     fputs(num ? ".number;\n" : ".heap;\n", out);
@@ -34,12 +50,18 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
               "      double t%u = zx_literal_number(UINT64_C(0x%016" PRIx64
               ")).number;\n",
               dst, s->bits);
+    } else if (s->op == ZX_TRACE_FLOOR) {
+      fprintf(out, "      double t%u = floor(t%u);\n", dst, s->left);
     } else if (s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE) {
       fprintf(out, "      if (%st%u) break;\n", s->op == ZX_TRACE_TRUE ? "!" : "",
               s->left);
     } else {
       fprintf(out, "      double t%u;\n      if (!", dst);
-      if (s->op == ZX_GUARD_INDEX) {
+      if (s->op == ZX_TRACE_BYTE) {
+        fputs("zx_trace_byte(", out);
+      } else if (s->op == ZX_TRACE_XOR) {
+        fputs("zx_trace_xor(", out);
+      } else if (s->op == ZX_GUARD_INDEX) {
         fputs("zx_guard_numeric_element(", out);
       } else {
         fprintf(out, "zx_guard_number(%u, ", s->op);
@@ -56,7 +78,7 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   for (unsigned j = 0; j < t->carried; ++j) {
     fprintf(out, "      t%u = next%u;\n", t->carry[j], t->carry[j]);
   }
-  fputs("    }\n  }\n", out);
+  fputs("    }\n  }\n  }\n", out);
 }
 
 static void emit_scalar_trace(FILE *out, const ZxProgram *p, const ZxFunction *f,

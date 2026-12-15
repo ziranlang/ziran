@@ -156,6 +156,12 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
       }
     }
     if (args[0].type == ZX_NUMBER) {
+      if (native == r->lua_bxor && count == 2 && args[1].type == ZX_NUMBER &&
+          args[0].number >= 0 && args[0].number < 4294967296.0 && args[1].number >= 0 &&
+          args[1].number < 4294967296.0 && !r->lua_debug_event) {
+        uint32_t word = (uint32_t)args[0].number ^ (uint32_t)args[1].number;
+        return (ZxValue){ZX_NUMBER, (double)(int32_t)word, NULL};
+      }
       if (native == r->lua_floor) {
         return (ZxValue){ZX_NUMBER, floor(args[0].number), NULL};
       }

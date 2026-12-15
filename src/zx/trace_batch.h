@@ -3,7 +3,7 @@
 #include "scalar_trace.h"
 #include "guarded.h"
 
-static int zx_trace_run(const ZxScalarTrace *t, ZxFrame *frame) {
+static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *t, ZxFrame *frame) {
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   ZxValue *regs = frame->registers;
   for (unsigned i = 0; i < frame->nregisters; ++i) {
@@ -13,9 +13,12 @@ static int zx_trace_run(const ZxScalarTrace *t, ZxFrame *frame) {
     if (regs[i].type != t->type[i]) {
       return 0;
     }
-    if (t->type[i] == ZX_NUMBER) {
+    if (t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN) {
       v[i] = regs[i].number;
     }
+  }
+  if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
+    return 0;
   }
   unsigned iteration = 0;
   for (; iteration < ZX_TRACE_BATCH; ++iteration) {
@@ -35,6 +38,19 @@ static int zx_trace_run(const ZxScalarTrace *t, ZxFrame *frame) {
         if (v[s->left]) {
           goto done;
         }
+        break;
+      case ZX_TRACE_BYTE:
+        if (!zx_trace_byte(regs[s->left].heap, v[s->right], out)) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_XOR:
+        if (!zx_trace_xor(v[s->left], v[s->right], out)) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_FLOOR:
+        *out = floor(v[s->left]);
         break;
       case ZX_GUARD_INDEX:
         if (!zx_guard_numeric_element(regs[s->left].heap, v[s->right], out)) {
@@ -69,12 +85,12 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
   }
   ZxScalarTrace t;
   if (zx_trace_plan(&t, &r->program, fn, top, tail, 0)) {
-    if (zx_trace_run(&t, frame)) {
+    if (zx_trace_run(r, &t, frame)) {
       return 1;
     }
     if (t.forks) {
       return zx_trace_plan(&t, &r->program, fn, top, tail, 1) &&
-             zx_trace_run(&t, frame);
+             zx_trace_run(r, &t, frame);
     }
   }
   return 0;

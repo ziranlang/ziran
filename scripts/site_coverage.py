@@ -562,6 +562,8 @@ def performance_table(caption, columns, rows):
 def tk_performance():
     report = json.loads((SITE / "assets/tk-benchmarks.json").read_text())
     runs = len(report["samples"]["CPython"])
+    heap = report["execution"]["ZX03 AOT"]["heap"]
+    old_heap = report["execution"]["ZX02"]["heap"]
     rows = [(engine, [f"{timings[key]:.2f} ms" for key in
              ("first_window_ms", "updates_ms", "launch_to_exit_ms")])
             for engine, timings in report["medians"].items()]
@@ -575,6 +577,9 @@ def tk_performance():
             'and flushes idle drawing tasks. Separate validation runs compared final widget state and all 480 × 320 RGB pixels. '
             f'The ZX03 AOT validation recorded {report["execution"]["ZX03 AOT"]["compiled"]:,} compiled calls and '
             f'{report["execution"]["ZX03 AOT"]["interpreted"]:,} interpreted calls. '
+            f'In separate validation runs, ZX03 AOT allocated {heap["allocated_objects"]:,} VM objects and spent '
+            f'{heap["gc_ns"] / 1e6:.2f} ms in garbage collection. ZX02 allocated {old_heap["allocated_objects"]:,} objects '
+            f'and spent {old_heap["gc_ns"] / 1e6:.2f} ms in collection. These counts exclude Tk’s own allocations. '
             'The phases are independent medians. This workload measures one Tk application.</p>'
             '<p><a href="/assets/tk-benchmarks.json">Samples and hashes</a> · '
             '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/tk">Benchmark source</a></p>')

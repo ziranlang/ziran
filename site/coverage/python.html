@@ -590,33 +590,33 @@
             <tbody>
               <tr>
                 <th scope="row">CPython</th>
-                <td data-label="First window">66.00 ms</td>
-                <td data-label="120 updates">12.79 ms</td>
-                <td data-label="Launch to exit">86.77 ms</td>
+                <td data-label="First window">58.53 ms</td>
+                <td data-label="120 updates">10.49 ms</td>
+                <td data-label="Launch to exit">78.67 ms</td>
               </tr>
               <tr>
                 <th scope="row">Cython</th>
-                <td data-label="First window">61.30 ms</td>
-                <td data-label="120 updates">22.99 ms</td>
-                <td data-label="Launch to exit">100.19 ms</td>
+                <td data-label="First window">62.76 ms</td>
+                <td data-label="120 updates">11.64 ms</td>
+                <td data-label="Launch to exit">87.22 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX02</th>
-                <td data-label="First window">53.14 ms</td>
-                <td data-label="120 updates">49.95 ms</td>
-                <td data-label="Launch to exit">106.25 ms</td>
+                <td data-label="First window">50.66 ms</td>
+                <td data-label="120 updates">46.22 ms</td>
+                <td data-label="Launch to exit">108.54 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03</th>
-                <td data-label="First window">54.08 ms</td>
-                <td data-label="120 updates">19.65 ms</td>
-                <td data-label="Launch to exit">81.34 ms</td>
+                <td data-label="First window">48.58 ms</td>
+                <td data-label="120 updates">17.45 ms</td>
+                <td data-label="Launch to exit">71.33 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03 AOT</th>
-                <td data-label="First window">57.84 ms</td>
-                <td data-label="120 updates">15.13 ms</td>
-                <td data-label="Launch to exit">81.28 ms</td>
+                <td data-label="First window">48.61 ms</td>
+                <td data-label="120 updates">15.49 ms</td>
+                <td data-label="Launch to exit">72.86 ms</td>
               </tr>
             </tbody>
           </table>
@@ -625,8 +625,11 @@
           First window ends after the initial Tk update. Each button invocation changes
           the label, moves 20 rectangles and flushes idle drawing tasks. Separate
           validation runs compared final widget state and all 480 × 320 RGB pixels. The
-          ZX03 AOT validation recorded 4,505 compiled calls and 0 interpreted calls. The
-          phases are independent medians. This workload measures one Tk application.
+          ZX03 AOT validation recorded 4,505 compiled calls and 0 interpreted calls. In
+          separate validation runs, ZX03 AOT allocated 14,649 VM objects and spent 0.93
+          ms in garbage collection. ZX02 allocated 93,369 objects and spent 4.33 ms in
+          collection. These counts exclude Tk’s own allocations. The phases are
+          independent medians. This workload measures one Tk application.
         </p>
         <p>
           <a href="/assets/tk-benchmarks.json">Samples and hashes</a> ·

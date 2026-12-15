@@ -2,6 +2,15 @@
 #define ZIRAN_COMPILER_SCALAR_TRACE_H
 #include "../zx/scalar_trace.h"
 
+static void trace_reference(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                            const Registers *regs, unsigned id) {
+  if (id < f->registers) {
+    reference(out, p, f, regs, 'R', id);
+  } else {
+    fprintf(out, "(*zx_capture(&frame,%u))", id - f->registers);
+  }
+}
+
 static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
                              unsigned end) {
   for (unsigned i = start; i < end; ++i) {
@@ -11,6 +20,18 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
       fprintf(out,
               "      double t%u = zx_scalar_constant(UINT64_C(0x%016" PRIx64 "));\n",
               dst, s->bits);
+    } else if (s->op == ZX_TRACE_NOT) {
+      fprintf(out, "      double t%u = !t%u;\n", dst, s->left);
+    } else if (s->op == ZX_TRACE_NEXT) {
+      fprintf(out,
+              "      double t%u;\n      if "
+              "(!zx_trace_next(state,cursor+batch,&t%u)) break;\n",
+              dst, dst);
+    } else if (s->op == ZX_TRACE_JS_ITEM) {
+      fprintf(out,
+              "      double t%u;\n      if (t%u < 0 || "
+              "!zx_guard_numeric_element(t%u,t%u,&t%u)) break;\n",
+              dst, s->right, s->left, s->right, dst);
     } else if (s->op == ZX_TRACE_LEN) {
       fprintf(out, "      double t%u;\n      if (!zx_trace_length(t%u, &t%u)) break;\n",
               dst, s->left, dst);
@@ -37,8 +58,7 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
   }
 }
 
-static void emit_trace_commit(FILE *out, const ZxProgram *p, const ZxFunction *f,
-                              const Registers *regs, const ZxScalarTrace *t) {
+static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
   if (t->store) {
     fprintf(out, "      if (!zx_trace_store(t%u,t%u,t%u,&undo)) break;\n", t->store - 1,
             t->key, t->element);
@@ -50,8 +70,7 @@ static void emit_trace_commit(FILE *out, const ZxProgram *p, const ZxFunction *f
   for (unsigned j = 0; j < t->carried; ++j) {
     unsigned id = t->carry[j];
     fprintf(out, "      double next%u = t%u;\n      ", id, t->alias[id]);
-    reference(out, p, f, regs, 'R', id);
-    fprintf(out, ".number = t%u;\n", id);
+    fprintf(out, "last%u = t%u;\n", id, id);
   }
   for (unsigned j = 0; j < t->carried; ++j) {
     fprintf(out, "      t%u = next%u;\n", t->carry[j], t->carry[j]);
@@ -74,13 +93,36 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
     fputs("};\n", out);
   }
+  if (t->iterator) {
+    fputs("  ZxValue *state;\n", out);
+  }
   fputs("  if (!r->lua_debug_event", out);
-  for (unsigned i = 0; i < f->registers; ++i) {
+  if (t->cells) {
+    fprintf(out, " && zx_trace_cells(&frame,%u)", t->cells);
+  }
+  if (t->missing) {
+    fputs(" && ", out);
+    reference(out, p, f, regs, 'R', t->missing - 1);
+    fputs(".type == ZX_VOID", out);
+  }
+  if (t->length_name) {
+    fputs(" && zx_trace_length_name(", out);
+    reference(out, p, f, regs, 'R', t->length_name - 1);
+    fputs(")", out);
+  }
+  if (t->iterator) {
+    fputs(" && (state = zx_iterator_values(r,", out);
+    reference(out, p, f, regs, 'R', t->next - 1);
+    fputs(",", out);
+    reference(out, p, f, regs, 'R', t->iterator - 1);
+    fputs("))", out);
+  }
+  for (unsigned i = 0; i < t->slots; ++i) {
     if (!t->type[i]) {
       continue;
     }
     fputs(" && ", out);
-    reference(out, p, f, regs, 'R', i);
+    trace_reference(out, p, f, regs, i);
     fprintf(out, ".type == %s",
             t->type[i] == ZX_NUMBER    ? "ZX_NUMBER"
             : t->type[i] == ZX_BOOLEAN ? "ZX_BOOLEAN"
@@ -96,7 +138,10 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fprintf(out, " && zx_trace_bindings(r,&frame,path,%u)", t->binding_count);
   }
   fputs(") {\n", out);
-  for (unsigned i = 0; i < f->registers; ++i) {
+  if (t->iterator) {
+    fputs("    size_t cursor = (size_t)state[1].number;\n", out);
+  }
+  for (unsigned i = 0; i < t->slots; ++i) {
     if (!t->type[i]) {
       continue;
     }
@@ -106,7 +151,7 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             : (t->append == i + 1 || t->store == i + 1) ? "ZxHeap *"
                                                         : "const ZxHeap *",
             i);
-    reference(out, p, f, regs, 'R', i);
+    trace_reference(out, p, f, regs, i);
     fputs(num ? ".number;\n" : ".heap;\n", out);
   }
   if (t->store) {
@@ -115,22 +160,37 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->append) {
     fputs("    double pending = 0;\n", out);
   }
-  fprintf(out, "    for (unsigned batch = 0; batch < %u; ++batch) {\n", ZX_TRACE_BATCH);
+  for (unsigned j = 0; j < t->carried; ++j) {
+    fprintf(out, "    double last%u = t%u;\n", t->carry[j], t->carry[j]);
+  }
+  fprintf(out, "    unsigned batch = 0;\n    for (; batch < %u; ++batch) {\n",
+          ZX_TRACE_BATCH);
   if (fork < t->count) {
     emit_trace_steps(out, t, 0, fork);
     fprintf(out, "      if (%st%u) {\n", t->steps[fork].op == ZX_TRACE_TRUE ? "" : "!",
             t->steps[fork].left);
     emit_trace_steps(out, t, fork + 1, t->count);
-    emit_trace_commit(out, p, f, regs, t);
+    emit_trace_commit(out, t);
     fputs("      } else {\n", out);
     emit_trace_steps(out, &other, fork + 1, other.count);
-    emit_trace_commit(out, p, f, regs, &other);
+    emit_trace_commit(out, &other);
     fputs("      }\n", out);
   } else {
     emit_trace_steps(out, t, 0, t->count);
-    emit_trace_commit(out, p, f, regs, t);
+    emit_trace_commit(out, t);
   }
   fputs("    }\n", out);
+  /* Commit the inputs of the last complete iteration once. The ordinary
+     loop rebuilds all other live registers and handles the first miss. */
+  if (t->iterator) {
+    fputs("    if (batch) state[1].number = cursor + batch - 1;\n", out);
+  }
+  for (unsigned j = 0; j < t->carried; ++j) {
+    unsigned id = t->carry[j];
+    fputs("    ", out);
+    trace_reference(out, p, f, regs, id);
+    fprintf(out, ".number = last%u;\n", id);
+  }
   if (t->store) {
     fputs("    zx_trace_restore(undo);\n", out);
   }

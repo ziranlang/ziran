@@ -714,6 +714,17 @@ static ZxValue *array_values_state(ZxRuntime *r, ZxValue next, ZxValue iterator)
   return state;
 }
 
+/* The batch keeps this cursor rooted through its iterator register. Only
+   numeric dense items are read, without allocation or guest calls. */
+ZxValue *zx_iterator_values(ZxRuntime *r, ZxValue next, ZxValue iterator) {
+  ZxValue *state = array_values_state(r, next, iterator);
+  if (!state || state[0].heap->data || state[0].heap->array_prototype ||
+      state[1].number >= state[0].heap->length) {
+    return NULL;
+  }
+  return state;
+}
+
 /* Array.from has already opened the iterator and saved next. A plain dense
    suffix cannot call user code. Validate it in full before consuming even
    one item, and leave an externally held iterator permanently exhausted. */

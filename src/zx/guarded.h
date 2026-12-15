@@ -100,6 +100,43 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
+ZxValue *zx_iterator_values(ZxRuntime *, ZxValue, ZxValue);
+
+static inline int zx_trace_next(const ZxValue *state, size_t cursor, double *out) {
+  const ZxHeap *source = state[0].heap;
+  if (cursor >= source->length || source->items[cursor].type != ZX_NUMBER) {
+    return 0;
+  }
+  *out = source->items[cursor].number;
+  return 1;
+}
+
+static inline int zx_trace_length_name(ZxValue key) {
+  static const uint16_t text[] = {'l', 'e', 'n', 'g', 't', 'h'};
+  return key.type == ZX_STRING && key.heap->length == 6 &&
+         !memcmp(key.heap->text, text, sizeof text);
+}
+
+/* Numeric captured bindings are extra loop inputs. An image can capture the
+   same cell under two indices, in which case register renaming is unsound. */
+static inline int zx_trace_cells(const ZxFrame *frame, unsigned mask) {
+  const ZxHeap *closure = frame->closure.heap;
+  for (unsigned i = 0; mask >> i; ++i) {
+    if (!(mask & (1u << i))) {
+      continue;
+    }
+    if (i >= closure->length || closure->items[i].type != ZX_CELL) {
+      return 0;
+    }
+    for (unsigned j = 0; j < i; ++j) {
+      if ((mask & (1u << j)) && closure->items[i].heap == closure->items[j].heap) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
 int zx_numeric_binding(ZxRuntime *, unsigned, unsigned, unsigned, uint64_t);
 
 /* The wrapper has already made a private argument vector. When its elements

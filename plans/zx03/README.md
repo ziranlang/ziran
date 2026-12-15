@@ -51,7 +51,11 @@ Within a numeric loop both tiers can keep the elements of short, temporary
 lists in scalar values. Constant, in-bounds reads and local aliases use those
 values directly. The final iteration reconstructs the live lists and their
 shared identities. Escaping lists and unproven indices keep ordinary access.
-Simple list iteration skips intermediate result objects. A single numeric
+Numeric list loops can batch up to 4,096 items, including calculations with
+several captured accumulators. The runtime checks iterator identity, array
+layout and cell identity. The cursor and accumulators resume at the last
+complete iteration, so the normal loop restores the final binding and handles
+exhaustion, exceptions and type changes. A single numeric
 append can run in a batch when the loop cannot read back array contents.
 For numeric updates to a plain list or a dense Lua table, each iteration can
 read through aliases before its single write. It commits the write after all

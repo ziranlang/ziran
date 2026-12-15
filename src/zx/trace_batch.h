@@ -9,15 +9,31 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   ZxValue *regs = frame->registers;
-  for (unsigned i = 0; i < frame->nregisters; ++i) {
+  if ((t->cells && !zx_trace_cells(frame, t->cells)) ||
+      (t->missing && regs[t->missing - 1].type != ZX_VOID) ||
+      (t->length_name && !zx_trace_length_name(regs[t->length_name - 1]))) {
+    return 0;
+  }
+  ZxValue *state = NULL;
+  size_t cursor = 0;
+  if (t->iterator) {
+    state = zx_iterator_values(r, regs[t->next - 1], regs[t->iterator - 1]);
+    if (!state) {
+      return 0;
+    }
+    cursor = (size_t)state[1].number;
+  }
+  for (unsigned i = 0; i < t->slots; ++i) {
     if (!t->type[i]) {
       continue;
     }
-    if (regs[i].type != t->type[i]) {
+    const ZxValue *value =
+        i < frame->nregisters ? regs + i : zx_capture(frame, i - frame->nregisters);
+    if (value->type != t->type[i]) {
       return 0;
     }
     if (t->type[i] == ZX_NUMBER || t->type[i] == ZX_BOOLEAN) {
-      v[i] = regs[i].number;
+      v[i] = value->number;
     }
   }
   if (t->callee &&
@@ -30,7 +46,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, &r->program, fn, top, tail, reverse);
   ZxTraceWrite undo = {0};
-  double pending = 0;
+  double pending = 0, last[16];
   unsigned iteration = 0;
   for (; iteration < ZX_TRACE_BATCH; ++iteration) {
     t = primary;
@@ -54,6 +70,20 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         break;
       case ZX_TRACE_FALSE:
         if (v[s->left]) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_NOT:
+        *out = !v[s->left];
+        break;
+      case ZX_TRACE_NEXT:
+        if (!state || !zx_trace_next(state, cursor + iteration, out)) {
+          goto done;
+        }
+        break;
+      case ZX_TRACE_JS_ITEM:
+        if (v[s->right] < 0 ||
+            !zx_guard_numeric_element(regs[s->left].heap, v[s->right], out)) {
           goto done;
         }
         break;
@@ -103,13 +133,27 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     for (unsigned j = 0; j < t->carried; ++j) {
       unsigned id = t->carry[j];
       next[j] = v[t->alias[id]];
-      regs[id].number = v[id];
+      if (id < frame->nregisters) {
+        regs[id].number = v[id];
+      } else {
+        last[id - frame->nregisters] = v[id];
+      }
     }
     for (unsigned j = 0; j < t->carried; ++j) {
       v[t->carry[j]] = next[j];
     }
   }
 done:
+  if (state && iteration) {
+    state[1].number = cursor + iteration - 1;
+    for (unsigned j = 0; j < t->carried; ++j) {
+      unsigned id = t->carry[j];
+      if (id >= frame->nregisters) {
+        unsigned cell = id - frame->nregisters;
+        zx_capture(frame, cell)->number = last[cell];
+      }
+    }
+  }
   zx_trace_restore(undo);
   return iteration > 1;
 }

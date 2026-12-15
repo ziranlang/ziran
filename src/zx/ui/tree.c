@@ -606,7 +606,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                             : zx_css_text(zx_ui.runtime, zx_ui_evaluate(class_prop));
   unsigned control_state = zx_ui.pointer.state[id];
   zx_ui_semantics(node, props);
-  if ((ui_form_control(node) || node->tag == UI_TAG_dialog) &&
+  if ((ui_form_control(node) || node->tag == UI_TAG_dialog || ui_node_web_link(node)) &&
       id_prop.type == ZX_VOID) {
     char generated[48];
     snprintf(generated, sizeof generated, "ziran-control-%d", id);
@@ -920,16 +920,23 @@ void zx_ui_tree_refresh(void) {
     char *id;
     float x, y;
   } positions[BUNDLE_MAX_NODE];
+
   size_t moved = 0;
   for (size_t i = 0; i < zx_ui.frames.count; i++) {
     const Node *node = &zx_ui.bundle->node[zx_ui.frames.items[i].node];
-    if (node->tag != UI_TAG_img || (!node->image.frame_x && !node->image.frame_y))
+    if (node->tag != UI_TAG_img || (!node->image.frame_x && !node->image.frame_y)) {
       continue;
+    }
     const char *id = select_string(node, SEM_ID);
-    if (!*id) continue;
+    if (!*id) {
+      continue;
+    }
     char *key = strdup(id);
-    if (!key) zx_error("cannot retain image position");
-    positions[moved++] = (struct FramePosition){key, node->image.frame_x, node->image.frame_y};
+    if (!key) {
+      zx_error("cannot retain image position");
+    }
+    positions[moved++] =
+        (struct FramePosition){key, node->image.frame_x, node->image.frame_y};
   }
   int keep = region_count != 0;
   if (keep) {
@@ -962,7 +969,8 @@ void zx_ui_tree_refresh(void) {
   for (size_t i = 0; i < moved; i++) {
     for (size_t j = 0; j < zx_ui.frames.count; j++) {
       Node *node = &zx_ui.bundle->node[zx_ui.frames.items[j].node];
-      if (node->tag == UI_TAG_img && !strcmp(select_string(node, SEM_ID), positions[i].id)) {
+      if (node->tag == UI_TAG_img &&
+          !strcmp(select_string(node, SEM_ID), positions[i].id)) {
         node->image.frame_x = positions[i].x;
         node->image.frame_y = positions[i].y;
         break;

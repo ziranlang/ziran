@@ -5,6 +5,7 @@
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/Xrandr.h>
+#include <glib.h>
 #include <locale.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -1874,6 +1875,16 @@ int platform_wake(int descriptor, int on) {
   }
   wake_descriptors[wake_count++] = descriptor;
   return 0;
+}
+
+void platform_open_url(const char *url) {
+  /* Give the desktop one literal argument and let GLib reap the launcher. */
+  char *args[] = {"xdg-open", (char *)url, NULL};
+  GError *error = NULL;
+  if (!g_spawn_async(NULL, args, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &error)) {
+    fprintf(stderr, "x11: cannot open link: %s\n", error->message);
+    g_error_free(error);
+  }
 }
 
 void platform_raise_window(void) {

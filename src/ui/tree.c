@@ -1,6 +1,9 @@
 #include "tree.h"
 #include <math.h>
 #include <string.h>
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <strings.h>
+#endif
 
 const UiElement ui_elements[UI_TAG_LIMIT] = {
 #define X(n, k, m, p, s) [UI_TAG_##n] = {#n, sizeof(#n) - 1, k, m, p, s},
@@ -28,6 +31,25 @@ const SemAttr *ui_node_attribute(const Node *n, int key) {
 int ui_node_flag(const Node *n, int key) {
   const SemAttr *a = ui_node_attribute(n, key);
   return a && (a->type == SEM_STRING || a->int_value != 0);
+}
+
+/* A desktop link has an external HTTP(S) destination. Fragment links and
+ * other schemes are left to the application's own click handler. */
+const char *ui_node_web_link(const Node *n) {
+#if defined(__linux__) && !defined(__ANDROID__)
+  const SemAttr *a = n->tag == UI_TAG_a ? ui_node_attribute(n, SEM_HREF) : NULL;
+  if (!a || a->type != SEM_STRING || !a->str) {
+    return NULL;
+  }
+  const char *url = a->str;
+  size_t prefix = !strncasecmp(url, "https://", 8)  ? 8
+                  : !strncasecmp(url, "http://", 7) ? 7
+                                                    : 0;
+  return prefix && strcspn(url + prefix, "/?# \t\r\n") ? url : NULL;
+#else
+  (void)n;
+  return NULL;
+#endif
 }
 
 const char *ui_node_id(const Node *n) {

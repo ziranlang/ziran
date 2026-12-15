@@ -22,6 +22,7 @@ int ui_node_tag(const Node *, const char *);
 const SemAttr *ui_node_attribute(const Node *, int key);
 int ui_node_flag(const Node *, int key);
 const char *ui_node_id(const Node *);
+const char *ui_node_web_link(const Node *);
 int ui_node_find(const Bundle *, const char *id);
 int ui_node_contains(const Bundle *, int root, int index);
 int ui_node_pointer_hit(const Bundle *, int root, int x, int y);

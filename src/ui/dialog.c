@@ -56,7 +56,7 @@ int ui_dialog_focusable(const Bundle *b, int index) {
          (explicit || ui_node_tag(n, "button") || ui_node_tag(n, "input") ||
           ui_node_tag(n, "textarea") || ui_node_tag(n, "select") ||
           (n->svg && n->event != 0xffff) ||
-          (ui_node_tag(n, "a") && n->event != 0xffff));
+          (ui_node_tag(n, "a") && n->event != 0xffff) || ui_node_web_link(n));
 }
 
 int ui_dialog_focused(const DialogState *state, const Bundle *b) {

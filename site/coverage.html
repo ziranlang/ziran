@@ -13,7 +13,7 @@
     <title>Compatibility coverage · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
-    <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
+    <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
     <link rel="stylesheet" href="assets/behavior.css?v=413417faa512" />
     <script defer src="assets/coverage.js?v=2d406acfadfa"></script>
   </head>
@@ -95,7 +95,7 @@
     <main id="main">
       <header class="coverage-intro">
         <h1>Compatibility coverage</h1>
-        <p>Language and API compatibility on shared C99 modules.</p>
+        <p>Percentages show the share of entries that passed in each test inventory.</p>
       </header>
       <nav class="section-nav" aria-label="Coverage categories">
         <a href="#languages">Languages</a>
@@ -112,7 +112,14 @@
         </h2>
         <article id="c-card" class="standard-card" aria-labelledby="c-card-title">
           <div class="card-heading">
-            <h3 id="c-card-title"><a class="card-link" href="/coverage/c">C</a></h3>
+            <h3 id="c-card-title">C</h3>
+            <a
+              class="card-reference"
+              href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf"
+              title="C reference, C99 TC3 / N1256"
+              aria-label="C reference, C99 TC3 / N1256"
+              >C99 TC3 / N1256<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -157,12 +164,21 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Clauses 5–7</small
+            ><a class="card-link" href="/coverage/c" aria-label="C details">Details</a>
+          </div>
         </article>
         <article id="java-card" class="standard-card" aria-labelledby="java-card-title">
           <div class="card-heading">
-            <h3 id="java-card-title">
-              <a class="card-link" href="/coverage/java">Java</a>
-            </h3>
+            <h3 id="java-card-title">Java</h3>
+            <a
+              class="card-reference"
+              href="https://docs.oracle.com/javase/specs/jls/se21/html/index.html"
+              title="Java reference, Java SE 21"
+              aria-label="Java reference, Java SE 21"
+              >Java SE 21<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -209,6 +225,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/java" aria-label="Java details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="typescript-card"
@@ -216,10 +237,14 @@
           aria-labelledby="typescript-card-title"
         >
           <div class="card-heading">
-            <h3 id="typescript-card-title">
-              <a class="card-link" href="/coverage/typescript">TypeScript</a>
-            </h3>
-            <small>Diagnostics</small>
+            <h3 id="typescript-card-title">TypeScript</h3>
+            <a
+              class="card-reference"
+              href="https://github.com/microsoft/TypeScript/tree/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/tests/cases/conformance"
+              title="TypeScript reference, 7.0.2"
+              aria-label="TypeScript reference, 7.0.2"
+              >7.0.2<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -274,6 +299,15 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Diagnostics</small
+            ><a
+              class="card-link"
+              href="/coverage/typescript"
+              aria-label="TypeScript details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="javascript-card"
@@ -281,9 +315,14 @@
           aria-labelledby="javascript-card-title"
         >
           <div class="card-heading">
-            <h3 id="javascript-card-title">
-              <a class="card-link" href="/coverage/javascript">JavaScript</a>
-            </h3>
+            <h3 id="javascript-card-title">JavaScript</h3>
+            <a
+              class="card-reference"
+              href="https://github.com/tc39/test262/tree/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/"
+              title="JavaScript reference, e4a5a93b463b02653ce963c58c9fabbfaec528d3"
+              aria-label="JavaScript reference, e4a5a93b463b02653ce963c58c9fabbfaec528d3"
+              >Test262 e4a5a93b<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -332,12 +371,26 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Test262 files</small
+            ><a
+              class="card-link"
+              href="/coverage/javascript"
+              aria-label="JavaScript details"
+              >Details</a
+            >
+          </div>
         </article>
         <article id="lua-card" class="standard-card" aria-labelledby="lua-card-title">
           <div class="card-heading">
-            <h3 id="lua-card-title">
-              <a class="card-link" href="/coverage/lua">Lua</a>
-            </h3>
+            <h3 id="lua-card-title">Lua</h3>
+            <a
+              class="card-reference"
+              href="https://www.lua.org/manual/5.1/manual.html"
+              title="Lua reference, 5.1"
+              aria-label="Lua reference, 5.1"
+              >5.1<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -384,6 +437,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/lua" aria-label="Lua details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="python-card"
@@ -391,10 +449,14 @@
           aria-labelledby="python-card-title"
         >
           <div class="card-heading">
-            <h3 id="python-card-title">
-              <a class="card-link" href="/coverage/python">Python</a>
-            </h3>
-            <small>3.13 · syntax & APIs</small>
+            <h3 id="python-card-title">Python</h3>
+            <a
+              class="card-reference"
+              href="https://raw.githubusercontent.com/python/cpython/v3.13.5/Parser/Python.asdl"
+              title="Python reference, Python 3.13.5"
+              aria-label="Python reference, Python 3.13.5"
+              >Python 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -443,6 +505,12 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Syntax &amp; APIs</small
+            ><a class="card-link" href="/coverage/python" aria-label="Python details"
+              >Details</a
+            >
+          </div>
         </article>
         <h2 class="coverage-category" id="frameworks">
           Frameworks<span aria-label="6 compatibility targets">6</span>
@@ -454,15 +522,12 @@
         >
           <div class="card-heading">
             <h3 id="react-card-title">React</h3>
-            <span class="card-actions"
-              ><a class="card-details" href="/coverage/react" aria-label="React details"
-                >Details</a
-              ><a
-                class="card-link"
-                href="/examples/react"
-                aria-label="React live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/react@19.3.1/cjs/react.production.js"
+              title="React reference, 19.3.1"
+              aria-label="React reference, 19.3.1"
+              >19.3.1<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -510,6 +575,13 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/react" aria-label="React details"
+              >Details</a
+            ><a class="card-link" href="/examples/react" aria-label="React live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="react-native-card"
@@ -517,15 +589,14 @@
           aria-labelledby="react-native-card-title"
         >
           <div class="card-heading" id="exports">
-            <h3 id="react-native-card-title">
-              <button
-                id="react-native"
-                class="card-link"
-                popovertarget="react-native-names"
-              >
-                React Native
-              </button>
-            </h3>
+            <h3 id="react-native-card-title">React Native</h3>
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/react-native@0.88.1/types_generated/index.d.ts"
+              title="react-native reference, 0.88.1"
+              aria-label="react-native reference, 0.88.1"
+              >0.88.1<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -570,6 +641,17 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Exports</small
+            ><button
+              id="react-native"
+              class="card-link"
+              popovertarget="react-native-names"
+              aria-label="React Native export details"
+            >
+              Details
+            </button>
+          </div>
           <div
             popover
             id="react-native-names"
@@ -679,11 +761,20 @@
           aria-labelledby="react-dom-card-title"
         >
           <div class="card-heading">
-            <h3 id="react-dom-card-title">
-              <button id="react-dom" class="card-link" popovertarget="react-dom-names">
-                React DOM
-              </button>
-            </h3>
+            <h3 id="react-dom-card-title">React DOM</h3>
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/react-dom@19.3.1/cjs/react-dom.production.js"
+              title="react-dom reference, 19.3.1"
+              aria-label="react-dom reference, 19.3.1"
+              >19.3.1<span aria-hidden="true">↗</span></a
+            ><a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/react-dom@19.3.1/cjs/react-dom-client.production.js"
+              title="react-dom/client reference, 19.3.1"
+              aria-label="react-dom/client reference, 19.3.1"
+              >client<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -728,6 +819,17 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Exports</small
+            ><button
+              id="react-dom"
+              class="card-link"
+              popovertarget="react-dom-names"
+              aria-label="React DOM export details"
+            >
+              Details
+            </button>
+          </div>
           <div
             popover
             id="react-dom-names"
@@ -764,12 +866,12 @@
         <article id="mui-card" class="standard-card" aria-labelledby="mui-card-title">
           <div class="card-heading">
             <h3 id="mui-card-title">MUI</h3>
-            <span class="card-actions"
-              ><a class="card-details" href="/coverage/mui" aria-label="MUI details"
-                >Details</a
-              ><a class="card-link" href="/mui#showcase" aria-label="MUI live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/@mui/material@9.6.0/index.mjs"
+              title="MUI reference, 9.6.0"
+              aria-label="MUI reference, 9.6.0"
+              >9.6.0<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -817,16 +919,23 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/mui" aria-label="MUI details"
+              >Details</a
+            ><a class="card-link" href="/mui#showcase" aria-label="MUI live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article id="love-card" class="standard-card" aria-labelledby="love-card-title">
           <div class="card-heading">
             <h3 id="love-card-title">LÖVE</h3>
-            <span class="card-actions"
-              ><a class="card-details" href="/coverage/love" aria-label="LÖVE details"
-                >Details</a
-              ><a class="card-link" href="/examples/love" aria-label="LÖVE live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://github.com/love2d-community/love-api/tree/447486c14b7af6ffb610c47d9b800703b4e628f4"
+              title="LÖVE reference, 11.5 / 447486c14b7a"
+              aria-label="LÖVE reference, 11.5 / 447486c14b7a"
+              >11.5 / 447486c14b7a<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -874,6 +983,13 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/love" aria-label="LÖVE details"
+              >Details</a
+            ><a class="card-link" href="/examples/love" aria-label="LÖVE live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="libgdx-card"
@@ -881,9 +997,14 @@
           aria-labelledby="libgdx-card-title"
         >
           <div class="card-heading">
-            <h3 id="libgdx-card-title">
-              <a class="card-link" href="/coverage/libgdx">libGDX</a>
-            </h3>
+            <h3 id="libgdx-card-title">libGDX</h3>
+            <a
+              class="card-reference"
+              href="https://github.com/libgdx/libgdx/releases/tag/1.14.2"
+              title="libGDX reference, 1.14.2"
+              aria-label="libGDX reference, 1.14.2"
+              >1.14.2<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -932,6 +1053,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/libgdx" aria-label="libGDX details"
+              >Details</a
+            >
+          </div>
         </article>
         <h2 class="coverage-category" id="ui">
           UI, graphics & documents<span aria-label="8 compatibility targets">8</span>
@@ -943,18 +1069,12 @@
         >
           <div class="card-heading">
             <h3 id="three-card-title">Three.js</h3>
-            <span class="card-actions"
-              ><a
-                class="card-details"
-                href="/coverage/three"
-                aria-label="Three.js details"
-                >Details</a
-              ><a
-                class="card-link"
-                href="/examples/three"
-                aria-label="Three.js live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+              title="Three.js reference, 0.180.0"
+              aria-label="Three.js reference, 0.180.0"
+              >0.180.0<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -1002,6 +1122,16 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/three" aria-label="Three.js details"
+              >Details</a
+            ><a
+              class="card-link"
+              href="/examples/three"
+              aria-label="Three.js live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="raylib-card"
@@ -1010,18 +1140,12 @@
         >
           <div class="card-heading">
             <h3 id="raylib-card-title">raylib</h3>
-            <span class="card-actions"
-              ><a
-                class="card-details"
-                href="/coverage/raylib"
-                aria-label="raylib details"
-                >Details</a
-              ><a
-                class="card-link"
-                href="/examples/raylib"
-                aria-label="raylib live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://github.com/raysan5/raylib/blob/6.2/src/raylib.h"
+              title="raylib reference, 6.2"
+              aria-label="raylib reference, 6.2"
+              >6.2<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -1071,6 +1195,16 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/raylib" aria-label="raylib details"
+              >Details</a
+            ><a
+              class="card-link"
+              href="/examples/raylib"
+              aria-label="raylib live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="raygui-card"
@@ -1079,18 +1213,12 @@
         >
           <div class="card-heading">
             <h3 id="raygui-card-title">raygui</h3>
-            <span class="card-actions"
-              ><a
-                class="card-details"
-                href="/coverage/raygui"
-                aria-label="raygui details"
-                >Details</a
-              ><a
-                class="card-link"
-                href="/examples/raygui"
-                aria-label="raygui live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://github.com/raysan5/raygui/blob/5.0/src/raygui.h"
+              title="raygui reference, 5.0"
+              aria-label="raygui reference, 5.0"
+              >5.0<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -1138,6 +1266,16 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/raygui" aria-label="raygui details"
+              >Details</a
+            ><a
+              class="card-link"
+              href="/examples/raygui"
+              aria-label="raygui live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="direct2d-card"
@@ -1145,9 +1283,14 @@
           aria-labelledby="direct2d-card-title"
         >
           <div class="card-heading">
-            <h3 id="direct2d-card-title">
-              <a class="card-link" href="/coverage/direct2d">Direct2D</a>
-            </h3>
+            <h3 id="direct2d-card-title">Direct2D</h3>
+            <a
+              class="card-reference"
+              href="https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/d2d1.h"
+              title="Direct2D reference, 14.0.0"
+              aria-label="Direct2D reference, 14.0.0"
+              >MinGW-w64 14.0.0<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1198,16 +1341,21 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/direct2d" aria-label="Direct2D details"
+              >Details</a
+            >
+          </div>
         </article>
         <article id="cui-card" class="standard-card" aria-labelledby="cui-card-title">
           <div class="card-heading">
             <h3 id="cui-card-title">CUI</h3>
-            <span class="card-actions"
-              ><a class="card-details" href="/coverage/cui" aria-label="CUI details"
-                >Details</a
-              ><a class="card-link" href="/cui/playground" aria-label="CUI live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://git.waozi.xyz/ziran/cui/src/commit/28f933b65ae08399d3dadfb3a6df0437a5aca3f0/cui.ts"
+              title="CUI reference, 28f933b6"
+              aria-label="CUI reference, 28f933b6"
+              >28f933b6<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -1253,6 +1401,13 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/cui" aria-label="CUI details"
+              >Details</a
+            ><a class="card-link" href="/cui/playground" aria-label="CUI live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="marked-card"
@@ -1261,18 +1416,12 @@
         >
           <div class="card-heading">
             <h3 id="marked-card-title">Marked</h3>
-            <span class="card-actions"
-              ><a
-                class="card-details"
-                href="/coverage/marked"
-                aria-label="Marked details"
-                >Details</a
-              ><a
-                class="card-link"
-                href="/examples/marked"
-                aria-label="Marked live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.esm.js"
+              title="Marked reference, 18.4.1"
+              aria-label="Marked reference, 18.4.1"
+              >18.4.1<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -1320,6 +1469,16 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/marked" aria-label="Marked details"
+              >Details</a
+            ><a
+              class="card-link"
+              href="/examples/marked"
+              aria-label="Marked live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="xterm-card"
@@ -1328,18 +1487,12 @@
         >
           <div class="card-heading">
             <h3 id="xterm-card-title">xterm.js</h3>
-            <span class="card-actions"
-              ><a
-                class="card-details"
-                href="/coverage/xterm"
-                aria-label="xterm.js details"
-                >Details</a
-              ><a
-                class="card-link"
-                href="/examples/xterm"
-                aria-label="xterm.js live example"
-                >Live example</a
-              ></span
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/typings/xterm.d.ts"
+              title="xterm.js reference, 6.0.0"
+              aria-label="xterm.js reference, 6.0.0"
+              >6.0.0<span aria-hidden="true">↗</span></a
             >
           </div>
           <svg
@@ -1387,6 +1540,16 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-details" href="/coverage/xterm" aria-label="xterm.js details"
+              >Details</a
+            ><a
+              class="card-link"
+              href="/examples/xterm"
+              aria-label="xterm.js live example"
+              >Live example</a
+            >
+          </div>
         </article>
         <article
           id="tkinter-card"
@@ -1394,9 +1557,14 @@
           aria-labelledby="tkinter-card-title"
         >
           <div class="card-heading">
-            <h3 id="tkinter-card-title">
-              <a class="card-link" href="/coverage/tkinter">Tkinter</a>
-            </h3>
+            <h3 id="tkinter-card-title">Tkinter</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/tkinter.html"
+              title="Tkinter reference, CPython 3.13.5"
+              aria-label="Tkinter reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1445,13 +1613,25 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/tkinter" aria-label="Tkinter details"
+              >Details</a
+            >
+          </div>
         </article>
         <h2 class="coverage-category" id="core">
           Core & text libraries<span aria-label="7 compatibility targets">7</span>
         </h2>
         <article id="re-card" class="standard-card" aria-labelledby="re-card-title">
           <div class="card-heading">
-            <h3 id="re-card-title"><a class="card-link" href="/coverage/re">re</a></h3>
+            <h3 id="re-card-title">re</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/re.html"
+              title="re reference, CPython 3.13.5"
+              aria-label="re reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1496,6 +1676,9 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/re" aria-label="re details">Details</a>
+          </div>
         </article>
         <article
           id="pathlib-card"
@@ -1503,9 +1686,14 @@
           aria-labelledby="pathlib-card-title"
         >
           <div class="card-heading">
-            <h3 id="pathlib-card-title">
-              <a class="card-link" href="/coverage/pathlib">pathlib</a>
-            </h3>
+            <h3 id="pathlib-card-title">pathlib</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/pathlib.html"
+              title="pathlib reference, CPython 3.13.5"
+              aria-label="pathlib reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1554,6 +1742,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/pathlib" aria-label="pathlib details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="collections-card"
@@ -1561,9 +1754,14 @@
           aria-labelledby="collections-card-title"
         >
           <div class="card-heading">
-            <h3 id="collections-card-title">
-              <a class="card-link" href="/coverage/collections">collections</a>
-            </h3>
+            <h3 id="collections-card-title">collections</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/collections.html"
+              title="collections reference, CPython 3.13.5"
+              aria-label="collections reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1614,6 +1812,14 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a
+              class="card-link"
+              href="/coverage/collections"
+              aria-label="collections details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="datetime-card"
@@ -1621,9 +1827,14 @@
           aria-labelledby="datetime-card-title"
         >
           <div class="card-heading">
-            <h3 id="datetime-card-title">
-              <a class="card-link" href="/coverage/datetime">datetime</a>
-            </h3>
+            <h3 id="datetime-card-title">datetime</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/datetime.html"
+              title="datetime reference, CPython 3.13.5"
+              aria-label="datetime reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1672,6 +1883,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/datetime" aria-label="datetime details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="struct-card"
@@ -1679,9 +1895,14 @@
           aria-labelledby="struct-card-title"
         >
           <div class="card-heading">
-            <h3 id="struct-card-title">
-              <a class="card-link" href="/coverage/struct">struct</a>
-            </h3>
+            <h3 id="struct-card-title">struct</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/struct.html"
+              title="struct reference, CPython 3.13.5"
+              aria-label="struct reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1728,6 +1949,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/struct" aria-label="struct details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="itertools-card"
@@ -1735,9 +1961,14 @@
           aria-labelledby="itertools-card-title"
         >
           <div class="card-heading">
-            <h3 id="itertools-card-title">
-              <a class="card-link" href="/coverage/itertools">itertools</a>
-            </h3>
+            <h3 id="itertools-card-title">itertools</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/itertools.html"
+              title="itertools reference, CPython 3.13.5"
+              aria-label="itertools reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1786,6 +2017,14 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a
+              class="card-link"
+              href="/coverage/itertools"
+              aria-label="itertools details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="argparse-card"
@@ -1793,9 +2032,14 @@
           aria-labelledby="argparse-card-title"
         >
           <div class="card-heading">
-            <h3 id="argparse-card-title">
-              <a class="card-link" href="/coverage/argparse">argparse</a>
-            </h3>
+            <h3 id="argparse-card-title">argparse</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/argparse.html"
+              title="argparse reference, CPython 3.13.5"
+              aria-label="argparse reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1844,6 +2088,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/argparse" aria-label="argparse details"
+              >Details</a
+            >
+          </div>
         </article>
         <h2 class="coverage-category" id="science">
           Math, science & network<span aria-label="3 compatibility targets">3</span>
@@ -1854,9 +2103,14 @@
           aria-labelledby="numpy-card-title"
         >
           <div class="card-heading">
-            <h3 id="numpy-card-title">
-              <a class="card-link" href="/coverage/numpy">NumPy</a>
-            </h3>
+            <h3 id="numpy-card-title">NumPy</h3>
+            <a
+              class="card-reference"
+              href="https://pypi.org/project/numpy/2.2.4/"
+              title="NumPy reference, 2.2.4"
+              aria-label="NumPy reference, 2.2.4"
+              >2.2.4<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1903,6 +2157,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/numpy" aria-label="NumPy details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="random-card"
@@ -1910,9 +2169,14 @@
           aria-labelledby="random-card-title"
         >
           <div class="card-heading">
-            <h3 id="random-card-title">
-              <a class="card-link" href="/coverage/random">random</a>
-            </h3>
+            <h3 id="random-card-title">random</h3>
+            <a
+              class="card-reference"
+              href="https://docs.python.org/3.13/library/random.html"
+              title="random reference, CPython 3.13.5"
+              aria-label="random reference, CPython 3.13.5"
+              >CPython 3.13.5<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -1961,6 +2225,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/random" aria-label="random details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="requests-card"
@@ -1968,9 +2237,14 @@
           aria-labelledby="requests-card-title"
         >
           <div class="card-heading">
-            <h3 id="requests-card-title">
-              <a class="card-link" href="/coverage/requests">requests</a>
-            </h3>
+            <h3 id="requests-card-title">requests</h3>
+            <a
+              class="card-reference"
+              href="https://pypi.org/project/requests/2.32.3/"
+              title="requests reference, 2.32.3"
+              aria-label="requests reference, 2.32.3"
+              >2.32.3<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2019,15 +2293,25 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/requests" aria-label="requests details"
+              >Details</a
+            >
+          </div>
         </article>
         <h2 class="coverage-category" id="web">
           Standards & data formats<span aria-label="4 compatibility targets">4</span>
         </h2>
         <article id="html-card" class="standard-card" aria-labelledby="html-card-title">
           <div class="card-heading">
-            <h3 id="html-card-title">
-              <a class="card-link" href="/coverage/html">HTML</a>
-            </h3>
+            <h3 id="html-card-title">HTML</h3>
+            <a
+              class="card-reference"
+              href="https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/"
+              title="HTML reference, 11 December 2026 / 1c556c5897b7"
+              aria-label="HTML reference, 11 December 2026 / 1c556c5897b7"
+              >WHATWG 1c556c58<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2074,12 +2358,22 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/html" aria-label="HTML details"
+              >Details</a
+            >
+          </div>
         </article>
         <article id="css-card" class="standard-card" aria-labelledby="css-card-title">
           <div class="card-heading">
-            <h3 id="css-card-title">
-              <a class="card-link" href="/coverage/css">CSS</a>
-            </h3>
+            <h3 id="css-card-title">CSS</h3>
+            <a
+              class="card-reference"
+              href="https://cdn.jsdelivr.net/npm/@webref/css@8.8.2/css.json"
+              title="CSS reference, Webref 8.8.2"
+              aria-label="CSS reference, Webref 8.8.2"
+              >Webref 8.8.2<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2126,12 +2420,22 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/css" aria-label="CSS details"
+              >Details</a
+            >
+          </div>
         </article>
         <article id="json-card" class="standard-card" aria-labelledby="json-card-title">
           <div class="card-heading">
-            <h3 id="json-card-title">
-              <a class="card-link" href="/coverage/json">JSON</a>
-            </h3>
+            <h3 id="json-card-title">JSON</h3>
+            <a
+              class="card-reference"
+              href="https://www.rfc-editor.org/rfc/rfc8259.txt"
+              title="JSON reference, RFC 8259 / STD 90"
+              aria-label="JSON reference, RFC 8259 / STD 90"
+              >RFC 8259 / STD 90<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2178,12 +2482,22 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/json" aria-label="JSON details"
+              >Details</a
+            >
+          </div>
         </article>
         <article id="xml-card" class="standard-card" aria-labelledby="xml-card-title">
           <div class="card-heading">
-            <h3 id="xml-card-title">
-              <a class="card-link" href="/coverage/xml">XML</a>
-            </h3>
+            <h3 id="xml-card-title">XML</h3>
+            <a
+              class="card-reference"
+              href="https://www.w3.org/TR/2008/REC-xml-20081126/"
+              title="XML reference, XML 1.0, Fifth Edition (26 November 2008)"
+              aria-label="XML reference, XML 1.0, Fifth Edition (26 November 2008)"
+              >XML 1.0, Fifth Edition<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2228,6 +2542,11 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <a class="card-link" href="/coverage/xml" aria-label="XML details"
+              >Details</a
+            >
+          </div>
         </article>
         <h2 class="coverage-category" id="platforms">
           Platform APIs<span aria-label="4 compatibility targets">4</span>
@@ -2238,10 +2557,14 @@
           aria-labelledby="android-card-title"
         >
           <div class="card-heading">
-            <h3 id="android-card-title">
-              <a class="card-link" href="/coverage/android">Android</a>
-            </h3>
-            <small>Java APIs · API 37.0</small>
+            <h3 id="android-card-title">Android</h3>
+            <a
+              class="card-reference"
+              href="https://dl.google.com/android/repository/platform-37.0_r02.zip"
+              title="Android reference, API 37.0 r2 (ZIP)"
+              aria-label="Android reference, API 37.0 r2 (ZIP)"
+              >API 37.0 r2 (ZIP)<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2292,6 +2615,12 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Java APIs</small
+            ><a class="card-link" href="/coverage/android" aria-label="Android details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="android-ndk-card"
@@ -2300,7 +2629,13 @@
         >
           <div class="card-heading">
             <h3 id="android-ndk-card-title">Android NDK</h3>
-            <small>Native C APIs</small>
+            <a
+              class="card-reference"
+              href="https://github.com/android/ndk/releases/tag/r28c"
+              title="Android NDK reference, r28c · API 35"
+              aria-label="Android NDK reference, r28c · API 35"
+              >r28c · API 35<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2345,6 +2680,7 @@
               >
             </li>
           </ul>
+          <div class="card-actions"><small>Native C APIs</small></div>
         </article>
         <article
           id="linux-card"
@@ -2352,10 +2688,14 @@
           aria-labelledby="linux-card-title"
         >
           <div class="card-heading">
-            <h3 id="linux-card-title">
-              <a class="card-link" href="/coverage/linux">Linux</a>
-            </h3>
-            <small>Syscall ABIs</small>
+            <h3 id="linux-card-title">Linux</h3>
+            <a
+              class="card-reference"
+              href="https://github.com/gregkh/linux/tree/v7.3.4/arch/x86/entry/syscalls"
+              title="Linux reference, UAPI 7.3.4"
+              aria-label="Linux reference, UAPI 7.3.4"
+              >UAPI 7.3.4<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2402,6 +2742,12 @@
               >
             </li>
           </ul>
+          <div class="card-actions">
+            <small>Syscall ABIs</small
+            ><a class="card-link" href="/coverage/linux" aria-label="Linux details"
+              >Details</a
+            >
+          </div>
         </article>
         <article
           id="windows-card"
@@ -2410,7 +2756,13 @@
         >
           <div class="card-heading">
             <h3 id="windows-card-title">Windows</h3>
-            <small>Win32 APIs</small>
+            <a
+              class="card-reference"
+              href="https://github.com/mingw-w64/mingw-w64/tree/v12.0.0/mingw-w64-crt"
+              title="Windows reference, MinGW-w64 12.0.0"
+              aria-label="Windows reference, MinGW-w64 12.0.0"
+              >MinGW-w64 12.0.0<span aria-hidden="true">↗</span></a
+            >
           </div>
           <svg
             class="coverage-ring"
@@ -2455,6 +2807,7 @@
               >
             </li>
           </ul>
+          <div class="card-actions"><small>Win32 APIs</small></div>
         </article>
       </div>
       <nav class="report-links" aria-label="Detailed results">

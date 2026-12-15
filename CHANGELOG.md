@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Link coverage cards to their versioned references, identify the C99 clauses
+  measured and move report and example actions below the results.
+
 - Preserve open streams across portable hard links, resolve symbolic links
   relative to their parent directory and expose file identity, permissions and
   timestamps to Python file and path operations.

@@ -50,8 +50,10 @@ first paint. The site theme and exported Material UI theme are independent.
   [Petal Catch instructions](../docs/libgdx.md#play-petal-catch). Use the
   [libGDX measurement workflow](../tests/coverage/README.md#libgdx) to update it.
 - Framework cards open their live examples. Keep **Live example** and **Details**
-  on those cards, and link counts to filtered reports. Language and web cards
-  open their reports.
+  below the counts, and link counts to filtered reports. Language and web cards
+  open their reports. The top right of each card links to the versioned source
+  for its score. Use the measured profile’s reference for diagnostics and the
+  inventory pins for export and platform checks.
   `scripts/site_frameworks.py` registers these routes and builds `/examples/three`,
   `/examples/react`, `/examples/love`, `/examples/xterm` and `/examples/marked`
   from `examples/frameworks/`. Each C, TypeScript or Lua tab loads its own

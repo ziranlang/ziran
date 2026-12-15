@@ -458,6 +458,9 @@ main nav a[aria-current="page"] {
   gap: 1rem;
   margin: 1rem 0 1.8rem;
 }
+.standards-grid .standard-card {
+  grid-template-rows: auto minmax(114px, 1fr) auto;
+}
 .standard-card {
   min-width: 0;
   padding: 1rem;
@@ -468,7 +471,7 @@ main nav a[aria-current="page"] {
   display: grid;
   align-items: center;
   grid-template-columns: 42% minmax(0, 1fr);
-  row-gap: 0.55rem;
+  row-gap: 0.35rem;
   transition: border-color 150ms;
 }
 .standard-card:has(.card-link:hover, .card-link:focus-visible) {
@@ -479,21 +482,41 @@ main nav a[aria-current="page"] {
   min-height: 2rem;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
+  gap: 0.45rem;
 }
 .card-heading h2,
 .card-heading h3 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font:
     750 1.08rem/1.4 Manrope,
     system-ui,
     sans-serif;
 }
-.card-heading small {
+.card-reference {
+  display: inline-flex;
+  align-items: center;
+  justify-content: end;
+  min-height: 2rem;
+  gap: 0.2rem;
+  text-align: right;
+  font:
+    600 0.75rem/1.3 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.card-reference:hover {
+  text-decoration: underline;
+}
+.card-reference span {
+  font-size: 0.9rem;
+}
+.card-actions small {
+  margin-right: auto;
   color: var(--muted);
-  font-size: 0.75rem;
+  font:
+    500 0.75rem/1.4 system-ui,
+    sans-serif;
 }
 .card-link {
   text-decoration: none;
@@ -506,14 +529,20 @@ main nav a[aria-current="page"] {
   cursor: pointer;
 }
 .card-actions {
+  grid-column: 1 / -1;
   display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
   gap: 0.25rem;
   font:
     650 0.76rem/1.5 Manrope,
     system-ui,
     sans-serif;
 }
-.card-actions a {
+.card-actions :is(a, button) {
   display: inline-flex;
   align-items: center;
   min-height: 2rem;
@@ -530,7 +559,9 @@ main nav a[aria-current="page"] {
   color: var(--panel);
   background: var(--accent);
 }
-.card-details {
+.card-details,
+.card-reference,
+.standard-card .chart-key a {
   position: relative;
   z-index: 1;
 }
@@ -538,7 +569,7 @@ main nav a[aria-current="page"] {
   color: var(--accent);
 }
 .standard-card .coverage-ring {
-  width: 114px;
+  width: min(100%, 114px);
   margin: 0;
 }
 .standard-card .chart-key {

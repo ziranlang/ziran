@@ -261,19 +261,19 @@
 from tkinter import ttk
 root = tk.Tk(); root.title(&#x27;Ziran Tk&#x27;); ttk.Button(root, text=&#x27;Build&#x27;).pack()</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as tk from &#x27;./modules/python/tkinter&#x27;;
-import * as ttk from &#x27;./modules/python/tkinter_ttk&#x27;;
+              <pre><code>import * as tk from &#x27;./modules/tkinter/tkinter&#x27;;
+import * as ttk from &#x27;./modules/tkinter/tkinter_ttk&#x27;;
 const root = tk.Tk(); root.title(&#x27;Ziran Tk&#x27;); ttk.Button(root, { text: &#x27;Build&#x27; }).pack();</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as tk from &#x27;./modules/python/tkinter.c&#x27;;
-import * as ttk from &#x27;./modules/python/tkinter_ttk.c&#x27;;
+              <pre><code>import * as tk from &#x27;./modules/tkinter/tkinter.c&#x27;;
+import * as ttk from &#x27;./modules/tkinter/tkinter_ttk.c&#x27;;
 const root = tk.Tk(); root.title(&#x27;Ziran Tk&#x27;); ttk.Button(root, { text: &#x27;Build&#x27; }).pack();</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local tk = require(&#x27;./modules/python/tkinter.c&#x27;)
-local ttk = require(&#x27;./modules/python/tkinter_ttk.c&#x27;)
+              <pre><code>local tk = require(&#x27;./modules/tkinter/tkinter.c&#x27;)
+local ttk = require(&#x27;./modules/tkinter/tkinter_ttk.c&#x27;)
 local root = tk.Tk(); root.title(&#x27;Ziran Tk&#x27;); ttk.Button(root, table.torecord({ text = &#x27;Build&#x27; })).pack()</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value Tk = zx_import(&quot;./modules/python/tkinter.c&quot;, &quot;Tk&quot;);
+              <pre><code>Value Tk = zx_import(&quot;./modules/tkinter/tkinter.c&quot;, &quot;Tk&quot;);
 Value root = zx_call(Tk); zx_method(root, &quot;title&quot;, &quot;Ziran Tk&quot;);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

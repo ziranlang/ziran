@@ -250,9 +250,9 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>import argparse
@@ -260,16 +260,16 @@ p = argparse.ArgumentParser(prog=&#x27;demo&#x27;)
 p.add_argument(&#x27;target&#x27;)
 p.parse_args([&#x27;build&#x27;])</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as ap from &#x27;./modules/python/argparse&#x27;;
+              <pre><code>import * as ap from &#x27;./modules/python-argparse/argparse&#x27;;
 const p = ap.ArgumentParser({ prog: &#x27;demo&#x27; }); p.add_argument(&#x27;target&#x27;); p.parse_args([&#x27;build&#x27;]);</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as ap from &#x27;./modules/python/argparse.c&#x27;;
+              <pre><code>import * as ap from &#x27;./modules/python-argparse/argparse.c&#x27;;
 const p = ap.ArgumentParser({ prog: &#x27;demo&#x27; }); p.add_argument(&#x27;target&#x27;); p.parse_args([&#x27;build&#x27;]);</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local ap = require(&#x27;./modules/python/argparse.c&#x27;)
+              <pre><code>local ap = require(&#x27;./modules/python-argparse/argparse.c&#x27;)
 local p = ap.ArgumentParser(table.torecord({ prog = &#x27;demo&#x27; })); p.add_argument(&#x27;target&#x27;)</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value AP = zx_import(&quot;./modules/python/argparse.c&quot;, &quot;ArgumentParser&quot;);
+              <pre><code>Value AP = zx_import(&quot;./modules/python-argparse/argparse.c&quot;, &quot;ArgumentParser&quot;);
 Value p = zx_call(AP, zx_props(&quot;prog&quot;, &quot;demo&quot;)); zx_method(p, &quot;add_argument&quot;, &quot;target&quot;);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

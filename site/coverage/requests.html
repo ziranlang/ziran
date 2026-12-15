@@ -256,24 +256,24 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>import requests
 req = requests.Request(&#x27;GET&#x27;, &#x27;https://ziran-lang.org/api&#x27;, params={&#x27;q&#x27;: &#x27;c99&#x27;}).prepare()</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as req from &#x27;./modules/python/requests&#x27;;
+              <pre><code>import * as req from &#x27;./modules/requests/requests&#x27;;
 req.Request(&#x27;GET&#x27;, &#x27;https://ziran-lang.org/api&#x27;, {}, null, { q: &#x27;c99&#x27; }).prepare();</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as req from &#x27;./modules/python/requests.c&#x27;;
+              <pre><code>import * as req from &#x27;./modules/requests/requests.c&#x27;;
 req.Request(&#x27;GET&#x27;, &#x27;https://ziran-lang.org/api&#x27;, {}, null, { q: &#x27;c99&#x27; }).prepare();</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local req = require(&#x27;./modules/python/requests.c&#x27;)
+              <pre><code>local req = require(&#x27;./modules/requests/requests.c&#x27;)
 local p = req.Request(&#x27;GET&#x27;, &#x27;https://ziran-lang.org/api&#x27;, table.torecord({}), nil, table.torecord({ q = &#x27;c99&#x27; })).prepare()</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value Req = zx_import(&quot;./modules/python/requests.c&quot;, &quot;Request&quot;);
+              <pre><code>Value Req = zx_import(&quot;./modules/requests/requests.c&quot;, &quot;Request&quot;);
 Value prep = zx_method(zx_call(Req, &quot;GET&quot;, &quot;https://ziran-lang.org/api&quot;), &quot;prepare&quot;);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

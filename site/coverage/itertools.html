@@ -250,28 +250,28 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>import itertools, functools
 list(itertools.combinations([1, 2, 3], 2))
 functools.reduce(lambda x, y: x + y, [1, 2, 3, 4])</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as it from &#x27;./modules/python/itertools&#x27;;
-import * as fn from &#x27;./modules/python/functools&#x27;;
+              <pre><code>import * as it from &#x27;./modules/python-itertools/itertools&#x27;;
+import * as fn from &#x27;./modules/python-itertools/functools&#x27;;
 it.combinations([1, 2, 3], 2); fn.reduce((a: number, b: number) =&gt; a + b, [1, 2, 3, 4]);</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as it from &#x27;./modules/python/itertools.c&#x27;;
-import * as fn from &#x27;./modules/python/functools.c&#x27;;
+              <pre><code>import * as it from &#x27;./modules/python-itertools/itertools.c&#x27;;
+import * as fn from &#x27;./modules/python-itertools/functools.c&#x27;;
 it.combinations([1, 2, 3], 2); fn.reduce((a, b) =&gt; a + b, [1, 2, 3, 4]);</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local it = require(&#x27;./modules/python/itertools.c&#x27;)
-local fn = require(&#x27;./modules/python/functools.c&#x27;)
+              <pre><code>local it = require(&#x27;./modules/python-itertools/itertools.c&#x27;)
+local fn = require(&#x27;./modules/python-itertools/functools.c&#x27;)
 fn.reduce(function(a, b) return a + b end, table.array(1, 2, 3, 4))</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value comb = zx_import(&quot;./modules/python/itertools.c&quot;, &quot;combinations&quot;);
+              <pre><code>Value comb = zx_import(&quot;./modules/python-itertools/itertools.c&quot;, &quot;combinations&quot;);
 Value pairs = zx_call(comb, zx_list(1, 2, 3), 2);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

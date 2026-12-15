@@ -250,28 +250,28 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>import random, statistics
 random.seed(42)
 [statistics.mean([2, 4, 6, 8]), random.randint(1, 100)]</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as rnd from &#x27;./modules/python/random&#x27;;
-import * as stat from &#x27;./modules/python/statistics&#x27;;
+              <pre><code>import * as rnd from &#x27;./modules/python-random/random&#x27;;
+import * as stat from &#x27;./modules/python-statistics/statistics&#x27;;
 rnd.seed(42); stat.mean([2, 4, 6, 8]);</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as rnd from &#x27;./modules/python/random.c&#x27;;
-import * as stat from &#x27;./modules/python/statistics.c&#x27;;
+              <pre><code>import * as rnd from &#x27;./modules/python-random/random.c&#x27;;
+import * as stat from &#x27;./modules/python-statistics/statistics.c&#x27;;
 rnd.seed(42); stat.mean([2, 4, 6, 8]);</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local rnd = require(&#x27;./modules/python/random.c&#x27;)
-local stat = require(&#x27;./modules/python/statistics.c&#x27;)
+              <pre><code>local rnd = require(&#x27;./modules/python-random/random.c&#x27;)
+local stat = require(&#x27;./modules/python-statistics/statistics.c&#x27;)
 rnd.seed(42); print(stat.mean(table.array(2, 4, 6, 8)), rnd.randint(1, 100))</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value mean = zx_import(&quot;./modules/python/statistics.c&quot;, &quot;mean&quot;);
+              <pre><code>Value mean = zx_import(&quot;./modules/python-statistics/statistics.c&quot;, &quot;mean&quot;);
 Value m = zx_call(mean, zx_list(2, 4, 6, 8));</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

@@ -250,27 +250,27 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>import struct, base64
 blob = struct.pack(&#x27;&gt;HI&#x27;, 7, 1024)
 struct.unpack(&#x27;&gt;HI&#x27;, base64.b64decode(base64.b64encode(blob)))</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as st from &#x27;./modules/python/struct&#x27;;
-import * as b64 from &#x27;./modules/python/base64&#x27;;
+              <pre><code>import * as st from &#x27;./modules/python-struct/struct&#x27;;
+import * as b64 from &#x27;./modules/python-binascii/base64&#x27;;
 st.unpack(&#x27;&gt;HI&#x27;, b64.b64decode(b64.b64encode(st.pack(&#x27;&gt;HI&#x27;, 7, 1024))));</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as st from &#x27;./modules/python/struct.c&#x27;;
-import * as b64 from &#x27;./modules/python/base64.c&#x27;;
+              <pre><code>import * as st from &#x27;./modules/python-struct/struct.c&#x27;;
+import * as b64 from &#x27;./modules/python-binascii/base64.c&#x27;;
 st.unpack(&#x27;&gt;HI&#x27;, b64.b64decode(b64.b64encode(st.pack(&#x27;&gt;HI&#x27;, 7, 1024))));</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local st = require(&#x27;./modules/python/struct.c&#x27;)
+              <pre><code>local st = require(&#x27;./modules/python-struct/struct.c&#x27;)
 local u = st.unpack(&#x27;&gt;HI&#x27;, st.pack(&#x27;&gt;HI&#x27;, 7, 1024))</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value pack = zx_import(&quot;./modules/python/struct.c&quot;, &quot;pack&quot;);
+              <pre><code>Value pack = zx_import(&quot;./modules/python-struct/struct.c&quot;, &quot;pack&quot;);
 Value blob = zx_call(pack, &quot;&gt;HI&quot;, 7, 1024);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

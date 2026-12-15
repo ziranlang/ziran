@@ -250,25 +250,25 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>from collections import Counter, deque
 q = deque([1, 2, 3], maxlen=3)
 Counter(&#x27;ziran&#x27;).most_common(2)</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as col from &#x27;./modules/python/collections&#x27;;
+              <pre><code>import * as col from &#x27;./modules/python-collections/collections&#x27;;
 const c = col.Counter(&#x27;ziran&#x27;); c.most_common(2);</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as col from &#x27;./modules/python/collections.c&#x27;;
+              <pre><code>import * as col from &#x27;./modules/python-collections/collections.c&#x27;;
 const c = col.Counter(&#x27;ziran&#x27;); c.most_common(2);</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local col = require(&#x27;./modules/python/collections.c&#x27;)
+              <pre><code>local col = require(&#x27;./modules/python-collections/collections.c&#x27;)
 local c = col.Counter(&#x27;ziran&#x27;); print(c.total())</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value Counter = zx_import(&quot;./modules/python/collections.c&quot;, &quot;Counter&quot;);
+              <pre><code>Value Counter = zx_import(&quot;./modules/python-collections/collections.c&quot;, &quot;Counter&quot;);
 Value top = zx_method(zx_call(Counter, &quot;ziran&quot;), &quot;most_common&quot;, 2);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

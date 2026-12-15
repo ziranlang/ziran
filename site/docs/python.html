@@ -178,13 +178,31 @@ if __name__ == '__main__':
           </p>
           <h2 id="portable-library-imports">Portable library imports</h2>
           <p>
-            The compiler links selected imports to
-            <a href="https://git.waozi.xyz/ziran/python">C99 modules</a>. For example,
-            <code>csv.reader</code> uses the shared CSV parser. <code>zlib</code> and
-            <code>gzip</code> use the ZIP module’s DEFLATE codec. Integer seeds in
-            <code>random</code> initialize MT19937. <code>calendar</code> shares
-            Gregorian arithmetic with <code>datetime</code> and returns numeric
-            weekdays. <code>html.escape</code>, <code>keyword</code>,
+            The compiler links each import to its
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/README.md"
+              >C99 package</a
+            >. <code>ziran/python</code> supplies intrinsic buffers, built-in streams,
+            JSON strings, exceptions and Python argument handling. Library packages own
+            their public signatures, types and errors. They call shared Ziran modules
+            for reusable operations.
+          </p>
+          <p>
+            <a href="https://git.waozi.xyz/ziran/numpy">NumPy</a> uses
+            <code>math</code> for dense linear algebra, <code>statistics</code> for
+            covariance, <code>time</code> for Gregorian dates and <code>bytes</code> for
+            floating-point storage. The same kernels serve the Python
+            <code>statistics</code>, <code>datetime</code> and
+            <code>struct</code> adapters. The <code>re</code> adapter translates Python
+            flags and errors around the <code>text</code> matching engine.
+          </p>
+          <p>
+            For example, <code>csv.reader</code> uses the shared CSV parser.
+            <code>zlib</code> and <code>gzip</code> use the ZIP module’s DEFLATE codec.
+            Integer seeds in <code>random</code> initialize MT19937.
+            <code>calendar</code> shares Gregorian arithmetic with
+            <code>datetime</code> and returns numeric weekdays.
+            <code>html.escape</code>, <code>keyword</code>,
             <code>genericpath.commonprefix</code>, <code>stat</code> and
             <code>_stat</code> provide portable text, path and file-mode operations.
           </p>

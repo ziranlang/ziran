@@ -250,24 +250,24 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>import datetime
 dt = datetime.datetime(2026, 12, 14, 12, 0) + datetime.timedelta(hours=3)</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as dt from &#x27;./modules/python/datetime&#x27;;
+              <pre><code>import * as dt from &#x27;./modules/python-datetime/datetime&#x27;;
 dt.datetime(2026, 12, 14, 12, 0, 0).isoformat();</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as dt from &#x27;./modules/python/datetime.c&#x27;;
+              <pre><code>import * as dt from &#x27;./modules/python-datetime/datetime.c&#x27;;
 dt.datetime(2026, 12, 14, 12, 0, 0).isoformat();</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local dt = require(&#x27;./modules/python/datetime.c&#x27;)
+              <pre><code>local dt = require(&#x27;./modules/python-datetime/datetime.c&#x27;)
 print(dt.datetime(2026, 12, 14, 12, 0, 0).isoformat())</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value dt_ctor = zx_import(&quot;./modules/python/datetime.c&quot;, &quot;datetime&quot;);
+              <pre><code>Value dt_ctor = zx_import(&quot;./modules/python-datetime/datetime.c&quot;, &quot;datetime&quot;);
 Value s = zx_method(zx_call(dt_ctor, 2026, 12, 14, 12, 0, 0), &quot;isoformat&quot;);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

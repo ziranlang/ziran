@@ -250,25 +250,25 @@
                 Use in Python, TypeScript, JavaScript, Lua, Java &amp; C
               </summary>
               <p>
-                One portable C99 implementation in <code>modules/python/</code> powers
-                all six languages. Java calls the C99 probe through a named binding. Its
-                results cover that binding only.
+                All six languages use the same C99 adapter and shared Ziran modules.
+                Java calls the C99 probe through a named binding. Its results cover that
+                binding only.
               </p>
               <p><strong>Python</strong></p>
               <pre><code>from pathlib import Path
 p = Path(&#x27;/var/log&#x27;) / &#x27;ziran&#x27; / &#x27;server.log&#x27;
 print(p.stem, p.suffix)</code></pre>
               <p><strong>TypeScript</strong></p>
-              <pre><code>import * as pathlib from &#x27;./modules/python/pathlib&#x27;;
+              <pre><code>import * as pathlib from &#x27;./modules/python-pathlib/pathlib&#x27;;
 const p = pathlib.Path(&#x27;/var/log&#x27;).joinpath(&#x27;ziran&#x27;, &#x27;server.log&#x27;);</code></pre>
               <p><strong>JavaScript</strong></p>
-              <pre><code>import * as pathlib from &#x27;./modules/python/pathlib.c&#x27;;
+              <pre><code>import * as pathlib from &#x27;./modules/python-pathlib/pathlib.c&#x27;;
 const p = pathlib.Path(&#x27;/var/log&#x27;).joinpath(&#x27;ziran&#x27;, &#x27;server.log&#x27;);</code></pre>
               <p><strong>Lua</strong></p>
-              <pre><code>local pathlib = require(&#x27;./modules/python/pathlib.c&#x27;)
+              <pre><code>local pathlib = require(&#x27;./modules/python-pathlib/pathlib.c&#x27;)
 local p = pathlib.Path(&#x27;/var/log&#x27;).joinpath(&#x27;ziran&#x27;, &#x27;server.log&#x27;)</code></pre>
               <p><strong>C</strong></p>
-              <pre><code>Value Path = zx_import(&quot;./modules/python/pathlib.c&quot;, &quot;Path&quot;);
+              <pre><code>Value Path = zx_import(&quot;./modules/python-pathlib/pathlib.c&quot;, &quot;Path&quot;);
 Value p = zx_method(zx_call(Path, &quot;/var/log&quot;), &quot;joinpath&quot;, &quot;ziran&quot;, &quot;server.log&quot;);</code></pre>
               <p><strong>Java</strong></p>
               <pre><code>import coverage.Probe;

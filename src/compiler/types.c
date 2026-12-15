@@ -1830,10 +1830,18 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     break;
   }
-  case N_TYPE_INTERSECTION:
-    t = intersect_types(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b),
-                        0);
+  case N_TYPE_INTERSECTION: {
+    Type *left = frontend_type(f, scope, n->a);
+    Type *right = frontend_type(f, scope, n->b);
+    t = intersect_types(f, left, right, 0);
+    /* Preserve the origin of a merged shape for assignment diagnostics.
+     * Reduction may return an existing constituent. Keep it unchanged. */
+    if (t != left && t != right && t->kind == ZX_OBJECT && !t->syntax &&
+        left->kind == ZX_OBJECT && right->kind == ZX_OBJECT) {
+      t->syntax = n;
+    }
     break;
+  }
   case N_TYPE_TUPLE_ITEM:
     t = frontend_type(f, scope, n->a);
     if (n->flags & F_REST) {
@@ -4220,6 +4228,29 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     Symbol *s =
         frontend_resolve(n->symbol ? n->symbol : frontend_find(scope, n->text, 0));
     n->symbol = s;
+    /* A lexical iteration target shadows outer bindings before the iterable
+     * is evaluated. Report both the inference cycle and the actual read. */
+    if (s && s->checking && s->scope && s->scope->owner && f->checking &&
+        !frontend_javascript_source(n->source)) {
+      Node *loop = s->scope->owner;
+      Scope *use = scope;
+      while (use && use != s->scope &&
+             (!use->owner || use->owner->kind != N_FUNCTION)) {
+        use = use->parent;
+      }
+      if (use == s->scope && (loop->kind == N_FOR_IN || loop->kind == N_FOR_OF) &&
+          loop->a->items == s->declaration && !(loop->a->flags & F_VAR)) {
+        Node *binding = pattern_binding(s->declaration->a, s->name);
+        source_diagnostic(
+            s->declaration->source, binding ? binding->start : s->declaration->start,
+            "TS7022: %s is referenced in its own initializer and needs a type",
+            s->name);
+        source_diagnostic(
+            n->source, n->start,
+            "TS2448: Block-scoped variable '%s' used before its declaration.", s->name);
+        return n->type = frontend_primitive(f, TYPE_ANY);
+      }
+    }
     if (!s) {
       if ((n->flags & F_INVALID_SUPER) && !strcmp(n->text, "super")) {
         return n->type = n->annotation ? frontend_type(f, scope, n->annotation)

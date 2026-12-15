@@ -950,7 +950,8 @@ static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
   if (!frontend_javascript_source(l->source) &&
-      (token_is(l, ";") || l->token.kind == TOK_END)) {
+      (token_is(l, ";") || l->token.kind == TOK_END ||
+       (p->switch_depth && (token_is(l, "case") || token_is(l, "default"))))) {
     /* Preserve the delimiter for its enclosing production. A missing operand
      * must not hide syntax errors in the following declaration. */
     source_syntax_diagnostic(l->source, l->token.start, "TS1109: Expression expected.");
@@ -1160,7 +1161,13 @@ static Node *primary(Parser *p) {
       return arrow(p, 0, 0);
     }
     lex_next(l);
+    size_t inner = l->token.start;
     n = parse_expression(p, 1);
+    if (n->kind == N_BINARY && n->a->kind == N_FUNCTION && (n->a->flags & F_ARROW) &&
+        n->a->a->kind == N_BLOCK && n->a->start == inner &&
+        parse_precedence(n->text) > 2 && p->syntax_error && token_is(l, ")")) {
+      source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+    }
     token_expect(l, ")");
     /* Explicit grouping exempts an operand from the ?? and ** checks. */
     if (n->kind == N_BINARY || n->kind == N_UNARY || n->kind == N_POSTFIX ||
@@ -2181,6 +2188,16 @@ Node *parse_expression(Parser *p, int minimum) {
     if (!level || level < minimum ||
         (p->depth == p->for_head_depth && token_is(l, "in"))) {
       break;
+    }
+    /* An unparenthesized block arrow ends the assignment expression.
+     * Only a comma can continue directly with another expression. */
+    if (level > 2 && left->kind == N_FUNCTION && (left->flags & F_ARROW) &&
+        left->a->kind == N_BLOCK && left->start == expression_start &&
+        !frontend_javascript_source(l->source)) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               minimum == 1 ? "TS1005: ')' expected."
+                                            : "TS1005: ';' expected.");
+      p->syntax_error = 1;
     }
     const char *op = l->token.text;
     size_t start = l->token.start;

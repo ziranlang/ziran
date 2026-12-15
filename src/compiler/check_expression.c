@@ -4651,8 +4651,14 @@ void check_binding(Check *c, Node *n) {
       require_type(n, value, declared);
     }
   } else if ((n->flags & F_CONST) && !(n->flags & F_AMBIENT)) {
-    source_error(n->source, n->start,
-                 "TS1155: 'const' declarations must be initialized.");
+    source_diagnostic(n->source, n->start,
+                      "TS1155: 'const' declarations must be initialized.");
+    if (!declared && n->a->kind == N_NAME) {
+      source_diagnostic(n->source, n->a->start,
+                        "TS7005: Variable '%s' implicitly has an 'any' type.",
+                        n->a->text);
+      value = primitive(c, TYPE_ANY);
+    }
   }
   if ((n->flags & F_VAR) && n->a->kind == N_NAME) {
     Symbol *s = n->a->symbol;

@@ -61,6 +61,32 @@ static inline ZxValue zx_lua_fetch(ZxRuntime *r, ZxValue object, ZxValue key,
   return zx_lua_index_named(r, object, key, name);
 }
 
+/* Replacing an existing slot bypasses __newindex even with a metatable.
+   For a new slot we must also exclude sparse keys that the general setter
+   would migrate into the array, and leave all growth to that setter. */
+static inline void zx_lua_store(ZxRuntime *r, ZxValue object, ZxValue key,
+                                ZxValue value) {
+  if (object.type == ZX_TABLE && key.type == ZX_NUMBER && key.number >= 1) {
+    ZxHeap *heap = object.heap;
+    ZxTable *table = heap->data;
+    if (key.number <= heap->length) {
+      size_t index = (size_t)key.number;
+      if ((double)index == key.number && (table->metatable.type != ZX_TABLE ||
+                                          heap->items[index - 1].type != ZX_VOID)) {
+        heap->items[index - 1] = value.type == ZX_NULL ? (ZxValue){0} : value;
+        return;
+      }
+    } else if (heap->length < heap->capacity &&
+               key.number == (double)(heap->length + 1) && !table->used &&
+               table->metatable.type != ZX_TABLE && value.type != ZX_VOID &&
+               value.type != ZX_NULL) {
+      heap->items[heap->length++] = value;
+      return;
+    }
+  }
+  zx_lua_set_index(r, object, key, value);
+}
+
 static inline ZxValue zx_lua_test(ZxValue value) {
   int truth = value.type != ZX_VOID && value.type != ZX_NULL &&
               (value.type != ZX_BOOLEAN || value.number != 0);
@@ -74,6 +100,13 @@ static inline ZxValue zx_lua_prefix(ZxRuntime *r, unsigned op, ZxValue value) {
   if (op == ZX_LUA_LEN && value.type == ZX_STRING &&
       value.heap->builtin == ZX_HEAP_BYTES) {
     return (ZxValue){ZX_NUMBER, (double)value.heap->length, NULL};
+  }
+  if (op == ZX_LUA_LEN && value.type == ZX_TABLE) {
+    ZxHeap *heap = value.heap;
+    if (!((ZxTable *)heap->data)->used &&
+        (!heap->length || heap->items[heap->length - 1].type != ZX_VOID)) {
+      return (ZxValue){ZX_NUMBER, (double)heap->length, NULL};
+    }
   }
   if (op == ZX_LUA_UNM && value.type == ZX_NUMBER) {
     return (ZxValue){ZX_NUMBER, -value.number, NULL};

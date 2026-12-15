@@ -51,7 +51,9 @@ ttk.Button(root, text='Advance', command=advance).pack()
 root.mainloop()
 ```
 
-Save the example as `counter.py` and run `./ziran run counter.py`. To reopen a compiled image, use `./ziran build counter.py --target zx03 -o build/counter.zx` followed by `./ziran run build/counter.zx`. The experimental ZX03 target and the default ZX02 target both use the Linux host.
+Save the example as `counter.py`. Run `./ziran run --target zx03 counter.py` to try the experimental ZX03 interpreter on Linux. The flag goes before the entry file. Plain `./ziran run counter.py` still selects ZX02.
+
+For repeated launches, build once with `./ziran build counter.py --target zx03 -o build/counter.zx` and use `./ziran run build/counter.zx`. To measure packaged native code, run `./ziran package build/counter.zx -o build/counter-player` and launch `build/counter-player/ziran-run --config build/counter-player/launch.json`.
 
 Examples exercise classic and themed widgets, layout, text editing, variables, menus, images, fonts, events, timers and canvas drawing. Widget calls use Tcl object arguments, including lists and Unicode text. Python functions run as ZX callbacks. The interpreter also exposes `root.tk.call` and `root.tk.eval`. Tkinter’s Python-side behavior is incomplete. Check the examples for each export before relying on its option conversions, event fields, callback lifecycle or return types. Coverage includes examples for the public names in `tkinter.__all__` and `ttk.__all__`. It does not count all methods or submodules.
 

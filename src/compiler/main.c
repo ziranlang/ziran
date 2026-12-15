@@ -67,6 +67,7 @@ static void usage(void) {
        "       ziran check SOURCE\n"
        "       ziran bindings MODULE.c\n"
        "       ziran run [DIRECTORY|SOURCE|IMAGE.zx] [--] [ARGUMENT...]\n"
+       "       ziran run --target zx03 [DIRECTORY|SOURCE] [--] [ARGUMENT...]\n"
        "       ziran build IMAGE.zx --target aot -o FILE.so\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|zx03|native|web|windows] [-o "
@@ -234,17 +235,29 @@ int main(int argc, char **argv) {
     return 0;
   }
   const char *command = argv[1];
-  int run_here = !strcmp(command, "run") && (argc == 2 || !strcmp(argv[2], "--"));
-  if (argc < 3 && !run_here) {
+  /* A run option is recognized only before the entry. Everything after
+     the entry, including a literal --target, belongs to the application. */
+  int entry = 2;
+  const char *target = "zx";
+  if (!strcmp(command, "run") && argc > 2 && !strcmp(argv[2], "--target")) {
+    if (argc < 4 || strcmp(argv[3], "zx03")) {
+      zx_error("run --target requires zx03 before a source entry");
+    }
+    target = argv[3];
+    entry = 4;
+  }
+  int run_here =
+      !strcmp(command, "run") && (argc == entry || !strcmp(argv[entry], "--"));
+  if (argc <= entry && !run_here) {
     zx_error("missing source or ZX image");
   }
-  const char *input = run_here ? "." : argv[2], *output = NULL, *target = "zx";
+  const char *input = run_here ? "." : argv[entry], *output = NULL;
   const char *sdk_from = NULL, *metadata_output = NULL;
   int external_packages = 0;
   int functions_only = 0, native_metadata = 0, overlay = 0;
   ZxImageLayout layout = {0}, *details = NULL;
   int program_first = argc;
-  for (int i = run_here ? 2 : 3; i < argc; i++) {
+  for (int i = run_here ? entry : entry + 1; i < argc; i++) {
     if (!strcmp(command, "run")) {
       program_first = i + !strcmp(argv[i], "--");
       break;
@@ -316,9 +329,6 @@ int main(int argc, char **argv) {
               host_same_file(input, output) > 0)) {
     zx_error("AOT requires a linked ZX03 image and a distinct .so output");
   }
-  if (!strcmp(target, "zx03") && (!strcmp(input, "-") || ends(input, ".zx"))) {
-    zx_error("ZX03 builds require a source entry");
-  }
   ZxRuntime runtime = {0};
   Driver d = {.runtime = &runtime};
   d.root = root(&d, argv[0]);
@@ -347,6 +357,9 @@ int main(int argc, char **argv) {
       free(d.args);
       return 0;
     }
+  }
+  if (!strcmp(target, "zx03") && (!strcmp(input, "-") || ends(input, ".zx"))) {
+    zx_error("ZX03 builds require a source entry");
   }
   const char *sdk_input = sdk_from ? sdk_from : input;
   HostLock *package_fd = NULL;
@@ -433,6 +446,9 @@ int main(int argc, char **argv) {
     }
     driver_services(&d, target, driver_path(&d, output, "services.h"), 0);
   } else if (!strcmp(command, "run")) {
+    if (!strcmp(target, "zx03")) {
+      image = driver_encode_zx03(&d);
+    }
     driver_run_image(&d, input, image, argv + program_first, package_fd);
   } else if (!strcmp(command, "package")) {
     driver_package_host(&d, input, output, image);

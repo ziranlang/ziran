@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=63bc5e780d82" />
-    <script defer src="assets/benchmarks.js?v=b45aa7be8ad1"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=1147e91baf3c" />
+    <script defer src="assets/benchmarks.js?v=4843874132a5"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -141,6 +141,16 @@
               >
             </h1>
             <p id="intro">Same Lua. Verified results.</p>
+            <section id="game-builds" aria-labelledby="build-title" hidden>
+              <h2 id="build-title">Launch to exit</h2>
+              <p class="muted">
+                Select a build for its breakdown. Each row uses its own paired LÖVE
+                runs.
+              </p>
+              <div id="build-choices"></div>
+              <p id="build-verdict"></p>
+              <p class="muted" id="build-source"></p>
+            </section>
             <p class="links">
               <a href="/coverage/python#tk-benchmark">Python and Tk</a>
               <a href="#method">Method</a>
@@ -149,7 +159,7 @@
             </p>
           </div>
           <section id="game-profile" aria-label="Shovey timing breakdown" hidden>
-            <h2>Where time goes</h2>
+            <h2 id="game-breakdown">Where time goes</h2>
             <table>
               <thead>
                 <tr>
@@ -242,9 +252,16 @@
         <details id="method">
           <summary id="method-title">Method &amp; environment</summary>
           <p class="muted">
-            Statistics use all verified samples: median, mean, nearest-rank p95, min–max
-            and population standard deviation. Summary ratios weight each workload
-            equally; below 1× favors ZX. Failed checks are excluded.
+            <span data-suite="shovey" hidden
+              >The application speedup divides the LÖVE median by the Ziran median. At
+              2×, Ziran takes half the time. All seven alternating pairs must pass
+              validation.</span
+            >
+            <span id="workload-statistics"
+              >Statistics use all verified samples: median, mean, nearest-rank p95,
+              min–max and population standard deviation. Summary ratios weight each
+              workload equally. Below 1× favors ZX. Failed checks are excluded.</span
+            >
           </p>
           <div class="notes" data-suite="love">
             <div>
@@ -497,7 +514,7 @@
             </div>
           </div>
           <div data-suite="shovey" hidden>
-            <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --output /tmp/shovey-benchmarks-linux.json</code></pre>
+            <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --runs 7 --output /tmp/shovey-benchmarks-linux.json</code></pre>
             <div class="links">
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/applications"

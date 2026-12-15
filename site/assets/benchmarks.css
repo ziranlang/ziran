@@ -525,3 +525,53 @@ dd {
     font-size: 0.8rem;
   }
 }
+
+#game-builds {
+  margin-block: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+#game-builds h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+#game-builds p {
+  font-size: 0.92rem;
+  margin: 0.5rem 0;
+}
+#build-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.9rem;
+}
+#build-choices a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.22rem 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  text-decoration: none;
+  color: inherit;
+  background: var(--panel);
+}
+#build-choices a:hover,
+#build-choices a[aria-current] {
+  border-color: var(--zx);
+}
+#build-choices a[aria-current] {
+  box-shadow: inset 3px 0 var(--zx);
+}
+#build-choices b {
+  font-size: 1.22rem;
+  color: var(--zx);
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+}
+#build-choices small {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+#build-source {
+  overflow-wrap: anywhere;
+}

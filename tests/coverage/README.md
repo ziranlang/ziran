@@ -23,6 +23,7 @@ npm run coverage:python
 npm run coverage:react
 npm run coverage:three
 npm run coverage:libgdx
+npm run coverage:raylib
 npm run coverage:marked -- --require-complete
 npm run coverage:xterm -- --require-complete
 npm run coverage:mui
@@ -98,6 +99,20 @@ These examples measure selected language behaviors. The JDK library and the
 npm run coverage:java -- --output /tmp/java-report.json
 python3 scripts/site_coverage.py update --report /tmp/java-report.json
 ```
+
+## raylib
+
+`npm run coverage:raylib` compares one C99 program with the pinned raylib 6.2
+Linux x86-64 release. It needs a C compiler and the X11 development library for
+linking the upstream archive. The program never opens a display. Set
+`RAYLIB_ARCHIVE` to a local copy of the release tarball to run offline. The
+runner verifies the archive and header digests and checks all 619 public
+function declarations against the saved inventory. Each case must produce the
+same observation on ZX, portable JavaScript and the emitted native executable.
+A call without a measured result, such as deallocation, earns no credit.
+
+To regenerate the inventory after updating the pinned release, use
+`python3 tests/coverage/raylib/reference.py /tmp/raylib-reference --refresh`.
 
 ## libGDX
 

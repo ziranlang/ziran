@@ -30,7 +30,7 @@ export function freezeWorker(root: string, entry: string, outfile: string) {
 // Use the same compiler, portable runner and native headers for every example,
 // even when another build updates the checkout during the comparisons.
 export function freeze(
-  suite: "java" | "python" | "typescript",
+  suite: "java" | "python" | "raylib" | "typescript",
   root: string,
   dir: string,
   run: Run

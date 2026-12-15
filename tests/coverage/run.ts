@@ -27,6 +27,7 @@ import { javascript } from "./javascript/run.ts";
 import { python } from "./python/run.ts";
 import { java } from "./java/run.ts";
 import { c } from "./c/run.ts";
+import { raylib } from "./raylib/run.ts";
 import { love } from "./love/run.ts";
 import { three } from "./three/run.ts";
 import { cui } from "./cui/run.ts";
@@ -100,6 +101,7 @@ const suiteNames = [
   "python",
   "love",
   "libgdx",
+  "raylib",
   "three",
   "marked",
   "xterm",
@@ -1109,6 +1111,7 @@ try {
     c,
     python: () => python(root, scratch, env),
     java: () => java(root, scratch, env),
+    raylib: () => raylib(root, scratch, env),
     love,
     three: (reference) => three(reference, scratch, env),
     marked: async (reference) => {

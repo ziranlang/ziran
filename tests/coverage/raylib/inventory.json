@@ -1,0 +1,3737 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "raylib",
+  "sources": [
+    {
+      "name": "raylib.h",
+      "version": "6.2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h",
+      "sha256": "7cb38915fa10786af6284abb68d56f1508bf3da2e74d93b9874950981c1fbab9",
+      "license": "Zlib"
+    },
+    {
+      "name": "raylib Linux x86-64",
+      "version": "6.2",
+      "url": "https://github.com/raysan5/raylib/releases/download/6.2/raylib-6.2_linux_amd64.tar.gz",
+      "sha256": "586bbc32f3596d439382b1c5dbc6c1c573eb7e1d00fe92be7d4deb116883720d",
+      "license": "Zlib"
+    }
+  ],
+  "features": [
+    {
+      "id": "InitWindow",
+      "category": "core",
+      "name": "InitWindow",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L988"
+    },
+    {
+      "id": "CloseWindow",
+      "category": "core",
+      "name": "CloseWindow",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L989"
+    },
+    {
+      "id": "WindowShouldClose",
+      "category": "core",
+      "name": "WindowShouldClose",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L990"
+    },
+    {
+      "id": "IsWindowReady",
+      "category": "core",
+      "name": "IsWindowReady",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L991"
+    },
+    {
+      "id": "IsWindowFullscreen",
+      "category": "core",
+      "name": "IsWindowFullscreen",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L992"
+    },
+    {
+      "id": "IsWindowHidden",
+      "category": "core",
+      "name": "IsWindowHidden",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L993"
+    },
+    {
+      "id": "IsWindowMinimized",
+      "category": "core",
+      "name": "IsWindowMinimized",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L994"
+    },
+    {
+      "id": "IsWindowMaximized",
+      "category": "core",
+      "name": "IsWindowMaximized",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L995"
+    },
+    {
+      "id": "IsWindowFocused",
+      "category": "core",
+      "name": "IsWindowFocused",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L996"
+    },
+    {
+      "id": "IsWindowResized",
+      "category": "core",
+      "name": "IsWindowResized",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L997"
+    },
+    {
+      "id": "IsWindowState",
+      "category": "core",
+      "name": "IsWindowState",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L998"
+    },
+    {
+      "id": "SetWindowState",
+      "category": "core",
+      "name": "SetWindowState",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L999"
+    },
+    {
+      "id": "ClearWindowState",
+      "category": "core",
+      "name": "ClearWindowState",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1000"
+    },
+    {
+      "id": "ToggleFullscreen",
+      "category": "core",
+      "name": "ToggleFullscreen",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1001"
+    },
+    {
+      "id": "ToggleBorderlessWindowed",
+      "category": "core",
+      "name": "ToggleBorderlessWindowed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1002"
+    },
+    {
+      "id": "MaximizeWindow",
+      "category": "core",
+      "name": "MaximizeWindow",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1003"
+    },
+    {
+      "id": "MinimizeWindow",
+      "category": "core",
+      "name": "MinimizeWindow",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1004"
+    },
+    {
+      "id": "RestoreWindow",
+      "category": "core",
+      "name": "RestoreWindow",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1005"
+    },
+    {
+      "id": "SetWindowIcon",
+      "category": "core",
+      "name": "SetWindowIcon",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1006"
+    },
+    {
+      "id": "SetWindowIcons",
+      "category": "core",
+      "name": "SetWindowIcons",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1007"
+    },
+    {
+      "id": "SetWindowTitle",
+      "category": "core",
+      "name": "SetWindowTitle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1008"
+    },
+    {
+      "id": "SetWindowPosition",
+      "category": "core",
+      "name": "SetWindowPosition",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1009"
+    },
+    {
+      "id": "SetWindowMonitor",
+      "category": "core",
+      "name": "SetWindowMonitor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1010"
+    },
+    {
+      "id": "SetWindowMinSize",
+      "category": "core",
+      "name": "SetWindowMinSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1011"
+    },
+    {
+      "id": "SetWindowMaxSize",
+      "category": "core",
+      "name": "SetWindowMaxSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1012"
+    },
+    {
+      "id": "SetWindowSize",
+      "category": "core",
+      "name": "SetWindowSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1013"
+    },
+    {
+      "id": "SetWindowOpacity",
+      "category": "core",
+      "name": "SetWindowOpacity",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1014"
+    },
+    {
+      "id": "SetWindowFocused",
+      "category": "core",
+      "name": "SetWindowFocused",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1015"
+    },
+    {
+      "id": "GetWindowHandle",
+      "category": "core",
+      "name": "GetWindowHandle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1016"
+    },
+    {
+      "id": "GetScreenWidth",
+      "category": "core",
+      "name": "GetScreenWidth",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1017"
+    },
+    {
+      "id": "GetScreenHeight",
+      "category": "core",
+      "name": "GetScreenHeight",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1018"
+    },
+    {
+      "id": "GetRenderWidth",
+      "category": "core",
+      "name": "GetRenderWidth",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1019"
+    },
+    {
+      "id": "GetRenderHeight",
+      "category": "core",
+      "name": "GetRenderHeight",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1020"
+    },
+    {
+      "id": "GetMonitorCount",
+      "category": "core",
+      "name": "GetMonitorCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1021"
+    },
+    {
+      "id": "GetCurrentMonitor",
+      "category": "core",
+      "name": "GetCurrentMonitor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1022"
+    },
+    {
+      "id": "GetMonitorPosition",
+      "category": "core",
+      "name": "GetMonitorPosition",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1023"
+    },
+    {
+      "id": "GetMonitorWidth",
+      "category": "core",
+      "name": "GetMonitorWidth",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1024"
+    },
+    {
+      "id": "GetMonitorHeight",
+      "category": "core",
+      "name": "GetMonitorHeight",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1025"
+    },
+    {
+      "id": "GetMonitorPhysicalWidth",
+      "category": "core",
+      "name": "GetMonitorPhysicalWidth",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1026"
+    },
+    {
+      "id": "GetMonitorPhysicalHeight",
+      "category": "core",
+      "name": "GetMonitorPhysicalHeight",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1027"
+    },
+    {
+      "id": "GetMonitorRefreshRate",
+      "category": "core",
+      "name": "GetMonitorRefreshRate",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1028"
+    },
+    {
+      "id": "GetWindowPosition",
+      "category": "core",
+      "name": "GetWindowPosition",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1029"
+    },
+    {
+      "id": "GetWindowScaleDPI",
+      "category": "core",
+      "name": "GetWindowScaleDPI",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1030"
+    },
+    {
+      "id": "GetMonitorName",
+      "category": "core",
+      "name": "GetMonitorName",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1031"
+    },
+    {
+      "id": "SetClipboardText",
+      "category": "core",
+      "name": "SetClipboardText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1032"
+    },
+    {
+      "id": "GetClipboardText",
+      "category": "core",
+      "name": "GetClipboardText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1033"
+    },
+    {
+      "id": "GetClipboardImage",
+      "category": "core",
+      "name": "GetClipboardImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1034"
+    },
+    {
+      "id": "EnableEventWaiting",
+      "category": "core",
+      "name": "EnableEventWaiting",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1035"
+    },
+    {
+      "id": "DisableEventWaiting",
+      "category": "core",
+      "name": "DisableEventWaiting",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1036"
+    },
+    {
+      "id": "ShowCursor",
+      "category": "core",
+      "name": "ShowCursor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1039"
+    },
+    {
+      "id": "HideCursor",
+      "category": "core",
+      "name": "HideCursor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1040"
+    },
+    {
+      "id": "IsCursorHidden",
+      "category": "core",
+      "name": "IsCursorHidden",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1041"
+    },
+    {
+      "id": "EnableCursor",
+      "category": "core",
+      "name": "EnableCursor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1042"
+    },
+    {
+      "id": "DisableCursor",
+      "category": "core",
+      "name": "DisableCursor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1043"
+    },
+    {
+      "id": "IsCursorOnScreen",
+      "category": "core",
+      "name": "IsCursorOnScreen",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1044"
+    },
+    {
+      "id": "ClearBackground",
+      "category": "core",
+      "name": "ClearBackground",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1047"
+    },
+    {
+      "id": "BeginDrawing",
+      "category": "core",
+      "name": "BeginDrawing",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1048"
+    },
+    {
+      "id": "EndDrawing",
+      "category": "core",
+      "name": "EndDrawing",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1049"
+    },
+    {
+      "id": "BeginMode2D",
+      "category": "core",
+      "name": "BeginMode2D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1050"
+    },
+    {
+      "id": "EndMode2D",
+      "category": "core",
+      "name": "EndMode2D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1051"
+    },
+    {
+      "id": "BeginMode3D",
+      "category": "core",
+      "name": "BeginMode3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1052"
+    },
+    {
+      "id": "EndMode3D",
+      "category": "core",
+      "name": "EndMode3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1053"
+    },
+    {
+      "id": "BeginTextureMode",
+      "category": "core",
+      "name": "BeginTextureMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1054"
+    },
+    {
+      "id": "EndTextureMode",
+      "category": "core",
+      "name": "EndTextureMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1055"
+    },
+    {
+      "id": "BeginShaderMode",
+      "category": "core",
+      "name": "BeginShaderMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1056"
+    },
+    {
+      "id": "EndShaderMode",
+      "category": "core",
+      "name": "EndShaderMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1057"
+    },
+    {
+      "id": "BeginBlendMode",
+      "category": "core",
+      "name": "BeginBlendMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1058"
+    },
+    {
+      "id": "EndBlendMode",
+      "category": "core",
+      "name": "EndBlendMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1059"
+    },
+    {
+      "id": "BeginScissorMode",
+      "category": "core",
+      "name": "BeginScissorMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1060"
+    },
+    {
+      "id": "EndScissorMode",
+      "category": "core",
+      "name": "EndScissorMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1061"
+    },
+    {
+      "id": "BeginVrStereoMode",
+      "category": "core",
+      "name": "BeginVrStereoMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1062"
+    },
+    {
+      "id": "EndVrStereoMode",
+      "category": "core",
+      "name": "EndVrStereoMode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1063"
+    },
+    {
+      "id": "LoadVrStereoConfig",
+      "category": "core",
+      "name": "LoadVrStereoConfig",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1066"
+    },
+    {
+      "id": "UnloadVrStereoConfig",
+      "category": "core",
+      "name": "UnloadVrStereoConfig",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1067"
+    },
+    {
+      "id": "LoadShader",
+      "category": "core",
+      "name": "LoadShader",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1071"
+    },
+    {
+      "id": "LoadShaderFromMemory",
+      "category": "core",
+      "name": "LoadShaderFromMemory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1072"
+    },
+    {
+      "id": "IsShaderValid",
+      "category": "core",
+      "name": "IsShaderValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1073"
+    },
+    {
+      "id": "GetShaderLocation",
+      "category": "core",
+      "name": "GetShaderLocation",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1074"
+    },
+    {
+      "id": "GetShaderLocationAttrib",
+      "category": "core",
+      "name": "GetShaderLocationAttrib",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1075"
+    },
+    {
+      "id": "SetShaderValue",
+      "category": "core",
+      "name": "SetShaderValue",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1076"
+    },
+    {
+      "id": "SetShaderValueV",
+      "category": "core",
+      "name": "SetShaderValueV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1077"
+    },
+    {
+      "id": "SetShaderValueMatrix",
+      "category": "core",
+      "name": "SetShaderValueMatrix",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1078"
+    },
+    {
+      "id": "SetShaderValueTexture",
+      "category": "core",
+      "name": "SetShaderValueTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1079"
+    },
+    {
+      "id": "UnloadShader",
+      "category": "core",
+      "name": "UnloadShader",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1080"
+    },
+    {
+      "id": "GetScreenToWorldRay",
+      "category": "core",
+      "name": "GetScreenToWorldRay",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1083"
+    },
+    {
+      "id": "GetScreenToWorldRayEx",
+      "category": "core",
+      "name": "GetScreenToWorldRayEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1084"
+    },
+    {
+      "id": "GetWorldToScreen",
+      "category": "core",
+      "name": "GetWorldToScreen",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1085"
+    },
+    {
+      "id": "GetWorldToScreenEx",
+      "category": "core",
+      "name": "GetWorldToScreenEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1086"
+    },
+    {
+      "id": "GetWorldToScreen2D",
+      "category": "core",
+      "name": "GetWorldToScreen2D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1087"
+    },
+    {
+      "id": "GetScreenToWorld2D",
+      "category": "core",
+      "name": "GetScreenToWorld2D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1088"
+    },
+    {
+      "id": "GetCameraMatrix",
+      "category": "core",
+      "name": "GetCameraMatrix",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1089"
+    },
+    {
+      "id": "GetCameraMatrix2D",
+      "category": "core",
+      "name": "GetCameraMatrix2D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1090"
+    },
+    {
+      "id": "SetTargetFPS",
+      "category": "core",
+      "name": "SetTargetFPS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1093"
+    },
+    {
+      "id": "GetFrameTime",
+      "category": "core",
+      "name": "GetFrameTime",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1094"
+    },
+    {
+      "id": "GetTime",
+      "category": "core",
+      "name": "GetTime",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1095"
+    },
+    {
+      "id": "GetFPS",
+      "category": "core",
+      "name": "GetFPS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1096"
+    },
+    {
+      "id": "SwapScreenBuffer",
+      "category": "core",
+      "name": "SwapScreenBuffer",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1102"
+    },
+    {
+      "id": "PollInputEvents",
+      "category": "core",
+      "name": "PollInputEvents",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1103"
+    },
+    {
+      "id": "WaitTime",
+      "category": "core",
+      "name": "WaitTime",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1104"
+    },
+    {
+      "id": "SetRandomSeed",
+      "category": "core",
+      "name": "SetRandomSeed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1107"
+    },
+    {
+      "id": "GetRandomValue",
+      "category": "core",
+      "name": "GetRandomValue",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1108"
+    },
+    {
+      "id": "LoadRandomSequence",
+      "category": "core",
+      "name": "LoadRandomSequence",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1109"
+    },
+    {
+      "id": "UnloadRandomSequence",
+      "category": "core",
+      "name": "UnloadRandomSequence",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1110"
+    },
+    {
+      "id": "TakeScreenshot",
+      "category": "core",
+      "name": "TakeScreenshot",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1113"
+    },
+    {
+      "id": "SetConfigFlags",
+      "category": "core",
+      "name": "SetConfigFlags",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1114"
+    },
+    {
+      "id": "OpenURL",
+      "category": "core",
+      "name": "OpenURL",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1115"
+    },
+    {
+      "id": "SetTraceLogLevel",
+      "category": "core",
+      "name": "SetTraceLogLevel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1118"
+    },
+    {
+      "id": "TraceLog",
+      "category": "core",
+      "name": "TraceLog",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1119"
+    },
+    {
+      "id": "SetTraceLogCallback",
+      "category": "core",
+      "name": "SetTraceLogCallback",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1120"
+    },
+    {
+      "id": "MemAlloc",
+      "category": "core",
+      "name": "MemAlloc",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1123"
+    },
+    {
+      "id": "MemRealloc",
+      "category": "core",
+      "name": "MemRealloc",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1124"
+    },
+    {
+      "id": "MemFree",
+      "category": "core",
+      "name": "MemFree",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1125"
+    },
+    {
+      "id": "LoadFileData",
+      "category": "core",
+      "name": "LoadFileData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1128"
+    },
+    {
+      "id": "UnloadFileData",
+      "category": "core",
+      "name": "UnloadFileData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1129"
+    },
+    {
+      "id": "SaveFileData",
+      "category": "core",
+      "name": "SaveFileData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1130"
+    },
+    {
+      "id": "ExportDataAsCode",
+      "category": "core",
+      "name": "ExportDataAsCode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1131"
+    },
+    {
+      "id": "LoadFileText",
+      "category": "core",
+      "name": "LoadFileText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1132"
+    },
+    {
+      "id": "UnloadFileText",
+      "category": "core",
+      "name": "UnloadFileText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1133"
+    },
+    {
+      "id": "SaveFileText",
+      "category": "core",
+      "name": "SaveFileText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1134"
+    },
+    {
+      "id": "SetLoadFileDataCallback",
+      "category": "core",
+      "name": "SetLoadFileDataCallback",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1138"
+    },
+    {
+      "id": "SetSaveFileDataCallback",
+      "category": "core",
+      "name": "SetSaveFileDataCallback",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1139"
+    },
+    {
+      "id": "SetLoadFileTextCallback",
+      "category": "core",
+      "name": "SetLoadFileTextCallback",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1140"
+    },
+    {
+      "id": "SetSaveFileTextCallback",
+      "category": "core",
+      "name": "SetSaveFileTextCallback",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1141"
+    },
+    {
+      "id": "FileRename",
+      "category": "core",
+      "name": "FileRename",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1143"
+    },
+    {
+      "id": "FileRemove",
+      "category": "core",
+      "name": "FileRemove",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1144"
+    },
+    {
+      "id": "FileCopy",
+      "category": "core",
+      "name": "FileCopy",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1145"
+    },
+    {
+      "id": "FileMove",
+      "category": "core",
+      "name": "FileMove",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1146"
+    },
+    {
+      "id": "FileTextReplace",
+      "category": "core",
+      "name": "FileTextReplace",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1147"
+    },
+    {
+      "id": "FileTextFindIndex",
+      "category": "core",
+      "name": "FileTextFindIndex",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1148"
+    },
+    {
+      "id": "FileExists",
+      "category": "core",
+      "name": "FileExists",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1149"
+    },
+    {
+      "id": "DirectoryExists",
+      "category": "core",
+      "name": "DirectoryExists",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1150"
+    },
+    {
+      "id": "IsFileExtension",
+      "category": "core",
+      "name": "IsFileExtension",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1151"
+    },
+    {
+      "id": "IsFileHidden",
+      "category": "core",
+      "name": "IsFileHidden",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1152"
+    },
+    {
+      "id": "GetFileLength",
+      "category": "core",
+      "name": "GetFileLength",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1153"
+    },
+    {
+      "id": "GetFileModTime",
+      "category": "core",
+      "name": "GetFileModTime",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1154"
+    },
+    {
+      "id": "GetFileExtension",
+      "category": "core",
+      "name": "GetFileExtension",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1155"
+    },
+    {
+      "id": "GetFileName",
+      "category": "core",
+      "name": "GetFileName",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1156"
+    },
+    {
+      "id": "GetFileNameWithoutExt",
+      "category": "core",
+      "name": "GetFileNameWithoutExt",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1157"
+    },
+    {
+      "id": "GetDirectoryPath",
+      "category": "core",
+      "name": "GetDirectoryPath",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1158"
+    },
+    {
+      "id": "GetPrevDirectoryPath",
+      "category": "core",
+      "name": "GetPrevDirectoryPath",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1159"
+    },
+    {
+      "id": "GetWorkingDirectory",
+      "category": "core",
+      "name": "GetWorkingDirectory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1160"
+    },
+    {
+      "id": "GetApplicationDirectory",
+      "category": "core",
+      "name": "GetApplicationDirectory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1161"
+    },
+    {
+      "id": "MakeDirectory",
+      "category": "core",
+      "name": "MakeDirectory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1162"
+    },
+    {
+      "id": "ChangeDirectory",
+      "category": "core",
+      "name": "ChangeDirectory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1163"
+    },
+    {
+      "id": "IsPathFile",
+      "category": "core",
+      "name": "IsPathFile",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1164"
+    },
+    {
+      "id": "IsPathDirectory",
+      "category": "core",
+      "name": "IsPathDirectory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1165"
+    },
+    {
+      "id": "IsPathAbsolute",
+      "category": "core",
+      "name": "IsPathAbsolute",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1166"
+    },
+    {
+      "id": "IsFileNameValid",
+      "category": "core",
+      "name": "IsFileNameValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1167"
+    },
+    {
+      "id": "LoadDirectoryFiles",
+      "category": "core",
+      "name": "LoadDirectoryFiles",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1168"
+    },
+    {
+      "id": "LoadDirectoryFilesEx",
+      "category": "core",
+      "name": "LoadDirectoryFilesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1169"
+    },
+    {
+      "id": "UnloadDirectoryFiles",
+      "category": "core",
+      "name": "UnloadDirectoryFiles",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1170"
+    },
+    {
+      "id": "IsFileDropped",
+      "category": "core",
+      "name": "IsFileDropped",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1171"
+    },
+    {
+      "id": "LoadDroppedFiles",
+      "category": "core",
+      "name": "LoadDroppedFiles",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1172"
+    },
+    {
+      "id": "UnloadDroppedFiles",
+      "category": "core",
+      "name": "UnloadDroppedFiles",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1173"
+    },
+    {
+      "id": "GetDirectoryFileCount",
+      "category": "core",
+      "name": "GetDirectoryFileCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1174"
+    },
+    {
+      "id": "GetDirectoryFileCountEx",
+      "category": "core",
+      "name": "GetDirectoryFileCountEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1175"
+    },
+    {
+      "id": "CompressData",
+      "category": "core",
+      "name": "CompressData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1178"
+    },
+    {
+      "id": "DecompressData",
+      "category": "core",
+      "name": "DecompressData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1179"
+    },
+    {
+      "id": "EncodeDataBase64",
+      "category": "core",
+      "name": "EncodeDataBase64",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1180"
+    },
+    {
+      "id": "DecodeDataBase64",
+      "category": "core",
+      "name": "DecodeDataBase64",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1181"
+    },
+    {
+      "id": "ComputeCRC32",
+      "category": "core",
+      "name": "ComputeCRC32",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1182"
+    },
+    {
+      "id": "ComputeMD5",
+      "category": "core",
+      "name": "ComputeMD5",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1183"
+    },
+    {
+      "id": "ComputeSHA1",
+      "category": "core",
+      "name": "ComputeSHA1",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1184"
+    },
+    {
+      "id": "ComputeSHA256",
+      "category": "core",
+      "name": "ComputeSHA256",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1185"
+    },
+    {
+      "id": "LoadAutomationEventList",
+      "category": "core",
+      "name": "LoadAutomationEventList",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1188"
+    },
+    {
+      "id": "UnloadAutomationEventList",
+      "category": "core",
+      "name": "UnloadAutomationEventList",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1189"
+    },
+    {
+      "id": "ExportAutomationEventList",
+      "category": "core",
+      "name": "ExportAutomationEventList",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1190"
+    },
+    {
+      "id": "SetAutomationEventList",
+      "category": "core",
+      "name": "SetAutomationEventList",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1191"
+    },
+    {
+      "id": "SetAutomationEventBaseFrame",
+      "category": "core",
+      "name": "SetAutomationEventBaseFrame",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1192"
+    },
+    {
+      "id": "StartAutomationEventRecording",
+      "category": "core",
+      "name": "StartAutomationEventRecording",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1193"
+    },
+    {
+      "id": "StopAutomationEventRecording",
+      "category": "core",
+      "name": "StopAutomationEventRecording",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1194"
+    },
+    {
+      "id": "PlayAutomationEvent",
+      "category": "core",
+      "name": "PlayAutomationEvent",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1195"
+    },
+    {
+      "id": "IsKeyPressed",
+      "category": "core",
+      "name": "IsKeyPressed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1202"
+    },
+    {
+      "id": "IsKeyPressedRepeat",
+      "category": "core",
+      "name": "IsKeyPressedRepeat",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1203"
+    },
+    {
+      "id": "IsKeyDown",
+      "category": "core",
+      "name": "IsKeyDown",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1204"
+    },
+    {
+      "id": "IsKeyReleased",
+      "category": "core",
+      "name": "IsKeyReleased",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1205"
+    },
+    {
+      "id": "IsKeyUp",
+      "category": "core",
+      "name": "IsKeyUp",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1206"
+    },
+    {
+      "id": "GetKeyPressed",
+      "category": "core",
+      "name": "GetKeyPressed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1207"
+    },
+    {
+      "id": "GetCharPressed",
+      "category": "core",
+      "name": "GetCharPressed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1208"
+    },
+    {
+      "id": "GetKeyName",
+      "category": "core",
+      "name": "GetKeyName",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1209"
+    },
+    {
+      "id": "SetExitKey",
+      "category": "core",
+      "name": "SetExitKey",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1210"
+    },
+    {
+      "id": "IsGamepadAvailable",
+      "category": "core",
+      "name": "IsGamepadAvailable",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1213"
+    },
+    {
+      "id": "GetGamepadName",
+      "category": "core",
+      "name": "GetGamepadName",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1214"
+    },
+    {
+      "id": "IsGamepadButtonPressed",
+      "category": "core",
+      "name": "IsGamepadButtonPressed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1215"
+    },
+    {
+      "id": "IsGamepadButtonDown",
+      "category": "core",
+      "name": "IsGamepadButtonDown",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1216"
+    },
+    {
+      "id": "IsGamepadButtonReleased",
+      "category": "core",
+      "name": "IsGamepadButtonReleased",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1217"
+    },
+    {
+      "id": "IsGamepadButtonUp",
+      "category": "core",
+      "name": "IsGamepadButtonUp",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1218"
+    },
+    {
+      "id": "GetGamepadButtonPressed",
+      "category": "core",
+      "name": "GetGamepadButtonPressed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1219"
+    },
+    {
+      "id": "GetGamepadAxisCount",
+      "category": "core",
+      "name": "GetGamepadAxisCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1220"
+    },
+    {
+      "id": "GetGamepadAxisMovement",
+      "category": "core",
+      "name": "GetGamepadAxisMovement",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1221"
+    },
+    {
+      "id": "SetGamepadMappings",
+      "category": "core",
+      "name": "SetGamepadMappings",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1222"
+    },
+    {
+      "id": "SetGamepadVibration",
+      "category": "core",
+      "name": "SetGamepadVibration",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1223"
+    },
+    {
+      "id": "IsMouseButtonPressed",
+      "category": "core",
+      "name": "IsMouseButtonPressed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1226"
+    },
+    {
+      "id": "IsMouseButtonDown",
+      "category": "core",
+      "name": "IsMouseButtonDown",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1227"
+    },
+    {
+      "id": "IsMouseButtonReleased",
+      "category": "core",
+      "name": "IsMouseButtonReleased",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1228"
+    },
+    {
+      "id": "IsMouseButtonUp",
+      "category": "core",
+      "name": "IsMouseButtonUp",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1229"
+    },
+    {
+      "id": "GetMouseX",
+      "category": "core",
+      "name": "GetMouseX",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1230"
+    },
+    {
+      "id": "GetMouseY",
+      "category": "core",
+      "name": "GetMouseY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1231"
+    },
+    {
+      "id": "GetMousePosition",
+      "category": "core",
+      "name": "GetMousePosition",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1232"
+    },
+    {
+      "id": "GetMouseDelta",
+      "category": "core",
+      "name": "GetMouseDelta",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1233"
+    },
+    {
+      "id": "SetMousePosition",
+      "category": "core",
+      "name": "SetMousePosition",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1234"
+    },
+    {
+      "id": "SetMouseOffset",
+      "category": "core",
+      "name": "SetMouseOffset",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1235"
+    },
+    {
+      "id": "SetMouseScale",
+      "category": "core",
+      "name": "SetMouseScale",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1236"
+    },
+    {
+      "id": "GetMouseWheelMove",
+      "category": "core",
+      "name": "GetMouseWheelMove",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1237"
+    },
+    {
+      "id": "GetMouseWheelMoveV",
+      "category": "core",
+      "name": "GetMouseWheelMoveV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1238"
+    },
+    {
+      "id": "SetMouseCursor",
+      "category": "core",
+      "name": "SetMouseCursor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1239"
+    },
+    {
+      "id": "GetTouchX",
+      "category": "core",
+      "name": "GetTouchX",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1242"
+    },
+    {
+      "id": "GetTouchY",
+      "category": "core",
+      "name": "GetTouchY",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1243"
+    },
+    {
+      "id": "GetTouchPosition",
+      "category": "core",
+      "name": "GetTouchPosition",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1244"
+    },
+    {
+      "id": "GetTouchPointId",
+      "category": "core",
+      "name": "GetTouchPointId",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1245"
+    },
+    {
+      "id": "GetTouchPointCount",
+      "category": "core",
+      "name": "GetTouchPointCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1246"
+    },
+    {
+      "id": "SetGesturesEnabled",
+      "category": "rgestures",
+      "name": "SetGesturesEnabled",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1251"
+    },
+    {
+      "id": "IsGestureDetected",
+      "category": "rgestures",
+      "name": "IsGestureDetected",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1252"
+    },
+    {
+      "id": "GetGestureDetected",
+      "category": "rgestures",
+      "name": "GetGestureDetected",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1253"
+    },
+    {
+      "id": "GetGestureHoldDuration",
+      "category": "rgestures",
+      "name": "GetGestureHoldDuration",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1254"
+    },
+    {
+      "id": "GetGestureDragVector",
+      "category": "rgestures",
+      "name": "GetGestureDragVector",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1255"
+    },
+    {
+      "id": "GetGestureDragAngle",
+      "category": "rgestures",
+      "name": "GetGestureDragAngle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1256"
+    },
+    {
+      "id": "GetGesturePinchVector",
+      "category": "rgestures",
+      "name": "GetGesturePinchVector",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1257"
+    },
+    {
+      "id": "GetGesturePinchAngle",
+      "category": "rgestures",
+      "name": "GetGesturePinchAngle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1258"
+    },
+    {
+      "id": "UpdateCamera",
+      "category": "rcamera",
+      "name": "UpdateCamera",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1263"
+    },
+    {
+      "id": "UpdateCameraPro",
+      "category": "rcamera",
+      "name": "UpdateCameraPro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1264"
+    },
+    {
+      "id": "SetShapesTexture",
+      "category": "shapes",
+      "name": "SetShapesTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1272"
+    },
+    {
+      "id": "GetShapesTexture",
+      "category": "shapes",
+      "name": "GetShapesTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1273"
+    },
+    {
+      "id": "GetShapesTextureRectangle",
+      "category": "shapes",
+      "name": "GetShapesTextureRectangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1274"
+    },
+    {
+      "id": "DrawPixel",
+      "category": "shapes",
+      "name": "DrawPixel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1277"
+    },
+    {
+      "id": "DrawPixelV",
+      "category": "shapes",
+      "name": "DrawPixelV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1278"
+    },
+    {
+      "id": "DrawLine",
+      "category": "shapes",
+      "name": "DrawLine",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1279"
+    },
+    {
+      "id": "DrawLineV",
+      "category": "shapes",
+      "name": "DrawLineV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1280"
+    },
+    {
+      "id": "DrawLineEx",
+      "category": "shapes",
+      "name": "DrawLineEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1281"
+    },
+    {
+      "id": "DrawLineStrip",
+      "category": "shapes",
+      "name": "DrawLineStrip",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1282"
+    },
+    {
+      "id": "DrawLineBezier",
+      "category": "shapes",
+      "name": "DrawLineBezier",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1283"
+    },
+    {
+      "id": "DrawLineDashed",
+      "category": "shapes",
+      "name": "DrawLineDashed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1284"
+    },
+    {
+      "id": "DrawTriangle",
+      "category": "shapes",
+      "name": "DrawTriangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1285"
+    },
+    {
+      "id": "DrawTriangleGradient",
+      "category": "shapes",
+      "name": "DrawTriangleGradient",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1286"
+    },
+    {
+      "id": "DrawTriangleLines",
+      "category": "shapes",
+      "name": "DrawTriangleLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1287"
+    },
+    {
+      "id": "DrawTriangleLinesEx",
+      "category": "shapes",
+      "name": "DrawTriangleLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1288"
+    },
+    {
+      "id": "DrawTriangleFan",
+      "category": "shapes",
+      "name": "DrawTriangleFan",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1289"
+    },
+    {
+      "id": "DrawTriangleStrip",
+      "category": "shapes",
+      "name": "DrawTriangleStrip",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1290"
+    },
+    {
+      "id": "DrawRectangle",
+      "category": "shapes",
+      "name": "DrawRectangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1291"
+    },
+    {
+      "id": "DrawRectangleV",
+      "category": "shapes",
+      "name": "DrawRectangleV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1292"
+    },
+    {
+      "id": "DrawRectangleRec",
+      "category": "shapes",
+      "name": "DrawRectangleRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1293"
+    },
+    {
+      "id": "DrawRectanglePro",
+      "category": "shapes",
+      "name": "DrawRectanglePro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1294"
+    },
+    {
+      "id": "DrawRectangleGradientV",
+      "category": "shapes",
+      "name": "DrawRectangleGradientV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1295"
+    },
+    {
+      "id": "DrawRectangleGradientH",
+      "category": "shapes",
+      "name": "DrawRectangleGradientH",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1296"
+    },
+    {
+      "id": "DrawRectangleGradientEx",
+      "category": "shapes",
+      "name": "DrawRectangleGradientEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1297"
+    },
+    {
+      "id": "DrawRectangleLines",
+      "category": "shapes",
+      "name": "DrawRectangleLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1298"
+    },
+    {
+      "id": "DrawRectangleLinesEx",
+      "category": "shapes",
+      "name": "DrawRectangleLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1299"
+    },
+    {
+      "id": "DrawRectangleRounded",
+      "category": "shapes",
+      "name": "DrawRectangleRounded",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1300"
+    },
+    {
+      "id": "DrawRectangleRoundedLines",
+      "category": "shapes",
+      "name": "DrawRectangleRoundedLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1301"
+    },
+    {
+      "id": "DrawRectangleRoundedLinesEx",
+      "category": "shapes",
+      "name": "DrawRectangleRoundedLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1302"
+    },
+    {
+      "id": "DrawPoly",
+      "category": "shapes",
+      "name": "DrawPoly",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1303"
+    },
+    {
+      "id": "DrawPolyLines",
+      "category": "shapes",
+      "name": "DrawPolyLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1304"
+    },
+    {
+      "id": "DrawPolyLinesEx",
+      "category": "shapes",
+      "name": "DrawPolyLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1305"
+    },
+    {
+      "id": "DrawCircle",
+      "category": "shapes",
+      "name": "DrawCircle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1306"
+    },
+    {
+      "id": "DrawCircleV",
+      "category": "shapes",
+      "name": "DrawCircleV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1307"
+    },
+    {
+      "id": "DrawCircleGradient",
+      "category": "shapes",
+      "name": "DrawCircleGradient",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1308"
+    },
+    {
+      "id": "DrawCircleSector",
+      "category": "shapes",
+      "name": "DrawCircleSector",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1309"
+    },
+    {
+      "id": "DrawCircleSectorLines",
+      "category": "shapes",
+      "name": "DrawCircleSectorLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1310"
+    },
+    {
+      "id": "DrawCircleSectorLinesEx",
+      "category": "shapes",
+      "name": "DrawCircleSectorLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1311"
+    },
+    {
+      "id": "DrawCircleLines",
+      "category": "shapes",
+      "name": "DrawCircleLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1312"
+    },
+    {
+      "id": "DrawCircleLinesV",
+      "category": "shapes",
+      "name": "DrawCircleLinesV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1313"
+    },
+    {
+      "id": "DrawCircleLinesEx",
+      "category": "shapes",
+      "name": "DrawCircleLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1314"
+    },
+    {
+      "id": "DrawEllipse",
+      "category": "shapes",
+      "name": "DrawEllipse",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1315"
+    },
+    {
+      "id": "DrawEllipseV",
+      "category": "shapes",
+      "name": "DrawEllipseV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1316"
+    },
+    {
+      "id": "DrawEllipseLines",
+      "category": "shapes",
+      "name": "DrawEllipseLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1317"
+    },
+    {
+      "id": "DrawEllipseLinesV",
+      "category": "shapes",
+      "name": "DrawEllipseLinesV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1318"
+    },
+    {
+      "id": "DrawEllipseLinesEx",
+      "category": "shapes",
+      "name": "DrawEllipseLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1319"
+    },
+    {
+      "id": "DrawRing",
+      "category": "shapes",
+      "name": "DrawRing",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1320"
+    },
+    {
+      "id": "DrawRingLines",
+      "category": "shapes",
+      "name": "DrawRingLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1321"
+    },
+    {
+      "id": "DrawRingLinesEx",
+      "category": "shapes",
+      "name": "DrawRingLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1322"
+    },
+    {
+      "id": "DrawSplineLinear",
+      "category": "shapes",
+      "name": "DrawSplineLinear",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1325"
+    },
+    {
+      "id": "DrawSplineBasis",
+      "category": "shapes",
+      "name": "DrawSplineBasis",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1326"
+    },
+    {
+      "id": "DrawSplineCatmullRom",
+      "category": "shapes",
+      "name": "DrawSplineCatmullRom",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1327"
+    },
+    {
+      "id": "DrawSplineBezierQuadratic",
+      "category": "shapes",
+      "name": "DrawSplineBezierQuadratic",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1328"
+    },
+    {
+      "id": "DrawSplineBezierCubic",
+      "category": "shapes",
+      "name": "DrawSplineBezierCubic",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1329"
+    },
+    {
+      "id": "DrawSplineSegmentLinear",
+      "category": "shapes",
+      "name": "DrawSplineSegmentLinear",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1330"
+    },
+    {
+      "id": "DrawSplineSegmentBasis",
+      "category": "shapes",
+      "name": "DrawSplineSegmentBasis",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1331"
+    },
+    {
+      "id": "DrawSplineSegmentCatmullRom",
+      "category": "shapes",
+      "name": "DrawSplineSegmentCatmullRom",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1332"
+    },
+    {
+      "id": "DrawSplineSegmentBezierQuadratic",
+      "category": "shapes",
+      "name": "DrawSplineSegmentBezierQuadratic",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1333"
+    },
+    {
+      "id": "DrawSplineSegmentBezierCubic",
+      "category": "shapes",
+      "name": "DrawSplineSegmentBezierCubic",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1334"
+    },
+    {
+      "id": "GetSplinePointLinear",
+      "category": "shapes",
+      "name": "GetSplinePointLinear",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1337"
+    },
+    {
+      "id": "GetSplinePointBasis",
+      "category": "shapes",
+      "name": "GetSplinePointBasis",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1338"
+    },
+    {
+      "id": "GetSplinePointCatmullRom",
+      "category": "shapes",
+      "name": "GetSplinePointCatmullRom",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1339"
+    },
+    {
+      "id": "GetSplinePointBezierQuadratic",
+      "category": "shapes",
+      "name": "GetSplinePointBezierQuadratic",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1340"
+    },
+    {
+      "id": "GetSplinePointBezierCubic",
+      "category": "shapes",
+      "name": "GetSplinePointBezierCubic",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1341"
+    },
+    {
+      "id": "CheckCollisionRecs",
+      "category": "shapes",
+      "name": "CheckCollisionRecs",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1344"
+    },
+    {
+      "id": "CheckCollisionCircles",
+      "category": "shapes",
+      "name": "CheckCollisionCircles",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1345"
+    },
+    {
+      "id": "CheckCollisionCircleRec",
+      "category": "shapes",
+      "name": "CheckCollisionCircleRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1346"
+    },
+    {
+      "id": "CheckCollisionCircleLine",
+      "category": "shapes",
+      "name": "CheckCollisionCircleLine",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1347"
+    },
+    {
+      "id": "CheckCollisionPointRec",
+      "category": "shapes",
+      "name": "CheckCollisionPointRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1348"
+    },
+    {
+      "id": "CheckCollisionPointCircle",
+      "category": "shapes",
+      "name": "CheckCollisionPointCircle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1349"
+    },
+    {
+      "id": "CheckCollisionPointTriangle",
+      "category": "shapes",
+      "name": "CheckCollisionPointTriangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1350"
+    },
+    {
+      "id": "CheckCollisionPointLine",
+      "category": "shapes",
+      "name": "CheckCollisionPointLine",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1351"
+    },
+    {
+      "id": "CheckCollisionPointPoly",
+      "category": "shapes",
+      "name": "CheckCollisionPointPoly",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1352"
+    },
+    {
+      "id": "CheckCollisionLines",
+      "category": "shapes",
+      "name": "CheckCollisionLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1353"
+    },
+    {
+      "id": "GetCollisionRec",
+      "category": "shapes",
+      "name": "GetCollisionRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1354"
+    },
+    {
+      "id": "LoadImage",
+      "category": "textures",
+      "name": "LoadImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1362"
+    },
+    {
+      "id": "LoadImageRaw",
+      "category": "textures",
+      "name": "LoadImageRaw",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1363"
+    },
+    {
+      "id": "LoadImageAnim",
+      "category": "textures",
+      "name": "LoadImageAnim",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1364"
+    },
+    {
+      "id": "LoadImageAnimFromMemory",
+      "category": "textures",
+      "name": "LoadImageAnimFromMemory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1365"
+    },
+    {
+      "id": "LoadImageFromMemory",
+      "category": "textures",
+      "name": "LoadImageFromMemory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1366"
+    },
+    {
+      "id": "LoadImageFromTexture",
+      "category": "textures",
+      "name": "LoadImageFromTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1367"
+    },
+    {
+      "id": "LoadImageFromScreen",
+      "category": "textures",
+      "name": "LoadImageFromScreen",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1368"
+    },
+    {
+      "id": "IsImageValid",
+      "category": "textures",
+      "name": "IsImageValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1369"
+    },
+    {
+      "id": "UnloadImage",
+      "category": "textures",
+      "name": "UnloadImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1370"
+    },
+    {
+      "id": "ExportImage",
+      "category": "textures",
+      "name": "ExportImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1371"
+    },
+    {
+      "id": "ExportImageToMemory",
+      "category": "textures",
+      "name": "ExportImageToMemory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1372"
+    },
+    {
+      "id": "ExportImageAsCode",
+      "category": "textures",
+      "name": "ExportImageAsCode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1373"
+    },
+    {
+      "id": "GenImageColor",
+      "category": "textures",
+      "name": "GenImageColor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1376"
+    },
+    {
+      "id": "GenImageGradientLinear",
+      "category": "textures",
+      "name": "GenImageGradientLinear",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1377"
+    },
+    {
+      "id": "GenImageGradientRadial",
+      "category": "textures",
+      "name": "GenImageGradientRadial",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1378"
+    },
+    {
+      "id": "GenImageGradientSquare",
+      "category": "textures",
+      "name": "GenImageGradientSquare",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1379"
+    },
+    {
+      "id": "GenImageChecked",
+      "category": "textures",
+      "name": "GenImageChecked",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1380"
+    },
+    {
+      "id": "GenImageWhiteNoise",
+      "category": "textures",
+      "name": "GenImageWhiteNoise",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1381"
+    },
+    {
+      "id": "GenImagePerlinNoise",
+      "category": "textures",
+      "name": "GenImagePerlinNoise",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1382"
+    },
+    {
+      "id": "GenImageCellular",
+      "category": "textures",
+      "name": "GenImageCellular",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1383"
+    },
+    {
+      "id": "GenImageText",
+      "category": "textures",
+      "name": "GenImageText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1384"
+    },
+    {
+      "id": "ImageCopy",
+      "category": "textures",
+      "name": "ImageCopy",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1387"
+    },
+    {
+      "id": "ImageFromImage",
+      "category": "textures",
+      "name": "ImageFromImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1388"
+    },
+    {
+      "id": "ImageFromChannel",
+      "category": "textures",
+      "name": "ImageFromChannel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1389"
+    },
+    {
+      "id": "ImageText",
+      "category": "textures",
+      "name": "ImageText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1390"
+    },
+    {
+      "id": "ImageTextEx",
+      "category": "textures",
+      "name": "ImageTextEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1391"
+    },
+    {
+      "id": "ImageFormat",
+      "category": "textures",
+      "name": "ImageFormat",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1392"
+    },
+    {
+      "id": "ImageToPOT",
+      "category": "textures",
+      "name": "ImageToPOT",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1393"
+    },
+    {
+      "id": "ImageCrop",
+      "category": "textures",
+      "name": "ImageCrop",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1394"
+    },
+    {
+      "id": "ImageAlphaCrop",
+      "category": "textures",
+      "name": "ImageAlphaCrop",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1395"
+    },
+    {
+      "id": "ImageAlphaClear",
+      "category": "textures",
+      "name": "ImageAlphaClear",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1396"
+    },
+    {
+      "id": "ImageAlphaMask",
+      "category": "textures",
+      "name": "ImageAlphaMask",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1397"
+    },
+    {
+      "id": "ImageAlphaPremultiply",
+      "category": "textures",
+      "name": "ImageAlphaPremultiply",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1398"
+    },
+    {
+      "id": "ImageBlurGaussian",
+      "category": "textures",
+      "name": "ImageBlurGaussian",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1399"
+    },
+    {
+      "id": "ImageKernelConvolution",
+      "category": "textures",
+      "name": "ImageKernelConvolution",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1400"
+    },
+    {
+      "id": "ImageResize",
+      "category": "textures",
+      "name": "ImageResize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1401"
+    },
+    {
+      "id": "ImageResizeNN",
+      "category": "textures",
+      "name": "ImageResizeNN",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1402"
+    },
+    {
+      "id": "ImageResizeCanvas",
+      "category": "textures",
+      "name": "ImageResizeCanvas",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1403"
+    },
+    {
+      "id": "ImageMipmaps",
+      "category": "textures",
+      "name": "ImageMipmaps",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1404"
+    },
+    {
+      "id": "ImageDither",
+      "category": "textures",
+      "name": "ImageDither",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1405"
+    },
+    {
+      "id": "ImageFlipVertical",
+      "category": "textures",
+      "name": "ImageFlipVertical",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1406"
+    },
+    {
+      "id": "ImageFlipHorizontal",
+      "category": "textures",
+      "name": "ImageFlipHorizontal",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1407"
+    },
+    {
+      "id": "ImageRotate",
+      "category": "textures",
+      "name": "ImageRotate",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1408"
+    },
+    {
+      "id": "ImageRotateCW",
+      "category": "textures",
+      "name": "ImageRotateCW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1409"
+    },
+    {
+      "id": "ImageRotateCCW",
+      "category": "textures",
+      "name": "ImageRotateCCW",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1410"
+    },
+    {
+      "id": "ImageColorTint",
+      "category": "textures",
+      "name": "ImageColorTint",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1411"
+    },
+    {
+      "id": "ImageColorInvert",
+      "category": "textures",
+      "name": "ImageColorInvert",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1412"
+    },
+    {
+      "id": "ImageColorGrayscale",
+      "category": "textures",
+      "name": "ImageColorGrayscale",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1413"
+    },
+    {
+      "id": "ImageColorContrast",
+      "category": "textures",
+      "name": "ImageColorContrast",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1414"
+    },
+    {
+      "id": "ImageColorBrightness",
+      "category": "textures",
+      "name": "ImageColorBrightness",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1415"
+    },
+    {
+      "id": "ImageColorReplace",
+      "category": "textures",
+      "name": "ImageColorReplace",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1416"
+    },
+    {
+      "id": "LoadImageColors",
+      "category": "textures",
+      "name": "LoadImageColors",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1417"
+    },
+    {
+      "id": "LoadImagePalette",
+      "category": "textures",
+      "name": "LoadImagePalette",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1418"
+    },
+    {
+      "id": "UnloadImageColors",
+      "category": "textures",
+      "name": "UnloadImageColors",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1419"
+    },
+    {
+      "id": "UnloadImagePalette",
+      "category": "textures",
+      "name": "UnloadImagePalette",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1420"
+    },
+    {
+      "id": "GetImageAlphaBorder",
+      "category": "textures",
+      "name": "GetImageAlphaBorder",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1421"
+    },
+    {
+      "id": "GetImageColor",
+      "category": "textures",
+      "name": "GetImageColor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1422"
+    },
+    {
+      "id": "ImageClearBackground",
+      "category": "textures",
+      "name": "ImageClearBackground",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1426"
+    },
+    {
+      "id": "ImageDrawPixel",
+      "category": "textures",
+      "name": "ImageDrawPixel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1427"
+    },
+    {
+      "id": "ImageDrawPixelV",
+      "category": "textures",
+      "name": "ImageDrawPixelV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1428"
+    },
+    {
+      "id": "ImageDrawLine",
+      "category": "textures",
+      "name": "ImageDrawLine",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1429"
+    },
+    {
+      "id": "ImageDrawLineV",
+      "category": "textures",
+      "name": "ImageDrawLineV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1430"
+    },
+    {
+      "id": "ImageDrawLineEx",
+      "category": "textures",
+      "name": "ImageDrawLineEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1431"
+    },
+    {
+      "id": "ImageDrawLineStrip",
+      "category": "textures",
+      "name": "ImageDrawLineStrip",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1432"
+    },
+    {
+      "id": "ImageDrawTriangle",
+      "category": "textures",
+      "name": "ImageDrawTriangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1433"
+    },
+    {
+      "id": "ImageDrawTriangleGradient",
+      "category": "textures",
+      "name": "ImageDrawTriangleGradient",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1434"
+    },
+    {
+      "id": "ImageDrawTriangleLines",
+      "category": "textures",
+      "name": "ImageDrawTriangleLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1435"
+    },
+    {
+      "id": "ImageDrawTriangleFan",
+      "category": "textures",
+      "name": "ImageDrawTriangleFan",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1436"
+    },
+    {
+      "id": "ImageDrawTriangleStrip",
+      "category": "textures",
+      "name": "ImageDrawTriangleStrip",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1437"
+    },
+    {
+      "id": "ImageDrawRectangle",
+      "category": "textures",
+      "name": "ImageDrawRectangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1438"
+    },
+    {
+      "id": "ImageDrawRectangleV",
+      "category": "textures",
+      "name": "ImageDrawRectangleV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1439"
+    },
+    {
+      "id": "ImageDrawRectangleRec",
+      "category": "textures",
+      "name": "ImageDrawRectangleRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1440"
+    },
+    {
+      "id": "ImageDrawRectanglePro",
+      "category": "textures",
+      "name": "ImageDrawRectanglePro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1441"
+    },
+    {
+      "id": "ImageDrawRectangleLines",
+      "category": "textures",
+      "name": "ImageDrawRectangleLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1442"
+    },
+    {
+      "id": "ImageDrawRectangleLinesEx",
+      "category": "textures",
+      "name": "ImageDrawRectangleLinesEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1443"
+    },
+    {
+      "id": "ImageDrawRectangleGradientEx",
+      "category": "textures",
+      "name": "ImageDrawRectangleGradientEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1444"
+    },
+    {
+      "id": "ImageDrawCircle",
+      "category": "textures",
+      "name": "ImageDrawCircle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1445"
+    },
+    {
+      "id": "ImageDrawCircleV",
+      "category": "textures",
+      "name": "ImageDrawCircleV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1446"
+    },
+    {
+      "id": "ImageDrawCircleLines",
+      "category": "textures",
+      "name": "ImageDrawCircleLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1447"
+    },
+    {
+      "id": "ImageDrawCircleLinesV",
+      "category": "textures",
+      "name": "ImageDrawCircleLinesV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1448"
+    },
+    {
+      "id": "ImageDrawCircleGradient",
+      "category": "textures",
+      "name": "ImageDrawCircleGradient",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1449"
+    },
+    {
+      "id": "ImageDrawImage",
+      "category": "textures",
+      "name": "ImageDrawImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1451"
+    },
+    {
+      "id": "ImageDrawImageEx",
+      "category": "textures",
+      "name": "ImageDrawImageEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1452"
+    },
+    {
+      "id": "ImageDrawImageRec",
+      "category": "textures",
+      "name": "ImageDrawImageRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1453"
+    },
+    {
+      "id": "ImageDrawImagePro",
+      "category": "textures",
+      "name": "ImageDrawImagePro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1454"
+    },
+    {
+      "id": "ImageDrawText",
+      "category": "textures",
+      "name": "ImageDrawText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1455"
+    },
+    {
+      "id": "ImageDrawTextEx",
+      "category": "textures",
+      "name": "ImageDrawTextEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1456"
+    },
+    {
+      "id": "ImageDrawTextPro",
+      "category": "textures",
+      "name": "ImageDrawTextPro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1457"
+    },
+    {
+      "id": "LoadTexture",
+      "category": "textures",
+      "name": "LoadTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1461"
+    },
+    {
+      "id": "LoadTextureFromImage",
+      "category": "textures",
+      "name": "LoadTextureFromImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1462"
+    },
+    {
+      "id": "LoadTextureCubemap",
+      "category": "textures",
+      "name": "LoadTextureCubemap",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1463"
+    },
+    {
+      "id": "LoadRenderTexture",
+      "category": "textures",
+      "name": "LoadRenderTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1464"
+    },
+    {
+      "id": "LoadRenderTextureEx",
+      "category": "textures",
+      "name": "LoadRenderTextureEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1465"
+    },
+    {
+      "id": "IsTextureValid",
+      "category": "textures",
+      "name": "IsTextureValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1466"
+    },
+    {
+      "id": "UnloadTexture",
+      "category": "textures",
+      "name": "UnloadTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1467"
+    },
+    {
+      "id": "IsRenderTextureValid",
+      "category": "textures",
+      "name": "IsRenderTextureValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1468"
+    },
+    {
+      "id": "UnloadRenderTexture",
+      "category": "textures",
+      "name": "UnloadRenderTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1469"
+    },
+    {
+      "id": "UpdateTexture",
+      "category": "textures",
+      "name": "UpdateTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1470"
+    },
+    {
+      "id": "UpdateTextureRec",
+      "category": "textures",
+      "name": "UpdateTextureRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1471"
+    },
+    {
+      "id": "GenTextureMipmaps",
+      "category": "textures",
+      "name": "GenTextureMipmaps",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1474"
+    },
+    {
+      "id": "SetTextureFilter",
+      "category": "textures",
+      "name": "SetTextureFilter",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1475"
+    },
+    {
+      "id": "SetTextureWrap",
+      "category": "textures",
+      "name": "SetTextureWrap",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1476"
+    },
+    {
+      "id": "DrawTexture",
+      "category": "textures",
+      "name": "DrawTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1479"
+    },
+    {
+      "id": "DrawTextureV",
+      "category": "textures",
+      "name": "DrawTextureV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1480"
+    },
+    {
+      "id": "DrawTextureEx",
+      "category": "textures",
+      "name": "DrawTextureEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1481"
+    },
+    {
+      "id": "DrawTextureRec",
+      "category": "textures",
+      "name": "DrawTextureRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1482"
+    },
+    {
+      "id": "DrawTexturePro",
+      "category": "textures",
+      "name": "DrawTexturePro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1483"
+    },
+    {
+      "id": "DrawTextureNPatch",
+      "category": "textures",
+      "name": "DrawTextureNPatch",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1484"
+    },
+    {
+      "id": "ColorIsEqual",
+      "category": "textures",
+      "name": "ColorIsEqual",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1487"
+    },
+    {
+      "id": "Fade",
+      "category": "textures",
+      "name": "Fade",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1488"
+    },
+    {
+      "id": "ColorToInt",
+      "category": "textures",
+      "name": "ColorToInt",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1489"
+    },
+    {
+      "id": "ColorNormalize",
+      "category": "textures",
+      "name": "ColorNormalize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1490"
+    },
+    {
+      "id": "ColorFromNormalized",
+      "category": "textures",
+      "name": "ColorFromNormalized",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1491"
+    },
+    {
+      "id": "ColorToHSV",
+      "category": "textures",
+      "name": "ColorToHSV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1492"
+    },
+    {
+      "id": "ColorFromHSV",
+      "category": "textures",
+      "name": "ColorFromHSV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1493"
+    },
+    {
+      "id": "ColorTint",
+      "category": "textures",
+      "name": "ColorTint",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1494"
+    },
+    {
+      "id": "ColorBrightness",
+      "category": "textures",
+      "name": "ColorBrightness",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1495"
+    },
+    {
+      "id": "ColorContrast",
+      "category": "textures",
+      "name": "ColorContrast",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1496"
+    },
+    {
+      "id": "ColorAlpha",
+      "category": "textures",
+      "name": "ColorAlpha",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1497"
+    },
+    {
+      "id": "ColorAlphaBlend",
+      "category": "textures",
+      "name": "ColorAlphaBlend",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1498"
+    },
+    {
+      "id": "ColorLerp",
+      "category": "textures",
+      "name": "ColorLerp",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1499"
+    },
+    {
+      "id": "GetColor",
+      "category": "textures",
+      "name": "GetColor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1500"
+    },
+    {
+      "id": "GetPixelColor",
+      "category": "textures",
+      "name": "GetPixelColor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1501"
+    },
+    {
+      "id": "SetPixelColor",
+      "category": "textures",
+      "name": "SetPixelColor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1502"
+    },
+    {
+      "id": "GetPixelDataSize",
+      "category": "textures",
+      "name": "GetPixelDataSize",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1503"
+    },
+    {
+      "id": "GetFontDefault",
+      "category": "text",
+      "name": "GetFontDefault",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1510"
+    },
+    {
+      "id": "LoadFont",
+      "category": "text",
+      "name": "LoadFont",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1511"
+    },
+    {
+      "id": "LoadFontEx",
+      "category": "text",
+      "name": "LoadFontEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1512"
+    },
+    {
+      "id": "LoadFontFromImage",
+      "category": "text",
+      "name": "LoadFontFromImage",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1513"
+    },
+    {
+      "id": "LoadFontFromMemory",
+      "category": "text",
+      "name": "LoadFontFromMemory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1514"
+    },
+    {
+      "id": "IsFontValid",
+      "category": "text",
+      "name": "IsFontValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1515"
+    },
+    {
+      "id": "LoadFontData",
+      "category": "text",
+      "name": "LoadFontData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1516"
+    },
+    {
+      "id": "GenImageFontAtlas",
+      "category": "text",
+      "name": "GenImageFontAtlas",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1517"
+    },
+    {
+      "id": "UnloadFontData",
+      "category": "text",
+      "name": "UnloadFontData",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1518"
+    },
+    {
+      "id": "UnloadFont",
+      "category": "text",
+      "name": "UnloadFont",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1519"
+    },
+    {
+      "id": "ExportFontAsCode",
+      "category": "text",
+      "name": "ExportFontAsCode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1520"
+    },
+    {
+      "id": "DrawFPS",
+      "category": "text",
+      "name": "DrawFPS",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1523"
+    },
+    {
+      "id": "DrawText",
+      "category": "text",
+      "name": "DrawText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1524"
+    },
+    {
+      "id": "DrawTextEx",
+      "category": "text",
+      "name": "DrawTextEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1525"
+    },
+    {
+      "id": "DrawTextPro",
+      "category": "text",
+      "name": "DrawTextPro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1526"
+    },
+    {
+      "id": "DrawTextCodepoint",
+      "category": "text",
+      "name": "DrawTextCodepoint",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1527"
+    },
+    {
+      "id": "DrawTextCodepoints",
+      "category": "text",
+      "name": "DrawTextCodepoints",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1528"
+    },
+    {
+      "id": "SetTextLineSpacing",
+      "category": "text",
+      "name": "SetTextLineSpacing",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1531"
+    },
+    {
+      "id": "MeasureText",
+      "category": "text",
+      "name": "MeasureText",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1532"
+    },
+    {
+      "id": "MeasureTextEx",
+      "category": "text",
+      "name": "MeasureTextEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1533"
+    },
+    {
+      "id": "MeasureTextCodepoints",
+      "category": "text",
+      "name": "MeasureTextCodepoints",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1534"
+    },
+    {
+      "id": "GetGlyphIndex",
+      "category": "text",
+      "name": "GetGlyphIndex",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1535"
+    },
+    {
+      "id": "GetGlyphInfo",
+      "category": "text",
+      "name": "GetGlyphInfo",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1536"
+    },
+    {
+      "id": "GetGlyphAtlasRec",
+      "category": "text",
+      "name": "GetGlyphAtlasRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1537"
+    },
+    {
+      "id": "LoadUTF8",
+      "category": "text",
+      "name": "LoadUTF8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1540"
+    },
+    {
+      "id": "UnloadUTF8",
+      "category": "text",
+      "name": "UnloadUTF8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1541"
+    },
+    {
+      "id": "LoadCodepoints",
+      "category": "text",
+      "name": "LoadCodepoints",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1542"
+    },
+    {
+      "id": "UnloadCodepoints",
+      "category": "text",
+      "name": "UnloadCodepoints",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1543"
+    },
+    {
+      "id": "GetCodepointCount",
+      "category": "text",
+      "name": "GetCodepointCount",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1544"
+    },
+    {
+      "id": "GetCodepoint",
+      "category": "text",
+      "name": "GetCodepoint",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1545"
+    },
+    {
+      "id": "GetCodepointNext",
+      "category": "text",
+      "name": "GetCodepointNext",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1546"
+    },
+    {
+      "id": "GetCodepointPrevious",
+      "category": "text",
+      "name": "GetCodepointPrevious",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1547"
+    },
+    {
+      "id": "CodepointToUTF8",
+      "category": "text",
+      "name": "CodepointToUTF8",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1548"
+    },
+    {
+      "id": "LoadTextLines",
+      "category": "text",
+      "name": "LoadTextLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1553"
+    },
+    {
+      "id": "UnloadTextLines",
+      "category": "text",
+      "name": "UnloadTextLines",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1554"
+    },
+    {
+      "id": "TextCopy",
+      "category": "text",
+      "name": "TextCopy",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1555"
+    },
+    {
+      "id": "TextIsEqual",
+      "category": "text",
+      "name": "TextIsEqual",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1556"
+    },
+    {
+      "id": "TextLength",
+      "category": "text",
+      "name": "TextLength",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1557"
+    },
+    {
+      "id": "TextFormat",
+      "category": "text",
+      "name": "TextFormat",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1558"
+    },
+    {
+      "id": "TextSubtext",
+      "category": "text",
+      "name": "TextSubtext",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1559"
+    },
+    {
+      "id": "TextRemoveSpaces",
+      "category": "text",
+      "name": "TextRemoveSpaces",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1560"
+    },
+    {
+      "id": "GetTextBetween",
+      "category": "text",
+      "name": "GetTextBetween",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1561"
+    },
+    {
+      "id": "TextReplace",
+      "category": "text",
+      "name": "TextReplace",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1562"
+    },
+    {
+      "id": "TextReplaceAlloc",
+      "category": "text",
+      "name": "TextReplaceAlloc",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1563"
+    },
+    {
+      "id": "TextReplaceBetween",
+      "category": "text",
+      "name": "TextReplaceBetween",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1564"
+    },
+    {
+      "id": "TextReplaceBetweenAlloc",
+      "category": "text",
+      "name": "TextReplaceBetweenAlloc",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1565"
+    },
+    {
+      "id": "TextInsert",
+      "category": "text",
+      "name": "TextInsert",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1566"
+    },
+    {
+      "id": "TextInsertAlloc",
+      "category": "text",
+      "name": "TextInsertAlloc",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1567"
+    },
+    {
+      "id": "TextJoin",
+      "category": "text",
+      "name": "TextJoin",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1568"
+    },
+    {
+      "id": "TextSplit",
+      "category": "text",
+      "name": "TextSplit",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1569"
+    },
+    {
+      "id": "TextAppend",
+      "category": "text",
+      "name": "TextAppend",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1570"
+    },
+    {
+      "id": "TextFindIndex",
+      "category": "text",
+      "name": "TextFindIndex",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1571"
+    },
+    {
+      "id": "TextToUpper",
+      "category": "text",
+      "name": "TextToUpper",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1572"
+    },
+    {
+      "id": "TextToLower",
+      "category": "text",
+      "name": "TextToLower",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1573"
+    },
+    {
+      "id": "TextToPascal",
+      "category": "text",
+      "name": "TextToPascal",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1574"
+    },
+    {
+      "id": "TextToSnake",
+      "category": "text",
+      "name": "TextToSnake",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1575"
+    },
+    {
+      "id": "TextToCamel",
+      "category": "text",
+      "name": "TextToCamel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1576"
+    },
+    {
+      "id": "TextToInteger",
+      "category": "text",
+      "name": "TextToInteger",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1577"
+    },
+    {
+      "id": "TextToFloat",
+      "category": "text",
+      "name": "TextToFloat",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1578"
+    },
+    {
+      "id": "DrawLine3D",
+      "category": "models",
+      "name": "DrawLine3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1585"
+    },
+    {
+      "id": "DrawPoint3D",
+      "category": "models",
+      "name": "DrawPoint3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1586"
+    },
+    {
+      "id": "DrawCircle3D",
+      "category": "models",
+      "name": "DrawCircle3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1587"
+    },
+    {
+      "id": "DrawTriangle3D",
+      "category": "models",
+      "name": "DrawTriangle3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1588"
+    },
+    {
+      "id": "DrawTriangleStrip3D",
+      "category": "models",
+      "name": "DrawTriangleStrip3D",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1589"
+    },
+    {
+      "id": "DrawCube",
+      "category": "models",
+      "name": "DrawCube",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1590"
+    },
+    {
+      "id": "DrawCubeV",
+      "category": "models",
+      "name": "DrawCubeV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1591"
+    },
+    {
+      "id": "DrawCubeWires",
+      "category": "models",
+      "name": "DrawCubeWires",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1592"
+    },
+    {
+      "id": "DrawCubeWiresV",
+      "category": "models",
+      "name": "DrawCubeWiresV",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1593"
+    },
+    {
+      "id": "DrawSphere",
+      "category": "models",
+      "name": "DrawSphere",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1594"
+    },
+    {
+      "id": "DrawSphereEx",
+      "category": "models",
+      "name": "DrawSphereEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1595"
+    },
+    {
+      "id": "DrawSphereWires",
+      "category": "models",
+      "name": "DrawSphereWires",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1596"
+    },
+    {
+      "id": "DrawCylinder",
+      "category": "models",
+      "name": "DrawCylinder",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1597"
+    },
+    {
+      "id": "DrawCylinderEx",
+      "category": "models",
+      "name": "DrawCylinderEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1598"
+    },
+    {
+      "id": "DrawCylinderWires",
+      "category": "models",
+      "name": "DrawCylinderWires",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1599"
+    },
+    {
+      "id": "DrawCylinderWiresEx",
+      "category": "models",
+      "name": "DrawCylinderWiresEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1600"
+    },
+    {
+      "id": "DrawCapsule",
+      "category": "models",
+      "name": "DrawCapsule",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1601"
+    },
+    {
+      "id": "DrawCapsuleWires",
+      "category": "models",
+      "name": "DrawCapsuleWires",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1602"
+    },
+    {
+      "id": "DrawPlane",
+      "category": "models",
+      "name": "DrawPlane",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1603"
+    },
+    {
+      "id": "DrawRay",
+      "category": "models",
+      "name": "DrawRay",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1604"
+    },
+    {
+      "id": "DrawGrid",
+      "category": "models",
+      "name": "DrawGrid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1605"
+    },
+    {
+      "id": "LoadModel",
+      "category": "models",
+      "name": "LoadModel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1612"
+    },
+    {
+      "id": "LoadModelFromMesh",
+      "category": "models",
+      "name": "LoadModelFromMesh",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1613"
+    },
+    {
+      "id": "IsModelValid",
+      "category": "models",
+      "name": "IsModelValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1614"
+    },
+    {
+      "id": "UnloadModel",
+      "category": "models",
+      "name": "UnloadModel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1615"
+    },
+    {
+      "id": "GetModelBoundingBox",
+      "category": "models",
+      "name": "GetModelBoundingBox",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1616"
+    },
+    {
+      "id": "DrawModel",
+      "category": "models",
+      "name": "DrawModel",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1619"
+    },
+    {
+      "id": "DrawModelEx",
+      "category": "models",
+      "name": "DrawModelEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1620"
+    },
+    {
+      "id": "DrawModelWires",
+      "category": "models",
+      "name": "DrawModelWires",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1621"
+    },
+    {
+      "id": "DrawModelWiresEx",
+      "category": "models",
+      "name": "DrawModelWiresEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1622"
+    },
+    {
+      "id": "DrawBoundingBox",
+      "category": "models",
+      "name": "DrawBoundingBox",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1623"
+    },
+    {
+      "id": "DrawBillboard",
+      "category": "models",
+      "name": "DrawBillboard",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1624"
+    },
+    {
+      "id": "DrawBillboardRec",
+      "category": "models",
+      "name": "DrawBillboardRec",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1625"
+    },
+    {
+      "id": "DrawBillboardPro",
+      "category": "models",
+      "name": "DrawBillboardPro",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1626"
+    },
+    {
+      "id": "UploadMesh",
+      "category": "models",
+      "name": "UploadMesh",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1629"
+    },
+    {
+      "id": "UpdateMeshBuffer",
+      "category": "models",
+      "name": "UpdateMeshBuffer",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1630"
+    },
+    {
+      "id": "UnloadMesh",
+      "category": "models",
+      "name": "UnloadMesh",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1631"
+    },
+    {
+      "id": "DrawMesh",
+      "category": "models",
+      "name": "DrawMesh",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1632"
+    },
+    {
+      "id": "DrawMeshInstanced",
+      "category": "models",
+      "name": "DrawMeshInstanced",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1633"
+    },
+    {
+      "id": "GetMeshBoundingBox",
+      "category": "models",
+      "name": "GetMeshBoundingBox",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1634"
+    },
+    {
+      "id": "GenMeshTangents",
+      "category": "models",
+      "name": "GenMeshTangents",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1635"
+    },
+    {
+      "id": "ExportMesh",
+      "category": "models",
+      "name": "ExportMesh",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1636"
+    },
+    {
+      "id": "ExportMeshAsCode",
+      "category": "models",
+      "name": "ExportMeshAsCode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1637"
+    },
+    {
+      "id": "GenMeshPoly",
+      "category": "models",
+      "name": "GenMeshPoly",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1640"
+    },
+    {
+      "id": "GenMeshPlane",
+      "category": "models",
+      "name": "GenMeshPlane",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1641"
+    },
+    {
+      "id": "GenMeshCube",
+      "category": "models",
+      "name": "GenMeshCube",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1642"
+    },
+    {
+      "id": "GenMeshSphere",
+      "category": "models",
+      "name": "GenMeshSphere",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1643"
+    },
+    {
+      "id": "GenMeshHemiSphere",
+      "category": "models",
+      "name": "GenMeshHemiSphere",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1644"
+    },
+    {
+      "id": "GenMeshCylinder",
+      "category": "models",
+      "name": "GenMeshCylinder",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1645"
+    },
+    {
+      "id": "GenMeshCone",
+      "category": "models",
+      "name": "GenMeshCone",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1646"
+    },
+    {
+      "id": "GenMeshTorus",
+      "category": "models",
+      "name": "GenMeshTorus",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1647"
+    },
+    {
+      "id": "GenMeshKnot",
+      "category": "models",
+      "name": "GenMeshKnot",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1648"
+    },
+    {
+      "id": "GenMeshHeightmap",
+      "category": "models",
+      "name": "GenMeshHeightmap",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1649"
+    },
+    {
+      "id": "GenMeshCubicmap",
+      "category": "models",
+      "name": "GenMeshCubicmap",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1650"
+    },
+    {
+      "id": "LoadMaterials",
+      "category": "models",
+      "name": "LoadMaterials",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1653"
+    },
+    {
+      "id": "LoadMaterialDefault",
+      "category": "models",
+      "name": "LoadMaterialDefault",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1654"
+    },
+    {
+      "id": "IsMaterialValid",
+      "category": "models",
+      "name": "IsMaterialValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1655"
+    },
+    {
+      "id": "UnloadMaterial",
+      "category": "models",
+      "name": "UnloadMaterial",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1656"
+    },
+    {
+      "id": "SetMaterialTexture",
+      "category": "models",
+      "name": "SetMaterialTexture",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1657"
+    },
+    {
+      "id": "SetModelMeshMaterial",
+      "category": "models",
+      "name": "SetModelMeshMaterial",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1658"
+    },
+    {
+      "id": "LoadModelAnimations",
+      "category": "models",
+      "name": "LoadModelAnimations",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1661"
+    },
+    {
+      "id": "UpdateModelAnimation",
+      "category": "models",
+      "name": "UpdateModelAnimation",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1662"
+    },
+    {
+      "id": "UpdateModelAnimationEx",
+      "category": "models",
+      "name": "UpdateModelAnimationEx",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1663"
+    },
+    {
+      "id": "UnloadModelAnimations",
+      "category": "models",
+      "name": "UnloadModelAnimations",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1664"
+    },
+    {
+      "id": "IsModelAnimationValid",
+      "category": "models",
+      "name": "IsModelAnimationValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1665"
+    },
+    {
+      "id": "CheckCollisionSpheres",
+      "category": "models",
+      "name": "CheckCollisionSpheres",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1668"
+    },
+    {
+      "id": "CheckCollisionBoxes",
+      "category": "models",
+      "name": "CheckCollisionBoxes",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1669"
+    },
+    {
+      "id": "CheckCollisionBoxSphere",
+      "category": "models",
+      "name": "CheckCollisionBoxSphere",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1670"
+    },
+    {
+      "id": "GetRayCollisionSphere",
+      "category": "models",
+      "name": "GetRayCollisionSphere",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1671"
+    },
+    {
+      "id": "GetRayCollisionBox",
+      "category": "models",
+      "name": "GetRayCollisionBox",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1672"
+    },
+    {
+      "id": "GetRayCollisionMesh",
+      "category": "models",
+      "name": "GetRayCollisionMesh",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1673"
+    },
+    {
+      "id": "GetRayCollisionTriangle",
+      "category": "models",
+      "name": "GetRayCollisionTriangle",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1674"
+    },
+    {
+      "id": "GetRayCollisionQuad",
+      "category": "models",
+      "name": "GetRayCollisionQuad",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1675"
+    },
+    {
+      "id": "InitAudioDevice",
+      "category": "audio",
+      "name": "InitAudioDevice",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1683"
+    },
+    {
+      "id": "CloseAudioDevice",
+      "category": "audio",
+      "name": "CloseAudioDevice",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1684"
+    },
+    {
+      "id": "IsAudioDeviceReady",
+      "category": "audio",
+      "name": "IsAudioDeviceReady",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1685"
+    },
+    {
+      "id": "SetMasterVolume",
+      "category": "audio",
+      "name": "SetMasterVolume",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1686"
+    },
+    {
+      "id": "GetMasterVolume",
+      "category": "audio",
+      "name": "GetMasterVolume",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1687"
+    },
+    {
+      "id": "LoadWave",
+      "category": "audio",
+      "name": "LoadWave",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1690"
+    },
+    {
+      "id": "LoadWaveFromMemory",
+      "category": "audio",
+      "name": "LoadWaveFromMemory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1691"
+    },
+    {
+      "id": "IsWaveValid",
+      "category": "audio",
+      "name": "IsWaveValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1692"
+    },
+    {
+      "id": "LoadSound",
+      "category": "audio",
+      "name": "LoadSound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1693"
+    },
+    {
+      "id": "LoadSoundFromWave",
+      "category": "audio",
+      "name": "LoadSoundFromWave",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1694"
+    },
+    {
+      "id": "LoadSoundAlias",
+      "category": "audio",
+      "name": "LoadSoundAlias",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1695"
+    },
+    {
+      "id": "IsSoundValid",
+      "category": "audio",
+      "name": "IsSoundValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1696"
+    },
+    {
+      "id": "UpdateSound",
+      "category": "audio",
+      "name": "UpdateSound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1697"
+    },
+    {
+      "id": "UnloadWave",
+      "category": "audio",
+      "name": "UnloadWave",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1698"
+    },
+    {
+      "id": "UnloadSound",
+      "category": "audio",
+      "name": "UnloadSound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1699"
+    },
+    {
+      "id": "UnloadSoundAlias",
+      "category": "audio",
+      "name": "UnloadSoundAlias",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1700"
+    },
+    {
+      "id": "ExportWave",
+      "category": "audio",
+      "name": "ExportWave",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1701"
+    },
+    {
+      "id": "ExportWaveAsCode",
+      "category": "audio",
+      "name": "ExportWaveAsCode",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1702"
+    },
+    {
+      "id": "PlaySound",
+      "category": "audio",
+      "name": "PlaySound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1705"
+    },
+    {
+      "id": "StopSound",
+      "category": "audio",
+      "name": "StopSound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1706"
+    },
+    {
+      "id": "PauseSound",
+      "category": "audio",
+      "name": "PauseSound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1707"
+    },
+    {
+      "id": "ResumeSound",
+      "category": "audio",
+      "name": "ResumeSound",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1708"
+    },
+    {
+      "id": "IsSoundPlaying",
+      "category": "audio",
+      "name": "IsSoundPlaying",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1709"
+    },
+    {
+      "id": "SetSoundVolume",
+      "category": "audio",
+      "name": "SetSoundVolume",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1710"
+    },
+    {
+      "id": "SetSoundPitch",
+      "category": "audio",
+      "name": "SetSoundPitch",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1711"
+    },
+    {
+      "id": "SetSoundPan",
+      "category": "audio",
+      "name": "SetSoundPan",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1712"
+    },
+    {
+      "id": "WaveCopy",
+      "category": "audio",
+      "name": "WaveCopy",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1713"
+    },
+    {
+      "id": "WaveCrop",
+      "category": "audio",
+      "name": "WaveCrop",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1714"
+    },
+    {
+      "id": "WaveFormat",
+      "category": "audio",
+      "name": "WaveFormat",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1715"
+    },
+    {
+      "id": "LoadWaveSamples",
+      "category": "audio",
+      "name": "LoadWaveSamples",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1716"
+    },
+    {
+      "id": "UnloadWaveSamples",
+      "category": "audio",
+      "name": "UnloadWaveSamples",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1717"
+    },
+    {
+      "id": "LoadMusicStream",
+      "category": "audio",
+      "name": "LoadMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1720"
+    },
+    {
+      "id": "LoadMusicStreamFromMemory",
+      "category": "audio",
+      "name": "LoadMusicStreamFromMemory",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1721"
+    },
+    {
+      "id": "IsMusicValid",
+      "category": "audio",
+      "name": "IsMusicValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1722"
+    },
+    {
+      "id": "UnloadMusicStream",
+      "category": "audio",
+      "name": "UnloadMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1723"
+    },
+    {
+      "id": "PlayMusicStream",
+      "category": "audio",
+      "name": "PlayMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1724"
+    },
+    {
+      "id": "IsMusicStreamPlaying",
+      "category": "audio",
+      "name": "IsMusicStreamPlaying",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1725"
+    },
+    {
+      "id": "UpdateMusicStream",
+      "category": "audio",
+      "name": "UpdateMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1726"
+    },
+    {
+      "id": "StopMusicStream",
+      "category": "audio",
+      "name": "StopMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1727"
+    },
+    {
+      "id": "PauseMusicStream",
+      "category": "audio",
+      "name": "PauseMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1728"
+    },
+    {
+      "id": "ResumeMusicStream",
+      "category": "audio",
+      "name": "ResumeMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1729"
+    },
+    {
+      "id": "SeekMusicStream",
+      "category": "audio",
+      "name": "SeekMusicStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1730"
+    },
+    {
+      "id": "SetMusicVolume",
+      "category": "audio",
+      "name": "SetMusicVolume",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1731"
+    },
+    {
+      "id": "SetMusicPitch",
+      "category": "audio",
+      "name": "SetMusicPitch",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1732"
+    },
+    {
+      "id": "SetMusicPan",
+      "category": "audio",
+      "name": "SetMusicPan",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1733"
+    },
+    {
+      "id": "GetMusicTimeLength",
+      "category": "audio",
+      "name": "GetMusicTimeLength",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1734"
+    },
+    {
+      "id": "GetMusicTimePlayed",
+      "category": "audio",
+      "name": "GetMusicTimePlayed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1735"
+    },
+    {
+      "id": "LoadAudioStream",
+      "category": "audio",
+      "name": "LoadAudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1738"
+    },
+    {
+      "id": "IsAudioStreamValid",
+      "category": "audio",
+      "name": "IsAudioStreamValid",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1739"
+    },
+    {
+      "id": "UnloadAudioStream",
+      "category": "audio",
+      "name": "UnloadAudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1740"
+    },
+    {
+      "id": "UpdateAudioStream",
+      "category": "audio",
+      "name": "UpdateAudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1741"
+    },
+    {
+      "id": "IsAudioStreamProcessed",
+      "category": "audio",
+      "name": "IsAudioStreamProcessed",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1742"
+    },
+    {
+      "id": "PlayAudioStream",
+      "category": "audio",
+      "name": "PlayAudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1743"
+    },
+    {
+      "id": "PauseAudioStream",
+      "category": "audio",
+      "name": "PauseAudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1744"
+    },
+    {
+      "id": "ResumeAudioStream",
+      "category": "audio",
+      "name": "ResumeAudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1745"
+    },
+    {
+      "id": "IsAudioStreamPlaying",
+      "category": "audio",
+      "name": "IsAudioStreamPlaying",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1746"
+    },
+    {
+      "id": "StopAudioStream",
+      "category": "audio",
+      "name": "StopAudioStream",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1747"
+    },
+    {
+      "id": "SetAudioStreamVolume",
+      "category": "audio",
+      "name": "SetAudioStreamVolume",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1748"
+    },
+    {
+      "id": "SetAudioStreamPitch",
+      "category": "audio",
+      "name": "SetAudioStreamPitch",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1749"
+    },
+    {
+      "id": "SetAudioStreamPan",
+      "category": "audio",
+      "name": "SetAudioStreamPan",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1750"
+    },
+    {
+      "id": "SetAudioStreamBufferSizeDefault",
+      "category": "audio",
+      "name": "SetAudioStreamBufferSizeDefault",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1751"
+    },
+    {
+      "id": "SetAudioStreamCallback",
+      "category": "audio",
+      "name": "SetAudioStreamCallback",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1752"
+    },
+    {
+      "id": "AttachAudioStreamProcessor",
+      "category": "audio",
+      "name": "AttachAudioStreamProcessor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1754"
+    },
+    {
+      "id": "DetachAudioStreamProcessor",
+      "category": "audio",
+      "name": "DetachAudioStreamProcessor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1755"
+    },
+    {
+      "id": "AttachAudioMixedProcessor",
+      "category": "audio",
+      "name": "AttachAudioMixedProcessor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1757"
+    },
+    {
+      "id": "DetachAudioMixedProcessor",
+      "category": "audio",
+      "name": "DetachAudioMixedProcessor",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h#L1758"
+    }
+  ],
+  "excluded": []
+}

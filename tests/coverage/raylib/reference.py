@@ -1,0 +1,84 @@
+"""Build a headless reference from the official Linux x86-64 release."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tarfile
+
+HERE = Path(__file__).resolve().parent
+VERSION = '6.2'
+BASE = f'raylib-{VERSION}_linux_amd64'
+PROJECT = 'https://github.com/raysan5/raylib'
+ARCHIVE = f'{PROJECT}/releases/download/{VERSION}/{BASE}.tar.gz'
+ARCHIVE_SHA = '586bbc32f3596d439382b1c5dbc6c1c573eb7e1d00fe92be7d4deb116883720d'
+HEADER_SHA = '7cb38915fa10786af6284abb68d56f1508bf3da2e74d93b9874950981c1fbab9'
+HEADER = f'{PROJECT}/blob/{VERSION}/src/raylib.h'
+
+
+def verify(file, expected):
+    with file.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
+            raise ValueError(f'Unexpected SHA-256 for {file}')
+
+
+def inventory(header):
+    features = []
+    category = None
+    for number, line in enumerate(header.read_text().splitlines(), 1):
+        if match := re.search(r'\(Module: (\w+)\)', line):
+            category = match[1]
+        if line.startswith('RLAPI '):
+            name = re.search(r'(\w+)\s*\(', line)[1]
+            features.append(dict(id=name, category=category, name=name, url=f'{HEADER}#L{number}'))
+    if len(features) != 619 or len({row['id'] for row in features}) != len(features):
+        raise ValueError('Incomplete or duplicate raylib declarations')
+    return {
+        '$schema': '../inventory.schema.json', 'suite': 'raylib',
+        'sources': [
+            dict(name='raylib.h', version=VERSION, url=HEADER, sha256=HEADER_SHA, license='Zlib'),
+            dict(name='raylib Linux x86-64', version=VERSION, url=ARCHIVE,
+                 sha256=ARCHIVE_SHA, license='Zlib'),
+        ],
+        'features': features, 'excluded': []
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('--refresh', action='store_true')
+    args = parser.parse_args()
+    directory = args.directory.resolve()
+    directory.mkdir(parents=True, exist_ok=True)
+    if 'RAYLIB_ARCHIVE' in os.environ:
+        archive = Path(os.environ['RAYLIB_ARCHIVE'])
+    else:
+        archive = directory / 'raylib.tar.gz'
+        subprocess.run(['curl', '-fsSL', ARCHIVE, '-o', archive], check=True)
+    verify(archive, ARCHIVE_SHA)
+    with tarfile.open(archive, 'r:gz') as release:
+        for member in ['include/raylib.h', 'lib/libraylib.a']:
+            with release.extractfile(f'{BASE}/{member}') as source:
+                (directory / Path(member).name).write_bytes(source.read())
+    header = directory / 'raylib.h'
+    verify(header, HEADER_SHA)
+    expected = inventory(header)
+    pinned = HERE / 'inventory.json'
+    if args.refresh:
+        pinned.write_text(json.dumps(expected, indent=2) + '\n')
+        return
+    if json.loads(pinned.read_text()) != expected:
+        raise ValueError('Pinned raylib inventory differs from the release header')
+    binary = directory / 'reference'
+    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, HERE / 'cases.c',
+                    directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
+                    '-o', binary], check=True)
+    subprocess.run([binary], check=True)
+
+
+if __name__ == '__main__':
+    main()

@@ -26,6 +26,7 @@
         "python",
         "love",
         "libgdx",
+        "raylib",
         "react",
         "mui",
         "cui",

@@ -676,6 +676,8 @@ static void binary_module(Frontend *f, SourceModule *m) {
       zx_error("out of memory");
     }
     memcpy(value.parameters, q->functions[i].parameters, value.arity);
+    /* The editable copy below owns each instruction's operands separately. */
+    value.packed_operands = 0;
     value.code = calloc(value.length, sizeof *value.code);
     if (!value.code) {
       zx_error("out of memory");

@@ -48,12 +48,12 @@ static ZxRowSlot row_constant(ZxValue value) {
 }
 
 static ZxRowSlot row_get(const ZxRowPlan *plan, ZxFrame *frame, uint32_t reg) {
-  if (reg >= plan->first && reg < plan->end) {
-    return plan->slots[reg - plan->first];
-  }
   if (reg == plan->counter && plan->counter != UINT32_MAX) {
     return (ZxRowSlot){.kind = ROW_INPUT,
                        .input.series = {plan->start, 1, 0, ZX_SERIES_LINEAR, 0}};
+  }
+  if (reg >= plan->first && reg < plan->end) {
+    return plan->slots[reg - plan->first];
   }
   if (reg < plan->invariant_limit) {
     return row_constant(frame->registers[reg]);
@@ -327,11 +327,9 @@ static int iterator_rows(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
   }
   rows->start = (uint32_t)count.number;
   rows->count = span;
-  if (rows->readonly) {
-    rows->slots[dest] = (ZxRowSlot){
-        .kind = ROW_INPUT, .input.series = {rows->start, 1, 0, ZX_SERIES_LINEAR, 0}};
-  }
-  if (!row_trace(r, frame, code, body, store, rows)) {
+  if (!row_trace(r, frame, code, body, store, rows) ||
+      (rows->readonly &&
+       (rows->slots[control].kind != ROW_FIELD || rows->slots[control].field))) {
     return 0;
   }
   ZxSeries next = row_get(rows, frame, store->args[1]).input.series;
@@ -389,68 +387,78 @@ static int loop_iterator(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code
   return iterator_rows(r, frame, code, h + 7, end - 2, fn, control, &plan);
 }
 
-/* A block image copies the iterator inputs into scratch registers, then
+/* A block image may copy some iterator inputs to scratch registers, then
  * passes the pack and its first field across the non-nil branch. Only
  * registers killed on the backedge may be reused by the traced body. */
 static int block_iterator(ZxRuntime *r, ZxFrame *frame, const ZxInstruction *code,
                           uint32_t top, uint32_t tail) {
   const ZxInstruction *h = code + top, *clear = code + tail - 1;
-  if (tail - top < 16 || frame->nregisters > 64 || clear->op != ZX_OP_CLEAR ||
-      h[1].op != ZX_OP_MOVE || h[2].op != ZX_OP_MOVE || h[3].op != ZX_OP_MOVE ||
-      h[4].op != ZX_OP_LUA_CALL || h[4].count != 5 || h[5].op != ZX_OP_LUA_SELECT ||
-      h[6].op != ZX_OP_LUA_COMPARE || h[7].op != ZX_OP_UNARY ||
-      h[8].op != ZX_OP_BRANCH || h[9].op != ZX_OP_JUMP || h[10].op != ZX_OP_MOVE ||
-      h[11].op != ZX_OP_MOVE || h[12].op != ZX_OP_MOVE) {
+  if (tail - top < 14 || frame->nregisters > 64 || clear->op != ZX_OP_CLEAR) {
     return 0;
   }
   uint32_t n = frame->nregisters, base = clear->args[0], width = clear->args[1];
-  uint32_t fn = h[1].args[1], state = h[2].args[1], control = h[3].args[1];
-  const uint32_t *call = h[4].args, *select = h[5].args, *cmp = h[6].args;
-  if (!base || base >= n || width < 7 || width > n - base ||
-      frame->registers[0].type != ZX_VOID || call[1] != ZX_LUA_KEEP ||
-      call[0] != base + 3 || select[0] != base + 4 || select[1] != call[0] ||
-      select[2] || cmp[0] != base + 5 || cmp[1] != ZX_LUA_NE || cmp[2] != select[0] ||
-      cmp[3] || h[7].args[0] != base + 6 || h[7].args[1] || h[7].args[2] != cmp[0] ||
-      h[8].args[0] != h[7].args[0] || h[8].args[1] != top + 10 ||
-      h[9].args[0] != tail + 1 || h[10].args[0] != base || h[10].args[1] != call[0] ||
-      h[11].args[0] != base + 1 || h[11].args[1] != select[0] ||
-      h[12].args[0] != control || h[12].args[1] != base + 1) {
+  if (!base || base >= n || width > n - base || frame->registers[0].type != ZX_VOID) {
     return 0;
   }
-  for (unsigned i = 0; i < 3; i++) {
-    if (h[i + 1].args[0] != base + i || call[i + 2] != base + i) {
+  unsigned copies = 0;
+  while (copies < 3 && h[1 + copies].op == ZX_OP_MOVE) {
+    if (h[1 + copies].args[0] != base + copies) {
       return 0;
     }
+    copies++;
   }
+  const ZxInstruction *op = h + 1 + copies;
+  if (width < copies + 4 || op->op != ZX_OP_LUA_CALL || op->count != 5 ||
+      op[1].op != ZX_OP_LUA_SELECT || op[2].op != ZX_OP_LUA_COMPARE ||
+      op[3].op != ZX_OP_UNARY || op[4].op != ZX_OP_BRANCH || op[5].op != ZX_OP_JUMP) {
+    return 0;
+  }
+  const uint32_t *call = op->args, *select = op[1].args, *cmp = op[2].args;
+  if (call[1] != ZX_LUA_KEEP || call[0] != base + copies || select[0] != call[0] + 1 ||
+      select[1] != call[0] || select[2] || cmp[0] != call[0] + 2 ||
+      cmp[1] != ZX_LUA_NE || cmp[2] != select[0] || cmp[3] ||
+      op[3].args[0] != call[0] + 3 || op[3].args[1] || op[3].args[2] != cmp[0] ||
+      op[4].args[0] != op[3].args[0] || op[4].args[1] != top + copies + 7 ||
+      op[5].args[0] != tail + 1) {
+    return 0;
+  }
+  const ZxInstruction *body = op + 6;
   uint64_t scratch = ((UINT64_C(1) << width) - 1) << base;
   const ZxInstruction *end = clear;
-  while (end > h + 13 && end[-1].op == ZX_OP_MOVE && !end[-1].args[1]) {
+  while (end > body && end[-1].op == ZX_OP_MOVE && !end[-1].args[1]) {
     uint32_t reg = (--end)->args[0];
     if (!reg || reg >= n) {
       return 0;
     }
     scratch |= UINT64_C(1) << reg;
   }
-  if (end <= h + 13 || end[-1].op != ZX_OP_MOVE) {
+  if (end <= body || end[-1].op != ZX_OP_MOVE) {
     return 0;
   }
   uint32_t dest = end[-1].args[0];
-  uint32_t live[] = {fn, state, control, dest};
+  uint32_t live[] = {call[2], call[3], call[4], dest};
   uint64_t used = scratch | 1;
   for (unsigned i = 0; i < 4; i++) {
+    if (i < 3 && live[i] >= base && live[i] - base < copies) {
+      live[i] = h[1 + live[i] - base].args[1];
+    }
     if (live[i] >= n || (used & (UINT64_C(1) << live[i]))) {
       return 0;
     }
     used |= UINT64_C(1) << live[i];
   }
-  ZxRowPlan plan = {.end = n, .counter = dest, .readonly = ~scratch};
+  /* The control assignment can move past the first comparison. Trace it
+   * like a local and verify it holds field zero at the backedge. */
+  uint32_t fn = live[0], control = live[2];
+  ZxRowPlan plan = {
+      .end = n, .counter = dest, .readonly = ~(scratch | (UINT64_C(1) << control))};
   for (uint32_t i = 0; i < n; i++) {
     if (!(used & (UINT64_C(1) << i))) {
       plan.slots[i] = row_constant(frame->registers[i]);
     }
   }
-  plan.slots[base].kind = ROW_RESULT_PACK;
-  plan.slots[base + 1].kind = plan.slots[control].kind = ROW_FIELD;
-  return iterator_rows(r, frame, code, h + 13, end - 1, fn, control, &plan);
+  plan.slots[call[0]].kind = ROW_RESULT_PACK;
+  plan.slots[select[0]].kind = ROW_FIELD;
+  return iterator_rows(r, frame, code, body, end - 1, fn, control, &plan);
 }
 #endif

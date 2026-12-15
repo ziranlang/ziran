@@ -51,7 +51,7 @@ typedef struct LiteralInit {
 } LiteralInit;
 
 typedef struct {
-  int local, effect, live, dirty, c;
+  int local, effect, live, dirty, c, early_init;
   LiteralInit *literals;
   const char *package;
   uint32_t *target_slots, target;
@@ -359,6 +359,10 @@ static void trace_op(Link *link, ZxInstruction op) {
     mark_service(link, op.args[1]);
   } else if (op.op == ZX_OP_CLOSURE) {
     mark_function(link, op.args[1]);
+    uint32_t owner = link->program->functions[op.args[1]].module;
+    if (link->modules[owner].c && link->program->modules[owner].init == op.args[1]) {
+      link->modules[owner].early_init = 1;
+    }
   } else if (op.op == ZX_OP_GLOBAL_GET || op.op == ZX_OP_GLOBAL_SET) {
     uint32_t *a = op.args + (op.op == ZX_OP_GLOBAL_GET);
     if (a[0] >= link->program->module_count ||
@@ -691,6 +695,59 @@ static void relocate(Arena *arena, ZxProgram *p, IndexMap modules, IndexMap func
   p->string_count = ns;
 }
 
+/* A C unit may need another unit's static storage before its normal turn.
+   The callable body returns the published block and guards initialization.
+   ZX03 reserves () -> void module entries for the loader, so give those units
+   a distinct entry after static liveness and relocation have completed. */
+static void split_c_entries(Link *link, IndexMap modules) {
+  ZxProgram *p = link->program;
+  uint32_t count = 0;
+  for (uint32_t i = 0; i < modules.count; ++i) {
+    count += link->modules[i].live && link->modules[i].early_init;
+  }
+  if (!count) {
+    return;
+  }
+  if (count > SIZE_MAX / sizeof(ZxFunction) - p->function_count ||
+      count > UINT32_MAX - p->function_count) {
+    zx_error("too many initializers");
+  }
+  ZxFunction *all = realloc(p->functions, (p->function_count + count) * sizeof *all);
+  if (!all) {
+    zx_error("out of memory");
+  }
+  p->functions = all;
+  for (uint32_t i = 0; i < modules.count; ++i) {
+    if (!link->modules[i].live || !link->modules[i].early_init) {
+      continue;
+    }
+    uint32_t owner = linked_index(modules, i);
+    ZxModule *module = &p->modules[owner];
+    uint32_t body = module->init;
+    module->init = p->function_count++;
+    ZxFunction *entry = &all[module->init];
+    *entry = (ZxFunction){.module = owner,
+                          .name = all[body].name,
+                          .result = ZX_VOID,
+                          .registers = 3,
+                          .length = 4,
+                          .code = calloc(4, sizeof(ZxInstruction))};
+    if (!entry->code) {
+      zx_error("out of memory");
+    }
+    const uint32_t ops[] = {ZX_OP_CLOSURE, ZX_OP_CALL, ZX_OP_UNDEFINED, ZX_OP_RETURN};
+    const uint32_t args[][2] = {{0, body}, {1, 0}, {2, 0}, {2, 0}};
+    for (unsigned j = 0; j < 4; ++j) {
+      uint32_t n = j < 2 ? 2 : 1;
+      entry->code[j] = (ZxInstruction){ops[j], n, malloc(n * sizeof(uint32_t))};
+      if (!entry->code[j].args) {
+        zx_error("out of memory");
+      }
+      memcpy(entry->code[j].args, args[j], n * sizeof(uint32_t));
+    }
+  }
+}
+
 static void compact(Link *link, int library, int keep_interfaces) {
   ZxProgram *p = link->program;
   Arena *arena = &link->frontend->arena;
@@ -747,6 +804,9 @@ static void compact(Link *link, int library, int keep_interfaces) {
   }
   p->function_count = nf;
   relocate(arena, p, modules, functions);
+  if (arena->zx03) {
+    split_c_entries(link, modules);
+  }
 }
 
 static void *copy_table(Arena *arena, const void *data, size_t bytes) {

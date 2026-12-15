@@ -443,7 +443,12 @@ static Node *signature(Parser *p, int constructor, const char *separator,
 
 Node *parse_type_parameters(Parser *p) {
   Lexer *l = &p->lex;
+  size_t start = l->token.start;
   if (!token_take(l, "<")) {
+    return NULL;
+  }
+  if (token_take(l, ">")) {
+    source_diagnostic(l->source, start, "TS1098: Type parameter list cannot be empty.");
     return NULL;
   }
   Node *head = NULL, *tail = NULL;
@@ -800,7 +805,17 @@ static Node *type_atom(Parser *p) {
   } else {
     parse_strict_identifier(p);
     n->text = parse_name(p);
-    while (token_take(l, ".")) {
+    if (!strcmp(n->text, "void") && token_is(l, ".")) {
+      source_syntax_error(l->source, l->token.start, "TS1005: ';' expected.");
+    }
+    while (token_is(l, ".")) {
+      size_t dot_end = l->token.end;
+      lex_next(l);
+      if (l->token.line_break_before &&
+          (token_is(l, "namespace") || token_is(l, "class") ||
+           token_is(l, "interface") || token_is(l, "function"))) {
+        source_syntax_error(l->source, dot_end, "TS1003: Identifier expected.");
+      }
       if (l->token.kind != TOK_NAME) {
         source_error(l->source, l->token.start, "expected a qualified type name");
       }
@@ -814,7 +829,7 @@ static Node *type_atom(Parser *p) {
       n->text = "Element";
     }
   }
-  if (n->kind == N_TYPE_NAME && token_take(l, "<")) {
+  if (n->kind == N_TYPE_NAME && !l->token.line_break_before && token_take(l, "<")) {
     Node *tail = NULL;
     do {
       if (l->token.kind == TOK_END) {
@@ -901,6 +916,9 @@ static Node *type_expression(Parser *p, int allow_predicate) {
 }
 
 Node *parse_type(Parser *p) {
+  if (token_is(&p->lex, ")") || token_is(&p->lex, ",")) {
+    source_syntax_error(p->lex.source, p->lex.token.start, "TS1110: Type expected.");
+  }
   return type_expression(p, 1);
 }
 
@@ -1081,7 +1099,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
         lex_next(&after);
         /* A modifier followed by punctuation is itself the parameter name. */
         if (after.token.kind != TOK_NAME && !token_is(&after, "[") &&
-            !token_is(&after, "{")) {
+            !token_is(&after, "{") && !token_is(&after, "...")) {
           break;
         }
         if (!constructor) {
@@ -1112,6 +1130,13 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
           }
         }
         *l = after;
+      }
+      if ((n->flags & F_PARAMETER_PROPERTY) && token_take(l, "...")) {
+        source_diagnostic(
+            l->source, n->start,
+            "TS1317: A parameter property cannot be declared using a rest parameter.");
+        n->flags |= F_REST;
+        rest = 1;
       }
     }
     if (token_is(l, "#")) {

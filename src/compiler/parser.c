@@ -248,6 +248,9 @@ static Node *function(Parser *p, int declaration, int is_async) {
     name_start = l->token.start;
     n->text = parse_name(p);
   }
+  if (declaration && !n->text && token_is(l, "=>")) {
+    source_syntax_error(l->source, l->token.start, "TS1003: Identifier expected.");
+  }
   n->name_start = name_start;
   n->type_parameters = parse_type_parameters(p);
   n->items = function_parameters(p, n, generator);
@@ -1088,7 +1091,8 @@ static Node *primary(Parser *p) {
       member->text = parse_name(p);
       n->a = member;
     }
-    if (token_take(l, "<")) {
+    if (token_is(l, "<") && generic_ahead(*l, -1)) {
+      lex_next(l);
       Node *tail = NULL;
       do {
         parse_append(&n->a->annotation, &tail, parse_type(p));
@@ -1169,6 +1173,10 @@ static Node *primary(Parser *p) {
     n->kind = N_ARRAY;
     Node *tail = NULL;
     while (!token_take(l, "]")) {
+      if (token_is(l, "}") || l->token.kind == TOK_END) {
+        source_syntax_error(l->source, l->token.start,
+                            "TS1137: Expression or comma expected.");
+      }
       if (token_is(l, ",")) {
         Node *hole = make(p, N_UNDEFINED);
         hole->flags |= F_OMITTED;
@@ -1819,7 +1827,9 @@ int parse_precedence(const char *op) {
   return 0;
 }
 
-static int generic_ahead(Lexer l, int arrow) {
+/* A constructor can omit its argument list after a complete type list. */
+static int generic_ahead(Lexer l, int mode) {
+  int arrow = mode > 0;
   if (!token_take(&l, "<")) {
     return 0;
   }
@@ -1870,7 +1880,8 @@ static int generic_ahead(Lexer l, int arrow) {
       if (depth <= 0) {
         lex_next(&l);
         return arrow ? depth == 0 && arrow_ahead(l)
-                     : token_is(&l, "(") || token_is(&l, "`");
+                     : mode < 0 || token_is(&l, "(") || token_is(&l, "`") ||
+                           token_is(&l, ".");
       }
     }
     lex_next(&l);
@@ -2077,6 +2088,7 @@ Node *parse_expression(Parser *p, int minimum) {
       continue;
     }
     if (token_is(l, "<") && generic_ahead(*l, 0)) {
+      size_t type_start = l->token.start;
       if (left->kind == N_NAME && !strcmp(left->text, "super") &&
           !frontend_javascript_source(l->source)) {
         source_syntax_diagnostic(l->source, l->token.start,
@@ -2090,6 +2102,13 @@ Node *parse_expression(Parser *p, int minimum) {
       } while (token_take(l, ","));
       token_expect(l, ">");
       left->annotation = types;
+      if (token_is(l, ".")) {
+        source_syntax_diagnostic(l->source, type_start,
+                                 "TS1477: An instantiation expression cannot be "
+                                 "followed by a property access.");
+        p->syntax_error = 1;
+        continue;
+      }
       if (token_is(l, "`")) {
         continue;
       }
@@ -2882,6 +2901,10 @@ static Node *parse_statement_body(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_EMPTY);
   if (token_take(l, ";")) {
+    if (p->ambient) {
+      source_diagnostic(l->source, n->start,
+                        "TS1036: Statements are not allowed in ambient contexts.");
+    }
     return n;
   }
   if (token_take(l, "{")) {
@@ -2943,11 +2966,36 @@ static Node *parse_statement_body(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  if (token_is(l, "with")) {
-    source_error(l->source, n->start,
-                 "TS1101: with statements are not allowed in strict mode");
+  if (token_take(l, "with")) {
+    if (frontend_javascript_source(l->source)) {
+      source_syntax_error(l->source, n->start,
+                          "TS1101: with statements are not allowed in strict mode");
+    }
+    source_diagnostic(l->source, n->start,
+                      "TS1101: with statements are not allowed in strict mode");
+    source_diagnostic(l->source, n->start,
+                      "TS2410: The 'with' statement is not supported. All symbols in a "
+                      "'with' block will have type 'any'.");
+    token_expect(l, "(");
+    n->kind = N_EXPR;
+    n->a = parse_expression(p, 1);
+    token_expect(l, ")");
+    /* The object expression is checked outside the dynamic scope. TypeScript
+     * skips semantic checks on the unsupported statement body. */
+    int saved = p->in_with;
+    p->in_with = 1;
+    parse_statement(p);
+    p->in_with = saved;
+    return n;
   }
   if (token_take(l, "export")) {
+    if (p->namespace_body && token_take(l, "=")) {
+      source_diagnostic(l->source, n->start,
+                        "TS1063: An export assignment cannot be used in a namespace.");
+      parse_expression(p, 2);
+      parse_semicolon(p);
+      return n;
+    }
     while (token_is(l, "export")) {
       source_diagnostic(l->source, l->token.start,
                         "TS1030: 'export' modifier already seen.");
@@ -3278,7 +3326,7 @@ static Node *parse_statement_body(Parser *p) {
     n->name_start = l->token.start;
     n->text = parse_name(p);
     n->type_parameters = parse_type_parameters(p);
-    int heritage = token_take(l, "extends");
+    int heritage = heritage_clause(l, "extends");
     int invalid_heritage = 0;
     if (token_is(l, "implements")) {
       source_diagnostic(
@@ -3295,7 +3343,7 @@ static Node *parse_statement_body(Parser *p) {
                      "TS2499: An interface can only extend an identifier or qualified "
                      "name with optional type arguments.");
       }
-      while (token_take(l, ",")) {
+      while (heritage_comma(l)) {
         Node *both = make(p, N_TYPE_INTERSECTION);
         both->a = n->a;
         both->b = parse_heritage_type(p);
@@ -3320,7 +3368,7 @@ static Node *parse_statement_body(Parser *p) {
     n->kind = N_RETURN;
     /* Web scripts are wrapped in a host entry function and their runtime
      * document modules replay statements inside function contexts. */
-    if (!p->function_depth && !web_script(l->source)) {
+    if (!p->function_depth && !p->in_with && !web_script(l->source)) {
       const char *message =
           "TS1108: A 'return' statement can only be used within a function body.";
       if (frontend_javascript_source(l->source)) {
@@ -3365,6 +3413,16 @@ static Node *parse_statement_body(Parser *p) {
           n->b->text = key ? key : "?";
         } else {
           n->b = parse_pattern(p);
+        }
+        if (!frontend_javascript_source(l->source) && token_take(l, ":")) {
+          Node *type = parse_type(p);
+          if (!type->text ||
+              (strcmp(type->text, "any") && strcmp(type->text, "unknown"))) {
+            source_diagnostic(l->source, type->start,
+                              "TS1196: Catch clause variable type annotation must be "
+                              "'any' or 'unknown' if specified.");
+          }
+          n->b->annotation = type;
         }
         token_expect(l, ")");
       }

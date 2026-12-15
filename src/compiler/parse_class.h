@@ -1238,6 +1238,35 @@ static Node *single_super_call(Node *node) {
              : NULL;
 }
 
+/* Leave the next clause or body for the enclosing declaration. */
+static int heritage_end(Lexer *l) {
+  return token_is(l, "{") || token_is(l, "implements") || token_is(l, "extends");
+}
+
+static int heritage_comma(Lexer *l) {
+  size_t comma = l->token.start;
+  if (!token_take(l, ",")) {
+    return 0;
+  }
+  if (!heritage_end(l)) {
+    return 1;
+  }
+  source_diagnostic(l->source, comma, "TS1009: Trailing comma not allowed.");
+  return 0;
+}
+
+static int heritage_clause(Lexer *l, const char *keyword) {
+  size_t end = l->token.end;
+  if (!token_take(l, keyword)) {
+    return 0;
+  }
+  if (!heritage_end(l)) {
+    return 1;
+  }
+  source_diagnostic(l->source, end, "TS1097: '%s' list cannot be empty.", keyword);
+  return 0;
+}
+
 static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                               Node **allocation) {
   Lexer *l = &p->lex;
@@ -1271,22 +1300,44 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   int js_class = frontend_javascript_source(l->source) && !web_script(l->source);
   int deferred_super = 0;
   Node *interfaces = NULL, *last_interface = NULL;
-  if (!js_class && token_take(l, "implements")) {
+  if (!js_class && heritage_clause(l, "implements")) {
     do {
       parse_append(&interfaces, &last_interface, parse_heritage_type(p));
-    } while (token_take(l, ","));
+    } while (heritage_comma(l));
     if (token_is(l, "extends")) {
       source_diagnostic(l->source, l->token.start,
                         "TS1173: 'extends' clause must precede 'implements' clause.");
     }
   }
-  if (token_take(l, "extends")) {
+  Lexer look = *l;
+  int object_base = 0;
+  if (!js_class && token_take(&look, "extends") && token_is(&look, "{")) {
+    unsigned braces = 0;
+    do {
+      if (token_is(&look, "{")) {
+        braces++;
+      } else if (token_is(&look, "}")) {
+        braces--;
+      }
+      lex_next(&look);
+    } while (braces && look.token.kind != TOK_END);
+    object_base = token_is(&look, "{");
+  }
+  if ((js_class || object_base) ? token_take(l, "extends")
+                                : heritage_clause(l, "extends")) {
     if (!js_class && token_is(l, "void")) {
       source_syntax_diagnostic(l->source, l->token.start,
                                "TS1109: Expression expected.");
       p->syntax_error = 1;
     }
-    if (js_class && token_is(l, "null")) {
+    if (object_base ||
+        (!js_class && (token_is(l, "[") || token_is(l, "true") ||
+                       token_is(l, "false") || l->token.kind == TOK_NUMBER ||
+                       l->token.kind == TOK_STRING || l->token.kind == TOK_BIGINT))) {
+      Node *invalid = parse_expression(p, 15);
+      source_diagnostic(l->source, invalid->start,
+                        "TS2507: Type is not a constructor function type.");
+    } else if (js_class && token_is(l, "null")) {
       base = make(p, N_NULL);
       lex_next(l);
     } else if (js_class &&
@@ -1309,7 +1360,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       base = make(p, N_NAME);
       base->text = parse_name(p);
     }
-    while (token_take(l, ".")) {
+    while (base && token_take(l, ".")) {
       Node *member = make(p, N_GET);
       member->a = base;
       member->text = parse_name(p);
@@ -1331,6 +1382,15 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       token_expect(l, ">");
     }
   }
+  if (!js_class && name && base && base->kind == N_NAME &&
+      !strcmp(name->text, base->text)) {
+    source_diagnostic(
+        l->source, name->start,
+        "TS2506: '%s' is referenced directly or indirectly in its own base expression.",
+        name->text);
+    base = NULL;
+    parent = NULL;
+  }
   /* Imported Java classes have ordinary constructors. Only host component
    * bases use the extend(initializer) convention. */
   const char *extension = strrchr(l->source->path, '.');
@@ -1350,12 +1410,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   shape->text = name ? name->text : NULL;
   shape->flags |= F_CLASS | (abstract ? F_ABSTRACT : 0) | (p->ambient ? F_AMBIENT : 0);
   /* Keep only the first clause of each kind for name resolution. */
-  if (!js_class && base && token_take(l, ",")) {
+  if (!js_class && base && heritage_comma(l)) {
     source_diagnostic(l->source, l->token.start,
                       "TS1174: Classes can only extend a single class.");
     do {
       parse_heritage_type(p);
-    } while (token_take(l, ","));
+    } while (heritage_comma(l));
   }
   while (!js_class && (token_is(l, "implements") || token_is(l, "extends"))) {
     int extends = token_is(l, "extends");
@@ -1365,13 +1425,15 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                         extends ? "TS1172: 'extends' clause already seen."
                                 : "TS1175: 'implements' clause already seen.");
     }
-    lex_next(l);
+    if (!heritage_clause(l, extends ? "extends" : "implements")) {
+      continue;
+    }
     do {
       Node *type = parse_heritage_type(p);
       if (keep) {
         parse_append(&interfaces, &last_interface, type);
       }
-    } while (token_take(l, ","));
+    } while (heritage_comma(l));
   }
   shape->d = interfaces;
   if (inline_base) {
@@ -1440,6 +1502,19 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                                  "accessor, or property was expected.");
         p->syntax_error = 1;
         break;
+      }
+    }
+    if (!js_class && token_is(l, "@")) {
+      Lexer look = *l;
+      lex_next(&look);
+      if (look.token.kind == TOK_NAME) {
+        lex_next(&look);
+        if (token_take(&look, "static") && token_is(&look, "{")) {
+          source_diagnostic(l->source, l->token.start,
+                            "TS1206: Decorators are not valid here.");
+          lex_next(l);
+          lex_next(l);
+        }
       }
     }
     ClassDecorator *element_decorators =
@@ -1713,15 +1788,16 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
       Node *method = class_node(member, N_FUNCTION, NULL);
       method->flags |= member->flags & F_ASYNC;
+      Lexer type_start = *l;
       method->type_parameters = parse_type_parameters(p);
       int is_constructor = !accessor && !computed && !(js_class && is_static) &&
                            !strcmp(member->text, "constructor");
       if (is_constructor) {
         shape->flags |= member->flags & (F_PRIVATE | F_PROTECTED);
       }
-      if (is_constructor && method->type_parameters) {
+      if (is_constructor && token_take(&type_start, "<")) {
         source_diagnostic(
-            l->source, method->type_parameters->start,
+            l->source, type_start.token.start,
             "TS1092: Type parameters cannot appear on a constructor declaration.");
       }
       if (is_constructor && (member->flags & F_ABSTRACT)) {
@@ -1984,8 +2060,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
           source_diagnostic(l->source, constructor_start,
                             "TS2392: Multiple constructor implementations are not "
                             "allowed.");
-          source_error(l->source, member->start,
-                       "TS2392: Multiple constructor implementations are not allowed.");
+          source_diagnostic(
+              l->source, member->start,
+              "TS2392: Multiple constructor implementations are not allowed.");
+          continue;
         }
         if (dynamic_base) {
           deferred_super = 1;
@@ -2120,6 +2198,12 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                           "TS7008: Member '%s' implicitly has an 'any' type.",
                           member->text);
         member->annotation = class_node(member, N_TYPE_NAME, "any");
+      }
+      if (!js_class && !index_signature && member->annotation && !member->b &&
+          !l->token.line_break_before && !token_is(l, ";") && !token_is(l, "}") &&
+          l->token.kind != TOK_END) {
+        source_syntax_error(l->source, l->token.start,
+                            "TS1442: Expected '=' for property initializer.");
       }
       parse_semicolon(p);
     }

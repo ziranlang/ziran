@@ -207,6 +207,15 @@ export async function xml(root: string, scratch: string, env: NodeJS.ProcessEnv)
   });
   let expected: string[];
   const referenceVersion = browser.version();
+  const external = xmlCases.filter((item) =>
+    /^(dtd:|entity:|<!DOCTYPE)/.test(item.input)
+  );
+  const [expat, parsed] = JSON.parse(
+    run("python3", [
+      path.join(root, "tests/coverage/xml/external.py"),
+      JSON.stringify(external.map((item) => item.input))
+    ])
+  );
   try {
     const page = await browser.newPage();
     const bundle = buildSync({
@@ -221,16 +230,21 @@ export async function xml(root: string, scratch: string, env: NodeJS.ProcessEnv)
       write: false
     });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    expected = await page.evaluate(
+    const documents = await page.evaluate(
       (inputs) => inputs.map((input) => (globalThis as any).xmlObservation(input)),
-      xmlCases.map((item) => item.input)
+      xmlCases.filter((item) => !external.includes(item)).map((item) => item.input)
+    );
+    let d = 0,
+      e = 0;
+    expected = xmlCases.map((item) =>
+      external.includes(item) ? parsed[e++] : documents[d++]
     );
   } finally {
     await browser.close();
   }
   for (let index = 0; index < xmlCases.length; index++) {
     if (expected[index].startsWith("accept ") !== xmlCases[index].accepted) {
-      throw Error(`XML fixture disagrees with Chromium: ${xmlCases[index].id}`);
+      throw Error(`XML fixture disagrees with reference: ${xmlCases[index].id}`);
     }
   }
   function run(command: string, args: string[]) {
@@ -312,7 +326,7 @@ export async function xml(root: string, scratch: string, env: NodeJS.ProcessEnv)
   return Object.assign(results, {
     measurement: {
       ...frozen.finish(expected),
-      reference: `Chromium ${referenceVersion} DOMParser`,
+      reference: `Chromium ${referenceVersion} DOMParser and ${expat} DTD and external entity parser`,
       frontends: [...frontends],
       runners: ["native DOM host"]
     }

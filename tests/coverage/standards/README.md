@@ -33,9 +33,12 @@ C99 parser API. Every case must agree on ZX, portable execution and native code.
 Lua uses its production native provider and C/Wasm web bridge. The report freezes
 the compiler, runtime, providers, headers, web artifacts and reference outputs.
 
-XML compares 56 inputs with Chromium's DOMParser. The six frontends call the
-native DOM host through a shared C99 binding. Observations include acceptance,
-root name, namespace, text and the `a` and `b` attributes used by these fixtures.
-The 36 exercised productions leave 49 productions Untested. Internal DTD cases
-measure syntax; they do not establish DTD validation, external entity loading,
-schemas or XML behavior on the other runners.
+XML compares documents with Chromium’s DOMParser and uses Expat for DTD
+syntax, entity replacement and standalone external subsets and parsed entities.
+All six callers use the native DOM host. Documents compare acceptance, root
+name, namespace, text and the fixture attributes `a` and `b`. The host accepts
+`application/xml-dtd` and `application/xml-external-parsed-entity` inputs in
+memory. Those cases compare acceptance and rejection, including malformed
+conditional sections and text declarations. They do not load external URLs or
+measure DTD validity, schemas or other execution targets. The six historical
+character productions use representative XML names.

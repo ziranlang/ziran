@@ -1,7 +1,8 @@
 /* XML input is case-sensitive and keeps namespace bindings. Convert it into
  * ordinary live DOM nodes so mutation, reachability and browsing contexts use
- * the same ownership model as HTML. No DTD loading or entity substitution. */
+ * the same ownership model as HTML. Only in-memory input is parsed. */
 #include <libxml/parser.h>
+#include <libxml/parserInternals.h>
 #include <libxml/tree.h>
 #include <libxml/xpath.h>
 #include <limits.h>
@@ -92,18 +93,61 @@ static void xml_import_children(ZxRuntime *r, Node *owner, xmlNode *source) {
   }
 }
 
-static xmlDoc *read_xml_bytes(const char *bytes, size_t length) {
+/* Keep the SAX resolver local to the parser. Never let an external identifier
+ * in markup open a file or make a request, including nested parameter entities. */
+static xmlEntity *local_entity(void *ctx, const xmlChar *name) {
+  xmlEntity *e = xmlSAX2GetEntity(ctx, name);
+  if (e && e->etype == XML_EXTERNAL_GENERAL_PARSED_ENTITY) {
+    xmlStopParser(ctx);
+    return NULL;
+  }
+  return e;
+}
+
+static xmlEntity *local_parameter(void *ctx, const xmlChar *name) {
+  xmlEntity *e = xmlSAX2GetParameterEntity(ctx, name);
+  if (e && e->etype == XML_EXTERNAL_PARAMETER_ENTITY) {
+    xmlStopParser(ctx);
+    return NULL;
+  }
+  return e;
+}
+
+static xmlDoc *read_xml_bytes(const char *bytes, size_t length, const char *mime) {
   if (length > INT_MAX) {
     return NULL;
   }
-  xmlDoc *source =
-      xmlReadMemory(bytes, (int)length, NULL, "UTF-8",
-                    XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
-  if (source &&
-      (source->extSubset || (source->intSubset && source->intSubset->entities))) {
-    xmlFreeDoc(source);
+  xmlParserCtxt *ctx = xmlCreateMemoryParserCtxt(bytes, (int)length);
+  if (!ctx) {
     return NULL;
   }
+  xmlCtxtUseOptions(ctx, XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING |
+                             XML_PARSE_NOENT);
+  ctx->sax->getEntity = local_entity;
+  ctx->sax->getParameterEntity = local_parameter;
+  int failed = 0;
+  if (!strcmp(mime, "application/xml-dtd")) {
+    ctx->myDoc = xmlNewDoc(BAD_CAST "1.0");
+    ctx->inSubset = 2;
+    xmlParseExternalSubset(ctx, NULL, NULL);
+  } else if (!strcmp(mime, "application/xml-external-parsed-entity")) {
+    /* libxml2 2.9's xmlParseExtParsedEnt starts with the document XMLDecl
+     * production. Consume the optional TextDecl (encoding required) first. */
+    if (length > 5 && !memcmp(bytes, "<?xml", 5) && strchr(" \t\r\n", bytes[5])) {
+      xmlParseTextDecl(ctx);
+    }
+    failed = !ctx->wellFormed || xmlParseExtParsedEnt(ctx);
+  } else {
+    /* DOMParser accepts Unicode strings already decoded by the caller. */
+    xmlSwitchEncoding(ctx, XML_CHAR_ENCODING_UTF8);
+    failed = xmlParseDocument(ctx);
+  }
+  xmlDoc *source = ctx->myDoc;
+  if (failed || !ctx->wellFormed || ctx->errNo == XML_ERR_USER_STOP) {
+    xmlFreeDoc(source);
+    source = NULL;
+  }
+  xmlFreeParserCtxt(ctx);
   return source;
 }
 
@@ -112,7 +156,7 @@ static Node *parse_xml_document(ZxRuntime *r, const char *bytes, size_t length,
   Node *doc = allocate_node(r, HTML_DOCUMENT);
   doc->xml = 1;
   doc->mime = strdup(mime);
-  xmlDoc *source = read_xml_bytes(bytes, length);
+  xmlDoc *source = read_xml_bytes(bytes, length, mime);
   if (!source) {
     Node *error = allocate_node(r, HTML_ELEMENT);
     error->xml = 1;

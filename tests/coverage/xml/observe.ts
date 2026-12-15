@@ -1,4 +1,18 @@
 export function observe(text: string): string {
+  if (text.startsWith("dtd:") || text.startsWith("entity:")) {
+    const subset = text.startsWith("dtd:");
+    const external = new DOMParser().parseFromString(
+      text.slice(subset ? 4 : 7),
+      (subset
+        ? "application/xml-dtd"
+        : "application/xml-external-parsed-entity") as "application/xml"
+    );
+    return external.getElementsByTagName("parsererror").length
+      ? "reject"
+      : subset
+        ? "accept dtd"
+        : "accept entity";
+  }
   const document = new DOMParser().parseFromString(text, "application/xml");
   if (document.getElementsByTagName("parsererror").length) {
     return "reject";

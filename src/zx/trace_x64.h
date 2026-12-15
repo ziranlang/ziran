@@ -9,9 +9,14 @@
 /* A batch can append one number per iteration. Keep only values preceding
    the last completed iteration when resuming for replay. */
 typedef struct {
-  double *items;
+  union {
+    double *items;
+    ZxValue **slots;
+  };
+
   uint32_t capacity, count, previous;
   const ZxValue *input, *end;
+  double overwritten;
 } ZxLoopOutput;
 
 /* SysV leaf function. RDI points to the unboxed trace slots, RSI to the
@@ -87,7 +92,7 @@ static int loop_lifetimes(ZxLoopBuffer *b, const ZxScalarTrace *t) {
     }
     last[t->alias[id]] = ZX_TRACE_STEPS + 1;
   }
-  if (t->append && t->element != 255) {
+  if (t->store || (t->append && t->element != 255)) {
     if (t->element >= ZX_TRACE_REGS + t->count) {
       return 0;
     }
@@ -251,7 +256,10 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
 static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
                      unsigned *header, unsigned fork, unsigned *alternate) {
   if ((!t->carried && !t->iterator) || t->carried > 6 || t->count > ZX_TRACE_STEPS ||
-      t->invariant >= t->count || (t->iterator && t->commit) || t->store ||
+      t->invariant >= t->count || (t->iterator && t->commit) ||
+      (t->store &&
+       (!t->iterator || t->append || first || fork < ZX_TRACE_STEPS ||
+        t->store > t->slots || t->type[t->store - 1] != ZX_TRACE_INDEXABLE)) ||
       (t->append && (t->commit || t->reads_array))) {
     return 0;
   }
@@ -263,8 +271,30 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
       *header = b->used;
     }
     const ZxTraceStep *s = t->steps + i;
+    if (s->op == ZX_TRACE_KEY_NEXT) {
+      /* The caller resolves a prefix of existing numeric map entries.
+         R9 points at this iteration's slot. Never retain a value across
+         iterations, since consecutive keys can name the same entry. */
+      if (!t->store || pulled || i < t->invariant || t->key != ZX_TRACE_REGS + i) {
+        return 0;
+      }
+      pulled = 1;
+      ZX_EMIT(0x44, 0x39, 0xd8); /* cmp eax, r11d */
+      loop_exit(b, 0x83);
+      ZX_EMIT(0x4d, 0x8b, 0x0c, 0xc2); /* mov r9, [r10 + rax*8] */
+      continue;
+    }
+    if (s->op == ZX_GUARD_INDEX || s->op == ZX_GUARD_MAP_GET ||
+        s->op == ZX_GUARD_MAP_GET_DEFAULT) {
+      if (!t->store || !pulled || s->left + 1u != t->store || s->right != t->key) {
+        return 0;
+      }
+      ZX_EMIT(0xf2, 0x41, 0x0f, 0x10, 0x41, offsetof(ZxValue, number));
+      loop_operand(b, 0x11, 0, ZX_TRACE_REGS + i);
+      continue;
+    }
     if (s->op == ZX_TRACE_NEXT) {
-      if (!t->iterator || pulled || i < t->invariant || i >= fork) {
+      if (!t->iterator || t->store || pulled || i < t->invariant || i >= fork) {
         return 0;
       }
       pulled = 1;
@@ -308,6 +338,13 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
       ZX_EMIT(0xff, 0xc1, 0x41, 0x89, 0x48, offsetof(ZxLoopOutput, count));
     }
   }
+  if (t->store) {
+    /* All guards passed. Preserve exactly the last write for replay. */
+    ZX_EMIT(0xf2, 0x41, 0x0f, 0x10, 0x49, offsetof(ZxValue, number));
+    ZX_EMIT(0xf2, 0x41, 0x0f, 0x11, 0x48, offsetof(ZxLoopOutput, overwritten));
+    loop_operand(b, 0x10, 0, t->element);
+    ZX_EMIT(0xf2, 0x41, 0x0f, 0x11, 0x41, offsetof(ZxValue, number));
+  }
   /* Load every outgoing value before the first store, including swaps. */
   for (unsigned j = 0; j < t->carried; j++) {
     unsigned id = t->carry[j];
@@ -341,7 +378,11 @@ static int loop_emit(ZxLoopBuffer *b, const ZxScalarTrace *t,
   if (t->append) {
     ZX_EMIT(0x49, 0x89, 0xd0, 0x4d, 0x8b, 0x08); /* r8 = output, r9 = output->items */
   }
-  if (t->iterator) {
+  if (t->store) {
+    ZX_EMIT(0x49, 0x89, 0xd0); /* r8 = output */
+    ZX_EMIT(0x4c, 0x8b, 0x52, offsetof(ZxLoopOutput, slots));
+    ZX_EMIT(0x44, 0x8b, 0x5a, offsetof(ZxLoopOutput, capacity));
+  } else if (t->iterator) {
     ZX_EMIT(0x4c, 0x8b, 0x52, offsetof(ZxLoopOutput, input));
     ZX_EMIT(0x4c, 0x8b, 0x5a, offsetof(ZxLoopOutput, end));
   }
@@ -399,7 +440,7 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
   compiler->attempts++;
   ZxLoopBuffer buffer = {.used = ZX_JIT_PREFIX};
   if (loop_emit(&buffer, t, other, fork)) {
-    if (t->append && !compiler->output) {
+    if ((t->append || t->store) && !compiler->output) {
       compiler->output = malloc(ZX_TRACE_BATCH * sizeof(double));
       if (!compiler->output) {
         zx_error("cannot allocate ZX03 loop output");
@@ -417,6 +458,13 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
     }
     compiler->compiled++;
     compiler->bytes += buffer.used - ZX_JIT_PREFIX;
+    if (t->store) {
+      code->lookahead = ZX_TRACE_BATCH;
+      for (unsigned i = 0; i < t->count; ++i) {
+        unsigned op = t->steps[i].op;
+        code->map_only |= op == ZX_GUARD_MAP_GET || op == ZX_GUARD_MAP_GET_DEFAULT;
+      }
+    }
     code->page = page;
   }
   compiler->compile_ns += zx_profile_now() - start;

@@ -20,13 +20,14 @@ enum {
 
 typedef struct {
   void *page;
-  unsigned heat;
+  unsigned heat, lookahead;
+  int map_only;
 } ZxLoopCode;
 
 typedef struct {
   ZxRuntime *runtime;
   ZxLoopCode slots[ZX_JIT_SLOTS];
-  double *output;
+  void *output; /* Scratch for numeric appends or borrowed map slots. */
   unsigned attempts, compiled, bytes;
   uint64_t compile_ns, entries, iterations;
 } ZxLoopCompiler;

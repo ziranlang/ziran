@@ -216,14 +216,17 @@ can therefore use the same numeric loop as a function-local sum.
 
 The portable executor can evaluate a short arithmetic expression over 32
 range or list items at a time. It dispatches each independent operation
-once per group, then applies additions, subtractions or list appends in
-source order. Up to four stable numeric inputs can supply a stride, factor,
-bound or filter. The executor checks the stride direction at entry. A filter
-may skip an update but must advance the same input. List writes use existing
-capacity and leave the final item for replay, including at a resize.
-A failed expression guard discards the uncommitted group. A failed reduction
-stops at the first term that cannot be applied, preserving the loop variable
-and the preceding total for replay. No executable memory is required.
+once per group, including guarded shifts, bitwise operations and numeric
+conversions. Up to four stable numeric inputs can supply a stride, factor,
+bound or filter. When the counter and stride are exact integers and the
+entire batch fits, one bounds check covers all the counter advances.
+A filter may skip an update but must advance the same input. List writes
+use existing capacity and leave the final item for replay, including at a
+resize. Floating-point updates retain their order and intermediate range
+checks. For a wide integer total, the executor combines each group's exact
+increments in a signed 64-bit subtotal and records the total just before
+the last iteration for replay. A failed arithmetic guard discards the
+uncommitted group. No executable memory is required.
 
 For one isolated integer sum or difference, the direct executor and generated
 C99 can continue after the total leaves the exact 53-bit range. Both arms

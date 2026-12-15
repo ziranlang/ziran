@@ -13,11 +13,12 @@ typedef struct {
 } ZxColumn;
 
 static int zx_reduce_column(const ZxColumn *c, unsigned n) {
+  double *restrict out = c->out;
   switch (c->op) {
 #define ZX_COLUMN_OP(op)                                                               \
   case op:                                                                             \
     for (unsigned i = 0; i < n; ++i) {                                                 \
-      if (!zx_guard_number(op, c->left[i], c->right[i], c->out + i)) {                 \
+      if (!zx_guard_number(op, c->left[i], c->right[i], out + i)) {                    \
         return 0;                                                                      \
       }                                                                                \
     }                                                                                  \
@@ -25,6 +26,15 @@ static int zx_reduce_column(const ZxColumn *c, unsigned n) {
     ZX_COLUMN_OP(ZX_GUARD_ADD);
     ZX_COLUMN_OP(ZX_GUARD_SUB);
     ZX_COLUMN_OP(ZX_GUARD_MUL);
+    ZX_COLUMN_OP(ZX_GUARD_DIV);
+    ZX_COLUMN_OP(ZX_GUARD_BIT_AND);
+    ZX_COLUMN_OP(ZX_GUARD_BIT_OR);
+    ZX_COLUMN_OP(ZX_GUARD_BIT_XOR);
+    ZX_COLUMN_OP(ZX_GUARD_LEFT_SHIFT);
+    ZX_COLUMN_OP(ZX_GUARD_RIGHT_SHIFT);
+    ZX_COLUMN_OP(ZX_GUARD_INT);
+    ZX_COLUMN_OP(ZX_GUARD_FLOAT);
+    ZX_COLUMN_OP(ZX_GUARD_ABS);
     ZX_COLUMN_OP(ZX_GUARD_FLOOR_MOD);
     ZX_COLUMN_OP(ZX_GUARD_FLOOR_DIV);
     ZX_COLUMN_OP(ZX_GUARD_TRUTH);
@@ -37,12 +47,63 @@ static int zx_reduce_column(const ZxColumn *c, unsigned n) {
 #undef ZX_COLUMN_OP
   case ZX_TRACE_NOT:
     for (unsigned i = 0; i < n; ++i) {
-      c->out[i] = !c->left[i];
+      out[i] = !c->left[i];
     }
     return 1;
   default:
     return 0;
   }
+}
+
+/* Each term has at most 53 magnitude bits. A whole column, including
+   the subtotal before its final lane, fits in one signed word. Keep the
+   two-limb total unchanged until every selected term has passed. */
+typedef char
+    ZxSubtotalFits[ZX_REDUCE_WIDTH <= INT64_MAX / INT64_C(9007199254740991) ? 1 : -1];
+
+static int zx_reduce_integers(const double *terms, const double *filter, int take,
+                              unsigned n, int subtract, ZxAccumulator *total,
+                              ZxAccumulator *previous) {
+  int64_t delta = 0, last = 0;
+  for (unsigned j = 0; j < n; ++j) {
+    double term = !filter || (filter[j] != 0) == take ? terms[j] : 0;
+    if (!(fabs(term) <= 9007199254740991.0) || (int64_t)term != term) {
+      return 0;
+    }
+    last = (int64_t)term;
+    delta += last;
+  }
+  *previous = *total;
+  zx_accumulate(previous, subtract ? last - delta : delta - last);
+  zx_accumulate(total, subtract ? -delta : delta);
+  return 1;
+}
+
+/* A store is visible only after the following iteration succeeds. Stop
+   at capacity even when the next item is filtered out, as for a single
+   zx_trace_append. Return the number of consumed lanes for replay. */
+static unsigned zx_reduce_append(ZxHeap *list, ZxValue *pending, const double *terms,
+                                 const double *filter, int take, unsigned n) {
+  size_t limit = list->capacity < UINT32_MAX ? list->capacity : UINT32_MAX;
+  if (list->data || list->array_prototype || list->length >= limit) {
+    return 0;
+  }
+  size_t length = list->length;
+  if (pending->type == ZX_NUMBER) {
+    list->items[length++] = *pending;
+  }
+  unsigned j = 0;
+  while (j + 1 < n && length < limit) {
+    if (!filter || (filter[j] != 0) == take) {
+      list->items[length++] = (ZxValue){ZX_NUMBER, .number = terms[j]};
+    }
+    ++j;
+  }
+  list->length = length;
+  *pending = !filter || (filter[j] != 0) == take
+                 ? (ZxValue){ZX_NUMBER, .number = terms[j]}
+                 : (ZxValue){.type = ZX_VOID};
+  return j + 1;
 }
 
 /* A range ends in a fixed counter advance. An iterator advances through
@@ -227,11 +288,11 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
       }
       continue;
     } else {
-      if (s->left >= ZX_TRACE_REGS + i || s->right >= ZX_TRACE_REGS + i) {
+      int unary = s->op == ZX_TRACE_NOT || zx_guard_unary(s->op);
+      if (s->left >= ZX_TRACE_REGS + i || (!unary && s->right >= ZX_TRACE_REGS + i)) {
         return 0;
       }
-      const double *a = sources[s->left],
-                   *b = s->op == ZX_TRACE_NOT ? a : sources[s->right];
+      const double *a = sources[s->left], *b = unary ? a : sources[s->right];
       if (!a || !b) {
         return 0;
       }
@@ -258,12 +319,25 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
   double value = destination ? 0 : v[sum], before = 0, last = 0, prior = 0;
   double x = state ? 0 : v[counter], end = state ? 0 : v[bound];
   unsigned completed = 0, limit = zx_trace_limit(primary);
+  int take = filter && t->steps[fork].op == ZX_TRACE_TRUE;
+  /* For an exact integer range entirely inside the bound we can form
+     independent inputs. Keep the original first value, including -0. */
+  int exact = !state && fabs(x) <= 0x1p52 && fabs(stride) <= 0x1p52 / ZX_TRACE_BATCH &&
+              (int64_t)x == x && (int64_t)stride == stride &&
+              (test->op == ZX_GUARD_LT ? stride > 0 && x + (limit - 1) * stride < end
+                                       : stride < 0 && x + (limit - 1) * stride > end);
   while (completed < limit) {
     unsigned n = 0, room = limit - completed;
     if (room > ZX_REDUCE_WIDTH) {
       room = ZX_REDUCE_WIDTH;
     }
-    if (state) {
+    if (exact) {
+      input[0] = x;
+      for (unsigned j = 1; j < room; ++j) {
+        input[j] = x + j * stride;
+      }
+      n = room;
+    } else if (state) {
       while (n < room && zx_trace_next(state, cursor + completed + n, input + n)) {
         ++n;
       }
@@ -282,37 +356,36 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
         goto done;
       }
     }
-    for (unsigned j = 0; j < n; ++j) {
-      double old = value;
-      int selected =
-          !filter || ((filter[j] != 0) == (t->steps[fork].op == ZX_TRACE_TRUE));
-      if (destination) {
-        ZxValue item = selected ? (ZxValue){ZX_NUMBER, .number = terms[j]} : zx_void();
-        if (!zx_trace_append(destination, &pending, item)) {
-          goto done;
-        }
-      } else if (selected) {
-        if (wide == sum) {
-          if (!zx_accumulator_step(&total, &previous,
-                                   update->op == ZX_GUARD_SUB ? -terms[j] : terms[j])) {
+    if (destination) {
+      n = zx_reduce_append(destination, &pending, terms, filter, take, n);
+      if (!n) {
+        break;
+      }
+    } else if (wide == sum) {
+      if (!zx_reduce_integers(terms, filter, take, n, update->op == ZX_GUARD_SUB,
+                              &total, &previous)) {
+        break;
+      }
+    } else {
+      /* Floating point additions must stay ordered, including every
+         intermediate widening check and the sign of a skipped zero. */
+      double next = value, old = value;
+      for (unsigned j = 0; j < n; ++j) {
+        old = next;
+        if (!filter || (filter[j] != 0) == take) {
+          next = update->op == ZX_GUARD_SUB ? next - terms[j] : next + terms[j];
+          if (!(fabs(next) <= 9007199254740991.0)) {
             goto done;
           }
-        } else {
-          double result;
-          if (!zx_guard_number(update->op, value, terms[j], &result)) {
-            goto done;
-          }
-          value = result;
         }
-      } else {
-        previous = total;
       }
       before = old;
-      prior = last;
-      last = input[j];
-      x = last + stride;
-      ++completed;
+      value = next;
     }
+    prior = n > 1 ? input[n - 2] : last;
+    last = input[n - 1];
+    x = last + stride;
+    completed += n;
     if (n < ZX_REDUCE_WIDTH) {
       break;
     }

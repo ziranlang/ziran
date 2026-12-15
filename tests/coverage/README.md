@@ -24,6 +24,7 @@ npm run coverage:react
 npm run coverage:three
 npm run coverage:libgdx
 npm run coverage:raylib
+npm run coverage:raygui
 npm run coverage:marked -- --require-complete
 npm run coverage:xterm -- --require-complete
 npm run coverage:mui
@@ -100,19 +101,31 @@ npm run coverage:java -- --output /tmp/java-report.json
 python3 scripts/site_coverage.py update --report /tmp/java-report.json
 ```
 
-## raylib
+## raylib and raygui
 
 `npm run coverage:raylib` compares one C99 program with the pinned raylib 6.2
 Linux x86-64 release. It needs a C compiler and the X11 development library for
-linking the upstream archive. The program never opens a display. Set
+linking the upstream archive. The reference runs in a private `xvfb-run` display. Set
 `RAYLIB_ARCHIVE` to a local copy of the release tarball to run offline. The
 runner verifies the archive and header digests and checks all 619 public
 function declarations against the saved inventory. Each case must produce the
 same observation on ZX, portable JavaScript and the emitted native executable.
+The module renders into CPU images. Drawing comparisons require nonempty output,
+bounds and centroid within one pixel, coverage within 10% or two pixels and
+mean RGB components within five levels. Rotation checks dimensions and channel
+totals with up to one level per 16 pixels for floating-point rounding. Other
+image checks compare dimensions, format and a checksum of the full buffer.
+These cases use a hidden window, automation events and supplied font atlases.
 A call without a measured result, such as deallocation, earns no credit.
 
 To regenerate the inventory after updating the pinned release, use
 `python3 tests/coverage/raylib/reference.py /tmp/raylib-reference --refresh`.
+
+The public `ziran/raylib` package contains separate `raylib.c` and `raygui.c`
+entries. `npm run coverage:raygui` uses the same comparison runner with the pinned
+raygui 5.0 header and all 61 public declarations. Set `RAYGUI_HEADER` for an
+offline run. Use `--suite raygui --refresh` on the reference command to refresh
+the raygui inventory after reviewing a version change.
 
 ## libGDX
 

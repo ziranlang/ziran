@@ -1,0 +1,396 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "raygui",
+  "sources": [
+    {
+      "name": "raygui.h",
+      "version": "5.0",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h",
+      "sha256": "9428525eef081eaec45f8fedbb68199bcbe876f2ce927d5e2a69e811a01ae3a9",
+      "license": "Zlib"
+    },
+    {
+      "name": "raylib.h",
+      "version": "6.2",
+      "url": "https://github.com/raysan5/raylib/blob/6.2/src/raylib.h",
+      "sha256": "7cb38915fa10786af6284abb68d56f1508bf3da2e74d93b9874950981c1fbab9",
+      "license": "Zlib"
+    },
+    {
+      "name": "raylib Linux x86-64",
+      "version": "6.2",
+      "url": "https://github.com/raysan5/raylib/releases/download/6.2/raylib-6.2_linux_amd64.tar.gz",
+      "sha256": "586bbc32f3596d439382b1c5dbc6c1c573eb7e1d00fe92be7d4deb116883720d",
+      "license": "Zlib"
+    }
+  ],
+  "features": [
+    {
+      "id": "GuiEnable",
+      "category": "State and style",
+      "name": "GuiEnable",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L785"
+    },
+    {
+      "id": "GuiDisable",
+      "category": "State and style",
+      "name": "GuiDisable",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L786"
+    },
+    {
+      "id": "GuiLock",
+      "category": "State and style",
+      "name": "GuiLock",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L787"
+    },
+    {
+      "id": "GuiUnlock",
+      "category": "State and style",
+      "name": "GuiUnlock",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L788"
+    },
+    {
+      "id": "GuiIsLocked",
+      "category": "State and style",
+      "name": "GuiIsLocked",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L789"
+    },
+    {
+      "id": "GuiSetAlpha",
+      "category": "State and style",
+      "name": "GuiSetAlpha",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L790"
+    },
+    {
+      "id": "GuiSetState",
+      "category": "State and style",
+      "name": "GuiSetState",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L791"
+    },
+    {
+      "id": "GuiGetState",
+      "category": "State and style",
+      "name": "GuiGetState",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L792"
+    },
+    {
+      "id": "GuiSetFont",
+      "category": "State and style",
+      "name": "GuiSetFont",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L795"
+    },
+    {
+      "id": "GuiGetFont",
+      "category": "State and style",
+      "name": "GuiGetFont",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L796"
+    },
+    {
+      "id": "GuiSetStyle",
+      "category": "State and style",
+      "name": "GuiSetStyle",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L799"
+    },
+    {
+      "id": "GuiGetStyle",
+      "category": "State and style",
+      "name": "GuiGetStyle",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L800"
+    },
+    {
+      "id": "GuiLoadStyle",
+      "category": "State and style",
+      "name": "GuiLoadStyle",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L803"
+    },
+    {
+      "id": "GuiLoadStyleFromMemory",
+      "category": "State and style",
+      "name": "GuiLoadStyleFromMemory",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L804"
+    },
+    {
+      "id": "GuiLoadStyleDefault",
+      "category": "State and style",
+      "name": "GuiLoadStyleDefault",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L805"
+    },
+    {
+      "id": "GuiEnableTooltip",
+      "category": "State and style",
+      "name": "GuiEnableTooltip",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L808"
+    },
+    {
+      "id": "GuiDisableTooltip",
+      "category": "State and style",
+      "name": "GuiDisableTooltip",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L809"
+    },
+    {
+      "id": "GuiSetTooltip",
+      "category": "State and style",
+      "name": "GuiSetTooltip",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L810"
+    },
+    {
+      "id": "GuiIconText",
+      "category": "Icons and text",
+      "name": "GuiIconText",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L813"
+    },
+    {
+      "id": "GuiSetIconScale",
+      "category": "Icons and text",
+      "name": "GuiSetIconScale",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L815"
+    },
+    {
+      "id": "GuiGetIcons",
+      "category": "Icons and text",
+      "name": "GuiGetIcons",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L816"
+    },
+    {
+      "id": "GuiLoadIcons",
+      "category": "Icons and text",
+      "name": "GuiLoadIcons",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L817"
+    },
+    {
+      "id": "GuiLoadIconsFromMemory",
+      "category": "Icons and text",
+      "name": "GuiLoadIconsFromMemory",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L818"
+    },
+    {
+      "id": "GuiDrawIcon",
+      "category": "Icons and text",
+      "name": "GuiDrawIcon",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L819"
+    },
+    {
+      "id": "GuiGetTextWidth",
+      "category": "Icons and text",
+      "name": "GuiGetTextWidth",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L823"
+    },
+    {
+      "id": "GuiWindowBox",
+      "category": "Controls",
+      "name": "GuiWindowBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L828"
+    },
+    {
+      "id": "GuiGroupBox",
+      "category": "Controls",
+      "name": "GuiGroupBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L829"
+    },
+    {
+      "id": "GuiLine",
+      "category": "Controls",
+      "name": "GuiLine",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L830"
+    },
+    {
+      "id": "GuiPanel",
+      "category": "Controls",
+      "name": "GuiPanel",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L831"
+    },
+    {
+      "id": "GuiScrollPanel",
+      "category": "Controls",
+      "name": "GuiScrollPanel",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L832"
+    },
+    {
+      "id": "GuiLabel",
+      "category": "Controls",
+      "name": "GuiLabel",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L835"
+    },
+    {
+      "id": "GuiButton",
+      "category": "Controls",
+      "name": "GuiButton",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L836"
+    },
+    {
+      "id": "GuiLabelButton",
+      "category": "Controls",
+      "name": "GuiLabelButton",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L837"
+    },
+    {
+      "id": "GuiToggle",
+      "category": "Controls",
+      "name": "GuiToggle",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L838"
+    },
+    {
+      "id": "GuiToggleGroup",
+      "category": "Controls",
+      "name": "GuiToggleGroup",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L839"
+    },
+    {
+      "id": "GuiToggleSlider",
+      "category": "Controls",
+      "name": "GuiToggleSlider",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L840"
+    },
+    {
+      "id": "GuiCheckBox",
+      "category": "Controls",
+      "name": "GuiCheckBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L841"
+    },
+    {
+      "id": "GuiComboBox",
+      "category": "Controls",
+      "name": "GuiComboBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L842"
+    },
+    {
+      "id": "GuiDropdownBox",
+      "category": "Controls",
+      "name": "GuiDropdownBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L844"
+    },
+    {
+      "id": "GuiSpinner",
+      "category": "Controls",
+      "name": "GuiSpinner",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L845"
+    },
+    {
+      "id": "GuiValueBox",
+      "category": "Controls",
+      "name": "GuiValueBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L846"
+    },
+    {
+      "id": "GuiValueBoxFloat",
+      "category": "Controls",
+      "name": "GuiValueBoxFloat",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L847"
+    },
+    {
+      "id": "GuiTextBox",
+      "category": "Controls",
+      "name": "GuiTextBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L848"
+    },
+    {
+      "id": "GuiSlider",
+      "category": "Controls",
+      "name": "GuiSlider",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L850"
+    },
+    {
+      "id": "GuiSliderBar",
+      "category": "Controls",
+      "name": "GuiSliderBar",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L851"
+    },
+    {
+      "id": "GuiProgressBar",
+      "category": "Controls",
+      "name": "GuiProgressBar",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L852"
+    },
+    {
+      "id": "GuiStatusBar",
+      "category": "Controls",
+      "name": "GuiStatusBar",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L853"
+    },
+    {
+      "id": "GuiDummyRec",
+      "category": "Controls",
+      "name": "GuiDummyRec",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L854"
+    },
+    {
+      "id": "GuiGrid",
+      "category": "Controls",
+      "name": "GuiGrid",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L855"
+    },
+    {
+      "id": "GuiListView",
+      "category": "Controls",
+      "name": "GuiListView",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L858"
+    },
+    {
+      "id": "GuiListViewEx",
+      "category": "Controls",
+      "name": "GuiListViewEx",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L859"
+    },
+    {
+      "id": "GuiTabBar",
+      "category": "Controls",
+      "name": "GuiTabBar",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L860"
+    },
+    {
+      "id": "GuiTabBarEx",
+      "category": "Controls",
+      "name": "GuiTabBarEx",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L861"
+    },
+    {
+      "id": "GuiMessageBox",
+      "category": "Controls",
+      "name": "GuiMessageBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L862"
+    },
+    {
+      "id": "GuiTextInputBox",
+      "category": "Controls",
+      "name": "GuiTextInputBox",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L863"
+    },
+    {
+      "id": "GuiColorPicker",
+      "category": "Controls",
+      "name": "GuiColorPicker",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L864"
+    },
+    {
+      "id": "GuiColorPanel",
+      "category": "Controls",
+      "name": "GuiColorPanel",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L865"
+    },
+    {
+      "id": "GuiColorBarAlpha",
+      "category": "Controls",
+      "name": "GuiColorBarAlpha",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L866"
+    },
+    {
+      "id": "GuiColorBarHue",
+      "category": "Controls",
+      "name": "GuiColorBarHue",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L867"
+    },
+    {
+      "id": "GuiColorPickerHSV",
+      "category": "Controls",
+      "name": "GuiColorPickerHSV",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L868"
+    },
+    {
+      "id": "GuiColorPanelHSV",
+      "category": "Controls",
+      "name": "GuiColorPanelHSV",
+      "url": "https://github.com/raysan5/raygui/blob/5.0/src/raygui.h#L869"
+    }
+  ],
+  "excluded": []
+}

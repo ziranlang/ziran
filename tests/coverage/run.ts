@@ -102,6 +102,7 @@ const suiteNames = [
   "love",
   "libgdx",
   "raylib",
+  "raygui",
   "three",
   "marked",
   "xterm",
@@ -1112,6 +1113,7 @@ try {
     python: () => python(root, scratch, env),
     java: () => java(root, scratch, env),
     raylib: () => raylib(root, scratch, env),
+    raygui: () => raylib(root, scratch, env, "raygui"),
     love,
     three: (reference) => three(reference, scratch, env),
     marked: async (reference) => {

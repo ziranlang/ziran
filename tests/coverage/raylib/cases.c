@@ -1,6 +1,7 @@
+#include <stdarg.h>
+#include <stdio.h>
 #include <math.h>
 #include <raylib.h>
-#include <stdio.h>
 
 static int scaled(float n) {
   return (int)round(n * 1000);
@@ -82,7 +83,7 @@ static void colors(void) {
 static void image(const char *name, Image im) {
   const unsigned char *data = im.data;
   int sum = 1;
-  for (int i = 0; i < im.width * im.height * 4; i++) {
+  for (int i = 0; i < GetPixelDataSize(im.width, im.height, im.format); i++) {
     sum = (sum * 257 + data[i]) % 1000003;
   }
   printf("%s %d %d %d %d\n", name, im.width, im.height, im.format, sum);
@@ -175,10 +176,840 @@ static void text(void) {
          IsPathAbsolute("relative/path"));
 }
 
+static void words(void) {
+  int n = 0;
+  const char *s = "Aé界";
+  int cp[] = {65, 233, 30028};
+  char *utf = LoadUTF8(cp, 3);
+  printf("LoadUTF8 %s\n", utf);
+  UnloadUTF8(utf);
+  int *points = LoadCodepoints(s, &n);
+  printf("LoadCodepoints %d %d %d\n", n, points[1], points[2]);
+  UnloadCodepoints(points);
+  printf("GetCodepointCount %d\n", GetCodepointCount(s));
+  int v = GetCodepoint(s + 1, &n);
+  printf("GetCodepoint %d %d\n", v, n);
+  v = GetCodepointNext(s + 3, &n);
+  printf("GetCodepointNext %d %d\n", v, n);
+  v = GetCodepointPrevious(s + 6, &n);
+  printf("GetCodepointPrevious %d %d\n", v, n);
+  const char *unit = CodepointToUTF8(233, &n);
+  printf("CodepointToUTF8 %d %d %d\n", n, (unsigned char)unit[0],
+         (unsigned char)unit[1]);
+  char **lines = LoadTextLines("red\nblue\ngold", &n);
+  printf("LoadTextLines %d %s\n", n, lines[1]);
+  UnloadTextLines(lines, n);
+  printf("TextFormat %s\n", TextFormat("%s/%d", "abc", 42));
+  printf("TextRemoveSpaces %s\n", TextRemoveSpaces("a b  c"));
+  printf("GetTextBetween %s\n", GetTextBetween("one[two]three", "[", "]"));
+  printf("TextReplace %s\n", TextReplace("abcabc", "bc", "d"));
+  char *p = TextReplaceAlloc("abcdabc", "ab", "xyz");
+  printf("TextReplaceAlloc %s\n", p);
+  MemFree(p);
+  printf("TextReplaceBetween %s\n", TextReplaceBetween("a{bbb}c", "{", "}", "x"));
+  p = TextReplaceBetweenAlloc("a{boo}b", "{", "}", "xyz");
+  printf("TextReplaceBetweenAlloc %s\n", p);
+  MemFree(p);
+  printf("TextInsert %s\n", TextInsert("ac", "b", 1));
+  p = TextInsertAlloc("1234", "ab", 2);
+  printf("TextInsertAlloc %s\n", p);
+  MemFree(p);
+  char **parts = TextSplit("a/b/c", '/', &n);
+  printf("TextSplit %d %s\n", n, parts[2]);
+  printf("TextJoin %s\n", TextJoin(parts, n, "-"));
+  printf("TextToPascal %s\n", TextToPascal("some_value"));
+  printf("TextToSnake %s\n", TextToSnake("someValue"));
+  printf("TextToCamel %s\n", TextToCamel("some_value"));
+}
+
+static void digest(const char *name, unsigned int *d, int n) {
+  int sum = 0;
+  for (int i = 0; i < n; i++) {
+    sum = (sum * 17 + (int)(d[i] % 65536)) % 1000003;
+  }
+  printf("%s %d\n", name, sum);
+}
+
+static void data_cases(void) {
+  unsigned char *bytes = MemAlloc(6);
+  bytes[4] = 35;
+  printf("MemAlloc %d\n", bytes[4]);
+  bytes = MemRealloc(bytes, 12);
+  bytes[11] = 14;
+  printf("MemRealloc %d %d\n", bytes[4], bytes[11]);
+  MemFree(bytes);
+  const char *file = "sample.txt";
+  int n;
+  printf("SaveFileText %d\n", SaveFileText(file, "alpha bravo"));
+  char *txt = LoadFileText(file);
+  printf("LoadFileText %s\n", txt);
+  UnloadFileText(txt);
+  printf("FileExists %d %d\n", FileExists(file), FileExists("absent"));
+  printf("GetFileLength %d\n", GetFileLength(file));
+  printf("IsPathFile %d\n", IsPathFile(file));
+  printf("IsPathDirectory %d %d\n", IsPathDirectory(file), IsPathDirectory("."));
+  printf("FileTextFindIndex %d\n", FileTextFindIndex(file, "bravo"));
+  int ret = FileTextReplace(file, "bravo", "charlie");
+  txt = LoadFileText(file);
+  printf("FileTextReplace %d %s\n", ret, txt);
+  UnloadFileText(txt);
+  ret = FileCopy(file, "copy.txt");
+  printf("FileCopy %d %d\n", ret, GetFileLength("copy.txt"));
+  ret = FileMove("copy.txt", "moved.txt");
+  printf("FileMove %d %d %d\n", ret, FileExists("copy.txt"),
+         GetFileLength("moved.txt"));
+  ret = FileRename("moved.txt", "renamed.txt");
+  printf("FileRename %d %d\n", ret, FileExists("renamed.txt"));
+  ret = FileRemove("renamed.txt");
+  printf("FileRemove %d %d\n", ret, FileExists("renamed.txt"));
+  unsigned char blob[] = {65, 0, 66, 255, 4};
+  printf("SaveFileData %d\n", SaveFileData(file, blob, 5));
+  bytes = LoadFileData(file, &n);
+  printf("LoadFileData %d %d %d\n", n, bytes[1], bytes[3]);
+  UnloadFileData(bytes);
+  FileRemove(file);
+  printf("IsFileExtension %d %d\n", IsFileExtension(file, ".png;.txt"),
+         IsFileExtension(file, ".png"));
+  printf("IsFileHidden %d %d\n", IsFileHidden("/a/.x"), IsFileHidden(file));
+  printf("IsFileNameValid %d %d\n", IsFileNameValid(file), IsFileNameValid("x*y"));
+  printf("GetDirectoryPath %s\n", GetDirectoryPath("/tmp/dir/name.txt"));
+  printf("GetPrevDirectoryPath %s\n", GetPrevDirectoryPath("/tmp/dir/sub"));
+  char *encoded = EncodeDataBase64(blob, 5, &n);
+  printf("EncodeDataBase64 %d %s\n", n, encoded);
+  bytes = DecodeDataBase64(encoded, &n);
+  printf("DecodeDataBase64 %d %d %d\n", n, bytes[3], bytes[4]);
+  MemFree(bytes);
+  MemFree(encoded);
+  printf("ComputeCRC32 %d\n", (int)ComputeCRC32(blob, 5));
+  digest("ComputeMD5", ComputeMD5(blob, 5), 4);
+  digest("ComputeSHA1", ComputeSHA1(blob, 5), 5);
+  digest("ComputeSHA256", ComputeSHA256(blob, 5), 8);
+  short pcm[] = {-32768, -16384, 8192, 16384, 30000};
+  Wave wave = {5, 22050, 16, 1, pcm};
+  printf("IsWaveValid %d %d\n", IsWaveValid(wave), IsWaveValid((Wave){0}));
+  Wave copy = WaveCopy(wave);
+  pcm[2] = 0;
+  printf("WaveCopy %d %d\n", (int)copy.frameCount, ((short *)copy.data)[2]);
+  WaveCrop(&copy, 1, 4);
+  printf("WaveCrop %d %d\n", (int)copy.frameCount, ((short *)copy.data)[0]);
+  float *samples = LoadWaveSamples(copy);
+  printf("LoadWaveSamples %d %d\n", scaled(samples[0]), scaled(samples[2]));
+  UnloadWaveSamples(samples);
+  UnloadWave(copy);
+}
+
+static void hit(const char *name, RayCollision h) {
+  printf("%s %d %d %d %d\n", name, h.hit, scaled(h.distance), scaled(h.point.z),
+         scaled(h.normal.z));
+}
+
+static void camera_cases(void) {
+  Camera camera = {{0, 0, 5}, {0, 0, 0}, {0, 1, 0}, 60, CAMERA_PERSPECTIVE};
+  Matrix m = GetCameraMatrix(camera);
+  printf("GetCameraMatrix %d %d\n", scaled(m.m0), scaled(m.m14));
+  Camera2D cam = {{10, 20}, {2, 3}, 0, 2};
+  m = GetCameraMatrix2D(cam);
+  printf("GetCameraMatrix2D %d %d %d\n", scaled(m.m0), scaled(m.m12), scaled(m.m13));
+  vector("GetWorldToScreenEx", GetWorldToScreenEx((Vector3){1, 2, 0}, camera, 100, 80));
+  vector("GetWorldToScreen", GetWorldToScreen((Vector3){1, 2, 0}, camera));
+  Ray ray = GetScreenToWorldRayEx((Vector2){50, 40}, camera, 100, 80);
+  printf("GetScreenToWorldRayEx %d %d\n", scaled(ray.position.z),
+         scaled(ray.direction.z));
+  Ray direct = GetScreenToWorldRay((Vector2){20, 16}, camera);
+  printf("GetScreenToWorldRay %d %d\n", scaled(direct.position.z),
+         scaled(direct.direction.z));
+  Vector3 a = {-1, -1, 0}, b = {1, -1, 0}, c = {1, 1, 0}, d = {-1, 1, 0};
+  hit("GetRayCollisionSphere", GetRayCollisionSphere(ray, (Vector3){0}, 2));
+  hit("GetRayCollisionBox",
+      GetRayCollisionBox(ray, (BoundingBox){{-1, -1, -1}, {1, 1, 1}}));
+  hit("GetRayCollisionTriangle", GetRayCollisionTriangle(ray, a, b, c));
+  hit("GetRayCollisionQuad", GetRayCollisionQuad(ray, a, b, c, d));
+}
+
+static void paint(void) {
+  unsigned char pix[4] = {12, 45, 89, 255};
+  color("GetPixelColor", GetPixelColor(pix, 7));
+  SetPixelColor(pix, RED, 7);
+  printf("SetPixelColor %d %d %d\n", pix[0], pix[1], pix[2]);
+  Image im;
+  Vector2 a = {2, 2}, b = {3, 9}, c = {9, 3}, d = {6, 6};
+  Rectangle rec = {2, 2, 8, 4};
+  Vector2 pts[] = {a, b, c, d};
+  im = GenImageGradientLinear(9, 8, 90, RED, BLUE);
+  image("GenImageGradientLinear", im);
+  UnloadImage(im);
+  im = GenImageGradientRadial(8, 8, 0.5f, WHITE, BLACK);
+  image("GenImageGradientRadial", im);
+  UnloadImage(im);
+  im = GenImageGradientSquare(8, 8, 0.5f, GREEN, BLUE);
+  image("GenImageGradientSquare", im);
+  UnloadImage(im);
+  im = GenImageText(4, 3, "raylib");
+  image("GenImageText", im);
+  UnloadImage(im);
+  im = GenImageColor(12, 12, BLANK);
+  Image stamp = GenImageChecked(4, 4, 2, 2, LIME, GOLD);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawLineEx(&im, a, c, 3, BLUE);
+  image("ImageDrawLineEx", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawTriangle(&im, a, b, c, RED);
+  image("ImageDrawTriangle", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawTriangleGradient(&im, a, b, c, RED, BLUE, GREEN);
+  image("ImageDrawTriangleGradient", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawTriangleLines(&im, a, b, c, WHITE);
+  image("ImageDrawTriangleLines", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawTriangleFan(&im, pts, 4, GOLD);
+  image("ImageDrawTriangleFan", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawTriangleStrip(&im, pts, 4, SKYBLUE);
+  image("ImageDrawTriangleStrip", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawRectanglePro(&im, rec, (Vector2){1, 1}, 25, RED);
+  image("ImageDrawRectanglePro", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawRectangleGradientEx(&im, rec, RED, GREEN, BLUE, WHITE);
+  image("ImageDrawRectangleGradientEx", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawCircle(&im, 6, 5, 3, RED);
+  image("ImageDrawCircle", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawCircleV(&im, d, 4, BLUE);
+  image("ImageDrawCircleV", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawCircleLines(&im, 4, 5, 3, WHITE);
+  image("ImageDrawCircleLines", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawCircleLinesV(&im, d, 4, PINK);
+  image("ImageDrawCircleLinesV", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawCircleGradient(&im, d, 5, RED, BLUE);
+  image("ImageDrawCircleGradient", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawImage(&im, stamp, 3, 5, WHITE);
+  image("ImageDrawImage", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawImageEx(&im, stamp, d, 90, 1, WHITE);
+  image("ImageDrawImageEx", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawImageRec(&im, stamp, (Rectangle){1, 1, 3, 2}, a, WHITE);
+  image("ImageDrawImageRec", im);
+  ImageClearBackground(&im, BLANK);
+  ImageDrawImagePro(&im, stamp, (Rectangle){0, 0, 4, 4}, (Rectangle){4, 3, 4, 4},
+                    (Vector2){0}, 0, WHITE);
+  image("ImageDrawImagePro", im);
+  int n;
+  Color *palette = LoadImagePalette(stamp, 8, &n);
+  printf("LoadImagePalette %d %d %d\n", n, palette[0].g, palette[1].r);
+  UnloadImagePalette(palette);
+  UnloadImage(stamp);
+  Rectangle box = GetImageAlphaBorder(im, 0.1f);
+  printf("GetImageAlphaBorder %d %d %d %d\n", (int)box.x, (int)box.y, (int)box.width,
+         (int)box.height);
+  ImageAlphaCrop(&im, 0.1f);
+  image("ImageAlphaCrop", im);
+  ImageResizeCanvas(&im, 7, 5, 1, 1, BLANK);
+  image("ImageResizeCanvas", im);
+  ImageToPOT(&im, BLUE);
+  image("ImageToPOT", im);
+  ImageAlphaClear(&im, (Color){80, 90, 100, 128}, 0.5f);
+  image("ImageAlphaClear", im);
+  ImageAlphaPremultiply(&im);
+  image("ImageAlphaPremultiply", im);
+  ImageColorBrightness(&im, 23);
+  image("ImageColorBrightness", im);
+  ImageColorContrast(&im, -30);
+  image("ImageColorContrast", im);
+  ImageRotate(&im, 45);
+  int channels[4] = {0};
+  for (int i = 0; i < im.width * im.height * 4; i++) {
+    channels[i % 4] += ((unsigned char *)im.data)[i];
+  }
+  printf("ImageRotate sums %d %d %d %d %d %d\n", im.width, im.height, channels[0],
+         channels[1], channels[2], channels[3]);
+  UnloadImage(im);
+  im = GenImageColor(5, 4, RED);
+  ImageColorGrayscale(&im);
+  printf("ImageColorGrayscale %d %d\n", im.format, ((unsigned char *)im.data)[0]);
+  ImageFormat(&im, 7);
+  image("ImageFormat", im);
+  UnloadImage(im);
+}
+
+static int logged;
+
+static void capture_log(int level, const char *text, va_list args) {
+  char buf[64];
+  vsnprintf(buf, 64, text, args);
+  if (TextIsEqual(buf, "message 17")) {
+    logged += level;
+  }
+}
+
+static void event(int type, int a, int b, int c) {
+  AutomationEvent e = {0, type, {a, b, c, 0}};
+  PlayAutomationEvent(e);
+}
+
+static void input_cases(void) {
+  printf("InitWindow %d %d\n", GetScreenWidth(), GetScreenHeight());
+  printf("IsWindowReady %d\n", IsWindowReady());
+  printf("SetConfigFlags %d\n", IsWindowState(FLAG_WINDOW_HIDDEN));
+  printf("IsWindowHidden %d\n", IsWindowHidden());
+  printf("IsWindowState %d %d\n", IsWindowState(FLAG_WINDOW_HIDDEN),
+         IsWindowState(FLAG_FULLSCREEN_MODE));
+  printf("GetScreenWidth %d\n", GetScreenWidth());
+  printf("GetScreenHeight %d\n", GetScreenHeight());
+  printf("GetRenderWidth %d\n", GetRenderWidth());
+  printf("GetRenderHeight %d\n", GetRenderHeight());
+  SetTraceLogCallback(capture_log);
+  SetTraceLogLevel(LOG_WARNING);
+  TraceLog(LOG_INFO, "message %d", 17);
+  printf("SetTraceLogLevel %d\n", logged);
+  TraceLog(LOG_WARNING, "message %d", 17);
+  printf("SetTraceLogCallback %d\n", logged);
+  TraceLog(LOG_ERROR, "message %d", 17);
+  printf("TraceLog %d\n", logged);
+  SetTraceLogLevel(LOG_NONE);
+  SetTraceLogCallback(NULL);
+  SetMousePosition(8, 9);
+  vector("SetMousePosition", GetMousePosition());
+  event(7, 12, 14, 0);
+  vector("GetMouseDelta", GetMouseDelta());
+  SetMouseOffset(2, -1);
+  vector("SetMouseOffset", GetMousePosition());
+  SetMouseScale(2, 3);
+  vector("SetMouseScale", GetMousePosition());
+  printf("GetMouseX %d\n", GetMouseX());
+  printf("GetMouseY %d\n", GetMouseY());
+  vector("GetMousePosition", GetMousePosition());
+  SetMouseOffset(0, 0);
+  SetMouseScale(1, 1);
+  event(8, 2, -5, 0);
+  vector("GetMouseWheelMoveV", GetMouseWheelMoveV());
+  printf("GetMouseWheelMove %d\n", scaled(GetMouseWheelMove()));
+  event(16, 0, 17, 22);
+  printf("GetTouchX %d\n", GetTouchX());
+  printf("GetTouchY %d\n", GetTouchY());
+  vector("GetTouchPosition", GetTouchPosition(0));
+  event(17, GESTURE_TAP, 0, 0);
+  SetGesturesEnabled(GESTURE_DRAG);
+  printf("SetGesturesEnabled %d\n", GetGestureDetected());
+  SetGesturesEnabled(GESTURE_TAP | GESTURE_DRAG);
+  printf("GetGestureDetected %d\n", GetGestureDetected());
+  printf("IsGestureDetected %d %d\n", IsGestureDetected(GESTURE_TAP),
+         IsGestureDetected(GESTURE_DRAG));
+  event(2, KEY_A, 0, 0);
+  event(2, KEY_B, 0, 0);
+  printf("PlayAutomationEvent %d %d\n", IsKeyDown(KEY_A), IsKeyDown(KEY_B));
+  printf("IsKeyPressed %d %d\n", IsKeyPressed(KEY_A), IsKeyPressed(KEY_C));
+  printf("IsKeyDown %d %d\n", IsKeyDown(KEY_B), IsKeyDown(KEY_C));
+  printf("IsKeyUp %d %d\n", IsKeyUp(KEY_B), IsKeyUp(KEY_C));
+  int first = GetKeyPressed();
+  printf("GetKeyPressed %d %d\n", first, GetKeyPressed());
+  event(6, 0, 0, 0);
+  printf("IsMouseButtonPressed %d %d\n", IsMouseButtonPressed(0),
+         IsMouseButtonPressed(1));
+  printf("IsMouseButtonDown %d %d\n", IsMouseButtonDown(0), IsMouseButtonDown(1));
+  event(15, 0, 0, 0);
+  printf("IsMouseButtonUp %d %d\n", IsMouseButtonUp(0), IsMouseButtonUp(1));
+  event(9, 0, 0, 0);
+  event(12, 0, 2, 0);
+  event(13, 0, 1, 16384);
+  printf("IsGamepadAvailable %d %d\n", IsGamepadAvailable(0), IsGamepadAvailable(1));
+  printf("IsGamepadButtonPressed %d %d\n", IsGamepadButtonPressed(0, 2),
+         IsGamepadButtonPressed(0, 3));
+  printf("IsGamepadButtonDown %d %d\n", IsGamepadButtonDown(0, 2),
+         IsGamepadButtonDown(0, 3));
+  printf("IsGamepadButtonUp %d %d\n", IsGamepadButtonUp(0, 2), IsGamepadButtonUp(0, 3));
+  printf("GetGamepadAxisMovement %d\n", scaled(GetGamepadAxisMovement(0, 1)));
+  PollInputEvents();
+  printf("PollInputEvents %d %d %d\n", IsKeyPressed(KEY_A), IsKeyDown(KEY_A),
+         scaled(GetMouseWheelMove()));
+  event(1, KEY_A, 0, 0);
+  event(5, 0, 0, 0);
+  event(14, 0, 0, 0);
+  event(9, 0, 0, 0);
+  event(11, 0, 2, 0);
+  printf("IsGamepadButtonReleased %d %d\n", IsGamepadButtonReleased(0, 2),
+         IsGamepadButtonReleased(0, 3));
+  printf("IsKeyReleased %d %d\n", IsKeyReleased(KEY_A), IsKeyReleased(KEY_B));
+  printf("IsMouseButtonReleased %d %d\n", IsMouseButtonReleased(0),
+         IsMouseButtonReleased(1));
+  int before = WindowShouldClose();
+  event(18, 0, 0, 0);
+  printf("WindowShouldClose %d %d\n", before, WindowShouldClose());
+}
+
+static RenderTexture2D target;
+
+static void begin(void) {
+  BeginTextureMode(target);
+  ClearBackground(BLANK);
+}
+
+/* Compare coverage, bounds, centroid and mean color. Single-pixel edges vary
+   across rasterizers. Reject empty draws on both sides. */
+static void observe(const char *name) {
+  EndTextureMode();
+  Image im = LoadImageFromTexture(target.texture);
+  int count = 0, x0 = im.width, y0 = im.height, x1 = -1, y1 = -1, r = 0, g = 0, b = 0,
+      sx = 0, sy = 0;
+  Color *pixels = im.data;
+  for (int y = 0; y < im.height; y++) {
+    for (int x = 0; x < im.width; x++) {
+      Color col = pixels[(im.height - 1 - y) * im.width + x];
+      if (!col.a) {
+        continue;
+      }
+      count++;
+      sx += x;
+      sy += y;
+      r += col.r;
+      g += col.g;
+      b += col.b;
+      if (x < x0) {
+        x0 = x;
+      }
+      if (y < y0) {
+        y0 = y;
+      }
+      if (x > x1) {
+        x1 = x;
+      }
+      if (y > y1) {
+        y1 = y;
+      }
+    }
+  }
+  int n = count ? count : 1;
+  printf("%s ink %d %d %d %d %d %d %d %d %d %d\n", name, count, x0, y0, x1, y1,
+         sx * 10 / n, sy * 10 / n, r / n, g / n, b / n);
+  UnloadImage(im);
+}
+
+static void drawing(void) {
+  Image stamp = GenImageChecked(4, 4, 2, 2, RED, BLUE);
+  Texture2D tex = LoadTextureFromImage(stamp);
+  printf("LoadTextureFromImage %d %d %d\n", tex.width, tex.height, tex.format);
+  printf("IsTextureValid %d %d\n", IsTextureValid(tex), IsTextureValid((Texture2D){0}));
+  Image read = LoadImageFromTexture(tex);
+  image("LoadImageFromTexture", read);
+  UnloadImage(read);
+  ImageClearBackground(&stamp, WHITE);
+  UpdateTexture(tex, stamp.data);
+  read = LoadImageFromTexture(tex);
+  image("UpdateTexture", read);
+  UnloadImage(read);
+  Color patch[] = {BLUE, PINK};
+  UpdateTextureRec(tex, (Rectangle){1, 0, 2, 1}, patch);
+  read = LoadImageFromTexture(tex);
+  image("UpdateTextureRec", read);
+  UnloadImage(read);
+  UpdateTexture(tex, stamp.data);
+  SetShapesTexture(tex, (Rectangle){0, 1, 2, 3});
+  printf("SetShapesTexture %d\n", GetShapesTexture().id == tex.id);
+  Texture2D shapes = GetShapesTexture();
+  printf("GetShapesTexture %d %d\n", shapes.width, shapes.height);
+  Rectangle shape = GetShapesTextureRectangle();
+  printf("GetShapesTextureRectangle %d %d %d\n", (int)shape.y, (int)shape.width,
+         (int)shape.height);
+  RenderTexture2D extra = LoadRenderTextureEx(7, 6, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+  printf("LoadRenderTextureEx %d %d %d\n", extra.texture.width, extra.texture.height,
+         extra.texture.format);
+  UnloadRenderTexture(extra);
+  target = LoadRenderTexture(24, 24);
+  printf("LoadRenderTexture %d %d\n", target.texture.width, target.texture.height);
+  printf("IsRenderTextureValid %d %d\n", IsRenderTextureValid(target),
+         IsRenderTextureValid((RenderTexture2D){0}));
+  BeginDrawing();
+  ClearBackground(GREEN);
+  BeginTextureMode(target);
+  ClearBackground(RED);
+  EndTextureMode();
+  read = LoadImageFromTexture(target.texture);
+  color("BeginTextureMode", GetImageColor(read, 2, 2));
+  color("ClearBackground", GetImageColor(read, 14, 15));
+  UnloadImage(read);
+  ClearBackground(BLUE);
+  read = LoadImageFromScreen();
+  color("EndTextureMode", GetImageColor(read, 4, 4));
+  color("LoadImageFromScreen", GetImageColor(read, 13, 8));
+  UnloadImage(read);
+  EndDrawing();
+  Vector2 a = {4, 4}, b = {4, 19}, c = {19, 5}, d = {19, 19}, mid = {12, 12},
+          size = {14, 12}, zero = {0};
+  Vector2 pts[] = {a, b, c, d};
+  Rectangle rec = {4, 4, 14, 12};
+  Camera2D view = {{5, 6}, {0, 0}, 0, 1};
+  GlyphInfo glyphs[3] = {0};
+  glyphs[0].value = 63;
+  glyphs[1].value = 65;
+  glyphs[1].advanceX = 5;
+  glyphs[2].value = 66;
+  glyphs[2].advanceX = 4;
+  Rectangle rects[] = {{0, 0, 2, 3}, {0, 1, 3, 3}, {1, 1, 2, 3}};
+  Font font = {4, 3, 0, tex, rects, glyphs};
+  int codes[] = {65, 66, 65};
+  printf("IsFontValid %d %d\n", IsFontValid(font), IsFontValid((Font){0}));
+  printf("GetGlyphIndex %d %d\n", GetGlyphIndex(font, 66), GetGlyphIndex(font, 90));
+  GlyphInfo glyph = GetGlyphInfo(font, 65);
+  printf("GetGlyphInfo %d %d\n", glyph.value, glyph.advanceX);
+  Rectangle atlas = GetGlyphAtlasRec(font, 66);
+  printf("GetGlyphAtlasRec %d %d\n", (int)atlas.x, (int)atlas.width);
+  vector("MeasureTextEx", MeasureTextEx(font, "AB", 8, 1));
+  vector("MeasureTextCodepoints", MeasureTextCodepoints(font, codes, 3, 8, 1));
+  SetTextLineSpacing(5);
+  vector("SetTextLineSpacing", MeasureTextEx(font, "AB\nA", 8, 1));
+  begin();
+  BeginScissorMode(6, 4, 8, 10);
+  DrawRectangle(0, 0, 22, 22, RED);
+  EndScissorMode();
+  observe("BeginScissorMode");
+  begin();
+  EndScissorMode();
+  DrawRectangle(1, 1, 20, 20, BLUE);
+  observe("EndScissorMode");
+  begin();
+  BeginMode2D(view);
+  DrawRectangle(1, 1, 5, 5, GOLD);
+  EndMode2D();
+  observe("BeginMode2D");
+  begin();
+  EndMode2D();
+  DrawRectangle(1, 1, 5, 5, GOLD);
+  observe("EndMode2D");
+  begin();
+  DrawPixel(8, 9, RED);
+  observe("DrawPixel");
+  begin();
+  DrawPixelV(mid, GOLD);
+  observe("DrawPixelV");
+  begin();
+  DrawLine(3, 4, 20, 17, RED);
+  observe("DrawLine");
+  begin();
+  DrawLineV(a, d, GREEN);
+  observe("DrawLineV");
+  begin();
+  DrawLineEx(a, d, 3, BLUE);
+  observe("DrawLineEx");
+  begin();
+  DrawLineStrip(pts, 4, PINK);
+  observe("DrawLineStrip");
+  begin();
+  DrawLineBezier(a, d, 3, RED);
+  observe("DrawLineBezier");
+  begin();
+  DrawLineDashed(a, d, 4, 2, RED);
+  observe("DrawLineDashed");
+  begin();
+  DrawTriangle(a, b, c, RED);
+  observe("DrawTriangle");
+  begin();
+  DrawTriangleGradient(a, b, c, RED, BLUE, GREEN);
+  observe("DrawTriangleGradient");
+  begin();
+  DrawTriangleLines(a, b, c, RED);
+  observe("DrawTriangleLines");
+  begin();
+  DrawTriangleLinesEx(a, b, c, 3, RED);
+  observe("DrawTriangleLinesEx");
+  begin();
+  DrawTriangleFan(pts, 4, BLUE);
+  observe("DrawTriangleFan");
+  begin();
+  DrawTriangleStrip(pts, 4, SKYBLUE);
+  observe("DrawTriangleStrip");
+  begin();
+  DrawRectangle(3, 4, 15, 13, GOLD);
+  observe("DrawRectangle");
+  begin();
+  DrawRectangleV(a, size, RED);
+  observe("DrawRectangleV");
+  begin();
+  DrawRectangleRec(rec, BLUE);
+  observe("DrawRectangleRec");
+  begin();
+  DrawRectanglePro(rec, (Vector2){1, 1}, 12, GREEN);
+  observe("DrawRectanglePro");
+  begin();
+  DrawRectangleGradientV(4, 4, 14, 12, RED, BLUE);
+  observe("DrawRectangleGradientV");
+  begin();
+  DrawRectangleGradientH(4, 4, 14, 12, RED, BLUE);
+  observe("DrawRectangleGradientH");
+  begin();
+  DrawRectangleGradientEx(rec, RED, GREEN, BLUE, WHITE);
+  observe("DrawRectangleGradientEx");
+  begin();
+  DrawRectangleLines(4, 4, 14, 12, RED);
+  observe("DrawRectangleLines");
+  begin();
+  DrawRectangleLinesEx(rec, 2, RED);
+  observe("DrawRectangleLinesEx");
+  begin();
+  DrawRectangleRounded(rec, 0.6f, 6, RED);
+  observe("DrawRectangleRounded");
+  begin();
+  DrawRectangleRoundedLines(rec, 0.6f, 6, GREEN);
+  observe("DrawRectangleRoundedLines");
+  begin();
+  DrawRectangleRoundedLinesEx(rec, 0.6f, 6, 2, RED);
+  observe("DrawRectangleRoundedLinesEx");
+  begin();
+  DrawPoly(mid, 5, 9, 15, RED);
+  observe("DrawPoly");
+  begin();
+  DrawPolyLines(mid, 6, 8, 15, PINK);
+  observe("DrawPolyLines");
+  begin();
+  DrawPolyLinesEx(mid, 6, 8, 15, 3, GREEN);
+  observe("DrawPolyLinesEx");
+  begin();
+  DrawCircle(12, 12, 8, RED);
+  observe("DrawCircle");
+  begin();
+  DrawCircleV(mid, 9, BLUE);
+  observe("DrawCircleV");
+  begin();
+  DrawCircleGradient(mid, 9, RED, BLUE);
+  observe("DrawCircleGradient");
+  begin();
+  DrawCircleSector(mid, 9, 10, 260, 16, RED);
+  observe("DrawCircleSector");
+  begin();
+  DrawCircleSectorLines(mid, 9, 10, 260, 16, GREEN);
+  observe("DrawCircleSectorLines");
+  begin();
+  DrawCircleSectorLinesEx(mid, 9, 10, 260, 16, 2, RED);
+  observe("DrawCircleSectorLinesEx");
+  begin();
+  DrawCircleLines(12, 12, 8, RED);
+  observe("DrawCircleLines");
+  begin();
+  DrawCircleLinesV(mid, 7, PINK);
+  observe("DrawCircleLinesV");
+  begin();
+  DrawCircleLinesEx(mid, 8, 3, RED);
+  observe("DrawCircleLinesEx");
+  begin();
+  DrawEllipse(12, 12, 9, 6, GOLD);
+  observe("DrawEllipse");
+  begin();
+  DrawEllipseV(mid, 9, 6, BLUE);
+  observe("DrawEllipseV");
+  begin();
+  DrawEllipseLines(12, 12, 9, 6, RED);
+  observe("DrawEllipseLines");
+  begin();
+  DrawEllipseLinesV(mid, 8, 5, GREEN);
+  observe("DrawEllipseLinesV");
+  begin();
+  DrawEllipseLinesEx(mid, 8, 5, 2, RED);
+  observe("DrawEllipseLinesEx");
+  begin();
+  DrawRing(mid, 4, 9, 0, 270, 16, RED);
+  observe("DrawRing");
+  begin();
+  DrawRingLines(mid, 4, 9, 0, 270, 16, PINK);
+  observe("DrawRingLines");
+  begin();
+  DrawRingLinesEx(mid, 4, 9, 0, 270, 16, 2, BLUE);
+  observe("DrawRingLinesEx");
+  begin();
+  DrawSplineLinear(pts, 4, 3, RED);
+  observe("DrawSplineLinear");
+  begin();
+  DrawSplineBasis(pts, 4, 3, BLUE);
+  observe("DrawSplineBasis");
+  begin();
+  DrawSplineCatmullRom(pts, 4, 3, RED);
+  observe("DrawSplineCatmullRom");
+  begin();
+  DrawSplineBezierQuadratic(pts, 3, 3, BLUE);
+  observe("DrawSplineBezierQuadratic");
+  begin();
+  DrawSplineBezierCubic(pts, 4, 3, RED);
+  observe("DrawSplineBezierCubic");
+  begin();
+  DrawSplineSegmentLinear(a, b, 3, BLUE);
+  observe("DrawSplineSegmentLinear");
+  begin();
+  DrawSplineSegmentBasis(a, b, c, d, 3, GREEN);
+  observe("DrawSplineSegmentBasis");
+  begin();
+  DrawSplineSegmentCatmullRom(a, b, c, d, 3, RED);
+  observe("DrawSplineSegmentCatmullRom");
+  begin();
+  DrawSplineSegmentBezierQuadratic(a, b, c, 3, BLUE);
+  observe("DrawSplineSegmentBezierQuadratic");
+  begin();
+  DrawSplineSegmentBezierCubic(a, b, c, d, 3, RED);
+  observe("DrawSplineSegmentBezierCubic");
+  UpdateTextureRec(tex, (Rectangle){1, 0, 2, 1}, patch);
+  begin();
+  DrawTexture(tex, 4, 6, WHITE);
+  observe("DrawTexture");
+  begin();
+  DrawTextureV(tex, mid, WHITE);
+  observe("DrawTextureV");
+  begin();
+  DrawTextureEx(tex, a, 0, 2, WHITE);
+  observe("DrawTextureEx");
+  begin();
+  DrawTextureRec(tex, (Rectangle){1, 1, 3, 3}, a, RED);
+  observe("DrawTextureRec");
+  begin();
+  DrawTexturePro(tex, (Rectangle){0, 0, 4, 4}, rec, zero, 0, WHITE);
+  observe("DrawTexturePro");
+  begin();
+  DrawTextureNPatch(tex, (NPatchInfo){{0, 0, 4, 4}, 1, 1, 1, 1, NPATCH_NINE_PATCH}, rec,
+                    zero, 0, WHITE);
+  observe("DrawTextureNPatch");
+  begin();
+  DrawTextEx(font, "AB", a, 8, 1, RED);
+  observe("DrawTextEx");
+  begin();
+  DrawTextPro(font, "AB", a, zero, 15, 7, 1, BLUE);
+  observe("DrawTextPro");
+  begin();
+  DrawTextCodepoint(font, 65, a, 8, RED);
+  observe("DrawTextCodepoint");
+  begin();
+  DrawTextCodepoints(font, codes, 3, a, 5, 1, BLUE);
+  observe("DrawTextCodepoints");
+  Camera3D camera = {{3, 4, 7}, {0, 0, 0}, {0, 1, 0}, 6, CAMERA_ORTHOGRAPHIC};
+  Vector3 center = {0}, side = {2, 2, 2}, from = {0, -1, 0}, to = {0, 1, 0},
+          verts[] = {{-2, -1, 0}, {1, -1, 0}, {0, 2, 0}, {2, 2, 0}};
+  begin();
+  BeginMode3D(camera);
+  DrawLine3D(verts[0], verts[2], RED);
+  EndMode3D();
+  observe("DrawLine3D");
+  begin();
+  BeginMode3D(camera);
+  DrawCircle3D(center, 2, to, 45, GREEN);
+  EndMode3D();
+  observe("DrawCircle3D");
+  begin();
+  BeginMode3D(camera);
+  DrawTriangle3D(verts[0], verts[1], verts[2], BLUE);
+  EndMode3D();
+  observe("DrawTriangle3D");
+  begin();
+  BeginMode3D(camera);
+  DrawTriangleStrip3D(verts, 4, RED);
+  EndMode3D();
+  observe("DrawTriangleStrip3D");
+  begin();
+  BeginMode3D(camera);
+  DrawCube(center, 2, 3, 2, BLUE);
+  EndMode3D();
+  observe("DrawCube");
+  begin();
+  BeginMode3D(camera);
+  DrawCubeV(center, side, RED);
+  EndMode3D();
+  observe("DrawCubeV");
+  begin();
+  BeginMode3D(camera);
+  DrawCubeWires(center, 2, 3, 2, RED);
+  EndMode3D();
+  observe("DrawCubeWires");
+  begin();
+  BeginMode3D(camera);
+  DrawCubeWiresV(center, side, GREEN);
+  EndMode3D();
+  observe("DrawCubeWiresV");
+  begin();
+  BeginMode3D(camera);
+  DrawSphereEx(center, 1.6f, 5, 8, RED);
+  EndMode3D();
+  observe("DrawSphereEx");
+  begin();
+  BeginMode3D(camera);
+  DrawSphereWires(center, 1.6f, 5, 8, GOLD);
+  EndMode3D();
+  observe("DrawSphereWires");
+  begin();
+  BeginMode3D(camera);
+  DrawCylinder(from, 1, 1.5f, 2, 8, RED);
+  EndMode3D();
+  observe("DrawCylinder");
+  begin();
+  BeginMode3D(camera);
+  DrawCylinderEx(from, to, 1, 1.5f, 8, RED);
+  EndMode3D();
+  observe("DrawCylinderEx");
+  begin();
+  BeginMode3D(camera);
+  DrawCylinderWires(from, 1, 1.5f, 2, 8, BLUE);
+  EndMode3D();
+  observe("DrawCylinderWires");
+  begin();
+  BeginMode3D(camera);
+  DrawCylinderWiresEx(from, to, 1, 1.5f, 8, RED);
+  EndMode3D();
+  observe("DrawCylinderWiresEx");
+  begin();
+  BeginMode3D(camera);
+  DrawCapsule(from, to, 0.7f, 4, 8, RED);
+  EndMode3D();
+  observe("DrawCapsule");
+  begin();
+  BeginMode3D(camera);
+  DrawCapsuleWires(from, to, 0.7f, 4, 8, GREEN);
+  EndMode3D();
+  observe("DrawCapsuleWires");
+  begin();
+  BeginMode3D(camera);
+  DrawPlane(center, (Vector2){3, 4}, RED);
+  EndMode3D();
+  observe("DrawPlane");
+  begin();
+  BeginMode3D(camera);
+  DrawGrid(4, 1);
+  EndMode3D();
+  observe("DrawGrid");
+  begin();
+  BeginMode3D(camera);
+  DrawBoundingBox((BoundingBox){{-1, -1, -1}, {1, 1, 1}}, BLUE);
+  EndMode3D();
+  observe("DrawBoundingBox");
+  begin();
+  BeginMode3D(camera);
+  DrawCubeV(center, side, GREEN);
+  EndMode3D();
+  observe("BeginMode3D");
+  begin();
+  BeginMode3D(camera);
+  EndMode3D();
+  DrawRectangleRec(rec, BLUE);
+  observe("EndMode3D");
+  UnloadTexture(tex);
+  UnloadImage(stamp);
+  UnloadRenderTexture(target);
+}
+
 int main(void) {
+  SetTraceLogLevel(LOG_NONE);
   geometry();
   colors();
   images();
   text();
+  words();
+  data_cases();
+  paint();
+  SetConfigFlags(FLAG_WINDOW_HIDDEN);
+  InitWindow(40, 32, "ZX");
+  camera_cases();
+  input_cases();
+  drawing();
+  CloseWindow();
+  printf("CloseWindow %d\n", IsWindowReady());
   return 0;
 }

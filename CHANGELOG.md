@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Expand portable C99 raylib drawing, images, text, files and automation on ZX.
+  Add raygui controls and publish separate upstream comparison reports.
+- Measure Linux syscall dispatch across all three x86 ABIs and exercise
+  quotas, swap, asynchronous I/O and more operations in the diskless guest.
+
 - Keep only the newest pending Windows check for pushes to master and build
   two Windows tools at a time. Reuse one private Wine session per test run.
 

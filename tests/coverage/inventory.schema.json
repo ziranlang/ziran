@@ -27,6 +27,7 @@
         "love",
         "libgdx",
         "raylib",
+        "raygui",
         "react",
         "mui",
         "cui",

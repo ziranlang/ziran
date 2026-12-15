@@ -50,6 +50,7 @@ def inventory(header):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
+    parser.add_argument('--suite', choices=['raylib', 'raygui'], default='raylib')
     parser.add_argument('--refresh', action='store_true')
     args = parser.parse_args()
     directory = args.directory.resolve()
@@ -67,17 +68,40 @@ def main():
     header = directory / 'raylib.h'
     verify(header, HEADER_SHA)
     expected = inventory(header)
-    pinned = HERE / 'inventory.json'
+    suite = HERE.parent / args.suite
+    if args.suite == 'raygui':
+        gui = Path(os.environ.get('RAYGUI_HEADER', directory / 'raygui.h'))
+        if 'RAYGUI_HEADER' not in os.environ:
+            subprocess.run(['curl', '-fsSL', 'https://raw.githubusercontent.com/raysan5/raygui/5.0/src/raygui.h', '-o', gui], check=True)
+        digest = '9428525eef081eaec45f8fedbb68199bcbe876f2ce927d5e2a69e811a01ae3a9'
+        verify(gui, digest)
+        (directory / 'raygui.h').write_bytes(gui.read_bytes())
+        url = 'https://github.com/raysan5/raygui/blob/5.0/src/raygui.h'
+        features = []
+        for line, text in enumerate(gui.read_text().splitlines(), 1):
+            if text.startswith('RAYGUIAPI '):
+                name = re.search(r'(\w+)\s*\(', text)[1]
+                group = 'State and style' if line < 813 else 'Icons and text' if line < 825 else 'Controls'
+                features.append(dict(id=name, category=group, name=name, url=f'{url}#L{line}'))
+        if len(features) != 61 or len({row['id'] for row in features}) != len(features):
+            raise ValueError('Incomplete or duplicate raygui inventory')
+        expected.update(suite='raygui', features=features)
+        expected['sources'].insert(0, dict(name='raygui.h', version='5.0', url=url, sha256=digest, license='Zlib'))
+    pinned = suite / 'inventory.json'
     if args.refresh:
         pinned.write_text(json.dumps(expected, indent=2) + '\n')
         return
     if json.loads(pinned.read_text()) != expected:
         raise ValueError('Pinned raylib inventory differs from the release header')
     binary = directory / 'reference'
-    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, HERE / 'cases.c',
+    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, suite / 'cases.c',
                     directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
                     '-o', binary], check=True)
-    subprocess.run([binary], check=True)
+    env = os.environ.copy()
+    for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
+        env.pop(key, None)
+    env['HARMONY_DESKTOP_RECOVERY'] = '0'
+    subprocess.run(['xvfb-run', '-a', binary], cwd=directory, env=env, check=True)
 
 
 if __name__ == '__main__':

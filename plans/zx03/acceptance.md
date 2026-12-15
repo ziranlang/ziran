@@ -377,6 +377,24 @@ calls and zero interpreted calls. Of 453 CPU samples, 37 fell in `ShoveyLoadData
 34 in `zx_lua_fetch` and 19 in `zx_builder_get`. There were 1,352 timer overruns.
 Treat these as leads for reducing repeated field lookup and board decoding.
 
+The [rendered timeline](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey#game-timeline)
+separates the first draw (453.625 vs 656.514 ms), the winning frame (74.987 vs
+49.918 ms) and the next 120 intervals (281.285 vs 551.688 ms). For the winning
+move, key handling took 73.329 vs 44.589 ms and included 0.532 vs 24.411 ms
+in file writes. Profile completion processing separately from encoding. Three
+extra ZX03 software GL runs spent a median 220.52 ms in buffer swaps over 176
+frames, including 104.86 ms across the 45 intervals immediately after the win.
+These calls can wait for earlier drawing. Do not add them to frame time.
+
+A temporary counter in `zx_lua_byte_field` saw 10,243,962 lookups and
+18,028,099 bucket probes in one isolated rules replay. Two experiments with
+the same generated C and runner lost to the current implementation. Median
+time across 12 runs was 376.846 ms unchanged, 395.781 ms with a thread-local
+bucket hint and 425.269 ms with only a first-bucket identity check before
+calling `zx_table_get`. A separate 12-run comparison found little change with
+`-O2` (374.386 vs 374.229 ms at `-O1`). None of these changes shipped. Focus on
+eliminating repeated reads across proven effect-free regions.
+
 ## Implementation sequence and exit criteria
 
 Each row is open. Use one small cross-language program throughout the first

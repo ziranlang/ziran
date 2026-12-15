@@ -196,10 +196,13 @@ static void emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     fputs(" && zx_bound_binding(r,", out);
     reference(out, p, f, regs, 'R', t->bound - 1);
     fprintf(out, ",%u,%u,%u,UINT64_C(%" PRIu64 "),%u,%u)", t->marker, t->name,
-            t->callee - 1, t->captures, t->receiver, t->prepend);
-  } else if (t->callee) {
-    fprintf(out, " && zx_numeric_binding(r,%u,%u,%u,UINT64_C(%" PRIu64 "))", t->module,
-            t->slot, t->callee - 1, t->captures);
+            t->callees[0].id, t->callees[0].captures, t->receiver, t->prepend);
+  } else {
+    for (unsigned i = 0; i < t->callee_count; ++i) {
+      const ZxTraceCallee *c = t->callees + i;
+      fprintf(out, " && zx_numeric_binding(r,%u,%u,%u,UINT64_C(%" PRIu64 "))",
+              c->module, c->slot, c->id, c->captures);
+    }
   }
   if (t->binding_count) {
     fprintf(out, " && zx_trace_bindings(r,&frame,path,%u)", t->binding_count);

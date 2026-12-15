@@ -21,6 +21,7 @@ enum {
   ZX_TRACE_FIRST_LIST = ZX_TRACE_REGS + ZX_TRACE_STEPS,
   ZX_TRACE_LISTS = 8,
   ZX_TRACE_ITEMS = 8,
+  ZX_TRACE_CALLEES = 4,
   ZX_TRACE_SIZED = 251,
   ZX_TRACE_FLEX_ITEM = 252,
   ZX_TRACE_BOXED_KEY = 253,
@@ -58,6 +59,11 @@ typedef struct {
 } ZxTraceField;
 
 typedef struct {
+  unsigned id, module, slot;
+  uint64_t captures;
+} ZxTraceCallee;
+
+typedef struct {
   ZxTraceStep steps[ZX_TRACE_STEPS];
   unsigned char type[ZX_TRACE_FIRST_LIST + ZX_TRACE_LISTS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
@@ -67,8 +73,8 @@ typedef struct {
   unsigned field_count;
   unsigned slots, cells, next, iterator, missing, length_name;
   unsigned bound, marker, name, receiver, prepend;
-  unsigned callee, module, slot; /* one plus the guarded function ID */
-  uint64_t captures;
+  unsigned callee_count;
+  ZxTraceCallee callees[ZX_TRACE_CALLEES];
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
   unsigned reads_array;
@@ -162,12 +168,78 @@ static inline int zx_trace_arithmetic(ZxScalarTrace *t, const ZxPackedLeaf *leaf
   return 1;
 }
 
-/* Direct execution can inspect the current binding. During AOT compilation
-   nominate only a unique body with the right module, arity and receiver mode.
-   Both tiers guard the actual wrapper and its captures on every batch. */
+/* Follow the frontend's function wrapper back to its closure. This only
+   predicts a target. No assignment is assumed to dominate a call, and the
+   generated loop must check the current global and captures at entry. */
+static inline unsigned zx_trace_wrapped(const ZxFunction *f, unsigned end,
+                                        unsigned value) {
+  if (end < 6) {
+    return UINT32_MAX;
+  }
+  const ZxInstruction *op = f->code + end - 6;
+  if (op[0].op != ZX_OP_CLOSURE || op[1].op != ZX_OP_BUILTIN ||
+      op[1].args[1] != ZX_BUILTIN_FUNCTION_WRAP || op[2].op != ZX_OP_NUMBER ||
+      op[3].op != ZX_OP_NUMBER || op[4].op != ZX_OP_NUMBER || op[5].op != ZX_OP_CALL ||
+      op[5].count != 6 || op[5].args[0] != value || op[5].args[1] != op[1].args[0] ||
+      op[5].args[2] != op[0].args[0]) {
+    return UINT32_MAX;
+  }
+  return op[0].args[1];
+}
+
+/* A module-level definition may call a factory to capture defaults. Follow
+   that call through its returned wrapper, even if the module has other
+   functions with the same signature. Limit work per ambiguous call site. */
+static inline unsigned zx_trace_assignment(const ZxProgram *p, unsigned module,
+                                           unsigned slot) {
+  unsigned budget = 65536;
+  for (unsigned i = 0; i < p->function_count; ++i) {
+    const ZxFunction *f = p->functions + i;
+    if (f->module != module) {
+      continue;
+    }
+    for (unsigned j = 0; j < f->length; ++j) {
+      if (!budget--) {
+        return UINT32_MAX;
+      }
+      const ZxInstruction *store = f->code + j;
+      if (store->op != ZX_OP_GLOBAL_SET || store->args[0] != module ||
+          store->args[1] != slot) {
+        continue;
+      }
+      unsigned value = store->args[2];
+      unsigned id = zx_trace_wrapped(f, j, value);
+      if (id < p->function_count) {
+        return id;
+      }
+      if (j < 8 || store[-1].op != ZX_OP_CALL || store[-1].count != 3 ||
+          store[-1].args[0] != value || store[-2].op != ZX_OP_ARRAY ||
+          store[-2].args[0] != store[-1].args[2]) {
+        continue;
+      }
+      unsigned factory = zx_trace_wrapped(f, j - 2, store[-1].args[1]);
+      if (factory >= p->function_count) {
+        continue;
+      }
+      const ZxFunction *body = p->functions + factory;
+      if (body->length && body->code[body->length - 1].op == ZX_OP_RETURN) {
+        id = zx_trace_wrapped(body, body->length - 1,
+                              body->code[body->length - 1].args[0]);
+        if (id < p->function_count) {
+          return id;
+        }
+      }
+    }
+  }
+  return UINT32_MAX;
+}
+
+/* Direct execution can inspect the current binding. AOT uses a unique body
+   or resolves the slot assignment when several bodies match. Both tiers
+   guard the actual wrapper and its captures on every batch. */
 static inline unsigned zx_trace_target(const ZxProgram *p, const ZxValue *fn,
-                                       unsigned module, unsigned arity, int bound,
-                                       ZxPackedLeaf *leaf) {
+                                       unsigned module, unsigned slot, unsigned arity,
+                                       int bound, ZxPackedLeaf *leaf) {
   unsigned id = UINT32_MAX;
   if (fn) {
     if (fn->type != ZX_FUNCTION || fn->heap->builtin != ZX_HEAP_NATIVE ||
@@ -182,14 +254,16 @@ static inline unsigned zx_trace_target(const ZxProgram *p, const ZxValue *fn,
       if (f->module == module && zx_analyze_pack(p, f, leaf) &&
           !!leaf->receiver == bound && !leaf->conditional && leaf->arity == arity) {
         if (id != UINT32_MAX) {
-          return UINT32_MAX;
+          id = bound ? UINT32_MAX : zx_trace_assignment(p, module, slot);
+          break;
         }
         id = i;
       }
     }
   }
-  if (id >= p->function_count || !zx_analyze_pack(p, p->functions + id, leaf) ||
-      !!leaf->receiver != bound || leaf->conditional || leaf->arity != arity) {
+  if (id >= p->function_count || (!fn && p->functions[id].module != module) ||
+      !zx_analyze_pack(p, p->functions + id, leaf) || !!leaf->receiver != bound ||
+      leaf->conditional || leaf->arity != arity) {
     return UINT32_MAX;
   }
   return id;
@@ -199,24 +273,34 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
                                   const uint32_t *global, const ZxInstruction *call,
                                   unsigned regs) {
   unsigned module = global[1], slot = global[2];
-  if (t->callee || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
+  if (t->bound || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
     return 0;
   }
   const ZxValue *globals = p->modules[module].globals;
   const ZxValue *fn = globals && globals[slot].type != ZX_VOID ? globals + slot : NULL;
   ZxPackedLeaf leaf;
-  unsigned id = zx_trace_target(p, fn, module, call->count - 2, 0, &leaf);
-  if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
+  /* The batch cannot change a global or call user code. Repeated uses of
+     a slot share its entry check, including calls nested in arguments. */
+  unsigned i = 0;
+  while (i < t->callee_count &&
+         (t->callees[i].module != module || t->callees[i].slot != slot)) {
+    ++i;
+  }
+  if (i == t->callee_count) {
+    if (i == ZX_TRACE_CALLEES) {
+      return 0;
+    }
+    unsigned id = zx_trace_target(p, fn, module, slot, call->count - 2, 0, &leaf);
+    if (id == UINT32_MAX) {
+      return 0;
+    }
+    t->callees[t->callee_count++] = (ZxTraceCallee){id, module, slot, leaf.captures};
+  } else if (!zx_analyze_pack(p, p->functions + t->callees[i].id, &leaf) ||
+             leaf.arity != call->count - 2) {
     return 0;
   }
-  if (!zx_trace_arithmetic(t, &leaf, call, regs, 0, 0)) {
-    return 0;
-  }
-  t->callee = id + 1;
-  t->module = module;
-  t->slot = slot;
-  t->captures = leaf.captures;
-  return 1;
+  return t->count + leaf.count <= ZX_TRACE_STEPS &&
+         zx_trace_arithmetic(t, &leaf, call, regs, 0, 0);
 }
 
 /* Folding an index or a type check may leave a literal with no consumers.
@@ -406,7 +490,7 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
                                   unsigned marker) {
   unsigned arity = call->count - 5;
   unsigned object = t->alias[call->args[3]];
-  if (t->callee || object >= regs || arity > ZX_PACK_ARGS) {
+  if (t->callee_count || object >= regs || arity > ZX_PACK_ARGS) {
     return 0;
   }
   const ZxValue *fn = live ? zx_plain_field(live[object], p->strings[name]) : NULL;
@@ -414,7 +498,7 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
     return 0;
   }
   ZxPackedLeaf leaf;
-  unsigned id = zx_trace_target(p, fn, module, arity, 1, &leaf);
+  unsigned id = zx_trace_target(p, fn, module, UINT32_MAX, arity, 1, &leaf);
   if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
     return 0;
   }
@@ -428,8 +512,7 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
   t->name = name;
   t->receiver = leaf.receiver - 1;
   t->prepend = leaf.prepend;
-  t->callee = id + 1;
-  t->captures = leaf.captures;
+  t->callees[t->callee_count++] = (ZxTraceCallee){id, module, 0, leaf.captures};
   return 1;
 }
 
@@ -1116,9 +1199,9 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     }
   }
   if ((t->field_count && (reads_map || t->iterator || t->store || t->append ||
-                          (t->callee && !t->bound))) ||
+                          (t->callee_count && !t->bound))) ||
       !exit || (t->append && t->reads_array) || (t->cells && !t->iterator) ||
-      (t->iterator && (t->append || t->callee || t->binding_count ||
+      (t->iterator && (t->append || t->callee_count || t->binding_count ||
                        (t->store && !zx_trace_boxed_key(t, t->key))))) {
     return 0;
   }
@@ -1225,11 +1308,11 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
 static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->field_count || t->iterator || t->length_name || t->callee || t->store ||
+  if (t->field_count || t->iterator || t->length_name || t->callee_count || t->store ||
       !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
-      other->field_count || other->iterator || other->length_name || other->callee ||
-      other->store || other->invariant != t->invariant ||
+      other->field_count || other->iterator || other->length_name ||
+      other->callee_count || other->store || other->invariant != t->invariant ||
       (t->append && other->append && t->append != other->append) ||
       ((t->append || other->append) && (t->reads_array || other->reads_array)) ||
       other->cells || t->cells || other->binding_count != t->binding_count ||

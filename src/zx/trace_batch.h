@@ -64,13 +64,17 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     }
   }
   if (t->bound) {
-    if (!zx_bound_binding(r, regs[t->bound - 1], t->marker, t->name, t->callee - 1,
-                          t->captures, t->receiver, t->prepend)) {
+    if (!zx_bound_binding(r, regs[t->bound - 1], t->marker, t->name, t->callees[0].id,
+                          t->callees[0].captures, t->receiver, t->prepend)) {
       return 0;
     }
-  } else if (t->callee &&
-             !zx_numeric_binding(r, t->module, t->slot, t->callee - 1, t->captures)) {
-    return 0;
+  } else {
+    for (unsigned i = 0; i < t->callee_count; ++i) {
+      const ZxTraceCallee *c = t->callees + i;
+      if (!zx_numeric_binding(r, c->module, c->slot, c->id, c->captures)) {
+        return 0;
+      }
+    }
   }
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
@@ -242,7 +246,7 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       return 1;
     }
     /* Only another branch or a changed callee can yield a different plan. */
-    if (!site->primary.forks && !site->primary.callee) {
+    if (!site->primary.forks && !site->primary.callee_count) {
       return 0;
     }
   }

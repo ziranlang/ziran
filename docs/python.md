@@ -57,6 +57,13 @@ unsupported. Class definitions support `@staticmethod`, `@classmethod`,
 
 These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
 
+`_string.formatter_parser` and `_string.formatter_field_name_split` return
+iterators that parse one field or lookup at a time. Numeric keys use ZX numbers
+and can lose precision above 2⁵³ − 1. `_json` provides `encode_basestring`,
+`encode_basestring_ascii` and `scanstring`. `json.dumps` uses the same encoders.
+`scanstring` counts Unicode characters for its cursor and `JSONDecodeError`
+locations. The `_json` encoder and scanner factories are unsupported.
+
 `io` and `_io` provide `StringIO` and `BytesIO` for in-memory reads, writes,
 seeking, truncation and context management. Text streams count Unicode characters
 and use the default newline mode. `_pyio` provides `BytesIO`. Its `StringIO`

@@ -349,9 +349,10 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 #else
   int portable = 1;
 #endif
-  if (portable && primary->carried && primary->count <= ZX_REDUCE_STEPS) {
-    int reduced =
-        zx_trace_reduce(r, primary, other, fork, frame, extra, v, wide, state, cursor);
+  if (portable && (primary->carried || destination) &&
+      primary->count <= ZX_REDUCE_STEPS) {
+    int reduced = zx_trace_columns(r, primary, other, fork, frame, extra, v, wide,
+                                   state, cursor, destination);
     if (reduced) {
       return reduced;
     }

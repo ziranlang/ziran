@@ -2,7 +2,7 @@
 #define ZIRAN_ZX_TRACE_REDUCE_H
 
 /* Dispatch an independent arithmetic operation once for a column of inputs.
-   Only the reduction itself is ordered. Nothing in a rejected column can
+   Keep additions and appends in order. Nothing in a rejected column can
    change the loop header, including a guard on a filtered-out lane. */
 enum { ZX_REDUCE_WIDTH = 32, ZX_REDUCE_STEPS = 16 };
 
@@ -48,15 +48,29 @@ static int zx_reduce_column(const ZxColumn *c, unsigned n) {
 /* A range ends in a fixed counter advance. An iterator advances through
    the common pull instead. The idle arm cannot perform any other work. */
 static int zx_reduce_tail(const ZxScalarTrace *t, unsigned counter, unsigned first,
-                          double *stride) {
+                          const double *v, double *stride) {
   unsigned end = t->count;
   if (!t->iterator) {
     if (!end || t->alias[counter] != ZX_TRACE_REGS + end - 1) {
       return 0;
     }
     const ZxTraceStep *step = t->steps + --end;
-    if (step->op != ZX_TRACE_PLAIN || step->left != counter ||
-        !zx_trace_sample(t, step->right, NULL, 0, stride) || !*stride) {
+    if (step->op != ZX_TRACE_PLAIN || step->left != counter) {
+      return 0;
+    }
+    unsigned id = step->right;
+    if (id < ZX_TRACE_REGS && t->type[id] == ZX_NUMBER && t->alias[id] == id) {
+      /* The merged carry set also covers a write on the other arm. */
+      for (unsigned j = 0; j < t->carried; ++j) {
+        if (t->carry[j] == id) {
+          return 0;
+        }
+      }
+      *stride = v[id];
+    } else if (!zx_trace_sample(t, id, NULL, 0, stride)) {
+      return 0;
+    }
+    if (!*stride) {
       return 0;
     }
   }
@@ -68,12 +82,13 @@ static int zx_reduce_tail(const ZxScalarTrace *t, unsigned counter, unsigned fir
   return 1;
 }
 
-/* The input and an optional copy of the current item are the only state
-   carried alongside the sum. Neither the bound nor the stride can change. */
-static int zx_trace_reduce(ZxRuntime *r, const ZxScalarTrace *primary,
-                           const ZxScalarTrace *other, unsigned fork, ZxFrame *frame,
-                           ZxValue **extra, const double *v, unsigned wide,
-                           ZxValue *state, size_t cursor) {
+/* Only the counter and a copy of the current item can change alongside
+   a single sum or a write-only list. Preserve the final append for replay
+   even when a filter skipped the write or the list just reached capacity. */
+static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
+                            const ZxScalarTrace *other, unsigned fork, ZxFrame *frame,
+                            ZxValue **extra, const double *v, unsigned wide,
+                            ZxValue *state, size_t cursor, ZxHeap *destination) {
   unsigned k = primary->invariant;
   unsigned body = k + (state ? 1 : 2);
   if (primary->carried > 3 || primary->count < body ||
@@ -113,33 +128,65 @@ static int zx_trace_reduce(ZxRuntime *r, const ZxScalarTrace *primary,
     }
     sum = id;
   }
-  if (sum == ZX_TRACE_REGS || (wide != ZX_TRACE_REGS && wide != sum) ||
-      !zx_trace_reduction(primary, sum)) {
-    return 0;
-  }
   const ZxScalarTrace *t = primary;
-  double stride = 0;
-  const ZxScalarTrace *idle = NULL;
-  if (fork < ZX_TRACE_STEPS) {
-    if (!zx_trace_reduction(other, sum)) {
+  const ZxScalarTrace *idle = fork < ZX_TRACE_STEPS ? other : NULL;
+  const ZxTraceStep *update = NULL;
+  unsigned term;
+  if (destination) {
+    if (sum != ZX_TRACE_REGS || wide != ZX_TRACE_REGS || primary->commit ||
+        primary->store || primary->reads_array || primary->row || primary->split ||
+        primary->method_count || primary->callee_count) {
       return 0;
     }
-    idle = other;
-    if (primary->alias[sum] == sum) {
+    if (idle && primary->element == 255) {
       t = other;
       idle = primary;
     }
+    if (t->element == 255 || (idle && idle->element != 255)) {
+      return 0;
+    }
+    term = t->element;
+  } else {
+    if (sum == ZX_TRACE_REGS || (wide != ZX_TRACE_REGS && wide != sum) ||
+        !zx_trace_reduction(primary, sum) ||
+        (idle && !zx_trace_reduction(other, sum))) {
+      return 0;
+    }
+    if (idle && primary->alias[sum] == sum) {
+      t = other;
+      idle = primary;
+    }
+    if (t->alias[sum] < ZX_TRACE_REGS || (idle && idle->alias[sum] != sum)) {
+      return 0;
+    }
+    update = t->steps + (t->alias[sum] - ZX_TRACE_REGS);
+    term = update->left == sum ? update->right : update->left;
   }
-  double skip = 0;
-  if (t->alias[sum] < ZX_TRACE_REGS || !zx_reduce_tail(t, counter, t->count, &stride) ||
-      (idle && (idle->alias[sum] != sum ||
-                !zx_reduce_tail(idle, counter, fork + 1, &skip) || skip != stride))) {
+  double stride = 0, skip = 0;
+  if (!zx_reduce_tail(t, counter, t->count, v, &stride) ||
+      (idle &&
+       (!zx_reduce_tail(idle, counter, fork + 1, v, &skip) || skip != stride))) {
     return 0;
   }
-  const ZxTraceStep *update = t->steps + (t->alias[sum] - ZX_TRACE_REGS);
-  unsigned term = update->left == sum ? update->right : update->left;
   double input[ZX_REDUCE_WIDTH], rows[ZX_REDUCE_STEPS][ZX_REDUCE_WIDTH];
   const double *sources[ZX_TRACE_REGS + ZX_REDUCE_STEPS] = {0}, *filter = NULL;
+  /* Only broadcast numbers that remain unchanged on both backedges.
+     The sign of a runtime stride is itself an entry guard. */
+  double stable[4][ZX_REDUCE_WIDTH];
+  unsigned used = 0;
+  for (unsigned id = 0; id < primary->slots; ++id) {
+    if (primary->type[id] != ZX_NUMBER || primary->alias[id] != id ||
+        (idle && other->alias[id] != id) || id == counter || id == sum) {
+      continue;
+    }
+    if (used == 4) {
+      return 0;
+    }
+    for (unsigned j = 0; j < ZX_REDUCE_WIDTH; ++j) {
+      stable[used][j] = v[id];
+    }
+    sources[id] = stable[used++];
+  }
   sources[counter] = input;
   ZxColumn columns[ZX_REDUCE_STEPS];
   unsigned count = 0;
@@ -150,7 +197,24 @@ static int zx_trace_reduce(ZxRuntime *r, const ZxScalarTrace *primary,
         rows[i][j] = zx_scalar_constant(s->bits);
       }
     } else if (i < k) {
-      return 0;
+      if (s->left >= ZX_TRACE_REGS + i || !sources[s->left] || s->left == counter) {
+        return 0;
+      }
+      double left = sources[s->left][0];
+      if (s->op == ZX_TRACE_TRUE || s->op == ZX_TRACE_FALSE) {
+        if ((left != 0) != (s->op == ZX_TRACE_TRUE)) {
+          return 0;
+        }
+        continue;
+      }
+      if (s->op > ZX_GUARD_TRUTH || s->right >= ZX_TRACE_REGS + i ||
+          !sources[s->right] || s->right == counter ||
+          !zx_guard_number(s->op, left, sources[s->right][0], rows[i])) {
+        return 0;
+      }
+      for (unsigned j = 1; j < ZX_REDUCE_WIDTH; ++j) {
+        rows[i][j] = rows[i][0];
+      }
     } else if (i < body || s == update) {
       continue;
     } else if (i == fork) {
@@ -182,14 +246,16 @@ static int zx_trace_reduce(ZxRuntime *r, const ZxScalarTrace *primary,
   if (!terms) {
     return 0;
   }
-  ZxValue *acc =
-      sum < frame->nregisters ? frame->registers + sum : extra[sum - frame->nregisters];
+  ZxValue pending = {.type = ZX_VOID};
   ZxAccumulator total = {0}, previous = {0};
-  if (wide == sum &&
-      (r->depth >= 504 || r->lua_debug_event || !zx_accumulator_start(*acc, &total))) {
-    return 0;
+  if (wide != ZX_TRACE_REGS) {
+    ZxValue *acc = sum < frame->nregisters ? frame->registers + sum
+                                           : extra[sum - frame->nregisters];
+    if (r->depth >= 504 || r->lua_debug_event || !zx_accumulator_start(*acc, &total)) {
+      return 0;
+    }
   }
-  double value = v[sum], before = 0, last = 0, prior = 0;
+  double value = destination ? 0 : v[sum], before = 0, last = 0, prior = 0;
   double x = state ? 0 : v[counter], end = state ? 0 : v[bound];
   unsigned completed = 0, limit = zx_trace_limit(primary);
   while (completed < limit) {
@@ -218,7 +284,14 @@ static int zx_trace_reduce(ZxRuntime *r, const ZxScalarTrace *primary,
     }
     for (unsigned j = 0; j < n; ++j) {
       double old = value;
-      if (!filter || ((filter[j] != 0) == (t->steps[fork].op == ZX_TRACE_TRUE))) {
+      int selected =
+          !filter || ((filter[j] != 0) == (t->steps[fork].op == ZX_TRACE_TRUE));
+      if (destination) {
+        ZxValue item = selected ? (ZxValue){ZX_NUMBER, .number = terms[j]} : zx_void();
+        if (!zx_trace_append(destination, &pending, item)) {
+          goto done;
+        }
+      } else if (selected) {
         if (wide == sum) {
           if (!zx_accumulator_step(&total, &previous,
                                    update->op == ZX_GUARD_SUB ? -terms[j] : terms[j])) {

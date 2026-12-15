@@ -62,8 +62,8 @@ static inline int zx_trace_length(const ZxHeap *h, double *out) {
   if (h->type != ZX_TABLE) {
     return zx_plain_length((ZxValue){h->type, .heap = (ZxHeap *)h}, out);
   }
-  const ZxTable *t = h->data;
-  if (t->used || (h->length && h->items[h->length - 1].type == ZX_VOID)) {
+  if (!zx_table_dense_end(h) ||
+      (h->length && h->items[h->length - 1].type == ZX_VOID)) {
     return 0;
   }
   *out = (double)h->length;
@@ -97,11 +97,14 @@ static inline int zx_trace_store(ZxHeap *h, double key, double value,
   ZxValue *slot;
   if (h->type == ZX_TABLE) {
     const ZxTable *t = h->data;
-    if (t->used || t->metatable.type == ZX_TABLE || !(key >= 1 && key <= h->capacity) ||
+    if (t->metatable.type == ZX_TABLE || !(key >= 1 && key <= h->capacity) ||
         (size_t)key != key) {
       return 0;
     }
     if (key == (double)(h->length + 1)) {
+      if (!zx_table_dense_end(h)) {
+        return 0;
+      }
       h->items[h->length++] = (ZxValue){ZX_NUMBER, .number = value};
       *undo = (ZxTraceWrite){.appended = h};
       return 1;

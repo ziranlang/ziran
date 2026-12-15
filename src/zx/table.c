@@ -160,7 +160,7 @@ static int array_index(ZxValue key, size_t *index) {
     return 0;
   }
   double n = key.number;
-  if (!(n >= 1) || n > (double)SIZE_MAX || floor(n) != n) {
+  if (!(n >= 1) || n >= (double)SIZE_MAX + 1.0 || floor(n) != n) {
     return 0;
   }
   *index = (size_t)n;
@@ -347,13 +347,15 @@ void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
       return;
     }
     if (index == heap->length + 1 && value.type != ZX_VOID) {
-      ZxTableNode *stale = find_node(t, key);
-      if (stale) {
-        stale->value = zx_void();
+      if (!zx_table_dense_end(heap)) {
+        ZxTableNode *stale = find_node(t, key);
+        if (stale) {
+          stale->value = zx_void();
+        }
       }
       zx_reserve_values(r, heap, index);
       heap->items[heap->length++] = value;
-      for (;;) {
+      while (!zx_table_dense_end(heap)) {
         ZxTableNode *next = find_node(t, zx_number((double)heap->length + 1));
         if (!next || next->value.type == ZX_VOID) {
           break;
@@ -363,6 +365,9 @@ void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
         next->value = zx_void();
       }
       return;
+    }
+    if (value.type != ZX_VOID && index > heap->table_sparse_end) {
+      heap->table_sparse_end = index < UINT32_MAX ? (uint32_t)index : UINT32_MAX;
     }
   }
   if (key.type == ZX_NUMBER && key.number == 0) {
@@ -378,7 +383,7 @@ void zx_table_set(ZxRuntime *r, ZxValue table, ZxValue key, ZxValue value) {
 
 ZxValue *zx_table_append_span(ZxRuntime *r, ZxValue table, size_t first, size_t count) {
   if (table.type != ZX_TABLE || table.heap->length + 1 != first ||
-      table_of(table)->capacity || table_of(table)->metatable.type != ZX_VOID ||
+      !zx_table_dense_end(table.heap) || table_of(table)->metatable.type != ZX_VOID ||
       count >= SIZE_MAX - table.heap->length) {
     return NULL;
   }
@@ -403,6 +408,9 @@ size_t zx_table_length(ZxValue table) {
       }
     }
     return low;
+  }
+  if (zx_table_dense_end(heap)) {
+    return length;
   }
   ZxTable *t = table_of(table);
   size_t i = length;

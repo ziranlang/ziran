@@ -39,6 +39,7 @@ static const uint32_t zx_native_layout[] = {
     FIELD(ZxHeap, type),
     FIELD(ZxHeap, builtin),
     FIELD(ZxHeap, function),
+    FIELD(ZxHeap, table_sparse_end),
     FIELD(ZxHeap, length),
     FIELD(ZxHeap, capacity),
     FIELD(ZxHeap, text),

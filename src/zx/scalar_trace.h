@@ -9,8 +9,9 @@
 
 /* Describe one acyclic path from a loop header to its backedge. Copies alias
    their source; each calculation gets a fresh name. Only carried numeric values
-   change between iterations. An exit leaves the inputs of the last complete
-   iteration in the frame. Replaying that iteration rebuilds every other
+   change between iterations. Unless all other writes are proven dead, an
+   exit leaves the inputs of the last completed iteration in the frame.
+   Replaying that iteration rebuilds every other
    register, including the callee and label needed by a failing guard. A single
    append is allowed only when the trace cannot read back its destination.
    The final append is left to the replay, even on overflow or early exit. */
@@ -83,7 +84,7 @@ typedef struct {
   ZxTraceCallee callees[ZX_TRACE_CALLEES];
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
-  unsigned reads_array;
+  unsigned reads_array, commit;
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
@@ -1274,28 +1275,29 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
   return 1;
 }
 
-/* One arm can use extra scratch registers. Before dropping an assignment,
-   prove that every path from the next header overwrites it before any read,
-   including paths that leave the loop. Unknown operations end the proof. */
+/* Prove that a scratch register is overwritten before any possible read.
+   Follow exits and enclosing loops as well as the body. An unknown operation
+   or an edge outside the bounded window ends the proof. Each instruction is
+   queued at most once because every incoming path still has the old value. */
 static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg) {
-  unsigned char reachable[ZX_TRACE_STEPS + 1] = {1};
-  for (unsigned i = 0; i < ZX_TRACE_STEPS; ++i) {
-    if (!reachable[i]) {
-      continue;
-    }
-    if (i >= f->length - top) {
-      return 0;
-    }
-    const ZxInstruction *ins = &f->code[top + i];
+  unsigned base = top > ZX_TRACE_STEPS ? top - ZX_TRACE_STEPS : 0;
+  unsigned char seen[256] = {0}, pending[256];
+  unsigned count = 1;
+  pending[0] = top - base;
+  seen[top - base] = 1;
+  while (count) {
+    unsigned pc = base + pending[--count];
+    const ZxInstruction *ins = &f->code[pc];
     const uint32_t *a = ins->args;
     unsigned op = ins->op;
     if (op == ZX_OP_BRANCH || op == ZX_OP_JUMP) {
       unsigned target = a[op == ZX_OP_BRANCH];
-      if (target != top) {
-        if (target <= top + i || target - top >= ZX_TRACE_STEPS) {
-          return 0;
-        }
-        reachable[target - top] = 1;
+      if (target >= f->length || target - base >= sizeof seen) {
+        return 0;
+      }
+      if (!seen[target - base]) {
+        seen[target - base] = 1;
+        pending[count++] = target - base;
       }
       if (op == ZX_OP_JUMP) {
         continue;
@@ -1316,6 +1318,7 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
       unsigned first;
       switch (op) {
       case ZX_OP_MOVE:
+      case ZX_OP_GET:
       case ZX_OP_CALL:
         first = 1;
         break;
@@ -1325,6 +1328,7 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
         first = 2;
         break;
       case ZX_OP_GLOBAL_GET:
+      case ZX_OP_BUILTIN:
       case ZX_OP_CAPTURE_GET:
       case ZX_OP_BOOLEAN:
       case ZX_OP_NUMBER:
@@ -1345,9 +1349,32 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
         continue;
       }
     }
-    reachable[i + 1] = 1;
+    if (pc + 1 >= f->length || pc + 1 - base >= sizeof seen) {
+      return 0;
+    }
+    if (!seen[pc + 1 - base]) {
+      seen[pc + 1 - base] = 1;
+      pending[count++] = pc + 1 - base;
+    }
   }
-  return !reachable[ZX_TRACE_STEPS];
+  return 1;
+}
+
+/* With no externally visible writes and only carried numbers live at the
+   header, the state after a successful iteration is an exact restart point.
+   Other paths must replay their final iteration to restore live temporaries. */
+static inline int zx_trace_can_commit(const ZxScalarTrace *t, const ZxFunction *f,
+                                      unsigned top) {
+  if (f->result == ZX_RESULT_LUA || t->forks || t->iterator || t->cells ||
+      t->field_count || t->store || t->append || t->method_count || t->callee_count) {
+    return 0;
+  }
+  for (unsigned i = 0; i < f->registers; ++i) {
+    if (t->alias[i] != i && !t->read[i] && !zx_trace_dead(f, top, i)) {
+      return 0;
+    }
+  }
+  return 1;
 }
 
 /* Join the two arms of a guarded conditional at the loop backedge. Both must

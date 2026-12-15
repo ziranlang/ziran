@@ -67,6 +67,7 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
   uint64_t declined_loops = 0;
   uint8_t declined_edges = 0;
   uint64_t final_iterations = 0;
+  uint32_t hot_top = UINT32_MAX, hot_tail = UINT32_MAX;
 #define R(i) (*zx_frame_register(&frame, (i)))
 #define S(i)                                                                           \
   ((i) < r->program.string_count ? r->program.strings[(i)]                             \
@@ -87,7 +88,12 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
     const ZxInstruction *instruction = &fn->code[pc];
     const uint32_t *a = instruction->args;
     size_t count = instruction->count;
-    if (instruction->op == ZX_OP_JUMP && a[0] < pc) {
+    /* Enter the last successful scalar loop on its first trip as well.
+       A colliding site or a failed guard resumes at this same instruction. */
+    if (pc == hot_top && !zx_trace_enter(r, &frame, index, hot_top, hot_tail)) {
+      hot_top = hot_tail = UINT32_MAX;
+    }
+    if (instruction->op == ZX_OP_JUMP && a[0] < pc && pc != hot_tail) {
       /* A collision only declines an optimization in this call. */
       uint64_t bit = UINT64_C(1) << (pc & 63);
       if (final_iterations & bit) {
@@ -101,7 +107,12 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
           declined_loops = 0;
         }
       } else {
-        if (zx_loop_batch(r, &frame, r->program.functions[index].code, a[0], pc)) {
+        int batch =
+            zx_loop_batch(r, &frame, r->program.functions[index].code, a[0], pc);
+        if (batch == ZX_TRACE_COMMITTED) {
+          hot_top = a[0];
+          hot_tail = pc;
+        } else if (batch) {
           final_iterations |= bit;
         } else {
           declined_loops |= bit;

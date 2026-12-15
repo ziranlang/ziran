@@ -37,6 +37,7 @@
     "bench:three": "node tests/benchmarks/three/run.ts",
     "bench:cui": "tests/benchmarks/cui/run",
     "coverage:libgdx": "python3 tests/coverage/libgdx/run.py",
+    "coverage:raylib": "node tests/coverage/run.ts raylib",
     "coverage:love": "node tests/coverage/love/run.ts",
     "coverage:lua": "node tests/coverage/run.ts lua",
     "coverage:python": "node tests/coverage/run.ts python",

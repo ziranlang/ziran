@@ -34,6 +34,7 @@ SUITES = {
     "java": ("Java", "Java source frontend", "The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. The Java class library and libGDX API are outside this score."),
     "lua": ("Lua", "Lua frontend", "Cases compare the official Lua 5.1.5 interpreter with the C ZX interpreter, generated native executable and browser C/Wasm runtime. A case passes only when all measured backends agree."),
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled to ZX against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
+    "raylib": ("raylib", "raylib C API", "The inventory counts every RLAPI function in raylib 6.2. The same C99 program runs against the official Linux x86-64 release and the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Vector components are rounded to thousandths. Image cases compare dimensions, pixel format and a checksum of the RGBA bytes. Window, GPU, input and audio functions remain in the inventory. Each passing case covers only its listed inputs."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "xterm": ("xterm.js", "xterm.js terminal API", "The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on."),
     "marked": ("Marked", "Marked Markdown API", "The inventory covers the pinned Marked module’s exports, public parser, lexer, renderer and extension methods, function properties, grammar and default options. C, TypeScript and Lua call one C implementation. The ZX interpreter and compiled native program must both match upstream Marked on each observation. CommonMark examples supply Markdown inputs for the comparison. The expected HTML comes from Marked."),
@@ -49,7 +50,7 @@ SUITES = {
 GROUPS = {
     'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
     'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
-    'libraries': ('Libraries', ('three', 'marked', 'xterm', 'cui')),
+    'libraries': ('Libraries', ('three', 'raylib', 'marked', 'xterm', 'cui')),
     'web': ('Web standards', ('html', 'css')),
     'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
 }
@@ -228,6 +229,8 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
+    if name == "raylib":
+        directories.append("modules/raylib")
     if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
         paths.update("modules/http/" + source for source in (
@@ -240,15 +243,15 @@ def capture(name):
         directories.append("tests/coverage/conformance")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
-    if name in {"java", "python", "typescript", "javascript"}:
+    if name in {"java", "python", "raylib", "typescript", "javascript"}:
         paths.add("tests/coverage/freeze.ts")
-    if name in {"c", "java", "python", "typescript", "javascript"}:
+    if name in {"c", "java", "python", "raylib", "typescript", "javascript"}:
         paths.add("tools/web/reader.c")
-    if name in {"c", "java", "python", "typescript"}:
+    if name in {"c", "java", "python", "raylib", "typescript"}:
         paths.add("tests/coverage/portable.ts")
-    if name in {"c", "java", "python", "typescript", "javascript", "three"}:
+    if name in {"c", "java", "python", "raylib", "typescript", "javascript", "three"}:
         paths.add("tests/coverage/native.ts")
-    if name in {"c", "java", "python", "typescript", "javascript", "html"}:
+    if name in {"c", "java", "python", "raylib", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
     if name in {"html", "css"}:
@@ -294,7 +297,7 @@ def capture(name):
             directories += ["tests/coverage/components", "modules/react"]
         if name == "mui":
             directories.append("modules/mui")
-    elif name in {"java", "python"}:
+    elif name in {"java", "python", "raylib"}:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
@@ -504,6 +507,8 @@ def explorer(name, suite, measured, *, label=None, units=None):
         units = "binding functions"
     if name == "three":
         units = "named exports"
+    if name == "raylib":
+        units = "public functions"
     if name == "libgdx":
         units = "public declarations"
     if name == "python":
@@ -727,7 +732,7 @@ def section(name, suite, measured):
     backends = suite["summary"].get("backends", {})
     backend_names = {}
     backend_label = "Backend"
-    if name in {"java", "python"}:
+    if name in {"java", "python", "raylib"}:
         backend_label = "Stage"
         backend_names = {"compile": f"{label} to ZX", "zx": "ZX interpreter",
                          "portable": "Portable JavaScript interpreter", "native": "Native executable"}
@@ -790,6 +795,8 @@ def section(name, suite, measured):
         units = "binding functions"
     if name == "three":
         units = "named exports"
+    if name == "raylib":
+        units = "public functions"
     if name == "libgdx":
         units = "public declarations"
     if name == "python":
@@ -802,6 +809,8 @@ def section(name, suite, measured):
         gallery = f'<a href="#python-benchmark">Core benchmark</a><a href="#tk-benchmark">Tk benchmark</a><a href="/docs/python">Python frontend guide and limitations →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">View {programs} Python programs →</a>'
     if name == "java":
         gallery = '<a href="/docs/java">Java frontend guide →</a><a href="/coverage/libgdx">libGDX API coverage →</a>'
+    if name == "raylib":
+        gallery = '<a href="https://git.waozi.xyz/ziran/raylib">C99 module →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/raylib/cases.c">View the comparison program →</a>'
     if name == "libgdx":
         replay = suite['replay']
         gallery = '<a href="/docs/libgdx#play-petal-catch">Play Petal Catch from the SDK →</a><a href="/coverage/java">Java language coverage →</a>'
@@ -855,6 +864,7 @@ def validated_capture(suite):
     expected_artifacts = {
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime", "native_headers"},
         "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},
+        "raylib": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "java": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},

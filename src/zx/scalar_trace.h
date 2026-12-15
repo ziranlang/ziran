@@ -333,20 +333,74 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
          zx_trace_arithmetic(t, &leaf, call, regs, 0, NULL);
 }
 
+/* Integer left shifts can temporarily need more than 53 bits even when
+   the consumer discards the high bits. Reassociate only a private result
+   with known counts. The surviving operations still guard x as an integer
+   and reject any final result outside the exact numeric range. */
+static inline void zx_trace_fold_shifts(ZxScalarTrace *t, unsigned *uses) {
+  for (unsigned i = 0; i < t->count; ++i) {
+    ZxTraceStep *s = t->steps + i;
+    if ((s->op != ZX_GUARD_RIGHT_SHIFT && s->op != ZX_GUARD_BIT_AND) ||
+        s->left < ZX_TRACE_REGS || s->right < ZX_TRACE_REGS || uses[s->left] != 1) {
+      continue;
+    }
+    ZxTraceStep *shift = t->steps + (s->left - ZX_TRACE_REGS);
+    ZxTraceStep *rhs = t->steps + (s->right - ZX_TRACE_REGS);
+    if (shift->op != ZX_GUARD_LEFT_SHIFT || shift->right < ZX_TRACE_REGS ||
+        rhs->op != ZX_TRACE_CONSTANT) {
+      continue;
+    }
+    ZxTraceStep *amount = t->steps + (shift->right - ZX_TRACE_REGS);
+    if (amount->op != ZX_TRACE_CONSTANT) {
+      continue;
+    }
+    double a = zx_scalar_constant(amount->bits), b = zx_scalar_constant(rhs->bits);
+    if (!(a >= 0 && a <= 52 && a == trunc(a) && b >= 0 && b <= 9007199254740991.0 &&
+          b == trunc(b))) {
+      continue;
+    }
+    if (s->op == ZX_GUARD_RIGHT_SHIFT && b <= 52) {
+      /* (x << a) >> b is one signed shift, including for negative x. */
+      --uses[shift->right];
+      --uses[s->right];
+      s->op = a > b ? ZX_GUARD_LEFT_SHIFT : ZX_GUARD_RIGHT_SHIFT;
+      s->right = s->left;
+      s->left = shift->left;
+      *shift = (ZxTraceStep){.op = ZX_TRACE_CONSTANT};
+      double distance = fabs(a - b);
+      memcpy(&shift->bits, &distance, sizeof distance);
+    } else if (s->op == ZX_GUARD_BIT_AND && uses[shift->right] == 1 &&
+               uses[s->right] == 1) {
+      /* (x << a) & mask becomes (x & (mask >> a)) << a. */
+      double mask = (double)((uint64_t)b >> (unsigned)a);
+      shift->op = ZX_GUARD_BIT_AND;
+      s->op = ZX_GUARD_LEFT_SHIFT;
+      rhs->bits = amount->bits;
+      memcpy(&amount->bits, &mask, sizeof mask);
+    }
+  }
+}
+
 /* Folding an index or a type check may leave a literal with no consumers.
    Drop only constants. Even an unused calculation can raise an exception. */
 static inline void zx_trace_prune_literals(ZxScalarTrace *t) {
-  unsigned char used[ZX_TRACE_FIRST_LIST] = {0}, map[ZX_TRACE_FIRST_LIST];
+  unsigned used[ZX_TRACE_FIRST_LIST] = {0};
+  unsigned char map[ZX_TRACE_FIRST_LIST];
   for (unsigned i = 0; i < ZX_TRACE_REGS; ++i) {
     map[i] = i;
   }
   for (unsigned i = 0; i < t->count; ++i) {
-    used[t->steps[i].left] = used[t->steps[i].right] = 1;
+    ++used[t->steps[i].left];
+    ++used[t->steps[i].right];
   }
   for (unsigned i = 0; i < t->carried; ++i) {
-    used[t->alias[t->carry[i]]] = 1;
+    ++used[t->alias[t->carry[i]]];
   }
-  used[t->element] = used[t->key] = 1;
+  ++used[t->element];
+  ++used[t->key];
+  if (!t->forks) {
+    zx_trace_fold_shifts(t, used);
+  }
   unsigned count = 0;
   for (unsigned i = 0; i < t->count; ++i) {
     unsigned id = ZX_TRACE_REGS + i;

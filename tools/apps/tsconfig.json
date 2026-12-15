@@ -8,8 +8,8 @@
     "strict": false,
     "noEmit": true,
     "skipLibCheck": true,
-    "lib": ["ES2022", "DOM"],
-    "types": []
+    "lib": ["ES2024", "DOM"],
+    "types": ["node"]
   },
   "include": [
     "service/**/*.ts",

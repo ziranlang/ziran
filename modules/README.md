@@ -23,14 +23,14 @@ Habits, and UI components use the optional UI host.
 | `assets/` | Optional app files opened by path at run time, as resources usable like imported files |
 | `audio/` | Optional sound playback: imported Opus and WAV files as mixed voices, PulseAudio output on Linux |
 | `avif/` | Optional AVIF image decoding for Linux image hosts, linked only into programs with AVIF resources |
-| `bytes/` | Byte-array validation and strict hexadecimal codecs |
+| `bytes/` | Byte-array validation, hexadecimal and Base64 codecs, URL percent encoding and IEEE 754 binary16, binary32 and binary64 storage |
 | `crypto/` | SHA-256, HMAC/HKDF-SHA-256, IETF/XChaCha20, Poly1305 and authenticated encryption |
 | `csv/` | Delimited text in C: CSV and tab-separated clipboard cells, with quoted fields, doubled quotes and embedded line breaks |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
 | `clipboard/` | Text clipboard, file lists with copy or cut intent and file drag and drop through the UI platform |
 | `desktop/` | Rooted file handlers, URI launch, system icons, thumbnails, volumes and independent windows |
 | `namespace/` | Headless paged directories, file identity, watches, binary streams, Trash and cancellable jobs |
-| `color/` | Clamped RGB-to-hex formatting |
+| `color/` | Clamped RGB-to-hex formatting and RGB, HSV, HLS and YIQ conversions |
 | `ed25519/` | Ed25519 signing and verification for compatibility with older clients |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
@@ -44,6 +44,7 @@ Habits, and UI components use the optional UI host.
 | `love/` | LÖVE 11 game API in C for Lua and TypeScript: OpenGL ES 3 graphics, FreeType text, window, input, timer and files |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `kanban/` | Folder-of-cards kanban boards in C: human-readable card files, atomic no-replace moves, race-safe pick-up, inotify watching and the `kanban` command-line tool |
+| `math/` | Numeric helpers, vectors, geometry, physics and dense linear algebra including LU, Cholesky, QR, SVD and eigenvalue routines in `ziran_linalg.h` |
 | `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
 | `mui/` | Material components for TSX, configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
@@ -86,9 +87,9 @@ Habits, and UI components use the optional UI host.
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |
 | `storage/` | Optional atomic document read/write/removal and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
-| `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
+| `statistics/` | Sample windows, circular-series cuts, moments, covariance and correlation matrices, density kernels and the MT19937 generator |
 | `terminal/` | Headless VT emulation, scrollback and search, a session controller and a typed [TerminalView with Find](../examples/terminal/main.tsx) |
-| `text/` | ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
+| `text/` | Regular expression matching, ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
 | `three/` | Optional react-three-fiber style 3D scenes: meshes, geometries, materials, lights, cameras, shader materials and raycast pointer events, drawn with OpenGL ES 3 |
 | `theme/` | Optional live GTK, Android and browser system appearance, semantic color pairs, fonts and accessibility preferences |
 | `time/` | Gregorian arithmetic, month grids, clocks, duration labels, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |
@@ -97,7 +98,7 @@ Habits, and UI components use the optional UI host.
 | `x25519/` | X25519 key agreement for existing protocols |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `process/` | Read-only argv, environment and executable path plus fork/exec/poll helper children |
-| `counter/`, `math/` | Example reusable components and functions |
+| `counter/` | Example reusable counter component |
 
 `JSON.parse`, `JSON.stringify`, `parseJson`, clocks, randomness and scalar data
 callbacks belong to the runtime API. Document storage uses an optional provider. Application schemas, wire field ordering,

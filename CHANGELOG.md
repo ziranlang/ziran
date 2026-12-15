@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compare 564 of 605 tracked NumPy names across seven execution paths.
+  Allow more time to compile the native comparison program and keep the
+  two-minute limit for running it.
+
 - Update a single row of styled text in the native renderer when xterm confirms
   a change. Reuse the mounted controls and preserve normal layout on resize.
 

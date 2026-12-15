@@ -149,7 +149,7 @@ enum { ZX_TRACE_COMMITTED = 2 };
 static int zx_trace_wide(ZxRuntime *r, const ZxScalarTrace *primary,
                          const ZxScalarTrace *other, unsigned fork, ZxFrame *frame,
                          ZxValue **extra, double *v, unsigned id, ZxValue *state,
-                         size_t cursor) {
+                         size_t cursor, size_t slot, unsigned *initial) {
   ZxValue *regs = frame->registers;
   ZxValue *acc = id < frame->nregisters ? regs + id : extra[id - frame->nregisters];
   ZxAccumulator total, previous;
@@ -160,6 +160,35 @@ static int zx_trace_wide(ZxRuntime *r, const ZxScalarTrace *primary,
   }
   double next[ZX_TRACE_REGS], last[ZX_TRACE_REGS];
   unsigned iteration = 0, limit = zx_trace_limit(primary);
+#ifdef ZX_TRACE_X64
+  ZxLoopCompiler *compiler = zx_loop_compiler;
+  ZxLoopCode *code = zx_loop_code(compiler, r, slot);
+  if (code && code->wide_entry && code->wide_slot == id &&
+      code->heat >= ZX_JIT_THRESHOLD) {
+    ZxLoopOutput output = {.total = total};
+    if (state) {
+      output.input = state[0].heap->items + cursor;
+      output.end = state[0].heap->items + state[0].heap->length;
+    }
+    iteration = loop_entry(code, code->wide_entry)(v, last, &output);
+    compiler->entries++;
+    compiler->iterations += iteration;
+    if (iteration <= !primary->commit) {
+      code->heat = 0;
+      return 0;
+    }
+    total = previous = output.total;
+    if (!primary->commit) {
+      /* Undo only the last exact term, including zero on a skipped arm. */
+      zx_accumulate(&previous, -output.term);
+    }
+    goto done;
+  }
+  limit = zx_loop_trial(compiler, r, initial, limit, primary->commit);
+#else
+  (void)slot;
+  (void)initial;
+#endif
   for (; iteration < limit; ++iteration) {
     const ZxScalarTrace *t = primary;
     for (unsigned i = iteration ? t->invariant : 0; i < t->count; ++i) {
@@ -202,6 +231,9 @@ done:
   if (iteration <= !primary->commit) {
     return 0;
   }
+#ifdef ZX_TRACE_X64
+  zx_loop_heat(code, initial, iteration - !primary->commit);
+#endif
   for (unsigned j = 0; j < primary->carried; ++j) {
     unsigned reg = primary->carry[j];
     if (reg != id) {
@@ -301,14 +333,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
   }
-  if (wide != ZX_TRACE_REGS) {
-    return zx_trace_wide(r, primary, other, fork, frame, extra, v, wide, state, cursor);
-  }
 #ifdef ZX_TRACE_X64
   ZxLoopCompiler *compiler = zx_loop_compiler;
-  ZxLoopCode *code = compiler && compiler->runtime == r && slot < ZX_JIT_SLOTS
-                         ? compiler->slots + slot
-                         : NULL;
+  ZxLoopCode *code = zx_loop_code(compiler, r, slot);
   /* Wait for another entry before spending a compilation attempt. This also
      avoids compiling a long trace whose final batch exhausted the loop. */
   if (code && code->heat >= ZX_JIT_THRESHOLD && !code->attempted &&
@@ -316,6 +343,12 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     code->attempted = 1;
     zx_jit_compile(compiler, code, primary, other, fork);
   }
+#endif
+  if (wide != ZX_TRACE_REGS) {
+    return zx_trace_wide(r, primary, other, fork, frame, extra, v, wide, state, cursor,
+                         slot, initial);
+  }
+#ifdef ZX_TRACE_X64
   if (code && code->page && code->heat >= ZX_JIT_THRESHOLD) {
     double previous[6];
     ZxLoopOutput output = {.items = compiler->output};
@@ -344,7 +377,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       size_t room = limit - destination->length;
       output.capacity = room < ZX_TRACE_BATCH ? (uint32_t)room : ZX_TRACE_BATCH;
     }
-    unsigned completed = loop_entry(code)(v, previous, &output);
+    unsigned completed = loop_entry(code, ZX_JIT_PREFIX)(v, previous, &output);
     compiler->entries++;
     compiler->iterations += completed;
     if (t->store || t->row) {
@@ -412,12 +445,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   unsigned iteration = 0;
   unsigned limit = zx_trace_limit(primary);
 #ifdef ZX_TRACE_X64
-  /* Count the trial that installs the plan. Keep the old code alive until
-     this candidate succeeds, and leave one iteration for required replay. */
-  if (initial && compiler && compiler->runtime == r &&
-      compiler->attempts < ZX_JIT_BUDGET && limit > ZX_JIT_THRESHOLD) {
-    limit = ZX_JIT_THRESHOLD + !primary->commit;
-  }
+  limit = zx_loop_trial(compiler, r, initial, limit, primary->commit);
 #endif
   if (state && t->store &&
       zx_trace_update_map(t, zx_trace_container(frame, extra, t->store - 1),
@@ -618,12 +646,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
 done:
 #ifdef ZX_TRACE_X64
   if (iteration) {
-    unsigned retired = iteration - !primary->commit;
-    if (initial) {
-      *initial = retired;
-    } else if (code && code->heat < ZX_JIT_THRESHOLD) {
-      code->heat += retired;
-    }
+    zx_loop_heat(code, initial, iteration - !primary->commit);
   }
 #endif
   if (primary->commit) {

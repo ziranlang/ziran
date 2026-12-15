@@ -49,7 +49,7 @@ for ZX02 or an AOT package. AOT requires no permission to generate code at runti
 The JIT consumes the same scalar plans as AOT. It counts completed iterations
 from the first successful batch, excluding iterations that must be replayed.
 After 1,024 iterations the next entry can compile the plan.
-Each runtime has eight slots, one version per slot, a maximum of 32 attempts
+Each runtime has eight slots, one plan per slot, a maximum of 32 attempts
 and one 4 KiB page per compiled slot. A page is written privately and changed
 to read and execute before the owning thread can enter it. Replacing a plan,
 reloading code or disposing the runtime retires its pages. Generated code
@@ -221,8 +221,10 @@ of up to 96 bits and up to 4,096 exact 53-bit increments fit in two 64-bit
 words. Each batch creates at most one integer object for its result.
 Filtered iterations advance the restart point even when they add nothing.
 A fractional term or failed guard stops the batch before that term takes
-effect. With the optional JIT enabled, the direct executor handles these
-wide batches and excludes them from native iteration counts.
+effect. For eligible loops the optional x86-64 JIT emits a second entry
+on the same page when space permits. This entry adds the sign-extended
+increment with carry and saves the last increment for replay. Both entries
+share the same guards, iteration threshold and page lifetime.
 
 Within a numeric loop both tiers can keep the elements of short, temporary
 lists in scalar values. Constant, in-bounds reads and local aliases use those

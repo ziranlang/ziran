@@ -17,6 +17,8 @@ typedef struct {
   uint32_t capacity, count, previous;
   const ZxValue *input, *end;
   double overwritten;
+  ZxAccumulator total;
+  int64_t term;
 } ZxLoopOutput;
 
 /* SysV leaf function. RDI points to the unboxed trace slots, RSI to the
@@ -29,8 +31,8 @@ typedef unsigned (*ZxLoopEntry)(double *, double *, ZxLoopOutput *);
    the type metadata prefix before an indirect function address. */
 enum { ZX_JIT_PREFIX = 16 };
 
-static inline ZxLoopEntry loop_entry(const ZxLoopCode *code) {
-  return (ZxLoopEntry)((unsigned char *)code->page + ZX_JIT_PREFIX);
+static inline ZxLoopEntry loop_entry(const ZxLoopCode *code, unsigned offset) {
+  return (ZxLoopEntry)((unsigned char *)code->page + offset);
 }
 
 typedef struct {
@@ -38,6 +40,7 @@ typedef struct {
   unsigned used, exits, fixups[ZX_JIT_BYTES / 6 + 2];
   unsigned char location[ZX_TRACE_FIRST_LIST], last[ZX_TRACE_FIRST_LIST];
   int checked;
+  unsigned wide;
 } ZxLoopBuffer;
 
 static void loop_bytes(ZxLoopBuffer *b, const void *data, unsigned n) {
@@ -466,12 +469,28 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
     loop_operand(b, 0x10, 0, t->element);
     ZX_EMIT(0xf2, 0x41, 0x0f, 0x11, 0x41, offsetof(ZxValue, number));
   }
+  if (b->wide != ZX_TRACE_REGS) {
+    /* The carried XMM value stays zero. The update produces just the
+       signed term. Validate it before changing either word or replay data. */
+    loop_exact_operand(b, t->alias[b->wide]);
+    if (!t->commit) {
+      ZX_EMIT(0x49, 0x89, 0x48, offsetof(ZxLoopOutput, term)); /* save rcx */
+    }
+    ZX_EMIT(0x48, 0x89, 0xca, 0x48, 0xc1, 0xfa, 63); /* sign extend rcx into rdx */
+    ZX_EMIT(0x49, 0x01, 0x48, offsetof(ZxLoopOutput, total.lo)); /* add lo,rcx */
+    ZX_EMIT(0x49, 0x11, 0x50, offsetof(ZxLoopOutput, total.hi)); /* adc hi,rdx */
+  }
   /* Load every outgoing value before the first store, including swaps. */
   for (unsigned j = 0; j < t->carried; j++) {
     unsigned id = t->carry[j];
-    loop_operand(b, 0x10, j + 2, t->alias[id]);
+    if (id != b->wide) {
+      loop_operand(b, 0x10, j + 2, t->alias[id]);
+    }
   }
   for (unsigned j = 0; j < t->carried; j++) {
+    if (t->carry[j] == b->wide) {
+      continue;
+    }
     if (!t->commit) {
       loop_operand(b, 0x10, 0, t->carry[j]);
       ZX_EMIT(0xf2, 0x0f, 0x11, 0x46, j * 8); /* previous[j] */
@@ -496,6 +515,9 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
 static int loop_emit(ZxLoopBuffer *b, const ZxScalarTrace *t,
                      const ZxScalarTrace *other, unsigned fork) {
   ZX_EMIT(0xf3, 0x0f, 0x1e, 0xfa, 0x31, 0xc0); /* endbr64; xor eax, eax */
+  if (b->wide != ZX_TRACE_REGS) {
+    ZX_EMIT(0x49, 0x89, 0xd0); /* r8 = output */
+  }
   if (t->append) {
     ZX_EMIT(0x49, 0x89, 0xd0, 0x4d, 0x8b, 0x08); /* r8 = output, r9 = output->items */
   }
@@ -559,8 +581,33 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
                const ZxScalarTrace *other, unsigned fork) {
   uint64_t start = zx_profile_now();
   compiler->attempts++;
-  ZxLoopBuffer buffer = {.used = ZX_JIT_PREFIX};
+  ZxLoopBuffer buffer = {.used = ZX_JIT_PREFIX, .wide = ZX_TRACE_REGS};
   if (loop_emit(&buffer, t, other, fork)) {
+    /* A second leaf shares the same immutable page, lifetime and budget.
+       Keep an aligned prefix for the indirect entry. If the second body
+       does not fit, publish only the already complete ordinary entry. */
+    unsigned ordinary = buffer.used;
+    unsigned offset = (ordinary + 2 * ZX_JIT_PREFIX - 1) & ~(ZX_JIT_PREFIX - 1u);
+    for (unsigned j = 0; j < t->carried && offset < ZX_JIT_BYTES; ++j) {
+      unsigned id = t->carry[j];
+      if (t->type[id] != ZX_NUMBER || !zx_trace_reduction(t, id) ||
+          (fork < ZX_TRACE_STEPS && !zx_trace_reduction(other, id))) {
+        continue;
+      }
+      memset(buffer.location, 0, sizeof buffer.location);
+      memset(buffer.last, 0, sizeof buffer.last);
+      buffer.checked = 1;
+      buffer.exits = 0;
+      buffer.used = offset;
+      buffer.wide = id;
+      if (loop_emit(&buffer, t, other, fork)) {
+        code->wide_slot = id;
+        code->wide_entry = offset;
+      } else {
+        buffer.used = ordinary;
+      }
+      break;
+    }
     if ((t->append || t->store || t->row) && !compiler->output) {
       compiler->output = malloc(ZX_TRACE_BATCH * (sizeof(ZxValue *) + sizeof(double)));
       if (!compiler->output) {

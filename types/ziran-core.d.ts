@@ -37,7 +37,8 @@ declare module "ziran" {
     offset: number;
   };
   export function randomId(): string;
-  /** Returns and clears the file paths dropped on the window (Xdnd). */
+  /** Returns and clears the paths dropped on the window. On the web, providers
+   * resolve each opaque path once with host.takeDroppedFile(path). */
   export function droppedFiles(): string[];
   /** Binds a registered C function. The name must be a string literal. */
   export function native<T extends (...args: never[]) => unknown>(name: string): T;
@@ -164,8 +165,13 @@ declare namespace JSX {
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */
     /** Image offsets affect painting only. An optional live source updates in the same frame. */
-    onFrame?: (time: number) => boolean | void | import("ziran").ImageHandle |
-      { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
+    onFrame?: (
+      time: number
+    ) =>
+      | boolean
+      | void
+      | import("ziran").ImageHandle
+      | { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
     onCancel?: () => void;
     /** Handle form submission without browser navigation. */
     onSubmit?: () => void;

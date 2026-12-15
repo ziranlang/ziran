@@ -144,6 +144,8 @@ static inline int zx_trace_update_map(const ZxScalarTrace *t, ZxHeap *map,
 
 enum { ZX_TRACE_COMMITTED = 2 };
 
+#include "trace_reduce.h"
+
 /* Evaluate only scalar steps. Keep all changes private until an exact
    restart point is available, then box at most one integer per batch. */
 static int zx_trace_wide(ZxRuntime *r, const ZxScalarTrace *primary,
@@ -343,7 +345,17 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     code->attempted = 1;
     zx_jit_compile(compiler, code, primary, other, fork);
   }
+  int portable = !compiler;
+#else
+  int portable = 1;
 #endif
+  if (portable && primary->carried && primary->count <= ZX_REDUCE_STEPS) {
+    int reduced =
+        zx_trace_reduce(r, primary, other, fork, frame, extra, v, wide, state, cursor);
+    if (reduced) {
+      return reduced;
+    }
+  }
   if (wide != ZX_TRACE_REGS) {
     return zx_trace_wide(r, primary, other, fork, frame, extra, v, wide, state, cursor,
                          slot, initial);

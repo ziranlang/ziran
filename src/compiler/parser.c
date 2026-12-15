@@ -1279,7 +1279,14 @@ static Node *primary(Parser *p) {
       if (token_take(l, "[")) {
         prop->b = parse_expression(p, typed ? 1 : 2);
         prop->end = l->token.start;
-        token_expect(l, "]");
+        if (typed && token_is(l, ":")) {
+          /* An object literal cannot contain an index signature. Leave the
+           * colon to introduce the property value after the missing ']'. */
+          source_syntax_diagnostic(l->source, l->token.start, "TS1005: ']' expected.");
+          p->syntax_error = 1;
+        } else {
+          token_expect(l, "]");
+        }
         if (generator || token_is(l, ":")) {
           check_yield_result(p, prop->b);
         }
@@ -1422,6 +1429,17 @@ static Node *primary(Parser *p) {
         }
       }
       parse_append(&n->items, &tail, prop);
+      if (typed && (token_is(l, ";") || token_is(l, "]"))) {
+        source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
+        p->syntax_error = 1;
+        lex_next(l);
+        if (token_is(l, ":")) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1136: Property assignment expected.");
+          lex_next(l);
+        }
+        continue;
+      }
       if (!token_is(l, "}")) {
         if (typed && (l->token.kind == TOK_NAME || l->token.kind == TOK_STRING ||
                       l->token.kind == TOK_NUMBER || token_is(l, "["))) {
@@ -3314,6 +3332,28 @@ static Node *parse_statement_body(Parser *p) {
     /* A label inside a single-statement body keeps that restriction for its
      * target; a label in statement-list position marks its own chain. */
     p->pending_single = p->single_statement && p->single_statement != 4 ? 3 : 4;
+    if (!frontend_javascript_source(l->source)) {
+      Lexer after = *l;
+      lex_next(&after);
+      int namespace_decl = (token_is(l, "namespace") || token_is(l, "module")) &&
+                           after.token.kind == TOK_NAME;
+      int named = after.token.kind == TOK_NAME && !after.token.line_break_before;
+      if (token_is(l, "function") || token_is(l, "class") || token_is(l, "enum") ||
+          token_is(l, "var") || token_is(l, "const") || namespace_decl ||
+          (named && (token_is(l, "type") || token_is(l, "interface") ||
+                     (token_is(l, "async") && token_is(&after, "function")))) ||
+          (token_is(l, "let") &&
+           (named || token_is(&after, "{") || token_is(&after, "[")))) {
+        source_diagnostic(l->source, n->start, "TS1344: A label is not allowed here.");
+        if (namespace_decl) {
+          source_diagnostic(l->source, l->token.start,
+                            "TS1235: A namespace declaration is only allowed at the "
+                            "top level of a namespace or module.");
+        }
+        /* Keep parsing the declaration as a whole after rejecting its label. */
+        p->pending_single = 0;
+      }
+    }
     Node *target = parse_statement(p);
     p->labels = n->next;
     if (target->kind == N_FOR || target->kind == N_WHILE || target->kind == N_DO ||

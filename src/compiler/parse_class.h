@@ -1192,7 +1192,7 @@ static void computed_key_types(Node *key, Node *parameters, unsigned depth) {
  * A nested function has its own execution time. Its body cannot initialize
  * the enclosing receiver, even when the function is an arrow. */
 typedef struct {
-  int called, initialized, uses_base_member, forward_target;
+  int called, initialized, uses_base_member, forward_target, computed_key;
   Node *base_type, *base;
 } ConstructorFlow;
 
@@ -1203,7 +1203,10 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
   }
   if (n->kind == N_FUNCTION) {
     if (!(n->flags & F_CLASS)) {
+      int outer_key = flow->computed_key;
+      flow->computed_key = 0;
       constructor_flow(n->a, flow, 1, depth + 1);
+      flow->computed_key = outer_key;
     }
     return;
   }
@@ -1213,9 +1216,12 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
       constructor_flow(arg, flow, nested, depth + 1);
     }
     if (nested) {
-      source_diagnostic(n->source, n->start,
-                        "TS2337: Super calls are not permitted outside constructors or "
-                        "in nested functions inside constructors.");
+      source_diagnostic(
+          n->source, n->start,
+          flow->computed_key
+              ? "TS2466: 'super' cannot be referenced in a computed property name."
+              : "TS2337: Super calls are not permitted outside constructors or "
+                "in nested functions inside constructors.");
       n->a->flags |= F_INVALID_SUPER;
     } else {
       /* A second super() is well typed. Evaluate the base constructor and
@@ -1278,7 +1284,12 @@ static void constructor_flow(Node *n, ConstructorFlow *flow, int nested,
     flow->initialized &= other.initialized;
     return;
   }
+  int outer_key = flow->computed_key;
+  if (n->kind == N_PROPERTY) {
+    flow->computed_key = 1;
+  }
   constructor_flow(n->b, flow, nested, depth + 1);
+  flow->computed_key = outer_key;
   constructor_flow(n->c, flow, nested, depth + 1);
   constructor_flow(n->d, flow, nested, depth + 1);
   for (Node *item = n->items; item; item = item->next) {

@@ -201,8 +201,12 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
                             ZxValue *state, size_t cursor, ZxHeap *destination) {
   unsigned k = primary->invariant;
   unsigned body = k + (state ? 1 : 2);
+  int chain = primary->unrolled && primary->count > ZX_REDUCE_STEPS;
   if (primary->carried > 3 || primary->count < body ||
-      primary->count > ZX_REDUCE_STEPS ||
+      primary->count > ZX_TRACE_STEPS ||
+      (chain && (state || destination || wide != ZX_TRACE_REGS ||
+                 fork != ZX_TRACE_STEPS || primary->store || primary->append ||
+                 primary->row || primary->split || primary->reads_array)) ||
       (fork < ZX_TRACE_STEPS && (fork < body || other->count > ZX_REDUCE_STEPS))) {
     return 0;
   }
@@ -247,7 +251,7 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
   const ZxScalarTrace *t = primary;
   const ZxScalarTrace *idle = fork < ZX_TRACE_STEPS ? other : NULL;
   const ZxTraceStep *update = NULL;
-  unsigned term;
+  unsigned term = 0;
   if (destination) {
     if (sum != ZX_TRACE_REGS || wide != ZX_TRACE_REGS || primary->commit ||
         primary->store || primary->reads_array || primary->row || primary->split ||
@@ -266,7 +270,7 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     if (primary->field_count != primary->globals || primary->method_count ||
         primary->callee_count || sum == ZX_TRACE_REGS ||
         (wide != ZX_TRACE_REGS && wide != sum) ||
-        !zx_trace_sum(primary, sum, wide == ZX_TRACE_REGS) ||
+        (!chain && !zx_trace_sum(primary, sum, wide == ZX_TRACE_REGS)) ||
         (idle && !zx_trace_sum(other, sum, wide == ZX_TRACE_REGS))) {
       return 0;
     }
@@ -277,8 +281,10 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     if (t->alias[sum] < ZX_TRACE_REGS || (idle && idle->alias[sum] != sum)) {
       return 0;
     }
-    update = t->steps + (t->alias[sum] - ZX_TRACE_REGS);
-    term = update->left == sum ? update->right : update->left;
+    if (!chain) {
+      update = t->steps + (t->alias[sum] - ZX_TRACE_REGS);
+      term = update->left == sum ? update->right : update->left;
+    }
   }
   double stride = 0, skip = 0;
   if (!zx_reduce_tail(t, counter, t->count, v, &stride) ||
@@ -286,8 +292,9 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
        (!zx_reduce_tail(idle, counter, fork + 1, v, &skip) || skip != stride))) {
     return 0;
   }
-  double input[ZX_REDUCE_WIDTH], rows[ZX_REDUCE_STEPS][ZX_REDUCE_WIDTH];
-  const double *sources[ZX_TRACE_REGS + ZX_REDUCE_STEPS] = {0}, *filter = NULL;
+  /* Bound scratch by the validated trace length, including unrolled copies. */
+  double input[ZX_REDUCE_WIDTH], rows[t->count][ZX_REDUCE_WIDTH];
+  const double *sources[ZX_TRACE_REGS + ZX_TRACE_STEPS] = {0}, *filter = NULL;
   /* Only broadcast numbers that remain unchanged on both backedges.
      The sign of a runtime stride is itself an entry guard. */
   double stable[4][ZX_REDUCE_WIDTH];
@@ -306,8 +313,9 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     sources[id] = stable[used++];
   }
   sources[counter] = input;
-  ZxColumn columns[ZX_REDUCE_STEPS];
-  unsigned count = 0;
+  ZxColumn columns[t->count];
+  const double *increments[ZX_REDUCE_STEPS];
+  unsigned count = 0, partial = sum, additions = 0, subtract = 0;
   for (unsigned i = 0; i < t->count - !state; ++i) {
     const ZxTraceStep *s = t->steps + i;
     if (s->op == ZX_TRACE_CONSTANT) {
@@ -350,6 +358,22 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
         return 0;
       }
       const double *a = sources[s->left], *b = unary ? a : sources[s->right];
+      /* The only consumer of a partial total may be the next addition or
+         subtraction. Never give it a column, so stale uses and terms that
+         depend on a partial total fail the ordinary source checks. */
+      if (chain && !unary && (s->left == partial || s->right == partial)) {
+        const double *increment = s->left == partial ? b : a;
+        if (!increment || additions == ZX_REDUCE_STEPS ||
+            (s->op != ZX_GUARD_ADD && !(s->op == ZX_GUARD_SUB && s->left == partial))) {
+          return 0;
+        }
+        if (s->op == ZX_GUARD_SUB) {
+          subtract |= 1u << additions;
+        }
+        increments[additions++] = increment;
+        partial = ZX_TRACE_REGS + i;
+        continue;
+      }
       if (!a || !b) {
         return 0;
       }
@@ -357,11 +381,9 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     }
     sources[ZX_TRACE_REGS + i] = rows[i];
   }
-  if (term >= ZX_TRACE_REGS + t->count) {
-    return 0;
-  }
-  const double *terms = sources[term];
-  if (!terms) {
+  const double *terms =
+      !chain && term < ZX_TRACE_REGS + t->count ? sources[term] : NULL;
+  if (chain ? !additions || partial != t->alias[sum] : !terms) {
     return 0;
   }
   ZxValue pending = {.type = ZX_VOID};
@@ -423,6 +445,22 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
                               &total, &previous)) {
         break;
       }
+    } else if (chain) {
+      /* Retire entire outer iterations in order. On widening, replay the
+         group from its original header, including any earlier inner steps. */
+      double next = value, old = value;
+      for (unsigned j = 0; j < n; ++j) {
+        old = next;
+        for (unsigned m = 0; m < additions; ++m) {
+          double delta = increments[m][j];
+          next = (subtract & (1u << m)) ? next - delta : next + delta;
+          if (!(fabs(next) <= 9007199254740991.0)) {
+            goto done;
+          }
+        }
+      }
+      before = old;
+      value = next;
     } else if (update->op >= ZX_TRACE_PLAIN) {
       /* Keep each rounding and the original operand order. IEEE arithmetic
          does not widen when the result leaves the exact integer range. */

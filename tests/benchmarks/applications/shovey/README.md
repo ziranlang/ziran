@@ -44,6 +44,16 @@ The harness records both code digests and rejects an interpreted or mixed
 execution profile. Matching the experimental archive format alone does not
 qualify the default shipping player.
 
+Add `--cpu-profile` to `--zx03-aot` on Linux glibc x86-64 or AArch64 with
+`nm` installed. Only the separate diagnostic replay requests samples. The
+launch thread requests one sample per millisecond of CPU time from loading
+through the game loop. Inspect `participants.zx.execution.cpu` for observed
+sample counts, timer overruns, objects, exported symbols and linked function
+IDs within `program.so`. A timer tick may be delayed or coalesced. Counts
+exclude blocked time, other threads and teardown. `--keep` retains the raw
+`runs/diagnostic/cpu.tsv`. For other programs set `ZIRAN_CPU_PROFILE` to an
+output file when invoking `ziran-run` directly.
+
 ## What runs
 
 The harness builds the current production player with `scripts/player.py linux`.

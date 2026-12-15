@@ -1,3 +1,6 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "launch.h"
 #include "json.h"
 #include <stdlib.h>
@@ -10,6 +13,7 @@
 #include "ui/html/dom.h"
 #include "execution_profile.h"
 #include <inttypes.h>
+#include "cpu_profile.h"
 
 static void write_profile(const char *path, ZxExecutionProfile *profile) {
   FILE *out = fopen(path, "w");
@@ -109,6 +113,12 @@ int main(int argc, char **argv) {
     argc -= 3;
     argv += 3;
   }
+#ifdef ZIRAN_POSIX_RUNNER
+  const char *cpu_path = getenv("ZIRAN_CPU_PROFILE");
+  if (cpu_path && *cpu_path) {
+    cpu_profile_start();
+  }
+#endif
 #ifdef ZIRAN_CONFIGURABLE_RUNNER
   RunProviders providers = zx_run_image_load(&runtime, argc, argv);
 #else
@@ -172,6 +182,9 @@ int main(int argc, char **argv) {
     }
   }
 #ifdef ZIRAN_POSIX_RUNNER
+  if (cpu_path && *cpu_path) {
+    cpu_profile_finish(cpu_path);
+  }
   if (zx_execution_profile) {
     zx_execution_profile = NULL;
     write_profile(profile_path, &profile);

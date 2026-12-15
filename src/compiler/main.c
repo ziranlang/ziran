@@ -2,6 +2,7 @@
 #include "../zx2c/emit.h"
 #include "../zx/opcodes.h"
 #include "providers.h"
+#include "python/parser.h"
 #include "packages.h"
 #include "../platform/files.h"
 #include "../platform/streams.h"
@@ -401,10 +402,32 @@ int main(int argc, char **argv) {
   }
   free(cwd);
   CompilerImage image = {0};
+  Source script = {0};
+  SourceOverlay snapshot = {0};
+#ifdef __linux__
+  /* Cache only direct runs of standalone Python sources. The linker must
+     see the exact bytes used for the key, even during concurrent edits. */
+  if (!strcmp(command, "run") && !strcmp(target, "zx03") && !overlay && !sdk_from &&
+      !d.sdk_lock && ends(input, ".py")) {
+    char *path = host_realpath(input);
+    if (path && ends(path, ".py")) {
+      snapshot.path = source_text(&d.arena, path, strlen(path));
+      snapshot.text = driver_read(&d, path, &snapshot.length);
+      script = (Source){snapshot.path, snapshot.text, snapshot.length, &d.arena};
+      image = python_read_script(&script);
+    }
+    free(path);
+  }
+#endif
   char *public_types = NULL;
   size_t types_size = 0;
   int lua_source = ends(input, ".lua");
-  if (!strcmp(command, "source") || (strcmp(input, "-") && !ends(input, ".zx"))) {
+  if (image.data) {
+    /* Standalone cache entries need no provider discovery or UI host.
+       The runner verifies and decodes the image before executing it. */
+    runtime.program.view = -1;
+  } else if (!strcmp(command, "source") ||
+             (strcmp(input, "-") && !ends(input, ".zx"))) {
     FILE *declarations = NULL;
     if (!lua_source && !strcmp(command, "build") &&
         (!strcmp(target, "zx") || !strcmp(target, "zx03"))) {
@@ -413,8 +436,12 @@ int main(int argc, char **argv) {
         zx_error("cannot allocate public type declarations");
       }
     }
-    compiler_source(&runtime, input, d.root, declarations, bindings ? stdout : NULL,
-                    overlay ? read_overlays(&d.arena) : NULL,
+    SourceOverlay *buffers = overlay ? read_overlays(&d.arena) : NULL;
+    if (script.path) {
+      buffers = &snapshot;
+    }
+    compiler_source(&runtime, script.path ? script.path : input, d.root, declarations,
+                    bindings ? stdout : NULL, buffers,
                     !strcmp(target, "zx03") ? LINK_KEEP_INTERFACES : external_packages);
     if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
       zx_error("cannot finish public type declarations");
@@ -446,8 +473,11 @@ int main(int argc, char **argv) {
     }
     driver_services(&d, target, driver_path(&d, output, "services.h"), 0);
   } else if (!strcmp(command, "run")) {
-    if (!strcmp(target, "zx03")) {
+    if (!strcmp(target, "zx03") && !image.data) {
       image = driver_encode_zx03(&d);
+      if (script.path && driver_standalone(&d)) {
+        python_write_script(&script, image);
+      }
     }
     driver_run_image(&d, input, image, argv + program_first, package_fd);
   } else if (!strcmp(command, "package")) {

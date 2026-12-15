@@ -59,6 +59,8 @@ int host_stat(const char *path, int follow, HostFileInfo *info) {
                : S_ISLNK(st.st_mode) ? HOST_LINK
                                      : HOST_OTHER;
   info->size = st.st_size;
+  info->device = st.st_dev;
+  info->inode = st.st_ino;
 #ifdef __APPLE__
   struct timespec changed = st.st_ctimespec;
 #else

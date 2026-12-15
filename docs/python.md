@@ -31,7 +31,9 @@ Use `import helper` or `from helper import scale` for a sibling `helper.py`. Use
 
 CPython supplies the abstract syntax tree and validates the source without running the program. The [C frontend](../src/compiler/python/parser.c) translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.
 
-Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size and change time. Source with parser warnings or errors and unsaved edits stay out of the cache. Ziran still resolves imports, binds names and builds the requested target each time. Compilation still requires `python3` on `PATH`.
+Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires `python3` on `PATH`.
+
+On Linux, `./ziran run --target zx03 file.py` can also reuse a verified image for an unchanged standalone script. Ziran checks the source bytes and the identities of the compiler and Python interpreter. The runner verifies the image in a fresh process on every launch. Imports, project dependencies, native providers, UI hosts and embedded resources require a fresh link.
 
 ## Tk windows on Linux
 
@@ -67,7 +69,7 @@ Build the Linux compiler and runner, then compare the [six programs](../tests/be
 python3 tests/benchmarks/python/run.py --runs 8 --output /tmp/python-benchmarks.json
 ```
 
-The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run --target zx03 file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the Python syntax already cached. Both include launcher checks, linking and compilation. The **ZX02**, **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
+The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run --target zx03 file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX02**, **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
 
 Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
 

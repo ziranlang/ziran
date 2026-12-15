@@ -36,7 +36,9 @@ typedef struct Python {
   const char *compiler_root;
   unsigned serial, loop;
   const char *asyncio, *run_async;
-  int async_entry, uses_tk, derived_method, uses_namespace, uses_builtins;
+  int async_entry, uses_tk, uses_namespace, uses_builtins;
+  Tree *derived_method;
+  int module_annotations, uses_annotations;
   size_t capacity;
   char *buffer;
 } Python;
@@ -51,6 +53,9 @@ static const char grammar[] =
     "import _ast, sys\n"
     "emit = sys.stdout.write\n"
     "def record(field, node, literal=False):\n"
+    "    if deferred and field in ('annotation', 'returns'):\n"
+    "        import ast\n"
+    "        node, literal = ast.unparse(node), True\n"
     "    kind = type(node).__name__\n"
     "    if isinstance(node, _ast.AST):\n"
     "        offset = lines[getattr(node, 'lineno', 1)-1] + getattr(node, "
@@ -91,9 +96,11 @@ static const char grammar[] =
     "        emit(f'{field} {kind} 0 {node}\\n')\n"
     "    emit('\\n')\n"
     "def parse(data, path):\n"
-    "    global lines\n"
+    "    global lines, deferred\n"
     "    tree = compile(data, path, 'exec', flags=_ast.PyCF_ONLY_AST)\n"
-    "    compile(tree, path, 'exec')\n"
+    /* Use the validated code flags for this source. Unparse syntax only,
+     * without resolving or evaluating any of its annotation expressions. */
+    "    deferred = compile(tree, path, 'exec').co_flags & 0x1000000\n"
     "    lines = [0]\n"
     "    for line in data.splitlines(True):\n"
     "        lines.append(lines[-1] + len(line))\n"
@@ -405,6 +412,10 @@ static const char *const *tk_names(const char *suffix) {
 }
 
 static void collect(Python *p, Tree *n) {
+  if (!p->scope->parent && is(n, "AnnAssign")) {
+    p->module_annotations = 1;
+    bind_name(p, "__annotations__", 0);
+  }
   if (is(n, "ImportFrom")) {
     const char *suffix = tk_module(text(n, "module"));
     if (suffix) {
@@ -470,6 +481,9 @@ static void collect(Python *p, Tree *n) {
 /* A global declaration can create a binding even if the only assignment is
  * inside a function. Reserve its module slot before lowering nested scopes. */
 static void collect_globals(Python *p, Tree *n) {
+  if (is(n, "Attribute") && !strcmp(text(n, "attr"), "__annotations__")) {
+    p->uses_annotations = 1;
+  }
   if (is(n, "Import") || is(n, "ImportFrom")) {
     for (Tree *a = field(n, "names"); a; a = more(a)) {
       const char *module = is(n, "Import") ? text(a, "name") : text(n, "module");
@@ -1136,7 +1150,11 @@ static void expr(Python *p, Tree *n) {
       emit(p, "(%lld)", (long long)folded);
       return;
     }
-    emit(p, "$binary(\"%s\",", operator_name(p, op));
+    if (is(op, "BitOr")) {
+      emit(p, "$typeOr(");
+    } else {
+      emit(p, "$binary(\"%s\",", operator_name(p, op));
+    }
     expr(p, field(n, "left"));
     emit(p, ",");
     expr(p, field(n, "right"));
@@ -1199,7 +1217,12 @@ static void expr(Python *p, Tree *n) {
     emit(p, p->uses_tk ? ",\"%s\")" : ").%s", text(n, "attr"));
   } else if (is(n, "Subscript")) {
     Tree *index = field(n, "slice");
-    emit(p, is(index, "Slice") ? "$slice(" : "$get(");
+    const char *id = is(value, "Name") ? text(value, "id") : "";
+    int generic =
+        (!strcmp(id, "list") || !strcmp(id, "dict") || !strcmp(id, "set") ||
+         !strcmp(id, "tuple") || !strcmp(id, "frozenset") || !strcmp(id, "type")) &&
+        !name_bound(p, id);
+    emit(p, generic ? "$genericAlias(" : is(index, "Slice") ? "$slice(" : "$get(");
     expr(p, value);
     emit(p, ",");
     if (is(index, "Slice")) {
@@ -1304,6 +1327,48 @@ static int method_binding(Python *p, Tree *n) {
   return INSTANCE_METHOD;
 }
 
+static void annotation(Python *p, Tree *value) {
+  if (is(value, "str")) {
+    /* The grammar encoded a deferred annotation as a JSON string. */
+    emit(p, "%s", value->text);
+  } else {
+    expr(p, value);
+  }
+}
+
+static int has_annotations(Python *p, Tree *n) {
+  Tree *args = field(n, "args");
+  int annotated = p->uses_annotations || field(n, "returns") != NULL;
+  for (Tree *a = args->child; a; a = a->next) {
+    if (is(a, "arg") && field(a, "annotation")) {
+      annotated = 1;
+    }
+  }
+  return annotated;
+}
+
+static void function_annotations(Python *p, Tree *n) {
+  Tree *args = field(n, "args");
+  emit(p, "new Map([");
+  /* CPython 3.13 visits regular parameters before positional-only ones. */
+  const char *groups[] = {"args", "posonlyargs", "vararg", "kwonlyargs", "kwarg"};
+  for (size_t i = 0; i < sizeof groups / sizeof *groups; ++i) {
+    for (Tree *a = field(args, groups[i]); a; a = more(a)) {
+      if (field(a, "annotation")) {
+        emit(p, "['%s',", text(a, "arg"));
+        annotation(p, field(a, "annotation"));
+        emit(p, "],");
+      }
+    }
+  }
+  if (field(n, "returns")) {
+    emit(p, "['return',");
+    annotation(p, field(n, "returns"));
+    emit(p, "]");
+  }
+  emit(p, "])");
+}
+
 static void define(Python *p, Tree *n, int method) {
   Tree *args = field(n, "args"), *body = field(n, "body");
   int lambda = is(n, "Lambda"), generator = yields(body),
@@ -1320,13 +1385,20 @@ static void define(Python *p, Tree *n, int method) {
     expr(p, dec);
     emit(p, "(");
   }
+  int annotated = has_annotations(p, n);
+  if (annotated) {
+    /* Defaults are evaluated before annotations. Decorators see the finished
+     * function, including its mutable annotation dictionary. */
+    emit(p, "(($fn,$annotations)=>{$fn.__annotations__=$annotations;return $fn;})(");
+  }
   emit(p, "(($defaults)=>%sfunction%s(...$args){", async && generator ? "async " : "",
        generator ? "*" : "");
   if (async && !generator) {
     emit(p, "return $coroutine(async()=>{");
   }
-  if (method == INSTANCE_METHOD || method == PROPERTY_GET || method == PROPERTY_SET) {
-    emit(p, "$args.unshift($self);");
+  if (p->derived_method &&
+      (method == INSTANCE_METHOD || method == PROPERTY_GET || method == PROPERTY_SET)) {
+    emit(p, "const $super=$args[0].$super%zu;", p->derived_method->offset);
   }
   emit(p, "const $values=$bind($args,[");
   for (int j = 0; j < 3; j++) {
@@ -1389,6 +1461,11 @@ static void define(Python *p, Tree *n, int method) {
     emit(p, ",");
   }
   emit(p, "])");
+  if (annotated) {
+    emit(p, ",");
+    function_annotations(p, n);
+    emit(p, ")");
+  }
   for (Tree *dec = decorators; dec; dec = more(dec)) {
     emit(p, ")");
   }
@@ -1541,7 +1618,8 @@ static void class_def(Python *p, Tree *n) {
        "$self;};$v_%s.$setup=function($self){",
        name, name, name, name);
   if (base) {
-    emit(p, "$v_%s.__base__.$setup($self);const $super={...$self};", name);
+    emit(p, "$v_%s.__base__.$setup($self);$self.$super%zu={...$self};", name,
+         n->offset);
   }
   for (Tree *v = field(n, "body"); v; v = more(v)) {
     if (function(v)) {
@@ -1559,19 +1637,17 @@ static void class_def(Python *p, Tree *n) {
             break;
           }
         }
-        int outer = p->derived_method;
-        p->derived_method = base != NULL;
-        emit(p, "Object.defineProperty($self,'%s',{configurable:true,get:", key);
-        define(p, v, PROPERTY_GET);
-        emit(p, ",set:");
+        emit(p,
+             "Object.defineProperty($self,'%s',{configurable:true,get:$bindMethod($"
+             "method%zu,$self),set:",
+             key, v->offset);
         if (setter) {
-          define(p, setter, PROPERTY_SET);
+          emit(p, "$bindMethod($method%zu,$self)", setter->offset);
         } else {
           emit(p,
                "()=>{throw $errors.types.AttributeError('property has no setter');}");
         }
         emit(p, "});");
-        p->derived_method = outer;
         continue;
       }
       emit(p, "$self.%s=", text(v, "name"));
@@ -1579,11 +1655,12 @@ static void class_def(Python *p, Tree *n) {
         emit(p, "$self.$type.%s;", text(v, "name"));
         continue;
       }
-      int outer = p->derived_method;
-      p->derived_method = base != NULL;
-      define(p, v, INSTANCE_METHOD);
-      p->derived_method = outer;
-      emit(p, ";");
+      emit(p, "$bindMethod($method%zu,$self);", v->offset);
+    } else if (is(v, "AnnAssign") && is(field(v, "target"), "Name")) {
+      if (field(v, "value")) {
+        const char *key = text(field(v, "target"), "id");
+        emit(p, "$self.%s=$self.$type.%s;", key, key);
+      }
     } else if (is(v, "Assign") && is(field(v, "targets"), "Name") &&
                !more(field(v, "targets"))) {
       const char *key = text(field(v, "targets"), "id");
@@ -1593,19 +1670,35 @@ static void class_def(Python *p, Tree *n) {
       unsupported(p, v, "class member");
     }
   }
-  emit(p, "};$v_%s.__name__='%s';$v_%s.__base__=", name, name, name);
+  emit(p, "};$v_%s.__name__='%s';$v_%s.__module__=$moduleName;$v_%s.__base__=", name,
+       name, name, name);
   if (base) {
     expr(p, base);
   } else {
     emit(p, "$baseObject");
   }
   emit(p, ";$v_%s.$members={...$v_%s.__base__.$members};", name, name);
+  int annotations = p->uses_annotations;
+  if (annotations) {
+    emit(p, "$v_%s.__annotations__=new Map();", name);
+  }
   for (Tree *v = field(n, "body"); v; v = more(v)) {
     if (function(v)) {
       const char *key = text(v, "name");
       int binding = method_binding(p, v);
       if (binding != STATIC_METHOD && binding != CLASS_METHOD) {
-        if (base) {
+        /* Evaluate decorators, defaults and annotations once in class order.
+         * Each instance binds the same function to a different receiver. */
+        Tree *outer = p->derived_method;
+        p->derived_method = base ? n : NULL;
+        emit(p, "const $method%zu=", v->offset);
+        define(p, v, binding);
+        emit(p, ";");
+        p->derived_method = outer;
+        if (binding == INSTANCE_METHOD) {
+          emit(p, "$v_%s.$members.%s={bind:false,value:$method%zu};", name, key,
+               v->offset);
+        } else if (base) {
           emit(p, "delete $v_%s.$members.%s;", name, key);
         }
         continue;
@@ -1614,11 +1707,22 @@ static void class_def(Python *p, Tree *n) {
            binding == CLASS_METHOD ? "true" : "false");
       define(p, v, binding);
       emit(p, "};");
-    } else if (is(v, "Assign")) {
-      emit(p, "$v_%s.$members.%s={bind:false,value:", name,
-           text(field(v, "targets"), "id"));
-      expr(p, field(v, "value"));
-      emit(p, "};");
+    } else if (is(v, "Assign") || is(v, "AnnAssign")) {
+      const char *key = text(field(v, is(v, "Assign") ? "targets" : "target"), "id");
+      if (field(v, "value")) {
+        emit(p, "$v_%s.$members.%s={bind:false,value:", name, key);
+        expr(p, field(v, "value"));
+        emit(p, "};");
+      }
+      if (is(v, "AnnAssign") && atoi(text(v, "simple"))) {
+        if (!annotations) {
+          emit(p, "$v_%s.__annotations__=new Map();", name);
+        }
+        annotations = 1;
+        emit(p, "$v_%s.__annotations__.set('%s',", name, key);
+        annotation(p, field(v, "annotation"));
+        emit(p, ");");
+      }
     }
   }
   emit(p, "$bindMembers($v_%s);", name);
@@ -1883,6 +1987,14 @@ static void import_module(Python *p, Tree *n, unsigned id) {
     const char *module = from ? text(n, "module") : text(a, "name");
     const char *asname = field(a, "asname") ? text(a, "asname") : NULL;
     const char *name = asname ? asname : text(a, "name");
+    if (!strcmp(module, "__future__") && strcmp(name, "*")) {
+      emit(p, "$v_%s=$future", name);
+      if (from) {
+        emit(p, ".%s", text(a, "name"));
+      }
+      emit(p, ";");
+      continue;
+    }
     if (!strcmp(module, "builtins") && strcmp(name, "*")) {
       emit(p, "$v_%s=$builtins", name);
       if (from) {
@@ -2005,14 +2117,19 @@ static void block(Python *p, Tree *body) {
       expr(p, v);
       emit(p, ";");
     } else if (is(n, "Assign") || is(n, "AnnAssign")) {
-      if (!v || unpack_literal(p, t ? t : field(n, "targets"), v)) {
-        continue;
+      if (v && !unpack_literal(p, t ? t : field(n, "targets"), v)) {
+        emit(p, "const $tmp%u=", id);
+        expr(p, v);
+        emit(p, ";");
+        for (Tree *a = t ? t : field(n, "targets"); a; a = more(a)) {
+          assign(p, a, id);
+        }
       }
-      emit(p, "const $tmp%u=", id);
-      expr(p, v);
-      emit(p, ";");
-      for (Tree *a = t ? t : field(n, "targets"); a; a = more(a)) {
-        assign(p, a, id);
+      /* Function-local annotations are neither evaluated nor published. */
+      if (!p->scope->parent && is(n, "AnnAssign") && atoi(text(n, "simple"))) {
+        emit(p, "$v___annotations__.set('%s',", text(t, "id"));
+        annotation(p, field(n, "annotation"));
+        emit(p, ");");
       }
     } else if (is(n, "AugAssign")) {
       const char *op = operator_name(p, field(n, "op"));
@@ -2254,6 +2371,9 @@ Node *python_parse(const char *compiler_root, Source *source, int entry) {
   }
 
   declarations(p, body);
+  if (p->module_annotations) {
+    emit(p, "$v___annotations__=new Map();\n");
+  }
   if (p->uses_builtins) {
     builtins_module(p);
   }

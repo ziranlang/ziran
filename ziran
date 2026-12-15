@@ -23,26 +23,25 @@ if [ "${1:-}" = icons ]; then
     make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-icons"
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
-# Both checks use the same Make prerequisites. Older compilers, alternate
-# makefiles and custom build options still go through Make itself.
-checkout_current() {
+# A current checkout can check dependencies and compile in one process.
+# Older drivers and custom Make settings use Make's own dependency query.
+if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
+    [ -x "$BUILD_DIR/ziran-run" ]; then
     case "${MAKEFLAGS:-}" in
         ''|-j1)
             if [ -z "${MAKEFILES:-}${GNUMAKEFLAGS:-}" ] &&
                 [ ! -e "$ZIRAN_ROOT/GNUmakefile" ] && [ ! -e "$ZIRAN_ROOT/makefile" ] &&
                 [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/Makefile" ] &&
-                "$BUILD_DIR/ziran-compile" --checkout-current 2>/dev/null; then
-                return 0
+                [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/src/compiler/checkout.h" ]; then
+                exec "$BUILD_DIR/ziran-compile" --checkout-run "$@"
             fi
             ;;
     esac
-    make -srq -o ziran-compiler-mode -C "$ZIRAN_ROOT" \
-        "$BUILD_DIR/ziran-compile" "$BUILD_DIR/ziran-run"
-}
-if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
-    [ -x "$BUILD_DIR/ziran-run" ] && checkout_current; then
-    export ZIRAN_RUNNER_CHECKED=$$
-    exec "$BUILD_DIR/ziran-compile" "$@"
+    if make -srq -o ziran-compiler-mode -C "$ZIRAN_ROOT" \
+        "$BUILD_DIR/ziran-compile" "$BUILD_DIR/ziran-run"; then
+        export ZIRAN_RUNNER_CHECKED=$$
+        exec "$BUILD_DIR/ziran-compile" "$@"
+    fi
 fi
 make -sr -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
 # Only native compilation needs the installed host library search paths.

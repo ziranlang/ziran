@@ -1,16 +1,17 @@
 #ifndef ZIRAN_COMPILER_CHECKOUT_H
 #define ZIRAN_COMPILER_CHECKOUT_H
+#include "driver.h"
+#ifndef _WIN32
+#include <stdlib.h>
+#include <unistd.h>
+#endif
 
 #if defined(__linux__) && defined(ZIRAN_COMPILER_INPUTS) && defined(ZIRAN_RUNNER_INPUTS)
 #include <fcntl.h>
 #include <glob.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <unistd.h>
 
-/* This query runs in its own process. It can change to the checkout without
-   changing how the compiler later resolves arguments from the caller. */
 static int checkout_input(const char *path, struct timespec built) {
   struct stat info;
   if (stat(path, &info) || !S_ISREG(info.st_mode)) {
@@ -49,11 +50,21 @@ static int checkout_target(int dir, const char *name, char *inputs) {
 
 static int checkout_current(void) {
   const char *root = getenv("ZIRAN_ROOT"), *build = getenv("BUILD_DIR");
-  if (!root || !build || chdir(root)) {
+  if (!root || !build) {
+    return 0;
+  }
+  /* Glob patterns are relative to the source tree. Save the caller's
+     directory by descriptor so relative script paths survive the query. */
+  int cwd = open(".", O_PATH | O_DIRECTORY | O_CLOEXEC);
+  if (cwd < 0) {
     return 0;
   }
   int dir = open(build, O_DIRECTORY | O_RDONLY | O_CLOEXEC);
-  if (dir < 0) {
+  if (dir < 0 || chdir(root)) {
+    if (dir >= 0) {
+      close(dir);
+    }
+    close(cwd);
     return 0;
   }
   char compiler[] = ZIRAN_COMPILER_INPUTS;
@@ -61,11 +72,47 @@ static int checkout_current(void) {
   int current = checkout_target(dir, "ziran-compile", compiler) &&
                 checkout_target(dir, "ziran-run", runner);
   close(dir);
+  if (fchdir(cwd)) {
+    zx_error("cannot restore working directory after checking build inputs");
+  }
+  close(cwd);
   return current;
 }
 #else
 static int checkout_current(void) {
   return 0;
+}
+#endif
+
+#ifndef _WIN32
+/* The launcher has passed the normal command line and an absolute driver
+   path. A stale compiler must never handle the source. Let Make update it
+   and restart with the original arguments and normal runner check. */
+static void checkout_run(char **argv) {
+  const char *root = getenv("ZIRAN_ROOT");
+  if (!root || !*root || !getenv("BUILD_DIR") || argv[0][0] != '/') {
+    zx_error("invalid checkout invocation");
+  }
+  if (!checkout_current()) {
+    Driver d = {0};
+    driver_argument(&d, "make");
+    driver_argument(&d, "-sr");
+    driver_argument(&d, "-C");
+    driver_argument(&d, root);
+    driver_argument(&d, argv[0]);
+    int status = driver_run_status(&d);
+    free(d.args);
+    if (status) {
+      exit(status);
+    }
+    execv(argv[0], argv);
+    zx_error("cannot restart %s", argv[0]);
+  }
+  char pid[32];
+  snprintf(pid, sizeof pid, "%ld", (long)getpid());
+  if (setenv("ZIRAN_RUNNER_CHECKED", pid, 1)) {
+    zx_error("cannot record runner build status");
+  }
 }
 #endif
 #endif

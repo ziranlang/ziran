@@ -137,7 +137,7 @@ mistaken for a new result.
 
 ### Repeatability on Linux
 
-Each batch ran Shovey 0.6.179 with local Ziran changes. All 70 runs passed
+Each batch ran Shovey 0.6.179 with local Ziran changes. All 84 runs passed
 the same game and save checks. Each row links to all seven pairs. Times are
 medians in milliseconds, with move writes summed within each run.
 
@@ -147,15 +147,17 @@ medians in milliseconds, with move writes summed within each run.
 | [Second](https://git.waozi.xyz/ziran/ziran/src/commit/81549fd14496ce33ec98bb4287970a8f3f90e5ed/site/assets/shovey-zx03-aot-linux.json) | 1364 | 2011 | 11 | 429 | 1.474× | 1.171× |
 | [Third](https://git.waozi.xyz/ziran/ziran/src/commit/745f0e67512b9c056e3e417c8f481d4ebe16963a/site/assets/shovey-zx03-aot-linux.json) | 1355 | 2158 | 11 | 492 | 1.592× | 1.230× |
 | [Fourth](https://git.waozi.xyz/ziran/ziran/src/commit/4915c3559fc345e5d708bab1aa60ae2ef45b0533/site/assets/shovey-zx03-aot-linux.json) | 1337 | 2071 | 12 | 459 | 1.548× | 1.202× |
-| [Fifth](../../site/assets/shovey-zx03-aot-linux.json) | 1334 | 2045 | 11 | 450 | 1.533× | 1.207× |
+| [Fifth](https://git.waozi.xyz/ziran/ziran/src/commit/17483c083127cdc1c17c8f873b184fda5f397aae/site/assets/shovey-zx03-aot-linux.json) | 1334 | 2045 | 11 | 450 | 1.533× | 1.207× |
+| [Sixth](../../site/assets/shovey-zx03-aot-linux.json) | 1463 | 2646 | 15 | 646 | 1.808× | 1.392× |
 
-Only the first batch reached 2×. Storage latency changed the verdict. In
-the fifth batch Ziran took 1,333.626 ms and LÖVE took 2,044.828 ms. The
-target was 1,022.414 ms, leaving a 311.212 ms gap. Checkpoint encoding
-took 100 ms in Ziran and 25 ms in LÖVE, including 61 ms and 5 ms respectively
-to reload the board. Even eliminating encoding would leave a gap. First draw
-completed at 456 ms in Ziran and 601 ms in LÖVE. All 1,517,746 profiled ZX
-calls used compiled code. This batch used ordinary AOT without training.
+Only the first batch reached 2×. Both players took longer in the sixth
+batch than in the fifth, and LÖVE slowed more. The higher ratio alone does
+not establish a Ziran speedup. Ziran took 1,463.304 ms and LÖVE took
+2,646.074 ms. The target was 1,323.037 ms, leaving a 140.267 ms gap.
+Checkpoint encoding took 107 ms in Ziran and 30 ms in LÖVE, including
+65 ms and 7 ms respectively to reload the board. First draw completed at
+506 ms in Ziran and 663 ms in LÖVE. All 1,517,959 profiled ZX calls used
+compiled code. This batch used ordinary AOT without training.
 
 ## Implementation sequence and exit criteria
 

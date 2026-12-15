@@ -14,6 +14,7 @@ import re
 import shlex
 import subprocess
 from string import Template
+from urllib.parse import urljoin
 
 import coverage_evidence as evidence_ui
 import site_behavior
@@ -586,20 +587,91 @@ def coverage_ring(name, label, counts):
       </svg>'''
 
 
+# The first inventory source can be a test suite, package download or build
+# artifact. Keep those pins in the evidence and link readers to the public API.
+API_DOCS = {
+    'react': 'https://react.dev/reference/react',
+    'react-native': 'https://reactnative.dev/docs/components-and-apis',
+    'react-dom': 'https://react.dev/reference/react-dom',
+    'react-dom/client': 'https://react.dev/reference/react-dom/client',
+    'mui': 'https://mui.com/material-ui/all-components/',
+    'love': 'https://love2d.org/wiki/love',
+    'libgdx': 'https://javadoc.io/doc/com.badlogicgames.gdx/gdx/{version}/index.html',
+    'three': 'https://threejs.org/docs/',
+    'raylib': 'https://www.raylib.com/cheatsheet/cheatsheet.html',
+    'direct2d': 'https://learn.microsoft.com/en-us/windows/win32/direct2d/reference',
+    'cui': CUI_REFERENCE,
+    'marked': 'https://marked.js.org/using_advanced',
+    'xterm': 'https://xtermjs.org/docs/api/terminal/classes/terminal/',
+}
+
+
 def card_reference(label, version, url, *, display=None):
-    if label == 'C99':
-        display = 'WG14 ' + version.split(' / ')[-1]
-    elif label == 'JavaScript':
-        display = f'Test262 {version[:8]}'
-    elif label == 'HTML':
-        display = 'WHATWG ' + version.split(' / ')[-1][:8]
-    elif label == 'XML':
-        display = version.split(' (')[0]
-    elif label == 'Direct2D':
-        display = 'MinGW-w64 ' + version
     title = escape(f'{label} reference, {version}')
     return (f'<a class="card-reference" href="{escape(url)}" title="{title}" aria-label="{title}">'
             f'{escape(display or version)}<span aria-hidden="true">↗</span></a>')
+
+
+def reference_source_url(source):
+    # The public manual for the POSIX implementation is filed under os.path.
+    return source['url'].replace('/posixpath.html', '/os.path.html')
+
+
+def python_references(name, suite):
+    # Each inventory records the main API manual on its public entries. The
+    # additional modules have their own chapters, even within a shared score.
+    primary = next(item['url'] for item in suite['features'] if item['category'] == name)
+    docs = {name: primary}
+    for source in suite['sources'][1:]:
+        module = source['name'].split()[0]
+        if module == 'numpy.linalg':
+            docs[module] = urljoin(primary, 'routines.linalg.html')
+        else:
+            docs[module] = reference_source_url(source)
+    return docs
+
+
+def suite_reference(name, suite):
+    label = SUITES[name][0]
+    version = suite['inventory_version']
+    if name in PY_LIB_SUITES:
+        url = python_references(name, suite)[name]
+        if version.startswith('CPython '):
+            version = version.removeprefix('CPython ')
+            display = f'{label} API'
+        else:
+            display = f'API · {version}'
+    elif name in API_DOCS:
+        url = API_DOCS[name].format(version=version)
+        display = 'API · ' + version.split(' / ')[0]
+        if name in {'direct2d', 'cui'}:
+            display = 'API reference'
+    elif name == 'python':
+        series = '.'.join(version.split()[-1].split('.')[:2])
+        url = f'https://docs.python.org/{series}/reference/'
+        display = f'Python {series}'
+    elif name == 'javascript':
+        url, display = 'https://tc39.es/ecma262/', 'ECMA-262'
+        version = f'Test262 {version[:12]}'
+    elif name == 'css':
+        url, display = 'https://www.w3.org/TR/css/', 'W3C CSS'
+        version = f'Webref {version}'
+    else:
+        # These inventories are taken directly from the specification or
+        # manual. raygui publishes its public declarations in the header.
+        version, url = inventory_reference(name, suite)
+        display = version
+        if name == 'c':
+            display = 'WG14 ' + version.split(' / ')[-1]
+        elif name == 'html':
+            display = 'WHATWG ' + version.split(' / ')[-1][:8]
+        elif name == 'xml':
+            display = version.split(' (')[0]
+        elif name == 'raygui':
+            url = suite['features'][0]['url']
+            display = f'API · {version}'
+        return card_reference(label, version, url, display=display)
+    return card_reference(label, 'inventory ' + version, url, display=display)
 
 
 def scorecard(name, label, counts, *, reference, url=None, scope='', link=None, popover='', heading=2):
@@ -634,9 +706,9 @@ def profile_card(name, label, profile, url, scope='', *, heading=2):
     data = evidence_ui.profiles()[profile]
     counts = Counter(row['status'] for row in data['results'])
     pin = data['reference']
-    url_tests = f"https://github.com/{pin['repo']}/tree/{pin['revision']}/tests/cases/conformance"
+    handbook = 'https://www.typescriptlang.org/docs/handbook/intro.html'
     return scorecard(name, label, (counts['pass'], counts['fail'], counts['unresolved']),
-                     reference=card_reference(SUITES[name][0], pin['version'], url_tests),
+                     reference=card_reference(SUITES[name][0], pin['version'], handbook, display='Handbook'),
                      url=url, scope=scope, heading=heading,
                      link=lambda state, text: site_behavior.link(profile, text, 'unresolved' if state == 'untested' else state))
 
@@ -648,14 +720,17 @@ def export_card(name, label, report, *, heading=2):
         if names:
             items = ''.join(f'<li><code>{escape(symbol)}</code></li>' for symbol in names)
             lists.append(f'<h3>{label_text} · {len(names)}</h3><ul>{items}</ul>')
+    links, pins = [], []
+    for entry in report['entries']:
+        package, version = entry['name'], entry['version']
+        subpath = package.removeprefix(name).lstrip('/')
+        links.append(card_reference(package, version, API_DOCS[package], display=subpath))
+        source = f"https://cdn.jsdelivr.net/npm/{name}@{version}/{entry['file']}"
+        pins.append(f'<a href="{escape(source)}">{escape(package)}</a>')
     popup = f'''<div popover id="{name}-names" class="export-names" aria-label="{label} exports">
       <button popovertarget="{name}-names" popovertargetaction="hide" aria-label="Close">×</button>
-      <h2>{label} · {escape(report['version'])}</h2>{''.join(lists)}</div>'''
-    links = []
-    for entry in report['entries']:
-        url = f"https://cdn.jsdelivr.net/npm/{name}@{entry['version']}/{entry['file']}"
-        subpath = entry['name'].removeprefix(name).lstrip('/')
-        links.append(card_reference(entry['name'], entry['version'], url, display=subpath))
+      <h2>{label} · {escape(report['version'])}</h2>
+      <p>Inventory sources · {" · ".join(pins)}</p>{''.join(lists)}</div>'''
     return scorecard(name, label, (len(report['exposed']), report['missing'], 0),
                      reference=''.join(links), scope='Exports', popover=popup, heading=heading)
 
@@ -672,7 +747,7 @@ def card(name, suite, *, detail=False, heading=2):
         raise ValueError(f'Incomplete inventory for {name}')
     scope = {'c': 'TC3 · Clauses 5–7', 'python': 'Syntax & APIs', 'javascript': 'Test262 files'}
     return scorecard(name, 'Inventory' if detail else label, counts,
-                     reference=card_reference(label, *inventory_reference(name, suite)),
+                     reference=suite_reference(name, suite),
                      url=None if detail else f'/coverage/{name}', heading=heading,
                      scope='' if detail else scope.get(name, ''),
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
@@ -907,12 +982,16 @@ def section(name, suite, measured):
     label, title, description = SUITES[name]
     s = suite["summary"]
     rows = []
+    docs = python_references(name, suite) if name in PY_LIB_SUITES else {}
     for category, counts in suite["categories"].items():
         cells = ''
         for key, state in [('total', 'all'), ('passing', 'pass'), ('failing', 'fail'), ('untested', 'untested')]:
             value = evidence_ui.count(name, counts[key], state=state, category=category)
             cells += f'<td data-label="{key.title()}">{value}</td>'
-        rows.append(f'<tr><th scope="row">{escape(category)}</th>{cells}</tr>')
+        heading = escape(category)
+        if category in docs:
+            heading = f'<a data-module="{heading}" href="{escape(docs[category])}">{heading}</a>'
+        rows.append(f'<tr><th scope="row">{heading}</th>{cells}</tr>')
     failures = "".join(f"<li><code>{escape(r['id'])}</code><pre>{failure_detail(r)}</pre></li>" for r in suite["results"] if r["status"] == "fail")
     unresolved_results = [r for r in suite["results"] if r["status"] == "unresolved"]
     unresolved_details = ('<details><summary>Unresolved reference results</summary><ul>' +
@@ -964,13 +1043,16 @@ def section(name, suite, measured):
         link = f'<code>{path}</code>' if name == "cui" or item["modified"] else f'<a href="{escape(source_url)}">{path}</a>'
         note = " · local source changes" if item["modified"] else ""
         evidence.append(f'<li>{link}{note}<code class="digest">SHA-256 {item["sha256"]}</code></li>')
-    sources = "".join(f'<li><a href="{escape(x["url"])}">{escape(x["name"])}</a><code class="digest">SHA-256 {x["sha256"]}</code></li>' for x in suite["sources"])
+    sources = "".join(f'<li><a href="{escape(reference_source_url(x))}">{escape(x["name"])}</a><code class="digest">SHA-256 {x["sha256"]}</code></li>' for x in suite["sources"])
     if name == "cui":
         sources = "".join(f'<li>{escape(x["name"])}<code class="digest">SHA-256 {x["sha256"]}</code></li>'
                           for x in suite["sources"])
     if name == "typescript":
         repository = escape(suite["sources"][0]["definitions"])
-        sources += (f'<li><a href="{repository}/internal/bundled/libs">ESNext library declarations</a></li>'
+        pin = evidence_ui.profiles()['diagnostics']['reference']
+        tests = f"https://github.com/{pin['repo']}/tree/{pin['revision']}/tests/cases/conformance"
+        sources += (f'<li><a href="{escape(tests)}">Diagnostic conformance tests</a></li>'
+                    f'<li><a href="{repository}/internal/bundled/libs">ESNext library declarations</a></li>'
                     f'<li><a href="{repository.replace("/tree/", "/blob/")}/internal/ast/kind_generated.go">AST syntax kinds</a></li>')
     excluded = suite.get("excluded", [])
     if name == "javascript":

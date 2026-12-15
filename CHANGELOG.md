@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Link coverage cards to language specifications and library API manuals.
+  Identify Python modules by name and link grouped modules to their own docs.
+
 - Add POSIX file operations, pure Windows paths, directory walks, globbing and
   file URI conversion. Compare all 138 pinned `pathlib` and `posixpath` names
   with CPython, including open files across replacement and filesystem errors.

@@ -255,10 +255,18 @@ async function featureExplorer(explorer) {
     ])
   );
   const gallery = document.querySelector(`.report-links a[href="/${name}"]`);
+  // Grouped inventories can share a score while documenting each module separately.
+  const moduleDocs = new Map(
+    Array.from(document.querySelectorAll(".inventory a[data-module]"), (link) => [
+      link.dataset.module,
+      link.href
+    ])
+  );
   const cases = new Map(suite.results.map((item) => [item.id, item]));
   const features = suite.features.map((feature, index) => ({
     index,
     ...feature,
+    url: moduleDocs.get(feature.category) ?? feature.url,
     kind: name === "typescript" ? evidenceKind(feature, cases) : null,
     search: `${feature.id} ${feature.name} ${feature.cases.join(" ")}`.toLowerCase()
   }));

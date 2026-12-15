@@ -51,9 +51,10 @@ first paint. The site theme and exported Material UI theme are independent.
   [libGDX measurement workflow](../tests/coverage/README.md#libgdx) to update it.
 - Framework cards open their live examples. Keep **Live example** and **Details**
   below the counts, and link counts to filtered reports. Language and web cards
-  open their reports. The top right of each card links to the versioned source
-  for its score. Use the measured profile’s reference for diagnostics and the
-  inventory pins for export and platform checks.
+  open their reports. Link language, framework, library and standards cards to the
+  specification or public API manual. Grouped Python reports link each module
+  category to its own manual. Keep exact test versions and input sources in
+  measurement details and pinned evidence. Platform cards use inventory pins.
   `scripts/site_frameworks.py` registers these routes and builds `/examples/three`,
   `/examples/react`, `/examples/love`, `/examples/xterm` and `/examples/marked`
   from `examples/frameworks/`. Each C, TypeScript or Lua tab loads its own

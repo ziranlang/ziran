@@ -1,4 +1,5 @@
 import { datetimeCases } from "./datetime.ts";
+import { argparseCases } from "./argparse.ts";
 import { reCases } from "./re.ts";
 import { structCases } from "./struct.ts";
 
@@ -827,9 +828,10 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   argparse: {
-    pyImports: ["import argparse"],
-    mods: { ap: "argparse.c" },
+    pyImports: ["import argparse, io, functools"],
+    mods: { ap: "argparse.c", streams: "io.c", fn: "functools.c" },
     probes: [
+      ...argparseCases,
       {
         id: "parse-args",
         feature: "ArgumentParser.parse_args",
@@ -860,11 +862,11 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
         cSetup: [
           'Value p = zx_call(ap(ArgumentParser), zx_props("prog", "ziran"));',
           'zx_method(p, "add_argument", "entry");',
-          'zx_method(p, "add_argument", "-n", "--count", zx_props("default", 1));',
+          'zx_method(p, "add_argument", "-n", "--count", zx_props("default", 1, "type", "int"));',
           'zx_method(p, "add_argument", "-v", "--verbose", zx_props("action", "store_true"));',
           'Value ns = zx_method(p, "parse_args", zx_list("main.py", "--count", "4", "-v"));'
         ],
-        c: 'zx_list(zx_get(ns, "entry"), 4, zx_get(ns, "verbose"))'
+        c: 'zx_list(zx_get(ns, "entry"), zx_get(ns, "count"), zx_get(ns, "verbose"))'
       },
       {
         id: "subparsers",

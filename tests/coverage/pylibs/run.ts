@@ -320,10 +320,12 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
     runCommand(compiler, ["source", source, "-o", image], root, env);
   }
 
+  // File probes must never write to the checkout on the reference interpreter.
+  const cwd = name === "pathlib" || name === "argparse" ? dir : root;
   const runTarget = (cmd: string, args: string[]) =>
     name === "tkinter" && !env.DISPLAY
       ? runCommand("xvfb-run", ["-a", cmd, ...args], root, env)
-      : runCommand(cmd, args, root, env);
+      : runCommand(cmd, args, cwd, env);
 
   const pySrc = buildPythonDriver(spec.pyImports, spec.probes);
   const pyFile = path.join(dir, "probe.py");

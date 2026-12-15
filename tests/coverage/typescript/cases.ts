@@ -1,6 +1,12 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "deferred-binding",
+    "syntax/ArrowFunction",
+    "export function main(){const read=()=>({later});const later=7;const sum=(n:number):number=>n? n+sum(n-1):0;print(read().later,sum(4));}",
+    "7 10"
+  ],
+  [
     "symbol-keyed-getter",
     "syntax/ComputedPropertyName",
     "export function main(){const key=Symbol.for('value');const item={get [key](){return 12;}};const value:number=item[key];print(value,'key='+String(key),`${String(key)}`);}",
@@ -461,6 +467,42 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "missing-shorthand",
+    "syntax/ShorthandPropertyAssignment",
+    "export function main(){print({missing});}",
+    "TS18004"
+  ],
+  [
+    "missing-assignment-shorthand",
+    "syntax/ShorthandPropertyAssignment",
+    "export function main(){({absent}={absent:1});}",
+    "TS18004"
+  ],
+  [
+    "early-static-write",
+    "syntax/ClassStaticBlockDeclaration",
+    "class A {static {value=1;}} let value:number;export function main(){print(A);}",
+    "TS2448"
+  ],
+  [
+    "recursive-return-expression",
+    "syntax/ArrowFunction",
+    "export function main(){const call=(x:number)=>x?call(x-1):1;print(call(2));}",
+    "TS7023"
+  ],
+  [
+    "circular-type-query",
+    "syntax/TypeQuery",
+    "export function main(){let values:Array<typeof values>;}",
+    "TS2502"
+  ],
+  [
+    "self-initializer",
+    "syntax/VariableDeclaration",
+    "export function main(){var item={item};print(item);}",
+    "TS7022"
+  ],
   [
     "symbol-implicit-addition",
     "syntax/BinaryExpression",

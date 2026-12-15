@@ -2659,12 +2659,97 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *va
   return NULL;
 }
 
+/* Calls in return expressions can depend on a result still being inferred.
+ * Track the active signatures, not spelling, so shadowed names and references
+ * to the function value itself do not introduce a cycle. */
+typedef struct ReturnInference {
+  struct ReturnInference *outer;
+  Node *function;
+  Node *callee;
+  int circular;
+} ReturnInference;
+
+/* A named function expression is lowered to a private declaration and
+ * a return of that declaration. Its signature is available while the
+ * enclosing initializer is still being checked. */
+static Node *named_function_expression(Node *init) {
+  if (!init || init->kind != N_CALL || !init->name_start ||
+      init->a->kind != N_FUNCTION || init->a->a->kind != N_BLOCK) {
+    return NULL;
+  }
+  Node *first = init->a->a->items;
+  return first && first->kind == N_FUNCTION && first->name_start == init->name_start
+             ? first
+             : NULL;
+}
+
+static Node *return_callee(Node *target) {
+  Node *base = target->kind == N_GET ? target->a : target;
+  if (base->kind != N_NAME || !base->symbol) {
+    return NULL;
+  }
+  Node *decl = base->symbol->declaration;
+  if (!decl || decl->annotation) {
+    return NULL;
+  }
+  Node *fn = decl->kind == N_BIND ? decl->b : decl;
+  if (target != base) {
+    if (!fn || fn->kind != N_OBJECT) {
+      return NULL;
+    }
+    Node *member = fn->items;
+    while (member && (!member->text || strcmp(member->text, target->text))) {
+      member = member->next;
+    }
+    fn = member ? member->a : NULL;
+  }
+  if (fn && fn->kind == N_CALL) {
+    fn = named_function_expression(fn);
+  }
+  return fn && fn->kind == N_FUNCTION && !fn->annotation && !fn->c ? fn : NULL;
+}
+
+static void check_return_calls(ReturnInference *frame, Node *n, Node *expression) {
+  if (!n || n->kind == N_FUNCTION) {
+    return;
+  }
+  if (n->kind == N_CALL) {
+    Node *fn = return_callee(n->a);
+    /* A named function returning its own call directly contributes no
+     * additional type to the union of its other return statements. */
+    if (fn && !(n == expression && fn == frame->function && fn->text)) {
+      for (ReturnInference *p = frame; p; p = p->outer) {
+        if (p->function == fn) {
+          for (ReturnInference *q = frame; q != p->outer; q = q->outer) {
+            q->circular = 1;
+          }
+          break;
+        }
+      }
+    }
+  }
+  check_return_calls(frame, n->a, expression);
+  check_return_calls(frame, n->b, expression);
+  check_return_calls(frame, n->c, expression);
+  check_return_calls(frame, n->d, expression);
+  for (Node *item = n->items; item; item = item->next) {
+    check_return_calls(frame, item, expression);
+  }
+}
+
+static Type *infer_return_value(Frontend *f, Scope *scope, Node *value) {
+  if (f->checking && value && !frontend_javascript_source(value->source)) {
+    check_return_calls(f->inferring_returns, value, value);
+  }
+  return frontend_infer(f, scope, value);
+}
+
 static Type *infer_returns(Frontend *f, Scope *scope, Node *n) {
   if (!n || n->kind == N_FUNCTION) {
     return NULL;
   }
   if (n->kind == N_RETURN) {
-    return frontend_infer(f, scope, n->a);
+    return infer_return_value(f, scope, n->a);
   }
   Type *result = NULL;
   Node *children[] = {n->a, n->b, n->c, n->d};
@@ -2893,8 +2978,20 @@ static Type *function_type(Frontend *f, Node *n) {
     }
   }
   if (!n->annotation) {
+    ReturnInference *parent = f->inferring_returns;
+    ReturnInference frame = {.outer = parent && parent->callee == n ? parent : NULL,
+                             .function = n};
+    f->inferring_returns = &frame;
     Type *result = n->a->kind == N_BLOCK ? infer_returns(f, n->scope, n->a)
-                                         : frontend_infer(f, n->scope, n->a);
+                                         : infer_return_value(f, n->scope, n->a);
+    f->inferring_returns = parent;
+    if (frame.circular) {
+      source_diagnostic(
+          n->source, n->name_start,
+          "TS7023: Function implicitly has return type 'any' because it is "
+          "referenced in one of its return expressions.");
+      result = frontend_primitive(f, TYPE_ANY);
+    }
     t->result = result ? result : frontend_primitive(f, ZX_VOID);
     if (n->flags & F_ASYNC) {
       t->result = frontend_promise(f, frontend_awaited(f, t->result));
@@ -3192,6 +3289,10 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
    * scope. Its constructor is known before the enclosing call returns. */
   Node *init =
       s->declaration && s->declaration->kind == N_BIND ? s->declaration->b : NULL;
+  Node *named = named_function_expression(init);
+  if (named && !s->declaration->annotation) {
+    return function_type(f, named);
+  }
   if (init && init->kind == N_CALL && init->a->kind == N_FUNCTION &&
       init->a->a->kind == N_BLOCK) {
     Node *first = init->a->a->items;
@@ -3224,9 +3325,12 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         (owner && (owner->kind == N_FOR_OF || owner->kind == N_FOR_IN) &&
          owner->a->items == decl)) {
       Node *binding = pattern_binding(decl->a, s->name);
-      source_error(decl->source, binding ? binding->start : decl->start,
-                   "TS7022: %s is referenced in its own initializer and needs a type",
-                   s->name);
+      void (*report)(Source *, size_t, const char *, ...) =
+          f->checking ? source_diagnostic : source_error;
+      report(decl->source, binding ? binding->start : decl->start,
+             "TS7022: %s is referenced in its own initializer and needs a type",
+             s->name);
+      return frontend_primitive(f, TYPE_ANY);
     }
     return frontend_primitive(f, TYPE_UNKNOWN);
   }
@@ -4556,7 +4660,12 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       void (*report)(Source *, size_t, const char *, ...) =
           f->checking ? source_diagnostic : source_error;
       int receiver = missing_receiver(scope, n->text);
-      if (receiver == 2663) {
+      if (n->flags & F_SHORTHAND) {
+        report(n->source, n->start,
+               "TS18004: No value exists in scope for the shorthand property '%s'. "
+               "Either declare one or provide an initializer.",
+               n->text);
+      } else if (receiver == 2663) {
         report(n->source, n->start,
                "TS2663: Cannot find name '%s'. Did you mean 'this.%s'?", n->text,
                n->text);
@@ -4899,8 +5008,18 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         }
       }
     }
-    Type *fn =
-        frontend_instantiate_call(f, scope, n, infer_receiver(f, scope, n), NULL);
+    /* Only a call links return inference across functions. Returning a
+     * callback that later calls its enclosing function is not a cycle. */
+    ReturnInference *frame = f->inferring_returns;
+    Node *saved = frame ? frame->callee : NULL;
+    if (frame) {
+      frame->callee = return_callee(n->a);
+    }
+    Type *callee = infer_receiver(f, scope, n);
+    if (frame) {
+      frame->callee = saved;
+    }
+    Type *fn = frontend_instantiate_call(f, scope, n, callee, NULL);
     if (fn->constructor && !fn->result && fn->syntax && fn->syntax->annotation) {
       /* While resolving a field such as child = new Tree(), the constructor
        * is known but its result is still being populated. Reuse the class

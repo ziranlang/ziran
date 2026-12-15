@@ -170,11 +170,16 @@ static LuaNode *resolve(Parser *p, const char *text, size_t start) {
     }
   }
   if (m->global_count == m->global_capacity) {
-    m->global_capacity = m->global_capacity ? m->global_capacity * 2 : 16;
-    m->globals = realloc(m->globals, m->global_capacity * sizeof *m->globals);
-    if (!m->globals) {
-      zx_error("out of memory");
+    if (m->global_capacity > SIZE_MAX / sizeof *m->globals / 2) {
+      zx_error("too many Lua globals");
     }
+    size_t capacity = m->global_capacity ? m->global_capacity * 2 : 16;
+    LuaGlobal *globals = alloc(p, capacity * sizeof *globals);
+    if (m->global_count) {
+      memcpy(globals, m->globals, m->global_count * sizeof *globals);
+    }
+    m->globals = globals;
+    m->global_capacity = capacity;
   }
   m->globals[m->global_count++] = (LuaGlobal){.name = text};
   return n;

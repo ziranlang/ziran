@@ -1,4 +1,5 @@
 #include "../elements.h"
+#include "emit.h"
 #include "../zx/heap.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
@@ -32,6 +33,7 @@ struct Loop {
 typedef struct Function Function;
 
 struct Function {
+  CodeBuffer code;
   Frontend *frontend;
   SourceModule *module;
   Function *parent;
@@ -69,14 +71,7 @@ static void push(Words *v, uint32_t x) {
 
 static uint32_t emit_words(Function *f, uint32_t op, const uint32_t *args,
                            size_t count) {
-  ZxFunction *fn = output(f);
-  uint32_t index = fn->length++;
-  fn->code = resize(fn->code, fn->length, sizeof *fn->code);
-  ZxInstruction *instruction = &fn->code[index];
-  *instruction = (ZxInstruction){op, count, NULL};
-  instruction->args = resize(NULL, count, sizeof *args);
-  memcpy(instruction->args, args, count * sizeof *args);
-  return index;
+  return append_instruction(&f->code, output(f), op, args, count, 0, 0);
 }
 
 #define EMIT(f, op, ...)                                                               \
@@ -86,16 +81,7 @@ static uint32_t emit_words(Function *f, uint32_t op, const uint32_t *args,
 static uint32_t temporary(Function *f, uint32_t op, const uint32_t *args,
                           size_t count) {
   uint32_t reg = f->registers++;
-  uint32_t *all = malloc((count + 1) * sizeof *all);
-  if (!all) {
-    zx_error("out of memory");
-  }
-  all[0] = reg;
-  if (count) {
-    memcpy(all + 1, args, count * sizeof *all);
-  }
-  emit_words(f, op, all, count + 1);
-  free(all);
+  append_instruction(&f->code, output(f), op, args, count, 1, reg);
   return reg;
 }
 

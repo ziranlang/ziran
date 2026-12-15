@@ -1099,10 +1099,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   }
   if (ends(path, ".c")) {
     m->source.text = frontend_read_source(f, path, &m->source.length);
-    C99 *c = calloc(1, sizeof *c);
-    if (!c) {
-      zx_error("out of memory");
-    }
+    C99 *c = source_alloc(&f->arena, sizeof *c);
     c->frontend = f;
     c->module = m;
     c99_frontend(c);

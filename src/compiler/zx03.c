@@ -14,21 +14,29 @@ typedef struct {
   size_t size, capacity;
 } Graph;
 
-static void push(Graph *g, uint32_t x) {
-  if (g->size == UINT32_MAX / 4) {
+static uint32_t *reserve(Graph *g, size_t count) {
+  if (count > UINT32_MAX / 4 - g->size) {
     zx_error("ZX03 image too large");
   }
-  if (g->size == g->capacity) {
-    g->capacity = g->capacity ? g->capacity * 2 : 512;
-    if (g->capacity > UINT32_MAX / 4) {
-      g->capacity = UINT32_MAX / 4;
+  size_t end = g->size + count;
+  if (end > g->capacity) {
+    size_t capacity = g->capacity ? g->capacity : 512;
+    while (capacity < end) {
+      capacity = capacity <= UINT32_MAX / 8 ? capacity * 2 : UINT32_MAX / 4;
     }
-    g->words = realloc(g->words, g->capacity * sizeof *g->words);
+    g->words = realloc(g->words, capacity * sizeof *g->words);
     if (!g->words) {
       zx_error("out of memory");
     }
+    g->capacity = capacity;
   }
-  g->words[g->size++] = x;
+  uint32_t *start = g->words + g->size;
+  g->size = end;
+  return start;
+}
+
+static void push(Graph *g, uint32_t x) {
+  *reserve(g, 1) = x;
 }
 
 static uint32_t *slots(uint32_t n) {
@@ -44,6 +52,7 @@ static uint32_t *slots(uint32_t n) {
 typedef struct {
   const ZxProgram *program;
   uint32_t **accessors[2], count[2], next;
+  Graph operands, scratch;
 } Linkage;
 
 static uint32_t accessor(Linkage *link, uint32_t caller, uint32_t owner, uint32_t slot,
@@ -88,11 +97,15 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
                             const uint32_t *words) {
   Graph *g = l->out;
   g->words[l->instructions]++;
-  push(g, op);
-  push(g, type);
-  push(g, n);
-  for (size_t i = 0; i < n; i++) {
-    push(g, words[i]);
+  if (n > UINT32_MAX / 4 - 3) {
+    zx_error("ZX03 instruction too large");
+  }
+  uint32_t *out = reserve(g, n + 3);
+  out[0] = op;
+  out[1] = type;
+  out[2] = (uint32_t)n;
+  if (n) {
+    memcpy(out + 3, words, n * sizeof *words);
   }
   return type ? l->next++ : NONE;
 }
@@ -355,7 +368,6 @@ static void analyze(Lower *l) {
   /* Repeating a long-lived value on every edge can dwarf the program.
      Keep those in promoted frame slots. A debugger-visible binding always
      retains its cell, even when only one successor reads it. */
-  l->flow = slots(f->registers);
   for (uint32_t i = 0; i < f->registers; i++) {
     if (l->named[i] || l->spill[i] == NONE) {
       continue;
@@ -489,6 +501,14 @@ static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
   g->words[count] = g->size - count - 1;
 }
 
+/* read_value may emit loads and relocate the output graph while assembling
+ * an instruction. Keep its operands in a separate reusable buffer. */
+static uint32_t *operands(Lower *l, size_t n) {
+  Graph *args = &l->link->operands;
+  args->size = 0;
+  return reserve(args, n);
+}
+
 /* A closure consumed immediately and exactly once has no observable identity.
  * Keep calls through cells, globals and packed wrappers dynamically bound. */
 static uint32_t direct_call(Lower *l, uint32_t i) {
@@ -512,16 +532,14 @@ static uint32_t direct_call(Lower *l, uint32_t i) {
       return NONE;
     }
   }
-  uint32_t *args = slots(target->arity + 1);
+  uint32_t *args = operands(l, (size_t)target->arity + 1);
   args[0] = id;
   for (uint32_t k = 0; k < target->arity; k++) {
     uint32_t arg = call->args[k + 2];
     args[k + 1] =
         parameter(target, k) == V3_DYN ? read_value(l, arg) : l->numbers[arg] - 1;
   }
-  uint32_t result = instruction(l, V3_CALL, V3_DYN, target->arity + 1, args);
-  free(args);
-  return result;
+  return instruction(l, V3_CALL, V3_DYN, target->arity + 1, args);
 }
 
 static void lower_function(Lower *l, const uint32_t *literals) {
@@ -532,17 +550,29 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   if (!f->length) {
     zx_error("ZX03 requires function bodies");
   }
-  l->blocks = slots(f->length);
-  l->value = slots(f->registers);
-  l->spill = slots(f->registers);
-  l->locals = slots(f->locals);
-  l->captures = slots(f->captures);
-  l->dirty = slots(f->registers);
-  l->named = slots(f->registers);
-  l->numbers = slots(f->registers);
-  l->uses = slots(f->registers);
-  l->cell = slots(f->locals);
-  l->local_numbers = slots(f->locals);
+  /* Every table below has function lifetime. Reserve their combined size
+     once and reset only the part in use. Liveness matrices depend on the
+     reachable block count and are sized separately during analysis. */
+  uint64_t words =
+      (uint64_t)f->length + 7ULL * f->registers + 3ULL * f->locals + f->captures;
+  if (words > UINT32_MAX / 4) {
+    zx_error("ZX03 function too large");
+  }
+  Graph *scratch = &l->link->scratch;
+  scratch->size = 0;
+  l->blocks = reserve(scratch, words);
+  memset(l->blocks, 0, words * sizeof *l->blocks);
+  l->value = l->blocks + f->length;
+  l->spill = l->value + f->registers;
+  l->dirty = l->spill + f->registers;
+  l->named = l->dirty + f->registers;
+  l->numbers = l->named + f->registers;
+  l->uses = l->numbers + f->registers;
+  l->flow = l->uses + f->registers;
+  l->locals = l->flow + f->registers;
+  l->cell = l->locals + f->locals;
+  l->local_numbers = l->cell + f->locals;
+  l->captures = l->local_numbers + f->locals;
   for (uint32_t i = 0; i < f->registers; i++) {
     l->spill[i] = NONE;
   }
@@ -620,14 +650,13 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     case ZX_OP_LUA_DEBUG_INFO:
       continue;
     case ZX_OP_LUA_DEBUG_SCOPE: {
-      uint32_t *scope = slots(op->count);
+      uint32_t *scope = operands(l, op->count);
       memcpy(scope, a, op->count * sizeof *scope);
       for (uint32_t k = 3; k < op->count; k += 2) {
         uint32_t slot = a[k] >> 1;
         scope[k] = (a[k] & 1) ? l->locals[slot] : l->spill[slot];
       }
       instruction(l, V3_LUA_SCOPE, V3_VOID, op->count, scope);
-      free(scope);
       continue;
     }
     case ZX_OP_UNDEFINED:
@@ -664,13 +693,12 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       v = EMIT(BOX, DYN, raw);
       break;
     case ZX_OP_LUA_TAILCALL: {
-      uint32_t *args = slots(op->count - 1);
+      uint32_t *args = operands(l, op->count - 1);
       args[0] = a[1];
       for (uint32_t k = 2; k < op->count; k++) {
         args[k - 1] = read_value(l, a[k]);
       }
       instruction(l, V3_LUA_TAIL, V3_VOID, op->count - 1, args);
-      free(args);
       continue;
     }
     case ZX_OP_MOVE:
@@ -735,7 +763,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
         a = f->code[++i].args;
         break;
       }
-      uint32_t *args = slots(op->count - 1);
+      uint32_t *args = operands(l, op->count - 1);
       args[0] = a[1];
       for (uint32_t k = 2; k < op->count; k++) {
         if (l->value[a[k]] == NONE) {
@@ -744,7 +772,6 @@ static void lower_function(Lower *l, const uint32_t *literals) {
         args[k - 1] = l->value[a[k]];
       }
       raw = instruction(l, V3_CLOSURE, V3_FN, op->count - 1, args);
-      free(args);
       v = EMIT(BOX, DYN, raw);
       break;
     }
@@ -793,14 +820,14 @@ static void lower_function(Lower *l, const uint32_t *literals) {
                  f->module, i);
       }
       int setter = zx03_setter(code);
-      uint32_t n = op->count + setter, *args = slots(n);
+      size_t n = (size_t)op->count + setter;
+      uint32_t *args = operands(l, n);
       args[0] = code;
       for (uint32_t k = 1; k < n; k++) {
         uint32_t x = a[k - setter];
         args[k] = zx03_role(code, roles, k - 1) == 'v' ? read_value(l, x) : x;
       }
       v = instruction(l, V3_INTRINSIC, setter ? V3_VOID : V3_DYN, n, args);
-      free(args);
       if (setter) {
         continue;
       }
@@ -809,19 +836,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->numbers[a[0]] = number;
     write_value(l, a[0], v);
   }
-  free(l->named);
-  free(l->dirty);
   free(l->live);
-  free(l->flow);
-  free(l->numbers);
-  free(l->uses);
-  free(l->cell);
-  free(l->local_numbers);
-  free(l->blocks);
-  free(l->value);
-  free(l->spill);
-  free(l->locals);
-  free(l->captures);
 }
 
 #undef EMIT
@@ -1153,6 +1168,8 @@ CompilerImage driver_encode_zx03(Driver *d) {
     }
     free(link.accessors[set]);
   }
+  free(link.operands.words);
+  free(link.scratch.words);
   free(packs);
   free(signatures);
   free(literals);

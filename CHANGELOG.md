@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Refresh Python coverage to 507 passing ZX and native cases, including 347
+  portable JavaScript cases. Exercise 454 of 686 tracked features and keep
+  232 untested. Preserve all 498 prior case results.
+
 - Apply raylib gamepad mappings to SDL and browser controller input. Read
   permitted display names and write UTF-8 clipboard text. Expose native X11
   window handles and SDL clipboard reads on Linux.

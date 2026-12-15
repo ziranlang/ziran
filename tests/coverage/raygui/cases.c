@@ -1,3 +1,4 @@
+#define ZIRAN_RAYLIB_OFFSCREEN
 #include <stdio.h>
 #include <raylib.h>
 #define RAYGUI_IMPLEMENTATION

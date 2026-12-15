@@ -62,7 +62,11 @@ try {
     headless: true,
     args: ["--no-sandbox"]
   });
-  const page = await browser.newPage();
+  // Match the single 1280 x 1024 Xvfb screen used by the reference.
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 1024 },
+    screen: { width: 1280, height: 1024 }
+  });
   const errors: string[] = [];
   let output = "";
   page.on("pageerror", (error: Error) => errors.push(error.message));

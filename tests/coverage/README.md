@@ -121,8 +121,8 @@ Linux x86-64 release. It needs a C compiler and the X11 development library for
 linking the upstream archive. The reference runs in a private `xvfb-run` display. Set
 `RAYLIB_ARCHIVE` to a local copy of the release tarball to run offline. The
 runner verifies the archive and header digests and checks all 619 public
-function declarations against the saved inventory. Each case must produce the
-same observation on ZX, portable JavaScript and the emitted native executable.
+function declarations against the saved inventory. Each offscreen case must
+agree on ZX, portable JavaScript and the emitted native executable.
 The separate `audio.c` program compares device, sound, stream and music behavior
 on ZX with the native Audio provider, the emitted native executable with that
 provider linked in, and a packaged web application in private Chromium. It needs
@@ -132,7 +132,18 @@ the real AudioContext. Audio cases report a `browser` target instead of the
 graphics program's portable Node target. These checks compare API observations;
 they do not record physical speaker output. The provider, browser application,
 Wasm module and worker hashes are captured with the compiler and source inputs.
-The module renders into CPU images. Drawing comparisons require nonempty output,
+
+`window.c` runs on a private 1280 × 1024 X11 display and a packaged Chromium
+canvas at the same screen size and scale. The Linux ZX and native builds need
+SDL2, X11 and XRandR development files. The reference reads title, size hints,
+opacity and presented pixels directly from X11. Compare these with the host
+window or canvas after changing state, including a manual buffer swap. Monitor
+selection covers centering on a single display. Cursor checks cover visibility
+and recentering. They do not establish that asynchronous pointer lock was granted.
+Window cases report `browser` alongside ZX and native. The runner records hashes
+of the window provider, image and packaged web files.
+
+The offscreen program renders into CPU images. Drawing comparisons require nonempty output,
 bounds and centroid within one pixel, coverage within 10% or two pixels and
 mean RGB components within five levels. Rotation checks dimensions and channel
 totals with up to one level per 16 pixels for floating-point rounding. Other

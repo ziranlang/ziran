@@ -1,0 +1,191 @@
+/* A real window on the private X11 desktop or a canvas in private Chromium.
+ * The two environments have a single display at scale 1. */
+#include <raylib.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#ifdef RAYLIB_REFERENCE
+#define Font X11Font
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <X11/Xatom.h>
+#undef Font
+static Display *display;
+
+static Window find_window(const char *title) {
+  Window root, parent, *children = NULL, found = 0;
+  unsigned count = 0;
+  XQueryTree(display, DefaultRootWindow(display), &root, &parent, &children, &count);
+  for (unsigned i = 0; i < count; i++) {
+    char *text = NULL;
+    if (XFetchName(display, children[i], &text) && text) {
+      if (!strcmp(text, title)) {
+        found = children[i];
+      }
+      XFree(text);
+    }
+  }
+  if (children) {
+    XFree(children);
+  }
+  return found;
+}
+
+static int titled(const char *title) {
+  return find_window(title) != 0;
+}
+
+static Vector2 limits(int maximum) {
+  XSizeHints hints = {0};
+  long flags = 0;
+  if (!XGetWMNormalHints(display, find_window("Canvas two"), &hints, &flags)) {
+    abort();
+  }
+  return maximum ? (Vector2){hints.max_width, hints.max_height}
+                 : (Vector2){hints.min_width, hints.min_height};
+}
+
+static int opacity(void) {
+  Atom type;
+  int format = 0;
+  unsigned long count = 0, after = 0;
+  unsigned char *data = NULL;
+  XGetWindowProperty(display, find_window("Canvas two"),
+                     XInternAtom(display, "_NET_WM_WINDOW_OPACITY", False), 0, 1, False,
+                     XA_CARDINAL, &type, &format, &count, &after, &data);
+  if (!data || count != 1 || format != 32) {
+    abort();
+  }
+  int value =
+      (int)(((unsigned int)*(unsigned long *)data) * 1000.0 / 4294967295.0 + 0.5);
+  XFree(data);
+  return value;
+}
+
+static int pixel(int x, int y) {
+  Window w = find_window("Canvas two");
+  if (!w) {
+    abort();
+  }
+  XImage *image = XGetImage(display, w, x, y, 1, 1, AllPlanes, ZPixmap);
+  if (!image) {
+    abort();
+  }
+  int rgb = XGetPixel(image, 0, 0) & 0xffffff;
+  XDestroyImage(image);
+  return rgb;
+}
+#else
+static Vector2 limits(int maximum) {
+  return zr_window_vector(zr_window_query(maximum ? "getMaxSize" : "getMinSize", 0, 0));
+}
+
+static int opacity(void) {
+  return zr_window_number(zr_window_query("getOpacity", 0, 0));
+}
+
+static int titled(const char *title) {
+  return zx_equal(zr_window_query("getTitle", 0, 0), zxv_string(title));
+}
+
+static int pixel(int x, int y) {
+  zx_value rgb = zr_window_query("pixel", x, y);
+  if (!zxv_is_number(rgb)) {
+    abort();
+  }
+  return (int)zx_number(rgb);
+}
+#endif
+static int label(int key) {
+  const char *name = GetKeyName(key);
+  return name && *name ? (unsigned char)name[0] : 0;
+}
+
+int main(void) {
+  SetTraceLogLevel(LOG_NONE);
+  InitWindow(96, 64, "Canvas one");
+  if (!IsWindowReady()) {
+    return 1;
+  }
+#ifdef RAYLIB_REFERENCE
+  display = XOpenDisplay(NULL);
+  if (!display) {
+    return 1;
+  }
+#endif
+  PollInputEvents();
+  int named = titled("Canvas one");
+  SetWindowTitle("Canvas two");
+  PollInputEvents();
+  printf("SetWindowTitle %d %d %d\n", named, titled("Canvas one"),
+         titled("Canvas two"));
+  SetWindowPosition(41, 53);
+  PollInputEvents();
+  Vector2 a = GetWindowPosition();
+  SetWindowPosition(122, 104);
+  PollInputEvents();
+  Vector2 b = GetWindowPosition();
+  printf("SetWindowPosition %d %d %d %d\n", (int)a.x, (int)a.y, (int)b.x, (int)b.y);
+  printf("GetWindowPosition %d %d\n", (int)(b.x - a.x), (int)(b.y - a.y));
+  SetWindowMonitor(0);
+  PollInputEvents();
+  Vector2 centered = GetWindowPosition();
+  printf("SetWindowMonitor %d %d %d %d\n", (int)b.x, (int)b.y, (int)centered.x,
+         (int)centered.y);
+  printf("GetMonitorCount %d\n", GetMonitorCount());
+  printf("GetCurrentMonitor %d\n", GetCurrentMonitor());
+  Vector2 pos = GetMonitorPosition(0), dpi = GetWindowScaleDPI();
+  printf("GetMonitorPosition %d %d\n", (int)pos.x, (int)pos.y);
+  printf("GetWindowScaleDPI %d %d\n", (int)(dpi.x * 100), (int)(dpi.y * 100));
+  printf("GetMonitorWidth %d\n", GetMonitorWidth(0));
+  printf("GetMonitorHeight %d\n", GetMonitorHeight(0));
+  printf("GetKeyName %d %d %d %d %d\n", label(KEY_A), label(KEY_Z), label(KEY_FIVE),
+         label(KEY_MINUS), label(KEY_ENTER));
+  int before = IsWindowHidden();
+  SetWindowState(FLAG_WINDOW_HIDDEN | FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN);
+  printf("SetWindowState %d %d %d %d\n", before, IsWindowHidden(),
+         IsWindowState(FLAG_WINDOW_RESIZABLE), IsWindowState(FLAG_WINDOW_ALWAYS_RUN));
+  ClearWindowState(FLAG_WINDOW_HIDDEN | FLAG_WINDOW_ALWAYS_RUN);
+  printf("ClearWindowState %d %d %d\n", IsWindowHidden(),
+         IsWindowState(FLAG_WINDOW_RESIZABLE), IsWindowState(FLAG_WINDOW_ALWAYS_RUN));
+  PollInputEvents();
+  SetWindowMinSize(38, 23);
+  SetWindowMaxSize(240, 155);
+  PollInputEvents();
+  Vector2 minimum = limits(0), maximum = limits(1);
+  printf("SetWindowMinSize %d %d\n", (int)minimum.x, (int)minimum.y);
+  printf("SetWindowMaxSize %d %d\n", (int)maximum.x, (int)maximum.y);
+  SetWindowOpacity(0.375f);
+  PollInputEvents();
+  int dim = opacity();
+  SetWindowOpacity(0.75f);
+  PollInputEvents();
+  printf("SetWindowOpacity %d %d\n", dim, opacity());
+  SetWindowOpacity(1);
+  int start = IsCursorHidden();
+  HideCursor();
+  int hidden = IsCursorHidden();
+  printf("HideCursor %d %d\n", start, hidden);
+  ShowCursor();
+  int shown = IsCursorHidden();
+  printf("ShowCursor %d %d\n", hidden, shown);
+  printf("IsCursorHidden %d %d %d\n", start, hidden, shown);
+  SetMousePosition(13, 17);
+  DisableCursor();
+  printf("DisableCursor %d %d %d\n", IsCursorHidden(), GetMouseX(), GetMouseY());
+  SetMousePosition(21, 9);
+  EnableCursor();
+  printf("EnableCursor %d %d %d\n", IsCursorHidden(), GetMouseX(), GetMouseY());
+  BeginDrawing();
+  ClearBackground(RED);
+  EndDrawing();
+  int first = pixel(9, 8);
+  ClearBackground(BLUE);
+  SwapScreenBuffer();
+  printf("SwapScreenBuffer %d %d\n", first, pixel(9, 8));
+#ifdef RAYLIB_REFERENCE
+  XCloseDisplay(display);
+#endif
+  CloseWindow();
+  return 0;
+}

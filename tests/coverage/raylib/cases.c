@@ -1,3 +1,4 @@
+#define ZIRAN_RAYLIB_OFFSCREEN
 #include <stdarg.h>
 #include <stdio.h>
 #include <math.h>

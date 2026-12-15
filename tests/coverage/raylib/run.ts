@@ -11,6 +11,15 @@ export function raylib(
   env: NodeJS.ProcessEnv,
   suite: "raylib" | "raygui" = "raylib"
 ) {
+  env = { ...env, HARMONY_DESKTOP_RECOVERY: "0", SDL_VIDEODRIVER: "x11" };
+  for (const key of [
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "XAUTHORITY",
+    "DBUS_SESSION_BUS_ADDRESS"
+  ]) {
+    delete env[key];
+  }
   const dir = path.join(scratch, suite);
   fs.mkdirSync(dir, { recursive: true });
   function run(command: string, args: string[], cwd = root) {
@@ -116,6 +125,46 @@ export function raylib(
       audio_web_module: web + "-native-module.mjs",
       audio_web_wasm: web + ".wasm"
     });
+    if (!frozen.windowNative) {
+      throw Error("Window service is missing");
+    }
+    const windowSource = "tests/coverage/raylib/window.c";
+    const windowImage = path.join(dir, "window.zx");
+    const windowWeb = path.join(dir, "window-web");
+    const windowReference = run("python3", [
+      "tests/coverage/raylib/reference.py",
+      path.join(dir, "upstream-window"),
+      "--window"
+    ]);
+    const windowExpected = observations(windowReference);
+    if (
+      [...windowExpected.keys()].some(
+        (name) => expected.has(name) || audioExpected.has(name)
+      )
+    ) {
+      throw Error("Duplicate window C API case");
+    }
+    run(compiler, ["source", windowSource, "-o", windowImage]);
+    run(compiler, ["build", windowImage, "--target", "web", "-o", windowWeb]);
+    frozen.verifyInputs();
+    frozen.addArtifacts({
+      window_image: windowImage,
+      window_web_html: windowWeb + ".html",
+      window_web_js: windowWeb + ".js",
+      window_web_image: windowWeb + "-web.zx"
+    });
+    const windowConfig = path.join(dir, "window.json");
+    fs.writeFileSync(
+      windowConfig,
+      JSON.stringify({
+        image: windowImage,
+        libraries: [
+          { path: frozen.windowProvider, name: "host", entry: "zx_window_prepare" }
+        ]
+      })
+    );
+    const windowFeatures = path.join(dir, "window-features.json");
+    fs.writeFileSync(windowFeatures, JSON.stringify([...windowExpected.keys()]));
     process.stderr.write("Raylib browser and native execution artifacts frozen.\n");
     const features = path.join(dir, "audio-features.json");
     fs.writeFileSync(features, JSON.stringify([...audioExpected.keys()]));
@@ -137,7 +186,17 @@ export function raylib(
       native: observations(run(native(audioImage), [], dir))
     };
     results.push(...compare(audioSource, audioExpected, audioActual));
-    references.push(audioReference);
+    const windowActual = {
+      zx: observations(run("xvfb-run", ["-a", runner, "--config", windowConfig], dir)),
+      browser: observations(
+        run(process.execPath, [browserWorker, root, windowWeb, windowFeatures])
+      ),
+      native: observations(
+        run("xvfb-run", ["-a", frozen.windowNative(windowImage)], dir)
+      )
+    };
+    results.push(...compare(windowSource, windowExpected, windowActual));
+    references.push(audioReference, windowReference);
   }
   results.unshift(
     ...compare(source, expected, {

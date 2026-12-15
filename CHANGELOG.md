@@ -109,7 +109,10 @@
   in attachment order. Compare the samples before and after processor removal.
   Run a subset of GLSL 330 fragment shaders in the software renderer. Compare
   texture sampling, uniform arrays, color matrices and shader cleanup with
-  raylib 6.2.
+  raylib 6.2. Present software frames in Linux windows and browser canvases,
+  receive keyboard and pointer events and retain explicit offscreen builds.
+  Compare window geometry, cursor changes and presented pixels on a private
+  X11 display and in packaged Chromium applications.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

@@ -197,12 +197,23 @@ export function freeze(
         .trim()
         .split(/\r?\n/)
     : [];
-  const packageFlags = (kind: string) =>
+  const windowService =
+    suite === "raylib"
+      ? JSON.parse(
+          fs.readFileSync(path.join(root, "modules/host/service.json"), "utf8")
+        )
+      : undefined;
+  const windowSources = windowService
+    ? run("python3", ["tools/runner/sources.py", "native", "modules/host/service.json"])
+        .trim()
+        .split(/\r?\n/)
+    : [];
+  const packageFlags = (kind: string, service = audio) =>
     run("sh", [
       path.join(root, "tools/native-env"),
       "pkg-config",
       kind,
-      ...audio.native.packages
+      ...service.native.packages
     ])
       .trim()
       .split(/\s+/)
@@ -228,13 +239,38 @@ export function freeze(
       audioProvider
     ]);
   }
+  const windowProvider = path.join(dir, "zx-window.so");
+  const windowFlags = windowService ? packageFlags("--cflags", windowService) : [];
+  const windowLibraries = windowService ? packageFlags("--libs", windowService) : [];
+  if (windowService) {
+    run(process.env.CC ?? "cc", [
+      "-std=gnu11",
+      "-O2",
+      "-fPIC",
+      "-shared",
+      `-I${includes}`,
+      "-Imodules/host",
+      ...windowFlags,
+      "src/zx/provider_abi.c",
+      ...windowSources,
+      ...windowLibraries,
+      "-lm",
+      "-o",
+      windowProvider
+    ]);
+  }
   const buildRuntime = freezeNativeRuntime(
     root,
     dir,
     run,
     includes,
-    [...luaSources, ...audioSources, ...(audio ? ["modules/host/services.c"] : [])],
-    audioFlags
+    [
+      ...luaSources,
+      ...audioSources,
+      ...windowSources,
+      ...(audio ? ["modules/host/services.c"] : [])
+    ],
+    [...audioFlags, ...windowFlags]
   );
   const hashes = (snapshot: typeof before) =>
     snapshot.inputs.map((item) => [item.path, item.sha256]);
@@ -251,10 +287,19 @@ export function freeze(
     includes,
     runtime,
     audio?.prepare ?? lua?.register,
-    audioLibraries
+    [...audioLibraries, ...windowLibraries]
   );
+  const windowNative = windowService
+    ? nativeLinker(dir, run, compiler, includes, runtime, windowService.prepare, [
+        ...audioLibraries,
+        ...windowLibraries
+      ])
+    : undefined;
   const extraPaths: Record<string, string> = audio
-    ? { audio_provider: audioProvider }
+    ? {
+        audio_provider: audioProvider,
+        ...(windowService ? { window_provider: windowProvider } : {})
+      }
     : {};
   const fingerprint = () => ({
     compiler: digest(compiler),
@@ -281,6 +326,8 @@ export function freeze(
     worker,
     native,
     ...(audio ? { audioProvider } : {}),
+    windowNative,
+    windowProvider,
     verifyInputs() {
       const after = capture();
       if (!isDeepStrictEqual(hashes(before), hashes(after))) {

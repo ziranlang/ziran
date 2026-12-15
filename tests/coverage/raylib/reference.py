@@ -52,8 +52,11 @@ def main():
     parser.add_argument('directory', type=Path)
     parser.add_argument('--suite', choices=['raylib', 'raygui'], default='raylib')
     parser.add_argument('--audio', action='store_true', help='Run the raylib device and playback cases')
+    parser.add_argument('--window', action='store_true', help='Run visible window cases on a private display')
     parser.add_argument('--refresh', action='store_true')
     args = parser.parse_args()
+    if args.window and (args.audio or args.refresh or args.suite != 'raylib'):
+        parser.error('--window requires a separate raylib comparison run')
     if args.audio and (args.suite != 'raylib' or args.refresh):
         parser.error('--audio requires a raylib comparison run')
     directory = args.directory.resolve()
@@ -96,9 +99,11 @@ def main():
         return
     if json.loads(pinned.read_text()) != expected:
         raise ValueError('Pinned raylib inventory differs from the release header')
-    source = suite / ('audio.c' if args.audio else 'cases.c')
-    binary = directory / ('audio-reference' if args.audio else 'reference')
+    source = suite / ('window.c' if args.window else 'audio.c' if args.audio else 'cases.c')
+    binary = directory / ('window-reference' if args.window else 'audio-reference' if args.audio else 'reference')
     observe = ['-DRAYLIB_REFERENCE', '-Wl,--wrap=free'] if args.suite == 'raylib' else []
+    if args.window:
+        observe = ["-DRAYLIB_REFERENCE"]
     subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source, *observe,
                     directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
                     '-o', binary], check=True)

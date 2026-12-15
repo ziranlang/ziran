@@ -53,6 +53,23 @@ static inline ZxValue *zx_frame_local(ZxFrame *frame, uint32_t index) {
   return slot->type == ZX_BOXED_LOCAL ? slot->heap->items : slot;
 }
 
+/* A closure and its cells can outlive the frame that created them. Resolve
+   the current cell on every access, including after a debug hook or yield. */
+static inline ZxValue *zx_frame_capture(ZxFrame *frame, uint32_t index) {
+  ZxHeap *closure = frame->closure.heap;
+  if (index >= closure->length || closure->items[index].type != ZX_CELL) {
+    zx_error("bad capture");
+  }
+  return closure->items[index].heap->items;
+}
+
+static inline ZxValue *zx_module_slot(ZxRuntime *r, uint32_t module, uint32_t slot) {
+  if (module >= r->program.module_count || slot >= r->program.modules[module].slots) {
+    zx_error("bad global");
+  }
+  return &r->program.modules[module].globals[slot];
+}
+
 /* Generated code checks the same two heap limits at every allocation site.
  * Keep a single copy of that check in compact native builds. */
 #ifdef ZIRAN_COMPACT_NATIVE

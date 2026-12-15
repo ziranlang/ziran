@@ -31,20 +31,16 @@ ZX_NATIVE_OP void zx_init_local(ZxFrame *frame, uint32_t local, const ZxValue *v
 
 ZX_NATIVE_OP void zx_load_global(ZxRuntime *r, ZxValue *result, uint32_t module,
                                  uint32_t slot) {
-  *result = *zx_global(r, module, slot);
+  *result = *zx_module_slot(r, module, slot);
 }
 
 ZX_NATIVE_OP void zx_store_global(ZxRuntime *r, uint32_t module, uint32_t slot,
                                   const ZxValue *value) {
-  *zx_global(r, module, slot) = *value;
+  *zx_module_slot(r, module, slot) = *value;
 }
 
 ZX_NATIVE_OP void zx_load_capture(ZxFrame *frame, ZxValue *result, uint32_t slot) {
-  ZxHeap *closure = frame->closure.heap;
-  if (slot >= closure->length || closure->items[slot].type != ZX_CELL) {
-    zx_error("bad capture");
-  }
-  *result = closure->items[slot].heap->items[0];
+  *result = *zx_frame_capture(frame, slot);
 }
 
 ZX_NATIVE_OP void zx_load_builtin(ZxRuntime *r, ZxValue *result, unsigned id) {

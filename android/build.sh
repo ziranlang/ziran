@@ -355,6 +355,7 @@ for abi in $ABIS; do
     case $abi in
         armeabi-v7a) cc=armv7a-linux-androideabi21-clang ;;
         arm64-v8a) cc=aarch64-linux-android21-clang ;;
+        x86) cc=i686-linux-android21-clang ;;
         x86_64) cc=x86_64-linux-android21-clang ;;
         *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
     esac
@@ -397,6 +398,7 @@ for abi in $ABIS; do
     case $abi in
         armeabi-v7a) triple=arm-linux-androideabi ;;
         arm64-v8a) triple=aarch64-linux-android ;;
+        x86) triple=i686-linux-android ;;
         x86_64) triple=x86_64-linux-android ;;
     esac
     system_libraries=$TOOLCHAIN/../sysroot/usr/lib/$triple/21

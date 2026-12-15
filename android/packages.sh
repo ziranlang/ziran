@@ -7,7 +7,7 @@ abi=$1
 manifest=$2
 crypto=${3:-}
 case "$abi" in
-    armeabi-v7a|arm64-v8a|x86_64) ;;
+    armeabi-v7a|arm64-v8a|x86|x86_64) ;;
     *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
 esac
 set --

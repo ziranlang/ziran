@@ -88,6 +88,8 @@
   allocations and the lifetime of textures and framebuffer attachments. Check
   sound, music and stream volume, pitch and pan against the upstream mixer.
   Report elapsed WAV music time modulo track length after seeking.
+  Fill raylib audio streams with callbacks and process converted stereo samples
+  in attachment order. Compare the samples before and after processor removal.
   Run a subset of GLSL 330 fragment shaders in the software renderer. Compare
   texture sampling, uniform arrays, color matrices and shader cleanup with
   raylib 6.2.

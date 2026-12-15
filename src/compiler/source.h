@@ -196,6 +196,8 @@ enum {
   F_CONST_ENUM_INITIALIZER = 1 << 21,
   /* N_NAME for a super reference already rejected by the class grammar. */
   F_INVALID_SUPER = 1 << 20,
+  /* Synthetic N_CALL forwarding the implementation's parameters to its base. */
+  F_FORWARD_CONSTRUCTOR = 1 << 27,
   /* N_AWAIT or N_FOR_OF in an invalid static initialization context. */
   F_STATIC_BLOCK = 1 << 22,
   /* Synthetic N_BINARY assignments to existing iteration targets. */

@@ -93,7 +93,9 @@ Examples that use packages ship `ziran.toml` + `ziran.lock`; run
 `ziran install` there before `npm run check`, `ziran update` to refresh the
 lock. Module repositories are pinned under `modules/` — see
 [module boundaries](modules/repositories.md) and
-[application ownership](apps/README.md).
+[application ownership](apps/README.md). For API ports, see the
+[C99 module and coverage guide](modules/compatibility.md) for design decisions,
+verification steps and example agent prompts.
 
 ## Serve a project locally
 

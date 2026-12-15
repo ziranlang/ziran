@@ -35,6 +35,17 @@
   touch to C (`plans/2026-12-09-lua-love-shovey.md`, Phase 6b). There are no
   `.zi` files. Generic logic belongs in its own module, and other modules use
   it through dependency headers, never copies.
+- For API ports, coverage or shared optimizations, use the
+  [compatibility guide and task prompts](modules/compatibility.md). Trace the
+  requested operation through existing modules first. Keep upstream naming,
+  state and error semantics in a thin C99 adapter. Implement and optimize
+  common operations once in their owning module. Change ZX only for general
+  execution improvements and measure the effect on another consumer.
+- Track a distinct, versioned public API on `/coverage` when its scope can be
+  inventoried and measured reproducibly. Extend an existing suite for new
+  behavior within that scope. Internal helpers and optimizations get verified
+  through their consumers. Keep untested members in the total and distinguish
+  exported names, observed behavior and binary compatibility.
 - Every Ziran module belongs to the `ziran` Gitea organization, including UI
   modules, library forks and modules used by a standalone app. All modules
   must be public. Verify anonymous access when creating or transferring one.

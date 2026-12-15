@@ -4,12 +4,13 @@ Each SDK module has its own Git history. This checkout pins the versions that
 work together, including the shared UI helpers and the host contracts.
 See [repository boundaries](repositories.md) for checkout and update commands.
 
-Modules are written in C99, so every frontend (TS/TSX, Lua and C) shares one
-implementation:
+Publish [typed C99 exports](../docs/c99.md#typed-exports-and-generated-bindings)
+through the module’s C entry. C, TypeScript and Lua share the same portable ZX implementation.
+Generate editor declarations from the entry. During migration, keep any TypeScript
+wrapper thin. Build UI components in C with `zx_ui_element` and keep CSS as resources.
 
-- each module's TS entry is a thin typed interface over its C natives;
-- UI components are built in C with `zx_ui_element`;
-- CSS stays as CSS resources.
+For an API port, see [how to share implementations, measure compatibility and
+assign the work](compatibility.md).
 
 Modules that still contain TS logic are being ported to C (see
 `../plans/2026-12-09-lua-love-shovey.md`, Phase 6b). Modules don't depend on

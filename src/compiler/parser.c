@@ -1354,6 +1354,7 @@ static Node *primary(Parser *p) {
         lex_next(l);
         prop->text = "";
         prop->flags |= F_SPREAD;
+        prop->name_start = l->token.start;
         prop->a = parse_expression(p, 2);
         parse_append(&n->items, &tail, prop);
         if (!token_is(l, "}")) {
@@ -1843,11 +1844,22 @@ static void assignment_pattern(Node *pattern) {
       Node *target = pattern->kind == N_OBJECT ? entry->a : entry;
       if (entry->flags & F_SPREAD) {
         if (items) {
-          source_error(entry->source, entry->start,
-                       "TS2462: rest element must be last");
+          source_diagnostic(entry->source, entry->start,
+                            "TS2462: rest element must be last");
         }
         part->flags |= F_REST;
         target = entry->a;
+        if (pattern->kind == N_OBJECT &&
+            (target->kind == N_OBJECT || target->kind == N_ARRAY)) {
+          source_diagnostic(entry->source, entry->name_start,
+                            "TS2501: A rest element cannot contain a binding pattern.");
+          if (entry->source->text[entry->name_start] == '(') {
+            source_diagnostic(entry->source, entry->name_start,
+                              "TS2701: The target of an object rest assignment must be "
+                              "a variable or a property access.");
+            part->kind = N_EMPTY;
+          }
+        }
       }
       if (target->kind == N_BINARY && !strcmp(target->text, "=")) {
         if (part->flags & F_REST) {

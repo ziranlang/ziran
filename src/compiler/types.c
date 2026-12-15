@@ -2683,6 +2683,55 @@ static Type *infer_returns(Frontend *f, Scope *scope, Node *n) {
   return result;
 }
 
+/* Infer the caller's parameter shape independently of the individual
+ * variables bound in the body. A missing annotation on a leaf implies any,
+ * but does not erase the required properties and tuple positions around it. */
+static Type *binding_parameter(Frontend *f, Scope *scope, Node *pattern) {
+  if (pattern->kind == N_NAME) {
+    return frontend_primitive(f, TYPE_ANY);
+  }
+  int array = pattern->kind == N_ARRAY;
+  Type *object = array ? NULL : frontend_primitive(f, ZX_OBJECT);
+  Node *tuple =
+      array ? source_node(pattern->source, N_TYPE_TUPLE, pattern->start) : NULL;
+  Node **tail = array ? &tuple->items : NULL;
+  Node *last_required = NULL;
+  for (Node *b = pattern->items; b; b = b->next) {
+    if (!b->b && !(b->flags & F_REST)) {
+      last_required = b;
+    }
+  }
+  for (Node *b = pattern->items; b; b = b->next) {
+    if (!array && ((b->flags & F_REST) || b->c)) {
+      object->element = frontend_primitive(f, TYPE_ANY);
+      continue;
+    }
+    Type *value = b->b   ? frontend_infer(f, scope, b->b)
+                  : b->a ? binding_parameter(f, scope, b->a)
+                         : frontend_primitive(f, TYPE_ANY);
+    if (b->b && value->kind == TYPE_LITERAL) {
+      value = value->element;
+    }
+    if (array) {
+      int rest = !!(b->flags & F_REST);
+      int optional = !last_required && b->b;
+      Node *slot = source_node(
+          b->source, rest || optional ? N_TYPE_TUPLE_ITEM : N_TYPE_NAME, b->start);
+      slot->flags = rest ? F_REST : optional ? F_OPTIONAL : 0;
+      slot->type = b->b ? frontend_union(f, value, frontend_undefined(f)) : value;
+      *tail = slot;
+      tail = &slot->next;
+      if (b == last_required) {
+        last_required = NULL;
+      }
+    } else {
+      property(f, object, b->text,
+               b->b ? frontend_union(f, value, frontend_undefined(f)) : value, !!b->b);
+    }
+  }
+  return array ? frontend_type(f, scope, tuple) : object;
+}
+
 static Type *function_type(Frontend *f, Node *n) {
   if (n->type) {
     return n->type;
@@ -2773,9 +2822,21 @@ static Type *function_type(Frontend *f, Node *n) {
   t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
   size_t i = 0;
   for (Node *p = first; p; p = p->next) {
-    Type *pt = p->annotation ? frontend_type(f, n->scope, p->annotation)
-               : p->b        ? frontend_infer(f, n->scope, p->b)
-                             : frontend_primitive(f, TYPE_UNKNOWN);
+    Type *pt = p->annotation          ? frontend_type(f, n->scope, p->annotation)
+               : p->b                 ? frontend_infer(f, n->scope, p->b)
+               : p->a->kind != N_NAME ? binding_parameter(f, n->scope, p->a)
+                                      : frontend_primitive(f, TYPE_UNKNOWN);
+    if (!p->annotation && p->b && p->b->kind == N_OBJECT && p->a->kind == N_OBJECT &&
+        pt->kind == ZX_OBJECT) {
+      /* A default on a binding also permits the caller to supply that field. */
+      for (Node *b = p->a->items; b; b = b->next) {
+        if (b->b && b->text && !check_property(f, pt, b->text)) {
+          Type *initial = frontend_infer(f, n->scope, b->b);
+          property(f, pt, b->text, frontend_union(f, initial, frontend_undefined(f)),
+                   1);
+        }
+      }
+    }
     // A parameter initialized from a plain const literal is mutable, just as
     // if the literal appeared here. Preserve explicit types and const assertions.
     if (!p->annotation && p->b && p->b->kind == N_NAME && pt->kind == TYPE_LITERAL) {
@@ -2797,6 +2858,9 @@ static Type *function_type(Frontend *f, Node *n) {
        * in the signature seen by callers. */
       t->rest = 1;
       p->type = pt->kind == ZX_ARRAY ? pt : array(f, pt);
+      if (pt->syntax && pt->syntax->kind == N_TYPE_TUPLE) {
+        t->syntax = n;
+      }
       t->parameters[i++] =
           p->type->element ? p->type->element : frontend_primitive(f, TYPE_UNKNOWN);
       continue;

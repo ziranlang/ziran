@@ -235,6 +235,12 @@ export const cases = [
     "true false"
   ],
   [
+    "parameter-binding-defaults",
+    "syntax/ArrayBindingPattern",
+    "function point({x,y=4}={x:3}){return x+y;}function pair([a=1,b=2]){return a+b;}function join(...[n,s]:[number,string]){return s+n;}export function main(){print(point(),point({x:5,y:6}),pair([]),pair([5]),pair([4,5]),join(7,'item'));}",
+    "7 11 3 7 9 item7"
+  ],
+  [
     "generic-key-projection",
     "syntax/TypeParameter",
     "type Data={label:string;n:number}; type Rest<T,U>=Pick<T,Exclude<keyof T,keyof U>>; function get<T,K extends keyof T>(o:Pick<T,K>, key:K):T[K]{return o[key];} export function main(){const data:Data={label:'blue',n:7};const text:Rest<Data,{n:number}>=data;print(text.label,get<Data,'n'>(data,'n'));}",
@@ -443,6 +449,18 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "missing-tuple-argument",
+    "syntax/ArrayBindingPattern",
+    "function join(...[n,s]:[number,string]){return s+n;}export function main(){print(join(2));}",
+    "TS2554"
+  ],
+  [
+    "wrong-binding-default-type",
+    "syntax/ObjectBindingPattern",
+    "function point({x,y=4}={x:3}){return x+y;}export function main(){print(point({x:3,y:'bad'}));}",
+    "TS2322"
+  ],
   [
     "incompatible-key-projection",
     "syntax/TypeParameter",

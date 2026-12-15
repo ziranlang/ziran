@@ -60,8 +60,7 @@ for (const method of ['log', 'info', 'warn', 'error']) {
 """
 
 
-def load_artifact(path):
-    data = path.read_bytes()
+def artifact(data):
     return {
         "base64": base64.b64encode(data).decode(),
         "sha256": hashlib.sha256(data).hexdigest(),
@@ -89,7 +88,7 @@ def install_expression(prefix, record, payload):
     )
 
 
-NAMESPACE = "(async () => { const mod = await import('./index-service-apps.js'); "
+NAMESPACE = "(async () => { const mod = await import('/probe.js'); "
 NAMESPACE_END = " })()"
 
 
@@ -160,6 +159,7 @@ def upgrade_live(browser, origin, record, payload):
     browser.navigate(f"{origin}/consumer-b/")
     wait_view(browser, "consumer-b")
     assert "greeting v1" in label_text(browser), label_text(browser)
+    assert live_namespace_reply(browser) == "Hello from greeting v1"
     browser.evaluate(
         "(() => { const frame = document.createElement('iframe');"
         " frame.src = '/installer/'; frame.id = 'installer';"
@@ -250,6 +250,13 @@ def rejection(browser, record, payload):
 
 
 def guard_rejections(browser, record1, v1, record2, v2):
+    for offset in (3, 4, 8, 12):
+        damaged = bytearray(base64.b64decode(v2["base64"]))
+        damaged[offset] ^= 1
+        record = dict(record2, sequence=record2["sequence"] + 1)
+        message = rejection(browser, record, artifact(damaged))
+        assert "not a current ZX image" in message, (offset, message)
+    assert live_namespace_reply(browser) == "Hello from greeting v2"
     downgrade = rejection(browser, record1, v1)
     assert "downgrade rejected" in downgrade, downgrade
     conflict = rejection(browser, {"api": 1, "sequence": 2}, v1)
@@ -307,11 +314,11 @@ def main():
     )
     args = parser.parse_args()
     site = Path(args.site).resolve()
-    for entry in ("consumer-a/index.js", "consumer-b/index.js", "installer/index.html"):
+    for entry in ("consumer-a/index.js", "consumer-b/index.js", "installer/index.html", "probe.js"):
         if not (site / entry).is_file():
             sys.exit(f"missing {site / entry}: build the test site first")
-    v1 = load_artifact(Path(args.v1).resolve())
-    v2 = load_artifact(Path(args.v2).resolve())
+    v1 = artifact(Path(args.v1).read_bytes())
+    v2 = artifact(Path(args.v2).read_bytes())
     record1 = {"api": 1, "sequence": 1}
     record2 = {"api": 1, "sequence": 2}
     with local_site(site) as origin, Browser() as browser:

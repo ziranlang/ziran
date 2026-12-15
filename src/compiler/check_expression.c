@@ -840,6 +840,37 @@ static void check_access(Check *c, Node *n, Type *object, const char *name) {
       name);
 }
 
+/* Search the static declarations of this class and its bases. A namespace
+ * merged with a class may add other exports, but those are not static members. */
+static int class_static_member(Check *c, Node *shape, const char *name) {
+  for (unsigned depth = 0;
+       shape && shape->kind == N_TYPE_OBJECT && (shape->flags & F_CLASS) && depth < 64;
+       depth++) {
+    const char *id = shape->symbol ? shape->symbol->name : shape->text;
+    Scope *scope = shape->symbol ? shape->symbol->scope : c->scope;
+    Symbol *value = id ? frontend_find(scope, id, 0) : NULL;
+    Node *decl = value ? value->declaration : NULL;
+    if (decl && decl->kind == N_BIND) {
+      Node *factory = parse_class_factory(decl->b);
+      Node *statics =
+          factory && check_same_class(shape, factory->annotation) ? factory->b : NULL;
+      if (decl->annotation &&
+          check_same_class(shape, decl->annotation->declaring_class)) {
+        statics = decl->annotation;
+      }
+      for (Node *member = statics ? statics->items : NULL; member;
+           member = member->next) {
+        if (member->text && !strcmp(member->text, name)) {
+          return 1;
+        }
+      }
+    }
+    Type *parent = shape->c ? shape->c->type : NULL;
+    shape = parent ? parent->syntax : NULL;
+  }
+  return 0;
+}
+
 static Type *property(Check *c, Node *n, Type *object, const char *name) {
   if (object->kind == TYPE_UNKNOWN && !object->syntax && n->kind == N_GET &&
       frontend_builtin(n->a) < 0) {
@@ -888,6 +919,11 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
       present_operand(c, n->a, n->start, object);
       return value;
     }
+  }
+  if (object->kind == ZX_OBJECT && class_static_member(c, object->syntax, name)) {
+    source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
+                      "TS2576: Property '%s' is a static member of the class.", name);
+    return primitive(c, TYPE_ANY);
   }
   const char *suggestion = frontend_suggest_member(c->frontend, object, name);
   if (suggestion) {
@@ -998,17 +1034,58 @@ static int missing_tuple_index(Type *type, double index) {
          !type->rest && index >= type->arity;
 }
 
+static Node *binding_property(Node *pattern, const char *name) {
+  for (Node *part = pattern->items; part; part = part->next) {
+    if (part->text && !strcmp(part->text, name)) {
+      return part;
+    }
+  }
+  return NULL;
+}
+
+/* A fresh object must match the keys in a binding pattern. A
+ * rest binding or a dynamic key can consume other properties as well. */
+static void binding_excess(Node *pattern, Node *literal) {
+  for (Node *part = pattern->items; part; part = part->next) {
+    if ((part->flags & F_REST) || !part->text) {
+      return;
+    }
+  }
+  for (Node *field = literal->items; field; field = field->next) {
+    if (field->flags & F_SPREAD) {
+      if (field->a->kind == N_OBJECT) {
+        binding_excess(pattern, field->a);
+      }
+      continue;
+    }
+    const char *name = field->text;
+    if (field->b) {
+      Type *key = field->b->type;
+      name = key && key->kind == TYPE_LITERAL ? key->name : NULL;
+    }
+    if (name && !binding_property(pattern, name)) {
+      source_diagnostic(field->source, field->start,
+                        "TS2353: Unknown property '%s' in object literal.", name);
+    }
+  }
+}
+
 /* A destructuring declaration contextually types a literal as a tuple. Reuse
  * the checked elements, descending only where the target also destructures. */
 static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
-  if (!target || !value || target->kind != value->kind) {
+  if (!target || !value) {
     return type;
   }
-  if (target->kind == N_OBJECT && type->kind == ZX_OBJECT) {
+  if (target->kind == N_OBJECT && value->kind == N_OBJECT && type->kind == ZX_OBJECT) {
+    /* An empty declaration pattern imposes no context. An assignment
+     * pattern, even an empty one, always supplies a target shape. */
+    if (target->items) {
+      binding_excess(target, value);
+    }
     /* Refine only fields of this fresh initializer. A spread or duplicate
      * key may have replaced the original property. */
     for (Node *part = target->items; part; part = part->next) {
-      if (!part->text || part->c || !part->a || part->a->kind == N_NAME) {
+      if (!part->text || !part->a || part->a->kind == N_NAME) {
         continue;
       }
       Symbol *field = type->properties;
@@ -1025,7 +1102,10 @@ static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
     }
     return type;
   }
-  if (target->kind != N_ARRAY || value->b ||
+  /* TypeScript considers an object pattern tuple-like when it names index zero. */
+  if ((target->kind != N_ARRAY &&
+       !(target->kind == N_OBJECT && binding_property(target, "0"))) ||
+      value->kind != N_ARRAY || value->b ||
       (type->syntax && type->syntax->kind == N_TYPE_TUPLE)) {
     return type;
   }
@@ -1037,7 +1117,13 @@ static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
   Node *tuple = source_node(value->source, N_TYPE_TUPLE, value->start);
   Node **tail = &tuple->items;
   Node *part = target->items;
-  for (Node *p = value->items; p; p = p->next) {
+  size_t position = 0;
+  for (Node *p = value->items; p; p = p->next, position++) {
+    if (target->kind == N_OBJECT) {
+      char name[32];
+      snprintf(name, sizeof name, "%zu", position);
+      part = binding_property(target, name);
+    }
     while (part && (part->flags & F_REST)) {
       part = part->a->kind == N_ARRAY ? part->a->items : NULL;
     }
@@ -1138,6 +1224,10 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
     return;
   }
   t = pattern_source(c, n, t);
+  int object = n->kind == N_OBJECT && value && value->kind == N_OBJECT;
+  if (object) {
+    binding_excess(n, value);
+  }
   /* In [x, [y]] = [1, [2]], the second target receives just [2], not
    * the widened union of both source elements. A spread ends the known
    * positional prefix. Reuse the types from checking the RHS once. */
@@ -1200,6 +1290,14 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
                             : "TS2779: The left-hand side of an assignment may not be "
                               "an optional property access.");
     } else {
+      if (object && part->text && !(part->flags & F_REST)) {
+        for (Node *entry = value->items; entry; entry = entry->next) {
+          if (entry->text && !strcmp(entry->text, part->text) && entry->a &&
+              entry->a->type == item) {
+            element = entry->a;
+          }
+        }
+      }
       assign_pattern(c, part->a, item, element);
     }
   }
@@ -1250,7 +1348,8 @@ static void pattern(Check *c, Node *n, Type *t, int annotated) {
         Type *initial = check_expression(c, b->b, annotated ? present : NULL);
         if (!annotated) {
           /* An inferred binding can take either the present value or its default. */
-          present = check_union(c->frontend, present, widen(initial));
+          initial = binding_source(c, b->a, b->b, widen(initial));
+          present = check_union(c->frontend, present, initial);
         } else {
           require_type(b, initial, present ? present : item);
           if (!present) {

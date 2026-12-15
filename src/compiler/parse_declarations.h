@@ -8,6 +8,30 @@ static Node *namespace_property(Node *object, Node **tail, Node *name) {
   return prop;
 }
 
+/* Export the bound identifiers, not their property names or array positions.
+ * Ambient namespaces have no runtime destructuring step. Project the declared
+ * input type along the same property path for each exported binding. */
+static void namespace_pattern(Node *object, Node **tail, Node *pattern, Node *binding) {
+  if (pattern->kind == N_NAME) {
+    if (object->kind == N_TYPE_OBJECT) {
+      Node *prop = class_node(pattern, N_PROPERTY, pattern->text);
+      Node *projection = class_node(pattern, N_TYPE_BINDING, pattern->text);
+      projection->a = binding->a;
+      projection->annotation = binding->annotation;
+      prop->annotation = projection;
+      parse_append(&object->items, tail, prop);
+    } else {
+      namespace_property(object, tail, pattern);
+    }
+    return;
+  }
+  for (Node *part = pattern->items; part; part = part->next) {
+    if (part->kind != N_EMPTY) {
+      namespace_pattern(object, tail, part->a, binding);
+    }
+  }
+}
+
 static Node *namespace_binding(Node *name, Node *body, Node *object) {
   Node *call = class_node(name, N_CALL, NULL);
   call->a = class_node(name, N_FUNCTION, NULL);
@@ -67,7 +91,8 @@ static Node *parse_namespace(Parser *p) {
       }
       for (Node *b = member->items; b; b = b->next) {
         if (b->a->kind != N_NAME) {
-          source_error(b->source, b->start, "namespace exports require a name");
+          namespace_pattern(object, &tail, b->a, b);
+          continue;
         }
         if (p->ambient) {
           Node *prop = class_node(b, N_PROPERTY, b->a->text);

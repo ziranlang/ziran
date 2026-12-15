@@ -1,6 +1,18 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "namespace-binding-exports",
+    "syntax/ModuleDeclaration",
+    "namespace Pack {   export const [first,,...tail] = [1,2,3,4];   export const {a: alias, nested:{value}, b=7} = {a:'x', nested:{value:9}, b:5};   export function total(){return first+value+b;} } export function main(){print(Pack.first,Pack.alias,Pack.value,Pack.tail.join(','),Pack.total());}",
+    "1 x 9 3,4 15"
+  ],
+  [
+    "binding-index-zero",
+    "syntax/ObjectBindingPattern",
+    "export function main(){const {0:first,1:second}=[4,'text'];const a:number=first,b:string=second;const [n,[s,{x,y}]=['default',{x:1,y:false}]]=[2,['value',{x:3,y:true}]];print(a,b,n,s,x,y);}",
+    "4 text 2 value 3 true"
+  ],
+  [
     "class-computed-getter-keys",
     "syntax/ClassDeclaration",
     "let reads=0; const keys={ get id(){reads++;return reads===1?'first':'second';} }; class Example { get [keys.id](){return 7;} set [keys.id](value:number){reads+=value;} } export function main(){const item:any=new Example();item.second=3;print(reads,item.first);}",
@@ -509,6 +521,42 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "class-instance-static",
+    "syntax/ClassDeclaration",
+    "class Base{static run(){}}class Child extends Base{}export function main(){new Child().run();}",
+    "TS2576"
+  ],
+  [
+    "namespace-rest-excluded",
+    "syntax/ModuleDeclaration",
+    "declare namespace N{export const {['k']: key,...rest}: {k:string,m:number};}export function main(){print(N.rest.k);}",
+    "TS2339"
+  ],
+  [
+    "namespace-tail-type",
+    "syntax/ModuleDeclaration",
+    "declare namespace N{export const [head,...tail]:[number,string,boolean];}export function main(){const n:boolean=N.tail[0];}",
+    "TS2322"
+  ],
+  [
+    "binding-nonzero-index",
+    "syntax/ObjectBindingPattern",
+    "export function main(){const {1:x}=['text',4];const n:number=x;}",
+    "TS2322"
+  ],
+  [
+    "binding-extra-property",
+    "syntax/ObjectBindingPattern",
+    "export function main(){const {x:{a}}={x:{a:1,b:2}};}",
+    "TS2353"
+  ],
+  [
+    "assignment-extra-property",
+    "syntax/ObjectBindingPattern",
+    "export function main(){let a=1;({a}={a:1,b:2});}",
+    "TS2353"
+  ],
   [
     "protected-unrelated",
     "syntax/ClassDeclaration",

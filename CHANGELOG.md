@@ -57,6 +57,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Export destructured TypeScript namespace bindings, preserve nested tuple
+  defaults and ambient rest types, and diagnose excess object keys and
+  instance access to static class members.
+
 - Implement Python `graphlib.TopologicalSorter` with ordered ready batches,
   lazy traversal, cycle paths and continued processing of independent nodes.
 

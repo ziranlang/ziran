@@ -1002,6 +1002,15 @@ Node *parse_pattern(Parser *p) {
     } else if (token_take(l, "[")) {
       /* A computed key is evaluated when the pattern is bound. */
       b->c = parse_expression(p, 2);
+      /* Keep the expression for evaluation, and its stable property name for
+       * contextual typing, ambient projections and object rest exclusion. */
+      if (b->c->kind == N_STRING) {
+        b->text = b->c->text;
+      } else if (b->c->kind == N_NUMBER) {
+        char key[48];
+        zx_format_number(b->c->number, key, sizeof key);
+        b->text = source_text(l->source->arena, key, strlen(key));
+      }
       token_expect(l, "]");
       token_expect(l, ":");
       b->a = parse_pattern(p);

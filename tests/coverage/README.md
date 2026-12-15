@@ -208,6 +208,11 @@ fullscreen element and drawing buffer, then exits and checks the restored size.
 Borderless mode must cover the screen at its original resolution. The browser
 checks establish canvas behavior, without changing hardware display modes.
 
+For `SetTargetFPS`, measure three consecutive frames at 25 fps. Start the
+clock before the preceding `EndDrawing` records its frame boundary and polls
+input. Require at least 119 ms overall and at least 39 ms per reported frame.
+Measure `WaitTime` separately.
+
 The offscreen program renders into CPU images. Drawing comparisons require nonempty output,
 bounds and centroid within one pixel, coverage within 10% or two pixels and
 mean RGB components within five levels. Rotation checks dimensions and channel

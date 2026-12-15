@@ -2253,18 +2253,27 @@ int main(void) {
   SetWindowSize(52, 44);
   PollInputEvents();
   printf("SetWindowSize %d %d\n", GetScreenWidth(), GetScreenHeight());
-  BeginDrawing();
-  EndDrawing();
   double start = GetTime();
   WaitTime(0.012);
   double elapsed = GetTime() - start;
   printf("WaitTime %d\n", elapsed >= 0.011);
   printf("GetTime %d %d\n", start > 0, GetTime() > start);
-  SetTargetFPS(25);
+  // EndDrawing records the next frame's start before polling input. Bracket
+  // that boundary so polling and scheduling time count on both clocks.
   BeginDrawing();
+  double paceStart = GetTime();
   EndDrawing();
-  printf("SetTargetFPS %d\n", GetTime() - start >= 0.039);
-  printf("GetFrameTime %d\n", GetFrameTime() >= 0.039f);
+  SetTargetFPS(25);
+  int paced = 1;
+  for (int frame = 0; frame < 3; frame++) {
+    BeginDrawing();
+    EndDrawing();
+    if (GetFrameTime() < 0.039f) {
+      paced = 0;
+    }
+  }
+  printf("SetTargetFPS %d\n", GetTime() - paceStart >= 0.119);
+  printf("GetFrameTime %d\n", paced);
   printf("GetFPS %d %d\n", GetFPS() > 0, GetFPS() <= 26);
   SetTargetFPS(0);
   CloseWindow();

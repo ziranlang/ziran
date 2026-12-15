@@ -295,6 +295,40 @@ void driver_system_libraries(Driver *d, const char *target, ZxValue provider,
   }
 }
 
+/* Windows has no pkg-config for prebuilt C libraries, so a Windows provider names
+   their header and library folders, absolute or relative to the descriptor.
+   Providers and executables are compiled and linked with them. */
+void driver_link_options(Driver *d, const char *target, ZxValue provider,
+                         const char *directory, const char *manifest) {
+  static const char *const keys[] = {"includePaths", "libraryPaths"};
+  ZxValue *lists[] = {&d->include_paths, &d->library_paths};
+  for (size_t i = 0; i < sizeof keys / sizeof *keys; i++) {
+    ZxValue list = get(d, provider, keys[i]);
+    if (list.type == ZX_VOID) {
+      continue;
+    }
+    if (strcmp(target, "windows")) {
+      zx_error("%s declares %s outside a windows provider", manifest, keys[i]);
+    }
+    if (list.type != ZX_ARRAY) {
+      zx_error("invalid %s list in %s", keys[i], manifest);
+    }
+    if (lists[i]->type != ZX_ARRAY) {
+      *lists[i] = zx_array(d->runtime, NULL, 0);
+    }
+    for (size_t k = 0; k < list.heap->length; k++) {
+      char *path = text(d, list.heap->items[k], keys[i]);
+      if (!*path) {
+        zx_error("empty folder in %s of %s", keys[i], manifest);
+      }
+      ZxValue value = zx_utf8(d->runtime, driver_path(d, directory, path));
+      if (!listed(*lists[i], value)) {
+        push(d, *lists[i], value);
+      }
+    }
+  }
+}
+
 static void resolve_module(Driver *d, ZxValue lock, ZxValue name, ZxValue path,
                            ZxValue resolved) {
   if (listed(resolved, name)) {
@@ -519,6 +553,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
       driver_web_files(d, directory, name, provider);
     }
     driver_system_libraries(d, target, provider, name, manifest);
+    driver_link_options(d, target, provider, directory, manifest);
     list = get(d, provider, "packages");
     if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
       zx_error("invalid native package list in %s", manifest);
@@ -548,6 +583,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
         }
         native_sources(d, directory, list, module_sources, sources, append_sources);
         driver_system_libraries(d, target, conditional, name, manifest);
+        driver_link_options(d, target, conditional, directory, manifest);
         list = get(d, conditional, "packages");
         if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
           zx_error("invalid conditional package list in %s", manifest);

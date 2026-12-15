@@ -61,3 +61,55 @@ def run_provider_tests(root, work, path, run, cc, image):
     # Listing exports must not execute providers, even with an invalid entry.
     assert 'answer' in json.loads(run(runner, '--exports', path(image), extra=env))
     print('Windows provider DLLs, built-in overrides and relocated dependencies passed')
+
+
+LINKED_PROVIDER = '''#include "zx/runtime.h"
+#include <answer.h>
+
+static ZxValue answer(ZxRuntime *runtime, ZxValue self, const ZxValue *args,
+                      size_t count) {
+  (void)runtime;
+  (void)self;
+  (void)args;
+  (void)count;
+  return zx_number(answer_value());
+}
+
+void zx_linked_register(ZxRuntime *runtime, void *platform) {
+  (void)platform;
+  zx_register_native(runtime, "linked.answer", answer);
+}
+'''
+
+
+def run_link_option_tests(root, work, path, run, cc):
+    """A windows block names the folders of a prebuilt library without pkg-config."""
+    compiler = root / 'build' / 'ziran-compile.exe'
+    module = work / 'link options' / 'linked'
+    (module / 'include').mkdir(parents=True)
+    (module / 'include' / 'answer.h').write_text('int answer_value(void);\n')
+    (module / 'linked.c').write_text(LINKED_PROVIDER)
+    (work / 'answer.c').write_text('int answer_value(void) { return 42; }\n')
+    run(cc, '-c', path(work / 'answer.c'), '-o', path(work / 'answer.o'))
+    prebuilt = work / 'prebuilt'
+    prebuilt.mkdir()
+    run(str(Path(cc).with_name('ar.exe')), 'rcs', path(prebuilt / 'libanswer.a'),
+        path(work / 'answer.o'))
+    # Relative folders resolve against the descriptor; absolute ones stay as given.
+    windows = {'sources': ['linked.c'], 'includePaths': ['include'],
+               'libraryPaths': [path(prebuilt)], 'libraries': ['answer']}
+    descriptor = {'register': 'zx_linked_register', 'windows': windows}
+    (module / 'native.json').write_text(json.dumps(descriptor), encoding='utf-8')
+    source = module / 'main.ts'
+    source.write_text('import { native, print } from "ziran";\n'
+                      'const answer: () => number = native("linked.answer");\n'
+                      'print(answer());\n', encoding='utf-8')
+    assert run(compiler, 'run', path(source)).strip() == '42'
+    executable = work / 'linked.exe'
+    run(compiler, 'build', path(source), '--target', 'native', '-o', path(executable))
+    assert run(executable).strip() == '42'
+    windows['includePaths'] = 'include'
+    (module / 'native.json').write_text(json.dumps(descriptor), encoding='utf-8')
+    run(compiler, 'build', path(source), '--target', 'native', '-o', path(executable),
+        success=False)
+    print('Windows prebuilt library folders passed')

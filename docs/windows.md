@@ -35,6 +35,26 @@ Provider DLLs use the runner's exported ABI, and the application package can
 move without rebuilding. Window rendering still requires a Windows graphical
 provider; the tools report that requirement explicitly.
 
+## Prebuilt C libraries
+
+A `windows` block in `native.json` or `service.json` names the libraries it
+links in `libraries`. Windows has no `pkg-config` for prebuilt libraries, so the
+block can also name their folders: `includePaths` for headers and
+`libraryPaths` for static or import libraries, absolute or relative to the
+descriptor. Providers and native executables compile and link with them:
+
+```json
+{
+  "register": "zx_game_register",
+  "windows": {
+    "sources": ["raylib_bind.c"],
+    "includePaths": ["raylib/include"],
+    "libraryPaths": ["raylib/lib"],
+    "libraries": ["raylib", "opengl32", "gdi32", "winmm"]
+  }
+}
+```
+
 ## Local verification
 
 On Linux, install MinGW-w64, Wine, Python 3.11 or later, and 7-Zip. Fetch the

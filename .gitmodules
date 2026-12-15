@@ -290,3 +290,111 @@
 	path = modules/direct2d
 	url = https://git.waozi.xyz/ziran/direct2d.git
 	branch = master
+[submodule "modules/numpy"]
+	path = modules/numpy
+	url = https://git.waozi.xyz/ziran/numpy.git
+	branch = master
+[submodule "modules/python-re"]
+	path = modules/python-re
+	url = https://git.waozi.xyz/ziran/python-re.git
+	branch = master
+[submodule "modules/requests"]
+	path = modules/requests
+	url = https://git.waozi.xyz/ziran/requests.git
+	branch = master
+[submodule "modules/python-urllib"]
+	path = modules/python-urllib
+	url = https://git.waozi.xyz/ziran/python-urllib.git
+	branch = master
+[submodule "modules/tkinter"]
+	path = modules/tkinter
+	url = https://git.waozi.xyz/ziran/tkinter.git
+	branch = master
+[submodule "modules/pillow"]
+	path = modules/pillow
+	url = https://git.waozi.xyz/ziran/pillow.git
+	branch = master
+[submodule "modules/pyyaml"]
+	path = modules/pyyaml
+	url = https://git.waozi.xyz/ziran/pyyaml.git
+	branch = master
+[submodule "modules/python-collections"]
+	path = modules/python-collections
+	url = https://git.waozi.xyz/ziran/python-collections.git
+	branch = master
+[submodule "modules/python-datetime"]
+	path = modules/python-datetime
+	url = https://git.waozi.xyz/ziran/python-datetime.git
+	branch = master
+[submodule "modules/python-pathlib"]
+	path = modules/python-pathlib
+	url = https://git.waozi.xyz/ziran/python-pathlib.git
+	branch = master
+[submodule "modules/python-itertools"]
+	path = modules/python-itertools
+	url = https://git.waozi.xyz/ziran/python-itertools.git
+	branch = master
+[submodule "modules/python-codecs"]
+	path = modules/python-codecs
+	url = https://git.waozi.xyz/ziran/python-codecs.git
+	branch = master
+[submodule "modules/python-io"]
+	path = modules/python-io
+	url = https://git.waozi.xyz/ziran/python-io.git
+	branch = master
+[submodule "modules/python-compression"]
+	path = modules/python-compression
+	url = https://git.waozi.xyz/ziran/python-compression.git
+	branch = master
+[submodule "modules/python-binascii"]
+	path = modules/python-binascii
+	url = https://git.waozi.xyz/ziran/python-binascii.git
+	branch = master
+[submodule "modules/python-string"]
+	path = modules/python-string
+	url = https://git.waozi.xyz/ziran/python-string.git
+	branch = master
+[submodule "modules/python-argparse"]
+	path = modules/python-argparse
+	url = https://git.waozi.xyz/ziran/python-argparse.git
+	branch = master
+[submodule "modules/python-shlex"]
+	path = modules/python-shlex
+	url = https://git.waozi.xyz/ziran/python-shlex.git
+	branch = master
+[submodule "modules/python-statistics"]
+	path = modules/python-statistics
+	url = https://git.waozi.xyz/ziran/python-statistics.git
+	branch = master
+[submodule "modules/python-random"]
+	path = modules/python-random
+	url = https://git.waozi.xyz/ziran/python-random.git
+	branch = master
+[submodule "modules/python-struct"]
+	path = modules/python-struct
+	url = https://git.waozi.xyz/ziran/python-struct.git
+	branch = master
+[submodule "modules/python-csv"]
+	path = modules/python-csv
+	url = https://git.waozi.xyz/ziran/python-csv.git
+	branch = master
+[submodule "modules/python-difflib"]
+	path = modules/python-difflib
+	url = https://git.waozi.xyz/ziran/python-difflib.git
+	branch = master
+[submodule "modules/python-contextvars"]
+	path = modules/python-contextvars
+	url = https://git.waozi.xyz/ziran/python-contextvars.git
+	branch = master
+[submodule "modules/python-colorsys"]
+	path = modules/python-colorsys
+	url = https://git.waozi.xyz/ziran/python-colorsys.git
+	branch = master
+[submodule "modules/python-html"]
+	path = modules/python-html
+	url = https://git.waozi.xyz/ziran/python-html.git
+	branch = master
+[submodule "modules/python-keyword"]
+	path = modules/python-keyword
+	url = https://git.waozi.xyz/ziran/python-keyword.git
+	branch = master

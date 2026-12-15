@@ -50,7 +50,7 @@ SUITES = {
     "react": ("React", "React API", "The inventory covers stable public exports of the pinned React production entry. The same TSX component runs with React DOM and as a compiled ZX view in Chromium. The cases exercise state updates, keyed children, reducers, refs, memoization and element helpers. ZX provides its own root binding and component wrapper. A failed import counts as a compiler failure."),
     "mui": ("MUI", "Material UI components", "The inventory covers stable PascalCase default re-exports from the pinned Material UI entry. Chromium compares the same TSX with upstream Material UI and the ZX material module. Cases check selected interactions, accessible roles, element structure and layout. A passing case covers only its tested props and behavior."),
     "cui": ("CUI", "Ziran CUI binding", "The inventory includes every public function in the pinned ziran/cui binding. Headless Chromium runs a compiled ZX view with the CUI software renderer and the browser C/Wasm host. Cases exercise layout, live pixels, named controls, editing, keyboard and pointer actions, ranges, charts and modal focus. This measurement covers the Ziran API in Chromium. It excludes unbound upstream functions and other platforms."),
-    "re": ("re", "re (C99)", "Pinned CPython 3.13 re public exports, Pattern and Match methods backed by a single 100% portable C99 engine under modules/python/re.c. Cases compare Python, TypeScript, Lua and C callers on ZX and native executables against CPython."),
+    "re": ("re", "re (C99)", "Pinned CPython 3.13 re public exports, Pattern and Match methods backed by a single 100% portable C99 engine under modules/python-re/re.c. Cases compare Python, TypeScript, Lua and C callers on ZX and native executables against CPython."),
     "pathlib": ("pathlib", "pathlib & os.path (C99)", "Pinned CPython 3.13 pathlib and posixpath/os.path public exports, Path and PurePosixPath operations backed by portable C99 modules (pathlib.c and os_path.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
     "collections": ("collections", "collections, heapq & bisect (C99)", "Pinned CPython 3.13 collections (Counter, deque, defaultdict, OrderedDict, namedtuple), heapq and bisect APIs implemented in portable C99 (collections.c, heapq.c, bisect.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
     "datetime": ("datetime", "datetime (C99)", "Pinned CPython 3.13 datetime public classes (date, time, datetime, timedelta, timezone) and formatting/parsing APIs implemented in portable C99 (datetime.c). Cases compare Python, TypeScript, Lua and C callers against CPython."),
@@ -76,80 +76,80 @@ for name in PY_LIB_SUITES - {"tkinter"}:
 PY_LIB_EXAMPLES = {
     "re": (
         "import re\nprint(re.findall(r'\\d+', 'port 8080 and 443'))",
-        "import * as re from './modules/python/re';\nre.findall('\\\\d+', 'port 8080 and 443');",
-        "import * as re from './modules/python/re.c';\nre.findall('\\\\d+', 'port 8080 and 443');",
-        "local re = require('./modules/python/re.c')\nprint(re.findall('\\\\d+', 'port 8080 and 443')[1])",
-        'Value fn = zx_import("./modules/python/re.c", "findall");\nValue out = zx_call(fn, "\\\\d+", "port 8080 and 443");',
+        "import * as re from './modules/python-re/re';\nre.findall('\\\\d+', 'port 8080 and 443');",
+        "import * as re from './modules/python-re/re.c';\nre.findall('\\\\d+', 'port 8080 and 443');",
+        "local re = require('./modules/python-re/re.c')\nprint(re.findall('\\\\d+', 'port 8080 and 443')[1])",
+        'Value fn = zx_import("./modules/python-re/re.c", "findall");\nValue out = zx_call(fn, "\\\\d+", "port 8080 and 443");',
     ),
     "pathlib": (
         "from pathlib import Path\np = Path('/var/log') / 'ziran' / 'server.log'\nprint(p.stem, p.suffix)",
-        "import * as pathlib from './modules/python/pathlib';\nconst p = pathlib.Path('/var/log').joinpath('ziran', 'server.log');",
-        "import * as pathlib from './modules/python/pathlib.c';\nconst p = pathlib.Path('/var/log').joinpath('ziran', 'server.log');",
-        "local pathlib = require('./modules/python/pathlib.c')\nlocal p = pathlib.Path('/var/log').joinpath('ziran', 'server.log')",
-        'Value Path = zx_import("./modules/python/pathlib.c", "Path");\nValue p = zx_method(zx_call(Path, "/var/log"), "joinpath", "ziran", "server.log");',
+        "import * as pathlib from './modules/python-pathlib/pathlib';\nconst p = pathlib.Path('/var/log').joinpath('ziran', 'server.log');",
+        "import * as pathlib from './modules/python-pathlib/pathlib.c';\nconst p = pathlib.Path('/var/log').joinpath('ziran', 'server.log');",
+        "local pathlib = require('./modules/python-pathlib/pathlib.c')\nlocal p = pathlib.Path('/var/log').joinpath('ziran', 'server.log')",
+        'Value Path = zx_import("./modules/python-pathlib/pathlib.c", "Path");\nValue p = zx_method(zx_call(Path, "/var/log"), "joinpath", "ziran", "server.log");',
     ),
     "collections": (
         "from collections import Counter, deque\nq = deque([1, 2, 3], maxlen=3)\nCounter('ziran').most_common(2)",
-        "import * as col from './modules/python/collections';\nconst c = col.Counter('ziran'); c.most_common(2);",
-        "import * as col from './modules/python/collections.c';\nconst c = col.Counter('ziran'); c.most_common(2);",
-        "local col = require('./modules/python/collections.c')\nlocal c = col.Counter('ziran'); print(c.total())",
-        'Value Counter = zx_import("./modules/python/collections.c", "Counter");\nValue top = zx_method(zx_call(Counter, "ziran"), "most_common", 2);',
+        "import * as col from './modules/python-collections/collections';\nconst c = col.Counter('ziran'); c.most_common(2);",
+        "import * as col from './modules/python-collections/collections.c';\nconst c = col.Counter('ziran'); c.most_common(2);",
+        "local col = require('./modules/python-collections/collections.c')\nlocal c = col.Counter('ziran'); print(c.total())",
+        'Value Counter = zx_import("./modules/python-collections/collections.c", "Counter");\nValue top = zx_method(zx_call(Counter, "ziran"), "most_common", 2);',
     ),
     "datetime": (
         "import datetime\ndt = datetime.datetime(2026, 12, 14, 12, 0) + datetime.timedelta(hours=3)",
-        "import * as dt from './modules/python/datetime';\ndt.datetime(2026, 12, 14, 12, 0, 0).isoformat();",
-        "import * as dt from './modules/python/datetime.c';\ndt.datetime(2026, 12, 14, 12, 0, 0).isoformat();",
-        "local dt = require('./modules/python/datetime.c')\nprint(dt.datetime(2026, 12, 14, 12, 0, 0).isoformat())",
-        'Value dt_ctor = zx_import("./modules/python/datetime.c", "datetime");\nValue s = zx_method(zx_call(dt_ctor, 2026, 12, 14, 12, 0, 0), "isoformat");',
+        "import * as dt from './modules/python-datetime/datetime';\ndt.datetime(2026, 12, 14, 12, 0, 0).isoformat();",
+        "import * as dt from './modules/python-datetime/datetime.c';\ndt.datetime(2026, 12, 14, 12, 0, 0).isoformat();",
+        "local dt = require('./modules/python-datetime/datetime.c')\nprint(dt.datetime(2026, 12, 14, 12, 0, 0).isoformat())",
+        'Value dt_ctor = zx_import("./modules/python-datetime/datetime.c", "datetime");\nValue s = zx_method(zx_call(dt_ctor, 2026, 12, 14, 12, 0, 0), "isoformat");',
     ),
     "struct": (
         "import struct, base64\nblob = struct.pack('>HI', 7, 1024)\nstruct.unpack('>HI', base64.b64decode(base64.b64encode(blob)))",
-        "import * as st from './modules/python/struct';\nimport * as b64 from './modules/python/base64';\nst.unpack('>HI', b64.b64decode(b64.b64encode(st.pack('>HI', 7, 1024))));",
-        "import * as st from './modules/python/struct.c';\nimport * as b64 from './modules/python/base64.c';\nst.unpack('>HI', b64.b64decode(b64.b64encode(st.pack('>HI', 7, 1024))));",
-        "local st = require('./modules/python/struct.c')\nlocal u = st.unpack('>HI', st.pack('>HI', 7, 1024))",
-        'Value pack = zx_import("./modules/python/struct.c", "pack");\nValue blob = zx_call(pack, ">HI", 7, 1024);',
+        "import * as st from './modules/python-struct/struct';\nimport * as b64 from './modules/python-binascii/base64';\nst.unpack('>HI', b64.b64decode(b64.b64encode(st.pack('>HI', 7, 1024))));",
+        "import * as st from './modules/python-struct/struct.c';\nimport * as b64 from './modules/python-binascii/base64.c';\nst.unpack('>HI', b64.b64decode(b64.b64encode(st.pack('>HI', 7, 1024))));",
+        "local st = require('./modules/python-struct/struct.c')\nlocal u = st.unpack('>HI', st.pack('>HI', 7, 1024))",
+        'Value pack = zx_import("./modules/python-struct/struct.c", "pack");\nValue blob = zx_call(pack, ">HI", 7, 1024);',
     ),
     "random": (
         "import random, statistics\nrandom.seed(42)\n[statistics.mean([2, 4, 6, 8]), random.randint(1, 100)]",
-        "import * as rnd from './modules/python/random';\nimport * as stat from './modules/python/statistics';\nrnd.seed(42); stat.mean([2, 4, 6, 8]);",
-        "import * as rnd from './modules/python/random.c';\nimport * as stat from './modules/python/statistics.c';\nrnd.seed(42); stat.mean([2, 4, 6, 8]);",
-        "local rnd = require('./modules/python/random.c')\nlocal stat = require('./modules/python/statistics.c')\nrnd.seed(42); print(stat.mean(table.array(2, 4, 6, 8)), rnd.randint(1, 100))",
-        'Value mean = zx_import("./modules/python/statistics.c", "mean");\nValue m = zx_call(mean, zx_list(2, 4, 6, 8));',
+        "import * as rnd from './modules/python-random/random';\nimport * as stat from './modules/python-statistics/statistics';\nrnd.seed(42); stat.mean([2, 4, 6, 8]);",
+        "import * as rnd from './modules/python-random/random.c';\nimport * as stat from './modules/python-statistics/statistics.c';\nrnd.seed(42); stat.mean([2, 4, 6, 8]);",
+        "local rnd = require('./modules/python-random/random.c')\nlocal stat = require('./modules/python-statistics/statistics.c')\nrnd.seed(42); print(stat.mean(table.array(2, 4, 6, 8)), rnd.randint(1, 100))",
+        'Value mean = zx_import("./modules/python-statistics/statistics.c", "mean");\nValue m = zx_call(mean, zx_list(2, 4, 6, 8));',
     ),
     "requests": (
         "import requests\nreq = requests.Request('GET', 'https://ziran-lang.org/api', params={'q': 'c99'}).prepare()",
-        "import * as req from './modules/python/requests';\nreq.Request('GET', 'https://ziran-lang.org/api', {}, null, { q: 'c99' }).prepare();",
-        "import * as req from './modules/python/requests.c';\nreq.Request('GET', 'https://ziran-lang.org/api', {}, null, { q: 'c99' }).prepare();",
-        "local req = require('./modules/python/requests.c')\nlocal p = req.Request('GET', 'https://ziran-lang.org/api', table.torecord({}), nil, table.torecord({ q = 'c99' })).prepare()",
-        'Value Req = zx_import("./modules/python/requests.c", "Request");\nValue prep = zx_method(zx_call(Req, "GET", "https://ziran-lang.org/api"), "prepare");',
+        "import * as req from './modules/requests/requests';\nreq.Request('GET', 'https://ziran-lang.org/api', {}, null, { q: 'c99' }).prepare();",
+        "import * as req from './modules/requests/requests.c';\nreq.Request('GET', 'https://ziran-lang.org/api', {}, null, { q: 'c99' }).prepare();",
+        "local req = require('./modules/requests/requests.c')\nlocal p = req.Request('GET', 'https://ziran-lang.org/api', table.torecord({}), nil, table.torecord({ q = 'c99' })).prepare()",
+        'Value Req = zx_import("./modules/requests/requests.c", "Request");\nValue prep = zx_method(zx_call(Req, "GET", "https://ziran-lang.org/api"), "prepare");',
     ),
     "numpy": (
         "import numpy as np\na = np.array([[1.0, 2.0], [3.0, 4.0]])\nnp.linalg.det(a)",
-        "import * as np from './modules/python/numpy';\nconst a = np.array([[1, 2], [3, 4]]); np.linalg.det(a);",
-        "import * as np from './modules/python/numpy.c';\nconst a = np.array([[1, 2], [3, 4]]); np.linalg.det(a);",
-        "local np = require('./modules/python/numpy.c')\nlocal a = np.array(table.array(table.array(1, 2), table.array(3, 4)))\nprint(np.linalg.det(a))",
-        'Value arr = zx_import("./modules/python/numpy.c", "array");\nValue det = zx_import("./modules/python/numpy_linalg.c", "det");\nValue v = zx_call(det, zx_call(arr, zx_list(zx_list(1.0, 2.0), zx_list(3.0, 4.0))));',
+        "import * as np from './modules/numpy/numpy';\nconst a = np.array([[1, 2], [3, 4]]); np.linalg.det(a);",
+        "import * as np from './modules/numpy/numpy.c';\nconst a = np.array([[1, 2], [3, 4]]); np.linalg.det(a);",
+        "local np = require('./modules/numpy/numpy.c')\nlocal a = np.array(table.array(table.array(1, 2), table.array(3, 4)))\nprint(np.linalg.det(a))",
+        'Value arr = zx_import("./modules/numpy/numpy.c", "array");\nValue det = zx_import("./modules/numpy/numpy_linalg.c", "det");\nValue v = zx_call(det, zx_call(arr, zx_list(zx_list(1.0, 2.0), zx_list(3.0, 4.0))));',
     ),
     "itertools": (
         "import itertools, functools\nlist(itertools.combinations([1, 2, 3], 2))\nfunctools.reduce(lambda x, y: x + y, [1, 2, 3, 4])",
-        "import * as it from './modules/python/itertools';\nimport * as fn from './modules/python/functools';\nit.combinations([1, 2, 3], 2); fn.reduce((a: number, b: number) => a + b, [1, 2, 3, 4]);",
-        "import * as it from './modules/python/itertools.c';\nimport * as fn from './modules/python/functools.c';\nit.combinations([1, 2, 3], 2); fn.reduce((a, b) => a + b, [1, 2, 3, 4]);",
-        "local it = require('./modules/python/itertools.c')\nlocal fn = require('./modules/python/functools.c')\nfn.reduce(function(a, b) return a + b end, table.array(1, 2, 3, 4))",
-        'Value comb = zx_import("./modules/python/itertools.c", "combinations");\nValue pairs = zx_call(comb, zx_list(1, 2, 3), 2);',
+        "import * as it from './modules/python-itertools/itertools';\nimport * as fn from './modules/python-itertools/functools';\nit.combinations([1, 2, 3], 2); fn.reduce((a: number, b: number) => a + b, [1, 2, 3, 4]);",
+        "import * as it from './modules/python-itertools/itertools.c';\nimport * as fn from './modules/python-itertools/functools.c';\nit.combinations([1, 2, 3], 2); fn.reduce((a, b) => a + b, [1, 2, 3, 4]);",
+        "local it = require('./modules/python-itertools/itertools.c')\nlocal fn = require('./modules/python-itertools/functools.c')\nfn.reduce(function(a, b) return a + b end, table.array(1, 2, 3, 4))",
+        'Value comb = zx_import("./modules/python-itertools/itertools.c", "combinations");\nValue pairs = zx_call(comb, zx_list(1, 2, 3), 2);',
     ),
     "argparse": (
         "import argparse\np = argparse.ArgumentParser(prog='demo')\np.add_argument('target')\np.parse_args(['build'])",
-        "import * as ap from './modules/python/argparse';\nconst p = ap.ArgumentParser({ prog: 'demo' }); p.add_argument('target'); p.parse_args(['build']);",
-        "import * as ap from './modules/python/argparse.c';\nconst p = ap.ArgumentParser({ prog: 'demo' }); p.add_argument('target'); p.parse_args(['build']);",
-        "local ap = require('./modules/python/argparse.c')\nlocal p = ap.ArgumentParser(table.torecord({ prog = 'demo' })); p.add_argument('target')",
-        'Value AP = zx_import("./modules/python/argparse.c", "ArgumentParser");\nValue p = zx_call(AP, zx_props("prog", "demo")); zx_method(p, "add_argument", "target");',
+        "import * as ap from './modules/python-argparse/argparse';\nconst p = ap.ArgumentParser({ prog: 'demo' }); p.add_argument('target'); p.parse_args(['build']);",
+        "import * as ap from './modules/python-argparse/argparse.c';\nconst p = ap.ArgumentParser({ prog: 'demo' }); p.add_argument('target'); p.parse_args(['build']);",
+        "local ap = require('./modules/python-argparse/argparse.c')\nlocal p = ap.ArgumentParser(table.torecord({ prog = 'demo' })); p.add_argument('target')",
+        'Value AP = zx_import("./modules/python-argparse/argparse.c", "ArgumentParser");\nValue p = zx_call(AP, zx_props("prog", "demo")); zx_method(p, "add_argument", "target");',
     ),
     "tkinter": (
         "import tkinter as tk\nfrom tkinter import ttk\nroot = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, text='Build').pack()",
-        "import * as tk from './modules/python/tkinter';\nimport * as ttk from './modules/python/tkinter_ttk';\nconst root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, { text: 'Build' }).pack();",
-        "import * as tk from './modules/python/tkinter.c';\nimport * as ttk from './modules/python/tkinter_ttk.c';\nconst root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, { text: 'Build' }).pack();",
-        "local tk = require('./modules/python/tkinter.c')\nlocal ttk = require('./modules/python/tkinter_ttk.c')\nlocal root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, table.torecord({ text = 'Build' })).pack()",
-        'Value Tk = zx_import("./modules/python/tkinter.c", "Tk");\nValue root = zx_call(Tk); zx_method(root, "title", "Ziran Tk");',
+        "import * as tk from './modules/tkinter/tkinter';\nimport * as ttk from './modules/tkinter/tkinter_ttk';\nconst root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, { text: 'Build' }).pack();",
+        "import * as tk from './modules/tkinter/tkinter.c';\nimport * as ttk from './modules/tkinter/tkinter_ttk.c';\nconst root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, { text: 'Build' }).pack();",
+        "local tk = require('./modules/tkinter/tkinter.c')\nlocal ttk = require('./modules/tkinter/tkinter_ttk.c')\nlocal root = tk.Tk(); root.title('Ziran Tk'); ttk.Button(root, table.torecord({ text = 'Build' })).pack()",
+        'Value Tk = zx_import("./modules/tkinter/tkinter.c", "Tk");\nValue root = zx_call(Tk); zx_method(root, "title", "Ziran Tk");',
     ),
 }
 
@@ -335,6 +335,28 @@ def javascript_inputs():
     return paths
 
 
+def python_library_sources():
+    # Follow the compiler import table and quoted C99 dependencies. New shared
+    # kernels must be part of the frozen source evidence for their consumers.
+    table = (ROOT / "src/compiler/python/parser.c").read_text()
+    paths = re.findall(r'\{"[\w.]+", "([\w-]+/\w+\.c)"\}', table)
+    if not paths:
+        raise ValueError("No Python library entries found in the compiler import table")
+    modules = ROOT / "modules"
+    pending = [modules / path for path in paths]
+    pending.extend((modules / "python").glob("*.c"))
+    seen = set()
+    while pending:
+        source = pending.pop().resolve()
+        if source in seen:
+            continue
+        seen.add(source)
+        yield str(source.relative_to(ROOT))
+        for dep in re.findall(r'(?:#include\s+|zxv?_import\(\s*)"([\w./-]+\.[ch])"',
+                              source.read_text()):
+            pending.append(source.parent / dep)
+
+
 def capture(name):
     paths = {"Makefile", "package.json", "package-lock.json", "ziran",
              "tests/coverage/run.ts", "tests/coverage/compiler.ts",
@@ -379,8 +401,7 @@ def capture(name):
             "service.json", "protocol.c", "protocol.h", "request.h", "validation.h", "curl.c"))
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/python").glob("*")
-                     if p.suffix in {".c", ".h"})
+        paths.update(python_library_sources())
     if name == "javascript":
         directories.append("tests/coverage/conformance")
     if name == "typescript":
@@ -446,8 +467,7 @@ def capture(name):
     elif name in PY_LIB_SUITES:
         paths.update({"modules/bytes/utf8.h", "modules/crypto/sha512.h"})
         paths.update({"modules/text/unicode.h", "modules/text/zx-package.json"})
-        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules/python").glob("*")
-                     if p.suffix in {".c", ".h"})
+        paths.update(python_library_sources())
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         paths.update(["tests/coverage/native.ts", "tests/coverage/freeze.ts",
                       "tests/coverage/portable.ts", "tools/native-env"])
@@ -1134,7 +1154,7 @@ def section(name, suite, measured):
         py_ex, ts_ex, js_ex, lua_ex, c_ex = PY_LIB_EXAMPLES[name]
         implementation = ("Compiled Python calls the system Tcl/Tk libraries. Other languages use the portable C99 bindings."
                           if name == "tkinter" else
-                          "One portable C99 implementation in <code>modules/python/</code> powers all six languages.")
+                          "All six languages use the same C99 adapter and shared Ziran modules.")
         examples_drilldown = (
             f'<details><summary>Use in Python, TypeScript, JavaScript, Lua, Java &amp; C</summary>'
             f'<p>{implementation} Java calls the C99 probe through a named binding. Its results cover that binding only.</p>'

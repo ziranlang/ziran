@@ -5,28 +5,29 @@ static Value add_pair(double a, double b) {
 }
 
 int main(void) {
-  Value shell_join = zx_import("../../modules/python/shlex.c", "join");
+  Value shell_join = zx_import("../../modules/python-shlex/shlex.c", "join");
   zxv_print(zx_join("shlex: ", zx_call(shell_join, zx_list("echo", "a b"))));
-  Value hsv = zx_import("../../modules/python/colorsys.c", "rgb_to_hsv");
-  Value filter = zx_import("../../modules/python/fnmatch.c", "filter");
-  Value fill = zx_import("../../modules/python/textwrap.c", "fill");
+  Value hsv = zx_import("../../modules/python-colorsys/colorsys.c", "rgb_to_hsv");
+  Value filter = zx_import("../../modules/python-pathlib/fnmatch.c", "filter");
+  Value fill = zx_import("../../modules/python-string/textwrap.c", "fill");
   zxv_print(zx_join("colorsys: ", zx_get(zx_call(hsv, 0.2, 0.4, 0.4), 0)));
   zxv_print(
       zx_join("fnmatch: ",
               zx_get(zx_call(filter, zx_list("log.txt", "image.png"), "*.txt"), 0)));
   zxv_print(zx_join("textwrap: ", zx_call(fill, "shared C99 text", 10)));
-  Value re_findall = zx_import("../../modules/python/re.c", "findall");
-  Value path_ctor = zx_import("../../modules/python/pathlib.c", "Path");
-  Value dt_ctor = zx_import("../../modules/python/datetime.c", "datetime");
-  Value pack = zx_import("../../modules/python/struct.c", "pack");
-  Value b64enc = zx_import("../../modules/python/base64.c", "b64encode");
-  Value mean = zx_import("../../modules/python/statistics.c", "mean");
-  Value np_array = zx_import("../../modules/python/numpy.c", "array");
-  Value np_matmul = zx_import("../../modules/python/numpy.c", "matmul");
-  Value reduce = zx_import("../../modules/python/functools.c", "reduce");
-  Value parser_ctor = zx_import("../../modules/python/argparse.c", "ArgumentParser");
-  Value tk_root = zx_import("../../modules/python/tkinter.c", "Tk");
-  Value ttk_btn = zx_import("../../modules/python/tkinter_ttk.c", "Button");
+  Value re_findall = zx_import("../../modules/python-re/re.c", "findall");
+  Value path_ctor = zx_import("../../modules/python-pathlib/pathlib.c", "Path");
+  Value dt_ctor = zx_import("../../modules/python-datetime/datetime.c", "datetime");
+  Value pack = zx_import("../../modules/python-struct/struct.c", "pack");
+  Value b64enc = zx_import("../../modules/python-binascii/base64.c", "b64encode");
+  Value mean = zx_import("../../modules/python-statistics/statistics.c", "mean");
+  Value np_array = zx_import("../../modules/numpy/numpy.c", "array");
+  Value np_matmul = zx_import("../../modules/numpy/numpy.c", "matmul");
+  Value reduce = zx_import("../../modules/python-itertools/functools.c", "reduce");
+  Value parser_ctor =
+      zx_import("../../modules/python-argparse/argparse.c", "ArgumentParser");
+  Value tk_root = zx_import("../../modules/tkinter/tkinter.c", "Tk");
+  Value ttk_btn = zx_import("../../modules/tkinter/tkinter_ttk.c", "Button");
 
   Value nums = zx_call(re_findall, "\\d+", "port 8080 and 443");
   Value p =

@@ -2186,6 +2186,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           source_diagnostic(p->source, p->start,
                             "TS2370: rest parameter must be of an array type");
         }
+        if (pt->kind == ZX_ARRAY && pt->syntax && pt->syntax->kind == N_TYPE_TUPLE) {
+          expand_tuple_parameters(f, t, i, pt);
+          break;
+        }
         t->rest = 1;
         if (pt->kind == ZX_ARRAY) {
           pt = pt->element ? pt->element : frontend_primitive(f, TYPE_UNKNOWN);

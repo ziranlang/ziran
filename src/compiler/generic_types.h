@@ -437,6 +437,43 @@ static Type *inference_remainder(Frontend *f, Type *value, Type *fixed) {
   return check_assignable(value, fixed, 0) ? NULL : value;
 }
 
+/* A variadic callback supplies a tuple of parameter types, including the
+ * optional suffix. A homogeneous rest array remains open at the end. */
+static Type *parameter_tuple(Frontend *f, Node *pattern, Type *fn, size_t start) {
+  Node *tuple = source_node(pattern->source, N_TYPE_TUPLE, pattern->start);
+  Node **tail = &tuple->items;
+  for (size_t i = start; i < fn->arity; i++) {
+    int rest = fn->rest && i + 1 == fn->arity;
+    Node *slot =
+        source_node(pattern->source, i < fn->required ? N_TYPE_NAME : N_TYPE_TUPLE_ITEM,
+                    pattern->start);
+    slot->type = fn->parameters[i];
+    if (i >= fn->required) {
+      slot->flags |= rest ? F_REST : F_OPTIONAL;
+    }
+    *tail = slot;
+    tail = &slot->next;
+  }
+  return frontend_type(f, NULL, tuple);
+}
+
+static void expand_tuple_parameters(Frontend *f, Type *fn, size_t prefix, Type *tuple) {
+  size_t count = prefix + tuple->arity;
+  Type **parameters = source_alloc(&f->arena, count * sizeof *parameters);
+  for (size_t i = 0; i < prefix; i++) {
+    parameters[i] = fn->parameters[i];
+  }
+  for (size_t i = 0; i < tuple->arity; i++) {
+    parameters[prefix + i] = frontend_index_type(f, tuple, i);
+  }
+  fn->parameters = parameters;
+  fn->arity = count;
+  if (tuple->required) {
+    fn->required = prefix + tuple->required;
+  }
+  fn->rest = tuple->rest;
+}
+
 static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
                                  const char *param, Type *value,
                                  const InferencePath *path) {
@@ -491,6 +528,10 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
       if (p->a && p->a->kind == N_NAME && !strcmp(p->a->text, "this")) {
         candidate =
             infer_argument_path(f, scope, p->annotation, param, value->receiver, path);
+      } else if ((p->flags & F_REST) && p->annotation &&
+                 p->annotation->kind == N_TYPE_NAME &&
+                 !strcmp(p->annotation->text, param)) {
+        candidate = parameter_tuple(f, p, value, index);
       } else if (index < value->arity) {
         candidate = infer_argument_path(f, scope, p->annotation, param,
                                         value->parameters[index++], path);
@@ -1371,7 +1412,12 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
         p->annotation ? frontend_type(f, local, copy_type_syntax(f, p->annotation))
                       : fn->parameters[index];
     if ((p->flags & F_REST) && t->parameters[index]->kind == ZX_ARRAY) {
-      t->parameters[index] = t->parameters[index]->element;
+      Type *rest = t->parameters[index];
+      if (rest->syntax && rest->syntax->kind == N_TYPE_TUPLE) {
+        expand_tuple_parameters(f, t, index, rest);
+        break;
+      }
+      t->parameters[index] = rest->element;
     } else if (p->flags & F_OPTIONAL) {
       t->parameters[index] =
           frontend_union(f, t->parameters[index], frontend_undefined(f));

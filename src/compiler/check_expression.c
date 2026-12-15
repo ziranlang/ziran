@@ -2208,6 +2208,35 @@ static Type *invocation_context(Check *c, Node *fn, Node *arguments) {
   return context;
 }
 
+static Type *parameter_context(Check *, Type *);
+
+/* An independently typed callback is compared as one argument. Contextual
+ * expression bodies can instead report a specific return-value mismatch. */
+static Type *callback_context(Check *c, Node *arg, Type *target) {
+  if (arg->kind != N_FUNCTION || arg->annotation || !target ||
+      target->kind != ZX_FUNCTION || target == arg->type || target->syntax == arg ||
+      (target->result && target->result->kind == ZX_FUNCTION)) {
+    return target;
+  }
+  int typed = arg->items != NULL;
+  for (Node *p = arg->items; p; p = p->next) {
+    if (!p->annotation) {
+      typed = 0;
+    }
+  }
+  if (typed || arg->a->kind == N_BLOCK) {
+    return parameter_context(c, target);
+  }
+  if (arg->a->kind == N_NAME && arg->a->symbol && target->result &&
+      target->result->kind != ZX_FUNCTION) {
+    Type *returned = frontend_symbol_type(c->frontend, arg->a->symbol);
+    if (returned && returned->kind == ZX_FUNCTION) {
+      return parameter_context(c, target);
+    }
+  }
+  return target;
+}
+
 static Type *call(Check *c, Node *n, Type *context) {
   if (n->d && n->d->kind == N_TYPE_NAME && n->items && n->items->kind == N_FUNCTION) {
     for (Node *implementation = n->d; implementation;
@@ -3076,7 +3105,7 @@ static Type *call(Check *c, Node *n, Type *context) {
     }
     i++;
     size_t before = f->arena.diagnostic_count;
-    Type *value = check_expression(c, a, expected);
+    Type *value = check_expression(c, a, callback_context(c, a, expected));
     /* Report one incompatibility per call. A more specific error inside a
      * contextual object or array already identifies the offending value. */
     if (!invalid_arguments && expected && !check_assignable(value, expected, 0)) {

@@ -211,21 +211,24 @@ ZxValue zx_boolean(int n) {
   return (ZxValue){ZX_BOOLEAN, .number = !!n};
 }
 
-/* Only the Python length operation counts Unicode code points here. Other
-   consumers retain their byte or UTF-16 code unit lengths. A nonempty string
-   always has at least one code point, including an isolated surrogate. */
-size_t zx_codepoints(ZxHeap *s) {
-  if (s->codepoints || s->length <= 1 || s->builtin == ZX_HEAP_BYTES) {
-    return s->codepoints ? s->codepoints : s->length;
-  }
-  size_t count = s->length;
-  for (size_t i = 1; i < s->length; ++i) {
+/* Python length and search results count Unicode code points. JavaScript
+   keeps UTF-16 offsets. An isolated surrogate counts as one point. */
+static size_t codepoint_count(const ZxHeap *s, size_t length) {
+  size_t count = length;
+  for (size_t i = 1; i < length; ++i) {
     if ((s->text[i] & 0xfc00) == 0xdc00 && (s->text[i - 1] & 0xfc00) == 0xd800) {
       --count;
     }
   }
-  s->codepoints = count;
   return count;
+}
+
+size_t zx_codepoints(ZxHeap *s) {
+  if (s->codepoints || s->length <= 1 || s->builtin == ZX_HEAP_BYTES) {
+    return s->codepoints ? s->codepoints : s->length;
+  }
+  s->codepoints = codepoint_count(s, s->length);
+  return s->codepoints;
 }
 
 ZxValue zx_string(ZxRuntime *r, const uint16_t *p, size_t n) {
@@ -2900,17 +2903,12 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       if ((size_t)from > v.heap->length) {
         from = (long)v.heap->length;
       }
-      long found = -1;
-      for (size_t i = (size_t)from;
-           i <= v.heap->length && search.heap->length <= v.heap->length - i; i++) {
-        if (!memcmp(v.heap->text + i, search.heap->text, search.heap->length * 2)) {
-          found = (long)i;
-          break;
-        }
-      }
+      size_t found = string_find_units(v.heap, search.heap, (size_t)from);
       r->roots = search_roots.parent;
-      return named(name, "includes") ? zx_boolean(found >= 0)
-                                     : zx_number((double)found);
+      if (named(name, "includes")) {
+        return zx_boolean(found != SIZE_MAX);
+      }
+      return zx_number(found == SIZE_MAX ? -1 : (double)found);
     }
     ZxValue result;
     if (zx_string_method(r, v, name, args, n, &result)) {

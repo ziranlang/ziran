@@ -280,9 +280,14 @@ class marker key. When the marker and method are both own function values
 on a plain record, invoke the current method with the receiver and the
 arguments. Read both fields after evaluating the arguments. For ordinary
 text, zero-argument `lower` and `upper` use default Unicode case mapping.
-`strip` removes Python whitespace from both ends. `split` returns a fresh
-list of the nonempty runs between Python whitespace characters. On a miss,
-call the supplied operation with all operands except the marker key.
+`strip` removes Python whitespace from both ends. `split()` returns a fresh
+list of the nonempty runs between Python whitespace characters. With one
+nonempty text separator, `split` consumes nonoverlapping matches and keeps
+empty fields, including a trailing empty field. For a single text argument,
+`startswith` and `endswith` compare the corresponding end of the receiver.
+`find` returns the first matching Unicode code point index or `-1` when
+absent. On a guard miss, call the supplied operation with all operands
+except the marker key.
 
 Selector `27` takes one value. Truncate a finite number toward zero or
 convert a signed or unsigned decimal string of at most 16 ASCII digits when

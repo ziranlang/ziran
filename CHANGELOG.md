@@ -14,7 +14,8 @@
   arguments and suggest missing receivers for unqualified member names.
 
 - Add Python `_string` format field iterators and `_json` string encoding and
-  scanning. Report scan errors at Unicode character positions.
+  scanning. Report scan errors at Unicode character positions. Escape lone
+  surrogates in Python string representations.
 
 - Support Python `input()` on command-line hosts and `open()` on the portable
   in-memory filesystem. Compare text and binary file operations and scripted

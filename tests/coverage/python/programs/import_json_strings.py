@@ -23,3 +23,6 @@ try:
     scanstring('"\\?"', 1)
 except ValueError as e:
     print(type(e).__name__)
+for source in ['"\\udc0d"', '"\\ud83d"', '"\\ud83d\\udc0d"', '"a\\ud83dX"']:
+    text, index = scanstring(source, 1)
+    print(repr(text), _json.encode_basestring_ascii(text), len(text), ord(text[0]), index)

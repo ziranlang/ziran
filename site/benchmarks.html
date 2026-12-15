@@ -327,6 +327,62 @@
                 </tbody>
               </table>
             </div>
+            <details class="sample-numbers" id="campaign-phases">
+              <summary>Where does the campaign spend its time?</summary>
+              <p>
+                Processing 25,792 actions took 447.45 ms in ZX03 and 57.65 ms in
+                LÖVE. That 390 ms gap was the largest. The game also decoded each
+                board twice, once to play and once to compare the final state with
+                the original. The second load counts toward encoding. Neither
+                player wrote progress to disk in this test.
+              </p>
+              <p class="muted">
+                Separate diagnostic on 15 December 2026. Both players timed each
+                level with the same clock calls. All 14 runs matched all 176 boards.
+                Each row gives milliseconds across the campaign. Other time includes
+                startup, campaign parsing, time between levels and shutdown.
+                Each column has its own median.
+              </p>
+              <div class="statistics-table" role="region" aria-label="Campaign phase timings in milliseconds" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Run</th>
+                      <th scope="col">Set up</th>
+                      <th scope="col">Moves</th>
+                      <th scope="col">Encode</th>
+                      <th scope="col">Print</th>
+                      <th scope="col">Other</th>
+                      <th scope="col">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="phase-times">
+                    <tr><th scope="row">Ziran median</th><td>115.610</td><td>447.450</td><td>125.089</td><td>2.362</td><td>286.793</td><td>983.390</td></tr>
+                    <tr><th scope="row">LÖVE median</th><td>18.119</td><td>57.654</td><td>15.482</td><td>1.224</td><td>363.435</td><td>463.169</td></tr>
+                    <tr><th scope="row">1 · Ziran</th><td>117.796</td><td>464.225</td><td>128.010</td><td>2.750</td><td>286.793</td><td>999.574</td></tr>
+                    <tr><th scope="row">1 · LÖVE</th><td>22.674</td><td>59.415</td><td>15.819</td><td>4.821</td><td>567.482</td><td>670.212</td></tr>
+                    <tr><th scope="row">2 · LÖVE</th><td>24.226</td><td>57.654</td><td>14.524</td><td>1.162</td><td>365.604</td><td>463.169</td></tr>
+                    <tr><th scope="row">2 · Ziran</th><td>115.610</td><td>442.907</td><td>124.200</td><td>2.187</td><td>231.207</td><td>916.111</td></tr>
+                    <tr><th scope="row">3 · Ziran</th><td>115.829</td><td>448.591</td><td>125.089</td><td>1.823</td><td>233.490</td><td>924.822</td></tr>
+                    <tr><th scope="row">3 · LÖVE</th><td>18.119</td><td>52.718</td><td>16.121</td><td>0.891</td><td>344.222</td><td>432.071</td></tr>
+                    <tr><th scope="row">4 · LÖVE</th><td>20.345</td><td>55.442</td><td>14.935</td><td>1.224</td><td>353.945</td><td>445.892</td></tr>
+                    <tr><th scope="row">4 · Ziran</th><td>111.214</td><td>462.135</td><td>123.236</td><td>6.403</td><td>248.525</td><td>951.514</td></tr>
+                    <tr><th scope="row">5 · Ziran</th><td>113.632</td><td>445.771</td><td>125.498</td><td>2.335</td><td>391.025</td><td>1078.262</td></tr>
+                    <tr><th scope="row">5 · LÖVE</th><td>17.705</td><td>58.244</td><td>15.482</td><td>1.491</td><td>437.609</td><td>530.531</td></tr>
+                    <tr><th scope="row">6 · LÖVE</th><td>12.327</td><td>47.019</td><td>13.513</td><td>0.751</td><td>348.047</td><td>421.657</td></tr>
+                    <tr><th scope="row">6 · Ziran</th><td>116.329</td><td>447.450</td><td>127.725</td><td>3.311</td><td>311.700</td><td>1006.515</td></tr>
+                    <tr><th scope="row">7 · Ziran</th><td>112.559</td><td>446.197</td><td>124.697</td><td>2.362</td><td>297.574</td><td>983.390</td></tr>
+                    <tr><th scope="row">7 · LÖVE</th><td>14.264</td><td>68.551</td><td>16.401</td><td>1.257</td><td>363.435</td><td>463.908</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                In three separate Ziran replays, 101 of 641 CPU samples landed in
+                the shooter and shadow scans. Another 64 landed in Lua table lookups,
+                32 in function calls and 27 in numeric checks and arithmetic. These
+                samples cover the launch thread and exclude time blocked on I/O.
+              </p>
+            </details>
             <details class="sample-numbers" id="scan-comparison">
               <summary>What changed in ZX03? · 176-level comparison</summary>
               <p>

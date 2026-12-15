@@ -1,6 +1,6 @@
 /* Link a finished ZX graph. Imports are resolved before tracing so shared
  * packages have one set of globals, including when several libraries use them. */
-#include "frontend.h"
+#include "check.h"
 #include "packages.h"
 #include "lua/lua.h"
 #include "../zx/opcodes.h"
@@ -68,6 +68,30 @@ typedef struct {
   int external;
 } Link;
 
+/* A source class can add overloads while remaining usable by an older
+ * Java client. Check the full constructor and instance contract, including
+ * the qualified class marker. Other package imports require exact signatures. */
+static int compatible_export(Frontend *f, SourceModule *target, ZxExport old,
+                             ZxExport current, int same_id) {
+  /* ZX03 encodes dynamic slots. Its reader preserves the signature but
+   * has no static slot tag to compare with the source declaration. */
+  if (old.type != UINT8_MAX && old.type != current.type) {
+    return 0;
+  }
+  if (old.signature == current.signature) {
+    return 1;
+  }
+  if (!same_id) {
+    return 0;
+  }
+  Type *expected = frontend_type(f, target->scope,
+                                 frontend_binary_signature(f, target, old.signature));
+  Type *provided = frontend_type(
+      f, target->scope, frontend_binary_signature(f, target, current.signature));
+  return expected->constructor && provided->constructor &&
+         check_assignable(provided, expected, 0);
+}
+
 static void resolve_packages(Link *link) {
   Frontend *f = link->frontend;
   ZxProgram *p = link->program;
@@ -83,8 +107,8 @@ static void resolve_packages(Link *link) {
       while (j < host->export_count && host->exports[j].name != e.name) {
         j++;
       }
-      if (j == host->export_count || host->exports[j].signature != e.signature ||
-          host->exports[j].type != e.type) {
+      if (j == host->export_count ||
+          !compatible_export(f, b->target, e, host->exports[j], stub->id == host->id)) {
         zx_error("incompatible external package export %s in %s",
                  zx_to_utf8(f->runtime, p->strings[e.name]), b->target->path);
       }
@@ -96,6 +120,9 @@ static void resolve_packages(Link *link) {
   }
   for (uint32_t i = 0; i < p->function_count; i++) {
     ZxFunction *fn = &p->functions[i];
+    if (link->modules[fn->module].target_slots) {
+      continue; /* The replaced initializer and its private globals are discarded. */
+    }
     for (uint32_t j = 0; j < fn->length; j++) {
       ZxInstruction op = fn->code[j];
       if (op.op != ZX_OP_GLOBAL_GET && op.op != ZX_OP_GLOBAL_SET) {

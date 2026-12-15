@@ -38,6 +38,7 @@ typedef struct Name {
 typedef struct Reference {
   struct Reference *next;
   Token token;
+  int runtime;
 } Reference;
 
 typedef struct {
@@ -242,9 +243,9 @@ static char *source_import(Java *j, const char *name, size_t at) {
   return file;
 }
 
-static void emit_import(Java *j, const char *simple, const char *target) {
+static void emit_import(Java *j, const char *simple, const char *target, int runtime) {
   size_t length = strlen(target);
-  int types = length >= 5 && !strcmp(target + length - 5, ".d.ts");
+  int types = !runtime || (length >= 5 && !strcmp(target + length - 5, ".d.ts"));
   write_word(j, types ? "import type {" : "import {");
   write_word(j, simple);
   write_word(j, "} from");
@@ -259,8 +260,10 @@ static void emit_import(Java *j, const char *simple, const char *target) {
 }
 
 /* Defer lookup until all top-level types in this compilation unit are known.
- * Only a name used as a type or static qualifier can pull in a sibling file. */
-static void reference(Java *j) {
+ * A signature needs the sibling declaration without embedding that version of
+ * the class in a separately compiled client. A value use in either order
+ * upgrades the import so constructors and static members remain executable. */
+static void reference(Java *j, int runtime) {
   Token token = j->l.token;
   if (!j->normalized || lookup(j->declared_types, token.text) ||
       token_is(&j->l, "int") || token_is(&j->l, "float") || token_is(&j->l, "double") ||
@@ -270,11 +273,12 @@ static void reference(Java *j) {
   }
   for (Reference *r = j->references; r; r = r->next) {
     if (!strcmp(r->token.text, token.text)) {
+      r->runtime |= runtime;
       return;
     }
   }
   Reference *r = source_alloc(j->l.source->arena, sizeof *r);
-  *r = (Reference){j->references, token};
+  *r = (Reference){j->references, token, runtime};
   j->references = r;
 }
 
@@ -339,7 +343,7 @@ static void qualify(Java *j) {
 
 static void package_imports(Java *j) {
   for (Name *name = j->qualified; name; name = name->next) {
-    emit_import(j, name->name, name->type);
+    emit_import(j, name->name, name->type, 1);
   }
   for (Reference *r = j->references; r; r = r->next) {
     const char *simple = r->token.text, *name = simple;
@@ -368,7 +372,7 @@ static void package_imports(Java *j) {
     }
     if (file) {
       j->l.token.start = r->token.start;
-      emit_import(j, simple, file);
+      emit_import(j, simple, file, r->runtime);
     }
   }
 }
@@ -436,7 +440,7 @@ static void binding(Java *j, const char *name, const char *simple, size_t at) {
     }
     source_error(j->l.source, at, "Java: unsupported import %s", name);
   }
-  emit_import(j, simple, target);
+  emit_import(j, simple, target, 1);
 }
 
 static void path(Java *j, int imported) {
@@ -576,7 +580,7 @@ static const char *parameterized(Java *j, const char *name, int declaration) {
   const char *prefix = name;
   do {
     if (!declaration) {
-      reference(j);
+      reference(j, 0);
     }
     const char *arg;
     if (!declaration && take(j, "?")) {
@@ -615,7 +619,7 @@ static const char *type(Java *j) {
     error(j, "unsupported primitive");
   }
   qualify(j);
-  reference(j);
+  reference(j, 0);
   const char *name = parameterized(j, identifier(j), 0);
   while (take(j, "[")) {
     expect(j, "]");
@@ -1013,6 +1017,7 @@ static const char *operand(Java *j) {
              !lookup(j->declared_types, "ServiceLoader") && after(j, ".")) {
     service_loader(j);
   } else if (literal_ahead(j)) {
+    reference(j, 1);
     const char *name = type(j);
     expect(j, ".");
     expect(j, "class");
@@ -1081,7 +1086,7 @@ static const char *operand(Java *j) {
     write_word(j, "})()");
   } else if (take(j, "new")) {
     qualify(j);
-    reference(j);
+    reference(j, 1);
     const char *name = parameterized(j, identifier(j), 0);
     if ((!strcmp(name, "PrintStream") || !strcmp(name, "ByteArrayOutputStream")) &&
         !lookup(j->declared_types, name)) {
@@ -1261,7 +1266,7 @@ static const char *operand(Java *j) {
       write_word(j, ".");
       n = NULL;
     } else if (after(j, ".")) {
-      reference(j);
+      reference(j, 1);
       kind = t.text;
     }
     const char *name = identifier(j);
@@ -1487,7 +1492,6 @@ static const char *operation(Java *j, int minimum) {
       break;
     }
     if (take(j, "instanceof")) {
-      reference(j);
       const char *tested = type(j);
       const char *test = type_test(j, tested);
       const char *prefix = format(j, "((value: unknown) => %s)(", test);
@@ -1584,6 +1588,9 @@ static void expression(Java *j, const char *target) {
     Name *method = functional_method(j, target);
     if (!method) {
       error(j, "method reference requires a functional interface");
+    }
+    if (!lookup(j->locals, j->l.token.text)) {
+      reference(j, 1);
     }
     const char *receiver = identifier(j);
     expect(j, ":");
@@ -2420,7 +2427,7 @@ static void member(Java *j, int interface) {
   }
   if (take(j, "throws")) {
     do {
-      reference(j);
+      reference(j, 0);
       identifier(j);
     } while (take(j, ","));
   }
@@ -2576,6 +2583,7 @@ static void class_declaration(Java *j, Name *nested, int local, const char *anon
   if (!anonymous && take(j, "extends")) {
     write_word(j, "extends");
     do {
+      reference(j, !interface);
       const char *base = type(j);
       Name *parent = lookup(j->declared_types, base);
       if (parent && parent->is_final) {
@@ -2619,7 +2627,7 @@ static void class_declaration(Java *j, Name *nested, int local, const char *anon
   }
   if (!anonymous && take(j, "permits")) {
     do {
-      reference(j);
+      reference(j, 0);
       declare(j, &j->descriptor->permitted, identifier(j), NULL, 0);
     } while (take(j, ","));
   }
@@ -2661,7 +2669,9 @@ static void class_declaration(Java *j, Name *nested, int local, const char *anon
       write_word(j, "= true;");
     }
     if (j->class_objects) {
-      write_word(j, format(j, "$javaClass = %s;", class_object(j, j->owner)));
+      /* Reflection metadata is internal. Its recursive descriptor shape is not
+       * part of the instance contract a separately compiled client consumes. */
+      write_word(j, format(j, "$javaClass?: unknown = %s;", class_object(j, j->owner)));
     }
     write_word(j, class_marker(j, j->owner, 1));
     write_word(j, "= true;");

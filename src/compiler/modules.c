@@ -549,7 +549,17 @@ static void append_module(Frontend *f, SourceModule *m) {
   m->index = p->module_count++;
   p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
   memset(&p->modules[m->index], 0, sizeof *p->modules);
-  p->modules[m->index].id = frontend_name(f, module_id(f, m->path));
+  uint32_t id = frontend_name(f, module_id(f, m->path));
+  p->modules[m->index].id = id;
+  /* A compiled Java client can include a class now supplied by source.
+   * Keep the original module until its global references can be relocated. */
+  if (ends(m->path, ".java")) {
+    for (int i = 0; i < m->index; i++) {
+      if (p->modules[i].id == id) {
+        frontend_bind_package(f, i, m);
+      }
+    }
+  }
 }
 
 /* Package IDs already identify the same module across independently built
@@ -627,11 +637,23 @@ static void binary_module(Frontend *f, SourceModule *m) {
     uint32_t id = targets[i] ? strings[q->modules[i].id]
                              : binary_module_id(f, m, q->strings[q->modules[i].id]);
     uint32_t index = targets[i] ? p->module_count : 0;
-    if (targets[i]) {
-      frontend_bind_package(f, index, targets[i]);
-    }
     while (index < p->module_count && p->modules[index].id != id) {
       index++;
+    }
+    /* The source can also precede the client in the import list. Only
+     * inspect source modules when an embedded dependency actually collided. */
+    if (index < p->module_count && i != q->root) {
+      for (SourceModule *src = f->modules; src; src = src->next) {
+        if (src->index >= 0 && p->modules[src->index].id == id &&
+            ends(src->path, ".java")) {
+          targets[i] = src;
+          index = p->module_count;
+          break;
+        }
+      }
+    }
+    if (targets[i]) {
+      frontend_bind_package(f, index, targets[i]);
     }
     modules[i] = index;
     if (index == p->module_count) {
@@ -802,17 +824,22 @@ static void binary_module(Frontend *f, SourceModule *m) {
     Symbol *s = frontend_declare(f, m->scope, n->text, n, 0);
     s->slot = e->slot;
     s->module = m;
-    size_t length;
-    char *signature = zx_to_utf8_bytes(f->runtime, p->strings[e->signature], &length);
-    Source *types = source_alloc(&f->arena, sizeof *types);
-    *types =
-        (Source){m->path, source_text(&f->arena, signature, length), length, &f->arena};
-    free(signature);
-    /* Public signatures use the same type grammar as source declarations. */
-    extern Node *compiler_parse_type(Source *);
-    n->annotation = compiler_parse_type(types);
+    n->annotation = frontend_binary_signature(f, m, e->signature);
   }
   zx_dispose(&input);
+}
+
+/* Public signatures use the same type grammar as source declarations. */
+Node *frontend_binary_signature(Frontend *f, SourceModule *m, uint32_t id) {
+  size_t length;
+  char *signature =
+      zx_to_utf8_bytes(f->runtime, f->runtime->program.strings[id], &length);
+  Source *types = source_alloc(&f->arena, sizeof *types);
+  *types =
+      (Source){m->path, source_text(&f->arena, signature, length), length, &f->arena};
+  free(signature);
+  extern Node *compiler_parse_type(Source *);
+  return compiler_parse_type(types);
 }
 
 static void binary_types(Frontend *f, SourceModule *m) {

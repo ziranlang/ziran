@@ -559,6 +559,25 @@ def performance_table(caption, columns, rows):
             f'<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
+def python_performance():
+    report = json.loads((SITE / "assets/python-benchmarks.json").read_text())
+    tiers = ["CPython", "ZX02", "ZX03", "ZX03 AOT"]
+    rows = [(case["label"], [f'{case["medians_ms"][tier]:.2f} ms' for tier in tiers])
+            for case in report["cases"].values()]
+    table = performance_table("Headless Python medians", ["Workload", *tiers], rows)
+    return (f'<h2 id="python-benchmark">Python core performance</h2>'
+            f'<p>Median time from launch to exit over {report["runs"]} runs per workload and runtime on '
+            f'{escape(report["system"])} {escape(report["machine"])}. Lower times are faster. '
+            f'CPython {escape(report["python"])} runs the source in isolated mode. The ZX interpreter opens '
+            'saved ZX02 and ZX03 images. The experimental ahead-of-time (AOT) package runs the same ZX03 image '
+            'with native code. Compilation and packaging are excluded.</p>'
+            f'{table}<p>Launch order rotates each round. Every run must match CPython’s output. '
+            'Separate profiling runs verify which functions ran as native code. These programs exercise loops, '
+            'lists, generators, dictionaries and strings. The Tk comparison below includes window creation and drawing.</p>'
+            '<p><a href="/assets/python-benchmarks.json">Samples, profiles and hashes</a> · '
+            '<a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python">Benchmark source</a></p>')
+
+
 def tk_performance():
     report = json.loads((SITE / "assets/tk-benchmarks.json").read_text())
     runs = len(report["samples"]["CPython"])
@@ -588,7 +607,7 @@ def tk_performance():
 
 def performance(name):
     if name == "python":
-        return tk_performance()
+        return python_performance() + tk_performance()
     if name not in {"xterm", "marked"}:
         return ""
     report = json.loads((SITE / "assets/module-performance.json").read_text())
@@ -746,7 +765,7 @@ def section(name, suite, measured):
     gallery = ''
     if name == "python":
         programs = len({r['id'].split('.py-')[0] for r in suite['results']})
-        gallery = f'<a href="#tk-benchmark">Tk benchmark</a><a href="/docs/python">Python frontend guide and limitations →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">View {programs} Python programs →</a>'
+        gallery = f'<a href="#python-benchmark">Core benchmark</a><a href="#tk-benchmark">Tk benchmark</a><a href="/docs/python">Python frontend guide and limitations →</a><a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/python/programs">View {programs} Python programs →</a>'
     if name == "java":
         gallery = '<a href="/docs/java">Java frontend guide →</a><a href="/coverage/libgdx">libGDX API coverage →</a>'
     if name == "libgdx":

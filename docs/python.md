@@ -55,6 +55,16 @@ Save the example as `counter.py` and run `./ziran run counter.py`. To reopen a c
 
 Examples exercise classic and themed widgets, layout, text editing, variables, menus, images, fonts, events, timers and canvas drawing. Widget calls use Tcl object arguments, including lists and Unicode text. Python functions run as ZX callbacks. The interpreter also exposes `root.tk.call` and `root.tk.eval`. Tkinter’s Python-side behavior is incomplete. Check the examples for each export before relying on its option conversions, event fields, callback lifecycle or return types. Coverage includes examples for the public names in `tkinter.__all__` and `ttk.__all__`. It does not count all methods or submodules.
 
+## Compare Python core performance
+
+Build the Linux compiler and runner, then compare the [five programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, and a packaged ZX03 ahead-of-time build.
+
+```sh
+python3 tests/benchmarks/python/run.py --runs 8 --output /tmp/python-benchmarks.json
+```
+
+The [results](https://ziran-lang.org/coverage/python#python-benchmark) include process startup and exclude compilation and packaging. Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
+
 ## Compare Tk performance
 
 Run the [benchmark](../tests/benchmarks/tk) on Linux with CPython 3.13, Cython, Python development headers, `cc`, Xvfb, xauth, xwininfo, ImageMagick and DejaVu Sans installed.
@@ -63,7 +73,7 @@ Run the [benchmark](../tests/benchmarks/tk) on Linux with CPython 3.13, Cython, 
 python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
 ```
 
-The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, and the ZX interpreter reading separate ZX02 and ZX03 images. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
+The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading separate ZX02 and ZX03 images, and a package with native code for the same ZX03 image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
 
 ## Scope and limits
 

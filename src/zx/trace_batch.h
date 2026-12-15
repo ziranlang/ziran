@@ -332,7 +332,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       return 0;
     }
   }
-  if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
+  const ZxScalarCache *predicate = NULL;
+  if (t->binding_count &&
+      !zx_trace_bindings(r, frame, t->bindings, t->binding_count, &predicate)) {
     return 0;
   }
 #ifdef ZX_TRACE_X64
@@ -611,6 +613,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
           goto done;
         }
         break;
+      case ZX_TRACE_PREDICATE:
+        if (!zx_trace_predicate(predicate, v[s->left], out)) {
+          goto done;
+        }
+        break;
       case ZX_TRACE_FLOOR:
         *out = floor(v[s->left]);
         break;
@@ -704,7 +711,7 @@ static inline int zx_trace_enter(ZxRuntime *r, ZxFrame *frame, unsigned function
 static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail) {
   const ZxFunction *fn = &r->program.functions[frame->closure.heap->function];
   if (fn->registers != frame->nregisters || fn->registers > ZX_TRACE_REGS ||
-      tail - top > ZX_TRACE_STEPS) {
+      tail - top > (fn->result == ZX_RESULT_LUA ? ZX_TRACE_LUA_SPAN : ZX_TRACE_STEPS)) {
     return 0;
   }
   unsigned function = frame->closure.heap->function;

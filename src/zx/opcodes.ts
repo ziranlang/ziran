@@ -61,7 +61,9 @@ export const schema: [string, number, number][] = [
   ["CALL_SPREAD", 72, -4],
   ["METHOD_SPREAD", 73, -5],
   ["GUARDED", 74, -4],
-  ["DIRECT", 75, -2]
+  ["DIRECT", 75, -2],
+  ["I32", 76, 5],
+  ["I32_ARGUMENT", 77, 2]
 ];
 
 export const GUARD = {
@@ -102,4 +104,55 @@ export const GUARD = {
   RIGHT_SHIFT: 34,
   FLOAT: 35,
   ABS: 36
+} as const;
+
+export const V3 = {
+  CONST: 1,
+  STRING: 2,
+  LITERAL: 3,
+  UNDEFINED: 4,
+  NULL: 5,
+  BOX: 6,
+  UNBOX: 7,
+  CONVERT: 9,
+  ADD: 12,
+  SUB: 13,
+  MUL: 14,
+  SDIV: 15,
+  UDIV: 16,
+  SREM: 17,
+  UREM: 18,
+  DIV: 19,
+  BAND: 21,
+  BOR: 22,
+  XOR: 23,
+  SHL: 24,
+  LSHR: 25,
+  ASHR: 26,
+  COMPARE: 27,
+  NEG: 28,
+  GLOBAL_GET: 30,
+  GLOBAL_SET: 31,
+  NEW: 32,
+  GET: 33,
+  SET: 34,
+  CAPTURE: 35,
+  CLOSURE: 36,
+  CALL: 37,
+  RESOURCE: 40,
+  INTRINSIC: 41,
+  HOST_BIND: 52,
+  ARGUMENT: 54,
+  REST: 55,
+  RENEW: 56,
+  LINE: 61,
+  LUA_INFO: 62,
+  LUA_SCOPE: 63,
+  LUA_ENV: 64,
+  JUMP: 80,
+  BRANCH: 81,
+  RETURN: 82,
+  THROW: 83,
+  LUA_TAIL: 86,
+  SCOPE_EXIT: 87
 } as const;

@@ -154,6 +154,15 @@ that must survive a branch or enter a cell retain a dominating definition.
 This reduces the size of the portable graph. The current reference reader
 already represents a `box` as an alias of its input register.
 
+The verifier, interpreter, generated C and browser runners accept `i32`
+constants, parameters, block edges and direct calls. Integer arithmetic,
+shifts, comparisons and conversions to and from `f64` follow the
+[wire rules](image.md#numeric-and-memory-rules). The runtime carries the
+unsigned bit pattern in an exact Number payload. Dynamic callers must pass
+an integer from 0 through 4294967295. A signed interpretation requires a
+signed operation. The verifier distinguishes `i32` from `f64` throughout
+the graph even though both use the same runtime payload.
+
 Direct image runs use the reference interpreter. Both execution tiers specialize
 numeric loops, including compatible conditional branches, and small numeric
 functions with exact positional arguments. When a numeric function cannot
@@ -354,8 +363,8 @@ immediately with proven argument types. Linked getter and setter calls still
 reduce to a single access to the owning module’s global slot.
 
 Full file and column metadata, portable provider signatures,
-integer and pointer operations, profile-guided AOT, wider JIT coverage and the deployment gates
-remain open.
+frontend lowering to `i32`, other integer widths, pointer operations,
+profile-guided AOT, wider JIT coverage and the deployment gates remain open.
 
 The native runtime shares one payload slot between a double and a heap
 pointer. The tag identifies the active member, including boxed locals and

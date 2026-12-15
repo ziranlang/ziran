@@ -1,0 +1,111 @@
+#ifndef ZIRAN_ZX_I32_H
+#define ZIRAN_ZX_I32_H
+
+#include "runtime.h"
+#include "ops03.h"
+#include <math.h>
+
+/* Every 32-bit pattern is exact in the runtime's Number payload. Only the
+   verified graph may treat it as a word. Validate dynamic callers at entry. */
+static inline ZxValue zx_i32_argument(ZxValue v) {
+  if (v.type != ZX_NUMBER || !(v.number >= 0 && v.number <= UINT32_MAX) ||
+      (uint32_t)v.number != v.number) {
+    zx_error("invalid i32 argument");
+  }
+  return (ZxValue){ZX_NUMBER, .number = (uint32_t)v.number};
+}
+
+static inline int64_t zx_i32_signed(uint32_t x) {
+  return x <= INT32_MAX ? (int64_t)x : (int64_t)x - INT64_C(4294967296);
+}
+
+static inline ZxValue zx_i32(unsigned op, unsigned mode, ZxValue left, ZxValue right) {
+  if (op == V3_CONVERT && mode >= 5) {
+    double value = trunc(left.number);
+    if (!(mode == 5 ? value >= INT32_MIN && value <= INT32_MAX
+                    : value >= 0 && value <= UINT32_MAX)) {
+      zx_error("out of range i32 conversion");
+    }
+    return (ZxValue){ZX_NUMBER, .number = (uint32_t)(int64_t)value};
+  }
+  uint32_t x = left.number, y = right.number;
+  uint32_t bits;
+  switch (op) {
+  case V3_CONVERT:
+    return (ZxValue){ZX_NUMBER, .number = mode == 3 ? zx_i32_signed(x) : (int64_t)x};
+  case V3_ADD:
+    bits = x + y;
+    break;
+  case V3_SUB:
+    bits = x - y;
+    break;
+  case V3_MUL:
+    bits = x * y;
+    break;
+  case V3_NEG:
+    bits = 0u - x;
+    break;
+  case V3_SDIV:
+  case V3_UDIV:
+  case V3_SREM:
+  case V3_UREM:
+    if (!y) {
+      zx_error("i32 division by zero");
+    }
+    /* Widen before division so INT32_MIN / -1 is defined. */
+    if (op == V3_SDIV || op == V3_SREM) {
+      int64_t a = zx_i32_signed(x), b = zx_i32_signed(y);
+      bits = (uint32_t)(op == V3_SDIV ? a / b : a % b);
+    } else {
+      bits = op == V3_UDIV ? x / y : x % y;
+    }
+    break;
+  case V3_BAND:
+    bits = x & y;
+    break;
+  case V3_BOR:
+    bits = x | y;
+    break;
+  case V3_XOR:
+    bits = x ^ y;
+    break;
+  case V3_SHL:
+    bits = x << (y & 31);
+    break;
+  case V3_LSHR:
+    bits = x >> (y & 31);
+    break;
+  case V3_ASHR:
+    bits = (x >> (y & 31)) | ((0u - (x >> 31)) & ~(UINT32_MAX >> (y & 31)));
+    break;
+  case V3_COMPARE:
+    /* Flipping the sign bit maps signed order to unsigned order. */
+    if (mode >= 2 && mode < 6) {
+      x ^= UINT32_C(0x80000000);
+      y ^= UINT32_C(0x80000000);
+    }
+    switch (mode) {
+    case 0:
+      return zx_boolean(x == y);
+    case 1:
+      return zx_boolean(x != y);
+    case 2:
+    case 6:
+      return zx_boolean(x < y);
+    case 3:
+    case 7:
+      return zx_boolean(x <= y);
+    case 4:
+    case 8:
+      return zx_boolean(x > y);
+    case 5:
+    case 9:
+      return zx_boolean(x >= y);
+    }
+    zx_error("invalid i32 predicate");
+  default:
+    zx_error("invalid i32 instruction");
+  }
+  return (ZxValue){ZX_NUMBER, .number = bits};
+}
+#endif

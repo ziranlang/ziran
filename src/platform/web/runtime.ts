@@ -5,7 +5,7 @@ import {
   type ZxFunction,
   type ZxProgram
 } from "../../zx/format.ts";
-import { GUARD } from "../../zx/opcodes.ts";
+import { GUARD, V3 } from "../../zx/opcodes.ts";
 import loadTemporal from "./temporal.cjs";
 import {
   type ZxPromise,
@@ -1793,6 +1793,92 @@ export class Runtime {
     return fn;
   }
 
+  i32Argument(value: number) {
+    if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+      throw Error("invalid i32 argument");
+    }
+    return value >>> 0;
+  }
+
+  // Store bit patterns as unsigned Numbers, as in the native runtime.
+  i32(op: number, mode: number, x: number, y: number) {
+    switch (op) {
+      case V3.CONVERT: {
+        if (mode === 3) {
+          return x | 0;
+        }
+        if (mode === 4) {
+          return x;
+        }
+        const value = Math.trunc(x);
+        if (
+          !(mode === 5
+            ? value >= -0x80000000 && value <= 0x7fffffff
+            : value >= 0 && value <= 0xffffffff)
+        ) {
+          throw Error("out of range i32 conversion");
+        }
+        return value >>> 0;
+      }
+      case V3.ADD:
+        return (x + y) >>> 0;
+      case V3.SUB:
+        return (x - y) >>> 0;
+      case V3.MUL:
+        return Math.imul(x, y) >>> 0;
+      case V3.NEG:
+        return -x >>> 0;
+      case V3.SDIV:
+      case V3.UDIV:
+      case V3.SREM:
+      case V3.UREM:
+        if (!y) {
+          throw Error("i32 division by zero");
+        }
+        if (op === V3.SDIV || op === V3.SREM) {
+          x |= 0;
+          y |= 0;
+        }
+        return (op === V3.SDIV || op === V3.UDIV ? x / y : x % y) >>> 0;
+      case V3.BAND:
+        return (x & y) >>> 0;
+      case V3.BOR:
+        return (x | y) >>> 0;
+      case V3.XOR:
+        return (x ^ y) >>> 0;
+      case V3.SHL:
+        return (x << y) >>> 0;
+      case V3.LSHR:
+        return x >>> y;
+      case V3.ASHR:
+        return (x >> y) >>> 0;
+      case V3.COMPARE:
+        if (mode < 6) {
+          x |= 0;
+          y |= 0;
+        }
+        switch (mode) {
+          case 0:
+            return x === y;
+          case 1:
+            return x !== y;
+          case 2:
+          case 6:
+            return x < y;
+          case 3:
+          case 7:
+            return x <= y;
+          case 4:
+          case 8:
+            return x > y;
+          case 5:
+          case 9:
+            return x >= y;
+        }
+    }
+    throw Error("invalid i32 instruction");
+  }
+
   // Execute the semantic call carried by a guarded operation. Fused calls
   // keep their intermediate results and omit internal type tags.
   guarded(selector: number, callee: Function, args: any[]) {
@@ -2264,6 +2350,12 @@ export class Runtime {
           );
           break;
         }
+        case OP.I32_ARGUMENT:
+          write(a[1], this.i32Argument(args[a[2]]));
+          break;
+        case OP.I32:
+          write(a[1], this.i32(a[2], a[3], read(a[4]), read(a[5])));
+          break;
         case OP.ARGUMENT:
           write(a[1], args[a[2]]);
           break;

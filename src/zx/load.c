@@ -214,8 +214,7 @@ void zx_load_image(ZxRuntime *r, const unsigned char *bytes, size_t size,
     for (uint32_t j = 0; j < f->length; j++) {
       ZxInstruction *op = &f->code[j];
       op->op = compact ? variable(&in) : word(&in);
-      if (!op->op || op->op == ZX_OP_DIRECT ||
-          op->op >= sizeof zx_operand_counts / sizeof *zx_operand_counts) {
+      if (!op->op || op->op >= ZX_OP_DIRECT) {
         zx_error("unknown ZX instruction");
       }
       int operands_required = zx_operand_counts[op->op];

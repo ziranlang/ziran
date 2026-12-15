@@ -31,10 +31,23 @@
   X(NULL, 5, "null")                                                                   \
   X(BOX, 6, "box")                                                                     \
   X(UNBOX, 7, "unbox")                                                                 \
+  X(CONVERT, 9, "convert")                                                             \
   X(ADD, 12, "add")                                                                    \
   X(SUB, 13, "sub")                                                                    \
   X(MUL, 14, "mul")                                                                    \
+  X(SDIV, 15, "sdiv")                                                                  \
+  X(UDIV, 16, "udiv")                                                                  \
+  X(SREM, 17, "srem")                                                                  \
+  X(UREM, 18, "urem")                                                                  \
   X(DIV, 19, "fdiv")                                                                   \
+  X(BAND, 21, "and")                                                                   \
+  X(BOR, 22, "or")                                                                     \
+  X(XOR, 23, "xor")                                                                    \
+  X(SHL, 24, "shl")                                                                    \
+  X(LSHR, 25, "lshr")                                                                  \
+  X(ASHR, 26, "ashr")                                                                  \
+  X(COMPARE, 27, "compare")                                                            \
+  X(NEG, 28, "neg")                                                                    \
   X(GLOBAL_GET, 30, "global.get")                                                      \
   X(GLOBAL_SET, 31, "global.set")                                                      \
   X(NEW, 32, "cell.new")                                                               \

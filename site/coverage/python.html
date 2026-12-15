@@ -573,8 +573,9 @@
         <p>
           Median of 9 launches per runtime on Linux x86_64 with Tk 8.6.16 and Xvfb. The
           same Python program ran under CPython 3.13.5, Cython 3.0.11 with embedded
-          CPython, and the ZX interpreter with saved ZX02 and ZX03 images. Compilation
-          is excluded. Lower times are faster.
+          CPython, and the ZX interpreter with saved ZX02 and ZX03 images. The
+          development build includes ZX03 optimizations for numeric operations and range
+          loops. Compilation is excluded. Lower times are faster.
         </p>
         <div class="table-wrap">
           <table class="inventory" aria-label="Python Tk medians">
@@ -589,27 +590,27 @@
             <tbody>
               <tr>
                 <th scope="row">CPython</th>
-                <td data-label="First window">65.74 ms</td>
-                <td data-label="120 updates">10.88 ms</td>
-                <td data-label="Launch to exit">88.57 ms</td>
+                <td data-label="First window">58.24 ms</td>
+                <td data-label="120 updates">10.81 ms</td>
+                <td data-label="Launch to exit">76.94 ms</td>
               </tr>
               <tr>
                 <th scope="row">Cython</th>
-                <td data-label="First window">66.60 ms</td>
-                <td data-label="120 updates">12.38 ms</td>
-                <td data-label="Launch to exit">89.92 ms</td>
+                <td data-label="First window">58.02 ms</td>
+                <td data-label="120 updates">12.15 ms</td>
+                <td data-label="Launch to exit">79.92 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX02</th>
-                <td data-label="First window">50.51 ms</td>
-                <td data-label="120 updates">180.34 ms</td>
-                <td data-label="Launch to exit">236.51 ms</td>
+                <td data-label="First window">42.41 ms</td>
+                <td data-label="120 updates">51.19 ms</td>
+                <td data-label="Launch to exit">101.65 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03</th>
-                <td data-label="First window">56.65 ms</td>
-                <td data-label="120 updates">170.29 ms</td>
-                <td data-label="Launch to exit">233.50 ms</td>
+                <td data-label="First window">44.35 ms</td>
+                <td data-label="120 updates">18.11 ms</td>
+                <td data-label="Launch to exit">68.00 ms</td>
               </tr>
             </tbody>
           </table>

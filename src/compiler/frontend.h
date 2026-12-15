@@ -64,6 +64,18 @@ Type *frontend_type(Frontend *, Scope *, Node *);
 Node *frontend_copy_type_syntax(Arena *, Node *);
 Type *frontend_expand_application(Frontend *, Type *);
 int frontend_same_application(Type *, Type *);
+
+/* Erased assertions preserve the underlying JavaScript reference, including
+ * its receiver for method calls and deletion. */
+static inline Node *frontend_reference(Node *n) {
+  while (n && (n->kind == N_NON_NULL || n->kind == N_CAST)) {
+    n = n->a;
+  }
+  return n;
+}
+
+Type *frontend_call_receiver(Frontend *, Scope *, Node *);
+Type *frontend_call_signatures(Frontend *, Node *, Type *);
 Type *frontend_instantiate_call(Frontend *, Scope *, Node *, Type *, Type *);
 Type *frontend_literal(Frontend *, Node *, int);
 int frontend_declared_method(Frontend *, Scope *, Type *, const char *);

@@ -2724,6 +2724,10 @@ static Type *function_type(Frontend *f, Node *n) {
     if (!first->annotation || (n->flags & F_ARROW)) {
       source_error(first->source, first->start, "TS2730: invalid this parameter");
     }
+    /* Class lowering inserts a receiver at the method token. Only a source
+     * this parameter constrains the caller's receiver. */
+    t->implicit_receiver =
+        first->start == n->start || !strcmp(first->a->text, "[[NewTarget]]");
     first->type = t->receiver = frontend_type(f, n->scope, first->annotation);
     first = first->next;
   }
@@ -3103,9 +3107,13 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
      * through another interface's array. Keep that object's identity so the
      * element type sees all members once the declaration is complete. */
     if (s->is_type && decl->kind == N_INTERFACE && !decl->type_parameters &&
-        decl->annotation && decl->annotation->kind == N_TYPE_OBJECT &&
-        decl->annotation->type) {
-      return decl->annotation->type;
+        decl->annotation && decl->annotation->kind == N_TYPE_OBJECT) {
+      Node *body = decl->annotation;
+      /* A callable interface uses its first signature as the object itself.
+       * Its result can already refer to that partially built signature. */
+      if (body->type || (body->a && body->a->type)) {
+        return body->type ? body->type : body->a->type;
+      }
     }
     if (s->is_type && decl->kind == N_TYPE && !decl->type_parameters) {
       /* Fill the shared cell when the outer annotation has been resolved. */

@@ -235,6 +235,12 @@ export const cases = [
     "true false"
   ],
   [
+    "union-method-receiver",
+    "syntax/UnionType",
+    'type A={a:string};type B={b:number};function one(this:A,n:number){return this.a+n;}function two(this:B,n:number){return this.b+n;}function read(useA:boolean){const f:typeof one|typeof two=useA?one:two;const obj={a:"blue",b:40,f};return useA?obj.f(2):obj.f!!(2);}export function main(){print(read(true),read(false));}',
+    "blue2 42"
+  ],
+  [
     "contextual-union-members",
     "syntax/UnionType",
     "type R={ok:true;apply:(n:number)=>number}|{ok:false;error:{code:0|1}};function reply(ok:boolean):R{return ok?{ok:true,apply:n=>n+1}:{ok:false,error:{code:1}};}function read(r:R){return r.ok?r.apply(3):r.error.code;}export function main(){print(read(reply(true)),read(reply(false)));}",
@@ -399,6 +405,18 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "unbound-union-receiver",
+    "syntax/UnionType",
+    "function a(this:{x:string}){return this.x;}function b(this:{y:number}){return this.y;}function read(useA:boolean){const f=useA?a:b;return f();}export function main(){print(read(true));}",
+    "TS2684"
+  ],
+  [
+    "recursive-call-argument",
+    "syntax/CallSignature",
+    'interface Chain{(n:number):Chain;next:Chain;}declare const go:Chain;export function main(){go(1).next("two");}',
+    "TS2345"
+  ],
   [
     "type-mismatch",
     "syntax/TypeReference",

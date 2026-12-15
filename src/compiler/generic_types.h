@@ -1005,6 +1005,18 @@ static int overload_shape(Type *value, Type *parameter) {
   return 1;
 }
 
+Type *frontend_call_receiver(Frontend *f, Scope *scope, Node *call) {
+  Node *member = frontend_reference(call->a);
+  if (member->kind != N_GET && member->kind != N_INDEX) {
+    return NULL;
+  }
+  Type *receiver = frontend_infer(f, scope, member->a);
+  if (member->flags & F_OPTIONAL) {
+    receiver = check_without(f, check_without(f, receiver, ZX_VOID), ZX_NULL);
+  }
+  return receiver;
+}
+
 /* Check arguments whose types are already known. An unannotated callback
  * or an array literal still needs the selected parameter's context. */
 static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signature) {
@@ -1014,6 +1026,14 @@ static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signatu
   int generic = syntax &&
                 (syntax->kind == N_FUNCTION || syntax->kind == N_TYPE_FUNCTION) &&
                 syntax->type_parameters;
+  if (!generic && signature->receiver && !signature->implicit_receiver &&
+      signature->receiver->kind != ZX_VOID && !(call->flags & F_CONSTRUCT)) {
+    Type *receiver = frontend_call_receiver(f, scope, call);
+    if (!check_assignable(receiver ? receiver : frontend_primitive(f, ZX_VOID),
+                          signature->receiver, 0)) {
+      return 0;
+    }
+  }
   size_t index = 0;
   for (Node *arg = call->items; arg; arg = arg->next, index++) {
     Type *parameter = index < signature->arity ? signature->parameters[index]
@@ -1272,29 +1292,17 @@ static int common_call_shape(Type *candidate, Type *other) {
   return 1;
 }
 
-/* A call must work for every member of a callable union. Intersect the
- * accepted inputs and retain all possible return types. Only combine plain
- * signatures here. Overloads and generic signatures require resolution with
- * their own type parameters and cannot be flattened this way. */
-static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
-  if (!type || depth > 64) {
-    return NULL;
-  }
-  if (type->kind != TYPE_UNION) {
-    if (type->kind != ZX_FUNCTION || !type->result || type->next || type->receiver ||
-        type->constructor || (type->rest && !type->arity) ||
-        (type->syntax && type->syntax->type_parameters)) {
-      return NULL;
-    }
-    return type;
-  }
-  Type *left = union_signature(f, type->element, depth + 1);
-  Type *right = union_signature(f, type->result, depth + 1);
-  if (!left || !right) {
-    return NULL;
-  }
+/* Every selected signature has to accept the same arguments and receiver.
+ * The result can come from either side. */
+static Type *combine_signatures(Frontend *f, Type *left, Type *right) {
   Type *fn = frontend_primitive(f, ZX_FUNCTION);
   fn->result = frontend_union(f, left->result, right->result);
+  fn->receiver = left->receiver && right->receiver
+                     ? intersect_types(f, left->receiver, right->receiver, 0)
+                 : left->receiver ? left->receiver
+                                  : right->receiver;
+  fn->intersection_receiver =
+      fn->receiver && fn->receiver != left->receiver && fn->receiver != right->receiver;
   Type *common = common_call_shape(left, right)   ? left
                  : common_call_shape(right, left) ? right
                                                   : NULL;
@@ -1317,6 +1325,87 @@ static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
   return fn;
 }
 
+static int same_input(Type *a, Type *b) {
+  if (a == b) {
+    return 1;
+  }
+  return a && b && check_assignable(a, b, 0) && check_assignable(b, a, 0);
+}
+
+static int same_signature_inputs(Type *a, Type *b) {
+  if (a->arity != b->arity || a->required != b->required || a->rest != b->rest ||
+      !same_input(a->receiver, b->receiver)) {
+    return 0;
+  }
+  for (size_t i = 0; i < a->arity; i++) {
+    if (!same_input(a->parameters[i], b->parameters[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+/* Prefer the overloads shared by both alternatives. If only one side has
+ * overloads and none coincide, pair each with the other side's signature. */
+static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
+  if (!type || depth > 64) {
+    return NULL;
+  }
+  if (type->kind != TYPE_UNION) {
+    if (type->kind != ZX_FUNCTION) {
+      return NULL;
+    }
+    if (type->next && type->syntax && type->syntax->kind == N_FUNCTION &&
+        type->syntax->c) {
+      type = type->next;
+    }
+    for (Type *part = type; part; part = part->next) {
+      if (!part->result || part->constructor || (part->rest && !part->arity) ||
+          (part->syntax && part->syntax->type_parameters)) {
+        return NULL;
+      }
+    }
+    return type;
+  }
+  Type *left = union_signature(f, type->element, depth + 1);
+  Type *right = union_signature(f, type->result, depth + 1);
+  if (!left || !right) {
+    return NULL;
+  }
+  if (!left->next && !right->next) {
+    return combine_signatures(f, left, right);
+  }
+  Type *head = NULL, **tail = &head;
+  for (Type *a = left; a; a = a->next) {
+    for (Type *b = right; b; b = b->next) {
+      if (same_signature_inputs(a, b)) {
+        *tail = combine_signatures(f, a, b);
+        tail = &(*tail)->next;
+        break;
+      }
+    }
+  }
+  if (head || (left->next && right->next)) {
+    return head;
+  }
+  Type *single = left->next ? right : left;
+  for (Type *part = left->next ? left : right; part; part = part->next) {
+    *tail = combine_signatures(f, part, single);
+    tail = &(*tail)->next;
+  }
+  return head;
+}
+
+Type *frontend_call_signatures(Frontend *f, Node *call, Type *target) {
+  if (target && target->kind == TYPE_UNION && !(call->flags & F_CONSTRUCT)) {
+    Type *combined = union_signature(f, target, 0);
+    if (combined) {
+      return combined;
+    }
+  }
+  return target;
+}
+
 /* A fresh object argument retains literal discriminants for branch selection.
  * Its ordinary property types still supply widened payload candidates. */
 static Type *inference_value(Frontend *f, Scope *scope, Node *argument) {
@@ -1332,12 +1421,7 @@ static Type *inference_value(Frontend *f, Scope *scope, Node *argument) {
 
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                 Type *context) {
-  if (fn && fn->kind == TYPE_UNION && !(call->flags & F_CONSTRUCT)) {
-    Type *combined = union_signature(f, fn, 0);
-    if (combined) {
-      fn = combined;
-    }
-  }
+  fn = frontend_call_signatures(f, call, fn);
   /* Try viable signatures in declaration order. For an invalid call, use
    * the nearest arity to locate the first excess argument, keeping the
    * earlier declaration when two intervals are equally close. */
@@ -1381,11 +1465,8 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
   }
   Node *decl = fn->syntax;
   Scope *local = frontend_scope(f, decl->scope, decl);
-  if (call->a->kind == N_GET || call->a->kind == N_INDEX) {
-    Type *receiver = frontend_infer(f, scope, call->a->a);
-    if (call->a->flags & F_OPTIONAL) {
-      receiver = check_without(f, check_without(f, receiver, ZX_VOID), ZX_NULL);
-    }
+  Type *receiver = frontend_call_receiver(f, scope, call);
+  if (receiver) {
     frontend_declare(f, local, "this", decl, 1)->type = receiver;
   }
   Node *argument = call->a->annotation;
@@ -1434,12 +1515,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
           break;
         }
       }
-      if (!value && fn->receiver &&
-          (call->a->kind == N_GET || call->a->kind == N_INDEX)) {
-        Type *receiver = frontend_infer(f, scope, call->a->a);
-        if (call->a->flags & F_OPTIONAL) {
-          receiver = check_without(f, check_without(f, receiver, ZX_VOID), ZX_NULL);
-        }
+      if (!value && fn->receiver && receiver) {
         value = infer_argument(f, decl->scope, decl->items->annotation, param->text,
                                receiver);
       }
@@ -1481,6 +1557,10 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   *t = *fn;
   t->syntax = NULL;
+  if (fn->receiver && !fn->implicit_receiver && decl->items &&
+      decl->items->annotation) {
+    t->receiver = frontend_type(f, local, copy_type_syntax(f, decl->items->annotation));
+  }
   t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
   size_t index = 0;
   for (Node *p = decl->items; p && index < t->arity; p = p->next) {

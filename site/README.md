@@ -25,7 +25,7 @@ first paint. The site theme and exported Material UI theme are independent.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
   `javascript`, `typescript`, `java`, `python`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
-  `cui`, `xterm` and `marked`. Each page embeds its own report and measurement
+  `cui`, `xterm`, `marked`, `raylib` and `raygui`. Each page embeds its own report and measurement
   metadata in `#snapshot-data`. Keep these files under version control. Each suite has
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
@@ -40,6 +40,9 @@ first paint. The site theme and exported Material UI theme are independent.
   Use the [Python coverage workflow](../tests/coverage/README.md#python) to update it.
 - The Java language card opens the [Java SE 21 report](coverage/java.html). Use
   the [Java coverage workflow](../tests/coverage/README.md#java) to update it.
+- The raylib and raygui cards link to separate inventories. Use the
+  [C99 comparison workflow](../tests/coverage/README.md#raylib-and-raygui)
+  to measure the two entries in `modules/raylib`.
 - The libGDX card opens the [API report](coverage/libgdx.html). It links to the
   [Petal Catch instructions](../docs/libgdx.md#play-petal-catch). Use the
   [libGDX measurement workflow](../tests/coverage/README.md#libgdx) to update it.

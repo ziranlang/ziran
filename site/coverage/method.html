@@ -108,6 +108,8 @@
         <a href="/coverage/love">LÖVE</a>
         <a href="/coverage/libgdx">libGDX</a>
         <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
         <a href="/coverage/marked">Marked</a>
         <a href="/coverage/xterm">xterm.js</a>
         <a href="/coverage/cui">CUI</a>
@@ -194,6 +196,21 @@
           environment map samples. They do not measure full API or rendering parity.
         </p>
         <p>
+          The <a href="/coverage/raylib">raylib</a> and
+          <a href="/coverage/raygui">raygui</a>
+          reports count public C functions. We run a C99 program against the pinned
+          upstream release in a private X11 display, then compile it to ZX and compare
+          results on the interpreter, portable JavaScript and native executable. The
+          drawing cases compare software rendering with offscreen reference images. The
+          reports describe the rounding and pixel tolerances.
+        </p>
+        <p>
+          The <a href="/coverage/linux">Linux report</a> counts each syscall once per
+          x86 ABI. The guest verifies dispatch separately from behavior. Only operations
+          that pass their assertions on both ZX and native execution contribute to the
+          behavior score. The inventory retains reserved numbers.
+        </p>
+        <p>
           The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and
           Lua frontends with the pinned Marked package. It checks API results and uses
           the
@@ -249,6 +266,9 @@ npm run coverage:python -- --output /tmp/ziran-python.json
 npm run coverage:java -- --output /tmp/ziran-java.json
 node tests/coverage/run.ts libgdx --output /tmp/ziran-libgdx.json
 npm run coverage:three -- --output /tmp/ziran-three.json
+npm run coverage:raylib -- --output /tmp/ziran-raylib.json
+npm run coverage:raygui -- --output /tmp/ziran-raygui.json
+npm run coverage:linux -- --linux-guest --report /tmp/ziran-linux.json
 npm run coverage:xterm -- --require-complete --output /tmp/ziran-xterm.json
 npm run coverage:marked -- --require-complete --output /tmp/ziran-marked.json
 NODE_OPTIONS=--experimental-transform-types npm run coverage:css -- --output /tmp/ziran-css.json

@@ -96,24 +96,24 @@
         <p class="eyebrow">Module inventory</p>
         <h1>What each module provides.</h1>
         <p>
-          Browse 64 packages by category, check their implementation status and inspect
+          Browse 65 packages by category, check their implementation status and inspect
           the source behind each label.
         </p>
         <p class="muted">
           Inspected 2026-12-11. React, MUI, UI and Counter updated 2026-12-12 03:30 UTC.
-          CUI and Mesh updated 2026-12-12.
+          CUI and Mesh updated 2026-12-12. Added raylib and raygui 2026-12-15.
           <a href="/coverage">View language and API coverage</a>.
         </p>
       </div>
       <div class="metrics" aria-label="Module totals">
-        <div class="metric"><strong>64</strong><span>module packages</span></div>
+        <div class="metric"><strong>65</strong><span>module packages</span></div>
         <div class="metric"><strong>55</strong><span>implemented</span></div>
-        <div class="metric"><strong>9</strong><span>in progress</span></div>
+        <div class="metric"><strong>10</strong><span>in progress</span></div>
       </div>
       <section id="modules" aria-labelledby="modules-title">
         <div class="section-head">
           <h2 id="modules-title">Module inventory</h2>
-          <p>Source inspection · 64 package manifests</p>
+          <p>Source inspection · 65 package manifests</p>
         </div>
         <p>
           Implemented means declared entries and C source are present. In progress means
@@ -143,7 +143,7 @@
             </select></label
           >
           <button type="button" id="module-reset">Reset</button
-          ><output id="module-count" aria-live="polite">64 / 64 modules</output>
+          ><output id="module-count" aria-live="polite">65 / 65 modules</output>
         </div>
         <div id="post-quantum" hidden>
           <h3 id="assessment-title">Post-quantum security assessment</h3>
@@ -5793,6 +5793,99 @@
                         ><code class="digest"
                           >SHA-256
                           80dfe4c6a8af2abd4e0f1e3878c0a1fd3dfa81b665660ec34f445bffaa277ea8</code
+                        >
+                      </li>
+                    </ul>
+                  </details>
+                </td>
+              </tr>
+              <tr data-state="in progress" data-module="raylib">
+                <th scope="row">
+                  <a href="https://git.waozi.xyz/ziran/raylib">ziran/raylib</a
+                  ><small>modules/raylib</small>
+                </th>
+                <td class="module-category">Graphics &amp; games</td>
+                <td>
+                  <span class="badge in-progress">In progress</span>
+                  <p>
+                    Compare tested functions and remaining gaps in
+                    <a href="/coverage/raylib">raylib</a> and
+                    <a href="/coverage/raygui">raygui</a>.
+                  </p>
+                </td>
+                <td>
+                  Two C99 entries compile to ZX. Use <code>&lt;raylib.h&gt;</code> for
+                  offscreen drawing, images and input replay, and
+                  <code>&lt;raygui.h&gt;</code> for interactive controls. Supply a font
+                  atlas for text. Visible windows and hardware input are unavailable.
+                  <details>
+                    <summary>Source evidence · 2 entries / 2 C files</summary>
+                    <p>
+                      <code>7fade3c9df5a78989820ceba9c43885d60287088</code><br />Built
+                      both entries as ZX libraries and inspected their exports.
+                    </p>
+                    <ul class="evidence">
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/raylib/src/commit/7fade3c9df5a78989820ceba9c43885d60287088/raylib.c"
+                          >modules/raylib/raylib.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          7278a4228a5da3c310801d77261f7840a1f3962a7562c4cd003a1153c1b80381</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/raylib/src/commit/7fade3c9df5a78989820ceba9c43885d60287088/raygui.c"
+                          >modules/raylib/raygui.c</a
+                        ><code class="digest"
+                          >SHA-256
+                          241d4c938c72c6a5c953fbbf8e4c901111d616704bacc0747b94516187db8a0d</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/raylib/src/commit/7fade3c9df5a78989820ceba9c43885d60287088/raylib.h"
+                          >modules/raylib/raylib.h</a
+                        ><code class="digest"
+                          >SHA-256
+                          088f9f0f0f0a470f3beddd768ed3ff1af75d5194e2686ab1592b39380a1656d3</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/raylib/src/commit/7fade3c9df5a78989820ceba9c43885d60287088/raygui.h"
+                          >modules/raylib/raygui.h</a
+                        ><code class="digest"
+                          >SHA-256
+                          5c34cba37d45d9516e3e384346b36cb32a92136fdb5f2636f2ed6b2fc9c1c488</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/raylib/src/commit/7fade3c9df5a78989820ceba9c43885d60287088/zx-package.json"
+                          >modules/raylib/zx-package.json</a
+                        ><code class="digest"
+                          >SHA-256
+                          13204fc052efcffd4d71305b7695589720246cfdb3398acea78d1886413db4e9</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/raylib/src/commit/7fade3c9df5a78989820ceba9c43885d60287088/README.md"
+                          >modules/raylib/README.md</a
+                        ><code class="digest"
+                          >SHA-256
+                          db141cfb3e31cdafeba96724c3278f86a26cfd104152a5012f397d30c2121963</code
+                        >
+                      </li>
+                      <li>
+                        <a
+                          href="https://git.waozi.xyz/ziran/raylib/src/commit/7fade3c9df5a78989820ceba9c43885d60287088/RAYGUI.md"
+                          >modules/raylib/RAYGUI.md</a
+                        ><code class="digest"
+                          >SHA-256
+                          2610ef8be8fb4004e7e481564eab53157d7f4a6a222e610324d2d37501bcd97d</code
                         >
                       </li>
                     </ul>

@@ -123,6 +123,10 @@ static const struct {
      "}\n"},
     {"$complex", complex_source},
     {"$frozenset", frozen_source},
+    {"$future", future_source},
+    {"$genericAlias", alias_source},
+    {"$typeOr", union_source},
+    {"$typeLabel", type_label_source},
     {"$lib_json", json_source},
     {"$lib_string", string_source},
     {"$error", "function $error(kind) {\n"
@@ -184,7 +188,8 @@ static const struct {
                "  const a = Array.from($iter(x));\n"
                "  a.$tuple = true;\n"
                "  return a;\n"
-               "}\n"},
+               "}\n"
+               "$tuple.__name__='tuple';\n"},
     {"$iter", "function $iter(x) {\n"
               "  if (x instanceof Map) return x.keys();\n"
               "  if (x != null && typeof x.next === \"function\") {\n"
@@ -243,17 +248,21 @@ static const struct {
      "    return new Uint8Array(out);\n"
      "  }\n"
      "  return new Uint8Array(Array.from($iter(x)));\n"
-     "}\n"},
+     "}\n"
+     "$bytes.__name__='bytes';\n"},
     {"$list", "function $list(x = []) {\n"
               "  return Array.from($iter(x));\n"
-              "}\n"},
+              "}\n"
+              "$list.__name__='list';\n"},
     {"$set", "function $set(x = []) {\n"
              "  return new Set($iter(x));\n"
-             "}\n"},
+             "}\n"
+             "$set.__name__='set';\n"},
     {"$dict",
      "function $dict(x = []) {\n"
      "  return x.$keywords ? new Map(Object.entries(x.$keywords)) : new Map(x);\n"
-     "}\n"},
+     "}\n"
+     "$dict.__name__='dict';\n"},
     {"$len", "function $len(x) {\n"
              "  if (typeof x === \"string\") return Array.from(x).length;\n"
              "  if (x instanceof Map || x instanceof Set) return x.size;\n"
@@ -273,7 +282,8 @@ static const struct {
               "!x.__str__ && x.length === undefined)\n"
               "    return Object.keys(x).length !== 0;\n"
               "  return true;\n"
-              "}\n"},
+              "}\n"
+              "$bool.__name__='bool';\n"},
     {"$str", "function $str(x = \"\") {\n"
              "  if (x === null) return \"None\";\n"
              "  if (x === true) return \"True\";\n"
@@ -311,6 +321,9 @@ static const struct {
              "            .join(\", \") +\n"
              "          \"}\"\n"
              "      : \"set()\";\n"
+             "  if (typeof x === 'function' && x.__name__) {\n    const prefix = "
+             "x.__module__ ? x.__module__ + '.' : '';\n    return \"<class '\" + "
+             "prefix + x.__name__ + \"'>\";\n  }\n"
              "  if (x.__str__) return x.__str__();\n"
              "  if (x.kind && x.message !== undefined) return String(x.message);\n"
              "  if (typeof x === \"object\" && !x.$type) {\n"
@@ -320,7 +333,8 @@ static const struct {
              "    return \"{\" + items.join(\", \") + \"}\";\n"
              "  }\n"
              "  return String(x);\n"
-             "}\n"},
+             "}\n"
+             "$str.__name__='str';\n"},
     {"$repr",
      "const $nonprinting = new RegExp(\"[\\\\p{C}\\\\p{Z}]\", \"u\");\n"
      "function $repr(x) {\n"
@@ -820,10 +834,12 @@ static const struct {
              "  const n = Number(x);\n"
              "  if (!Number.isFinite(n)) throw $ValueError(\"invalid integer\");\n"
              "  return Math.trunc(n);\n"
-             "}\n"},
+             "}\n"
+             "$int.__name__='int';\n"},
     {"$float", "function $float(x = 0) {\n"
                "  return Number(x);\n"
-               "}\n"},
+               "}\n"
+               "$float.__name__='float';\n"},
     {"$ord", "function $ord(x) {\n"
              "  return x.codePointAt(0);\n"
              "}\n"},
@@ -871,13 +887,19 @@ static const struct {
                "    throw error;\n"
                "  }\n"
                "}\n"},
-    {"$bindMembers", "function $bindMembers(cls) {\n"
-                     "  for (const key of Object.keys(cls.$members)) {\n"
-                     "    const member = cls.$members[key];\n"
-                     "    cls[key] = member.bind ? (...args) => member.value(cls, "
-                     "...args) : member.value;\n"
-                     "  }\n"
-                     "}\n"},
+    {"$bindMethod",
+     "function $bindMethod(fn, receiver) {\n"
+     "  const bound = (...args) => fn(receiver, ...args);\n"
+     "  if (fn.__annotations__) bound.__annotations__ = fn.__annotations__;\n"
+     "  return bound;\n"
+     "}\n"},
+    {"$bindMembers",
+     "function $bindMembers(cls) {\n"
+     "  for (const key of Object.keys(cls.$members)) {\n"
+     "    const member = cls.$members[key];\n"
+     "    cls[key] = member.bind ? $bindMethod(member.value, cls) : member.value;\n"
+     "  }\n"
+     "}\n"},
     {"$baseObject", "function $baseObject() { return { $type: $baseObject }; }\n"
                     "$baseObject.$setup = (self) => {};\n"
                     "$baseObject.__name__ = \"object\";\n"},
@@ -885,6 +907,7 @@ static const struct {
      "function $issubclass(cls, target) {\n"
      "  if (typeof cls !== \"function\") throw $TypeError(\"issubclass() arg 1 must be "
      "a class\");\n"
+     "  if (target != null && target.$union) target = target.__args__;\n"
      "  if (Array.isArray(target) && target.$tuple) return target.some((t) => "
      "$issubclass(cls, t));\n"
      "  if (typeof target !== \"function\") throw $TypeError(\"issubclass() arg 2 must "
@@ -915,16 +938,7 @@ static const struct {
      "}\n"
      "function $noneType() { return null; }\n"
      "$noneType.__name__ = \"NoneType\";\n"
-     "$pythonType.__name__ = \"type\";\n"
-     "$int.__name__ = \"int\";\n"
-     "$float.__name__ = \"float\";\n"
-     "$bool.__name__ = \"bool\";\n"
-     "$str.__name__ = \"str\";\n"
-     "$tuple.__name__ = \"tuple\";\n"
-     "$list.__name__ = \"list\";\n"
-     "$bytes.__name__ = \"bytes\";\n"
-     "$dict.__name__ = \"dict\";\n"
-     "$set.__name__ = \"set\";\n"},
+     "$pythonType.__name__ = \"type\";\n"},
     {"$isinstance", "function $isinstance(v, t) {\n"
                     "  if (v != null && typeof v !== \"function\" && v.kind && "
                     "$errors.matches(v,t)) return true;\n"

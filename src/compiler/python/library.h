@@ -200,7 +200,9 @@ static const char complex_source[] =
     "    __truediv__: div,\n"
     "    __rtruediv__: (x) => $complex(x).__truediv__($complex(a, b))\n"
     "  };\n"
-    "}\n";
+    "}\n"
+    "$complex.__name__='complex';\n";
+
 static const char frozen_source[] =
     "function $frozenset(values = []) {\n"
     "  const data = new Set($iter(values));\n"
@@ -250,4 +252,97 @@ static const char frozen_source[] =
     "    isdisjoint: (x) => Array.from($iter(x)).every((i) => !data.has(i))\n"
     "  };\n"
     "  return self;\n"
+    "}\n"
+    "$frozenset.__name__='frozenset';\n";
+
+/* Feature names, releases and compiler flags from CPython 3.13.5
+ * Lib/__future__.py (Python Software Foundation License Version 2). */
+static const char future_source[] =
+    "const $future = (() => {\n"
+    "  const api = {__name__: '__future__', all_feature_names: []};\n"
+    "  function feature(name, optional, mandatory, compiler_flag) {\n"
+    "    const value = {optional: $tuple(optional), mandatory: mandatory && "
+    "$tuple(mandatory), compiler_flag};\n"
+    "    value.getOptionalRelease = () => value.optional;\n"
+    "    value.getMandatoryRelease = () => value.mandatory;\n"
+    "    value.__repr__ = () => '_Feature' + $repr($tuple([value.optional, "
+    "value.mandatory, value.compiler_flag]));\n"
+    "    value.__str__ = value.__repr__;\n"
+    "    api.all_feature_names.push(name);\n"
+    "    api[name] = value;\n"
+    "  }\n"
+    "  feature('nested_scopes', [2, 1, 0, \"beta\", 1], [2, 2, 0, \"alpha\", 0], 16);\n"
+    "  feature('generators', [2, 2, 0, \"alpha\", 1], [2, 3, 0, \"final\", 0], 0);\n"
+    "  feature('division', [2, 2, 0, \"alpha\", 2], [3, 0, 0, \"alpha\", 0], 131072);\n"
+    "  feature('absolute_import', [2, 5, 0, \"alpha\", 1], [3, 0, 0, \"alpha\", 0], "
+    "262144);\n"
+    "  feature('with_statement', [2, 5, 0, \"alpha\", 1], [2, 6, 0, \"alpha\", 0], "
+    "524288);\n"
+    "  feature('print_function', [2, 6, 0, \"alpha\", 2], [3, 0, 0, \"alpha\", 0], "
+    "1048576);\n"
+    "  feature('unicode_literals', [2, 6, 0, \"alpha\", 2], [3, 0, 0, \"alpha\", 0], "
+    "2097152);\n"
+    "  feature('barry_as_FLUFL', [3, 1, 0, \"alpha\", 2], [4, 0, 0, \"alpha\", 0], "
+    "4194304);\n"
+    "  feature('generator_stop', [3, 5, 0, \"beta\", 1], [3, 7, 0, \"alpha\", 0], "
+    "8388608);\n"
+    "  feature('annotations', [3, 7, 0, \"beta\", 1], null, 16777216);\n"
+    "  api.CO_NESTED = api.nested_scopes.compiler_flag;\n"
+    "  api.CO_GENERATOR_ALLOWED = api.generators.compiler_flag;\n"
+    "  api.CO_FUTURE_DIVISION = api.division.compiler_flag;\n"
+    "  api.CO_FUTURE_ABSOLUTE_IMPORT = api.absolute_import.compiler_flag;\n"
+    "  api.CO_FUTURE_WITH_STATEMENT = api.with_statement.compiler_flag;\n"
+    "  api.CO_FUTURE_PRINT_FUNCTION = api.print_function.compiler_flag;\n"
+    "  api.CO_FUTURE_UNICODE_LITERALS = api.unicode_literals.compiler_flag;\n"
+    "  api.CO_FUTURE_BARRY_AS_BDFL = api.barry_as_FLUFL.compiler_flag;\n"
+    "  api.CO_FUTURE_GENERATOR_STOP = api.generator_stop.compiler_flag;\n"
+    "  api.CO_FUTURE_ANNOTATIONS = api.annotations.compiler_flag;\n"
+    "  api.__all__ = ['all_feature_names', ...api.all_feature_names];\n"
+    "  return api;\n"
+    "})();\n";
+
+static const char type_label_source[] =
+    "function $typeLabel(value) {\n"
+    "  if (value === $pythonType(null)) return 'None';\n"
+    "  if (typeof value === 'function' && value.__name__) return value.__name__;\n"
+    "  return $repr(value);\n"
+    "}\n";
+
+static const char alias_source[] =
+    "function $genericAlias(origin, index) {\n"
+    "  const args = index != null && index.$tuple ? index : $tuple([index]);\n"
+    "  const alias = {__origin__: origin, __args__: args};\n"
+    "  alias.__repr__ = () => $typeLabel(origin) + '[' + (args.length ? "
+    "args.map($typeLabel).join(', ') : '()') + ']';\n"
+    "  alias.__str__ = alias.__repr__;\n"
+    "  alias.__eq__ = (other) => other != null && other.__origin__ === origin && "
+    "$compare('==', args, other.__args__);\n"
+    "  return alias;\n"
+    "}\n";
+
+static const char union_source[] =
+    "function $typeOr(a, b) {\n"
+    "  function typeLike(v) {\n"
+    "    return v === null || (typeof v === 'function' && v.__name__) || (v != null && "
+    "(v.$union || v.__origin__));\n"
+    "  }\n"
+    "  if (a instanceof Set && b instanceof Set) return new Set([...a, ...b]);\n"
+    "  if (a instanceof Map && b instanceof Map) return new Map([...a, ...b]);\n"
+    "  if (!typeLike(a) || !typeLike(b) || (a === null && b === null)) return "
+    "$binary('|', a, b);\n"
+    "  const args = [];\n"
+    "  for (const part of [a, b]) {\n"
+    "    for (const t of part != null && part.$union ? part.__args__ : [part === null "
+    "? $pythonType(null) : part]) {\n"
+    "      if (!args.some((v) => $compare('==', v, t))) args.push(t);\n"
+    "    }\n"
+    "  }\n"
+    "  if (args.length === 1) return args[0];\n"
+    "  const union = {$union: true, __args__: $tuple(args)};\n"
+    "  union.__repr__ = () => args.map($typeLabel).join(' | ');\n"
+    "  union.__str__ = union.__repr__;\n"
+    "  union.__eq__ = (other) => other != null && other.$union && "
+    "other.__args__.length === args.length && args.every((v) => "
+    "other.__args__.some((t) => $compare('==', v, t)));\n"
+    "  return union;\n"
     "}\n";

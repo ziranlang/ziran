@@ -223,9 +223,15 @@ export const cases = [
     "3"
   ],
   [
+    "callback-object-return",
+    "syntax/ArrowFunction",
+    'interface Target{write:(key:string)=>string}function invoke(cb:(ok:boolean)=>Target|undefined){return cb(true);}function load(ok:boolean):string|undefined{if(!ok)return;return "ok";}export function main(){const t=invoke(ok=>{if(!ok)return undefined;return {write:key=>key};});print(t?.write("yes"),load(false));}',
+    "yes undefined"
+  ],
+  [
     "optional-undefined",
     "syntax/PropertySignature",
-    'interface Reply{text?:string}function reply(text:string|undefined):Reply{return {text};}export function main(){print(reply(undefined).text,reply("ok").text);}',
+    'interface Reply{text?:string}function reply(text:string|undefined):Reply{return {text};}function read(value:string|undefined){return value;}export function main(){print(read(reply(undefined).text),read(reply("ok").text));}',
     "undefined ok"
   ],
   [

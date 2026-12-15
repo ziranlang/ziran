@@ -2391,6 +2391,14 @@ static Type *callback_context(Check *c, Node *arg, Type *target) {
       typed = 0;
     }
   }
+  /* Methods on an object returned from a callback need their parameter types
+   * even when another branch returns undefined. */
+  if (arg->a->kind == N_BLOCK) {
+    Type *result = strip_nullish(c->frontend, target->result);
+    if (result && result->kind == ZX_OBJECT) {
+      return target;
+    }
+  }
   if (typed || arg->a->kind == N_BLOCK) {
     return parameter_context(c, target);
   }

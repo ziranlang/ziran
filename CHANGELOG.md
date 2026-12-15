@@ -10,6 +10,9 @@
 - Refresh TypeScript coverage with 2,021 passing cases across all 1,966 tracked
   features, retaining the separate measured diagnostic mismatch count.
 
+- Check absent optional properties and bare returns as `undefined` where allowed.
+  Preserve parameter types for methods on objects returned from callbacks.
+
 - Update the C99 terminal module to patch changed cells on uniform rows,
   including a moving cursor, and avoid rescanning unchanged terminal output.
 

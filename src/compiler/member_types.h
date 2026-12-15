@@ -22,7 +22,7 @@ int frontend_property_key(Type *key) {
 
 /* A numeric property must round-trip through JavaScript's number formatting.
  * For example, '2.5' is a numeric name whereas '2.50' is just a string. */
-static int numeric_member_name(const char *name) {
+int frontend_numeric_member_name(const char *name) {
   if (!*name) {
     return 0;
   }
@@ -54,8 +54,8 @@ static int readonly_key(Type *object, Type *key, const char *name) {
   if (frontend_kind(key) == TYPE_SYMBOL) {
     return object->readonly_symbol_index;
   }
-  if (object->number_index &&
-      (frontend_kind(key) == ZX_NUMBER || (name && numeric_member_name(name)))) {
+  if (object->number_index && (frontend_kind(key) == ZX_NUMBER ||
+                               (name && frontend_numeric_member_name(name)))) {
     return object->readonly_number_index;
   }
   return object->readonly_string_index;
@@ -202,7 +202,7 @@ static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *bas
                          inherited ? symbols : decl);
     } else {
       if ((key && frontend_kind(key) == ZX_NUMBER) ||
-          numeric_member_name(member->name)) {
+          frontend_numeric_member_name(member->name)) {
         check_member_index(f, member, numeric, "number", inherited ? numbers : decl);
       }
       if (string_index) {
@@ -249,7 +249,7 @@ static void infer_class_indexes(Frontend *f, Type *type) {
     }
     int numeric =
         key ? frontend_kind(key->type) == ZX_NUMBER || key->type->kind == TYPE_ANY
-            : numeric_member_name(p->name);
+            : frontend_numeric_member_name(p->name);
     if (strings) {
       type->element = frontend_union(f, type->element, p->type);
     }

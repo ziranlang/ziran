@@ -474,8 +474,6 @@ static void expand_tuple_parameters(Frontend *f, Type *fn, size_t prefix, Type *
   fn->rest = tuple->rest;
 }
 
-static int numeric_member_name(const char *);
-
 /* A fresh literal contributes all matching property values. A computed key
  * alone does not describe the literal's named or numeric properties. */
 static Type *infer_index_value(Frontend *f, Type *value, const char *key) {
@@ -496,7 +494,7 @@ static Type *infer_index_value(Frontend *f, Type *value, const char *key) {
       continue;
     }
     if (strings || (computed && frontend_kind(computed) == ZX_NUMBER) ||
-        (entry->text && numeric_member_name(entry->text))) {
+        (entry->text && frontend_numeric_member_name(entry->text))) {
       result = frontend_union(f, result, entry->a->type);
     }
   }

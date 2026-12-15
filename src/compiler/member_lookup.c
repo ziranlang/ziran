@@ -98,7 +98,11 @@ Type *check_context_property(Frontend *f, Type *t, const char *name) {
 }
 
 Type *check_index(Frontend *f, Type *object, Type *key) {
-  if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && key->syntax &&
+  if (object->syntax &&
+      (object->syntax->kind == N_TYPE_PARAMETER ||
+       (object->syntax->kind == N_TYPE_NAME &&
+        !strcmp(object->syntax->text, "Pick"))) &&
+      key->syntax &&
       (key->syntax->kind == N_TYPE_PARAMETER || key->syntax->kind == N_TYPE_KEYOF)) {
     return frontend_indexed(f, object, key);
   }

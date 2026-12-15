@@ -665,8 +665,13 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
         return 0;
       }
       for (Symbol *p = from->properties; p; p = p->next) {
-        if (p->name[0] && !p->name[strspn(p->name, "0123456789")] &&
-            !assignable(p->type, to->number_index, depth + 1, path)) {
+        /* Optional numeric positions can be absent. Unlike a string
+         * dictionary, a numeric index must also admit the missing value. */
+        Type missing = {.kind = ZX_VOID, .name = "undefined"};
+        if (frontend_numeric_member_name(p->name) &&
+            (!assignable(p->type, to->number_index, depth + 1, path) ||
+             (p->optional &&
+              !assignable(&missing, to->number_index, depth + 1, path)))) {
           return 0;
         }
       }

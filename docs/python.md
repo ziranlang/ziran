@@ -27,7 +27,7 @@ Both runs print `[1, 9, 25, 49]`. The entry runs the module body once. A functio
 
 ## Imports and execution
 
-Use `import helper` or `from helper import scale` for a sibling `helper.py`. Use `from ziran.i18n.i18n import createI18n` to import the `i18n` entry of a locked `ziran/i18n` package. The usual [package workflow](packaging.md) applies. The linker resolves these imports while building the image.
+Use `import helper` or `from helper import scale` for a sibling `helper.py` or a portable C99 `helper.c` that publishes exports with `zxv_export`. When both files exist, the Python source takes precedence. Use `from ziran.i18n.i18n import createI18n` to import the `i18n` entry of a locked `ziran/i18n` package. The usual [package workflow](packaging.md) applies. The linker resolves these imports while building the image.
 
 CPython supplies the abstract syntax tree and validates the source without running the program. The [C frontend](../src/compiler/python/parser.c) translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.
 

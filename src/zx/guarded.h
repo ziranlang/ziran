@@ -117,6 +117,7 @@ int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
 int zx_plain_string_call(ZxRuntime *, ZxValue, ZxValue, ZxValue *);
+int zx_plain_string_arg(ZxRuntime *, ZxValue, ZxValue, ZxValue, ZxValue *);
 ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
 ZxValue *zx_iterator_values(ZxRuntime *, ZxValue, ZxValue);
 
@@ -464,9 +465,10 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   }
   if (op == ZX_GUARD_MEMBER && n >= 3) {
     zx_heap_safepoint(r);
-    if (n == 3 && args[0].type == ZX_STRING && r->depth < 504 && !r->lua_debug_event) {
+    if (args[0].type == ZX_STRING && r->depth < 504 && !r->lua_debug_event) {
       ZxValue result;
-      if (zx_plain_string_call(r, args[0], args[1], &result)) {
+      if ((n == 3 && zx_plain_string_call(r, args[0], args[1], &result)) ||
+          (n == 4 && zx_plain_string_arg(r, args[0], args[1], args[2], &result))) {
         return result;
       }
     }

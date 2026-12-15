@@ -76,6 +76,84 @@ static ZxValue string_words(ZxRuntime *r, ZxValue value) {
   return result;
 }
 
+/* Both frontends search UTF-16 storage. Python reports a code point index
+   while JavaScript reports a code unit index. */
+static size_t string_find_units(const ZxHeap *s, const ZxHeap *part, size_t start) {
+  size_t n = part->length;
+  if (!n) {
+    return start;
+  }
+  while (n <= s->length - start) {
+    if (s->text[start] == part->text[0] &&
+        (n == 1 || !memcmp(s->text + start, part->text, n * sizeof(uint16_t)))) {
+      return start;
+    }
+    ++start;
+  }
+  return SIZE_MAX;
+}
+
+/* A nonempty literal delimiter consumes the whole match. Save short rows'
+   boundaries on the stack and allocate the final dense array exactly once.
+   Longer rows rescan only the portion beyond the saved boundaries. */
+static ZxValue string_fields(ZxRuntime *r, ZxValue value, ZxValue delimiter,
+                             size_t limit) {
+  const ZxHeap *s = value.heap, *part = delimiter.heap;
+  size_t ends[8], start = 0, count = 0;
+  while (count < limit) {
+    size_t at = string_find_units(s, part, start);
+    if (count < sizeof ends / sizeof *ends) {
+      ends[count] = at;
+    }
+    ++count;
+    if (at == SIZE_MAX) {
+      break;
+    }
+    start = at + part->length;
+  }
+  ZxValue result = heap(r, ZX_ARRAY, count);
+  start = 0;
+  for (size_t i = 0; i < count; ++i) {
+    size_t at =
+        i < sizeof ends / sizeof *ends ? ends[i] : string_find_units(s, part, start);
+    size_t end = at == SIZE_MAX ? s->length : at;
+    result.heap->items[i] = !start && at == SIZE_MAX && s->builtin != ZX_HEAP_BYTES
+                                ? value
+                                : zx_string(r, s->text + start, end - start);
+    if (at == SIZE_MAX) {
+      break;
+    }
+    start = at + part->length;
+  }
+  return result;
+}
+
+/* The guard supplies exactly one positional argument. Other receiver and
+   argument types retain the ordinary Python method dispatch. */
+int zx_plain_string_arg(ZxRuntime *r, ZxValue value, ZxValue name, ZxValue arg,
+                        ZxValue *out) {
+  const ZxHeap *s = value.heap;
+  if (s->builtin == ZX_HEAP_BYTES || arg.type != ZX_STRING ||
+      arg.heap->builtin == ZX_HEAP_BYTES) {
+    return 0;
+  }
+  const ZxHeap *part = arg.heap;
+  if (named(name, "split") && part->length) {
+    *out = string_fields(r, value, arg, SIZE_MAX);
+  } else if (named(name, "startswith") || named(name, "endswith")) {
+    size_t n = part->length;
+    size_t offset = name.heap->text[0] == 'e' && n <= s->length ? s->length - n : 0;
+    *out = zx_boolean(n <= s->length &&
+                      !memcmp(s->text + offset, part->text, n * sizeof(uint16_t)));
+  } else if (named(name, "find")) {
+    size_t at = string_find_units(s, part, 0);
+    *out = zx_number(at == SIZE_MAX ? -1 : (double)codepoint_count(s, at));
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
 /* Private zero-argument string methods lowered by the Python frontend. */
 int zx_plain_string_call(ZxRuntime *r, ZxValue value, ZxValue name, ZxValue *out) {
   if (value.heap->builtin == ZX_HEAP_BYTES) {
@@ -333,38 +411,19 @@ static int zx_string_method(ZxRuntime *r, ZxValue value, ZxValue name,
     if (delimiter.type != ZX_VOID) {
       delimiter = zx_text(r, delimiter);
     }
-    *result = zx_array(r, NULL, 0);
-    ZxRoots roots = {r->roots, result, 1};
-    r->roots = &roots;
-    if (limit && delimiter.type == ZX_VOID) {
-      zx_set(r, *result, zx_number(0), value);
-    } else if (limit) {
-      size_t separator = delimiter.heap->length;
-      size_t start = 0, index = 0;
-      if (!separator) {
-        for (size_t at = 0; at < length && index < limit; at++) {
-          ZxValue part = zx_string(r, text + at, 1);
-          zx_set(r, *result, zx_number((double)index++), part);
-        }
-      } else {
-        for (size_t at = 0; at <= length && separator <= length - at; at++) {
-          if (!memcmp(text + at, delimiter.heap->text, separator * sizeof *text)) {
-            ZxValue part = zx_string(r, text + start, at - start);
-            zx_set(r, *result, zx_number((double)index++), part);
-            start = at + separator;
-            at = start - 1;
-            if (index == limit) {
-              break;
-            }
-          }
-        }
-        if (index < limit) {
-          ZxValue part = zx_string(r, text + start, length - start);
-          zx_set(r, *result, zx_number((double)index), part);
-        }
+    if (!limit) {
+      *result = heap(r, ZX_ARRAY, 0);
+    } else if (delimiter.type == ZX_VOID) {
+      *result = zx_array(r, &value, 1);
+    } else if (delimiter.heap->length) {
+      *result = string_fields(r, value, delimiter, limit);
+    } else {
+      size_t count = length < limit ? length : limit;
+      *result = heap(r, ZX_ARRAY, count);
+      for (size_t at = 0; at < count; ++at) {
+        result->heap->items[at] = zx_string(r, text + at, 1);
       }
     }
-    r->roots = roots.parent;
     return 1;
   }
   return 0;

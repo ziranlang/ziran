@@ -117,17 +117,16 @@ static ZxValue lua_reverse(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   return result;
 }
 
-static ZxValue lua_byte(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
-  (void)self;
+static ZxValue byte_range(ZxRuntime *r, const ZxValue *args, size_t n, int first) {
   ZxValue bytes = lua_check_byte_string(r, args, n, 0, "byte");
   size_t length = bytes.heap->length;
   long long start = lua_optional_integer(args, n, 1, 1, "byte");
   long long end = lua_optional_integer(args, n, 2, start, "byte");
   range(&start, &end, length);
   if (start > end) {
-    return zx_lua_pack(r, NULL, 0);
+    return first ? zx_void() : zx_lua_pack(r, NULL, 0);
   }
-  if (start == end) {
+  if (first || start == end) {
     return zx_number(bytes.heap->text[start - 1]);
   }
   size_t count = (size_t)(end - start + 1);
@@ -136,6 +135,16 @@ static ZxValue lua_byte(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
     result.heap->items[i] = zx_number(bytes.heap->text[(size_t)(start - 1) + i]);
   }
   return result;
+}
+
+static ZxValue lua_byte(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  return byte_range(r, args, n, 0);
+}
+
+static ZxValue byte_first(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  return byte_range(r, args, n, 1);
 }
 
 static ZxValue lua_char(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -322,6 +331,7 @@ static const LuaFunctionEntry string_functions[] = {
     {NULL, NULL}};
 
 void lua_open_string(ZxRuntime *r, ZxValue globals) {
+  zx_register_first(r, lua_byte, byte_first);
   r->lua_byte = lua_byte;
   r->lua_sub = lua_sub;
   ZxValue table = lua_library(r, globals, "string", string_functions);

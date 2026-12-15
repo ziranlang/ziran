@@ -79,6 +79,10 @@ static ZxNativeEntry *provider(ZxRuntime *r, ZxNative function) {
   return entry ? entry : add_entry(r, NULL, function);
 }
 
+void zx_register_first(ZxRuntime *r, ZxNative function, ZxNative first) {
+  provider(r, function)->first = first;
+}
+
 void zx_register_rows(ZxRuntime *r, ZxNative function, ZxRowFunction rows) {
   provider(r, function)->rows = rows;
 }
@@ -364,26 +368,32 @@ void zx_native_set_receiver(int receiver) {
 }
 
 static ZxValue invoke_native(ZxRuntime *r, ZxValue function, const ZxValue *args,
-                             size_t count, int receiver) {
+                             size_t count, int receiver, int first) {
   if (function.heap->function >= r->native_count) {
     zx_error("invalid native function");
   }
   int previous = native_receiver;
   native_receiver = receiver;
-  ZxValue result =
-      r->natives[function.heap->function].function(r, function, args, count);
+  const ZxNativeEntry *entry = &r->natives[function.heap->function];
+  ZxNative target = first && entry->first ? entry->first : entry->function;
+  ZxValue result = target(r, function, args, count);
   native_receiver = previous;
   return result;
 }
 
 ZxValue zx_native_call(ZxRuntime *r, ZxValue function, const ZxValue *args,
                        size_t count) {
-  return invoke_native(r, function, args, count, 0);
+  return invoke_native(r, function, args, count, 0, 0);
 }
 
 ZxValue zx_native_method_call(ZxRuntime *r, ZxValue function, const ZxValue *args,
                               size_t count) {
-  return invoke_native(r, function, args, count, 1);
+  return invoke_native(r, function, args, count, 1, 0);
+}
+
+ZxValue zx_native_first(ZxRuntime *r, ZxValue function, const ZxValue *args,
+                        size_t count, int receiver) {
+  return invoke_native(r, function, args, count, receiver, 1);
 }
 
 ZxValue zx_userdata(ZxRuntime *r, const ZxClass *class_info, void *data,

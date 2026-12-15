@@ -116,6 +116,7 @@ static const uint32_t zx_native_layout[] = {
     FIELD(ZxNativeEntry, writes),
     FIELD(ZxNativeEntry, rows),
     FIELD(ZxNativeEntry, iterator),
+    FIELD(ZxNativeEntry, first),
     sizeof(ZxRuntime),
     FIELD(ZxRuntime, program),
     FIELD(ZxRuntime, heap),

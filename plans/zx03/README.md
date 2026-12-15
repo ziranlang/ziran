@@ -153,6 +153,14 @@ operations and changes of type still follow language semantics. Linux runners
 check provider layouts and resolve the native and service imports required on
 that platform before initialization.
 
+A native function may register a second entry for calls that consume only
+its first result. The dispatcher chooses by live function identity and the
+caller's result flags. Lua `string.find` can return the first position and
+`string.byte` can read a single byte without allocating a result pack.
+Multiple assignment, tail calls and debug hooks keep ordinary dispatch.
+The native entry layout has changed. Rebuild providers and AOT libraries
+with the runner. The portable image bytes are unchanged.
+
 When Lua fills a fresh table with one-byte slices and returns the concatenation,
 both tiers can keep up to 64 bytes in a private buffer. Native packages compile
 the loop branches directly. A missing raw field, changed library function,

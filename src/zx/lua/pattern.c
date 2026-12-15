@@ -372,7 +372,7 @@ static size_t start_index(long long init, size_t length) {
 }
 
 static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int find,
-                             const char *name) {
+                             int first, const char *name) {
   /* Search reads immutable strings without entering Lua. A repeated search
      at a new offset can reuse the byte view of the entire subject. */
   ZxValue subject = lua_check_byte_string(r, args, n, 0, name);
@@ -393,6 +393,8 @@ static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int fi
     const char *found = NULL;
     if (pattern_length == 0) {
       found = s + init;
+    } else if (pattern_length == 1) {
+      found = memchr(s + init, (unsigned char)*p, length - init);
     } else {
       for (size_t i = init; i + pattern_length <= length; i++) {
         if (!memcmp(s + i, p, pattern_length)) {
@@ -402,6 +404,9 @@ static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int fi
       }
     }
     if (found) {
+      if (first) {
+        return zx_number((double)(found - s) + 1);
+      }
       ZxValue positions[] = {
           zx_number((double)(found - s) + 1),
           zx_number((double)(found - s + (ptrdiff_t)pattern_length))};
@@ -425,6 +430,10 @@ static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int fi
       ZxValue values[MAX_CAPTURES + 2];
       size_t count = 0;
       if (find) {
+        /* A malformed capture still has to raise its usual error. */
+        if (first && !m.level) {
+          return zx_number((double)(cursor - s) + 1);
+        }
         values[count++] = zx_number((double)(cursor - s) + 1);
         values[count++] = zx_number((double)(end - s));
         count += captures(r, &m, cursor, end, values + count, 0);
@@ -440,12 +449,31 @@ static ZxValue find_or_match(ZxRuntime *r, const ZxValue *args, size_t n, int fi
 
 static ZxValue lua_find(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  return find_or_match(r, args, n, 1, "find");
+  return find_or_match(r, args, n, 1, 0, "find");
+}
+
+static ZxValue find_first(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  if (n >= 4 && args[0].type == ZX_STRING && args[0].heap->builtin == ZX_HEAP_BYTES &&
+      args[1].type == ZX_STRING && args[1].heap->builtin == ZX_HEAP_BYTES &&
+      args[1].heap->length == 1 && args[2].type == ZX_NUMBER && args[2].number == 1 &&
+      zx_lua_truth(args[3])) {
+    size_t length = args[0].heap->length;
+    const uint16_t *text = args[0].heap->text;
+    uint16_t byte = args[1].heap->text[0];
+    for (size_t i = 0; i < length; ++i) {
+      if (text[i] == byte) {
+        return zx_number((double)i + 1);
+      }
+    }
+    return zx_void();
+  }
+  return find_or_match(r, args, n, 1, 1, "find");
 }
 
 static ZxValue lua_match(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
-  return find_or_match(r, args, n, 0, "match");
+  return find_or_match(r, args, n, 0, 0, "match");
 }
 
 static ZxValue gmatch_step(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -623,4 +651,5 @@ static const LuaFunctionEntry pattern_functions[] = {{"find", lua_find},
 
 void lua_string_patterns(ZxRuntime *r, ZxValue string_table) {
   lua_set_functions(r, string_table, pattern_functions);
+  zx_register_first(r, lua_find, find_first);
 }

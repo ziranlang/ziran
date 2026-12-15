@@ -15,6 +15,24 @@
 #include <inttypes.h>
 #include "cpu_profile.h"
 
+static void write_heap_profile(const char *path, ZxHeapProfile *profile) {
+  zx_profile_allocations(profile, profile->runtime);
+  FILE *out = fopen(path, "w");
+  if (!out) {
+    zx_error("cannot create ZX heap profile: %s", path);
+  }
+  int n = fprintf(
+      out,
+      "{\"schema\":1,\"allocated_objects\":%" PRIu64 ",\"accounted_bytes\":%" PRIu64
+      ",\"peak_objects\":%" PRIu64 ",\"end_objects\":%zu,\"collections\":%" PRIu64
+      ",\"gc_ns\":%" PRIu64 ",\"longest_gc_ns\":%" PRIu64 "}\n",
+      profile->objects, profile->bytes, profile->peak, profile->runtime->heap_count,
+      profile->collections, profile->pause, profile->max_pause);
+  if (fclose(out) || n < 0) {
+    zx_error("cannot finish ZX heap profile: %s", path);
+  }
+}
+
 static void write_profile(const char *path, ZxExecutionProfile *profile) {
   FILE *out = fopen(path, "w");
   if (!out) {
@@ -114,6 +132,11 @@ int main(int argc, char **argv) {
     argv += 3;
   }
 #ifdef ZIRAN_POSIX_RUNNER
+  const char *heap_path = getenv("ZIRAN_HEAP_PROFILE");
+  ZxHeapProfile heap_profile = {.runtime = &runtime};
+  if (heap_path && *heap_path) {
+    zx_heap_profile = &heap_profile;
+  }
   const char *cpu_path = getenv("ZIRAN_CPU_PROFILE");
   if (cpu_path && *cpu_path) {
     cpu_profile_start();
@@ -184,6 +207,10 @@ int main(int argc, char **argv) {
 #ifdef ZIRAN_POSIX_RUNNER
   if (cpu_path && *cpu_path) {
     cpu_profile_finish(cpu_path);
+  }
+  if (zx_heap_profile) {
+    zx_heap_profile = NULL;
+    write_heap_profile(heap_path, &heap_profile);
   }
   if (zx_execution_profile) {
     zx_execution_profile = NULL;

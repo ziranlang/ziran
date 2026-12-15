@@ -64,6 +64,11 @@ typedef struct {
 } ZxTraceCallee;
 
 typedef struct {
+  unsigned object, marker, name, receiver, prepend, id;
+  uint64_t captures;
+} ZxTraceMethod;
+
+typedef struct {
   ZxTraceStep steps[ZX_TRACE_STEPS];
   unsigned char type[ZX_TRACE_FIRST_LIST + ZX_TRACE_LISTS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
@@ -72,7 +77,8 @@ typedef struct {
   ZxTraceField fields[ZX_TRACE_EXTRA];
   unsigned field_count;
   unsigned slots, cells, next, iterator, missing, length_name;
-  unsigned bound, marker, name, receiver, prepend;
+  unsigned method_count;
+  ZxTraceMethod methods[ZX_TRACE_CALLEES];
   unsigned callee_count;
   ZxTraceCallee callees[ZX_TRACE_CALLEES];
   unsigned store, key;      /* one plus the container register, numeric index */
@@ -193,7 +199,7 @@ static inline unsigned zx_trace_wrapped(const ZxFunction *f, unsigned end,
    that call through its returned wrapper, even if the module has other
    functions with the same signature. Limit work per ambiguous call site. */
 static inline unsigned zx_trace_assignment(const ZxProgram *p, unsigned module,
-                                           unsigned slot) {
+                                           unsigned slot, int bound) {
   unsigned budget = 65536;
   for (unsigned i = 0; i < p->function_count; ++i) {
     const ZxFunction *f = p->functions + i;
@@ -205,8 +211,26 @@ static inline unsigned zx_trace_assignment(const ZxProgram *p, unsigned module,
         return UINT32_MAX;
       }
       const ZxInstruction *store = f->code + j;
-      if (store->op != ZX_OP_GLOBAL_SET || store->args[0] != module ||
-          store->args[1] != slot) {
+      if (bound) {
+        /* A class initializer assigns a wrapper to a literal property. A
+           nearby key is enough to predict the body. The receiver and the
+           actual property must still match at every batch entry. */
+        if (store->op != ZX_OP_SET) {
+          continue;
+        }
+        unsigned k = j;
+        while (k && j - k < 24) {
+          const ZxInstruction *key = f->code + --k;
+          if (key->op == ZX_OP_STRING && key->args[0] == store->args[1]) {
+            break;
+          }
+        }
+        if (f->code[k].op != ZX_OP_STRING || f->code[k].args[0] != store->args[1] ||
+            f->code[k].args[1] != slot) {
+          continue;
+        }
+      } else if (store->op != ZX_OP_GLOBAL_SET || store->args[0] != module ||
+                 store->args[1] != slot) {
         continue;
       }
       unsigned value = store->args[2];
@@ -256,7 +280,7 @@ static inline unsigned zx_trace_target(const ZxProgram *p, const ZxValue *fn,
       if (f->module == module && zx_analyze_pack(p, f, leaf) &&
           !!leaf->receiver == bound && !leaf->conditional && leaf->arity == arity) {
         if (id != UINT32_MAX) {
-          id = bound ? UINT32_MAX : zx_trace_assignment(p, module, slot);
+          id = zx_trace_assignment(p, module, slot, bound);
           break;
         }
         id = i;
@@ -275,7 +299,7 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
                                   const uint32_t *global, const ZxInstruction *call,
                                   unsigned regs) {
   unsigned module = global[1], slot = global[2];
-  if (t->bound || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
+  if (t->method_count || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
     return 0;
   }
   const ZxValue *globals = p->modules[module].globals;
@@ -500,7 +524,7 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
     return 0;
   }
   ZxPackedLeaf leaf;
-  unsigned id = zx_trace_target(p, fn, module, UINT32_MAX, arity, 1, &leaf);
+  unsigned id = zx_trace_target(p, fn, module, name, arity, 1, &leaf);
   if (id == UINT32_MAX || t->count + leaf.count > ZX_TRACE_STEPS) {
     return 0;
   }
@@ -514,12 +538,17 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
   if (!zx_trace_arithmetic(t, &leaf, call, regs, 1, fields)) {
     return 0;
   }
-  t->bound = object + 1;
-  t->marker = marker;
-  t->name = name;
-  t->receiver = leaf.receiver - 1;
-  t->prepend = leaf.prepend;
-  t->callees[t->callee_count++] = (ZxTraceCallee){id, module, 0, leaf.captures};
+  for (unsigned i = 0; i < t->method_count; ++i) {
+    if (t->methods[i].object == object && t->methods[i].name == name &&
+        t->methods[i].marker == marker) {
+      return t->methods[i].id == id;
+    }
+  }
+  if (t->method_count == ZX_TRACE_CALLEES) {
+    return 0;
+  }
+  t->methods[t->method_count++] = (ZxTraceMethod){
+      object, marker, name, leaf.receiver - 1, leaf.prepend, id, leaf.captures};
   return 1;
 }
 
@@ -636,7 +665,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     }
     if (ins->op == ZX_OP_GUARDED && a[1] == ZX_GUARD_MEMBER) {
       unsigned last = ins->count - 1;
-      if (f->result == ZX_RESULT_LUA || ins->count < 7 || a[3] >= regs ||
+      if (f->result == ZX_RESULT_LUA || ins->count < 6 || a[3] >= regs ||
           a[4] >= regs || a[last] >= regs || path[a[4]] < STRING_AT ||
           path[a[last]] < STRING_AT ||
           !zx_trace_member(t, program, ins, f->module, regs, live,
@@ -1210,8 +1239,8 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
           (op == ZX_GUARD_INDEX || op == ZX_TRACE_NEXT) ? ZX_TRACE_FLEX_ITEM : kind;
     }
   }
-  if ((t->field_count && (reads_map || t->iterator || t->store || t->append ||
-                          (t->callee_count && !t->bound))) ||
+  if ((t->field_count &&
+       (reads_map || t->iterator || t->store || t->append || t->callee_count)) ||
       !exit || (t->append && t->reads_array) || (t->cells && !t->iterator) ||
       (t->iterator &&
        (t->binding_count || (t->store && !zx_trace_boxed_key(t, t->key))))) {
@@ -1327,10 +1356,10 @@ static inline int zx_trace_dead(const ZxFunction *f, unsigned top, unsigned reg)
 static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->field_count || t->length_name || t->bound || t->store || !t->forks ||
+  if (t->field_count || t->length_name || t->method_count || t->store || !t->forks ||
       t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
-      other->field_count || other->bound || other->length_name || other->store ||
+      other->field_count || other->method_count || other->length_name || other->store ||
       other->iterator != t->iterator || other->next != t->next ||
       other->missing != t->missing || other->invariant != t->invariant ||
       (t->append && other->append && t->append != other->append) ||

@@ -197,17 +197,17 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     trace_reference(out, p, f, regs, t->append - 1);
     fputs(".heap", out);
   }
-  if (t->bound) {
+  for (unsigned i = 0; i < t->method_count; ++i) {
+    const ZxTraceMethod *m = t->methods + i;
     fputs(" && zx_bound_binding(r,", out);
-    reference(out, p, f, regs, 'R', t->bound - 1);
-    fprintf(out, ",%u,%u,%u,UINT64_C(%" PRIu64 "),%u,%u)", t->marker, t->name,
-            t->callees[0].id, t->callees[0].captures, t->receiver, t->prepend);
-  } else {
-    for (unsigned i = 0; i < t->callee_count; ++i) {
-      const ZxTraceCallee *c = t->callees + i;
-      fprintf(out, " && zx_numeric_binding(r,%u,%u,%u,UINT64_C(%" PRIu64 "))",
-              c->module, c->slot, c->id, c->captures);
-    }
+    reference(out, p, f, regs, 'R', m->object);
+    fprintf(out, ",%u,%u,%u,UINT64_C(%" PRIu64 "),%u,%u)", m->marker, m->name, m->id,
+            m->captures, m->receiver, m->prepend);
+  }
+  for (unsigned i = 0; i < t->callee_count; ++i) {
+    const ZxTraceCallee *c = t->callees + i;
+    fprintf(out, " && zx_numeric_binding(r,%u,%u,%u,UINT64_C(%" PRIu64 "))", c->module,
+            c->slot, c->id, c->captures);
   }
   if (t->binding_count) {
     fprintf(out, " && zx_trace_bindings(r,&frame,path,%u)", t->binding_count);

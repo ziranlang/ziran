@@ -70,17 +70,17 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   if (state && destination == state[0].heap) {
     return 0;
   }
-  if (t->bound) {
-    if (!zx_bound_binding(r, regs[t->bound - 1], t->marker, t->name, t->callees[0].id,
-                          t->callees[0].captures, t->receiver, t->prepend)) {
+  for (unsigned i = 0; i < t->method_count; ++i) {
+    const ZxTraceMethod *m = t->methods + i;
+    if (!zx_bound_binding(r, regs[m->object], m->marker, m->name, m->id, m->captures,
+                          m->receiver, m->prepend)) {
       return 0;
     }
-  } else {
-    for (unsigned i = 0; i < t->callee_count; ++i) {
-      const ZxTraceCallee *c = t->callees + i;
-      if (!zx_numeric_binding(r, c->module, c->slot, c->id, c->captures)) {
-        return 0;
-      }
+  }
+  for (unsigned i = 0; i < t->callee_count; ++i) {
+    const ZxTraceCallee *c = t->callees + i;
+    if (!zx_numeric_binding(r, c->module, c->slot, c->id, c->captures)) {
+      return 0;
     }
   }
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {

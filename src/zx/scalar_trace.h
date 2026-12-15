@@ -299,7 +299,7 @@ static inline int zx_trace_inline(ZxScalarTrace *t, const ZxProgram *p,
                                   const uint32_t *global, const ZxInstruction *call,
                                   unsigned regs) {
   unsigned module = global[1], slot = global[2];
-  if (t->method_count || call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
+  if (call->count < 3 || call->count > 2 + ZX_PACK_ARGS) {
     return 0;
   }
   const ZxValue *globals = p->modules[module].globals;
@@ -516,7 +516,7 @@ static inline int zx_trace_member(ZxScalarTrace *t, const ZxProgram *p,
                                   unsigned marker) {
   unsigned arity = call->count - 5;
   unsigned object = t->alias[call->args[3]];
-  if (t->callee_count || object >= regs || arity > ZX_PACK_ARGS) {
+  if (object >= regs || arity > ZX_PACK_ARGS) {
     return 0;
   }
   const ZxValue *fn = live ? zx_plain_field(live[object], p->strings[name]) : NULL;
@@ -1239,8 +1239,9 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
           (op == ZX_GUARD_INDEX || op == ZX_TRACE_NEXT) ? ZX_TRACE_FLEX_ITEM : kind;
     }
   }
-  if ((t->field_count &&
-       (reads_map || t->iterator || t->store || t->append || t->callee_count)) ||
+  /* A global arithmetic body only sees its scalar inputs. It cannot observe
+     a pending field write or change a method binding during the batch. */
+  if ((t->field_count && (reads_map || t->iterator || t->store || t->append)) ||
       !exit || (t->append && t->reads_array) || (t->cells && !t->iterator) ||
       (t->iterator &&
        (t->binding_count || (t->store && !zx_trace_boxed_key(t, t->key))))) {

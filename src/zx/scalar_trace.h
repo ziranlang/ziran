@@ -3,6 +3,7 @@
 
 #include "opcodes.h"
 #include "runtime.h"
+#include "trace_lua.h"
 #include <string.h>
 
 /* Describe one acyclic path from a loop header to its backedge. Copies alias
@@ -23,7 +24,8 @@ typedef struct {
   ZxTraceStep steps[ZX_TRACE_STEPS];
   unsigned char type[ZX_TRACE_REGS + ZX_TRACE_STEPS];
   unsigned char alias[ZX_TRACE_REGS], read[ZX_TRACE_REGS], carry[ZX_TRACE_REGS];
-  unsigned count, carried, forks;
+  ZxTraceBinding bindings[ZX_TRACE_BINDINGS];
+  unsigned count, carried, forks, binding_count;
 } ZxScalarTrace;
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
@@ -37,14 +39,14 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
                                 int reverse) {
   unsigned regs = f->registers;
-  if (f->result == ZX_RESULT_LUA || regs > ZX_TRACE_REGS || top >= tail ||
-      tail - top > ZX_TRACE_STEPS) {
+  if (regs > ZX_TRACE_REGS || top >= tail || tail - top > ZX_TRACE_STEPS) {
     return 0;
   }
   memset(t, 0, sizeof *t);
   for (unsigned i = 0; i < regs; ++i) {
     t->alias[i] = i;
   }
+  unsigned char path[ZX_TRACE_REGS] = {0};
   int exit = 0;
   for (unsigned pc = top; pc < tail; ++pc) {
     const ZxInstruction *ins = &f->code[pc];
@@ -60,12 +62,30 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       pc = dst - 1;
       continue;
     }
+    if (ins->op == ZX_OP_LUA_DEBUG_SCOPE || ins->op == ZX_OP_LINE) {
+      continue;
+    }
+    if (ins->op == ZX_OP_CLEAR) {
+      if (dst > regs || a[1] > regs - dst) {
+        return 0;
+      }
+      memset(t->alias + dst, 255, a[1]);
+      memset(path + dst, 0, a[1]);
+      continue;
+    }
     if (dst >= regs) {
       return 0;
     }
     unsigned result = ZX_TRACE_REGS + t->count;
     ZxTraceStep *step = t->steps + t->count;
     switch (ins->op) {
+    case ZX_OP_LUA_TEST:
+      if (a[1] >= regs || t->alias[a[1]] == 255 ||
+          t->type[t->alias[a[1]]] != ZX_BOOLEAN) {
+        return 0;
+      }
+      /* A Boolean is its own Lua truth value. */
+      /* fall through */
     case ZX_OP_MOVE:
       if (a[1] >= regs) {
         return 0;
@@ -74,15 +94,75 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       if (left < ZX_TRACE_REGS) {
         t->read[left] = 1;
       }
+      path[dst] = path[a[1]];
       t->alias[dst] = left;
       continue;
+    case ZX_OP_CAPTURE_GET:
+    case ZX_OP_LUA_INDEX:
     case ZX_OP_STRING:
-      if (a[1] >= program->string_count) {
+      if (ins->op == ZX_OP_STRING && a[1] >= program->string_count) {
+        return 0;
+      }
+      if (f->result == ZX_RESULT_LUA) {
+        if (t->binding_count >= ZX_TRACE_BINDINGS) {
+          return 0;
+        }
+        ZxTraceBinding *binding = t->bindings + t->binding_count;
+        if (ins->op == ZX_OP_LUA_INDEX) {
+          if (a[1] >= regs || a[2] >= regs || !path[a[1]] || !path[a[2]] ||
+              t->bindings[path[a[2]] - 1].source != ZX_TRACE_TEXT) {
+            return 0;
+          }
+          binding->source = path[a[1]];
+          binding->key = path[a[2]];
+        } else {
+          binding->source = ins->op == ZX_OP_STRING ? ZX_TRACE_TEXT : ZX_TRACE_CAP;
+          binding->key = a[1];
+        }
+        path[dst] = ++t->binding_count;
+      } else if (ins->op != ZX_OP_STRING) {
         return 0;
       }
       t->alias[dst] = 255;
       continue;
+    case ZX_OP_LUA_CALL: {
+      if ((ins->count != 4 && ins->count != 5) || a[2] >= regs || !path[a[2]]) {
+        return 0;
+      }
+      ZxTraceBinding *callee = t->bindings + path[a[2]] - 1;
+      if (callee->source == ZX_TRACE_TEXT || callee->source == ZX_TRACE_CAP) {
+        return 0;
+      }
+      const ZxHeap *key = program->strings[t->bindings[callee->key - 1].key].heap;
+      /* The key proposes a specialization. Only native identity authorizes it. */
+      int byte = key->length == 4 && key->text[0] == 'b' && key->text[1] == 'y' &&
+                 key->text[2] == 't' && key->text[3] == 'e';
+      op = ins->count == 4 ? ZX_TRACE_FLOOR : byte ? ZX_TRACE_BYTE : ZX_TRACE_XOR;
+      if (callee->intrinsic && callee->intrinsic != op) {
+        return 0;
+      }
+      callee->intrinsic = op;
+      for (unsigned k = 3; k < ins->count; ++k) {
+        if (a[k] >= regs || t->alias[a[k]] == 255) {
+          return 0;
+        }
+        unsigned id = t->alias[a[k]];
+        if (id < ZX_TRACE_REGS) {
+          t->read[id] = 1;
+        }
+        if (!zx_trace_expect(t, id,
+                             k == 3 && op == ZX_TRACE_BYTE ? ZX_STRING : ZX_NUMBER)) {
+          return 0;
+        }
+      }
+      left = t->alias[a[3]];
+      if (ins->count == 5) {
+        right = t->alias[a[4]];
+      }
+      break;
+    }
     case ZX_OP_GLOBAL_GET:
+      path[dst] = 0;
       if (a[1] >= program->module_count || a[2] >= program->modules[a[1]].slots) {
         return 0;
       }
@@ -94,8 +174,11 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       break;
     case ZX_OP_BRANCH: {
       left = t->alias[dst];
-      if (left == 255 || t->type[left] != ZX_BOOLEAN || a[1] <= pc) {
+      if (left == 255 || !zx_trace_expect(t, left, ZX_BOOLEAN) || a[1] <= pc) {
         return 0;
+      }
+      if (left < ZX_TRACE_REGS) {
+        t->read[left] = 1;
       }
       int inner = a[1] <= tail;
       t->forks += inner;
@@ -107,10 +190,22 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
       }
       break;
     }
+    case ZX_OP_LUA_ARITH:
+    case ZX_OP_LUA_COMPARE:
     case ZX_OP_GUARDED:
     case ZX_OP_BINARY: {
       int guard = ins->op == ZX_OP_GUARDED;
       op = a[1];
+      int lua_mod = ins->op == ZX_OP_LUA_ARITH && op == ZX_LUA_MOD;
+      if (ins->op == ZX_OP_LUA_ARITH && op > ZX_LUA_MOD) {
+        return 0;
+      }
+      if (ins->op == ZX_OP_LUA_COMPARE) {
+        if (op > ZX_LUA_GE) {
+          return 0;
+        }
+        op += ZX_GUARD_EQ;
+      }
       if (guard) {
         if (op > ZX_GUARD_INDEX || ins->count != (op == ZX_GUARD_TRUTH   ? 4
                                                   : op == ZX_GUARD_INDEX ? 5
@@ -119,12 +214,12 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         }
         first = op < ZX_GUARD_TRUTH ? 4 : 3;
       } else {
-        if (op > ZX_GUARD_GE || op == 4 || op == 5) {
+        if (op > ZX_GUARD_GE || (!lua_mod && op == 4) || op == 5) {
           return 0;
         }
         first = 2;
       }
-      for (unsigned i = 2; i < ins->count; ++i) {
+      for (unsigned i = 2; i < (guard ? ins->count : 4); ++i) {
         if (a[i] >= regs) {
           return 0;
         }
@@ -141,6 +236,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         if (t->type[left] != ZX_BOOLEAN) {
           return 0;
         }
+        path[dst] = 0;
         t->alias[dst] = left;
         continue;
       }
@@ -159,7 +255,9 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         if (op >= ZX_GUARD_EQ) {
           kind = ZX_BOOLEAN;
         }
-        if (!guard && op < ZX_GUARD_EQ) {
+        if (lua_mod) {
+          op = ZX_GUARD_FLOOR_MOD;
+        } else if (!guard && op < ZX_GUARD_EQ) {
           op += ZX_TRACE_PLAIN;
         }
       }
@@ -173,6 +271,7 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     step->right = right;
     ++t->count;
     if (ins->op != ZX_OP_BRANCH) {
+      path[dst] = 0;
       t->alias[dst] = result;
       t->type[result] = kind;
     }

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Support compiled Python Tk widget methods and window management. Compare
+  Tkinter behavior on ZX and native Linux with CPython.
+
+- Add offset writes and repeated records to `struct`, Base32hex, three Base85
+  alphabets and streaming Base64. Compare all 37 pinned names with CPython.
+
 - Reduce keyboard latency in native views by dispatching queued key presses in
   bounded batches before the next frame. Native and web `onKeyDown` handlers
   can set `event.refresh = false` when consuming input with no visual change.

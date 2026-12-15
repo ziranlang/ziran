@@ -1,3 +1,5 @@
+import { structCases } from "./struct.ts";
+
 export type Probe = {
   id: string;
   feature: string;
@@ -451,9 +453,10 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   struct: {
-    pyImports: ["import struct, base64"],
-    mods: { st: "struct.c", b64: "base64.c" },
+    pyImports: ["import struct, base64, io"],
+    mods: { st: "struct.c", b64: "base64.c", streams: "io.c" },
     probes: [
+      ...structCases,
       {
         id: "calcsize",
         feature: "calcsize",

@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=0724af8e4355" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=76d264999cf4" />
-    <script defer src="assets/benchmarks.js?v=a40d8359dfee"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=4b8b56f1365c" />
+    <script defer src="assets/benchmarks.js?v=d574a7cfdaac"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -252,8 +252,14 @@
             class="game-grid"
             aria-labelledby="gameplay-title"
           ></div>
+          <h2 id="loading-title">Loading · medians</h2>
+          <p class="muted">
+            Game loading includes the campaign and sprite atlas. Their JSON and image
+            timings overlap with those totals.
+          </p>
+          <div id="loading-metrics" class="game-grid" aria-labelledby="loading-title"></div>
           <details id="game-details">
-            <summary>All measurements</summary>
+            <summary>All measurements and raw timings</summary>
             <div id="application-metrics"></div>
           </details>
         </section>

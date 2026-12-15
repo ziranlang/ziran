@@ -912,6 +912,21 @@ function gameScore(data) {
   ) {
     throw new Error("Unverified Shovey build or execution tier");
   }
+  const heap = profile.heap;
+  if (
+    ![artifacts.build_seconds, artifacts.aot.bench_package_seconds].every(
+      (value) => Number.isFinite(value) && value > 0
+    ) ||
+    ![
+      heap?.allocated_objects,
+      heap?.collections,
+      heap?.gc_ns,
+      heap?.longest_gc_ns
+    ].every((value) => Number.isSafeInteger(value) && value >= 0) ||
+    heap.longest_gc_ns > heap.gc_ns
+  ) {
+    throw new Error("Incomplete Shovey build or heap profile");
+  }
   const times = {};
 
   for (const side of ["zx", "love"]) {
@@ -1070,9 +1085,20 @@ function showGameProfile(data) {
   );
   const result = byId("game-result");
   const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
-  result.replaceChildren(verdict, raceBars("Median game time", times, seconds, false));
-  const graph = byId("game-profile");
   const samples = metrics.get("process_ms");
+  const hits = samples.zx.filter(
+    (v, i) => 2 * Math.round(v * 1000) <= Math.round(samples.love[i] * 1000)
+  ).length;
+  const target = element(
+    "p",
+    `2× target ${data.performance.verdict} on medians · ${hits} of ${pairs} pairs reached 2×`
+  );
+  result.replaceChildren(
+    verdict,
+    raceBars("Median game time", times, seconds, false),
+    target
+  );
+  const graph = byId("game-profile");
   const ceiling = Math.max(...samples.zx, ...samples.love);
   const bars = element("div", "", "pairs");
   const note = element("output", "", "pair-note");
@@ -1081,7 +1107,7 @@ function showGameProfile(data) {
       button.setAttribute("aria-pressed", String(button === bars.children[i]));
     }
     note.replaceChildren(
-      `Run ${i + 1}`,
+      `Run ${i + 1} · ${(samples.love[i] / samples.zx[i]).toFixed(2)}× LÖVE/Ziran`,
       ...engines.map((key) =>
         element(
           "strong",
@@ -1133,19 +1159,39 @@ function showGameProfile(data) {
       )
     );
   }
-  const gameplay = byId("gameplay-metrics");
-  gameplay.replaceChildren();
-  for (const [id, title] of [
-    ["move_total_ms", "Move handling"],
-    ["move_encode_ms", "Checkpoint encoding"],
-    ["move_reload_ms", "Board reload"],
-    ["move_write_ms", "Save writes"],
-    ["move_draw_ms", "Move drawing"],
-    ["frame_interval_median_ms", "Frame interval"]
+  for (const [container, ids] of [
+    [
+      "gameplay-metrics",
+      [
+        "move_total_ms",
+        "move_encode_ms",
+        "move_reload_ms",
+        "move_write_ms",
+        "move_draw_ms",
+        "frame_interval_median_ms"
+      ]
+    ],
+    [
+      "loading-metrics",
+      [
+        "load_ms",
+        "load_campaign_ms",
+        "load_json_ms",
+        "load_atlas_ms",
+        "load_atlasJson_ms",
+        "load_images_ms"
+      ]
+    ]
   ]) {
-    const metric = metrics.get(id);
-    const values = Object.fromEntries(engines.map((key) => [key, median(metric[key])]));
-    gameplay.append(raceBars(title, values, displayTime));
+    const grid = byId(container);
+    grid.replaceChildren();
+    for (const id of ids) {
+      const metric = metrics.get(id);
+      const values = Object.fromEntries(
+        engines.map((key) => [key, median(metric[key])])
+      );
+      grid.append(raceBars(metric.name.replace(/ · median$/, ""), values, displayTime));
+    }
   }
   byId("intro").textContent =
     `Classic ${game.level} · ${game.moves} moves · ${game.frames} frames`;
@@ -1158,7 +1204,16 @@ function showGameProfile(data) {
   const remaining = engines.map((key) =>
     median(runs[key].map((run) => 1000 * run.seconds - totalWrites(run)))
   );
+  result.append(
+    element(
+      "p",
+      `After subtracting save writes from each run, the LÖVE to Ziran time ratio is ${(remaining[1] / remaining[0]).toFixed(2)}×. The headline includes writes.`,
+      "muted"
+    )
+  );
   const zx = data.participants.zx;
+  const { heap } = zx.execution;
+  const artifact = data.artifacts.zx;
   const build = zx.revisions.ziran.dirty ? " · local SDK changes" : "";
   for (const [label, value] of [
     ["Game", `Shovey ${data.application.version} · Classic ${game.level}`],
@@ -1170,6 +1225,14 @@ function showGameProfile(data) {
     [
       "Untimed replay",
       `${zx.execution.compiled.toLocaleString("en-US")} compiled calls · ${zx.execution.interpreted} interpreted calls`
+    ],
+    [
+      "ZX03 build",
+      `${artifact.build_seconds.toFixed(1)} s for the production player · ${artifact.aot.bench_package_seconds.toFixed(1)} s to package the instrumented image. Both are outside the game timer.`
+    ],
+    [
+      "ZX03 heap replay",
+      `${heap.allocated_objects.toLocaleString("en-US")} objects allocated · ${heap.collections} collections · ${displayTime(heap.gc_ns / 1e6)} total pause time · ${displayTime(heap.longest_gc_ns / 1e6)} longest pause`
     ],
     ["Stock player", `${version} · ${data.host.stock_lua}`],
     ["Shared services", stock.instrumentation],
@@ -1371,6 +1434,14 @@ async function select(id, platform, kind) {
       showApplication(data);
     } else {
       show(data, key);
+    }
+    if (
+      location.hash === "#method" ||
+      (kind === "applications" && location.hash === "#game-details")
+    ) {
+      const section = byId(location.hash.slice(1));
+      section.open = true;
+      section.scrollIntoView();
     }
   } catch (error) {
     if (!signal.aborted) {

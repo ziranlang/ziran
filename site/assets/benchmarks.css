@@ -525,9 +525,6 @@ dd {
   }
 }
 
-[data-comparison="shovey"] .links {
-  display: none;
-}
 [data-comparison="shovey"] h1 {
   margin-bottom: 0.4rem;
 }
@@ -547,7 +544,7 @@ dd {
   gap: 0.35rem;
   flex-wrap: wrap;
 }
-#gameplay-title {
+#application-results h2 {
   font-size: 1.1rem;
   margin: 1.6rem 0 0.8rem;
 }

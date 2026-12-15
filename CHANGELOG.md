@@ -29,6 +29,8 @@
   queries for the default software material. Play sounds, two-block PCM streams
   and WAV music through the shared native and browser audio service. Decode
   8-, 16-, 24- and 32-bit PCM WAV files and preserve IEEE float samples on export.
+  Compare raylib resource cleanup against the pinned library by tracking released
+  allocations and the lifetime of textures and framebuffer attachments.
 
 - Add portable Direct2D drawing into WIC bitmaps and DirectWrite text formats
   for C99 programs. Compare the ZX, JavaScript and native results with recorded

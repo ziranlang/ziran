@@ -4,11 +4,11 @@
   "groups": 3,
   "total": 1223,
   "sha256": "3dda85514a4585c08f1466be897e1126738bec5e2081eb05d67f45f0eaf65606",
-  "verified": 1152,
-  "missing": 71,
+  "verified": 1155,
+  "missing": 68,
   "dispatch_verified": 1223,
   "failed": 0,
-  "untested": 71,
+  "untested": 68,
   "host": "7.3.4+deb13-amd64",
   "guest": {
     "modules": {
@@ -121,7 +121,7 @@
   "sources": [
     {
       "path": "tests/coverage/compatibility/linux-cases.c",
-      "sha256": "41793232fe8f68dfd182180ab759d75b2c0ecb2f5e1a99b1fa0fbbcb32b05239"
+      "sha256": "d2731ce92f65e71174c8ad5fe66e8bedded36f70985834b5b23aa6128e6ea0dd"
     },
     {
       "path": "tests/coverage/compatibility/linux-boundary.c",
@@ -5287,8 +5287,23 @@
       "abi": "32",
       "name": "lsm_set_self_attr",
       "number": "460",
-      "status": "untested",
-      "cases": {},
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "lsm_set_self_attr",
+            "passed": 1,
+            "detail": "same && size == word(length, 0)"
+          }
+        ],
+        "native": [
+          {
+            "name": "lsm_set_self_attr",
+            "passed": 1,
+            "detail": "same && size == word(length, 0)"
+          }
+        ]
+      },
       "dispatch": {
         "zx": 460,
         "native": 460
@@ -16650,8 +16665,23 @@
       "abi": "64",
       "name": "lsm_set_self_attr",
       "number": "460",
-      "status": "untested",
-      "cases": {},
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "lsm_set_self_attr",
+            "passed": 1,
+            "detail": "same && size == word(length, 0)"
+          }
+        ],
+        "native": [
+          {
+            "name": "lsm_set_self_attr",
+            "passed": 1,
+            "detail": "same && size == word(length, 0)"
+          }
+        ]
+      },
       "dispatch": {
         "zx": 460,
         "native": 460
@@ -26695,8 +26725,23 @@
       "abi": "x32",
       "name": "lsm_set_self_attr",
       "number": "(__X32_SYSCALL_BIT + 460)",
-      "status": "untested",
-      "cases": {},
+      "status": "pass",
+      "cases": {
+        "zx": [
+          {
+            "name": "lsm_set_self_attr",
+            "passed": 1,
+            "detail": "same && size == word(length, 0)"
+          }
+        ],
+        "native": [
+          {
+            "name": "lsm_set_self_attr",
+            "passed": 1,
+            "detail": "same && size == word(length, 0)"
+          }
+        ]
+      },
       "dispatch": {
         "zx": 460,
         "native": 460

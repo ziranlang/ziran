@@ -76,11 +76,22 @@ def content(report, scorecard, explorer):
     summary = scorecard('linux', 'Linux', counts, scope=report['abi'] + ' · ZX + native')
     dispatch = ''
     if report.get('dispatch_verified'):
+        # The Linux syscalls(2) manual lists these reserved slots. They stay
+        # searchable in the same inventory as current kernel operations.
+        reserved = set('afs_syscall break ftime getpmsg gtty idle lock madvise1 mpx phys prof profil '
+                       'putpmsg security stty tuxcall ulimit vserver'.split())
+        slots = sum(row['status'] == 'untested' and row['name'] in reserved for row in report['results'])
         dispatch = (f'<p><strong>Syscall dispatch passed for all {report["total"]:,} entries (100%).</strong> '
                     'The guest checks which syscall number reaches the kernel from each executor. '
                     'It compares named and numeric calls separately for probe returns. '
                     'The behavior score requires an independent operation for each entry. '
                     'Retired syscall numbers stay in the inventory.</p>')
+        if slots:
+            dispatch += (f'<p>Of the {report["untested"]:,} untested entries, {slots:,} are '
+                         '<a href="https://man7.org/linux/man-pages/man2/syscalls.2.html">reserved slots '
+                         'without a standard Linux implementation</a>. The remaining entries include '
+                         'retired calls and operations that need a specific kernel configuration or execution context. '
+                         '<a href="?state=untested#linux-features">View untested entries by ABI</a>.</p>')
     option = '--linux-guest ' if report.get('guest') else ''
     rows = []
     for abi, label in LABELS.items():

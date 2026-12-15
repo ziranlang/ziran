@@ -1342,6 +1342,29 @@ static void guest_kernel_objects(void) {
   CHECK("lsm_get_self_attr",
         value(RUN("lsm_get_self_attr", 100, context, length, 0)) > 0 &&
             word(context, 0) > 0 && word(length, 0) >= 32);
+  /* AppArmor's permprofile command validates the current profile without
+     changing it. Re-read the label and check that it stayed identical. */
+  int labelSize = word(context, 24);
+  const char *command = "permprofile ";
+  zx_value request = bytes(1088), after = bytes(1024);
+  put(request, 0, word(context, 0));
+  put(request, 16, 44 + labelSize);
+  put(request, 24, 12 + labelSize);
+  for (int i = 0; i < 12; i++) {
+    zx_set(request, 32 + i, command[i]);
+  }
+  for (int i = 0; i < labelSize && i < 992; i++) {
+    zx_set(request, 44 + i, zx_get(context, 32 + i));
+  }
+  int size = word(length, 0);
+  int same = labelSize > 0 && labelSize <= 992 &&
+             success(RUN("lsm_set_self_attr", 100, request, 44 + labelSize, 0)) &&
+             value(RUN("lsm_get_self_attr", 100, after, length, 0)) > 0 &&
+             word(length, 0) == size;
+  for (int i = 0; i < size && same; i++) {
+    same = zxv_equal(zx_get(context, i), zx_get(after, i));
+  }
+  CHECK("lsm_set_self_attr", same && size == word(length, 0));
   zx_value descriptor = bytes(16);
   CHECK("modify_ldt", value(RUN("modify_ldt", 0, descriptor, 16)) == 0);
   CHECK("ioperm", success(RUN("ioperm", 128, 1, 0)));

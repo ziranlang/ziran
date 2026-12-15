@@ -2512,11 +2512,8 @@ ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   return result;
 }
 
-static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
-  ZxFunction *f = &r->program.functions[fn.heap->function];
-#ifdef ZIRAN_POSIX_RUNNER
-  zx_count_entry(r, fn.heap->function, f->native != NULL);
-#endif
+static ZxValue run_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n,
+                           ZxFunction *f) {
   if (f->native) {
     return f->native(r, fn, args, n);
   }
@@ -2524,6 +2521,12 @@ static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
     ZxValue result;
     if (zx_run_pack(r, fn, args, n, ((ZxClosureHeap *)fn.heap)->scalar_cache,
                     &result)) {
+#ifdef ZIRAN_POSIX_RUNNER
+      ZxModuleTrace *trace = zx_module_trace(r);
+      if (trace && trace->active && !trace->dropped) {
+        trace->spans[trace->active].tier = "packed";
+      }
+#endif
       return result;
     }
   }
@@ -2537,6 +2540,21 @@ static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
   }
   zx_error("missing compiled function");
 #endif
+}
+
+static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  uint32_t index = fn.heap->function;
+  ZxFunction *f = &r->program.functions[index];
+#ifdef ZIRAN_POSIX_RUNNER
+  if (zx_execution_profile) {
+    zx_count_entry(r, index, f->native != NULL);
+    ZxModuleSpan *span = zx_module_enter(r, index, f->native ? "aot" : "interpreted");
+    ZxValue result = run_closure(r, fn, args, n, f);
+    zx_module_leave(span);
+    return result;
+  }
+#endif
+  return run_closure(r, fn, args, n, f);
 }
 
 /* Calls a closure body directly, bypassing the promise gate in

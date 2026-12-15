@@ -421,6 +421,15 @@ static ZxValue invoke_wrapped(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     /* A proven scalar body cannot retain the input vector, allocate or run a
        callback. A guard miss has no effects. Only then materialize rest. */
     ZxValue result = {0};
+#ifdef ZIRAN_POSIX_RUNNER
+    ZxModuleSpan *span = NULL;
+    if (zx_execution_profile &&
+        (body->numeric || (!body->native && body->result != ZX_RESULT_LUA &&
+                           ((ZxClosureHeap *)saved[0].heap)->scalar_cache))) {
+      span = zx_module_enter(r, saved[0].heap->function,
+                             body->numeric ? "aot-numeric" : "packed-numeric");
+    }
+#endif
     if (body->numeric) {
       result = body->numeric(r, saved[0], args, n);
     } else if (!body->native && body->result != ZX_RESULT_LUA) {
@@ -429,6 +438,12 @@ static ZxValue invoke_wrapped(ZxRuntime *r, ZxValue fn, ZxValue receiver,
         zx_run_numeric_args(r, saved[0], args, n, leaf, &result);
       }
     }
+#ifdef ZIRAN_POSIX_RUNNER
+    if (span && result.type == ZX_VOID) {
+      span->tier = "guard-miss";
+    }
+    zx_module_leave(span);
+#endif
     if (result.type != ZX_VOID) {
 #ifdef ZIRAN_POSIX_RUNNER
       zx_count_entry(r, saved[0].heap->function, body->native != NULL);

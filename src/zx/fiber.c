@@ -1,4 +1,7 @@
 #include "lua/context.h"
+#ifdef ZIRAN_POSIX_RUNNER
+#include "execution_profile.h"
+#endif
 
 #ifndef ZX_FIBER_STACK_BYTES
 #define ZX_FIBER_STACK_BYTES (2u << 20)
@@ -26,6 +29,12 @@ static void swap_execution(ZxRuntime *r, ZxFiber *fiber) {
   fiber->roots = roots;
   fiber->depth = depth;
   fiber->protection = zx_protection_swap(fiber->protection);
+#ifdef ZIRAN_POSIX_RUNNER
+  ZxModuleTrace *trace = zx_module_trace(r);
+  if (trace) {
+    fiber->profile_span = zx_module_switch(trace, fiber->profile_span);
+  }
+#endif
 }
 
 struct ZxThreadCall {

@@ -18,6 +18,21 @@ Type *frontend_undefined(Frontend *f) {
   return t;
 }
 
+/* An empty structural type can hold a primitive. Check the resolved members
+ * too, since interface merging can add properties to an empty declaration. */
+int frontend_empty_structure(Type *t) {
+  if (!t || t->kind != ZX_OBJECT || t->properties || t->element || t->number_index ||
+      t->symbol_index) {
+    return 0;
+  }
+  Node *shape = t->syntax;
+  if (shape && shape->kind == N_INTERFACE && !shape->a) {
+    shape = shape->annotation;
+  }
+  return shape && (shape->kind == N_TYPE_OBJECT || shape->kind == N_OBJECT) &&
+         !shape->items && !shape->a && !(shape->flags & F_ENUM);
+}
+
 int frontend_kind(Type *t) {
   if (!t) {
     return TYPE_UNKNOWN;
@@ -2279,6 +2294,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Type *pt = prop->b && !prop->annotation
                      ? frontend_infer(f, scope, prop->b)
                      : frontend_type(f, annotation_scope, prop->annotation);
+      if ((prop->flags & F_PRIVATE_RECEIVER) && !(prop->flags & F_READONLY) &&
+          pt->kind == TYPE_LITERAL && prop->b && prop->b->kind != N_CAST) {
+        pt = pt->result ? pt->result : pt->element;
+      }
       if (!prop->annotation && prop->b && (prop->flags & F_READONLY) &&
           !(prop->flags & F_PARAMETER_PROPERTY)) {
         int kind = prop->b->kind == N_NUMBER   ? ZX_NUMBER

@@ -108,6 +108,7 @@ Type *frontend_disposable(Frontend *, int async, int stack);
 int frontend_disposal_key(Node *);
 int frontend_stack_type(Type *);
 int frontend_kind(Type *);
+int frontend_empty_structure(Type *);
 Type *frontend_element(Frontend *, Type *);
 Type *frontend_dom_element(Frontend *, const char *);
 Type *frontend_from_element(Frontend *, Type *);

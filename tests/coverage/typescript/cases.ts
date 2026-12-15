@@ -240,6 +240,32 @@ export const cases = [
     'function choose<T>(a:T,b:T,first:boolean):T{return first?a:b;}export function main(){const row=choose({x:3},{y:5},false);const tag:"a"|"b"=choose("a","b",true);print(row.x,row.y,tag,choose(7,null,false),choose(undefined,"ok",false));}',
     "undefined 5 a null ok"
   ],
+  // Deprecated string members are outside the library inventory. Exercise
+  // the call and method reference syntax without changing its denominator.
+  [
+    "run-String.fixed",
+    "syntax/PropertyAccessExpression",
+    'export function main(){const s="x<&>";print(s.fixed(),s.fixed.length);}',
+    "<tt>x<&></tt> 0"
+  ],
+  [
+    "run-String.substr",
+    "syntax/ElementAccessExpression",
+    'export function main(){const s="A😀bc";print(s["substr"](1,2),"abc".substr(-2),"abc".substr(1,-1).length,s.substr.length);}',
+    "😀 bc 0 2"
+  ],
+  [
+    "generic-union-receiver",
+    "syntax/UnionType",
+    "function one<T>(this:{name:string},v:T):T {print(this.name);return v;} function two<U>(this:{id:number},v:U):U {print(this.id);return v;} function choose(flag:boolean){const f:typeof one|typeof two=flag?one:two;const x={name:'red',id:42,f};const n:number=x.f(5);const s:string=x.f<string>('abc');print(n,s);} export function main(){choose(true);choose(false);}",
+    "red\nred\n5 abc\n42\n42\n5 abc"
+  ],
+  [
+    "private-inferred-slot",
+    "syntax/PropertyDeclaration",
+    "interface Label {} class Counter {   #count = 0;   #next() { this.#count += 1; return this.#count; }   read(p:Counter) { const n:number=p.#next(); p.#count=10; return n+p.#next(); } } function show(x:Label){return typeof x;} export function main(){const c=new Counter();const label:(v?:{})=>string=(v='demo')=>show(v);print(c.read(c),label(),label(4));}",
+    "12 string number"
+  ],
   [
     "union-method-receiver",
     "syntax/UnionType",
@@ -411,6 +437,18 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "private-inferred-result",
+    "syntax/PropertyDeclaration",
+    "class A { #read(){return 2;} test(p:A){const value:string=p.#read();return value;} } export function main(){const a=new A();print(a.test(a));}",
+    "TS2322"
+  ],
+  [
+    "generic-union-result",
+    "syntax/UnionType",
+    "declare const f:(<T>(v:T)=>T)|(<U>(v:U)=>U[]);export function main(){const n:number=f(1);print(n);}",
+    "TS2322"
+  ],
   [
     "unbound-union-receiver",
     "syntax/UnionType",

@@ -375,10 +375,7 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (to->kind == ZX_OBJECT && !private_names_assignable(from, to, 0)) {
     return 0;
   }
-  if (to->kind == ZX_OBJECT && to->syntax &&
-      (to->syntax->kind == N_TYPE_OBJECT || to->syntax->kind == N_OBJECT) &&
-      !to->syntax->items && !to->syntax->a && !(to->syntax->flags & F_ENUM) &&
-      !to->properties && !to->element && !to->number_index && !to->symbol_index) {
+  if (frontend_empty_structure(to)) {
     return from->kind != ZX_NULL && from->kind != ZX_VOID && from->kind != TYPE_UNKNOWN;
   }
   if (to->kind == TYPE_SYMBOL && to->syntax && to->syntax->kind == N_TYPE_NAME &&

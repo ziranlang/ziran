@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Infer TypeScript private field and method types, preserve contextual default
+  parameters, and check calls through compatible generic unions. Allow primitive
+  arguments and results for empty structural types in generated ZX signatures.
+
 - Match CPython random streams for numeric, text and binary seeds, restore
   generator state and sample from the host entropy source with `SystemRandom`.
   Add distribution sampling, weighted statistics, normal models and nine

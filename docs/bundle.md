@@ -1,14 +1,18 @@
 # ZX image format
 
-A ZX image is the portable linking and execution boundary. The image contains
-module identity, typed export interfaces, instructions and binary resources.
-The same format carries libraries, console programs, services and UI entries.
+A ZX02 image packages modules, typed exports, instructions and resources for a
+library, console program, service or UI. For revision 3, see the
+[experimental ZX03 specification](../plans/zx03/image.md).
 
 ## Container
 
-A current compiler writes `ZX02` followed by the little-endian 32-bit version
-`2`. Unless specified otherwise, table counts, indices and instruction operands
-are unsigned little-endian 32-bit words. Table indices begin at zero.
+The eight-byte header is `5a 58 30 32 02 00 00 00`. Bytes 0–3 spell `ZX02`
+in ASCII. Bytes 4–7 encode revision `2`. The string count begins at byte 8.
+
+Unless specified otherwise, counts, indices and instruction operands are
+unsigned little-endian 32-bit words. Indices begin at zero. Read the sections
+below in order, with no padding between records. A word can begin at an
+unaligned byte offset.
 
 | Section | Records |
 | --- | --- |
@@ -18,9 +22,30 @@ are unsigned little-endian 32-bit words. Table indices begin at zero.
 | Entry points | Root module index, then signed global slot indices for the program and UI view. A slot of `-1` means the corresponding entry is absent. |
 | Resources | Count, then a length-prefixed MIME type and length-prefixed opaque bytes per resource. Resource lengths count bytes. |
 
-The native loader validates records and consumes the complete image before
-execution. Resources retain their bytes through compilation and linking.
-A platform renderer decodes image resources when the UI requests them.
+## Instructions and types
+
+An ordinary instruction stores its numeric opcode, operand count and operand
+words. For example, `12 00 00 00 01 00 00 00 03 00 00 00` encodes `RETURN`
+(opcode 18) with one operand, register 3. In the [instruction definitions](../src/zx/instructions.def),
+a negative operand count gives the negated minimum for a variable-length list.
+Opcode zero and the internal `DIRECT` opcode are invalid in an image.
+
+Export, parameter and result type words use `0` through `7` for void, number,
+boolean, string, array, object, function and null, respectively. `255` is also
+accepted. Only results may use `253` for async functions or `254` for Lua
+functions. See the [runtime declarations](../src/zx/runtime.h).
+
+## Validation
+
+Each module initializer must reference a function. An export slot must belong
+to its module. Functions need a valid module, at least one instruction and at
+least as many locals as parameters. Each present entry slot must belong to the
+root module. Encode an absent slot as `ff ff ff ff`.
+
+MIME types have two nonempty parts separated by one slash. Each part uses
+lowercase ASCII letters, digits, `.`, `+` or `-`. The resource payload is
+opaque. The [native loader](../src/zx/load.c) rejects truncated records and
+trailing bytes after the last section.
 
 ## Compact records in web builds
 

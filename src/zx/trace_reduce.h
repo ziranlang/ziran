@@ -12,7 +12,51 @@ typedef struct {
   double *out;
 } ZxColumn;
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+
+/* Only independent columns enter this kernel. Do not reassociate a sum or
+   publish any lane before every guard in the group has succeeded. */
+__attribute__((target("avx"))) static int zx_reduce_vector(const ZxColumn *c) {
+  unsigned op = c->op;
+  const __m256d sign = _mm256_set1_pd(-0.0);
+  const __m256d limit = _mm256_set1_pd(9007199254740991.0);
+  for (unsigned i = 0; i < ZX_REDUCE_WIDTH; i += 4) {
+    __m256d a = _mm256_loadu_pd(c->left + i), b = _mm256_loadu_pd(c->right + i);
+    __m256d result;
+    if (op <= ZX_GUARD_MUL) {
+      result = op == ZX_GUARD_ADD   ? _mm256_add_pd(a, b)
+               : op == ZX_GUARD_SUB ? _mm256_sub_pd(a, b)
+                                    : _mm256_mul_pd(a, b);
+      __m256d magnitude = _mm256_andnot_pd(sign, result);
+      if (_mm256_movemask_pd(_mm256_cmp_pd(magnitude, limit, _CMP_NLE_UQ))) {
+        return 0;
+      }
+    } else {
+      if (_mm256_movemask_pd(_mm256_cmp_pd(b, _mm256_setzero_pd(), _CMP_EQ_OQ))) {
+        return 0;
+      }
+      result = _mm256_div_pd(a, b);
+      if (op != ZX_GUARD_DIV) {
+        result = _mm256_floor_pd(result);
+        if (op == ZX_GUARD_FLOOR_MOD) {
+          result = _mm256_sub_pd(a, _mm256_mul_pd(result, b));
+        }
+      }
+    }
+    _mm256_storeu_pd(c->out + i, result);
+  }
+  return 1;
+}
+#endif
+
 static int zx_reduce_column(const ZxColumn *c, unsigned n) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+  if (n == ZX_REDUCE_WIDTH && c->op <= ZX_GUARD_FLOOR_MOD &&
+      __builtin_cpu_supports("avx")) {
+    return zx_reduce_vector(c);
+  }
+#endif
   double *restrict out = c->out;
   switch (c->op) {
 #define ZX_COLUMN_OP(op)                                                               \

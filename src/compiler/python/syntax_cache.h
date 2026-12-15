@@ -121,10 +121,22 @@ static void python_cache_write(Arena *arena, const PythonCacheEntry *cache,
   }
 }
 
-/* Only explicit sibling Python files have a fixed resolution rule. Check
-   every import edge, including aliases of an already visited module. A
-   symlink, a package, or an extension search can change the target without
-   changing the bytes at its previous canonical path. */
+/* Only direct sibling imports and fixed SDK paths have a stable resolution
+   rule. Reject package or extension searches, aliases and traversal. */
+static int sdk_input(const char *name) {
+  return (!strncmp(name, "modules/python/", sizeof "modules/python/" - 1) ||
+          !strncmp(name, "src/compiler/c99/include/",
+                   sizeof "src/compiler/c99/include/" - 1)) &&
+         package_subpath(name);
+}
+
+static const char *sdk_name(const char *root, const char *path) {
+  size_t n = strlen(root);
+  return !strncmp(path, root, n) && path[n] == '/' && sdk_input(path + n + 1)
+             ? path + n + 1
+             : NULL;
+}
+
 static int sibling(const char *dir, size_t length, const char *path) {
   if (strncmp(path, dir, length)) {
     return 0;
@@ -134,23 +146,44 @@ static int sibling(const char *dir, size_t length, const char *path) {
   return n > 3 && !strchr(name, '/') && !strcmp(name + n - 3, ".py");
 }
 
-/* NUL-terminated basenames and fixed-width source hashes, then an empty
+static char *write_input(char *out, const char *name, const char *text, size_t length) {
+  size_t n = strlen(name) + 1;
+  memcpy(out, name, n);
+  zx_sha256_hex(text, length, out + n);
+  return out + n + 64;
+}
+
+/* NUL-terminated relative paths and fixed-width source hashes, then an empty
    name. Tie the entire list to the image in a single atomic cache write. */
 int python_script_inputs(Frontend *f, PythonScript *script) {
   Source *source = &script->source;
   const char *dir = source->path;
   size_t prefix = (size_t)(strrchr(dir, '/') - dir) + 1;
   size_t size = 1;
-  if (strcmp(f->entry->path, dir) || f->entry->source.length != source->length ||
+  const char *root = script->compiler_root;
+  if (!f->include_inputs || !root || *root != '/' || strcmp(f->compiler_root, root) ||
+      strcmp(f->entry->path, dir) || f->entry->source.length != source->length ||
       memcmp(f->entry->source.text, source->text, source->length)) {
     return 0;
   }
   for (SourceModule *m = f->modules; m; m = m->next) {
+    if (m->c99) {
+      const char *name = sdk_name(root, m->path);
+      if (!name || strlen(name) + 65 > SIZE_MAX - size) {
+        return 0;
+      }
+      size += strlen(name) + 65;
+      continue;
+    }
     if (!sibling(dir, prefix, m->path) || !m->tree || m->inline_script) {
       return 0;
     }
     for (Node *n = m->tree->items; n; n = n->next) {
       if (n->kind != N_IMPORT || !strcmp(n->text, "ziran")) {
+        continue;
+      }
+      if (n->a && n->a->text && !strcmp(n->text, n->a->text) &&
+          sdk_name(root, n->text)) {
         continue;
       }
       if (strncmp(n->text, "./", 2) || !n->a || !n->a->text ||
@@ -167,23 +200,30 @@ int python_script_inputs(Frontend *f, PythonScript *script) {
       size += length;
     }
   }
+  for (SourceOverlay *h = *f->include_inputs; h; h = h->next) {
+    const char *name = sdk_name(root, h->path);
+    if (!name || strlen(name) + 65 > SIZE_MAX - size) {
+      return 0;
+    }
+    size += strlen(name) + 65;
+  }
   if (size == 1) {
     return 1;
   }
   char *out = script->inputs = source_alloc(source->arena, size);
   for (SourceModule *m = f->modules; m; m = m->next) {
-    if (m != f->entry) {
+    if (m->c99) {
+      out = write_input(out, sdk_name(root, m->path), m->source.text, m->source.length);
+    } else if (m != f->entry) {
       PythonCacheEntry syntax = {0};
       if (!python_syntax_read(&m->source, &syntax)) {
         return 0;
       }
-      const char *name = m->path + prefix;
-      size_t n = strlen(name) + 1;
-      memcpy(out, name, n);
-      out += n;
-      zx_sha256_hex(m->source.text, m->source.length, out);
-      out += 64;
+      out = write_input(out, m->path + prefix, m->source.text, m->source.length);
     }
+  }
+  for (SourceOverlay *h = *f->include_inputs; h; h = h->next) {
+    out = write_input(out, sdk_name(root, h->path), h->text, h->length);
   }
   *out = 0;
   script->length = size;
@@ -216,9 +256,11 @@ static int unchanged_input(const char *path, const char *expected) {
 
 /* Require a matching warning-free parse and the compiler that provided
    the builtins. The key covers the grammar and interpreter identity too. */
-static int script_entry(Source *source, PythonCacheEntry *cache) {
+static int script_entry(PythonScript *script, PythonCacheEntry *cache) {
+  Source *source = &script->source;
   PythonCacheEntry syntax = {0};
-  if (!python_syntax_read(source, &syntax)) {
+  if (!script->compiler_root || *script->compiler_root != '/' ||
+      !python_syntax_read(source, &syntax)) {
     return 0;
   }
   HostFileInfo compiler;
@@ -227,6 +269,7 @@ static int script_entry(Source *source, PythonCacheEntry *cache) {
   }
   ZxSha256 hash = zx_sha256_begin();
   zx_sha256_update(&hash, syntax.key, 64);
+  zx_sha256_update(&hash, script->compiler_root, strlen(script->compiler_root) + 1);
   zx_sha256_update(&hash, source->path, strlen(source->path));
   python_cache_identity(&hash, &compiler);
   zx_sha256_finish(hash, cache->key);
@@ -237,10 +280,11 @@ static int script_entry(Source *source, PythonCacheEntry *cache) {
   return 1;
 }
 
-CompilerImage python_read_script(Source *source) {
+CompilerImage python_read_script(PythonScript *script) {
+  Source *source = &script->source;
   PythonCacheEntry cache = {0};
   CompilerImage empty = {0};
-  if (!script_entry(source, &cache)) {
+  if (!script_entry(script, &cache)) {
     return empty;
   }
   size_t length;
@@ -257,8 +301,27 @@ CompilerImage python_read_script(Source *source) {
     }
     while (bytes < end && *bytes) {
       char *name_end = memchr(bytes, 0, end - bytes);
-      if (!name_end || end - name_end < 65 || !sibling("", 0, bytes) ||
-          !unchanged_input(package_path(source->arena, dir, bytes), name_end + 1)) {
+      if (!name_end || end - name_end < 65) {
+        return empty;
+      }
+      int sdk = sdk_input(bytes);
+      if (!sdk && !sibling("", 0, bytes)) {
+        return empty;
+      }
+      const char *base = sdk ? script->compiler_root : dir;
+      const char *path = package_path(source->arena, base, bytes);
+      /* Imported units use canonical names for quoted include resolution.
+         A redirected parent directory can change that base, even if the
+         module's own bytes are identical. */
+      if (sdk && name_end - bytes >= 2 && !strcmp(name_end - 2, ".c")) {
+        char *resolved = host_realpath(path);
+        int exact = resolved && !strcmp(resolved, path);
+        free(resolved);
+        if (!exact) {
+          return empty;
+        }
+      }
+      if (!unchanged_input(path, name_end + 1)) {
         return empty;
       }
       bytes = name_end + 65;
@@ -278,7 +341,7 @@ CompilerImage python_read_script(Source *source) {
 void python_write_script(PythonScript *script, CompilerImage image) {
   Source *source = &script->source;
   PythonCacheEntry cache = {0};
-  if (!script_entry(source, &cache)) {
+  if (!script_entry(script, &cache)) {
     return;
   }
   if (script->length) {

@@ -8,12 +8,13 @@ emits the supported instructions and rejects unsupported programs. Use
 
 Use `run` before a source file or project directory for a
 one-step direct run. It builds the same verified image in memory and runs
-it through the reference executor. On Linux, unchanged Python scripts and their
-local imports can reuse the linked image. Every imported file must be a
-regular `.py` file in the entry directory. The compiler checks each file's
-contents, including transitive imports, before reuse. Symlinks in the import
-graph, packages, providers and resources require a fresh link. Built-in
-imports are eligible.
+it through the reference executor. On Linux, standalone Python scripts can reuse the linked
+image across runs. Direct sibling imports must resolve to regular `.py` files
+in the entry directory. Standard library imports can use fixed C99 sources
+under `modules/python/` and their local and compiler headers. The compiler
+checks the SDK location and the contents of each input, including transitive
+imports and nested includes. A quoted include that depends on a missing
+local file, a package search, providers or resources require a fresh link.
 
 A Linux build starts one isolated CPython grammar process on the first
 syntax cache miss and uses it for all remaining uncached Python sources.

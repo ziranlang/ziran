@@ -421,7 +421,7 @@ int main(int argc, char **argv) {
   }
   free(cwd);
   CompilerImage image = {0};
-  PythonScript script = {0};
+  PythonScript script = {.compiler_root = d.root};
   SourceOverlay snapshot = {0};
 #ifdef __linux__
   /* Cache direct runs of self-contained Python programs. The linker must
@@ -433,7 +433,7 @@ int main(int argc, char **argv) {
       snapshot.path = source_text(&d.arena, path, strlen(path));
       snapshot.text = driver_read(&d, path, &snapshot.length);
       script.source = (Source){snapshot.path, snapshot.text, snapshot.length, &d.arena};
-      image = python_read_script(&script.source);
+      image = python_read_script(&script);
     }
     free(path);
   }

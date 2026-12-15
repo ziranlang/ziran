@@ -37,7 +37,7 @@ static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) 
 
 static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
                                 const ZxFunction *f, unsigned top, unsigned tail,
-                                int reverse) {
+                                unsigned reverse) {
   unsigned regs = f->registers;
   if (regs > ZX_TRACE_REGS || top >= tail || tail - top > ZX_TRACE_STEPS) {
     return 0;
@@ -181,12 +181,17 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
         t->read[left] = 1;
       }
       int inner = a[1] <= tail;
-      t->forks += inner;
+      if (inner) {
+        t->forks++;
+      }
       exit |= !inner;
       op = ZX_TRACE_TRUE;
-      if (inner && reverse) {
+      if (inner && (reverse & 1)) {
         pc = a[1] - 1;
         op = ZX_TRACE_FALSE;
+      }
+      if (inner) {
+        reverse >>= 1;
       }
       break;
     }
@@ -289,5 +294,42 @@ static inline int zx_trace_plan(ZxScalarTrace *t, const ZxProgram *program,
     }
   }
   return t->carried != 0;
+}
+
+/* Join the two arms of a pure conditional at the loop backedge. Both must
+   agree on incoming values, live numeric outputs and invariant lookups. The
+   shared prefix ends at the branch itself. Only the selected arm may run,
+   including all its bounds, overflow and division guards. */
+static inline unsigned zx_trace_fork(const ZxScalarTrace *t, ZxScalarTrace *other,
+                                     const ZxProgram *p, const ZxFunction *f,
+                                     unsigned top, unsigned tail, unsigned reverse) {
+  if (!t->forks || t->forks > 8 ||
+      !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1))) ||
+      other->carried != t->carried || memcmp(other->carry, t->carry, t->carried) ||
+      memcmp(other->type, t->type, f->registers) ||
+      memcmp(other->read, t->read, f->registers) ||
+      other->binding_count != t->binding_count ||
+      memcmp(other->bindings, t->bindings, t->binding_count * sizeof *t->bindings)) {
+    return ZX_TRACE_STEPS;
+  }
+  for (unsigned i = 0; i < f->registers; ++i) {
+    if ((t->alias[i] == i) != (other->alias[i] == i)) {
+      return ZX_TRACE_STEPS;
+    }
+  }
+  for (unsigned i = 0; i < t->count && i < other->count; ++i) {
+    const ZxTraceStep *a = &t->steps[i], *b = &other->steps[i];
+    if (a->op != b->op) {
+      if (a->left == b->left && ((a->op == ZX_TRACE_TRUE && b->op == ZX_TRACE_FALSE) ||
+                                 (a->op == ZX_TRACE_FALSE && b->op == ZX_TRACE_TRUE))) {
+        return i;
+      }
+      break;
+    }
+    if (a->left != b->left || a->right != b->right || a->bits != b->bits) {
+      break;
+    }
+  }
+  return ZX_TRACE_STEPS;
 }
 #endif

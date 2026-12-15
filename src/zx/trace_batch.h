@@ -3,7 +3,10 @@
 #include "scalar_trace.h"
 #include "guarded.h"
 
-static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *t, ZxFrame *frame) {
+static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *frame,
+                        const ZxFunction *fn, unsigned top, unsigned tail,
+                        unsigned reverse) {
+  const ZxScalarTrace *t = primary;
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   ZxValue *regs = frame->registers;
   for (unsigned i = 0; i < frame->nregisters; ++i) {
@@ -20,10 +23,19 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *t, ZxFrame *frame) {
   if (t->binding_count && !zx_trace_bindings(r, frame, t->bindings, t->binding_count)) {
     return 0;
   }
+  ZxScalarTrace other;
+  unsigned fork = zx_trace_fork(t, &other, &r->program, fn, top, tail, reverse);
   unsigned iteration = 0;
   for (; iteration < ZX_TRACE_BATCH; ++iteration) {
+    t = primary;
     for (unsigned i = 0; i < t->count; ++i) {
       const ZxTraceStep *s = &t->steps[i];
+      if (i == fork) {
+        if ((v[s->left] != 0) != (s->op == ZX_TRACE_TRUE)) {
+          t = &other;
+        }
+        continue;
+      }
       double *out = &v[ZX_TRACE_REGS + i];
       switch (s->op) {
       case ZX_TRACE_CONSTANT:
@@ -85,12 +97,12 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
   }
   ZxScalarTrace t;
   if (zx_trace_plan(&t, &r->program, fn, top, tail, 0)) {
-    if (zx_trace_run(r, &t, frame)) {
+    if (zx_trace_run(r, &t, frame, fn, top, tail, 0)) {
       return 1;
     }
     if (t.forks) {
-      return zx_trace_plan(&t, &r->program, fn, top, tail, 1) &&
-             zx_trace_run(r, &t, frame);
+      return zx_trace_plan(&t, &r->program, fn, top, tail, ~0u) &&
+             zx_trace_run(r, &t, frame, fn, top, tail, ~0u);
     }
   }
   return 0;

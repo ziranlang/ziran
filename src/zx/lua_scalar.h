@@ -31,6 +31,23 @@ typedef struct {
   ZxScalarResults results;
 } ZxScalarCache;
 
+/* A hit can satisfy a nested call in a pure region without publishing any
+   new state. The caller has checked the closure, captures and byte key. */
+static inline int zx_scalar_lookup(const ZxScalarResults *results, unsigned key,
+                                   ZxValue *out) {
+  unsigned truth = results->truth[key];
+  if (truth) {
+    *out = (ZxValue){ZX_BOOLEAN, .number = truth - 1};
+    return 1;
+  }
+  unsigned slot = key % ZX_SCALAR_SLOTS;
+  if (results->tags[slot] != key + 1) {
+    return 0;
+  }
+  *out = (ZxValue){ZX_NUMBER, .number = results->values[slot]};
+  return 1;
+}
+
 /* Forward-only control flow lets us intersect the definitely numeric registers
    at every join in one pass. The other possible values are nil and booleans.
    In particular no arithmetic operation can invoke a Lua metamethod. */

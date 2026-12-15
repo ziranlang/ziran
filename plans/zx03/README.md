@@ -403,10 +403,14 @@ between loop header and backedge. The plan still emits at most 96 steps.
 The C emitter can run a small Lua byte reader without setting up a VM frame.
 It follows forward branches, reads current closure cells and raw table fields,
 and checks the native identity and arguments of `string.byte` or `string.sub`.
-A substring can allocate only on the way out. A capture write must be the
-last action before an empty return. Until then all intermediate values stay
-private. A failed guard can restart at entry without repeating a callback or
-write. Debug hooks, pending collection and the depth limit use a normal frame.
+A reader can pass a byte to a one-argument decoder when the live closure
+has a cached scalar result for that byte and its captured fields still match.
+The emitter considers the complete read before optimizing a numeric prefix
+such as an early bounds check. A substring can allocate only on the way out.
+A capture write must be the
+all intermediate values stay private. A failed guard can restart at entry
+without repeating a callback or write. Debug hooks, pending collection and
+the depth limit use a normal frame.
 
 A native function may register a second entry for calls that consume only
 its first result. The dispatcher chooses by live function identity and the

@@ -41,6 +41,23 @@ static inline int zx_reader_byte(ZxRuntime *r, ZxValue *out, ZxValue fn, ZxValue
   return 1;
 }
 
+/* The enclosing reader already checked hooks and pending collection.
+   Account for its omitted frame and never run an unknown callee here.
+   A miss restarts the reader before any observable action. */
+static inline int zx_reader_scalar(ZxRuntime *r, ZxValue *out, ZxValue fn,
+                                   ZxValue input) {
+  if (r->depth >= 511 || fn.type != ZX_FUNCTION ||
+      fn.heap->builtin != ZX_HEAP_CLOSURE ||
+      r->program.functions[fn.heap->function].result != ZX_RESULT_LUA ||
+      input.type != ZX_NUMBER || !(input.number >= 0 && input.number < 256) ||
+      signbit(input.number) || input.number != (unsigned)input.number) {
+    return 0;
+  }
+  ZxScalarCache *cache = ((ZxClosureHeap *)fn.heap)->scalar_cache;
+  return cache && zx_scalar_valid(r, fn.heap, cache) &&
+         zx_scalar_lookup(&cache->results, (unsigned)input.number, out);
+}
+
 /* Only used immediately before a return. The slice may allocate. */
 static inline int zx_reader_slice(ZxRuntime *r, ZxValue *out, ZxValue fn, ZxValue text,
                                   ZxValue first, ZxValue last) {

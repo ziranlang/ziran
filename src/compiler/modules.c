@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "../zx/json.h"
+#include "binding_name.h"
 #include "../zx/lua_ops.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
@@ -1887,11 +1888,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       if (!strcmp(binding->name, "default")) {
         fprintf(bindings, "declare const __default: %s;\nexport default __default;\n",
                 binding->signature);
-      } else if (!strcmp(binding->name, "delete") || !strcmp(binding->name, "in") ||
-                 !strcmp(binding->name, "with") || !strcmp(binding->name, "import") ||
-                 !strcmp(binding->name, "export") || !strcmp(binding->name, "class") ||
-                 !strcmp(binding->name, "return") || !strcmp(binding->name, "var") ||
-                 !strcmp(binding->name, "for") || !strcmp(binding->name, "if")) {
+      } else if (binding_needs_alias(binding->name)) {
         fprintf(bindings, "declare const _kw_%s: %s;\nexport { _kw_%s as %s };\n",
                 binding->name, binding->signature, binding->name, binding->name);
       } else {

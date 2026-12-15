@@ -1,3 +1,4 @@
+import { Worker } from "node:worker_threads";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -274,6 +275,40 @@ export function runPyLibSuite(
   scratch: string,
   env: NodeJS.ProcessEnv
 ): Result[] {
+  if (name !== "requests") {
+    return measure(name, reference, root, scratch, env);
+  }
+  const port = new Int32Array(new SharedArrayBuffer(4));
+  const server = new Worker(path.join(root, "tests/coverage/pylibs/http.mjs"), {
+    workerData: port.buffer
+  });
+  try {
+    Atomics.wait(port, 0, 0, 10000);
+    const bound = Atomics.load(port, 0);
+    if (bound <= 0) {
+      throw Error("Requests loopback server failed to start");
+    }
+    const local = { ...env };
+    for (const key of Object.keys(local)) {
+      if (/^(all|http|https|no)_proxy$/i.test(key)) {
+        delete local[key];
+      }
+    }
+    local.NO_PROXY = "127.0.0.1";
+    return measure(name, reference, root, scratch, local, `http://127.0.0.1:${bound}`);
+  } finally {
+    void server.terminate();
+  }
+}
+
+function measure(
+  name: string,
+  reference: Inventory,
+  root: string,
+  scratch: string,
+  env: NodeJS.ProcessEnv,
+  httpBase?: string
+): Result[] {
   const spec = SUITE_CASES[name];
   if (!spec) {
     throw Error(`Missing pylib case suite for ${name}`);
@@ -321,13 +356,16 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
   }
 
   // File probes must never write to the checkout on the reference interpreter.
-  const cwd = name === "pathlib" || name === "argparse" ? dir : root;
+  const cwd = ["pathlib", "argparse", "numpy", "requests"].includes(name) ? dir : root;
   const runTarget = (cmd: string, args: string[]) =>
     name === "tkinter" && !env.DISPLAY
       ? runCommand("xvfb-run", ["-a", cmd, ...args], root, env)
       : runCommand(cmd, args, cwd, env);
 
-  const pySrc = buildPythonDriver(spec.pyImports, spec.probes);
+  const endpoint = JSON.stringify(httpBase);
+  const pySrc =
+    (httpBase ? `HTTP_BASE = ${endpoint}\n` : "") +
+    buildPythonDriver(spec.pyImports, spec.probes);
   const pyFile = path.join(dir, "probe.py");
   fs.writeFileSync(pyFile, pySrc);
   const expectedLines = runTarget("python3", [pyFile]).trimEnd().split("\n");
@@ -342,15 +380,27 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
   const javaFile = path.join(dir, "Main.java");
   const luaFile = path.join(dir, "probe.lua");
   const cFile = path.join(dir, "probe.c");
-  fs.writeFileSync(tsFile, buildTsDriver(root, spec.mods, spec.probes));
+  fs.writeFileSync(
+    tsFile,
+    (httpBase ? `const HTTP_BASE = ${endpoint};\n` : "") +
+      buildTsDriver(root, spec.mods, spec.probes)
+  );
   fs.writeFileSync(
     jsFile,
     ts.transpileModule(fs.readFileSync(tsFile, "utf8"), {
       compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext }
     }).outputText
   );
-  fs.writeFileSync(luaFile, buildLuaDriver(dir, root, spec.mods, spec.probes));
-  fs.writeFileSync(cFile, buildCDriver(root, spec.mods, spec.probes));
+  fs.writeFileSync(
+    luaFile,
+    (httpBase ? `local HTTP_BASE = ${endpoint}\n` : "") +
+      buildLuaDriver(dir, root, spec.mods, spec.probes)
+  );
+  fs.writeFileSync(
+    cFile,
+    (httpBase ? `#define HTTP_BASE ${endpoint}\n` : "") +
+      buildCDriver(root, spec.mods, spec.probes)
+  );
   fs.writeFileSync(
     javaFile,
     "import coverage.Probe;\npublic class Main {\n  public static void main(String[] args) { Probe.run(); }\n}\n"

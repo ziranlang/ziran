@@ -1,4 +1,5 @@
 #include "../zx/json.h"
+#include "binding_name.h"
 #include "../zx/opcodes.h"
 #include "driver.h"
 #include <stdlib.h>
@@ -215,6 +216,10 @@ void driver_declarations(Driver *d, const char *image, const char *types,
       fputs("declare const _default: ", out);
       string(d, out, p->strings[e->signature], 0);
       fputs(";\nexport default _default;\n", out);
+    } else if (binding_needs_alias(name)) {
+      fprintf(out, "declare const _kw_%s: ", name);
+      string(d, out, p->strings[e->signature], 0);
+      fprintf(out, ";\nexport { _kw_%s as %s };\n", name, name);
     } else {
       fprintf(out, "export declare const %s: ", name);
       string(d, out, p->strings[e->signature], 0);

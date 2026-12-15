@@ -1,0 +1,34 @@
+import { createServer } from "node:http";
+import { workerData } from "node:worker_threads";
+
+// The compiler and drivers run synchronously. Keep their loopback endpoint
+// responsive in a worker, using a private ephemeral port for each suite.
+const state = new Int32Array(workerData);
+
+function ready(port) {
+  Atomics.store(state, 0, port);
+  Atomics.notify(state, 0);
+}
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url, "http://127.0.0.1");
+  const status = /^\/status\/([2-5]\d\d)$/.exec(url.pathname);
+  const chunks = [];
+  req.on("data", (chunk) => chunks.push(chunk));
+  req.on("end", () => {
+    const json = JSON.stringify({
+      method: req.method,
+      path: url.pathname,
+      query: url.search.slice(1),
+      body: Buffer.concat(chunks).toString("utf8"),
+      content_type: req.headers["content-type"] ?? ""
+    });
+    res.writeHead(status ? Number(status[1]) : url.pathname === "/echo" ? 200 : 404, {
+      "Content-Type": "application/json",
+      "Content-Length": Buffer.byteLength(json)
+    });
+    res.end(json);
+  });
+});
+server.once("error", () => ready(-1));
+server.listen(0, "127.0.0.1", () => ready(server.address().port));

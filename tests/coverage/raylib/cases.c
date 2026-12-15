@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
-#include <raylib.h>
+#include "releases.h"
 
 static int scaled(float n) {
   return (int)round(n * 1000);
@@ -135,8 +135,15 @@ static void font_atlas_cases(void) {
          text && strstr(text, "font.baseSize = 4;") != NULL);
   UnloadFileText(text);
   FileRemove("tiny_type.h");
+  watch(font.glyphs);
+  watch(font.recs);
+  watch(font.glyphs[0].image.data);
+  watch(font.glyphs[1].image.data);
   UnloadFont(font);
+  printf("UnloadFont %d\n", release_mask());
+  watch(sheet.data);
   UnloadImage(sheet);
+  printf("UnloadImage %d\n", release_mask());
 }
 
 /* A small SFNT with a space and a triangular outline. Build the big-endian
@@ -202,6 +209,7 @@ static void font_outline_cases(void) {
   font_word(map + 46, 65);
   font_word(map + 50, 2);
   int codes[] = {65, 42, 32};
+  int masks[3] = {0};
   printf("LoadFontData");
   for (int type = FONT_DEFAULT; type <= FONT_SDF; type++) {
     int n = 0;
@@ -223,9 +231,15 @@ static void font_outline_cases(void) {
       printf(" %d %d %d %d %d %d %d %d %d %d", n, a.value, a.offsetX, a.offsetY,
              a.advanceX, im.width, im.height, glyphs[1].advanceX, hash, sum);
     }
+    watch(glyphs);
+    if (glyphs && n == 2) {
+      watch(glyphs[0].image.data);
+    }
     UnloadFontData(glyphs, n);
+    masks[type] = release_mask();
   }
   printf("\n");
+  printf("UnloadFontData %d %d %d\n", masks[0], masks[1], masks[2]);
   Font font = LoadFontFromMemory(".ttf", data, sizeof(data), 20, codes, 3);
   if (IsFontValid(font)) {
     printf("LoadFontFromMemory %d %d %d %d %d %d %d %d\n", font.baseSize,
@@ -306,7 +320,9 @@ static void images(void) {
   int *sequence = LoadRandomSequence(5, -1, 4);
   printf("LoadRandomSequence %d %d %d %d %d\n", sequence[0], sequence[1], sequence[2],
          sequence[3], sequence[4]);
+  watch(sequence);
   UnloadRandomSequence(sequence);
+  printf("UnloadRandomSequence %d\n", release_mask());
   Image noise = GenImageWhiteNoise(8, 6, 0.45f);
   image("GenImageWhiteNoise", noise);
   UnloadImage(noise);
@@ -358,7 +374,9 @@ static void images(void) {
   color("GetImageColor", GetImageColor(im, 1, 2));
   Color *copy = LoadImageColors(im);
   color("LoadImageColors", copy[58]);
+  watch(copy);
   UnloadImageColors(copy);
+  printf("UnloadImageColors %d\n", release_mask());
   ImageDrawLine(&im, 0, 0, 7, 3, BLACK);
   image("ImageDrawLine", im);
   ImageDrawLineV(&im, (Vector2){6, 2}, (Vector2){1, 7}, GOLD);
@@ -435,10 +453,14 @@ static void words(void) {
   int cp[] = {65, 233, 30028};
   char *utf = LoadUTF8(cp, 3);
   printf("LoadUTF8 %s\n", utf);
+  watch(utf);
   UnloadUTF8(utf);
+  printf("UnloadUTF8 %d\n", release_mask());
   int *points = LoadCodepoints(s, &n);
   printf("LoadCodepoints %d %d %d\n", n, points[1], points[2]);
+  watch(points);
   UnloadCodepoints(points);
+  printf("UnloadCodepoints %d\n", release_mask());
   printf("GetCodepointCount %d\n", GetCodepointCount(s));
   int v = GetCodepoint(s + 1, &n);
   printf("GetCodepoint %d %d\n", v, n);
@@ -451,7 +473,12 @@ static void words(void) {
          (unsigned char)unit[1]);
   char **lines = LoadTextLines("red\nblue\ngold", &n);
   printf("LoadTextLines %d %s\n", n, lines[1]);
+  watch(lines);
+  watch(lines[0]);
+  watch(lines[1]);
+  watch(lines[2]);
   UnloadTextLines(lines, n);
+  printf("UnloadTextLines %d\n", release_mask());
   printf("TextFormat %s\n", TextFormat("%s/%d", "abc", 42));
   printf("TextRemoveSpaces %s\n", TextRemoveSpaces("a b  c"));
   printf("GetTextBetween %s\n", GetTextBetween("one[two]three", "[", "]"));
@@ -558,7 +585,12 @@ static void directories(void) {
   printf("LoadDirectoryFiles %d %d %d %d\n", (int)files.count,
          has_path(files, "rl-fixtures/a.txt"), has_path(files, "rl-fixtures/sub"),
          has_path(files, "rl-fixtures/sub/c.txt"));
+  watch(files.paths);
+  for (unsigned i = 0; i < files.count; i++) {
+    watch(files.paths[i]);
+  }
   UnloadDirectoryFiles(files);
+  printf("UnloadDirectoryFiles %d\n", release_mask());
   files = LoadDirectoryFilesEx(root, ".txt", true);
   printf("LoadDirectoryFilesEx %d %d %d %d\n", (int)files.count,
          has_path(files, "rl-fixtures/a.txt"), has_path(files, "rl-fixtures/b.dat"),
@@ -591,13 +623,17 @@ static void data_cases(void) {
   bytes = MemRealloc(bytes, 12);
   bytes[11] = 14;
   printf("MemRealloc %d %d\n", bytes[4], bytes[11]);
+  watch(bytes);
   MemFree(bytes);
+  printf("MemFree %d\n", release_mask());
   const char *file = "sample.txt";
   int n;
   printf("SaveFileText %d\n", SaveFileText(file, "alpha bravo"));
   char *txt = LoadFileText(file);
   printf("LoadFileText %s\n", txt);
+  watch(txt);
   UnloadFileText(txt);
+  printf("UnloadFileText %d\n", release_mask());
   printf("FileExists %d %d\n", FileExists(file), FileExists("absent"));
   printf("GetFileLength %d\n", GetFileLength(file));
   printf("IsPathFile %d\n", IsPathFile(file));
@@ -623,7 +659,9 @@ static void data_cases(void) {
   printf("SaveFileData %d\n", SaveFileData(file, blob, 5));
   bytes = LoadFileData(file, &n);
   printf("LoadFileData %d %d %d\n", n, bytes[1], bytes[3]);
+  watch(bytes);
   UnloadFileData(bytes);
+  printf("UnloadFileData %d\n", release_mask());
   FileRemove(file);
   printf("IsFileExtension %d %d\n", IsFileExtension(file, ".png;.txt"),
          IsFileExtension(file, ".png"));
@@ -692,7 +730,9 @@ static void data_cases(void) {
   UnloadWave(decoded);
   UnloadFileData(floatBytes);
   FileRemove("float.wav");
+  watch(clip.data);
   UnloadWave(clip);
+  printf("UnloadWave %d\n", release_mask());
   UnloadFileData(bytes);
   clip = LoadWave("clip.wav");
   printf("LoadWave %d %d %d\n", clip.sampleRate, clip.frameCount,
@@ -714,7 +754,9 @@ static void data_cases(void) {
   printf("WaveCrop %d %d\n", (int)copy.frameCount, ((short *)copy.data)[0]);
   float *samples = LoadWaveSamples(copy);
   printf("LoadWaveSamples %d %d\n", scaled(samples[0]), scaled(samples[2]));
+  watch(samples);
   UnloadWaveSamples(samples);
+  printf("UnloadWaveSamples %d\n", release_mask());
   WaveFormat(&copy, 22050, 32, 2);
   printf("WaveFormat %u %u %u %d %d\n", copy.frameCount, copy.channels, copy.sampleSize,
          scaled(((float *)copy.data)[1]), scaled(((float *)copy.data)[4]));
@@ -776,7 +818,12 @@ static void camera_cases(void) {
   translation.m0 = translation.m5 = translation.m10 = translation.m15 = 1;
   translation.m14 = -1;
   hit("GetRayCollisionMesh", GetRayCollisionMesh(ray, cube, translation));
+  watch(cube.vertices);
+  watch(cube.texcoords);
+  watch(cube.normals);
+  watch(cube.indices);
   UnloadMesh(cube);
+  printf("UnloadMesh %d\n", release_mask());
   Mesh plane = GenMeshPlane(8, 6, 3, 2);
   printf("GenMeshPlane %d %d %d %d %d\n", plane.vertexCount, plane.triangleCount,
          scaled(plane.vertices[2]), scaled(plane.texcoords[2]), plane.indices[7]);
@@ -885,7 +932,9 @@ static void paint(void) {
   int n;
   Color *palette = LoadImagePalette(stamp, 8, &n);
   printf("LoadImagePalette %d %d %d\n", n, palette[0].g, palette[1].r);
+  watch(palette);
   UnloadImagePalette(palette);
+  printf("UnloadImagePalette %d\n", release_mask());
   UnloadImage(stamp);
   Rectangle box = GetImageAlphaBorder(im, 0.1f);
   printf("GetImageAlphaBorder %d %d %d %d\n", (int)box.x, (int)box.y, (int)box.width,
@@ -945,7 +994,9 @@ static void recording(void) {
   AutomationEventList out = LoadAutomationEventList("out.rae");
   printf("ExportAutomationEventList %d %d %d %d\n", saved, out.count,
          out.events[0].params[0], out.events[1].params[1]);
+  watch(input.events);
   UnloadAutomationEventList(input);
+  printf("UnloadAutomationEventList %d\n", release_mask());
   UnloadAutomationEventList(out);
   FileRemove("input.rae");
   FileRemove("out.rae");
@@ -1308,7 +1359,9 @@ static void models(void) {
   DrawMesh(mesh, mat, identity);
   EndMode3D();
   observe("SetMaterialTexture");
+  watch(mat.maps);
   UnloadMaterial(mat);
+  printf("UnloadMaterial %d\n", release_mask());
   Model model = LoadModelFromMesh(mesh);
   printf("LoadModelFromMesh %d %d %d %d\n", model.meshCount, model.materialCount,
          model.meshes[0].vertexCount, scaled(model.transform.m15));
@@ -1349,7 +1402,13 @@ static void models(void) {
   DrawModelWiresEx(model, center, (Vector3){0, 0, 1}, 15, (Vector3){1, 0.75f, 1}, RED);
   EndMode3D();
   observe("DrawModelWiresEx");
+  watch(model.meshes);
+  watch(model.meshes[0].vertices);
+  watch(model.materials);
+  watch(model.materials[0].maps);
+  watch(model.meshMaterial);
   UnloadModel(model);
+  printf("UnloadModel %d\n", release_mask());
   UnloadRenderTexture(target);
 }
 
@@ -1469,9 +1528,45 @@ static void animation_file(void) {
            scaled(a->keyframePoses[1][1].translation.x),
            scaled(a->keyframePoses[1][1].translation.y));
   }
+  watch(a);
+  if (a && count == 1 && a[0].keyframeCount == 2) {
+    watch(a[0].keyframePoses);
+    watch(a[0].keyframePoses[0]);
+    watch(a[0].keyframePoses[1]);
+  }
   UnloadModelAnimations(a, count);
+  printf("UnloadModelAnimations %d\n", release_mask());
   FileRemove("walk.iqm");
 }
+
+/* A copied Texture2D descriptor outlives the resource. Query the backing
+ * texture and framebuffer registries, never the stale descriptor fields. */
+#ifndef RAYLIB_REFERENCE
+static int texture_live(unsigned id) {
+  return zr_find(id) != NULL;
+}
+
+static int target_live(RenderTexture2D target) {
+  zr_surface *surface = zr_find(target.id);
+  return texture_live(target.texture.id) | ((surface && surface->target) << 1) |
+         ((surface && surface->depth) << 2);
+}
+#else
+/* The pinned Linux archive exports its loaded OpenGL entry points. */
+extern unsigned char (*glad_glIsTexture)(unsigned);
+extern unsigned char (*glad_glIsFramebuffer)(unsigned);
+extern unsigned char (*glad_glIsRenderbuffer)(unsigned);
+
+static int texture_live(unsigned id) {
+  return glad_glIsTexture(id) != 0;
+}
+
+static int target_live(RenderTexture2D target) {
+  return texture_live(target.texture.id) |
+         ((glad_glIsFramebuffer(target.id) != 0) << 1) |
+         ((glad_glIsRenderbuffer(target.depth.id) != 0) << 2);
+}
+#endif
 
 static void drawing(void) {
   Image stamp = GenImageChecked(4, 4, 2, 2, RED, BLUE);
@@ -1499,7 +1594,9 @@ static void drawing(void) {
   decoded = LoadImageFromTexture(loaded);
   image("LoadTexture", decoded);
   UnloadImage(decoded);
+  int live = texture_live(loaded.id);
   UnloadTexture(loaded);
+  printf("UnloadTexture %d %d\n", live, texture_live(loaded.id));
   FileRemove("tile.png");
   Texture2D tex = LoadTextureFromImage(stamp);
   printf("LoadTextureFromImage %d %d %d\n", tex.width, tex.height, tex.format);
@@ -1532,7 +1629,10 @@ static void drawing(void) {
   RenderTexture2D extra = LoadRenderTextureEx(7, 6, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
   printf("LoadRenderTextureEx %d %d %d\n", extra.texture.width, extra.texture.height,
          extra.texture.format);
+  live = target_live(extra);
   UnloadRenderTexture(extra);
+  printf("UnloadRenderTexture %d %d %d\n", live, target_live(extra),
+         texture_live(tex.id));
   target = LoadRenderTexture(24, 24);
   printf("LoadRenderTexture %d %d\n", target.texture.width, target.texture.height);
   printf("IsRenderTextureValid %d %d\n", IsRenderTextureValid(target),

@@ -1,6 +1,6 @@
 /* Compare real device and playback state. Keep the mixer muted so the suite
  * can play independent voices without producing audible test tones. */
-#include <raylib.h>
+#include "releases.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -50,9 +50,13 @@ static void sound_cases(void) {
   PlaySound(a);
   StopSound(alias);
   printf("StopSound %d %d\n", IsSoundPlaying(a), IsSoundPlaying(alias));
+  watch(alias.stream.buffer);
   UnloadSoundAlias(alias);
+  printf("UnloadSoundAlias %d %d\n", release_mask(), IsSoundPlaying(a));
   StopSound(a);
+  watch(a.stream.buffer);
   UnloadSound(a);
+  printf("UnloadSound %d\n", release_mask());
   UnloadSound(file);
 }
 
@@ -95,7 +99,9 @@ static void stream_cases(void) {
   StopAudioStream(stream);
   printf("StopAudioStream %d %d\n", IsAudioStreamPlaying(stream),
          IsAudioStreamProcessed(stream));
+  watch(stream.buffer);
   UnloadAudioStream(stream);
+  printf("UnloadAudioStream %d\n", release_mask());
   SetAudioStreamBufferSizeDefault(0);
 }
 
@@ -135,7 +141,10 @@ static void music_cases(void) {
   StopMusicStream(file);
   printf("StopMusicStream %d %d\n", IsMusicStreamPlaying(file),
          scaled(GetMusicTimePlayed(file)));
+  watch(file.ctxData);
+  watch(file.stream.buffer);
   UnloadMusicStream(file);
+  printf("UnloadMusicStream %d\n", release_mask());
   UnloadMusicStream(music);
   UnloadFileData(bytes);
   SetAudioStreamBufferSizeDefault(0);

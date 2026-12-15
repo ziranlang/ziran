@@ -98,7 +98,8 @@ def main():
         raise ValueError('Pinned raylib inventory differs from the release header')
     source = suite / ('audio.c' if args.audio else 'cases.c')
     binary = directory / ('audio-reference' if args.audio else 'reference')
-    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source,
+    observe = ['-DRAYLIB_REFERENCE', '-Wl,--wrap=free'] if args.suite == 'raylib' else []
+    subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source, *observe,
                     directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
                     '-o', binary], check=True)
     env = os.environ.copy()

@@ -153,6 +153,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
 int zx_default_prepend(ZxRuntime *, ZxValue);
+ZxValue zx_wide_product(ZxRuntime *, int64_t, uint64_t);
 int zx_wide_sum(ZxRuntime *, const ZxHeap *, ZxValue, ZxValue *);
 int zx_wide_integer(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
@@ -381,18 +382,23 @@ static inline ZxValue zx_range_consume(ZxRuntime *r, unsigned op, ZxValue consum
     uint64_t count =
         distance <= 0 ? 0 : 1 + (distance - 1) / (stride > 0 ? stride : -stride);
     if (op == ZX_GUARD_RANGE_SUM) {
-      /* Bound every prefix, including a progression crossing zero. The end
-         terms and their sum fit int64_t. Divide the even factor first. */
+      /* No intermediate sum escapes. Divide the even factor first. With
+         an odd count the endpoints have equal parity, even across zero. */
       if (!count) {
         return zx_number(0);
       }
       int64_t last = x + (int64_t)(count - 1) * stride;
-      uint64_t first_abs = x < 0 ? -x : x, last_abs = last < 0 ? -last : last;
-      uint64_t bound = first_abs > last_abs ? first_abs : last_abs;
-      if (bound <= UINT64_C(9007199254740991) / count) {
-        int64_t pair = x + last, n = (int64_t)count;
-        return zx_number((double)((n & 1) ? n * (pair / 2) : (n / 2) * pair));
+      int64_t pair = x + last;
+      if (count & 1) {
+        pair /= 2;
+      } else {
+        count /= 2;
       }
+      uint64_t magnitude = pair < 0 ? -pair : pair;
+      if (magnitude <= UINT64_C(9007199254740991) / count) {
+        return zx_number((double)(pair * (int64_t)count));
+      }
+      return zx_wide_product(r, pair, count);
     } else if (count <= UINT32_MAX && count <= SIZE_MAX / sizeof(ZxValue)) {
       zx_heap_safepoint(r);
       ZxValue result = zx_heap_value(r, ZX_ARRAY, (size_t)count);

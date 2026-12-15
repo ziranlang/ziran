@@ -450,6 +450,19 @@ static BigInt *big_bits(unsigned op, const BigInt *a, const BigInt *b) {
   return big_decode(x, n * 32, 1);
 }
 
+/* Endpoints and counts of a progression can exceed 53 bits even though
+   every input fits. Multiply the integer factors before publishing them. */
+ZxValue zx_wide_product(ZxRuntime *r, int64_t factor, uint64_t count) {
+  zx_heap_safepoint(r);
+  uint64_t bits = (uint64_t)factor;
+  BigInt *a = big_parts(factor < 0 ? 0 - bits : bits, factor < 0);
+  BigInt *b = big_parts(count, 0);
+  BigInt *product = big_product(a, b);
+  free(a);
+  free(b);
+  return big_value(r, product);
+}
+
 /* Recheck the entire prefix on widening. Even when the partial sum looks
    integral, its inputs may have included fractions. Two unsigned limbs cover
    a size_t count of exact 53-bit terms, including sign extension and carry. */

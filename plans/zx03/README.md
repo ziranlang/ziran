@@ -10,8 +10,9 @@ The CLI implements a subset. Keep the release target on ZX02 until the
 Use `run --target zx03` before a source file or project directory for a
 one-step direct run. It builds the same verified image in memory and runs
 it through the reference executor. On Linux, unchanged standalone Python
-scripts without imports, providers or resources can reuse the verified image
-from the project cache. Measure empty-cache and repeat launches separately.
+scripts can reuse the verified image from the project cache. Built-in imports
+are eligible. Loading another module, provider or resource requires a fresh
+link. Measure empty-cache and repeat launches separately.
 Use a saved image to isolate execution from checkout and compiler startup.
 
 ```sh

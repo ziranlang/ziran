@@ -440,9 +440,13 @@ int main(int argc, char **argv) {
     if (script.path) {
       buffers = &snapshot;
     }
-    compiler_source(&runtime, script.path ? script.path : input, d.root, declarations,
-                    bindings ? stdout : NULL, buffers,
-                    !strcmp(target, "zx03") ? LINK_KEEP_INTERFACES : external_packages);
+    int single_source = compiler_source(
+        &runtime, script.path ? script.path : input, d.root, declarations,
+        bindings ? stdout : NULL, buffers,
+        !strcmp(target, "zx03") ? LINK_KEEP_INTERFACES : external_packages);
+    if (!single_source) {
+      script.path = NULL;
+    }
     if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
       zx_error("cannot finish public type declarations");
     }

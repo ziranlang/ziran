@@ -25,10 +25,12 @@ the image digest, block count, value count and resource offsets. Byte offsets
 refer to the portable image. Instruction counts refer to decoded operations.
 
 The current implementation accepts entry and block-local definitions, with
-cross-block state in cells. Direct calls currently cover owner accessors for
+cross-block state in cells. Scope exits release temporary roots. Lua source
+lines, function ranges, local bindings and upvalue names survive decoding.
+The interpreter and generated code expose the same cells to debug hooks. Direct calls currently cover owner accessors for
 linked translation units. Other calls use dynamic operations. The loader checks
 provider ABI records and delegates actual binding to the existing host. General
-block arguments, arbitrary direct calls, full location and Lua debug metadata,
+block arguments, arbitrary direct calls, full file and column metadata,
 preflight matching of every provider, integer and pointer operations, adaptive
 compilation and the deployment gates remain open. Direct image runs use the reference interpreter.
 

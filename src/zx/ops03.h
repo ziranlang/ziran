@@ -48,11 +48,15 @@ enum {
   V3_ARGUMENT = 54,
   V3_REST = 55,
   V3_RENEW = 56,
+  V3_LINE = 61,
+  V3_LUA_INFO = 62,
+  V3_LUA_SCOPE = 63,
   V3_JUMP = 80,
   V3_BRANCH = 81,
   V3_RETURN = 82,
   V3_THROW = 83,
-  V3_LUA_TAIL = 86
+  V3_LUA_TAIL = 86,
+  V3_SCOPE_EXIT = 87
 };
 
 static const char *const zx03_interfaces[] = {"zx.native", "zx.service",

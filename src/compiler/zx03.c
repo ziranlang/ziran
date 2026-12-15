@@ -75,7 +75,7 @@ typedef struct {
   uint32_t **imports;
   const ZxFunction *fn;
   uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
-  uint32_t *numbers, *immutable, *dirty;
+  uint32_t *numbers, *immutable, *dirty, *named;
   uint32_t *live;
   size_t width;
   size_t instructions;
@@ -103,6 +103,11 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
   if (reg >= l->fn->registers) {
     zx_error("ZX03 bad input register");
   }
+  /* A Lua debug hook or a nested call can modify a named local. Its cell
+   * remains authoritative even for two reads in the same basic block. */
+  if (l->named[reg]) {
+    return EMIT(GET, DYN, l->spill[reg]);
+  }
   if (l->value[reg] == NONE) {
     if (l->spill[reg] == NONE) {
       zx_error("ZX03 missing incoming value");
@@ -113,6 +118,11 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
 }
 
 static void write_value(Lower *l, uint32_t reg, uint32_t id) {
+  if (l->named[reg]) {
+    l->numbers[reg] = 0;
+    EMIT(SET, VOID, l->spill[reg], id);
+    return;
+  }
   l->value[reg] = id;
   l->dirty[reg] = 1;
 }
@@ -160,8 +170,9 @@ static void analyze(Lower *l) {
       if (!l->blocks[next]) {
         queue[tail++] = next;
       }
-      if (!l->blocks[next] || ends_block(op->op)) {
-        l->blocks[next] = ends_block(op->op) ? 1 : NONE;
+      int split = ends_block(op->op) || op->op == ZX_OP_CLEAR;
+      if (!l->blocks[next] || split) {
+        l->blocks[next] = split ? 1 : NONE;
       }
     }
   }
@@ -251,7 +262,21 @@ static void analyze(Lower *l) {
         break;
       case ZX_OP_LINE:
       case ZX_OP_LUA_DEBUG_INFO:
+        dest = 0;
+        break;
       case ZX_OP_LUA_DEBUG_SCOPE:
+        for (uint32_t k = 3; k < op->count; k += 2) {
+          if (!(a[k] & 1)) {
+            uint32_t slot = a[k] >> 1;
+            if (slot >= f->registers) {
+              zx_error("ZX03 invalid debug register");
+            }
+            l->named[slot] = 1;
+            l->spill[slot] = 0;
+          }
+        }
+        dest = 0;
+        break;
       case ZX_OP_JUMP:
         dest = 0;
         break;
@@ -348,6 +373,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   l->locals = slots(f->locals);
   l->captures = slots(f->captures);
   l->dirty = slots(f->registers);
+  l->named = slots(f->registers);
   l->numbers = slots(f->registers);
   l->immutable = slots(f->locals);
   for (uint32_t i = 0; i < f->arity; i++) {
@@ -368,6 +394,9 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   analyze(l);
   l->next = l->lua && !l->init ? 1 : f->arity;
   start_block(l, l->next);
+  if (f->code[0].op == ZX_OP_LUA_DEBUG_INFO) {
+    instruction(l, V3_LUA_INFO, V3_VOID, f->code[0].count, f->code[0].args);
+  }
   l->nil = instruction(l, V3_UNDEFINED, V3_DYN, 0, NULL);
   for (uint32_t i = 0; i < f->locals; i++) {
     uint32_t arg = i < f->arity ? i : l->nil;
@@ -392,7 +421,11 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     if (l->blocks[i] != NONE) {
       if (i && l->blocks[i - 1] && !ends_block(f->code[i - 1].op)) {
         flush_values(l, l->blocks[i], 0);
-        EMIT(JUMP, VOID, l->blocks[i], 0);
+        if (f->code[i - 1].op == ZX_OP_CLEAR) {
+          EMIT(SCOPE_EXIT, VOID, l->blocks[i], 0);
+        } else {
+          EMIT(JUMP, VOID, l->blocks[i], 0);
+        }
       }
       start_block(l, 0);
       for (uint32_t j = 0; j < f->registers; j++) {
@@ -419,14 +452,29 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     switch (code) {
     case ZX_OP_CLEAR:
       for (uint32_t j = 0; j < a[1]; j++) {
-        l->numbers[a[0] + j] = 0;
-        write_value(l, a[0] + j, l->nil);
+        uint32_t reg = a[0] + j;
+        if (l->spill[reg] != NONE) {
+          EMIT(SET, VOID, l->spill[reg], l->nil);
+        }
+        l->dirty[reg] = 0;
       }
       continue;
     case ZX_OP_LINE:
-    case ZX_OP_LUA_DEBUG_INFO:
-    case ZX_OP_LUA_DEBUG_SCOPE:
+      EMIT(LINE, VOID, a[0]);
       continue;
+    case ZX_OP_LUA_DEBUG_INFO:
+      continue;
+    case ZX_OP_LUA_DEBUG_SCOPE: {
+      uint32_t *scope = slots(op->count);
+      memcpy(scope, a, op->count * sizeof *scope);
+      for (uint32_t k = 3; k < op->count; k += 2) {
+        uint32_t slot = a[k] >> 1;
+        scope[k] = (a[k] & 1) ? l->locals[slot] : l->spill[slot];
+      }
+      instruction(l, V3_LUA_SCOPE, V3_VOID, op->count, scope);
+      free(scope);
+      continue;
+    }
     case ZX_OP_UNDEFINED:
       v = l->nil;
       break;
@@ -590,6 +638,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->numbers[a[0]] = number;
     write_value(l, a[0], v);
   }
+  free(l->named);
   free(l->dirty);
   free(l->live);
   free(l->numbers);

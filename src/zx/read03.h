@@ -250,6 +250,34 @@ static void decode_op03(Decode03 *d, int last) {
   require03(in, type == V3_##t && n == (len), "instruction signature mismatch")
 #define VALUE(i, t) input03(d, a[i], V3_##t)
   switch (op) {
+  case V3_LINE:
+    SHAPE(VOID, 1);
+    emit03(d, ZX_OP_LINE, 1)[0] = a[0];
+    break;
+  case V3_LUA_INFO:
+    require03(in,
+              !type && !d->block && !d->fn->length && n >= 2 &&
+                  ((d->signature.pack == 1 && n - 2 < d->fn->captures) ||
+                   (!d->signature.result && !d->signature.arity && n == 2)),
+              "invalid Lua function metadata");
+    for (uint32_t i = 2; i < n; i++) {
+      require03(in, a[i] < d->text, "invalid Lua upvalue name");
+    }
+    memcpy(emit03(d, ZX_OP_LUA_DEBUG_INFO, n), a, n * sizeof *a);
+    break;
+  case V3_LUA_SCOPE:
+    require03(in,
+              !type && n >= 2 && !(n & 1) && d->fn->length &&
+                  d->fn->code[0].op == ZX_OP_LUA_DEBUG_INFO,
+              "invalid Lua scope");
+    for (uint32_t i = 2; i < n; i += 2) {
+      Value03 cell = VALUE(i + 1, CELL);
+      require03(in, a[i] < d->text && !cell.capture && cell.slot <= UINT32_MAX / 2,
+                "invalid Lua debug local");
+      a[i + 1] = (cell.slot << 1) | 1;
+    }
+    memcpy(emit03(d, ZX_OP_LUA_DEBUG_SCOPE, n), a, n * sizeof *a);
+    break;
   case V3_UNDEFINED:
   case V3_NULL:
     SHAPE(DYN, 0);
@@ -475,8 +503,13 @@ static void decode_op03(Decode03 *d, int last) {
       }
     }
     break;
+  case V3_SCOPE_EXIT:
   case V3_JUMP:
     SHAPE(VOID, 2);
+    if (op == V3_SCOPE_EXIT) {
+      require03(in, d->block != 0, "scope exit from entry");
+      emit03(d, ZX_OP_CLEAR, 2);
+    }
     require03(in, !a[1], "unsupported edge arguments");
     edge03(d, a[0]);
     if (a[0] != d->block + 1) {
@@ -530,6 +563,20 @@ static void promote03(ZxFunction *fn) {
   for (uint32_t i = 0; i < fn->length; i++) {
     ZxInstruction *op = &fn->code[i];
     uint32_t *slot;
+    if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
+      for (uint32_t k = 3; k < op->count; k += 2) {
+        uint32_t id = op->args[k] >> 1;
+        if (slots[id] == UINT32_MAX) {
+          if (!regs[id]) {
+            regs[id] = ++fn->registers;
+          }
+          op->args[k] = (regs[id] - 1) << 1;
+        } else {
+          op->args[k] = (slots[id] << 1) | 1;
+        }
+      }
+      continue;
+    }
     if (op->op == ZX_OP_LOCAL_NEW || op->op == ZX_OP_LOCAL_SET) {
       slot = &op->args[0];
     } else if (op->op == ZX_OP_LOCAL_GET || op->op == ZX_OP_CELL_LOCAL) {
@@ -605,6 +652,13 @@ static void body03(Decode03 *d) {
   require03(in, end == d->blocks, "unreachable block");
   for (uint32_t i = 0; i < fn->length; i++) {
     ZxInstruction *op = &fn->code[i];
+    /* Block temporaries share one range. A scope exit releases the entire
+       range, including stale slots from a longer predecessor. Entry values
+       and promoted cells are outside the range. */
+    if (op->op == ZX_OP_CLEAR) {
+      op->args[0] = base;
+      op->args[1] = fn->registers - base;
+    }
     if (op->op == ZX_OP_JUMP || op->op == ZX_OP_BRANCH) {
       uint32_t *dest = &op->args[op->op == ZX_OP_BRANCH];
       *dest = d->cfg[*dest].start;

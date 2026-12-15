@@ -1,4 +1,4 @@
-#include "../zx/heap.h"
+#include "../zx/host_bindings.h"
 #include "../zx/json.h"
 #include "../zx/opcodes.h"
 #include "providers.h"
@@ -69,11 +69,7 @@ static void collect_module_names(Driver *d, ZxValue names, const ZxProgram *p,
         continue;
       }
       ZxHeap *name = binding.heap;
-      /* The Linux host owns the kernel boundary independently of modules. */
-      if ((name->length == sizeof u"platform.linux.syscall" / 2 - 1 &&
-           !memcmp(name->text, u"platform.linux.syscall", name->length * 2)) ||
-          (name->length == sizeof u"platform.linux.abi" / 2 - 1 &&
-           !memcmp(name->text, u"platform.linux.abi", name->length * 2))) {
+      if (zx_host_binding(name)) {
         continue;
       }
       /* The Android host provides these bindings directly to applications. */

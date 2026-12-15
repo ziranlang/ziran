@@ -1,6 +1,7 @@
 #include "../../zx/runtime.h"
 #if defined(__linux__) && !defined(__ANDROID__)
 #include "linux.h"
+#include "tk.h"
 #endif
 
 static int random_bytes(void *host, unsigned char *bytes, size_t length) {
@@ -21,5 +22,6 @@ void zx_host_prepare(ZxRuntime *r) {
 #if defined(__linux__) && !defined(__ANDROID__)
   zx_register_native(r, "platform.linux.syscall", linux_syscall);
   zx_register_native(r, "platform.linux.abi", linux_abi);
+  zx_register_native(r, "platform.tk", tk_host);
 #endif
 }

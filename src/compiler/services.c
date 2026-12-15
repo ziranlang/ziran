@@ -775,6 +775,7 @@ static void services(Driver *d, const char *target, const char *output,
       host.dependencies = dependencies;
     }
     driver_system_libraries(d, target, provider, name, manifest);
+    driver_link_options(d, target, provider, directory, manifest);
     char *initializer = text(d, prepare);
     if (!c_identifier(initializer)) {
       zx_error("invalid service initializer");

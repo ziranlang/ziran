@@ -459,6 +459,7 @@ static void plan_library(Driver *d, const HostProviders *providers,
     driver_package_flags(&compile, package_flags(d, provider->packages, 0));
     driver_package_flags(&link, flags_from_packages);
   }
+  driver_search_paths(d, &compile, &link);
 #ifdef _WIN32
   (void)plan;
   build_dll(d, path, &compile, &sources, &link);
@@ -527,6 +528,13 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
   if (flags_from_packages) {
     key_text(d, key, "pkg-config-runtime-paths");
     key_text(d, key, flags_from_packages);
+  }
+  ZxValue searched[] = {d->include_paths, d->library_paths};
+  for (size_t i = 0; i < 2; i++) {
+    if (searched[i].type == ZX_ARRAY) {
+      key_text(d, key, i ? "library-paths" : "include-paths");
+      append(d->runtime, key, searched[i]);
+    }
   }
   if (provider->identity) {
     key_text(d, key, provider->identity);

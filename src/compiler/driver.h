@@ -18,7 +18,12 @@ typedef struct {
   /* NDK system libraries an Android build links, as "name\tmodule" texts. */
   ZxValue android_libraries;
   ZxValue windows_libraries;
+  /* Header and library folders of prebuilt C libraries and extra executable
+     link flags, from Windows providers. */
+  ZxValue include_paths, library_paths, link_flags;
   int windows;
+  /* A Windows provider opens its own window: link for the GUI subsystem. */
+  int windowed;
   char **args;
   size_t count, capacity;
 } Driver;
@@ -53,6 +58,9 @@ int driver_native_ui_host(Driver *, const char *target);
 void driver_native_services(Driver *, ZxValue names);
 void driver_system_libraries(Driver *, const char *target, ZxValue provider,
                              const char *name, const char *manifest);
+void driver_link_options(Driver *, const char *target, ZxValue provider,
+                         const char *directory, const char *manifest);
+void driver_search_paths(Driver *, Driver *compile, Driver *link);
 typedef struct HostProviders HostProviders;
 void driver_natives(Driver *, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,

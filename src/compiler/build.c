@@ -419,6 +419,20 @@ void driver_package_flags(Driver *d, char *flags) {
   }
 }
 
+/* Header and library folders that Windows providers name in their descriptors. */
+void driver_search_paths(Driver *d, Driver *compile, Driver *link) {
+  ZxValue lists[] = {d->include_paths, d->library_paths};
+  for (size_t i = 0; i < 2; i++) {
+    for (size_t k = 0; lists[i].type == ZX_ARRAY && k < lists[i].heap->length; k++) {
+      char *bytes = zx_to_utf8(d->runtime, lists[i].heap->items[k]);
+      char *path = source_text(&d->arena, bytes, strlen(bytes));
+      free(bytes);
+      driver_argument(i ? link : compile, i ? "-L" : "-I");
+      driver_argument(i ? link : compile, path);
+    }
+  }
+}
+
 static void packages(Driver *d, const char *const *names) {
   Driver pkg = {.root = d->root, .runtime = d->runtime};
   driver_argument(&pkg, "pkg-config");
@@ -667,12 +681,22 @@ void driver_native(Driver *d, const char *target, const char *output) {
     driver_ui_libraries(d, d);
   }
   driver_services(d, target, driver_path(d, scratch, "services.h"), 1);
+  driver_search_paths(d, d, d);
   if (d->windows) {
     driver_argument(d, "-lbcrypt");
     ZxValue libraries = d->windows_libraries;
     for (size_t i = 0; libraries.type == ZX_ARRAY && i < libraries.heap->length; i++) {
       const char *name = zx_to_utf8(d->runtime, libraries.heap->items[i]);
       driver_argument(d, suffix(d, "-l", name));
+    }
+    libraries = d->link_flags;
+    for (size_t i = 0; libraries.type == ZX_ARRAY && i < libraries.heap->length; i++) {
+      char *flag = zx_to_utf8(d->runtime, libraries.heap->items[i]);
+      driver_argument(d, source_text(&d->arena, flag, strlen(flag)));
+      free(flag);
+    }
+    if (d->windowed) {
+      driver_argument(d, "-mwindows");
     }
   }
   driver_argument(d, "-lm");

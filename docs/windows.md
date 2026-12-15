@@ -35,6 +35,41 @@ Provider DLLs use the runner's exported ABI, and the application package can
 move without rebuilding. Window rendering still requires a Windows graphical
 provider; the tools report that requirement explicitly.
 
+## Prebuilt C libraries
+
+A `windows` block in `native.json` or `service.json` names the libraries it
+links in `libraries`. Windows has no `pkg-config` for prebuilt libraries, so the
+block can also name their folders: `includePaths` for headers and
+`libraryPaths` for static or import libraries, absolute or relative to the
+descriptor. Providers and native executables compile and link with them:
+
+```json
+{
+  "register": "zx_game_register",
+  "windows": {
+    "sources": ["raylib_bind.c"],
+    "includePaths": ["raylib/include"],
+    "libraryPaths": ["raylib/lib"],
+    "libraries": ["raylib", "opengl32", "gdi32", "winmm"],
+    "linkFlags": ["-static"],
+    "windowed": true
+  }
+}
+```
+
+`linkFlags` adds flags to the link of a native executable. `-static` keeps it
+free of the toolchain's runtime DLLs, such as `libwinpthread-1.dll`; provider
+DLLs already link statically. The accepted flags are `-static`,
+`-static-libgcc`, `-static-libstdc++`, `-s`, `-Wl,--gc-sections`,
+`-Wl,--strip-all`, `-Wl,--strip-debug`, `-Wl,--no-insert-timestamp` and
+`-Wl,--large-address-aware`. List each option as a separate string.
+
+`"windowed": true` marks a provider that opens its own window. A native
+executable that uses it links for the Windows GUI subsystem (`-mwindows`), so it
+starts without a console window. Its output still reaches pipes and files, but
+a console that starts it does not show the output. Other targets never read the
+`windows` block, so the key has no effect there.
+
 ## Local verification
 
 On Linux, install MinGW-w64, Wine, Python 3.11 or later, and 7-Zip. Fetch the

@@ -95,6 +95,9 @@
 - Support `droppedFiles()` in web apps. Browser providers can retrieve each dropped
   file once through `host.takeDroppedFile(path)` without exposing local file paths.
 
+- Keep the prompt visible in windowed Studio and fit managed terminal panes
+  on Linux and the web when the window changes size.
+
 - Read changed xterm rows in a single pass and skip named-key lookups for
   ordinary text. Use SSE2 on x86-64 for long JSON strings while preserving
   portable C behavior for other targets.

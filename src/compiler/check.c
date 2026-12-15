@@ -81,7 +81,13 @@ void check_join_assignments(Check *c, Narrow *base, Check *first, Narrow *entry,
     } else {
       Type *alternate = check_known(other, name);
       if (alternate) {
-        check_remember(c, name, check_union(c->frontend, v->type, alternate));
+        /* A primitive guard on any only narrows the matching branch.
+         * Merging back with the unrestricted path restores any. */
+        Type *joined = v->type->kind == TYPE_ANY ? v->type
+                       : alternate->kind == TYPE_ANY
+                           ? alternate
+                           : check_union(c->frontend, v->type, alternate);
+        check_remember(c, name, joined);
         c->flow->assigned = v->assigned && check_assigned(other, name);
       }
     }
@@ -370,6 +376,8 @@ int check_statement(Check *c, Node *n) {
       } else {
         check_expression(&body, n->a, NULL);
       }
+      /* The initializer executes even when the loop body never runs. */
+      c->flow = body.flow;
     }
     Node *condition = n->kind == N_FOR ? n->b : n->a;
     if (condition) {

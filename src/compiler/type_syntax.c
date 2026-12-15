@@ -704,6 +704,7 @@ static Node *type_atom(Parser *p) {
       } else if (token_is(l, "(") || token_is(l, "<")) {
         prop->flags |= F_METHOD_NAME;
         prop->annotation = signature(p, 0, ":", prop);
+        prop->annotation->flags |= F_METHOD_NAME;
       } else if (!token_is(l, ":") &&
                  (token_is(l, ";") || token_is(l, ",") || token_is(l, "}") ||
                   l->token.line_break_before)) {

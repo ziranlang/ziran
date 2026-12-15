@@ -162,20 +162,30 @@ static int signature_assignable(Type *from, Type *to, unsigned depth,
       }
     }
   }
+  /* Method and constructor declarations keep TypeScript's bivariant
+   * parameter relation. Function-valued properties stay contravariant. */
+  int bivariant = to->method_signature;
   Type *from_rest = from->rest ? from->parameters[from->arity - 1] : NULL;
   Type *to_rest = to->rest ? to->parameters[to->arity - 1] : NULL;
   size_t count = from->arity < to->arity ? from->arity : to->arity;
   for (size_t i = 0; i < count; i++) {
-    if (!assignable(to->parameters[i], from->parameters[i], depth + 1, path)) {
+    Type *source = from->parameters[i], *target = to->parameters[i];
+    /* A callback is itself a signature. Its inputs and return value must
+     * have the correct variance even when passed to a method. */
+    int callback = source->kind == ZX_FUNCTION && target->kind == ZX_FUNCTION;
+    if (!assignable(target, source, depth + 1, path) &&
+        !(bivariant && !callback && assignable(source, target, depth + 1, path))) {
       return 0;
     }
   }
   for (size_t i = count; from_rest && i < to->arity; i++) {
-    if (!assignable(to->parameters[i], from_rest, depth + 1, path)) {
+    if (!assignable(to->parameters[i], from_rest, depth + 1, path) &&
+        !(bivariant && assignable(from_rest, to->parameters[i], depth + 1, path))) {
       return 0;
     }
   }
-  if (from_rest && to_rest && !assignable(to_rest, from_rest, depth + 1, path)) {
+  if (from_rest && to_rest && !assignable(to_rest, from_rest, depth + 1, path) &&
+      !(bivariant && assignable(from_rest, to_rest, depth + 1, path))) {
     return 0;
   }
   return (to->result->kind == ZX_VOID && !to->result->name) ||
@@ -447,6 +457,16 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       return from->kind == scalar ||
              (from->kind == ZX_OBJECT && from->name && !strcmp(from->name, to->name));
     }
+  }
+  /* A tuple supplies individual properties in addition to its numeric
+   * index. Do not let the index imply that an absent position exists. */
+  if (from->kind == ZX_ARRAY && from->syntax && from->syntax->kind == N_TYPE_TUPLE &&
+      to->kind == ZX_OBJECT && to->properties && !to->library_name && !to->element) {
+    Type length = {.kind = ZX_NUMBER};
+    Symbol size = {.name = "length", .type = &length, .next = from->properties};
+    Type shape = {
+        .kind = ZX_OBJECT, .properties = &size, .number_index = from->element};
+    return assignable(&shape, to, depth + 1, path);
   }
   /* Strings and arrays structurally satisfy length-only views. */
   if ((from->kind == ZX_STRING || from->kind == ZX_ARRAY) && to->kind == ZX_OBJECT &&

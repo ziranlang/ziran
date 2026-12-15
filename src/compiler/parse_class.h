@@ -2038,7 +2038,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
             "index signature.");
       }
       Node *method = class_node(member, N_FUNCTION, NULL);
-      method->flags |= member->flags & F_ASYNC;
+      method->flags |= member->flags & (F_ASYNC | F_METHOD_NAME);
       Lexer type_start = *l;
       method->type_parameters = parse_type_parameters(p);
       int is_constructor = !accessor && !computed && !(js_class && is_static) &&
@@ -2485,6 +2485,18 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                             "TS1442: Expected '=' for property initializer.");
       }
       parse_semicolon(p);
+      /* An initializer can absorb the next computed key as an index and
+       * call. The following block then belongs to the enclosing statement
+       * list. Leave its braces for that parser to recover independently. */
+      if (!js_class && member->b && token_is(l, "{")) {
+        if (l->token.line_break_before) {
+          source_syntax_diagnostic(l->source, l->token.start,
+                                   "TS1068: Unexpected token. A constructor, method, "
+                                   "accessor, or property was expected.");
+          p->syntax_error = 1;
+        }
+        break;
+      }
     }
     if (member->d && !(member->flags & (F_AMBIENT | F_ABSTRACT))) {
       parse_append(&keys, &last_key, class_key_binding(member, outer_keys));

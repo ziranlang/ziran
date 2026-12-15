@@ -1,6 +1,24 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "tuple-numeric-properties",
+    "syntax/ArrayLiteralExpression",
+    "interface Slots {0:string;2:number;} function view(s:Slots){return s[0]+':'+s[2];} export function main(){const values:Slots=['run',true,4];const pair:[string,boolean,number]=['end',false,9];print(view(values),view(pair),view(['next',0,5]));}",
+    "run:4 end:9 next:5"
+  ],
+  [
+    "method-parameter-variance",
+    "syntax/ClassDeclaration",
+    "interface Wide{run(x:string):string;} class Narrow {run(x:string):string;run(x:'ok'){return x.toUpperCase();}} export function main(){const instance:Wide=new Narrow();print(instance.run('ok'));}",
+    "OK"
+  ],
+  [
+    "loop-initializer-assignment",
+    "syntax/ForStatement",
+    "export function main(){let label:string;for(label='ready';label.length<3;label+='!'){}print(label);for(var i=1;i<4;i++){}print(i);}",
+    "ready\n4"
+  ],
+  [
     "catch-narrowing-intl-overloads",
     "syntax/CatchClause",
     "function explain(x:unknown){try{throw x;}catch(e){if(e instanceof Error)return e.message;if(e && typeof e==='object' && 'code' in e && typeof e.code==='string')return e.code.toUpperCase();return 'other';}} function pick(x:number):string;function pick(x:bigint):string;function pick(x:number|bigint){return typeof x;} export function main(){print(explain(new Error('oops')),explain({code:'ok'}),explain(42));const nf=new Intl.NumberFormat('en-US');print(nf.formatToParts()[0].type,nf.formatToParts(undefined)[0].value,nf.format(23n),nf.format('1.25'));print(pick(2n),pick(2));}",
@@ -539,6 +557,48 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "tuple-numeric-missing",
+    "syntax/ArrayLiteralExpression",
+    "export function main(){const slots:{0:string;2:number}=['ok',false];}",
+    "TS2741"
+  ],
+  [
+    "tuple-numeric-wrong",
+    "syntax/ArrayLiteralExpression",
+    "export function main(){const slots:{0:string;2:number}=['ok',false,'bad'];}",
+    "TS2322"
+  ],
+  [
+    "method-parameter-disjoint",
+    "syntax/ClassDeclaration",
+    "class C{f(x:number):string;f(x:string){return x;}} export function main(){}",
+    "TS2394"
+  ],
+  [
+    "strict-function-property",
+    "syntax/TypeLiteral",
+    "type Wide={run:(x:string)=>void};declare const obj:{run(x:'ok'):void};export function main(){const target:Wide=obj;}",
+    "TS2322"
+  ],
+  [
+    "catch-skipped-initializer",
+    "syntax/VariableDeclaration",
+    "export function main(){try{var x=1;}catch{print(x);}}",
+    "TS2454"
+  ],
+  [
+    "unassigned-map-context",
+    "syntax/CallExpression",
+    "export function main(){let values:string[];values.map(v=>v.missing);}",
+    "TS2339"
+  ],
+  [
+    "computed-name-flow",
+    "syntax/ClassDeclaration",
+    "export function main(){let x:number;class C{[(x=1,'key')](){}}print(x);}",
+    "TS2454"
+  ],
   [
     "catch-unknown",
     "syntax/CatchClause",

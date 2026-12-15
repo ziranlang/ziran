@@ -1225,11 +1225,23 @@ static uint32_t generator_instance(Function *f, Node *at, uint32_t instance) {
   return TEMP(f, CALL, set, instance, prototype);
 }
 
-/* A value passed as {} can have any non-nullish runtime tag. */
+/* Structural types can be implemented by values with different ZX tags.
+ * In particular, a tuple and an object can supply the same indexed fields. */
 static int signature_kind(Type *type) {
   if (type && type->kind == TYPE_UNION) {
     int a = signature_kind(type->element), b = signature_kind(type->result);
     return a == b ? a : TYPE_UNKNOWN;
+  }
+  if (type && type->kind == ZX_OBJECT && type->properties && !type->library_name &&
+      !type->element && !type->symbol_index) {
+    for (Symbol *field = type->properties; field; field = field->next) {
+      if (!field->optional && strcmp(field->name, "length") &&
+          strcmp(field->name, "toString") &&
+          !frontend_numeric_member_name(field->name)) {
+        return ZX_OBJECT;
+      }
+    }
+    return TYPE_UNKNOWN;
   }
   return frontend_empty_structure(type) ? TYPE_UNKNOWN : frontend_kind(type);
 }

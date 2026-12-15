@@ -1143,8 +1143,18 @@ static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signatu
     default:
       break;
     }
-    if (value && !(generic ? overload_shape(value, parameter)
-                           : check_assignable(value, parameter, 0))) {
+    /* An outer type parameter is fixed for this call. Only the parameters
+     * declared by this overload can be inferred from the argument. */
+    int infer = generic;
+    if (infer && parameter->syntax && parameter->syntax->kind == N_TYPE_PARAMETER) {
+      Node *local = syntax->type_parameters;
+      while (local && local != parameter->syntax) {
+        local = local->next;
+      }
+      infer = local != NULL;
+    }
+    if (value && !(infer ? overload_shape(value, parameter)
+                         : check_assignable(value, parameter, 0))) {
       return 0;
     }
     /* An array literal also fits an object type such as ArrayLike. */

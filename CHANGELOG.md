@@ -8,6 +8,9 @@
 - Refresh Raylib coverage to 603 of 619 APIs passing, including managed-window
   transitions and real browser URL opening. Keep 16 APIs untested.
 
+- Reuse identical literals and pure typed expressions within a basic block
+  when writing portable ZX images. Preserve mutable reads and callback order.
+
 - Document the [ZX04 proposal](plans/zx04/README.md) and the criteria for
   changing the portable format, choosing native backends and retiring ZX03 code.
 

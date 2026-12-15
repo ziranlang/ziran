@@ -80,6 +80,12 @@ static uint32_t accessor(Linkage *link, uint32_t caller, uint32_t owner, uint32_
 }
 
 typedef struct {
+  uint32_t offset, value;
+} Expression;
+
+enum { EXPRESSION_SLOTS = 128 };
+
+typedef struct {
   Graph *out;
   Linkage *link;
   uint32_t **imports;
@@ -91,15 +97,54 @@ typedef struct {
   size_t width;
   size_t instructions;
   int init, lua;
+  Expression expressions[EXPRESSION_SLOTS];
 } Lower;
+
+/* Only reuse immutable SSA operands. A text key is constant even when a call
+ * changes its table, but the lookup, any cell reads and the call must run.
+ * Compare literal words exactly, including the sign of zero and NaN bits. */
+static int reusable(uint32_t op, uint32_t type) {
+  switch (op) {
+  case V3_CONST:
+  case V3_STRING:
+  case V3_LITERAL:
+  case V3_BOX:
+  case V3_COMPARE:
+    return 1;
+  case V3_ADD:
+  case V3_SUB:
+  case V3_MUL:
+  case V3_NEG:
+    return type == V3_F64;
+  default:
+    return 0;
+  }
+}
 
 static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
                             const uint32_t *words) {
   Graph *g = l->out;
-  g->words[l->instructions]++;
   if (n > UINT32_MAX / 4 - 3) {
     zx_error("ZX03 instruction too large");
   }
+  if (reusable(op, type)) {
+    uint32_t hash = op * 31u + type;
+    for (size_t i = 0; i < n; i++) {
+      hash = (hash ^ words[i]) * 16777619u;
+    }
+    Expression *entry = &l->expressions[(hash ^ (hash >> 16)) % EXPRESSION_SLOTS];
+    /* Offsets survive graph reallocations. Only definitions after this
+       block's instruction count dominate here without a control-flow proof. */
+    if (entry->offset > l->instructions) {
+      const uint32_t *prev = g->words + entry->offset;
+      if (prev[0] == op && prev[1] == type && prev[2] == n &&
+          !memcmp(prev + 3, words, n * sizeof *words)) {
+        return entry->value;
+      }
+    }
+    *entry = (Expression){(uint32_t)g->size, l->next};
+  }
+  g->words[l->instructions]++;
   uint32_t *out = reserve(g, n + 3);
   out[0] = op;
   out[1] = type;

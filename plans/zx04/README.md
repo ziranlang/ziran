@@ -353,14 +353,18 @@ interval or peak memory. Repeat under matched thermal conditions and hold
 promotion if a regression persists without an explicit tradeoff decision.
 Report absolute milliseconds and bytes alongside percentages.
 
-## First implementation handoff
+## Implementation handoff
 
-- [ ] Freeze the two consumers and produce the graph and counter comparison
-      from milestone 0. Identify the first avoidable operation in the hot loop.
-- [ ] Make one shared optimization on ZX03. Verify mutation, error order,
-      saved-image execution, all campaign results and the second consumer.
-- [ ] Record the format decision with the smallest reproducible example.
-      Start a new wire specification only if that example requires it.
+The [first shared optimization](first-pass.md) reuses identical typed
+expressions within a basic block. The reopened ZX03 graph preserves the
+change. This experiment needs no format revision.
+
+- [ ] Trace the remaining integer normalizations from C99 lowering through
+      the byte scan. Prove input ranges before removing a conversion.
+- [ ] Measure the cost of the six mutable lookups in `ShoveyByte` separately
+      from constant materialization. Preserve mutation and callback behavior.
+- [ ] Compare existing array, pointer and byte operations with the candidate
+      view contract in milestone 2 before deciding on a new wire version.
 
 Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source

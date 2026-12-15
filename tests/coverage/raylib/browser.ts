@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+// Execute the packaged application with its real WebAudio service. Audio
+// requires trusted user activation, so hold the entry script until a private
+// browser key event has activated the document. No autoplay override is used.
+const [root, entry, features] = process.argv.slice(2);
+const directory = path.dirname(entry);
+const stem = path.basename(entry);
+const names = new Set<string>(JSON.parse(fs.readFileSync(features, "utf8")));
+const { chromium } = createRequire(path.join(root, "package.json"))("playwright-core");
+let release!: () => void;
+let requested!: () => void;
+const activation = new Promise<void>((resolve) => (release = resolve));
+const pending = new Promise<void>((resolve) => (requested = resolve));
+const server = http.createServer(async (request, response) => {
+  try {
+    const name = new URL(request.url!, "http://localhost").pathname.slice(1);
+    if (name === "favicon.ico") {
+      response.writeHead(204).end();
+      return;
+    }
+    if (
+      path.basename(name) !== name ||
+      (!name.startsWith(stem + ".") && !name.startsWith(stem + "-"))
+    ) {
+      response.writeHead(404).end();
+      return;
+    }
+    const file = path.join(directory, name);
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
+      response.writeHead(404).end();
+      return;
+    }
+    if (name === stem + ".js") {
+      requested();
+      await activation;
+    }
+    const types: Record<string, string> = {
+      ".html": "text/html",
+      ".js": "text/javascript",
+      ".mjs": "text/javascript",
+      ".wasm": "application/wasm"
+    };
+    response.setHeader(
+      "Content-Type",
+      types[path.extname(name)] ?? "application/octet-stream"
+    );
+    fs.createReadStream(file).pipe(response);
+  } catch (error) {
+    response.writeHead(500).end(String(error));
+  }
+});
+await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+let browser;
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium",
+    headless: true,
+    args: ["--no-sandbox"]
+  });
+  const page = await browser.newPage();
+  const errors: string[] = [];
+  let output = "";
+  page.on("pageerror", (error: Error) => errors.push(error.message));
+  page.on("console", (message: { text(): string }) => {
+    const text = message.text();
+    if (text.length === 1) {
+      output += text;
+    } else if (names.has(text.split(" ")[0])) {
+      output += text + "\n";
+    }
+  });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  await page.goto(`http://127.0.0.1:${address.port}/${stem}.html`, {
+    waitUntil: "commit"
+  });
+  await Promise.race([
+    pending,
+    new Promise((_, reject) =>
+      setTimeout(
+        () => reject(Error("Browser entry script was not requested")),
+        30000
+      ).unref()
+    )
+  ]);
+  await page.keyboard.press("Space");
+  assert.equal(await page.evaluate(() => navigator.userActivation.hasBeenActive), true);
+  release();
+  await page.waitForLoadState("load");
+  const deadline = Date.now() + 60000;
+  const complete = () =>
+    output.endsWith("\n") && output.trimEnd().split("\n").length >= names.size;
+  while (!complete() && !errors.length && Date.now() < deadline) {
+    await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(100);
+  assert.deepEqual(errors, []);
+  assert.ok(complete(), `Incomplete browser observations: ${output.slice(-2000)}`);
+  assert.equal(
+    output.trimEnd().split("\n").length,
+    names.size,
+    `Incomplete browser observations: ${output.slice(-2000)}`
+  );
+  process.stdout.write(output);
+} finally {
+  release();
+  await browser?.close();
+  await new Promise<void>((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve()))
+  );
+}

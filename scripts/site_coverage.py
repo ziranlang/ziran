@@ -38,7 +38,7 @@ SUITES = {
     "libgdx": ("libGDX", "libGDX core API", "The inventory counts declared public classes, nested types, constructors, fields and method signatures in libGDX core. Each case compares Java and TypeScript compiled to ZX against upstream Java. Passing cases exercise the listed inputs only. The API score excludes rendering, platform backends, Java language conformance and extensions."),
     "raygui": ("raygui", "raygui C API", "The inventory counts every public RAYGUIAPI function in raygui 5.0. A C99 program compares style, state, controls and offscreen rendering against the official header and raylib 6.2. The same program compiles to ZX and runs on the interpreter, portable JavaScript and native executable. Each passing case covers its listed inputs."),
     "direct2d": ("Direct2D", "Direct2D and DirectWrite C API", "The inventory counts exported functions and methods declared by the Direct2D 1.0 and DirectWrite 1.0 C interfaces in the pinned MinGW-w64 headers. Inherited methods count once, under their declaring interface. One C99 program runs against the system Direct2D on Windows, whose observations are recorded and pinned by hash, and against the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Geometry areas and lengths are rounded to whole units and other floating-point values to thousandths. Drawings into WIC bitmaps compare nonempty pixel bounds, coverage, centroid and mean color. These cases do not verify windows, text layout or glyph rendering. Each passing case covers only its listed inputs."),
-    "raylib": ("raylib", "raylib C API", "The inventory counts every RLAPI function in raylib 6.2. The same C99 program runs against the official Linux x86-64 release and the portable Ziran module. Each result must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input uses automation events. These cases do not verify desktop windows, physical devices or GPU acceleration. Each passing case covers only its listed inputs."),
+    "raylib": ("raylib", "raylib C API", "The inventory counts every RLAPI function in raylib 6.2. C99 programs run against the official Linux x86-64 release and the portable Ziran module. Graphics cases must agree on the ZX interpreter, portable JavaScript interpreter and native executable. Separate audio cases use the real Audio service on ZX and native, and a packaged application in private Chromium with trusted keyboard activation and the real AudioContext. Vector components are rounded to thousandths. Image cases compare dimensions, format and pixel checksums. Rotation compares channel totals within a rounding tolerance. Offscreen drawings compare nonempty pixel bounds, coverage, centroid and mean color with a private X11 reference. Input uses automation events. These cases do not verify desktop windows, physical speaker output or GPU acceleration. Each passing case covers only its listed inputs."),
     "love": ("LÖVE", "LÖVE API", "Pinned LÖVE 11.5 API functions, callbacks, declared object methods and enum values across all modules. Compiled Lua exercises the C implementation on native Linux with private Xvfb and in headless Chromium with the browser C/Wasm and WebGL providers. Cases pass only when both backends pass. Unsupported APIs stay in the denominator. API coverage is separate from Lua language coverage; passing cases do not establish full LÖVE compatibility."),
     "xterm": ("xterm.js", "xterm.js terminal API", "The inventory combines the public declarations of the pinned browser and headless packages with the VT sequences registered by xterm.js. The same C terminal engine handles C, TypeScript and Lua calls. Probes compare buffer cells, control sequences, events, options and interaction results with the upstream terminal in Node or Chromium. Reading an option back measures its value. These tests do not establish visual equivalence or compatibility with every add-on."),
     "marked": ("Marked", "Marked Markdown API", "The inventory covers the pinned Marked module’s exports, public parser, lexer, renderer and extension methods, function properties, grammar and default options. C, TypeScript and Lua call one C implementation. The ZX interpreter and compiled native program must both match upstream Marked on each observation. CommonMark examples supply Markdown inputs for the comparison. The expected HTML comes from Marked."),
@@ -355,6 +355,15 @@ def capture(name):
         paths.update({"modules/raster/encode.h", "modules/raster/gif.h", "modules/raster/truetype.h"})
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
+    if name == "raylib":
+        directories += ["modules/audio", "modules/files", "tools/runner", "tools/web"]
+        paths.add("tools/native-env")
+        # The frozen browser worker uses the installed Playwright driver to
+        # control a private Chromium process, including real user activation.
+        paths.update(str(p.relative_to(ROOT)) for p in
+                     (ROOT / "node_modules/playwright-core/lib").rglob("*") if p.is_file())
+        paths.add("node_modules/playwright-core/package.json")
+        paths.add("node_modules/playwright-core/index.js")
     if name == "raygui":
         paths.update({"tests/coverage/raylib/run.ts", "tests/coverage/raylib/reference.py"})
     if name == "direct2d":
@@ -1064,6 +1073,11 @@ def validated_capture(suite):
         "typescript": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers"},
         "three": {"compiler", "runner", "module", "image", "reference", "native_runtime", "native_headers"},
     }.get(suite["name"])
+    if suite["name"] == "raylib" and any(
+            "browser" in result.get("backends", {}) for result in suite["results"]):
+        expected_artifacts |= {
+            "audio_provider", "audio_browser_worker", "audio_image", "audio_web_html",
+            "audio_web_js", "audio_web_image", "audio_web_module", "audio_web_wasm"}
     if (expected_artifacts is None
             or measurement.get("validated_before_and_after_freeze") is not True
             or measurement.get("artifacts_stable") is not True

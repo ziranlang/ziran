@@ -17,6 +17,7 @@ const liveInputs = (
     .filter(
       (item) =>
         item.path.startsWith("modules/") ||
+        item.path.startsWith("node_modules/playwright-core/") ||
         item.path.startsWith("src/compiler/c99/include/") ||
         item.path.startsWith(`tests/coverage/${suite}/`)
     )
@@ -106,7 +107,8 @@ export function freeze(
     | "tkinter",
   root: string,
   dir: string,
-  run: Run
+  run: Run,
+  options: { audio?: boolean } = {}
 ) {
   function capture() {
     const file = path.join(dir, "inputs.json");
@@ -182,7 +184,58 @@ export function freeze(
         path.resolve(root, "src/zx/lua", file)
       )
     : [];
-  const buildRuntime = freezeNativeRuntime(root, dir, run, includes, luaSources);
+  const audio = options.audio
+    ? JSON.parse(fs.readFileSync(path.join(root, "modules/audio/service.json"), "utf8"))
+    : undefined;
+  const audioSources = audio
+    ? run("python3", [
+        "tools/runner/sources.py",
+        "native",
+        "modules/audio/service.json",
+        "modules/files/native.json"
+      ])
+        .trim()
+        .split(/\r?\n/)
+    : [];
+  const packageFlags = (kind: string) =>
+    run("sh", [
+      path.join(root, "tools/native-env"),
+      "pkg-config",
+      kind,
+      ...audio.native.packages
+    ])
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+  const audioFlags = audio
+    ? ["-Imodules/host", "-Imodules/files", ...packageFlags("--cflags"), "-pthread"]
+    : [];
+  const audioLibraries = audio ? [...packageFlags("--libs"), "-pthread", "-ldl"] : [];
+  const audioProvider = path.join(dir, "zx-audio.so");
+  if (audio) {
+    run(process.env.CC ?? "cc", [
+      "-std=gnu11",
+      "-O2",
+      "-fPIC",
+      "-shared",
+      `-I${includes}`,
+      ...audioFlags,
+      "src/zx/provider_abi.c",
+      ...audioSources,
+      ...audioLibraries,
+      "-lm",
+      "-o",
+      audioProvider
+    ]);
+  }
+  const buildRuntime = freezeNativeRuntime(
+    root,
+    dir,
+    run,
+    includes,
+    [...luaSources, ...audioSources, ...(audio ? ["modules/host/services.c"] : [])],
+    audioFlags
+  );
   const hashes = (snapshot: typeof before) =>
     snapshot.inputs.map((item) => [item.path, item.sha256]);
   if (!isDeepStrictEqual(hashes(before), hashes(capture()))) {
@@ -191,8 +244,18 @@ export function freeze(
     );
   }
   const runtime = buildRuntime();
-  const native = nativeLinker(dir, run, compiler, includes, runtime, lua?.register);
-  const extraPaths: Record<string, string> = {};
+  const native = nativeLinker(
+    dir,
+    run,
+    compiler,
+    includes,
+    runtime,
+    audio?.prepare ?? lua?.register,
+    audioLibraries
+  );
+  const extraPaths: Record<string, string> = audio
+    ? { audio_provider: audioProvider }
+    : {};
   const fingerprint = () => ({
     compiler: digest(compiler),
     runner: digest(runner),
@@ -217,10 +280,17 @@ export function freeze(
     runner,
     worker,
     native,
+    ...(audio ? { audioProvider } : {}),
     verifyInputs() {
-      if (!isDeepStrictEqual(hashes(before), hashes(capture()))) {
+      const after = capture();
+      if (!isDeepStrictEqual(hashes(before), hashes(after))) {
+        const prior = new Map(before.inputs.map((item) => [item.path, item.sha256]));
+        const current = new Map(after.inputs.map((item) => [item.path, item.sha256]));
+        const changed = [...new Set([...prior.keys(), ...current.keys()])].filter(
+          (file) => prior.get(file) !== current.get(file)
+        );
         throw Error(
-          `${suite} inputs changed while preparing execution artifacts. Rerun measurement.`
+          `${suite} inputs changed while preparing execution artifacts: ${changed.join(", ")}. Rerun measurement.`
         );
       }
     },

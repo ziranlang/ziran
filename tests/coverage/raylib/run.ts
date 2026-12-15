@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { freeze } from "../freeze.ts";
+import { freeze, freezeWorker } from "../freeze.ts";
 import { agrees, observations } from "../graphics.ts";
 
 export function raylib(
@@ -13,21 +13,17 @@ export function raylib(
 ) {
   const dir = path.join(scratch, suite);
   fs.mkdirSync(dir, { recursive: true });
-  function run(command: string, args: string[]) {
+  function run(command: string, args: string[], cwd = root) {
     return execFileSync(command, args, {
-      cwd: root,
+      cwd,
       env,
       encoding: "utf8",
       // The optimized native translation unit includes the entire API suite.
       timeout: args.some((arg) => arg.endsWith("/program.c")) ? 1800000 : 600000
     });
   }
-  const { compiler, runner, worker, native, capture, finish } = freeze(
-    suite,
-    root,
-    dir,
-    run
-  );
+  const frozen = freeze(suite, root, dir, run, { audio: suite === "raylib" });
+  const { compiler, runner, worker, native, capture, finish } = frozen;
   const source = `tests/coverage/${suite}/cases.c`;
   const image = path.join(dir, "cases.zx");
   const reference = run("python3", [
@@ -41,7 +37,7 @@ export function raylib(
   // The C frontend reads the module headers while compiling this program.
   for (const item of capture.inputs) {
     if (
-      /^(modules\/(ray(lib|gui)|zip|raster)\/|tests\/coverage\/ray(lib|gui)\/|src\/compiler\/c99\/include\/)/.test(
+      /^(modules\/(ray(lib|gui)|zip|raster|audio|files)\/|tests\/coverage\/ray(lib|gui)\/|src\/compiler\/c99\/include\/)/.test(
         item.path
       )
     ) {
@@ -53,37 +49,102 @@ export function raylib(
       }
     }
   }
-  const actual = {
-    zx: observations(run(runner, [image])),
-    portable: observations(run(process.execPath, [worker, image])),
-    native: observations(run(native(image), []))
-  };
-  for (const cases of Object.values(actual)) {
-    if ([...cases.keys()].some((name) => !expected.has(name))) {
-      throw Error("Unexpected C API observation");
-    }
-  }
-  const program = fs.readFileSync(path.join(root, source), "utf8");
-  const results = Array.from(expected, ([feature, value]) => {
-    if (!new RegExp(`\\b${feature}\\s*\\(`).test(program)) {
-      throw Error(`No call to ${feature}`);
-    }
-    const errors: string[] = [];
-    const backends: Record<string, string> = { compile: "pass" };
-    for (const [backend, cases] of Object.entries(actual)) {
-      const observed = cases.get(feature);
-      backends[backend] = agrees(value, observed) ? "pass" : "fail";
-      if (backends[backend] === "fail") {
-        errors.push(`${backend} expected ${value}, got ${observed}`);
+  function compare(
+    file: string,
+    wanted: Map<string, string>,
+    observed: Record<string, Map<string, string>>
+  ) {
+    for (const cases of Object.values(observed)) {
+      if ([...cases.keys()].some((name) => !wanted.has(name))) {
+        throw Error("Unexpected C API observation");
       }
     }
-    return {
-      id: `cases.c-${feature}`,
-      feature,
-      status: errors.length ? ("fail" as const) : ("pass" as const),
-      backends,
-      ...(errors.length ? { detail: errors.join("\n") } : {})
+    const program = fs.readFileSync(path.join(root, file), "utf8");
+    return Array.from(wanted, ([feature, value]) => {
+      if (!new RegExp(`\\b${feature}\\s*\\(`).test(program)) {
+        throw Error(`No call to ${feature}`);
+      }
+      const errors: string[] = [];
+      const backends: Record<string, string> = { compile: "pass" };
+      for (const [backend, cases] of Object.entries(observed)) {
+        const observation = cases.get(feature);
+        backends[backend] = agrees(value, observation) ? "pass" : "fail";
+        if (backends[backend] === "fail") {
+          errors.push(`${backend} expected ${value}, got ${observation}`);
+        }
+      }
+      return {
+        id: `${path.basename(file)}-${feature}`,
+        feature,
+        status: errors.length ? ("fail" as const) : ("pass" as const),
+        backends,
+        ...(errors.length ? { detail: errors.join("\n") } : {})
+      };
+    });
+  }
+  const results: ReturnType<typeof compare> = [];
+  const references = [reference];
+  if (suite === "raylib") {
+    const audioSource = "tests/coverage/raylib/audio.c";
+    const audioImage = path.join(dir, "audio.zx");
+    const audioReference = run("python3", [
+      "tests/coverage/raylib/reference.py",
+      path.join(dir, "upstream-audio"),
+      "--audio"
+    ]);
+    const audioExpected = observations(audioReference);
+    if ([...audioExpected.keys()].some((name) => expected.has(name))) {
+      throw Error("Duplicate main/audio C API case");
+    }
+    run(compiler, ["source", audioSource, "-o", audioImage]);
+    frozen.verifyInputs();
+    const web = path.join(dir, "audio-web");
+    run(compiler, ["build", audioImage, "--target", "web", "-o", web]);
+    const browserWorker = path.join(dir, "audio-browser.mjs");
+    freezeWorker(
+      root,
+      path.join(root, "tests/coverage/raylib/browser.ts"),
+      browserWorker
+    );
+    frozen.verifyInputs();
+    frozen.addArtifacts({
+      audio_browser_worker: browserWorker,
+      audio_image: audioImage,
+      audio_web_html: web + ".html",
+      audio_web_js: web + ".js",
+      audio_web_image: web + "-web.zx",
+      audio_web_module: web + "-native-module.mjs",
+      audio_web_wasm: web + ".wasm"
+    });
+    process.stderr.write("Raylib browser and native execution artifacts frozen.\n");
+    const features = path.join(dir, "audio-features.json");
+    fs.writeFileSync(features, JSON.stringify([...audioExpected.keys()]));
+    const config = path.join(dir, "audio.json");
+    fs.writeFileSync(
+      config,
+      JSON.stringify({
+        image: audioImage,
+        libraries: [
+          { path: frozen.audioProvider, name: "audio", entry: "zx_audio_prepare" }
+        ]
+      })
+    );
+    const audioActual = {
+      zx: observations(run(runner, ["--config", config], dir)),
+      browser: observations(
+        run(process.execPath, [browserWorker, root, web, features])
+      ),
+      native: observations(run(native(audioImage), [], dir))
     };
-  });
-  return Object.assign(results, { measurement: finish([reference]) });
+    results.push(...compare(audioSource, audioExpected, audioActual));
+    references.push(audioReference);
+  }
+  results.unshift(
+    ...compare(source, expected, {
+      zx: observations(run(runner, [image], dir)),
+      portable: observations(run(process.execPath, [worker, image], dir)),
+      native: observations(run(native(image), [], dir))
+    })
+  );
+  return Object.assign(results, { measurement: finish(references) });
 }

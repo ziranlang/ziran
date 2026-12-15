@@ -116,20 +116,34 @@ python3 scripts/site_coverage.py update --report /tmp/java-report.json
 
 ## raylib and raygui
 
-`npm run coverage:raylib` compares one C99 program with the pinned raylib 6.2
+`npm run coverage:raylib` compares C99 programs with the pinned raylib 6.2
 Linux x86-64 release. It needs a C compiler and the X11 development library for
 linking the upstream archive. The reference runs in a private `xvfb-run` display. Set
 `RAYLIB_ARCHIVE` to a local copy of the release tarball to run offline. The
 runner verifies the archive and header digests and checks all 619 public
 function declarations against the saved inventory. Each case must produce the
 same observation on ZX, portable JavaScript and the emitted native executable.
+The separate `audio.c` program compares device, sound, stream and music behavior
+on ZX with the native Audio provider, the emitted native executable with that
+provider linked in, and a packaged web application in private Chromium. It needs
+the Audio provider's native development packages and Chromium. The browser gets
+a trusted keyboard event before starting, with the normal autoplay policy and
+the real AudioContext. Audio cases report a `browser` target instead of the
+graphics program's portable Node target. These checks compare API observations;
+they do not record physical speaker output. The provider, browser application,
+Wasm module and worker hashes are captured with the compiler and source inputs.
 The module renders into CPU images. Drawing comparisons require nonempty output,
 bounds and centroid within one pixel, coverage within 10% or two pixels and
 mean RGB components within five levels. Rotation checks dimensions and channel
 totals with up to one level per 16 pixels for floating-point rounding. Other
 image checks compare dimensions, format and a checksum of the full buffer.
 These cases use a hidden window, automation events and supplied font atlases.
-A call without a measured result, such as deallocation, earns no credit.
+Cleanup cases observe the exact addresses released, including nested owned
+buffers. The upstream executable wraps `free` through the linker; ZX and portable
+execution use a forwarding header observer. Both still perform the real frees,
+and unrelated releases do not count. Texture and framebuffer cleanup compares
+the resource registries before and after release, including attachments.
+A call without a measured result earns no credit.
 
 To regenerate the inventory after updating the pinned release, use
 `python3 tests/coverage/raylib/reference.py /tmp/raylib-reference --refresh`.

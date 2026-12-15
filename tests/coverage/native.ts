@@ -34,9 +34,11 @@ export function freezeNativeRuntime(
   directory: string,
   run: (executable: string, args: string[]) => string,
   includeDirectory: string,
-  extraSources: string[] = []
+  extraSources: string[] = [],
+  extraFlags: string[] = []
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
+  flags.push(...extraFlags);
   const units = [...nativeSources(root), ...extraSources].map((file, index) => {
     const output = path.join(directory, `runtime-${index}.i`);
     run(cc, [...flags, "-E", file, "-o", output]);
@@ -69,7 +71,8 @@ export function nativeLinker(
   compiler: string,
   includeDirectory: string,
   runtime: string,
-  prepareServices?: string
+  prepareServices?: string,
+  libraries: string[] = []
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
   return (image: string) => {
@@ -88,7 +91,7 @@ export function nativeLinker(
           fs.readFileSync(source, "utf8")
       );
     }
-    run(cc, [...flags, source, runtime, "-lm", "-o", binary]);
+    run(cc, [...flags, source, runtime, ...libraries, "-lm", "-o", binary]);
     return binary;
   };
 }

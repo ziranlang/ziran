@@ -1,6 +1,6 @@
 /* Convert the linked frontend IR into the portable, explicitly typed graph.
- * Branches split blocks. Only values live across a block boundary need
- * shared storage. Within a block moves are SSA aliases, never copies. */
+ * Branches split blocks. Short-lived temporaries cross edges as explicit
+ * arguments. Within a block moves are SSA aliases, never copies. */
 #include "driver.h"
 #include "packages.h"
 #include "../zx/ops03.h"
@@ -77,7 +77,7 @@ typedef struct {
   const ZxFunction *fn;
   uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
   uint32_t *numbers, *immutable, *dirty, *named;
-  uint32_t *live;
+  uint32_t *live, *flow;
   size_t width;
   size_t instructions;
   int init, lua;
@@ -133,7 +133,7 @@ static void write_value(Lower *l, uint32_t reg, uint32_t id) {
 static void flush_values(Lower *l, uint32_t first, uint32_t second) {
   const uint32_t *a = l->live + l->width * first, *b = l->live + l->width * second;
   for (uint32_t i = 0; i < l->fn->registers; i++) {
-    if (l->dirty[i] && ((a[i / 32] | b[i / 32]) & (1u << (i % 32)))) {
+    if (!l->flow[i] && l->dirty[i] && ((a[i / 32] | b[i / 32]) & (1u << (i % 32)))) {
       EMIT(SET, VOID, l->spill[i], l->value[i]);
     }
   }
@@ -318,6 +318,23 @@ static void analyze(Lower *l) {
       }
     }
   } while (changed);
+  /* Repeating a long-lived value on every edge can dwarf the program.
+     Keep those in promoted frame slots. A debugger-visible binding always
+     retains its cell, even when only one successor reads it. */
+  l->flow = slots(f->registers);
+  for (uint32_t i = 0; i < f->registers; i++) {
+    if (l->named[i] || l->spill[i] == NONE) {
+      continue;
+    }
+    unsigned uses = 0;
+    for (uint32_t b = 1; b <= count && uses <= 4; b++) {
+      uses += !!(l->live[b * l->width + i / 32] & (1u << (i % 32)));
+    }
+    if (uses && uses <= 4) {
+      l->flow[i] = 1;
+      l->spill[i] = NONE;
+    }
+  }
   free(defined);
   free(end);
   free(seen);
@@ -358,6 +375,62 @@ static void start_block(Lower *l, uint32_t params) {
   }
   l->instructions = l->out->size;
   push(l->out, 0);
+}
+
+static int block_input(const Lower *l, uint32_t block, uint32_t reg) {
+  return l->flow[reg] && (l->live[block * l->width + reg / 32] & (1u << (reg % 32)));
+}
+
+static void flow_block(Lower *l, uint32_t block) {
+  Graph *g = l->out;
+  size_t count = g->size;
+  push(g, 0);
+  for (uint32_t i = 0; i < l->fn->registers; i++) {
+    l->numbers[i] = l->dirty[i] = 0;
+    l->value[i] = NONE;
+    if (block_input(l, block, i)) {
+      g->words[count]++;
+      push(g, V3_DYN);
+      l->value[i] = l->next++;
+    }
+  }
+  l->instructions = g->size;
+  push(g, 0);
+}
+
+static void flow_edge(Lower *l, uint32_t target, int entry) {
+  Graph *g = l->out;
+  push(g, target);
+  size_t count = g->size;
+  push(g, 0);
+  for (uint32_t i = 0; i < l->fn->registers; i++) {
+    if (block_input(l, target, i)) {
+      uint32_t id = entry ? l->nil : l->value[i];
+      if (id == NONE) {
+        zx_error("ZX03 missing outgoing value");
+      }
+      g->words[count]++;
+      push(g, id);
+    }
+  }
+}
+
+static void transfer(Lower *l, uint32_t op, uint32_t cond, uint32_t first,
+                     uint32_t second, int entry) {
+  Graph *g = l->out;
+  g->words[l->instructions]++;
+  push(g, op);
+  push(g, V3_VOID);
+  size_t count = g->size;
+  push(g, 0);
+  if (op == V3_BRANCH) {
+    push(g, cond);
+  }
+  flow_edge(l, first, entry);
+  if (op == V3_BRANCH) {
+    flow_edge(l, second, entry);
+  }
+  g->words[count] = g->size - count - 1;
 }
 
 static void lower_function(Lower *l, const uint32_t *literals) {
@@ -415,7 +488,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       l->spill[i] = EMIT(NEW, CELL, l->nil);
     }
   }
-  EMIT(JUMP, VOID, 1, 0);
+  transfer(l, V3_JUMP, 0, 1, 0, 1);
   for (uint32_t i = 0; i < f->length; i++) {
     if (!l->blocks[i]) {
       continue;
@@ -424,17 +497,12 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       if (i && l->blocks[i - 1] && !ends_block(f->code[i - 1].op)) {
         flush_values(l, l->blocks[i], 0);
         if (f->code[i - 1].op == ZX_OP_CLEAR) {
-          EMIT(SCOPE_EXIT, VOID, l->blocks[i], 0);
+          transfer(l, V3_SCOPE_EXIT, 0, l->blocks[i], 0, 0);
         } else {
-          EMIT(JUMP, VOID, l->blocks[i], 0);
+          transfer(l, V3_JUMP, 0, l->blocks[i], 0, 0);
         }
       }
-      start_block(l, 0);
-      for (uint32_t j = 0; j < f->registers; j++) {
-        l->value[j] = NONE;
-        l->numbers[j] = 0;
-        l->dirty[j] = 0;
-      }
+      flow_block(l, l->blocks[i]);
     }
     const ZxInstruction *op = &f->code[i];
     const uint32_t *a = op->args;
@@ -458,6 +526,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
         if (l->spill[reg] != NONE) {
           EMIT(SET, VOID, l->spill[reg], l->nil);
         }
+        l->value[reg] = l->nil;
         l->dirty[reg] = 0;
       }
       continue;
@@ -596,14 +665,14 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       break;
     case ZX_OP_JUMP:
       flush_values(l, l->blocks[a[0]], 0);
-      EMIT(JUMP, VOID, l->blocks[a[0]], 0);
+      transfer(l, V3_JUMP, 0, l->blocks[a[0]], 0, 0);
       continue;
     case ZX_OP_BRANCH:
       v = read_value(l, a[0]);
       flush_values(l, l->blocks[a[1]], l->blocks[i + 1]);
       raw = EMIT(INTRINSIC, DYN, ZX_OP_UNARY, 0, v);
       v = EMIT(UNBOX, BOOL, raw);
-      EMIT(BRANCH, VOID, v, l->blocks[a[1]], 0, l->blocks[i + 1], 0);
+      transfer(l, V3_BRANCH, v, l->blocks[a[1]], l->blocks[i + 1], 0);
       continue;
     case ZX_OP_THROW:
       v = read_value(l, a[0]);
@@ -643,6 +712,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   free(l->named);
   free(l->dirty);
   free(l->live);
+  free(l->flow);
   free(l->numbers);
   free(l->immutable);
   free(l->blocks);

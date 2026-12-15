@@ -16,7 +16,12 @@ static inline ZxValue zx_i32_argument(ZxValue v) {
 }
 
 static inline int64_t zx_i32_signed(uint32_t x) {
-  return x <= INT32_MAX ? (int64_t)x : (int64_t)x - INT64_C(4294967296);
+  return (int64_t)(x ^ UINT32_C(0x80000000)) - INT64_C(2147483648);
+}
+
+static inline uint32_t zx_i32_ashr(uint32_t x, uint32_t y) {
+  uint32_t shift = y & 31;
+  return (x >> shift) | ((0u - (x >> 31)) & ~(UINT32_MAX >> shift));
 }
 
 static inline ZxValue zx_i32(unsigned op, unsigned mode, ZxValue left, ZxValue right) {
@@ -76,7 +81,7 @@ static inline ZxValue zx_i32(unsigned op, unsigned mode, ZxValue left, ZxValue r
     bits = x >> (y & 31);
     break;
   case V3_ASHR:
-    bits = (x >> (y & 31)) | ((0u - (x >> 31)) & ~(UINT32_MAX >> (y & 31)));
+    bits = zx_i32_ashr(x, y);
     break;
   case V3_COMPARE:
     /* Flipping the sign bit maps signed order to unsigned order. */

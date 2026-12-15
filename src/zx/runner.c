@@ -652,6 +652,9 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
     ZxValue name = r->program.strings[item.id];
     if (item.op == ZX_OP_NATIVE) {
       (void)zx_native(r, name);
+    } else if (item.op == ZX_OP_SERVICE && !r->explicit_services &&
+               zx_apps_binding(name.heap)) {
+      continue;
     } else if (!zx_has_service(r, name, item.op == ZX_OP_VALUE_SERVICE)) {
       zx_error("ZX03 missing %s service %s",
                item.op == ZX_OP_VALUE_SERVICE ? "value" : "string",

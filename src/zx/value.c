@@ -2562,6 +2562,11 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
   if (fn.heap->builtin == ZX_HEAP_NATIVE) {
     return zx_native_call(r, fn, args, n);
   }
+  return zx_call_sync_closure(r, fn, args, n);
+}
+
+/* Callers have already established a synchronous closure. */
+ZxValue zx_call_sync_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   /* A Lua `return f(...)` returns a tail-call request; following requests
      here keeps the C stack flat however long the chain is. */
   ZxValue request = zx_void();

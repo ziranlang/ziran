@@ -602,6 +602,7 @@ ZxValue zx_function_constructor(ZxRuntime *);
 ZxValue zx_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_call_direct(ZxRuntime *, uint32_t, const ZxValue *, size_t);
 ZxValue zx_call_values(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+ZxValue zx_call_sync_closure(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
 void zx_stack_dispose(ZxStackChunk *);
 ZxValue *zx_stack_values(ZxRuntime *, size_t count);

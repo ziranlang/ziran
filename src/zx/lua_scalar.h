@@ -30,9 +30,17 @@ typedef struct {
    In particular no arithmetic operation can invoke a Lua metamethod. */
 static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields) {
   fields->count = 0;
-  if (f->native || !f->code || f->result != ZX_RESULT_LUA || f->arity || f->locals ||
-      f->captures > 2 || f->length < 2 || f->length > 96 || f->registers > 64 ||
-      f->code[1].op != ZX_OP_ARGUMENT || f->code[1].args[1] != 0) {
+  if (!f->code || f->result != ZX_RESULT_LUA || f->arity || f->locals ||
+      f->captures > 2 || f->length < 2 || f->length > 96 || f->registers > 64) {
+    return 0;
+  }
+  /* ZX03 reserves an undefined entry value before projecting the pack. */
+  uint32_t first = f->code[0].op == ZX_OP_LUA_DEBUG_INFO;
+  if (f->code[first].op == ZX_OP_UNDEFINED) {
+    first++;
+  }
+  if (first >= f->length || f->code[first].op != ZX_OP_ARGUMENT ||
+      f->code[first].args[1] != 0) {
     return 0;
   }
   uint64_t incoming[96];
@@ -97,6 +105,20 @@ static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields
     case ZX_OP_NUMBER:
       write = numeric = 1;
       break;
+    case ZX_OP_CLEAR:
+      if (a[0] > f->registers || a[1] > f->registers - a[0]) {
+        return 0;
+      }
+      for (uint32_t j = 0; j < a[1]; ++j) {
+        numbers &= ~(UINT64_C(1) << (a[0] + j));
+      }
+      break;
+    case ZX_OP_UNARY:
+      if (a[1] != 0) {
+        return 0;
+      }
+      /* fall through */
+    case ZX_OP_UNDEFINED:
     case ZX_OP_BOOLEAN:
       write = 1;
       break;

@@ -33,6 +33,7 @@ typedef struct Python {
   Source *source, *generated;
   Arena *arena;
   ScopePy *scope;
+  const char *compiler_root;
   unsigned serial, loop;
   const char *asyncio, *run_async;
   int async_entry, uses_tk, derived_method;
@@ -72,7 +73,7 @@ static const char grammar[] =
     "            elif value is not None:\n"
     "                record(key, value)\n"
     "    else:\n"
-    "        if isinstance(node, bytes): node = None\n"
+    "        if isinstance(node, bytes): node = list(node)\n"
     "        if isinstance(node, complex): node = [node.real, node.imag]\n"
     "        if literal and kind != 'ellipsis':\n"
     "            if node is None:\n"
@@ -502,6 +503,10 @@ static void name_ref(Python *p, Tree *n) {
     emit(p, "$v_%s", id);
     return;
   }
+  if (!strcmp(id, "object") || !strcmp(id, "type")) {
+    emit(p, "%s", !strcmp(id, "type") ? "$pythonType" : "$baseObject");
+    return;
+  }
   if (!strcmp(id, "iter")) {
     emit(p, "$iterator");
     return;
@@ -509,6 +514,82 @@ static void name_ref(Python *p, Tree *n) {
   if (!strcmp(id, "__name__")) {
     emit(p, "$moduleName");
     return;
+  }
+  static const char *const exceptions[] = {"ArithmeticError",
+                                           "AssertionError",
+                                           "AttributeError",
+                                           "BaseException",
+                                           "BaseExceptionGroup",
+                                           "BlockingIOError",
+                                           "BrokenPipeError",
+                                           "BufferError",
+                                           "BytesWarning",
+                                           "ChildProcessError",
+                                           "ConnectionAbortedError",
+                                           "ConnectionError",
+                                           "ConnectionRefusedError",
+                                           "ConnectionResetError",
+                                           "DeprecationWarning",
+                                           "EOFError",
+                                           "EncodingWarning",
+                                           "EnvironmentError",
+                                           "Exception",
+                                           "ExceptionGroup",
+                                           "FileExistsError",
+                                           "FileNotFoundError",
+                                           "FloatingPointError",
+                                           "FutureWarning",
+                                           "GeneratorExit",
+                                           "IOError",
+                                           "ImportError",
+                                           "ImportWarning",
+                                           "IndentationError",
+                                           "IndexError",
+                                           "InterruptedError",
+                                           "IsADirectoryError",
+                                           "KeyError",
+                                           "KeyboardInterrupt",
+                                           "LookupError",
+                                           "MemoryError",
+                                           "ModuleNotFoundError",
+                                           "NameError",
+                                           "NotADirectoryError",
+                                           "NotImplementedError",
+                                           "OSError",
+                                           "OverflowError",
+                                           "PendingDeprecationWarning",
+                                           "PermissionError",
+                                           "ProcessLookupError",
+                                           "PythonFinalizationError",
+                                           "RecursionError",
+                                           "ReferenceError",
+                                           "ResourceWarning",
+                                           "RuntimeError",
+                                           "RuntimeWarning",
+                                           "StopAsyncIteration",
+                                           "StopIteration",
+                                           "SyntaxError",
+                                           "SyntaxWarning",
+                                           "SystemError",
+                                           "SystemExit",
+                                           "TabError",
+                                           "TimeoutError",
+                                           "TypeError",
+                                           "UnboundLocalError",
+                                           "UnicodeDecodeError",
+                                           "UnicodeEncodeError",
+                                           "UnicodeError",
+                                           "UnicodeTranslateError",
+                                           "UnicodeWarning",
+                                           "UserWarning",
+                                           "ValueError",
+                                           "Warning",
+                                           "ZeroDivisionError"};
+  for (size_t i = 0; i < sizeof exceptions / sizeof *exceptions; i++) {
+    if (!strcmp(id, exceptions[i])) {
+      emit(p, "$errors.types.%s", id);
+      return;
+    }
   }
   for (size_t i = 0; i < sizeof builtins / sizeof *builtins; i++) {
     if (!strcmp(id, builtins[i])) {
@@ -912,8 +993,13 @@ static void expr(Python *p, Tree *n) {
       emit(p, "$complex(...%s)", value->text);
       return;
     }
-    if (is(value, "ellipsis") || is(value, "bytes")) {
-      unsupported(p, n, "literal");
+    if (is(value, "ellipsis")) {
+      emit(p, "$Ellipsis");
+      return;
+    }
+    if (is(value, "bytes")) {
+      emit(p, "$bytes(%s)", value->text);
+      return;
     }
     int big = is(value, "int") && strtoull(value->text, NULL, 10) > 9007199254740991ULL;
     emit(p, "%s%s", value->text, big ? "n" : "");
@@ -1290,8 +1376,7 @@ static void class_def(Python *p, Tree *n) {
        "$self;};$v_%s.$setup=function($self){",
        name, name, name);
   if (base) {
-    expr(p, base);
-    emit(p, ".$setup($self);const $super={...$self};");
+    emit(p, "$v_%s.__base__.$setup($self);const $super={...$self};", name);
   }
   emit(p, "$self.$type=$v_%s;", name);
   for (Tree *v = field(n, "body"); v; v = more(v)) {
@@ -1312,7 +1397,13 @@ static void class_def(Python *p, Tree *n) {
       unsupported(p, v, "class member");
     }
   }
-  emit(p, "};");
+  emit(p, "};$v_%s.__name__='%s';$v_%s.__base__=", name, name, name);
+  if (base) {
+    expr(p, base);
+  } else {
+    emit(p, "$baseObject");
+  }
+  emit(p, ";");
 }
 
 static void with_statement(Python *p, Tree *n, Tree *item) {
@@ -1471,6 +1562,48 @@ static void pattern(Python *p, Tree *n, const char *subject) {
   }
 }
 
+static const char *stdlib_module(const char *module) {
+  static const struct {
+    const char *name, *file;
+  } entries[] = {
+      {"csv", "csv.c"},
+      {"zlib", "zlib.c"},
+      {"gzip", "gzip.c"},
+      {"binascii", "binascii.c"},
+      {"PIL", "pil.c"},
+      {"yaml", "yaml.c"},
+      {"re", "re.c"},
+      {"pathlib", "pathlib.c"},
+      {"os.path", "os_path.c"},
+      {"posixpath", "os_path.c"},
+      {"collections", "collections.c"},
+      {"heapq", "heapq.c"},
+      {"bisect", "bisect.c"},
+      {"datetime", "datetime.c"},
+      {"struct", "struct.c"},
+      {"base64", "base64.c"},
+      {"random", "random.c"},
+      {"statistics", "statistics.c"},
+      {"requests", "requests.c"},
+      {"urllib.parse", "urllib_parse.c"},
+      {"numpy", "numpy.c"},
+      {"numpy.linalg", "numpy_linalg.c"},
+      {"itertools", "itertools.c"},
+      {"functools", "functools.c"},
+      {"argparse", "argparse.c"},
+      {"tkinter", "tkinter.c"},
+      {"tkinter.ttk", "tkinter_ttk.c"},
+      {"tkinter.messagebox", "tkinter_messagebox.c"},
+  };
+
+  for (size_t i = 0; i < sizeof entries / sizeof *entries; i++) {
+    if (!strcmp(module, entries[i].name)) {
+      return entries[i].file;
+    }
+  }
+  return NULL;
+}
+
 static void import_module(Python *p, Tree *n, unsigned id) {
   int from = is(n, "ImportFrom");
   for (Tree *a = field(n, "names"); a; a = more(a)) {
@@ -1507,9 +1640,10 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       }
       continue;
     }
+    const char *stdlib = stdlib_module(module);
     int package = from && !strncmp(module, "ziran.", 6);
-    if (!strcmp(name, "*") || (!package && strchr(module, '.')) || !*module ||
-        atoi(text(n, "level")) > 1) {
+    if (!strcmp(name, "*") || (!package && !stdlib && strchr(module, '.')) ||
+        !*module || atoi(text(n, "level")) > 1) {
       unsupported(p, n, "import path");
     }
     if (!strcmp(module, "asyncio")) {
@@ -1521,11 +1655,33 @@ static void import_module(Python *p, Tree *n, unsigned id) {
     }
     if (!strcmp(module, "math") || !strcmp(module, "asyncio")) {
       emit(p, "$v_%s=$%s", name, module);
+      if (from) {
+        emit(p, ".%s", text(a, "name"));
+      }
     } else {
       if (p->scope->parent) {
         unsupported(p, n, "function local module import");
       }
-      if (package) {
+      if (stdlib) {
+        const char *root = p->compiler_root && *p->compiler_root ? p->compiler_root
+                                                                 : getenv("ZIRAN_ROOT");
+        if (!root || !*root) {
+          source_error(p->source, n->offset,
+                       "Python stdlib import requires ZIRAN_ROOT: %s", module);
+        }
+        emit(p->imports, "import * as $module%u from '%s/modules/python/%s';\n", id,
+             root, stdlib);
+        const char *dot = !from && !asname ? strchr(module, '.') : NULL;
+        if (dot) {
+          emit(p, "$v_%.*s={...($v_%.*s||{}),%s:$module%u}", (int)(dot - module),
+               module, (int)(dot - module), module, dot + 1, id);
+        } else {
+          emit(p, "$v_%s=$module%u", name, id);
+          if (from) {
+            emit(p, ".%s", text(a, "name"));
+          }
+        }
+      } else if (package) {
         char *path = source_text(p->arena, module, strlen(module));
         for (char *c = path; *c; c++) {
           if (*c == '.') {
@@ -1538,10 +1694,10 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       } else {
         emit(p->imports, "import * as $module%u from './%s.py';\n", id, module);
         emit(p, "$v_%s=$module%u", name, id);
+        if (from) {
+          emit(p, ".%s", text(a, "name"));
+        }
       }
-    }
-    if (from && !package) {
-      emit(p, ".%s", text(a, "name"));
     }
     emit(p, ";");
     id = ++p->serial;
@@ -1726,6 +1882,20 @@ static void link_intrinsics(Python *p) {
   p->capacity = 0;
   p->generated->length = 0;
   emit(p, "%s", p->imports->buffer);
+  int errors = strstr(body, "$errors.") != NULL;
+  for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
+    if (used[i] && strstr(intrinsics[i].body, "$errors.")) {
+      errors = 1;
+    }
+  }
+  if (errors) {
+    const char *root =
+        p->compiler_root && *p->compiler_root ? p->compiler_root : getenv("ZIRAN_ROOT");
+    if (!root || !*root) {
+      source_error(p->source, 0, "Python exceptions require ZIRAN_ROOT");
+    }
+    emit(p, "import * as $errors from '%s/modules/python/exceptions.c';\n", root);
+  }
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
     if (used[i]) {
       emit(p, "%s", intrinsics[i].body);
@@ -1747,11 +1917,12 @@ static void link_intrinsics(Python *p) {
   emit(p, "%s", body);
 }
 
-Node *python_parse(Source *source, int entry) {
+Node *python_parse(const char *compiler_root, Source *source, int entry) {
   ScopePy module = {0};
   Python state = {.arena = source->arena,
                   .source = source,
                   .scope = &module,
+                  .compiler_root = compiler_root,
                   .generated = source_alloc(source->arena, sizeof(Source))};
   Python *p = &state;
   *p->generated = (Source){source->path, NULL, 0, p->arena};

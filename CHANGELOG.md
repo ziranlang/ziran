@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Link Python imports to portable C99 libraries. Add exception inheritance,
+  async iterator builtins, integer-seeded MT19937 sequences, in-memory Pillow
+  pixels, YAML loading, CSV reading, checksums and compression.
+
 - Run headless ZX programs on Linux i386 and x32 and report Linux syscall
   behavior separately for all three x86 ABIs.
 

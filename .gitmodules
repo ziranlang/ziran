@@ -370,3 +370,7 @@
 	path = modules/gdx
 	url = https://git.waozi.xyz/ziran/gdx.git
 	branch = master
+[submodule "modules/python"]
+	path = modules/python
+	url = https://git.waozi.xyz/ziran/python.git
+	branch = master

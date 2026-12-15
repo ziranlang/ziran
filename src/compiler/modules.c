@@ -1179,7 +1179,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   }
   m->tree = ends(path, ".html") || ends(path, ".htm") ? frontend_html(&m->source)
             : ends(path, ".java")                     ? java_parse(f, &m->source)
-            : ends(path, ".py") ? python_parse(&m->source, !m->next)
+            : ends(path, ".py") ? python_parse(f->compiler_root, &m->source, !m->next)
                                 : source_parse(&m->source, m->script);
   if (m->script && (m->tree->flags & F_WEB_SCRIPT)) {
     source_error(&m->source, 0, "reserved host script extension in website");
@@ -1800,6 +1800,13 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
       if (!strcmp(binding->name, "default")) {
         fprintf(bindings, "declare const __default: %s;\nexport default __default;\n",
                 binding->signature);
+      } else if (!strcmp(binding->name, "delete") || !strcmp(binding->name, "in") ||
+                 !strcmp(binding->name, "with") || !strcmp(binding->name, "import") ||
+                 !strcmp(binding->name, "export") || !strcmp(binding->name, "class") ||
+                 !strcmp(binding->name, "return") || !strcmp(binding->name, "var") ||
+                 !strcmp(binding->name, "for") || !strcmp(binding->name, "if")) {
+        fprintf(bindings, "declare const _kw_%s: %s;\nexport { _kw_%s as %s };\n",
+                binding->name, binding->signature, binding->name, binding->name);
       } else {
         fprintf(bindings, "export declare const %s: %s;\n", binding->name,
                 binding->signature);

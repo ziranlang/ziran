@@ -210,6 +210,20 @@ again. A guard failure resumes with the inputs of the first unfinished
 iteration. A live temporary, an unknown operation or an edge outside the
 256-instruction analysis window keeps the final iteration replay.
 
+The planner reserves module variables before tracing either arm of a loop.
+Module variables and captured cells share 16 extra slots. A top-level sum
+can therefore use the same numeric loop as a function-local sum.
+
+For one isolated integer sum or difference, the direct executor and generated
+C99 can continue after the total leaves the exact 53-bit range. Both arms
+must leave the total unobserved except for the update. A starting magnitude
+of up to 96 bits and up to 4,096 exact 53-bit increments fit in two 64-bit
+words. Each batch creates at most one integer object for its result.
+Filtered iterations advance the restart point even when they add nothing.
+A fractional term or failed guard stops the batch before that term takes
+effect. With the optional JIT enabled, the direct executor handles these
+wide batches and excludes them from native iteration counts.
+
 Within a numeric loop both tiers can keep the elements of short, temporary
 lists in scalar values. Constant, in-bounds reads and local aliases use those
 values directly. The final iteration reconstructs the live lists and their

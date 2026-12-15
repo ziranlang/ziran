@@ -8,6 +8,7 @@
 #include "intrinsics.h"
 #include "tk.h"
 #include "compat.h"
+#include "selectors.h"
 
 typedef struct Tree {
   const char *field, *kind, *text;
@@ -1559,5 +1560,10 @@ Node *python_parse(Source *source, int entry) {
   }
   link_intrinsics(p);
   p->generated->text = p->buffer;
-  return source_parse(p->generated, 0);
+  Node *root = source_parse(p->generated, 0);
+  if (root && p->arena->zx03) {
+    python_selectors(root, "$method", "name", 1);
+    python_selectors(root, "$compare", "op", 0);
+  }
+  return root;
 }

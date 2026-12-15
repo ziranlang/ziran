@@ -4760,15 +4760,21 @@ export function mount(runtime, container = document.body): MountedView {
                 }
               }
               const key = event as KeyboardEvent;
-              const handled = invokeHandler(registered.current, {
+              const payload: Pick<
+                KeyboardEvent,
+                "key" | "shiftKey" | "ctrlKey" | "altKey"
+              > & { refresh?: boolean } = {
                 key: key.key,
                 shiftKey: key.shiftKey,
                 ctrlKey: key.ctrlKey,
                 altKey: key.altKey
-              });
-              if (handled) {
+              };
+              if (invokeHandler(registered.current, payload)) {
                 event.preventDefault();
                 event.stopPropagation();
+                if (payload.refresh === false && pendingFocus === undefined) {
+                  return;
+                }
               } else if (
                 svg &&
                 element.getAttribute("role") === "button" &&

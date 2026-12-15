@@ -1858,6 +1858,25 @@ void platform_poll_with(int descriptor) {
   service_listener = descriptor;
 }
 
+int platform_key_pending(void) {
+  if (!XPending(x11.d)) {
+    return 0;
+  }
+  XEvent next;
+  XPeekEvent(x11.d, &next);
+  /* XIM may subscribe to releases between presses. Give the input method
+   * its release as in platform_poll, then inspect the next event in order. */
+  if (next.type == KeyRelease) {
+    XNextEvent(x11.d, &next);
+    XFilterEvent(&next, None);
+    if (!XPending(x11.d)) {
+      return 0;
+    }
+    XPeekEvent(x11.d, &next);
+  }
+  return next.type == KeyPress;
+}
+
 int platform_wake(int descriptor, int on) {
   for (int i = 0; i < wake_count; i++) {
     if (wake_descriptors[i] == descriptor) {

@@ -183,29 +183,6 @@ int zx_ui_activate(int index) {
   return 1;
 }
 
-// Search once, then bubble along the focused path. One means the path was
-// found, two means a handler consumed it; siblings never receive the event.
-static int key_path(int index, int target, ZxValue payload) {
-  Node *node = &zx_ui.bundle->node[index];
-  int found = index == target || target < 0;
-  for (int i = 0; !found && i < node->nkids; i++) {
-    int result = key_path(node->kids[i], target, payload);
-    if (result == 2) {
-      return 2;
-    }
-    found = result;
-  }
-  if (!found) {
-    return 0;
-  }
-  if (node->key_event != 0xffff && !zx_ui_node_flag(node, SEM_DISABLED) &&
-      zx_truth(zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->key_event],
-                             payload))) {
-    return 2;
-  }
-  return 1;
-}
-
 int zx_ui_key_event(unsigned long key, const char *text) {
   // Escape and system Back dismiss one layer before focused controls or app navigation.
   if (key == 0xff1b && zx_ui_dismiss()) {
@@ -218,17 +195,34 @@ int zx_ui_key_event(unsigned long key, const char *text) {
   ZxValue payload = zx_key_event(zx_ui.runtime, key, text, platform_modifiers());
   ZxRoots guard = {zx_ui.runtime->roots, &payload, 1};
   zx_ui.runtime->roots = &guard;
-  for (int i = 0; i < zx_ui.bundle->nrootkids; i++) {
-    int result = key_path(zx_ui.bundle->rootkids[i], focused, payload);
-    if (result == 2) {
-      handled = 1;
-      break;
+  // Bubble directly through parent links. Without focus only roots receive keys.
+  int invoked = 0;
+  for (int root = 0, index = focused;
+       index >= 0 || (focused < 0 && root < zx_ui.bundle->nrootkids);) {
+    if (focused < 0) {
+      index = zx_ui.bundle->rootkids[root++];
     }
-    if (result && focused >= 0) {
+    const Node *node = &zx_ui.bundle->node[index];
+    index = node->parent;
+    if (node->key_event == EVENT_ENTRY || zx_ui_node_flag(node, SEM_DISABLED)) {
+      continue;
+    }
+    invoked++;
+    if (zx_truth(zx_event_call(zx_ui.runtime, zx_ui.events.heap->items[node->key_event],
+                               payload))) {
+      handled = 1;
       break;
     }
   }
   zx_ui.runtime->roots = guard.parent;
+  // Forwarded input may only affect a later frame. Never suppress a refresh
+  // owed to an earlier handler or a pending focus request.
+  if (handled && invoked == 1 && !zx_ui.pending_focus) {
+    ZxValue refresh = zx_ui_get(payload, "refresh");
+    if (refresh.type == ZX_BOOLEAN && !refresh.number) {
+      return 1;
+    }
+  }
   if (handled) {
     zx_ui.reveal_focus = 1;
   }

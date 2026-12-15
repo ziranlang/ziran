@@ -78,6 +78,8 @@ declare module "ziran" {
     altKey: boolean;
   }
   export interface KeyEvent {
+    /** Set false before consuming a key that has no immediate visual effect. */
+    refresh?: boolean;
     key: string;
     shiftKey: boolean;
     ctrlKey: boolean;

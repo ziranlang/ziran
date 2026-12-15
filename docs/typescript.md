@@ -341,6 +341,10 @@ Pointer coordinates use the same viewport as `bounds`; keyboard and accessibilit
 activation have `detail: 0`. `onKeyDown` receives a `KeyEvent` with `key` and
 modifier flags; `key` uses the DOM names, including `F1` to `F12`. Return
 `true` to consume a key before normal control handling.
+When a handler only forwards input and has no immediate visual change, set
+`event.refresh = false` before returning `true` to skip its view rebuild.
+The key stays consumed. Pending focus requests still take effect, and later
+updates such as an `onFrame` response render normally.
 Android forwards hardware keys and touch modifiers through the same host;
 unconsumed text-editor keys retain the system editor behavior. These event
 objects are ordinary values created by the optional UI host.

@@ -437,6 +437,11 @@ int zx_ui_run(ZxRuntime *r) {
   }
   zx_ui_open(r);
   platform_poll_with(zx_apps_listener(r));
+
+  enum { KEY_BATCH_LIMIT = 8, KEY_BATCH_MS = 3 };
+
+  int batch_keys = 0;
+  double batch_deadline = 0;
   double next_frame = 0;
   int quiet = 0;
   for (;;) {
@@ -476,6 +481,10 @@ int zx_ui_run(ZxRuntime *r) {
       platform_redraw(&zx_ui.bundle->scene);
     }
     if (event & PlatformKey) {
+      if (!batch_keys) {
+        batch_deadline = zx_frame_clock() + KEY_BATCH_MS;
+      }
+      batch_keys++;
       zx_ui_key(key, platform_text_input());
     }
     if (event & PlatformScroll) {
@@ -515,6 +524,13 @@ int zx_ui_run(ZxRuntime *r) {
     }
     double now = zx_frame_clock();
     if (now >= next_frame && zx_ui_frame_delay(quiet) >= 0) {
+      /* A slow frame can leave several keys queued. Dispatch them in order
+       * through the normal poll path before sampling again. Bound the delay
+       * so continuous input cannot starve frames or timers. */
+      if ((event & PlatformKey) && batch_keys < KEY_BATCH_LIMIT &&
+          now < batch_deadline && platform_key_pending()) {
+        continue;
+      }
       if (zx_ui_frame(now)) {
         quiet = 0;
       } else if (quiet <= QUIET_FRAMES) {
@@ -528,6 +544,7 @@ int zx_ui_run(ZxRuntime *r) {
       }
       next_frame += interval;
     }
+    batch_keys = 0;
   }
   platform_poll_with(-1);
   zx_ui_close();

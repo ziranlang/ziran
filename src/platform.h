@@ -39,6 +39,8 @@ void platform_open_url(const char *url);
    loop keeps running; returns 0 when the host cannot change its visibility. */
 int platform_window_visible(int visible);
 void platform_poll_with(int descriptor);
+/* True only when the next queued event is a key press. Never waits. */
+int platform_key_pending(void);
 #endif
 /* Adds (ON 1) or removes a descriptor whose readability wakes the UI loop
    with PlatformWake; returns 0, or -1 when it cannot be watched. */

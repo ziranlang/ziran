@@ -312,7 +312,7 @@ mutation and compare all board digests before accepting a speedup.
 
 ### Byte classifiers and loop arithmetic, 15 December 2026
 
-In the [20:29 UTC batch](../../site/assets/shovey-benchmarks-linux.json),
+In the [20:29 UTC batch](https://git.waozi.xyz/ziran/ziran/raw/commit/ba5be68bf1b172f06f333cd192fb3eb77883deb3/site/assets/shovey-benchmarks-linux.json),
 [Shovey e438813](https://git.waozi.xyz/waozi/shovey/commit/e438813b43bbbfa3734052459ae8bddc54e34a9b)
 used a frozen compiler (`33092860c356`) with local SDK changes. The Android
 packaging function changed during the build. The Linux packaging code,
@@ -338,7 +338,7 @@ on all 176 boards. The new package won all nine alternating pairs, reducing
 median elapsed time from 681.930 ms to 416.558 ms (38.9%). See the
 [paired samples](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey#game-history).
 
-In the [separate phase diagnostic](../../site/assets/shovey-phases-linux.json),
+In the [separate phase diagnostic](https://git.waozi.xyz/ziran/ziran/raw/commit/ba5be68bf1b172f06f333cd192fb3eb77883deb3/site/assets/shovey-phases-linux.json),
 setup took 81.183 ms versus 18.064 ms, actions 258.703 ms versus 59.446 ms and
 encoding 92.426 ms versus 14.441 ms. Each campaign profile counted 1,807,498
 compiled calls and zero interpreted calls. Three profiles yielded 461 CPU
@@ -346,6 +346,36 @@ samples, with 1,380 timer overruns. Of those samples 29 fell in `zx_lua_fetch`,
 28 in `ShoveyLoadData`, 20 in `ShoveyShootersStep`, 14 in `ShoveyShadowAdvance`
 and 11 in `zx_lua_invoke`. Use these counts to prioritize field lookup and
 board traversal. The overruns and inlining limit time attribution.
+
+### Consecutive array reads, 15 December 2026
+
+The [20:47 UTC batch](../../site/assets/shovey-benchmarks-linux.json) **missed**
+the 2× target. ZX03 won all seven pairs and reached 2× in three. Medians were
+**1,179.929 ms** and **2,195.989 ms** (1.861×), leaving 81.935 ms to remove at
+this LÖVE median. All 14 runs matched the game state and checkpoint. The frozen
+compiler (`97aaeaa54182`) included local SDK edits. F-Droid packaging and an
+Android build function changed during measurement. The Linux packaging code,
+game sources and assets matched. Production and instrumented builds took
+167.8 s and 170.577 s. The rendered profile recorded 514,469 compiled calls
+and zero interpreted calls.
+
+Move writes took 10.449 ms and 463.293 ms. A separate run recorded 6 and 58
+checkpoint synchronizations. Subtracting writes within each run gave 1,169.832 ms
+and 1,737.888 ms (1.486×), close to the previous 1.482×. LÖVE's lower write
+latency accounts for much of the change in the overall ratio. Compare the
+[15 alternating pairs](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey#game-history)
+for the effect of checking a dense array span once. With the same rules image,
+runner and provider, changing only generated code reduced median time from
+418.473 to 381.801 ms (8.8%, 12 wins). All boards matched LuaJIT.
+
+The campaign still favored LÖVE by 1.525× (628.023 vs 411.944 ms). In the
+[phase diagnostic](../../site/assets/shovey-phases-linux.json), playing the
+solutions accounted for the largest gap (217.586 vs 53.798 ms), followed by
+encoding (91.219 vs 14.914 ms) and setup (79.964 vs 18.215 ms). All 176 boards
+matched in both tests. Each of three campaign profiles showed 1,807,498 compiled
+calls and zero interpreted calls. Of 453 CPU samples, 37 fell in `ShoveyLoadData`,
+34 in `zx_lua_fetch` and 19 in `zx_builder_get`. There were 1,352 timer overruns.
+Treat these as leads for reducing repeated field lookup and board decoding.
 
 ## Implementation sequence and exit criteria
 

@@ -1145,6 +1145,75 @@ function gameTimeline(runs, selectPair) {
   return draw;
 }
 
+const sha = (s) => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
+
+// The instrumented replay is a separate experiment. Match the exact scored
+// report, harness and output before comparing any of its intervals.
+function showCampaignPhases(data, phases, reportHash) {
+  const { columns, samples } = phases;
+  const engines = Object.keys(gameNames);
+  const pairs = data.performance.pairs;
+  const valid = (row) =>
+    Array.isArray(row) &&
+    row.length === 6 &&
+    row.every((ms) => Number.isFinite(ms) && ms > 0) &&
+    Math.abs(row.slice(0, 5).reduce((sum, ms) => sum + ms, 0) - row[5]) < 1e-5;
+  if (
+    phases.report_sha256 !== reportHash ||
+    phases.rows_sha256 !== data.campaign_replay.runs.zx[0].rows_sha256 ||
+    !sha(phases.harness_sha256) ||
+    !Number.isFinite(Date.parse(phases.measured)) ||
+    !["source", "image", "love", "aot"].every((key) =>
+      sha(phases.artifacts?.[`${key}_sha256`])
+    ) ||
+    phases.harness_sha256 !== data.inputs.harness["shovey/phases.py"] ||
+    phases.unit !== "ms" ||
+    JSON.stringify(columns) !==
+      JSON.stringify(["setup", "actions", "encode", "print", "other", "total"]) ||
+    pairs !== 7 ||
+    !engines.every(
+      (key) =>
+        Array.isArray(samples?.[key]) &&
+        samples[key].length === pairs &&
+        samples[key].every(valid)
+    )
+  ) {
+    throw new Error("The campaign breakdown does not match the measured game");
+  }
+  const table = byId("current-phase-times");
+  table.replaceChildren();
+  const addRow = (label, values) => {
+    const row = table.insertRow();
+    const heading = element("th", label);
+    heading.scope = "row";
+    row.append(heading, ...values.map((ms) => element("td", ms.toFixed(3))));
+  };
+  const [zx, love] = engines.map((key) => {
+    const values = columns.map((_, i) => median(samples[key].map((row) => row[i])));
+    addRow(`${gameNames[key]} median`, values);
+    return values;
+  });
+  for (let i = 0; i < pairs; i++) {
+    for (const key of i % 2 ? ["love", "zx"] : engines) {
+      addRow(`${i + 1} · ${gameNames[key]}`, samples[key][i]);
+    }
+  }
+  const labels = [
+    "Board setup",
+    "Move processing",
+    "Encoding final states",
+    "Printing results"
+  ];
+  const gaps = labels.map((_, i) => zx[i] - love[i]);
+  const largest = gaps.indexOf(Math.max(...gaps));
+  const times = (i) =>
+    `${zx[i].toFixed(1)} ms in Ziran and ${love[i].toFixed(1)} ms in LÖVE`;
+  byId("phase-summary").textContent =
+    (gaps[largest] > 0 ? `${labels[largest]} accounted for the largest gap. ` : "") +
+    `Playing all ${data.campaign_replay.levels.reduce((total, row) => total + row.actions, 0).toLocaleString("en-US")} actions took ${times(1)}. Board setup took ${times(0)}. ` +
+    `Encoding the final states took ${times(2)}, including a second read of each original board.`;
+}
+
 function showCampaign(campaign, pairs) {
   const section = byId("game-campaign");
   if (!campaign) {
@@ -1153,7 +1222,6 @@ function showCampaign(campaign, pairs) {
   const { levels, runs } = campaign;
   const digest = runs?.zx?.[0]?.rows_sha256;
   const positive = (n) => Number.isSafeInteger(n) && n > 0;
-  const sha = (s) => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
   if (
     !sha(digest) ||
     !sha(campaign.harness_sha256) ||
@@ -1558,12 +1626,27 @@ function showApplication(data) {
   byId("status").hidden = true;
 }
 
-async function fetchReport(path, signal) {
+async function fetchReport(path, signal, id) {
   const response = await fetch(path, { cache: "no-cache", signal });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  return response.json();
+  if (id !== "shovey") {
+    return { data: await response.json() };
+  }
+  const [bytes, diagnostic] = await Promise.all([
+    response.arrayBuffer(),
+    fetch(byId("phase-raw").href, { cache: "no-cache", signal })
+  ]);
+  if (!diagnostic.ok) {
+    throw new Error(`Campaign breakdown HTTP ${diagnostic.status}`);
+  }
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return {
+    data: JSON.parse(new TextDecoder().decode(bytes)),
+    phases: await diagnostic.json(),
+    reportHash: Array.from(hash, (byte) => byte.toString(16).padStart(2, "0")).join("")
+  };
 }
 
 async function select(id, platform, kind) {
@@ -1634,7 +1717,7 @@ async function select(id, platform, kind) {
       return;
     }
     const path = record.report;
-    const data = await fetchReport(path, signal);
+    const { data, phases, reportHash } = await fetchReport(path, signal, id);
     if (signal.aborted) {
       return;
     }
@@ -1655,6 +1738,7 @@ async function select(id, platform, kind) {
     byId("platform-note").textContent =
       `${platformTitle}${data.platform?.execution === "browser" ? " · Browser execution" : ""} · ${data.device || data.platform?.device || data.cpu || data.host?.cpu || "See run details below"}`;
     if (kind === "applications") {
+      showCampaignPhases(data, phases, reportHash);
       showApplication(data);
     } else {
       show(data, key);

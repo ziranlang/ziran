@@ -754,20 +754,21 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
       return value;
     }
   }
-  if (n->kind == N_INDEX) {
+  const char *suggestion = frontend_suggest_member(c->frontend, object, name);
+  if (suggestion) {
+    size_t at = n->kind == N_INDEX ? n->b->start
+                : n->name_start    ? n->name_start
+                                   : n->start;
+    source_diagnostic(
+        n->source, at,
+        "TS2551: Property '%s' does not exist on this type. Did you mean '%s'?", name,
+        suggestion);
+  } else if (n->kind == N_INDEX) {
     source_diagnostic(n->source, n->start,
                       "TS7053: value cannot be indexed by this expression");
   } else {
-    const char *suggestion = frontend_suggest_member(c->frontend, object, name);
-    if (suggestion) {
-      source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
-                        "TS2551: Property '%s' does not exist on this type. "
-                        "Did you mean '%s'?",
-                        name, suggestion);
-    } else {
-      source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
-                        "TS2339: property %s does not exist on this type", name);
-    }
+    source_diagnostic(n->source, n->name_start ? n->name_start : n->start,
+                      "TS2339: property %s does not exist on this type", name);
   }
   return primitive(c, TYPE_ANY);
 }

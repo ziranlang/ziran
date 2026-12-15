@@ -462,10 +462,9 @@ static void path(Java *j, int imported) {
           size_t length = strlen(prefix);
           for (size_t index = android_lower_bound(prefix);
                index < sizeof android_constants / sizeof *android_constants &&
-               !strncmp(android_constants[index].name, prefix, length);
+               !strncmp(android_name(index), prefix, length);
                index++) {
-            declare(j, &j->static_imports, android_constants[index].name + length,
-                    simple, 1);
+            declare(j, &j->static_imports, android_name(index) + length, simple, 1);
           }
           break;
         }

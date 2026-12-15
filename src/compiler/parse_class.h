@@ -1156,6 +1156,35 @@ static void class_abstract_overloads(ClassMethodSignature *signatures) {
   }
 }
 
+/* A computed key is evaluated outside the generic member's type scope.
+ * Diagnose references to the containing type's own parameters here, even
+ * for erased interface keys, and recover with an error type. */
+static void computed_key_types(Node *key, Node *parameters, unsigned depth) {
+  if (!key || !parameters || key->kind == N_FUNCTION || depth > 512) {
+    return;
+  }
+  if (key->kind == N_TYPE_NAME) {
+    for (Node *p = parameters; p; p = p->next) {
+      if (!strcmp(key->text, p->text)) {
+        source_diagnostic(key->source, key->start,
+                          "TS2467: A computed property name cannot reference a type "
+                          "parameter from its containing type.");
+        key->text = "any";
+        break;
+      }
+    }
+  }
+  computed_key_types(key->a, parameters, depth + 1);
+  computed_key_types(key->b, parameters, depth + 1);
+  computed_key_types(key->c, parameters, depth + 1);
+  for (Node *type = key->annotation; type; type = type->next) {
+    computed_key_types(type, parameters, depth + 1);
+  }
+  for (Node *item = key->items; item; item = item->next) {
+    computed_key_types(item, parameters, depth + 1);
+  }
+}
+
 /* Check the original constructor before lowering extracts its super call.
  * A nested function has its own execution time. Its body cannot initialize
  * the enclosing receiver, even when the function is an arrow. */
@@ -1612,6 +1641,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       }
     } else {
       parse_member_name(p, member);
+      computed_key_types(member->d, factory->type_parameters, 0);
       check_yield_result(p, member->d);
     }
     int index_signature = member->a && !strcmp(member->text, "[]");

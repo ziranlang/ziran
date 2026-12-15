@@ -2617,6 +2617,12 @@ static Node *variables(Parser *p, int terminator) {
     } else {
       b->a = parse_pattern(p);
     }
+    if (!(n->flags & F_VAR) && b->a->kind == N_NAME && !strcmp(b->a->text, "let") &&
+        !frontend_javascript_source(l->source)) {
+      source_diagnostic(
+          l->source, b->a->start,
+          "TS2480: 'let' cannot be used as a name in 'let' or 'const' declarations.");
+    }
     if (b->a->kind == N_NAME && token_take(l, "!")) {
       b->flags |= F_DEFINITE;
       if (!token_is(l, ":")) {
@@ -3379,6 +3385,9 @@ static Node *parse_statement_body(Parser *p) {
       n->a = NULL;
     }
     n->annotation = parse_type(p);
+    for (Node *member = n->annotation->items; member; member = member->next) {
+      computed_key_types(member->d, n->type_parameters, 0);
+    }
     return n;
   }
   if (token_take(l, "return")) {
@@ -3589,8 +3598,9 @@ static Node *parse_statement_body(Parser *p) {
       Node *assignment = NULL;
       /* An invalid target still has its own type and name diagnostics. Keep
        * it in the unused increment slot instead of synthesizing a write. */
-      if (n->kind == N_FOR_IN && n->a && !frontend_javascript_source(l->source) &&
-          ((n->a->kind == N_NAME && !strcmp(n->a->text, "this")) ||
+      if (n->a && !frontend_javascript_source(l->source) &&
+          (n->a->kind == N_POSTFIX || n->a->kind == N_UNARY ||
+           (n->a->kind == N_NAME && !strcmp(n->a->text, "this")) ||
            n->a->kind == N_CALL || n->a->kind == N_BINARY || n->a->kind == N_NUMBER ||
            n->a->kind == N_STRING || n->a->kind == N_BOOL || n->a->kind == N_NULL)) {
         n->c = n->a;
@@ -3609,6 +3619,9 @@ static Node *parse_statement_body(Parser *p) {
         assignment = class_node(n->a, N_EXPR, NULL);
         assignment->a = class_node(n->a, N_BINARY, "=");
         assignment->a->a = n->a;
+        if (n->kind == N_FOR_IN) {
+          assignment->a->flags |= F_FOR_IN_WRITE;
+        }
         assignment->a->b = class_node(n->a, N_NAME, key);
         n->a = class_binding(class_node(n->a, N_NAME, key), NULL);
       }

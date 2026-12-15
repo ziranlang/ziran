@@ -6,10 +6,17 @@
 
 /* TypeScript sources are always strict: eval and arguments cannot be written. */
 static void check_strict_write(Check *c, Node *target) {
-  (void)c;
   if (target->kind == N_NAME && target->text &&
       (!strcmp(target->text, "eval") || !strcmp(target->text, "arguments")) &&
       !frontend_javascript_source(target->source)) {
+    for (Scope *scope = c->scope; scope; scope = scope->parent) {
+      if (scope->owner && (scope->owner->flags & F_CLASS)) {
+        source_diagnostic(target->source, target->start,
+                          "TS1210: Invalid use of '%s' in strict mode within a class.",
+                          target->text);
+        return;
+      }
+    }
     source_diagnostic(target->source, target->start,
                       "TS1100: Invalid use of '%s' in strict mode.", target->text);
   }
@@ -20,6 +27,12 @@ static void check_strict_write(Check *c, Node *target) {
 static int immutable_binding(Node *target, Symbol *symbol) {
   Node *decl = symbol ? symbol->declaration : NULL;
   if (!decl) {
+    return 0;
+  }
+  /* The implicit arguments object shares the function's declaration node,
+   * but assigning it does not overwrite the function binding. */
+  if (decl->kind == N_FUNCTION && decl->scope == symbol->scope &&
+      !strcmp(symbol->name, "arguments")) {
     return 0;
   }
   if (decl->kind == N_FUNCTION ||
@@ -856,6 +869,12 @@ static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
 }
 
 static Type *pattern_source(Check *c, Node *n, Type *type) {
+  if (n->kind == N_OBJECT && !n->items &&
+      (type->kind == ZX_VOID || type->kind == ZX_NULL)) {
+    source_diagnostic(n->source, n->start,
+                      type->kind == ZX_VOID ? "TS2532: Object is possibly 'undefined'."
+                                            : "TS2531: Object is possibly 'null'.");
+  }
   if (n->kind == N_ARRAY && type->kind != ZX_ARRAY && type->kind != TYPE_NEVER &&
       !frontend_iteration_element(c->frontend, type)) {
     source_diagnostic(n->source, n->start,
@@ -891,7 +910,10 @@ static Type *computed_pattern_item(Check *c, Type *object, Node *key) {
   if (item) {
     return item;
   }
-  if (object->kind == ZX_OBJECT &&
+  if (object->kind == ZX_ARRAY && frontend_kind(index) == ZX_NUMBER) {
+    return frontend_element(c->frontend, object);
+  }
+  if ((object->kind == ZX_OBJECT || object->kind == ZX_ARRAY) &&
       (index->kind == ZX_STRING || index->kind == ZX_NUMBER)) {
     source_diagnostic(key->source, key->start,
                       "TS2537: Type has no matching index signature for type '%s'.",
@@ -1538,8 +1560,11 @@ static Type *function(Check *c, Node *n, Type *expected) {
         child.expected_result->kind != TYPE_UNKNOWN &&
         !check_assignable(frontend_undefined(c->frontend), child.expected_result, 0)) {
       source_diagnostic(n->annotation->source, n->annotation->start,
-                        "TS2355: A function whose declared type is neither "
-                        "'undefined', 'void', nor 'any' must return a value.");
+                        child.expected_result->kind == TYPE_NEVER
+                            ? "TS2534: A function returning 'never' cannot have a "
+                              "reachable end point."
+                            : "TS2355: A function whose declared type is neither "
+                              "'undefined', 'void', nor 'any' must return a value.");
     }
     if (!n->annotation) {
       t->result = child.result ? child.result : primitive(c, ZX_VOID);
@@ -2102,6 +2127,62 @@ static Type *check_invalid_call(Check *c, Node *call) {
     check_expression(c, arg->flags & F_SPREAD ? arg->a : arg, NULL);
   }
   return primitive(c, TYPE_ANY);
+}
+
+/* For an immediately invoked function, the argument list supplies the
+ * contextual parameter types before the body is checked. A rest parameter
+ * takes the union of the remaining argument types, never for an empty list. */
+static Type *invocation_context(Check *c, Node *fn, Node *arguments) {
+  if (fn->type_parameters || (fn->flags & (F_CLASS | F_GENERATOR)) ||
+      !(fn->flags & (F_ARROW | F_ORDINARY_FUNCTION))) {
+    return NULL;
+  }
+  for (Node *arg = arguments; arg; arg = arg->next) {
+    if (arg->flags & F_SPREAD) {
+      return NULL;
+    }
+  }
+  Node *first = fn->items;
+  if (first && first->a->kind == N_NAME && !strcmp(first->a->text, "this")) {
+    first = first->next;
+  }
+  int infer = 0;
+  for (Node *p = first; p; p = p->next) {
+    if (!p->annotation && !p->b) {
+      infer = 1;
+    }
+  }
+  if (!infer) {
+    return NULL;
+  }
+  Type *context = primitive(c, ZX_FUNCTION);
+  context->arity = argument_count(first);
+  context->parameters =
+      source_alloc(&c->frontend->arena, context->arity * sizeof *context->parameters);
+  Node *arg = arguments;
+  size_t i = 0;
+  for (Node *p = first; p; p = p->next, i++) {
+    Type *value = NULL;
+    int rest = p->flags & F_REST;
+    while (arg) {
+      if (!p->annotation && !p->b) {
+        Type *actual = frontend_infer(c->frontend, c->scope, arg);
+        value = check_union(c->frontend, value, widen(actual));
+      }
+      arg = arg->next;
+      if (!rest) {
+        break;
+      }
+    }
+    if (!value) {
+      value = rest ? primitive(c, TYPE_NEVER) : frontend_undefined(c->frontend);
+    }
+    if (p->flags & F_OPTIONAL) {
+      value = check_union(c->frontend, value, frontend_undefined(c->frontend));
+    }
+    context->parameters[i] = value;
+  }
+  return context;
 }
 
 static Type *call(Check *c, Node *n, Type *context) {
@@ -2724,6 +2805,8 @@ static Type *call(Check *c, Node *n, Type *context) {
        * of its yielded values, without inventing parameter types. */
       callee = primitive(c, ZX_FUNCTION);
       callee->result = context;
+    } else if (n->a->kind == N_FUNCTION && !(n->flags & F_CONSTRUCT)) {
+      callee = invocation_context(c, n->a, n->items);
     }
     target = check_part(c, n->a, callee);
   }
@@ -2866,8 +2949,25 @@ static Type *call(Check *c, Node *n, Type *context) {
       spreads++;
     }
   }
+  size_t required = fn->required;
+  /* In an immediately invoked expression omitted, unannotated parameters
+   * are inferred from the absent argument (undefined). */
+  if (n->a->kind == N_FUNCTION && !(n->flags & F_CONSTRUCT) &&
+      (n->a->flags & (F_ARROW | F_ORDINARY_FUNCTION)) && count < required) {
+    size_t index = 0;
+    required = 0;
+    for (Node *p = n->a->items; p; p = p->next) {
+      if (p == n->a->items && fn->receiver) {
+        continue;
+      }
+      index++;
+      if (p->annotation && !(p->flags & (F_OPTIONAL | F_REST))) {
+        required = index;
+      }
+    }
+  }
   int invalid_arguments =
-      !spreads && (count < fn->required || (!fn->rest && count > fn->arity));
+      !spreads && (count < required || (!fn->rest && count > fn->arity));
   if (invalid_arguments) {
     Node *at = n;
     int overload_gap =
@@ -4181,7 +4281,13 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         break;
       }
       t = check_expression(c, n->b, a);
-      require_type(n->a, t, a);
+      if ((n->flags & F_FOR_IN_WRITE) && a && !check_assignable(t, a, 0)) {
+        source_diagnostic(n->source, n->a->start,
+                          "TS2405: The left-hand side of a 'for...in' statement must "
+                          "be of type 'string' or 'any'.");
+      } else {
+        require_type(n->a, t, a);
+      }
       /* A successful write of a function to an optional callback establishes
          its declared signature. Keep the same type as the already-defined
          path so their join remains callable after lazy initialization. */
@@ -4507,8 +4613,13 @@ static void remember_iteration(Check *c, Node *target) {
 
 void check_iteration(Check *c, Node *n) {
   if (!n->a->items) {
-    /* Only for-in checks the RHS independently of the missing binding. */
-    if (n->kind == N_FOR_IN) {
+    if (n->kind == N_FOR_OF && n->c) {
+      check_expression(c, n->c, NULL);
+      source_diagnostic(n->source, n->c->start,
+                        "TS2487: The left-hand side of a 'for...of' statement must be "
+                        "a variable or a property access.");
+      check_expression(c, n->b, NULL);
+    } else if (n->kind == N_FOR_IN) {
       if (n->c) {
         Type *target = check_expression(c, n->c, NULL);
         int valid_type = target->kind == TYPE_ANY || frontend_kind(target) == ZX_STRING;
@@ -4544,9 +4655,10 @@ void check_iteration(Check *c, Node *n) {
   int kind = frontend_kind(source);
   Type *value = primitive(c, ZX_STRING);
   if (n->kind == N_FOR_IN) {
-    if (source->kind != TYPE_ANY && kind != ZX_OBJECT && kind != ZX_ARRAY) {
-      source_error(n->source, n->b->start,
-                   "TS2407: for-in requires an object or array");
+    if (source->kind != TYPE_ANY && source->kind != TYPE_NON_PRIMITIVE &&
+        kind != ZX_OBJECT && kind != ZX_ARRAY && kind != ZX_FUNCTION) {
+      source_diagnostic(n->source, n->b->start,
+                        "TS2407: for-in requires an object or array");
     }
     if (n->a->items->a->kind != N_NAME) {
       source_diagnostic(n->source, binding->start,
@@ -4646,8 +4758,11 @@ void check_binding(Check *c, Node *n) {
   }
   if (n->b) {
     /* Contextual object members report mismatches at their own keys. */
-    if (n->a->kind == N_NAME || n->b->kind != N_OBJECT ||
-        before == c->frontend->arena.diagnostic_count) {
+    int invalid_empty_pattern =
+        n->a->kind == N_OBJECT && !n->a->items && declared &&
+        (declared->kind == ZX_VOID || declared->kind == ZX_NULL);
+    if (!invalid_empty_pattern && (n->a->kind == N_NAME || n->b->kind != N_OBJECT ||
+                                   before == c->frontend->arena.diagnostic_count)) {
       require_type(n, value, declared);
     }
   } else if ((n->flags & F_CONST) && !(n->flags & F_AMBIENT)) {

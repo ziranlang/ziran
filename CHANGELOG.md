@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve generic `Pick<T, K>` indexed reads and filtered `keyof` projections.
+  Check optional numeric properties against numeric index signatures and parse
+  adjacent closing angles and equals signs in TypeScript declarations.
+
 - Infer TypeScript private field and method types, preserve contextual default
   parameters, and check calls through compatible generic unions. Allow primitive
   arguments and results for empty structural types in generated ZX signatures.

@@ -102,6 +102,16 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
   if (key->kind == TYPE_NEVER) {
     return key;
   }
+  /* A deferred Pick<T, K> retains the indexed access T[K] in a generic
+   * body. Other keys must still be checked against the projected set. */
+  Node *projection = object->syntax;
+  if (projection && projection->kind == N_TYPE_NAME &&
+      !strcmp(projection->text, "Pick") && projection->items &&
+      projection->items->next && projection->items->type &&
+      projection->items->type != object &&
+      check_assignable(key, projection->items->next->type, 0)) {
+    return frontend_indexed(f, projection->items->type, key);
+  }
   Type *bound =
       key->syntax && key->syntax->kind == N_TYPE_PARAMETER ? key->element : key;
   if (bound && bound->kind == TYPE_UNION && bound->syntax &&

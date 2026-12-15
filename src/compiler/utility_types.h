@@ -37,43 +37,58 @@ static int utility_key(Type *keys, const char *name, int kind) {
   return keys->kind == TYPE_ANY || keys->kind == kind;
 }
 
-static void pick_keys(Frontend *f, Node *use, Type *object, Type *keys, Type *out) {
+/* In a generic declaration keyof T is symbolic. Extract and Exclude
+ * can only narrow that key set, even if the filter is still unknown.
+ * A concrete application resolves the copied syntax with its own keys. */
+static int dependent_keys(Node *key, Type *object) {
+  while (key && key->kind == N_TYPE_NAME && key->items &&
+         (!strcmp(key->text, "Exclude") || !strcmp(key->text, "Extract"))) {
+    key = key->items;
+  }
+  Type *bound = key ? key->type : NULL;
+  if (bound && bound->syntax && bound->syntax->kind == N_TYPE_PARAMETER) {
+    bound = bound->element;
+  }
+  return bound && bound->syntax && bound->syntax->kind == N_TYPE_KEYOF &&
+         bound->syntax->a->type == object;
+}
+
+static int pick_keys(Frontend *f, Type *object, Type *keys, Type *out) {
   if (keys->kind == TYPE_UNION) {
-    pick_keys(f, use, object, keys->element, out);
-    pick_keys(f, use, object, keys->result, out);
-    return;
+    int left = pick_keys(f, object, keys->element, out);
+    int right = pick_keys(f, object, keys->result, out);
+    return left && right;
   }
   if (keys->kind == TYPE_NEVER) {
-    return;
+    return 1;
   }
   if (keys->kind == TYPE_LITERAL) {
     for (Symbol *p = object->properties; p; p = p->next) {
       if (!strcmp(p->name, keys->name)) {
         property(f, out, p->name, p->type, p->optional)->declaration = p->declaration;
-        return;
+        return 1;
       }
     }
     Type *value = check_property(f, object, keys->name);
     if (value) {
       property(f, out, keys->name, value, 0);
-      return;
+      return 1;
     }
   } else if (keys->kind == ZX_STRING && object->element) {
     out->element = object->element;
     out->readonly_string_index = object->readonly_string_index;
-    return;
+    return 1;
   } else if (keys->kind == ZX_NUMBER && (object->number_index || object->element)) {
     out->number_index = object->number_index ? object->number_index : object->element;
     out->readonly_number_index = object->number_index ? object->readonly_number_index
                                                       : object->readonly_string_index;
-    return;
+    return 1;
   } else if (keys->kind == TYPE_SYMBOL && object->symbol_index) {
     out->symbol_index = object->symbol_index;
     out->readonly_symbol_index = object->readonly_symbol_index;
-    return;
+    return 1;
   }
-  source_error(use->source, use->start, "TS2344: invalid Pick key %s",
-               keys->name ? keys->name : "type");
+  return 0;
 }
 
 static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
@@ -88,7 +103,20 @@ static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
   }
   Type *out = frontend_primitive(f, ZX_OBJECT);
   if (!strcmp(use->text, "Pick")) {
-    pick_keys(f, use, base, keys, out);
+    if (base->syntax && base->syntax->kind == N_TYPE_PARAMETER) {
+      if (dependent_keys(use->items->next, base)) {
+        out->syntax = use;
+        return out;
+      }
+      /* The element of a type parameter is its constraint, not a string
+       * index signature. Only its declared members can justify other keys. */
+      base = base->element;
+    }
+    if (!pick_keys(f, base, keys, out)) {
+      Node *arg = use->items->next;
+      source_diagnostic(arg->source, arg->start,
+                        "TS2344: Key type does not satisfy the constraint of Pick.");
+    }
     return out;
   }
   if (base->kind == ZX_ARRAY && !keys) {

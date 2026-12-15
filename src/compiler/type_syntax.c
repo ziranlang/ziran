@@ -444,6 +444,17 @@ static Node *signature(Parser *p, int constructor, const char *separator,
   return fn;
 }
 
+/* In a type list, consume only the first angle of >>, >= or >>= and
+ * leave the rest of the token for the enclosing type or initializer. */
+static int split_type_close(Lexer *l) {
+  if (l->token.text[0] != '>' || !l->token.text[1]) {
+    return 0;
+  }
+  l->token.text++;
+  l->token.start++;
+  return 1;
+}
+
 Node *parse_type_parameters(Parser *p) {
   Lexer *l = &p->lex;
   size_t start = l->token.start;
@@ -465,8 +476,10 @@ Node *parse_type_parameters(Parser *p) {
       param->a = parse_type(p);
     }
     parse_append(&head, &tail, param);
-  } while (token_take(l, ",") && !token_is(l, ">"));
-  token_expect(l, ">");
+  } while (token_take(l, ",") && l->token.text[0] != '>');
+  if (!split_type_close(l)) {
+    token_expect(l, ">");
+  }
   return head;
 }
 
@@ -847,16 +860,13 @@ static Node *type_atom(Parser *p) {
       }
       parse_append(&n->items, &tail, parse_type(p));
     } while (token_take(l, ","));
-    /* A nested generic close can share a shift token. */
-    if (l->token.text[0] == '>' && l->token.text[1]) {
-      l->token.text++;
-      l->token.start++;
-    } else if (l->token.invalid_before && !token_is(l, ">")) {
-      /* The scanner already diagnosed the bad token at the closing angle.
-       * Leave the next valid token for the surrounding declaration. */
-      p->syntax_error = 1;
-    } else {
-      token_expect(l, ">");
+    if (!split_type_close(l)) {
+      if (l->token.invalid_before && !token_is(l, ">")) {
+        /* Leave the next valid token for the surrounding declaration. */
+        p->syntax_error = 1;
+      } else {
+        token_expect(l, ">");
+      }
     }
   }
   return type_suffix(p, n);

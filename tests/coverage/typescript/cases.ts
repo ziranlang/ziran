@@ -235,6 +235,12 @@ export const cases = [
     "true false"
   ],
   [
+    "generic-key-projection",
+    "syntax/TypeParameter",
+    "type Data={label:string;n:number}; type Rest<T,U>=Pick<T,Exclude<keyof T,keyof U>>; function get<T,K extends keyof T>(o:Pick<T,K>, key:K):T[K]{return o[key];} export function main(){const data:Data={label:'blue',n:7};const text:Rest<Data,{n:number}>=data;print(text.label,get<Data,'n'>(data,'n'));}",
+    "blue 7"
+  ],
+  [
     "generic-common-type",
     "syntax/TypeParameter",
     'function choose<T>(a:T,b:T,first:boolean):T{return first?a:b;}export function main(){const row=choose({x:3},{y:5},false);const tag:"a"|"b"=choose("a","b",true);print(row.x,row.y,tag,choose(7,null,false),choose(undefined,"ok",false));}',
@@ -437,6 +443,18 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "incompatible-key-projection",
+    "syntax/TypeParameter",
+    "type Invalid<T,U>=Pick<T,keyof U>;export function main(){print(1);}",
+    "TS2344"
+  ],
+  [
+    "optional-number-index",
+    "syntax/PropertySignature",
+    "declare const row:{1?:string};export function main(){const items:{[index:number]:string}=row;print(items[1]);}",
+    "TS2322"
+  ],
   [
     "private-inferred-result",
     "syntax/PropertyDeclaration",

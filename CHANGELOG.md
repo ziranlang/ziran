@@ -15,7 +15,8 @@
 
 - Infer TypeScript generic arguments through index signatures and intersections.
   Preserve callable overload order and distinguish the result of an empty array
-  assignment from the type of the variable it updates.
+  assignment from the type of the variable it updates. Infer method results
+  through chained type parameter constraints.
 
 - Resolve TypeScript instance fields and their `typeof` annotations in the
   class definition’s scope. Keep parameter properties bound to constructor

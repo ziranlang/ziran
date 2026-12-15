@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Run headless ZX programs on Linux i386 and x32 and report Linux syscall
+  behavior separately for all three x86 ABIs.
+
 - Compile an experimental Python 3.13 subset to ZX and compare saved images
   and native programs with CPython in the Python syntax coverage report.
 

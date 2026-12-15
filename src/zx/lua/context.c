@@ -133,6 +133,36 @@ void zx_context_dispose_caller(void *data) {
   }
 }
 
+#elif defined(__i386__)
+
+__asm__(".text\n"
+        ".globl zx_context_switch\n"
+        ".type zx_context_switch, @function\n"
+        "zx_context_switch:\n"
+        "  movl 4(%esp), %eax\n"
+        "  movl 8(%esp), %edx\n"
+        "  pushl %ebp\n"
+        "  pushl %ebx\n"
+        "  pushl %esi\n"
+        "  pushl %edi\n"
+        "  movl %esp, (%eax)\n"
+        "  movl %edx, %esp\n"
+        "  popl %edi\n"
+        "  popl %esi\n"
+        "  popl %ebx\n"
+        "  popl %ebp\n"
+        "  ret\n"
+        ".size zx_context_switch, .-zx_context_switch\n");
+
+static void *context_make(void *stack, size_t size, void (*entry)(void)) {
+  uintptr_t top = ((uintptr_t)stack + size) & ~(uintptr_t)15;
+  /* Four saved registers, entry point and a dummy return address. */
+  uintptr_t *sp = (uintptr_t *)top - 6;
+  memset(sp, 0, 6 * sizeof *sp);
+  sp[4] = (uintptr_t)entry;
+  return sp;
+}
+
 #elif defined(__x86_64__)
 
 __asm__(".text\n"
@@ -145,8 +175,13 @@ __asm__(".text\n"
         "  pushq %r13\n"
         "  pushq %r14\n"
         "  pushq %r15\n"
+#ifdef __ILP32__
+        "  movl %esp, (%edi)\n"
+        "  movl %esi, %esp\n"
+#else
         "  movq %rsp, (%rdi)\n"
         "  movq %rsi, %rsp\n"
+#endif
         "  popq %r15\n"
         "  popq %r14\n"
         "  popq %r13\n"

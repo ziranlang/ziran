@@ -66,7 +66,8 @@ def suite(report):
 
 def content(report, scorecard, explorer):
     counts = (report['verified'], report['failed'], report['untested'])
-    summary = scorecard('linux', 'Linux', counts, scope='x86_64 LP64 · ZX + native')
+    summary = scorecard('linux', 'Linux', counts, scope=report['abi'] + ' · ZX + native')
+    option = '--linux-guest ' if report.get('guest') else ''
     rows = []
     for abi, label in LABELS.items():
         totals = Counter(row['status'] for row in report['results'] if row['abi'] == abi)
@@ -78,13 +79,13 @@ def content(report, scorecard, explorer):
                       for item in report['sources'])
     return (f'<section id="linux"><h1>Linux APIs</h1><div class="standards-grid">{summary}</div>'
             '<p>Passing means the registered behavior checks passed in both ZX execution paths. '
-            'Other operations and ABIs remain untested.</p>'
+            'Each entry covers only the operations listed for its ABI.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">ABI</th>'
             '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
             + explorer('linux', suite(report), {}, label='Linux', units='syscall ABI entries')
             + '<details><summary>Reproduce / source hashes</summary>'
-            '<pre><code>npm run coverage:linux -- --report site/assets/linux-coverage.json\n'
+            f'<pre><code>npm run coverage:linux -- {option}--report site/assets/linux-coverage.json\n'
             'python3 scripts/site_coverage.py render</code></pre>'
             f'<p>Kernel {escape(report["host"])} · pinned headers {escape(report["version"])}</p>'
             f'<p><a href="/assets/linux-coverage.json" download>Download measured results</a></p><ul>{sources}</ul>'

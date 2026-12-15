@@ -103,8 +103,8 @@ static uintptr_t linux_argument(ZxRuntime *runtime, LinuxArguments *arguments,
     return 0;
   }
   if (linux_integer(value, sizeof(long) == 8 ? -9007199254740991.0 : LONG_MIN,
-                    LONG_MAX < 9007199254740991.0 ? LONG_MAX : 9007199254740991.0)) {
-    return (uintptr_t)(long)value.number;
+                    sizeof(long) == 8 ? 9007199254740991.0 : UINT32_MAX)) {
+    return (uintptr_t)(int64_t)value.number;
   }
   if (value.type == ZX_STRING) {
     if (arguments->string_count == 64) {
@@ -316,7 +316,12 @@ static ZxValue linux_syscall(ZxRuntime *runtime, ZxValue function,
     memcpy(patch->location, patch->original, sizeof patch->original);
   }
   linux_arguments_free(&arguments);
-  uint64_t bits = (uint64_t)result;
+  /* ILP32 addresses above INT_MAX are valid results. Preserve the raw
+     register width on success, and keep -1 sign-extended for errno. */
+  int64_t returned = error               ? -1
+                     : sizeof(long) == 4 ? (int64_t)(uint32_t)result
+                                         : result;
+  uint64_t bits = (uint64_t)returned;
   ZxValue fields[8] = {0};
   ZxRoots roots = {runtime->roots, fields, 8};
   runtime->roots = &roots;
@@ -324,8 +329,8 @@ static ZxValue linux_syscall(ZxRuntime *runtime, ZxValue function,
   fields[1] = zx_utf8(runtime, "error");
   fields[2] = zx_utf8(runtime, "low");
   fields[3] = zx_utf8(runtime, "high");
-  fields[4] = result >= -9007199254740991LL && result <= 9007199254740991LL
-                  ? zx_number((double)result)
+  fields[4] = returned >= -9007199254740991LL && returned <= 9007199254740991LL
+                  ? zx_number((double)returned)
                   : zx_void();
   fields[5] = zx_number(error);
   fields[6] = zx_number((uint32_t)bits);

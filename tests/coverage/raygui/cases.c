@@ -23,6 +23,107 @@ static void pixel(const char *name, int x, int y) {
   UnloadImage(im);
 }
 
+static void controls(void) {
+  Rectangle area = {0, 0, 44, 14};
+  char *items[] = {"A", "AA"};
+  int active = 1, scroll = 0, focus = -1;
+  char text[32] = "12.5";
+  float number = 0;
+  PollInputEvents();
+  mouse(7, 10, 10);
+  GuiSetTooltip("A");
+  GuiEnableTooltip();
+  frame();
+  GuiButton(area, NULL);
+  pixel("GuiEnableTooltip", 4, 20);
+  GuiSetTooltip("AAA");
+  frame();
+  GuiButton(area, NULL);
+  pixel("GuiSetTooltip", 30, 20);
+  GuiDisableTooltip();
+  frame();
+  GuiButton(area, NULL);
+  pixel("GuiDisableTooltip", 4, 20);
+  frame();
+  mouse(6, 0, 0);
+  int result = GuiDropdownBox(area, "A;AA", &active, false);
+  printf("GuiDropdownBox %d %d\n", result, active);
+  result = GuiComboBox((Rectangle){0, 0, 100, 22}, "A;AA", &active);
+  printf("GuiComboBox %d %d\n", result, active);
+  result = GuiTextBox(area, text, 32, false);
+  printf("GuiTextBox %d %s\n", result, text);
+  result = GuiValueBoxFloat(area, NULL, text, &number, false);
+  printf("GuiValueBoxFloat %d %s %d\n", result, text, (int)(number * 100));
+  int value = 20;
+  result = GuiValueBox(area, NULL, &value, 0, 10, false);
+  printf("GuiValueBox %d %d\n", result, value);
+  active = 1;
+  result = GuiListView((Rectangle){0, 0, 44, 80}, "A;AA", &scroll, &active);
+  printf("GuiListView %d %d %d\n", result, scroll, active);
+  active = 1;
+  result = GuiListViewEx((Rectangle){0, 0, 44, 80}, items, 2, &scroll, &active, &focus);
+  printf("GuiListViewEx %d %d %d %d\n", result, scroll, active, focus);
+  PollInputEvents();
+  mouse(7, 10, 10);
+  mouse(5, 0, 0);
+  active = 1;
+  result = GuiToggleGroup((Rectangle){0, 0, 20, 20}, "A;AA", &active);
+  printf("GuiToggleGroup %d %d\n", result, active);
+  result = GuiToggleSlider(area, "A;AA", &active);
+  printf("GuiToggleSlider %d %d\n", result, active);
+  GuiSetStyle(TABBAR, TAB_ITEMS_WIDTH, 20);
+  GuiSetStyle(TABBAR, TAB_CLOSE_BUTTON, 0);
+  active = 1;
+  result = GuiTabBar(area, "A;AA", &scroll, &active);
+  printf("GuiTabBar %d %d\n", result, active);
+  active = 1;
+  result = GuiTabBarEx(area, items, 2, &scroll, &active, &focus);
+  printf("GuiTabBarEx %d %d %d\n", result, active, focus);
+  value = 5;
+  result = GuiSpinner((Rectangle){0, 0, 90, 24}, NULL, &value, 0, 10, false);
+  printf("GuiSpinner %d %d\n", result, value);
+  mouse(7, 34, 10);
+  printf("GuiWindowBox %d\n", GuiWindowBox((Rectangle){0, 0, 48, 48}, "A"));
+  Rectangle dialog = {0, 0, 96, 100};
+  mouse(7, 24, 72);
+  active = -1;
+  result = GuiMessageBox(dialog, "A", "AA", "A;AA", &active);
+  printf("GuiMessageBox %d %d\n", result, active);
+  active = -1;
+  result = GuiTextInputBox(dialog, "A", NULL, text, 32, "A;AA", &active, NULL);
+  printf("GuiTextInputBox %d %d %s\n", result, active, text);
+  Rectangle view = {0};
+  Vector2 offset = {-120, -100};
+  result = GuiScrollPanel((Rectangle){0, 0, 80, 60}, NULL, (Rectangle){0, 0, 128, 96},
+                          &offset, &view);
+  printf("GuiScrollPanel %d %d %d %d %d\n", result, (int)offset.x, (int)offset.y,
+         (int)view.width, (int)view.height);
+  EndTextureMode();
+}
+
+static void resources(void) {
+  unsigned char style[24] = {'r', 'G', 'S',    ' ', 88,           2, 0, 0, 1, 0,
+                             0,   0,   BUTTON, 0,   BORDER_WIDTH, 0, 7};
+  GuiLoadStyleFromMemory(style, sizeof(style));
+  printf("GuiLoadStyleFromMemory %d\n", GuiGetStyle(BUTTON, BORDER_WIDTH));
+  SaveFileText("colors.rgs", "# theme\np 2 12 0x00000005 BORDER_WIDTH\n");
+  GuiLoadStyle("colors.rgs");
+  printf("GuiLoadStyle %d\n", GuiGetStyle(BUTTON, BORDER_WIDTH));
+  FileRemove("colors.rgs");
+  unsigned char data[76] = {'r', 'G', 'I', ' ', 244, 1,   0,  0,
+                            1,   0,   16,  0,   's', 'u', 'n'};
+  data[44] = 128;
+  char **names = GuiLoadIconsFromMemory(data, sizeof(data), true);
+  printf("GuiLoadIconsFromMemory %s %u\n", names[0], GuiGetIcons()[0]);
+  MemFree(names[0]);
+  MemFree(names);
+  data[44] = 9;
+  SaveFileData("mono.rgi", data, sizeof(data));
+  GuiLoadIcons("mono.rgi", false);
+  printf("GuiLoadIcons %u\n", GuiGetIcons()[0]);
+  FileRemove("mono.rgi");
+}
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
@@ -193,7 +294,14 @@ int main(void) {
   frame();
   GuiDrawIcon(1, 2, 2, 2, RED);
   pixel("GuiDrawIcon", 12, 2);
+  GuiSetIconScale(2);
+  frame();
+  GuiLabel((Rectangle){0, 0, 44, 36}, "#001#");
+  pixel("GuiSetIconScale", 12, 2);
+  GuiSetIconScale(1);
   icons[8] = saved;
+  controls();
+  resources();
   UnloadTexture(tex);
   UnloadImage(atlas);
   UnloadRenderTexture(screen);

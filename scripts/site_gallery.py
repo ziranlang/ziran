@@ -189,9 +189,12 @@ export default (
     return runtimes
 
 
-def source_panel(name, source, variants, *, react=None, css=None, runtimes=None, extension='tsx'):
+def source_panel(name, source, variants, *, react=None, css=None, runtimes=None, extension='tsx', filenames=None):
     examples = {'tsx': ('TSX', source), 'js': ('JavaScript', variants['js']),
                 'lua': ('Lua', variants['lua']), 'c': ('C', variants['c'])}
+    for key, label in [('java', 'Java'), ('py', 'Python')]:
+        if key in variants:
+            examples[key] = (label, variants[key])
     if react:
         examples['react'] = ('React', react)
     if css:
@@ -204,6 +207,8 @@ def source_panel(name, source, variants, *, react=None, css=None, runtimes=None,
         selected = 'true' if active else 'false'
         filename = {'react': 'Showcase.tsx', 'css': css, 'tsx': f'main.{extension}',
                     'js': 'main.js' if extension == 'ts' else 'main.jsx'}.get(key, f'main.{key}')
+        if filenames:
+            filename = filenames[key]
         runtime = f' data-runtime="{runtimes[key]}"' if runtimes and key in runtimes else ''
         tabs.append(f'<button type="button" role="tab" id="tab-{key}" aria-selected="{selected}" '
                     f'aria-controls="{key}" tabindex="{0 if active else -1}" data-tab="{key}"{runtime}>{label}</button>')

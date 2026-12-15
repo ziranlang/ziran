@@ -1,6 +1,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <math.h>
+#include <string.h>
 #include <raylib.h>
 
 static int scaled(float n) {
@@ -41,6 +42,9 @@ static void geometry(void) {
          CheckCollisionPointTriangle(d, a, b, c));
   printf("CheckCollisionPointPoly %d %d\n", CheckCollisionPointPoly(p, polygon, 4),
          CheckCollisionPointPoly((Vector2){-1, 2}, polygon, 4));
+  printf("CheckCollisionPointLine %d %d %d %d\n", CheckCollisionPointLine(p, a, b, 2),
+         CheckCollisionPointLine(p, b, a, 1), CheckCollisionPointLine(p, c, a, 3),
+         CheckCollisionPointLine(d, a, p, 10));
   int cross = CheckCollisionLines(a, d, b, c, &hit);
   printf("CheckCollisionLines %d %d %d %d\n", cross, (int)hit.x, (int)hit.y,
          CheckCollisionLines(a, b, c, d, NULL));
@@ -90,6 +94,37 @@ static void image(const char *name, Image im) {
 }
 
 static void images(void) {
+  SetRandomSeed(934);
+  int first = GetRandomValue(-200, 500);
+  SetRandomSeed(934);
+  printf("SetRandomSeed %d %d\n", first, GetRandomValue(-200, 500));
+  int reversed = GetRandomValue(700, 120);
+  printf("GetRandomValue %d %d\n", reversed, GetRandomValue(-10, 10));
+  int *sequence = LoadRandomSequence(5, -1, 4);
+  printf("LoadRandomSequence %d %d %d %d %d\n", sequence[0], sequence[1], sequence[2],
+         sequence[3], sequence[4]);
+  UnloadRandomSequence(sequence);
+  Image noise = GenImageWhiteNoise(8, 6, 0.45f);
+  image("GenImageWhiteNoise", noise);
+  UnloadImage(noise);
+  unsigned char raw[] = {90, 88, 10, 20, 30, 255, 45, 62, 250, 85};
+  SaveFileData("sample.raw", raw, sizeof(raw));
+  Image pixels = LoadImageRaw("sample.raw", 2, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 2);
+  image("LoadImageRaw", pixels);
+  FileRemove("sample.raw");
+  Image mask = ImageFromChannel(pixels, 1);
+  image("ImageFromChannel", mask);
+  ImageAlphaMask(&pixels, mask);
+  image("ImageAlphaMask", pixels);
+  UnloadImage(pixels);
+  UnloadImage(mask);
+  Image pattern = GenImageChecked(9, 9, 3, 3, WHITE, BLACK);
+  float kernel[] = {0, 0, 0, 0, 0.5f, 0.5f, 0, 0, 0};
+  ImageKernelConvolution(&pattern, kernel, 9);
+  image("ImageKernelConvolution", pattern);
+  ImageBlurGaussian(&pattern, 2);
+  image("ImageBlurGaussian", pattern);
+  UnloadImage(pattern);
   printf("GetPixelDataSize %d %d\n",
          GetPixelDataSize(7, 5, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8),
          GetPixelDataSize(8, 4, PIXELFORMAT_UNCOMPRESSED_R5G6B5));
@@ -230,7 +265,52 @@ static void digest(const char *name, unsigned int *d, int n) {
   printf("%s %d\n", name, sum);
 }
 
+static unsigned char *read_blob(const char *path, int *size) {
+  unsigned char *result = MemAlloc(2);
+  *size = 2;
+  result[0] = path[0];
+  result[1] = 240;
+  return result;
+}
+
+static bool write_blob(const char *path, const void *data, int size) {
+  return path[0] == 's' && size == 5 && ((const unsigned char *)data)[3] == 255;
+}
+
+static char *read_text(const char *path) {
+  char *copy = MemAlloc(strlen(path) + 1);
+  return strcpy(copy, path);
+}
+
+static bool write_text(const char *path, const char *text) {
+  return TextIsEqual(path, text);
+}
+
+static void file_callbacks(void) {
+  int n;
+  SetLoadFileDataCallback(read_blob);
+  unsigned char *data = LoadFileData("key", &n);
+  printf("SetLoadFileDataCallback %d %d %d\n", n, data[0], data[1]);
+  UnloadFileData(data);
+  SetLoadFileDataCallback(NULL);
+  unsigned char bytes[] = {0, 1, 2, 255, 4};
+  SetSaveFileDataCallback(write_blob);
+  printf("SetSaveFileDataCallback %d %d\n", SaveFileData("sample", bytes, 5),
+         SaveFileData("sample", bytes, 2));
+  SetSaveFileDataCallback(NULL);
+  SetLoadFileTextCallback(read_text);
+  char *text = LoadFileText("virtual.txt");
+  printf("SetLoadFileTextCallback %s\n", text);
+  UnloadFileText(text);
+  SetLoadFileTextCallback(NULL);
+  SetSaveFileTextCallback(write_text);
+  printf("SetSaveFileTextCallback %d %d\n", SaveFileText("job", "job"),
+         SaveFileText("job", "fail"));
+  SetSaveFileTextCallback(NULL);
+}
+
 static void data_cases(void) {
+  file_callbacks();
   unsigned char *bytes = MemAlloc(6);
   bytes[4] = 35;
   printf("MemAlloc %d\n", bytes[4]);
@@ -287,6 +367,19 @@ static void data_cases(void) {
   short pcm[] = {-32768, -16384, 8192, 16384, 30000};
   Wave wave = {5, 22050, 16, 1, pcm};
   printf("IsWaveValid %d %d\n", IsWaveValid(wave), IsWaveValid((Wave){0}));
+  bool saved = ExportWave(wave, "clip.wav");
+  bytes = LoadFileData("clip.wav", &n);
+  printf("ExportWave %d %d %d %d\n", saved, n, bytes[0], bytes[n - 1]);
+  Wave clip = LoadWaveFromMemory(".wav", bytes, n);
+  printf("LoadWaveFromMemory %d %d %d %d\n", clip.frameCount, clip.channels,
+         clip.sampleSize, ((short *)clip.data)[2]);
+  UnloadWave(clip);
+  UnloadFileData(bytes);
+  clip = LoadWave("clip.wav");
+  printf("LoadWave %d %d %d\n", clip.sampleRate, clip.frameCount,
+         ((short *)clip.data)[4]);
+  UnloadWave(clip);
+  FileRemove("clip.wav");
   Wave copy = WaveCopy(wave);
   pcm[2] = 0;
   printf("WaveCopy %d %d\n", (int)copy.frameCount, ((short *)copy.data)[2]);
@@ -324,6 +417,25 @@ static void camera_cases(void) {
       GetRayCollisionBox(ray, (BoundingBox){{-1, -1, -1}, {1, 1, 1}}));
   hit("GetRayCollisionTriangle", GetRayCollisionTriangle(ray, a, b, c));
   hit("GetRayCollisionQuad", GetRayCollisionQuad(ray, a, b, c, d));
+  Mesh cube = GenMeshCube(2, 4, 6);
+  printf("GenMeshCube %d %d %d %d %d\n", cube.vertexCount, cube.triangleCount,
+         scaled(cube.vertices[2]), scaled(cube.normals[2]), cube.indices[35]);
+  BoundingBox box = GetMeshBoundingBox(cube);
+  printf("GetMeshBoundingBox %d %d %d\n", scaled(box.min.y), scaled(box.max.z),
+         scaled(box.max.x));
+  Matrix translation = {0};
+  translation.m0 = translation.m5 = translation.m10 = translation.m15 = 1;
+  translation.m14 = -1;
+  hit("GetRayCollisionMesh", GetRayCollisionMesh(ray, cube, translation));
+  UnloadMesh(cube);
+  Mesh plane = GenMeshPlane(8, 6, 3, 2);
+  printf("GenMeshPlane %d %d %d %d %d\n", plane.vertexCount, plane.triangleCount,
+         scaled(plane.vertices[2]), scaled(plane.texcoords[2]), plane.indices[7]);
+  UnloadMesh(plane);
+  Mesh polygon = GenMeshPoly(6, 3);
+  printf("GenMeshPoly %d %d %d %d\n", polygon.vertexCount, polygon.triangleCount,
+         scaled(polygon.vertices[6]), scaled(polygon.vertices[8]));
+  UnloadMesh(polygon);
 }
 
 static void paint(void) {
@@ -454,8 +566,57 @@ static void event(int type, int a, int b, int c) {
   PlayAutomationEvent(e);
 }
 
+static void recording(void) {
+  SaveFileText("input.rae",
+               "# example\nc 2\ne 3 2 65 0 0 0\ne 9 7 19 -8 0 0 // move\n");
+  AutomationEventList input = LoadAutomationEventList("input.rae");
+  printf("LoadAutomationEventList %d %d %d %d\n", input.count, input.events[0].frame,
+         input.events[1].type, input.events[1].params[1]);
+  bool saved = ExportAutomationEventList(input, "out.rae");
+  AutomationEventList out = LoadAutomationEventList("out.rae");
+  printf("ExportAutomationEventList %d %d %d %d\n", saved, out.count,
+         out.events[0].params[0], out.events[1].params[1]);
+  UnloadAutomationEventList(input);
+  UnloadAutomationEventList(out);
+  FileRemove("input.rae");
+  FileRemove("out.rae");
+  AutomationEventList recorded = LoadAutomationEventList(NULL);
+  SetAutomationEventList(&recorded);
+  SetAutomationEventBaseFrame(57);
+  event(1, KEY_B, 0, 0);
+  PollInputEvents();
+  event(2, KEY_C, 0, 0);
+  StartAutomationEventRecording();
+  event(2, KEY_B, 0, 0);
+  BeginDrawing();
+  ClearBackground(ORANGE);
+  Image screen = LoadImageFromScreen();
+  color("BeginDrawing", GetImageColor(screen, 12, 11));
+  UnloadImage(screen);
+  EndDrawing();
+  printf("EndDrawing %d %d\n", IsKeyPressed(KEY_C), IsKeyDown(KEY_C));
+  printf("SetAutomationEventList %d %d\n", recorded.events[0].type,
+         recorded.events[0].params[0]);
+  printf("SetAutomationEventBaseFrame %d\n", recorded.events[0].frame);
+  printf("StartAutomationEventRecording %d %d\n", recorded.count > 0, IsKeyDown(KEY_B));
+  StopAutomationEventRecording();
+  unsigned int count = recorded.count;
+  event(1, KEY_C, 0, 0);
+  BeginDrawing();
+  EndDrawing();
+  printf("StopAutomationEventRecording %d %d\n", recorded.count == count,
+         IsKeyUp(KEY_C));
+  SetAutomationEventList(NULL);
+  UnloadAutomationEventList(recorded);
+}
+
 static void input_cases(void) {
   printf("InitWindow %d %d\n", GetScreenWidth(), GetScreenHeight());
+  printf("IsWindowFullscreen %d\n", IsWindowFullscreen());
+  printf("IsWindowMinimized %d\n", IsWindowMinimized());
+  printf("IsWindowMaximized %d\n", IsWindowMaximized());
+  printf("IsWindowFocused %d\n", IsWindowFocused());
+  printf("IsWindowResized %d\n", IsWindowResized());
   printf("IsWindowReady %d\n", IsWindowReady());
   printf("SetConfigFlags %d\n", IsWindowState(FLAG_WINDOW_HIDDEN));
   printf("IsWindowHidden %d\n", IsWindowHidden());
@@ -495,6 +656,8 @@ static void input_cases(void) {
   printf("GetTouchX %d\n", GetTouchX());
   printf("GetTouchY %d\n", GetTouchY());
   vector("GetTouchPosition", GetTouchPosition(0));
+  printf("GetTouchPointId %d %d\n", GetTouchPointId(0), GetTouchPointId(1));
+  printf("GetTouchPointCount %d\n", GetTouchPointCount());
   event(17, GESTURE_TAP, 0, 0);
   SetGesturesEnabled(GESTURE_DRAG);
   printf("SetGesturesEnabled %d\n", GetGestureDetected());
@@ -508,6 +671,9 @@ static void input_cases(void) {
   printf("IsKeyPressed %d %d\n", IsKeyPressed(KEY_A), IsKeyPressed(KEY_C));
   printf("IsKeyDown %d %d\n", IsKeyDown(KEY_B), IsKeyDown(KEY_C));
   printf("IsKeyUp %d %d\n", IsKeyUp(KEY_B), IsKeyUp(KEY_C));
+  printf("GetCharPressed %d\n", GetCharPressed());
+  printf("IsKeyPressedRepeat %d %d\n", IsKeyPressedRepeat(KEY_A),
+         IsKeyPressedRepeat(KEY_C));
   int first = GetKeyPressed();
   printf("GetKeyPressed %d %d\n", first, GetKeyPressed());
   event(6, 0, 0, 0);
@@ -525,6 +691,11 @@ static void input_cases(void) {
   printf("IsGamepadButtonDown %d %d\n", IsGamepadButtonDown(0, 2),
          IsGamepadButtonDown(0, 3));
   printf("IsGamepadButtonUp %d %d\n", IsGamepadButtonUp(0, 2), IsGamepadButtonUp(0, 3));
+  printf("GetGamepadName %d %d\n", GetGamepadName(0) != NULL,
+         GetGamepadName(-1) == NULL);
+  printf("GetGamepadButtonPressed %d\n", GetGamepadButtonPressed());
+  printf("GetGamepadAxisCount %d %d\n", GetGamepadAxisCount(0),
+         GetGamepadAxisCount(-1));
   printf("GetGamepadAxisMovement %d\n", scaled(GetGamepadAxisMovement(0, 1)));
   PollInputEvents();
   printf("PollInputEvents %d %d %d\n", IsKeyPressed(KEY_A), IsKeyDown(KEY_A),
@@ -871,6 +1042,13 @@ static void drawing(void) {
                     zero, 0, WHITE);
   observe("DrawTextureNPatch");
   begin();
+  Font builtin = GetFontDefault();
+  printf("GetFontDefault %d %d %d %d\n", builtin.glyphCount, builtin.baseSize,
+         builtin.glyphs[33].value, (int)builtin.recs[33].width);
+  printf("MeasureText %d %d\n", MeasureText("Hello", 10), MeasureText("ABC", 20));
+  DrawText("AZ", 2, 3, 10, RED);
+  observe("DrawText");
+  begin();
   DrawTextEx(font, "AB", a, 8, 1, RED);
   observe("DrawTextEx");
   begin();
@@ -925,6 +1103,11 @@ static void drawing(void) {
   DrawCubeWiresV(center, side, GREEN);
   EndMode3D();
   observe("DrawCubeWiresV");
+  begin();
+  BeginMode3D(camera);
+  DrawSphere(center, 1.6f, GREEN);
+  EndMode3D();
+  observe("DrawSphere");
   begin();
   BeginMode3D(camera);
   DrawSphereEx(center, 1.6f, 5, 8, RED);
@@ -1008,6 +1191,7 @@ int main(void) {
   InitWindow(40, 32, "ZX");
   camera_cases();
   input_cases();
+  recording();
   drawing();
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());

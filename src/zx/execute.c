@@ -4,6 +4,41 @@
 #include "loops.h"
 #include "byte_builder.h"
 
+/* A compiled loop may see a different callable from the one predicted at
+   build time. Reconstruct its logical register order only on a sampled miss.
+   The trace cannot allocate VM objects, collect or call user code, so the
+   native frame remains the only GC root throughout this operation. */
+int zx_native_trace(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail,
+                    const uint8_t *map, ZxValue *const *locals) {
+  const ZxFunction *f = &r->program.functions[frame->closure.heap->function];
+  if (r->lua_debug_event || !f->code || tail >= f->length || top >= tail ||
+      f->registers > ZX_TRACE_REGS || frame->nregisters > f->registers) {
+    return 0;
+  }
+  if (!map) {
+    return zx_trace_batch(r, frame, top, tail);
+  }
+  ZxValue values[ZX_TRACE_REGS];
+  ZxFrame view = *frame;
+  view.registers = values;
+  view.nregisters = f->registers;
+  for (unsigned i = 0; i < view.nregisters; ++i) {
+    unsigned slot = map[i];
+    values[i] = slot < frame->nregisters ? frame->registers[slot]
+                                         : *locals[slot - frame->nregisters];
+  }
+  if (!zx_trace_batch(r, &view, top, tail)) {
+    return 0;
+  }
+  for (unsigned i = 0; i < view.nregisters; ++i) {
+    unsigned slot = map[i];
+    ZxValue *dest = slot < frame->nregisters ? frame->registers + slot
+                                             : locals[slot - frame->nregisters];
+    *dest = values[i];
+  }
+  return 1;
+}
+
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
   const uint32_t index = closure.heap->function;
   /* Lua parameters live in registers. When the current stack chunk has room,

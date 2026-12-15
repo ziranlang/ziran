@@ -87,7 +87,7 @@ static void tk_load(ZxRuntime *r) {
 /* Bound command names and subcommands are immutable. Retaining a shared
    Tcl object also lets Tcl reuse its own command lookup and argument parsing.
    The cache belongs to one interpreter and holds only short, traced keys. */
-enum { TK_PREFIX_SLOTS = 32 };
+enum { TK_PREFIX_SLOTS = 32, TK_SMALL_INTS = 512 };
 
 typedef struct {
   ZxValue key;
@@ -100,6 +100,7 @@ typedef struct {
   ZxValue dispatch, exception;
   int failed, quit;
   TkPrefix prefix[TK_PREFIX_SLOTS];
+  Tcl_Obj *integers[TK_SMALL_INTS];
 } TkContext;
 
 static void tk_close(void *data) {
@@ -108,6 +109,11 @@ static void tk_close(void *data) {
   for (unsigned i = 0; i < TK_PREFIX_SLOTS; i++) {
     if (ctx->prefix[i].word) {
       tk.Tcl_DbDecrRefCount(ctx->prefix[i].word, __FILE__, __LINE__);
+    }
+  }
+  for (unsigned i = 0; i < TK_SMALL_INTS; ++i) {
+    if (ctx->integers[i]) {
+      tk.Tcl_DbDecrRefCount(ctx->integers[i], __FILE__, __LINE__);
     }
   }
   tk.Tcl_DeleteInterp(ctx->interp);
@@ -241,8 +247,20 @@ static int tk_eval(ZxRuntime *r, TkContext *ctx, const ZxValue *prefix, size_t f
     ZxValue value = at < fixed           ? prefix[at]
                     : at < fixed + count ? args[at - fixed]
                                          : tail[at - fixed - count];
+    /* Shared Tcl values retain their string representation through internal
+       conversions. Keep small, repeated arguments local to this interpreter. */
+    if (value.type == ZX_NUMBER && value.number >= 0 && value.number < TK_SMALL_INTS &&
+        (int)value.number == value.number) {
+      int index = (int)value.number;
+      if (!ctx->integers[index]) {
+        ctx->integers[index] = tk.Tcl_NewIntObj(index);
+        tk.Tcl_DbIncrRefCount(ctx->integers[index], __FILE__, __LINE__);
+      }
+      words[i] = ctx->integers[index];
+    } else {
+      words[i] = at < fixed ? tk_prefix_word(ctx, value) : tk_word(r, value, 0);
+    }
     /* Each invocation holds its own reference across nested calls and eviction. */
-    words[i] = at < fixed ? tk_prefix_word(ctx, value) : tk_word(r, value, 0);
     tk.Tcl_DbIncrRefCount(words[i], __FILE__, __LINE__);
   }
   int status = tk.Tcl_EvalObjv(ctx->interp, n, words, 0);

@@ -406,7 +406,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->locals[i] = l->immutable[i] ? arg : EMIT(NEW, CELL, arg);
   }
   for (uint32_t i = 0; i < f->captures; i++) {
-    l->captures[i] = l->init ? EMIT(NEW, CELL, l->nil) : EMIT(CAPTURE, CELL, i);
+    l->captures[i] =
+        l->init ? instruction(l, V3_LUA_ENV, V3_CELL, 0, NULL) : EMIT(CAPTURE, CELL, i);
   }
   for (uint32_t i = 0; i < f->registers; i++) {
     if (l->spill[i] != NONE) {
@@ -801,7 +802,8 @@ void driver_write_zx03(const ZxProgram *p, const char *path) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *fn = &p->functions[i];
     int init = initializer(p, i), lua = init ? 0 : packs[i];
-    if (init && (fn->result == ZX_RESULT_ASYNC || fn->arity || fn->captures > 1)) {
+    if (init && (fn->result == ZX_RESULT_ASYNC || fn->arity ||
+                 fn->captures != (fn->result == ZX_RESULT_LUA))) {
       zx_error("ZX03 unsupported calling convention");
     }
     uint32_t j = 0;

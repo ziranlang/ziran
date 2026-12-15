@@ -10,6 +10,9 @@ typedef struct {
   size_t count;
   int needs_view;
   void *aot;
+  struct RunImport *imports;
+  size_t import_count, import_capacity;
+  int zx03;
 } RunProviders;
 
 typedef int (*RunView)(ZxRuntime *);

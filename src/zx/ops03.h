@@ -51,6 +51,7 @@ enum {
   V3_LINE = 61,
   V3_LUA_INFO = 62,
   V3_LUA_SCOPE = 63,
+  V3_LUA_ENV = 64,
   V3_JUMP = 80,
   V3_BRANCH = 81,
   V3_RETURN = 82,

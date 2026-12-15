@@ -6,6 +6,7 @@
 
 /* The host Lua provider links the runtime compiler for its file searcher
    and chunk loading functions. Guest-only builds can omit it. */
+void lua_register_load(ZxRuntime *r) __attribute__((weak));
 void lua_open_load(ZxRuntime *r, ZxValue globals) __attribute__((weak));
 
 static ZxValue lua_print(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -553,5 +554,8 @@ static const ZxGuestBinding guest_lua[] = {{"lua.open", lua_open_guest}, {NULL, 
 void zx_lua_register(ZxRuntime *r, void *platform) {
   (void)platform;
   zx_register_native(r, "lua.open", lua_open);
+  if (lua_register_load) {
+    lua_register_load(r);
+  }
   zx_register_guest_grant(r, "lua", guest_lua);
 }

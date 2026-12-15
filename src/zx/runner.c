@@ -17,6 +17,11 @@
 #include "platform/windows/providers.h"
 #else
 #include <dlfcn.h>
+#include "services.h"
+#ifdef __linux__
+#include "native_abi.h"
+#include <link.h>
+#endif
 #include "ui/html/dom.h"
 #include "platform/posix/image.h"
 #endif
@@ -32,7 +37,7 @@ char zx_app_root[PATH_MAX];
 
 struct RunLibrary {
   char *path, *name, *entry;
-  void *library;
+  void *library, *registration;
   int string_service, ui, built_in, runtime_only;
 };
 
@@ -95,10 +100,6 @@ static ZxValue config_read(ZxRuntime *r, int fd, const char *path) {
 
 static ZxValue config_file(ZxRuntime *r, const char *path) {
   return config_read(r, open(path, O_RDONLY), path);
-}
-
-static void load_image(ZxRuntime *r, const char *image) {
-  zx_posix_load_image(r, open(image, O_RDONLY), image, NULL);
 }
 
 RunView zx_run_view_prepare(ZxRuntime *r) {
@@ -233,8 +234,37 @@ static const RunLibrary standard[] = {
 
 enum { PACK_COUNT = sizeof standard / sizeof *standard };
 
+typedef struct RunImport {
+  uint32_t op, id;
+} RunImport;
+
+typedef struct {
+  RunProviders *providers;
+  unsigned char *needed;
+} RunBindings;
+
 static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_t id) {
-  unsigned char *needed = host;
+  RunBindings *bindings = host;
+  RunProviders *providers = bindings->providers;
+  if (providers->zx03 && op != ZX_OP_BUILTIN) {
+    if (providers->import_count == providers->import_capacity) {
+      size_t n = providers->import_capacity ? providers->import_capacity * 2 : 16;
+      if (n < providers->import_capacity || n > SIZE_MAX / sizeof(RunImport)) {
+        zx_error("too many ZX03 imports");
+      }
+      RunImport *imports = realloc(providers->imports, n * sizeof *imports);
+      if (!imports) {
+        zx_error("out of memory");
+      }
+      providers->imports = imports;
+      providers->import_capacity = n;
+    }
+    providers->imports[providers->import_count++] = (RunImport){op, id};
+  }
+  unsigned char *needed = bindings->needed;
+  if (!needed) {
+    return;
+  }
   if (op == ZX_OP_NATIVE) {
     needed[PACK_NATIVE] |= !zx_host_binding(r->program.strings[id].heap);
   } else if (op == ZX_OP_BUILTIN) {
@@ -255,11 +285,22 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
   }
 }
 
+static void read_program(ZxRuntime *r, int fd, const char *name,
+                         RunProviders *providers, unsigned char *needed,
+                         ZxImageLayout *layout) {
+  size_t length;
+  void *bytes = zx_posix_map_file(fd, name, &length);
+  providers->zx03 = length >= 4 && !memcmp(bytes, "ZX03", 4);
+  RunBindings requirements = {providers, needed};
+  ZxImageBindings bindings = {&requirements, require_binding};
+  zx_load_image(r, bytes, length, layout, needed || providers->zx03 ? &bindings : NULL);
+  munmap(bytes, length);
+}
+
 static RunProviders direct_providers(ZxRuntime *r, const char *image) {
   unsigned char needed[PACK_COUNT] = {0};
-  ZxImageBindings bindings = {needed, require_binding};
-  zx_posix_load_image(r, open(image, O_RDONLY), image, &bindings);
   RunProviders providers = {0};
+  read_program(r, open(image, O_RDONLY), image, &providers, needed, NULL);
   for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {
     providers.needs_view |= needed[k] && standard[k].ui;
   }
@@ -301,9 +342,9 @@ static RunProviders descriptor_providers(ZxRuntime *runtime, const char *descrip
     zx_error("invalid ZX launch configuration");
   }
   strcpy(zx_app_root, root);
-  zx_posix_load_image(runtime, (int)image_fd.number, "ZX image", NULL);
   free(root);
   RunProviders providers = providers_load(&r, modules, "");
+  read_program(runtime, (int)image_fd.number, "ZX image", &providers, NULL, NULL);
   zx_dispose(&r);
   return providers;
 }
@@ -312,12 +353,10 @@ static RunProviders descriptor_providers(ZxRuntime *runtime, const char *descrip
 #ifdef __linux__
 /* The binder checks the digest of exactly the bytes decoded here. No module
  * initialization, host callback or application entry may precede this check. */
-static void *load_aot(ZxRuntime *runtime, const char *image, const char *library) {
-  size_t length;
-  void *bytes = zx_posix_map_file(open(image, O_RDONLY), image, &length);
+static void *load_aot(ZxRuntime *runtime, const char *image, const char *library,
+                      RunProviders *providers) {
   ZxImageLayout layout = {0};
-  zx_load_with_layout(runtime, bytes, length, &layout);
-  munmap(bytes, length);
+  read_program(runtime, open(image, O_RDONLY), image, providers, NULL, &layout);
   free(layout.module_offsets);
   free(layout.function_offsets);
   free(layout.resource_payloads);
@@ -328,8 +367,10 @@ static void *load_aot(ZxRuntime *runtime, const char *image, const char *library
   if (!handle) {
     zx_error("cannot open ZX03 compiled code: %s", dlerror());
   }
-  int (*bind)(ZxRuntime *, const char *, size_t) = dlsym(handle, "zx_bind_aot_v1");
-  if (!bind || !bind(runtime, layout.digest, sizeof(ZxFunction))) {
+  int (*bind)(ZxRuntime *, const char *, const uint32_t *, size_t) =
+      dlsym(handle, "zx_bind_aot_v2");
+  if (!bind ||
+      !bind(runtime, layout.digest, zx_native_layout, sizeof zx_native_layout)) {
     zx_error("ZX03 compiled code does not match the image or runner ABI");
   }
   for (uint32_t i = 0; i < runtime->program.function_count; i++) {
@@ -378,12 +419,16 @@ static RunProviders configured_providers(ZxRuntime *runtime, const char *configu
   RunProviders providers = providers_load(&r, modules, base);
   ZxValue aot = property(&r, config, "aot");
   if (aot.type == ZX_VOID) {
+#ifdef _WIN32
     load_image(runtime, image);
+#else
+    read_program(runtime, open(image, O_RDONLY), image, &providers, NULL, NULL);
+#endif
   } else {
 #ifdef __linux__
     char *name = text(&r, config, "aot");
     char *library = resolve_path(base, name);
-    providers.aot = load_aot(runtime, image, library);
+    providers.aot = load_aot(runtime, image, library, &providers);
     free(library);
     free(name);
 #else
@@ -547,10 +592,32 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
     void *entry = (void *)GetProcAddress(library->library, library->entry);
 #else
     void *entry = dlsym(library->library, library->entry);
+#ifdef __linux__
+    if (providers.zx03) {
+      int (*matches)(const uint32_t *, size_t) =
+          dlsym(library->library, "zx_provider_abi_v1");
+      /* dlsym also searches dependencies. A dependent library cannot vouch
+         for a provider that was built against another runtime. */
+      Dl_info info;
+      struct link_map *owner = NULL;
+      if (!matches || dlinfo(library->library, RTLD_DI_LINKMAP, &owner) || !owner ||
+          !dladdr((void *)matches, &info) ||
+          (uintptr_t)info.dli_fbase != (uintptr_t)owner->l_addr ||
+          !matches(zx_native_layout, sizeof zx_native_layout)) {
+        zx_error("ZX03 provider %s does not match the runner ABI", library->name);
+      }
+    }
+#endif
 #endif
     if (!entry) {
       zx_error("native provider %s has no entry %s", library->name, library->entry);
     }
+    library->registration = entry;
+  }
+  /* Validate every shared object before invoking the first registration. */
+  for (size_t i = 0; i < providers.count; i++) {
+    RunLibrary *library = &providers.libraries[i];
+    void *entry = library->registration;
     if (library->runtime_only) {
       ((void (*)(ZxRuntime *))entry)(r);
     } else if (library->string_service) {
@@ -559,6 +626,21 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
       ((void (*)(ZxRuntime *, void *))entry)(r, NULL);
     }
   }
+#ifndef _WIN32
+  /* No module initializer has run yet. Resolve cold imports too. Never call
+     a service simply to find out whether its contract is registered. */
+  for (size_t i = 0; i < providers.import_count; i++) {
+    RunImport item = providers.imports[i];
+    ZxValue name = r->program.strings[item.id];
+    if (item.op == ZX_OP_NATIVE) {
+      (void)zx_native(r, name);
+    } else if (!zx_has_service(r, name, item.op == ZX_OP_VALUE_SERVICE)) {
+      zx_error("ZX03 missing %s service %s",
+               item.op == ZX_OP_VALUE_SERVICE ? "value" : "string",
+               zx_to_utf8(r, name));
+    }
+  }
+#endif
 }
 
 void zx_run_providers_dispose(RunProviders providers) {
@@ -576,6 +658,7 @@ void zx_run_providers_dispose(RunProviders providers) {
       free(providers.libraries[i - 1].entry);
     }
   }
+  free(providers.imports);
   free(providers.libraries);
 #ifdef __linux__
   if (providers.aot) {

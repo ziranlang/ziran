@@ -28,6 +28,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/csv` | [ziran/csv](https://git.waozi.xyz/ziran/csv) |
 | `modules/cui` | [ziran/cui](https://git.waozi.xyz/ziran/cui) |
 | `modules/desktop` | [ziran/desktop](https://git.waozi.xyz/ziran/desktop) |
+| `modules/direct2d` | [ziran/direct2d](https://git.waozi.xyz/ziran/direct2d) |
 | `modules/device-secret` | [ziran/device-secret](https://git.waozi.xyz/ziran/device-secret) |
 | `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
 | `modules/embedded-app` | [ziran/embedded-app](https://git.waozi.xyz/ziran/embedded-app) |

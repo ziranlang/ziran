@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Infer TypeScript generic arguments from repeated parameters, including
+  nullable values and object literals with different fields. Parse `this` as
+  a type keyword when a qualified name would be invalid.
+
 - Preserve TypeScript method receivers through unions and assertions, select
   overloads by receiver type, and retain recursive callable interface results.
   Validate intrinsic type aliases against their compiler-provided signatures.

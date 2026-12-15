@@ -235,6 +235,12 @@ export const cases = [
     "true false"
   ],
   [
+    "generic-common-type",
+    "syntax/TypeParameter",
+    'function choose<T>(a:T,b:T,first:boolean):T{return first?a:b;}export function main(){const row=choose({x:3},{y:5},false);const tag:"a"|"b"=choose("a","b",true);print(row.x,row.y,tag,choose(7,null,false),choose(undefined,"ok",false));}',
+    "undefined 5 a null ok"
+  ],
+  [
     "union-method-receiver",
     "syntax/UnionType",
     'type A={a:string};type B={b:number};function one(this:A,n:number){return this.a+n;}function two(this:B,n:number){return this.b+n;}function read(useA:boolean){const f:typeof one|typeof two=useA?one:two;const obj={a:"blue",b:40,f};return useA?obj.f(2):obj.f!!(2);}export function main(){print(read(true),read(false));}',

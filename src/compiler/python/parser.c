@@ -1450,10 +1450,19 @@ static void block(Python *p, Tree *body) {
 /* Include just the language operations referenced by the module, and their
  * transitive dependencies. User names have a separate $v_ prefix. */
 static void require_intrinsics(const char *code, unsigned char *used) {
-  for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
-    if (!used[i] && strstr(code, intrinsics[i].name)) {
-      used[i] = 1;
-      require_intrinsics(intrinsics[i].body, used);
+  /* Generated helpers have ASCII identifiers. Match each whole name so
+     $integer does not also pull in $int, or $order pull in $ord. */
+  static const char identifier[] =
+      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
+  for (const char *name = strchr(code, '$'); name; name = strchr(name + 1, '$')) {
+    size_t length = 1 + strspn(name + 1, identifier);
+    for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
+      if (!used[i] && !strncmp(name, intrinsics[i].name, length) &&
+          !intrinsics[i].name[length]) {
+        used[i] = 1;
+        require_intrinsics(intrinsics[i].body, used);
+        break;
+      }
     }
   }
 }

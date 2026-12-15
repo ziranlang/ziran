@@ -172,13 +172,21 @@ Require exactly one encode and a timed write on each of the same 51 moves,
 with the same keys, frame numbers, final state and save digest. All other
 participant, timing and validation requirements still apply.
 
-In the [15 December comparison](../../site/assets/shovey-benchmarks-linux.json),
+In the [first paired comparison](https://git.waozi.xyz/ziran/ziran/src/commit/60ac31e942fdb7ff76520b6aa106f36dfe8ac75e/site/assets/shovey-benchmarks-linux.json),
 all 14 runs matched. ZX03 AOT with local changes took 1,382.003 ms against
-2,753.968 ms for LÖVE 11.5 with LuaJIT. The ratio was **1.992737×** and
-Ziran missed the 2× threshold by **5.019 ms**. The profiled replay counted
-565,480 compiled calls and zero interpreted calls. Timed move writes took
-12.722 ms and 680.413 ms respectively. Subtracting those writes within each
-run gives a diagnostic ratio of 1.509×. The score includes all writes.
+2,753.968 ms for LÖVE 11.5 with LuaJIT, a ratio of 1.993×. Subtracting each
+run’s move writes before taking the medians gave a diagnostic ratio of 1.509×.
+
+In the [repeat comparison](../../site/assets/shovey-benchmarks-linux.json),
+Ziran finished first in all seven pairs. All 14 runs produced the same save
+digest and final state. The median times were 1,353.537 ms and 3,502.005 ms,
+respectively, for **2.587×** including all writes. The ZX03 AOT build included
+local changes. Its replay recorded 566,971 compiled calls and zero interpreted
+calls. Both engines slowed sharply in the final two pairs. Median total move
+writes rose to 67.901 ms for Ziran and 1,521.142 ms for LÖVE. Excluding those
+writes within each run yielded 1.580×. The difference in storage time makes
+the headline ratio sensitive to host load. Checkpoint encoding still took
+57 µs per move in Ziran and 10 µs in LÖVE. Neither player reloaded the board.
 
 ## Implementation sequence and exit criteria
 

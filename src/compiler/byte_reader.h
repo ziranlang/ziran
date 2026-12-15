@@ -5,7 +5,7 @@
  * reports an error. Prove a forward path to a return without such calls. Keep
  * its temporaries private until the final return or a single terminal store.
  * A failed guard can then resume at entry without repeating a side effect. */
-enum { READER_RETURN = 1, READER_BYTE = 2, READER_LIMIT = 128 };
+enum { READER_RETURN = 1, READER_BYTE = 2, READER_SCALAR = 4, READER_LIMIT = 128 };
 
 static int reader_returns(const ZxFunction *f, uint32_t pc) {
   return pc + 1 < f->length && f->code[pc + 1].op == ZX_OP_RETURN &&
@@ -27,7 +27,7 @@ static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) 
     return 0;
   }
   unsigned char path[READER_LIMIT + 1] = {0};
-  int library_key = 0;
+  int library_key = 0, comparison = 0;
   for (uint32_t i = f->length; i--;) {
     const ZxInstruction *op = f->code + i;
     const uint32_t *a = op->args;
@@ -45,6 +45,7 @@ static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) 
     case ZX_OP_NUMBER:
     case ZX_OP_CAPTURE_GET:
     case ZX_OP_LUA_INDEX:
+    case ZX_OP_LUA_TEST:
       path[i] = next;
       break;
     case ZX_OP_CLEAR:
@@ -69,6 +70,11 @@ static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) 
         path[i] = next;
       }
       break;
+    case ZX_OP_UNARY:
+      if (a[1] == 0) {
+        path[i] = next;
+      }
+      break;
     case ZX_OP_LUA_UNARY:
       if (a[1] == ZX_LUA_LEN || a[1] == ZX_LUA_NOT) {
         path[i] = next;
@@ -76,6 +82,7 @@ static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) 
       break;
     case ZX_OP_LUA_COMPARE:
       if (a[1] <= ZX_LUA_GE) {
+        comparison |= !!next;
         path[i] = next;
       }
       break;
@@ -94,7 +101,7 @@ static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) 
       if (!(a[1] & ZX_LUA_RECEIVER) &&
           (op->op != ZX_OP_LUA_TAILCALL || reader_returns(f, i)) && next) {
         if (op->count == 4) {
-          path[i] = next;
+          path[i] = next | READER_SCALAR;
         } else if (op->count == 5 || (op->count == 6 && reader_returns(f, i))) {
           path[i] = READER_BYTE;
         }
@@ -112,7 +119,11 @@ static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) 
       break;
     }
   }
-  if (!library_key || !(path[0] & READER_BYTE)) {
+  /* A short predicate can combine local comparisons with a call to a
+     cached leaf. Avoid duplicating larger functions and plain wrappers. */
+  int predicate = comparison && (path[0] & READER_SCALAR) && f->registers <= 16 &&
+                  f->length <= 96 && !(path[0] & READER_BYTE);
+  if (!predicate && (!library_key || !(path[0] & READER_BYTE))) {
     return 0;
   }
   /* Taking the address of one result must not force all the other
@@ -177,6 +188,15 @@ static int emit_byte_reader(FILE *out, const ZxProgram *p, const ZxFunction *f) 
     case ZX_OP_LUA_INDEX:
       fprintf(out, "    if (!zx_builder_get(&b%u, b%u, b%u)) goto reader_slow;\n", d,
               a[1], a[2]);
+      break;
+    case ZX_OP_LUA_TEST:
+      fprintf(out, "    b%u = zx_lua_test(b%u);\n", d, a[1]);
+      break;
+    case ZX_OP_UNARY:
+      fprintf(out,
+              "    if (b%u.type != ZX_BOOLEAN) goto reader_slow;\n"
+              "    b%u = (ZxValue){ZX_BOOLEAN, .number = !b%u.number};\n",
+              a[2], d, a[2]);
       break;
     case ZX_OP_LUA_UNARY:
       if (a[1] == ZX_LUA_NOT) {

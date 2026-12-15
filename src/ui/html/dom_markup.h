@@ -164,7 +164,8 @@ static ZxValue parse_from_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   char mime[64];
   member_name(args[1], mime);
-  if (xml_mime(mime)) {
+  if (xml_mime(mime) || !strcmp(mime, "application/xml-dtd") ||
+      !strcmp(mime, "application/xml-external-parsed-entity")) {
     size_t size;
     char *bytes = zx_to_utf8_bytes(r, args[0], &size);
     Node *doc = parse_xml_document(r, bytes, size, mime);

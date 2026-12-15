@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reduce keyboard latency in native views by dispatching queued key presses in
+  bounded batches before the next frame. Native and web `onKeyDown` handlers
+  can set `event.refresh = false` when consuming input with no visual change.
+
 - Round C99 float stores to the nearest binary32 value, including subnormal
   values. Resolve halfway cases using the even significand.
 

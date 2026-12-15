@@ -43,7 +43,19 @@ export function freeze(
     };
   }
   const before = capture();
-  run("make", ["-s", "-j1", "build/ziran-compile", "build/ziran-run"]);
+  // The runner loads service providers relative to its own executable. Keep
+  // the HTTP provider declared by the Python requests module with this copy.
+  const providers = suite === "python" ? ["zx-http.so"] : [];
+  run("make", [
+    "-s",
+    "-j1",
+    "build/ziran-compile",
+    "build/ziran-run",
+    ...providers.map((file) => `build/${file}`)
+  ]);
+  for (const file of providers) {
+    fs.copyFileSync(path.join(root, "build", file), path.join(dir, file));
+  }
   const compiler = path.join(dir, "ziran-compile");
   const runner = path.join(dir, "ziran-run");
   const worker = path.join(dir, "portable.mjs");
@@ -76,6 +88,9 @@ export function freeze(
   const fingerprint = () => ({
     compiler: digest(compiler),
     runner: digest(runner),
+    ...Object.fromEntries(
+      providers.map((file) => [file, digest(path.join(dir, file))])
+    ),
     worker: digest(worker),
     native_runtime: digest(runtime),
     native_headers: hash(

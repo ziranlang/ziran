@@ -1,0 +1,79 @@
+"""Lower pinned wasm2c output into the portable C99 subset consumed by ZX03."""
+from pathlib import Path
+import re
+
+HERE = Path(__file__).resolve().parent
+
+
+def adapt(path, case, samples=5, warmups=3):
+    raw = path.read_text()
+    head, sep, body = raw.rpartition('  return NULL;\n}')
+    if not sep or 'FUNC_PROLOGUE' not in body:
+        raise ValueError('Unrecognized wasm2c output')
+    if 'CALL_INDIRECT(' in body:
+        raise ValueError('Indirect function table')
+    if case['id'].startswith('calls/'):
+        raise ValueError('Host boundary requires an equivalent external call')
+    pieces = [(HERE / 'guest.h').read_text()]
+    if "_reinterpret_" in body:
+        pieces.append((HERE / "bits.h").read_text())
+    init = []
+    memory = re.search(r'wasm_rt_allocate_memory\(&instance->\w+, (\d+), (\d+), 0, 65536\);', head)
+    if memory:
+        init += [f'pages = {memory[1]}; page_limit = {memory[2]};',
+                 'memory = calloc(pages, 65536); if (!memory) abort();']
+    globals_ = re.findall(r'^  (u32|u64|f32|f64) (w2c_\w+);', path.with_suffix('.h').read_text(), re.M)
+    for typ, name in globals_:
+        pieces.append(f'static {typ} {name};')
+    initializer = re.search(r'static void init_globals\(.*?\) \{(.*?)\n}',head,re.S)
+    if initializer:
+        init.append(initializer[1].replace('instance->', ''))
+    for name, values in re.findall(r'static const u8 (data_segment_data_\w+)\[\] = \{(.*?)\n};',head,re.S):
+        data = bytes(int(v, 16) for v in re.findall(r'0x([0-9a-fA-F]{2})', values))
+        encoded = ''.join(f'\\{v:03o}' for v in data)
+        pieces.append(f'static const char {name}[] = "{encoded}";')
+    for offset, source, count in re.findall(r'^  LOAD_DATA\(instance->\w+, (\w+), (\w+), (\d+)\);',head,re.M):
+        init.append(f'memcpy(memory + {offset}, {source}, {count});')
+    if sum('memcpy(' in row for row in init) != head.count('LOAD_DATA(instance->'):
+        raise ValueError('Unsupported data initialization')
+    instantiate = re.search(r'void wasm2c_guest_instantiate\(.*?\) \{(.*?)\n}',head,re.S)
+    if instantiate:
+        init.extend(f'{name}();' for name in re.findall(r'^  (w2c_guest_\w+)\(instance\);',instantiate[1],re.M))
+    # A single instance per process. Preserve every guest body, including helpers.
+    body = re.sub(r'#if WASM_RT_USE_SEGUE_FOR_THIS_MODULE\n[^#]*#endif', '',body)
+    body = re.sub(r'w2c_guest\* instance(?:, )?', '', body)
+    body = re.sub(r'\(instance(?=, |\))(?:, )?', '(', body)
+    body = re.sub(r'  FUNC_(?:PROLOGUE|EPILOGUE);', '',body)
+    body = re.sub(r'wasm_rt_grow_memory\(&instance->\w+, ', 'grow(',body)
+    body = re.sub(r'instance->\w+\.pages', 'pages',body)
+    body = body.replace('instance->', '')
+    body = re.sub(r'I(32|64)_TRUNC_([SU])_F(?:32|64)\(',lambda m:f'({m[2].lower()}{m[1]})(',body)
+    def access(m):
+        kind, width, op, bits, sign, address, value = m.groups()
+        typ = ('s' if sign == '_s' else 'u' if kind == 'i' else 'f') + (bits or width)
+        if not memory:
+            raise ValueError('Missing linear memory')
+        target = f'(*({typ} *)(memory + ({address})))'
+        if op == 'store':
+            return f'{target} = {value}'
+        return f'({"u" if kind == "i" else "f"}{width}){target}'
+    body = re.sub(r'([if])(32|64)_(load|store)(8|16|32)?(_[su])?_default32\(&\w+, \(u64\)(\(\w+\)(?: \+ \d+u?)?)(?:, (\w+))?\)',access,body)
+    entry = re.search(rf'/\* export: \'{re.escape(case["export"])}\' \*/\nu32 \w+\([^{{]*\) \{{.*?u32 ret = (\w+)\(instance',head,re.S)
+    if not entry:
+        raise ValueError('Expected an i32 export')
+    for signature in re.findall(r'^(?:u32|u64|f32|f64|void) w2c_guest_\w+\([^)]*\) \{',body,re.M):
+        pieces.append('static '+signature[:-2]+';')
+    pieces.append(body)
+    args = ', '.join(str(x)+'u' for x in case['args'])
+    pieces.append(f'''int main(void) {{
+      {' '.join(init)}
+      zx_value timer = zxv_new_bytes(zx(16));
+      for(int i = -{warmups}; i < {samples}; i++) {{
+        double before = timestamp(timer);
+        u32 result = {entry[1]}({args});
+        double elapsed = timestamp(timer) - before;
+        zxv_print(zxv_json_stringify(zx_props("value", result, "ns", elapsed)));
+      }}
+      return 0;
+    }}''')
+    return '\n'.join(pieces)

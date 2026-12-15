@@ -21,6 +21,7 @@ enum {
 typedef struct {
   void *page;
   unsigned heat, lookahead;
+  unsigned wide_entry, wide_slot;
   int map_only, attempted;
 } ZxLoopCode;
 
@@ -33,6 +34,32 @@ typedef struct {
 } ZxLoopCompiler;
 
 extern _Thread_local ZxLoopCompiler *zx_loop_compiler;
+
+static inline ZxLoopCode *zx_loop_code(ZxLoopCompiler *compiler, ZxRuntime *r,
+                                       size_t slot) {
+  return compiler && compiler->runtime == r && slot < ZX_JIT_SLOTS
+             ? compiler->slots + slot
+             : NULL;
+}
+
+/* A successful initial trial installs a plan. Count only iterations that
+   are not replayed, leaving the previous page alive until installation. */
+static inline unsigned zx_loop_trial(ZxLoopCompiler *compiler, ZxRuntime *r,
+                                     unsigned *initial, unsigned limit, int commit) {
+  if (initial && compiler && compiler->runtime == r &&
+      compiler->attempts < ZX_JIT_BUDGET && limit > ZX_JIT_THRESHOLD) {
+    return ZX_JIT_THRESHOLD + !commit;
+  }
+  return limit;
+}
+
+static inline void zx_loop_heat(ZxLoopCode *code, unsigned *initial, unsigned retired) {
+  if (initial) {
+    *initial = retired;
+  } else if (code && code->heat < ZX_JIT_THRESHOLD) {
+    code->heat += retired;
+  }
+}
 
 static inline void zx_jit_retire(ZxRuntime *r, size_t slot) {
   ZxLoopCompiler *compiler = zx_loop_compiler;

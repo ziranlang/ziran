@@ -3011,6 +3011,7 @@ static Type *call(Check *c, Node *n, Type *context) {
   }
   /* Resolve fixed tuple spreads before selecting an overload. A spread
    * expression remains a single evaluation in the lowered call. */
+  target = frontend_call_signatures(f, n, target);
   int checked_spreads = target->kind == ZX_FUNCTION && target->next;
   if (checked_spreads) {
     for (Node *arg = n->items; arg; arg = arg->next) {
@@ -3081,7 +3082,9 @@ static Type *call(Check *c, Node *n, Type *context) {
                         "TS6234: This expression is not callable because it is a "
                         "'get' accessor. Did you mean to use it without '()'?");
     } else {
-      source_diagnostic(n->source, n->start, "TS2349: expression is not callable");
+      size_t at =
+          fn->kind == TYPE_UNION && n->a->kind == N_GET ? n->a->name_start : n->start;
+      source_diagnostic(n->source, at, "TS2349: expression is not callable");
     }
     return check_invalid_call(c, n);
   }
@@ -3180,6 +3183,26 @@ static Type *call(Check *c, Node *n, Type *context) {
                                      "arguments."
                       : fn->rest   ? "TS2555: Expected more arguments."
                                    : "TS2554: invalid argument count");
+  }
+  /* An unbound call supplies void. A method call must satisfy the receiver
+   * contract of every alternative that might be selected at runtime. */
+  if (!invalid_arguments && !fn->implicit_receiver && fn->receiver &&
+      fn->receiver->kind != ZX_VOID && !(n->flags & F_CONSTRUCT) &&
+      !(fn->syntax && fn->syntax->kind == N_FUNCTION &&
+        (fn->syntax->flags & (F_NEW_TARGET | F_CLASS)))) {
+    Type *receiver = frontend_call_receiver(f, c->scope, n);
+    if (!receiver) {
+      receiver = primitive(c, ZX_VOID);
+    }
+    if (!check_assignable(receiver, fn->receiver, 0)) {
+      if (fn->intersection_receiver ||
+          !check_missing_properties(n, receiver, fn->receiver)) {
+        source_diagnostic(
+            n->source, n->start,
+            "TS2684: The 'this' context is not assignable to the method receiver.");
+      }
+      invalid_arguments = 1;
+    }
   }
   size_t i = 0;
   for (Node *a = n->items; a; a = a->next) {

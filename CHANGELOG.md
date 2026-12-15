@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve TypeScript method receivers through unions and assertions, select
+  overloads by receiver type, and retain recursive callable interface results.
+  Validate intrinsic type aliases against their compiler-provided signatures.
+
 - Link coverage cards to their versioned references, label the C99 card and
   its WG14 N1256 specification, and move report and example actions below
   the results.

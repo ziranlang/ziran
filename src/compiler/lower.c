@@ -183,6 +183,7 @@ static int needs_receiver(Function *f, Node *call) {
   }
   Type *method = frontend_infer(f->frontend, call->scope, call->a);
   Type *owner = frontend_infer(f->frontend, call->scope, call->a->a);
+  method = frontend_call_signatures(f->frontend, call, method);
   return method->receiver || method->implicit_receiver || method->kind == TYPE_ANY ||
          receiver_method_owner(owner);
 }
@@ -308,7 +309,10 @@ static int builtin_method(Function *f, Node *call) {
          !frontend_declared_method(f->frontend, call->scope, receiver, call->a->text);
 }
 
-static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
+static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
+  Node unwrapped = *original;
+  unwrapped.a = frontend_reference(original->a);
+  Node *n = &unwrapped;
   int id = frontend_builtin(n->a);
   if (id >= 0 && !chain_optional(n->a)) {
     /* A statically bound intrinsic is present. Remove this guard before
@@ -2008,9 +2012,7 @@ static uint32_t expression(Function *f, Node *n) {
     return TEMP(f, BUILTIN, built);
   }
   Node *deletion = n->kind == N_UNARY && !strcmp(n->text, "delete") ? n->a : NULL;
-  while (deletion && (deletion->kind == N_CAST || deletion->kind == N_NON_NULL)) {
-    deletion = deletion->a;
-  }
+  deletion = frontend_reference(deletion);
   if (deletion && deletion->kind != N_GET && deletion->kind != N_INDEX) {
     if (deletion->kind == N_NAME) {
       return TEMP(f, BOOLEAN, !deletion->symbol);
@@ -2273,6 +2275,9 @@ static uint32_t expression(Function *f, Node *n) {
     return TEMP(f, AWAIT, value);
   }
   case N_CALL: {
+    Node unwrapped = *n;
+    unwrapped.a = frontend_reference(n->a);
+    n = &unwrapped;
     int op;
     int js_construct = (n->flags & F_CONSTRUCT) && frontend_javascript(f->module);
     int view = frontend_view_call(n->a, &op);

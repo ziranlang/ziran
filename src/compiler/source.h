@@ -241,7 +241,8 @@ int source_enum_number(Node *, double *);
 struct Scope {
   Scope *parent;
   Scope *queries; /* Value declarations visible only through typeof. */
-  Symbol *symbols;
+  Symbol *symbols, **buckets;
+  size_t symbol_count, bucket_count;
   Node *owner;
   int external_module;
 };
@@ -254,7 +255,7 @@ struct Symbol {
   Node *declaration;
   Type *type;
   Scope *scope;
-  Symbol *next, *alias;
+  Symbol *next, *alias, *bucket_next;
   SourceModule *module, *namespace_module;
   int slot, builtin, is_type, checking, optional, numeric_key;
   uint32_t lexical_ready; /* Standalone JS cycles read this before a lexical slot. */

@@ -42,12 +42,12 @@ static void python_cache_identity(ZxSha256 *hash, const HostFileInfo *info) {
   zx_sha256_update(hash, &info->size, sizeof info->size);
 }
 
-static char *python_syntax_read(Source *source, PythonCacheEntry *cache) {
+static int python_syntax_entry(Source *source, PythonCacheEntry *cache) {
   char *python = host_find_program("python3");
   HostFileInfo info;
   if (!python || host_stat(python, 1, &info) || info.kind != HOST_FILE) {
     free(python);
-    return NULL;
+    return 0;
   }
   ZxSha256 hash = zx_sha256_begin();
   zx_sha256_update(&hash, python, strlen(python) + 1);
@@ -56,7 +56,27 @@ static char *python_syntax_read(Source *source, PythonCacheEntry *cache) {
   zx_sha256_update(&hash, grammar, sizeof grammar);
   zx_sha256_update(&hash, source->text, source->length);
   zx_sha256_finish(hash, cache->key);
+  char *home = host_cache_home();
+  if (!home) {
+    return 0;
+  }
+  free(home);
+  Arena *arena = source->arena;
+  char *dir = source_text(arena, source->path, strlen(source->path));
+  if (!host_parent(dir)) {
+    return 0;
+  }
+  const char *root = package_find_root(arena, dir);
+  char *base = package_project_cache(arena, root ? root : dir);
+  cache->base = base;
+  cache->directory = package_path(arena, base, "compiler/python");
+  char id[65];
+  zx_sha256_hex(source->path, strlen(source->path), id);
+  cache->path = package_path(arena, cache->directory, id);
+  return 1;
+}
 
+static char *python_syntax_read(Source *source, PythonCacheEntry *cache) {
   /* An editor overlay may differ from the file read by another build. */
   FILE *disk = host_fopen(source->path, "rb");
   if (!disk) {
@@ -79,25 +99,11 @@ static char *python_syntax_read(Source *source, PythonCacheEntry *cache) {
   if (!same) {
     return NULL;
   }
-  char *home = host_cache_home();
-  if (!home) {
+  if (!python_syntax_entry(source, cache)) {
     return NULL;
   }
-  free(home);
-  Arena *arena = source->arena;
-  char *dir = source_text(arena, source->path, strlen(source->path));
-  if (!host_parent(dir)) {
-    return NULL;
-  }
-  const char *root = package_find_root(arena, dir);
-  char *base = package_project_cache(arena, root ? root : dir);
-  cache->base = base;
-  cache->directory = package_path(arena, base, "compiler/python");
-  char id[65];
-  zx_sha256_hex(source->path, strlen(source->path), id);
-  cache->path = package_path(arena, cache->directory, id);
   size_t size;
-  return python_cache_read(arena, cache, &size);
+  return python_cache_read(source->arena, cache, &size);
 }
 
 static void python_cache_write(Arena *arena, const PythonCacheEntry *cache,
@@ -254,13 +260,18 @@ static int unchanged_input(const char *path, const char *expected) {
   return complete && !memcmp(digest, expected, 64);
 }
 
-/* Require a matching warning-free parse and the compiler that provided
-   the builtins. The key covers the grammar and interpreter identity too. */
-static int script_entry(PythonScript *script, PythonCacheEntry *cache) {
+/* Publish only after a matching warning-free parse. An image hit already
+   proves that condition for the same source bytes, grammar, interpreter and
+   compiler. The syntax tree can be evicted independently of the image. */
+static int script_entry(PythonScript *script, PythonCacheEntry *cache, int publish) {
   Source *source = &script->source;
   PythonCacheEntry syntax = {0};
   if (!script->compiler_root || *script->compiler_root != '/' ||
-      !python_syntax_read(source, &syntax)) {
+      !python_syntax_entry(source, &syntax)) {
+    return 0;
+  }
+  size_t size;
+  if (publish && !python_cache_read(source->arena, &syntax, &size)) {
     return 0;
   }
   HostFileInfo compiler;
@@ -284,7 +295,7 @@ CompilerImage python_read_script(PythonScript *script) {
   Source *source = &script->source;
   PythonCacheEntry cache = {0};
   CompilerImage empty = {0};
-  if (!script_entry(script, &cache)) {
+  if (!script_entry(script, &cache, 0)) {
     return empty;
   }
   size_t length;
@@ -341,7 +352,7 @@ CompilerImage python_read_script(PythonScript *script) {
 void python_write_script(PythonScript *script, CompilerImage image) {
   Source *source = &script->source;
   PythonCacheEntry cache = {0};
-  if (!script_entry(script, &cache)) {
+  if (!script_entry(script, &cache, 1)) {
     return;
   }
   if (script->length) {

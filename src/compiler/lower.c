@@ -18,10 +18,16 @@ typedef struct Location Location;
 struct Location {
   Symbol *symbol;
   uint32_t slot;
-  Location *next;
+  Location *next, *bucket_next;
   Symbol *ready; /* Shared by the declaration and closures that can run early. */
   int pending;   /* Initialization does not yet dominate subsequent accesses. */
 };
+
+typedef struct {
+  Location *first, *last, **buckets;
+  size_t count, capacity;
+} Locations;
+
 typedef struct Loop Loop;
 
 struct Loop {
@@ -39,7 +45,7 @@ struct Function {
   Function *parent;
   Node *function; /* The source function or method this frame lowers. */
   uint32_t index, registers, locals, ncaptures;
-  Location *bindings, *captures;
+  Locations bindings, captures;
   Loop *loop;
   Symbol *generator;
   int tries, finishing;
@@ -540,17 +546,62 @@ static void finish(Function *f) {
   fn->captures = f->ncaptures;
 }
 
-static Location *local_binding(Function *f, Symbol *symbol) {
-  symbol = frontend_resolve(symbol);
-  for (Location *l = f->bindings; l; l = l->next) {
+/* Use resolved symbol identity, including for anonymous temporaries. Keep
+   the insertion chain in slot order so closures can emit captures once. */
+static size_t location_bucket(Locations *list, Symbol *symbol) {
+  uintptr_t key = (uintptr_t)symbol >> 3;
+  return (key ^ (key >> 11) ^ (key >> 19)) & (list->capacity - 1);
+}
+
+static Location *find_location(Locations *list, Symbol *symbol) {
+  Location *l =
+      list->buckets ? list->buckets[location_bucket(list, symbol)] : list->first;
+  for (; l; l = list->buckets ? l->bucket_next : l->next) {
     if (l->symbol == symbol) {
       return l;
     }
   }
+  return NULL;
+}
+
+static void index_location(Locations *list, Location *l) {
+  size_t i = location_bucket(list, l->symbol);
+  l->bucket_next = list->buckets[i];
+  list->buckets[i] = l;
+}
+
+static Location *add_location(Function *f, Locations *list, Symbol *symbol,
+                              uint32_t slot) {
   Location *l = source_alloc(&f->frontend->arena, sizeof *l);
-  *l = (Location){.symbol = symbol, .slot = f->locals++, .next = f->bindings};
-  f->bindings = l;
+  l->symbol = symbol;
+  l->slot = slot;
+  if (list->last) {
+    list->last->next = l;
+  } else {
+    list->first = l;
+  }
+  list->last = l;
+  size_t count = ++list->count;
+  if (count >= 16 && count > list->capacity) {
+    if (count > SIZE_MAX / 2 / sizeof *list->buckets) {
+      zx_error("source size overflow");
+    }
+    list->capacity = list->capacity ? 2 * list->capacity : 32;
+    list->buckets =
+        source_alloc(&f->frontend->arena, list->capacity * sizeof *list->buckets);
+    for (Location *item = list->first; item; item = item->next) {
+      index_location(list, item);
+    }
+  } else if (list->buckets) {
+    index_location(list, l);
+  }
   return l;
+}
+
+static Location *local_binding(Function *f, Symbol *symbol) {
+  symbol = frontend_resolve(symbol);
+  Location *l = find_location(&f->bindings, symbol);
+  return l ? l : add_location(f, &f->bindings, symbol, f->locals++);
 }
 
 static uint32_t local(Function *f, Symbol *symbol) {
@@ -570,15 +621,13 @@ static Place location(Function *f, Symbol *symbol, Node *node) {
   if (symbol->module) {
     return (Place){.kind = 0, .module = symbol->module->index, .slot = symbol->slot};
   }
-  for (Location *l = f->bindings; l; l = l->next) {
-    if (l->symbol == symbol) {
-      return (Place){.kind = 1, .slot = l->slot};
-    }
+  Location *l = find_location(&f->bindings, symbol);
+  if (l) {
+    return (Place){.kind = 1, .slot = l->slot};
   }
-  for (Location *l = f->captures; l; l = l->next) {
-    if (l->symbol == symbol) {
-      return (Place){.kind = 2, .slot = l->slot};
-    }
+  l = find_location(&f->captures, symbol);
+  if (l) {
+    return (Place){.kind = 2, .slot = l->slot};
   }
   if (!f->parent) {
     source_error(node->source, node->start, "unsupported binding %s", symbol->name);
@@ -587,9 +636,7 @@ static Place location(Function *f, Symbol *symbol, Node *node) {
   if (!parent.kind) {
     return parent;
   }
-  Location *l = source_alloc(&f->frontend->arena, sizeof *l);
-  *l = (Location){.symbol = symbol, .slot = f->ncaptures++, .next = f->captures};
-  f->captures = l;
+  l = add_location(f, &f->captures, symbol, f->ncaptures++);
   return (Place){.kind = 2, .slot = l->slot};
 }
 
@@ -603,10 +650,8 @@ static Symbol *lexical_flag(Function *f, Symbol *s, int initializing) {
     return NULL;
   }
   for (; f; f = f->parent) {
-    for (Location *l = f->bindings; l; l = l->next) {
-      if (l->symbol != s) {
-        continue;
-      }
+    Location *l = find_location(&f->bindings, s);
+    if (l) {
       if (!l->pending) {
         return NULL;
       }
@@ -698,13 +743,8 @@ static uint32_t capture_cell(Function *f, Symbol *s, Node *n) {
 static uint32_t close_child(Function *f, Function *child, Node *node) {
   Words captures = {0};
   push(&captures, child->index);
-  for (uint32_t i = 0; i < child->ncaptures; i++) {
-    for (Location *l = child->captures; l; l = l->next) {
-      if (l->slot == i) {
-        push(&captures, capture_cell(f, l->symbol, node));
-        break;
-      }
-    }
+  for (Location *l = child->captures.first; l; l = l->next) {
+    push(&captures, capture_cell(f, l->symbol, node));
   }
   uint32_t value = temporary(f, ZX_OP_CLOSURE, captures.data, captures.count);
   free(captures.data);

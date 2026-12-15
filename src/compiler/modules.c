@@ -168,9 +168,49 @@ static int merge_parameters(Node *first, Node *part) {
   return 1;
 }
 
+/* Preserve declaration order for exports, diagnostics and slot assignment.
+   Only scopes large enough to benefit get a separate name index. */
+static size_t symbol_bucket(Scope *scope, const char *name) {
+  uint32_t hash = 2166136261u;
+  for (const unsigned char *p = (const unsigned char *)name; *p; p++) {
+    hash = (hash ^ *p) * 16777619u;
+  }
+  return hash & (scope->bucket_count - 1);
+}
+
+static Symbol *scope_candidates(Scope *scope, const char *name) {
+  return scope->buckets ? scope->buckets[symbol_bucket(scope, name)] : scope->symbols;
+}
+
+static void index_symbol(Scope *scope, Symbol *s) {
+  size_t bucket = symbol_bucket(scope, s->name);
+  s->bucket_next = scope->buckets[bucket];
+  scope->buckets[bucket] = s;
+}
+
+static void insert_symbol(Frontend *f, Scope *scope, Symbol *s) {
+  s->next = scope->symbols;
+  scope->symbols = s;
+  size_t count = ++scope->symbol_count;
+  if (count >= 16 && count > scope->bucket_count) {
+    if (count > SIZE_MAX / 2 / sizeof *scope->buckets) {
+      zx_error("source size overflow");
+    }
+    scope->bucket_count = scope->bucket_count ? 2 * scope->bucket_count : 32;
+    scope->buckets =
+        source_alloc(&f->arena, scope->bucket_count * sizeof *scope->buckets);
+    for (Symbol *item = s; item; item = item->next) {
+      index_symbol(scope, item);
+    }
+  } else if (scope->buckets) {
+    index_symbol(scope, s);
+  }
+}
+
 Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node,
                          int is_type) {
-  for (Symbol *s = scope->symbols; s; s = s->next) {
+  for (Symbol *s = scope_candidates(scope, name); s;
+       s = scope->buckets ? s->bucket_next : s->next) {
     if (s->is_type == is_type && !strcmp(s->name, name)) {
       Node *first = s->declaration;
       if (is_type && first && first->kind == N_TYPE_PARAMETER && node &&
@@ -320,14 +360,14 @@ Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name, Node *node
       s->alias->declaration->annotation->scope = scope;
     }
   }
-  s->next = scope->symbols;
-  scope->symbols = s;
+  insert_symbol(f, scope, s);
   return s;
 }
 
 Symbol *frontend_find(Scope *scope, const char *name, int is_type) {
   for (; scope; scope = scope->parent) {
-    for (Symbol *s = scope->symbols; s; s = s->next) {
+    for (Symbol *s = scope_candidates(scope, name); s;
+         s = scope->buckets ? s->bucket_next : s->next) {
       if (s->is_type == is_type && !strcmp(s->name, name)) {
         return s;
       }

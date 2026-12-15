@@ -21,21 +21,23 @@ static ZxTable *table_of(ZxValue table) {
   return table.heap->data;
 }
 
-/* The hash descriptor is owned by the header for its entire lifetime. Keep
-   the initial buckets next to it. Only the dense values and a grown hash
-   need separate storage, so neither table growth nor collection can move
-   the identity observed by Lua. */
+/* A small sequence, its descriptor and initial buckets share one block.
+   The descriptor follows the fixed inline span and never moves, even when
+   either backing store grows. Large arrays can grow via realloc directly. */
 typedef struct {
-  ZxHeap heap;
   ZxTable table;
   ZxTableNode nodes[];
-} TableHeap;
+} TableBody;
 
 ZxValue zx_table(ZxRuntime *r, size_t array, size_t hash) {
-  if (array > (SIZE_MAX - sizeof(TableHeap)) / sizeof(ZxValue)) {
+  const size_t header = sizeof(FixedHeap) + sizeof(TableBody);
+  if (!array && !hash) {
+    array = 2;
+  }
+  if (array > (SIZE_MAX - header) / sizeof(ZxValue)) {
     zx_error("table size overflow");
   }
-  size_t bytes = sizeof(TableHeap) + array * sizeof(ZxValue);
+  size_t bytes = header + array * sizeof(ZxValue);
   size_t capacity = hash ? 4 : 0;
   size_t limit = (SIZE_MAX - bytes) / sizeof(ZxTableNode);
   while (capacity / 2 < hash) {
@@ -48,27 +50,35 @@ ZxValue zx_table(ZxRuntime *r, size_t array, size_t hash) {
     zx_error("table size overflow");
   }
   size_t buckets = capacity * sizeof(ZxTableNode);
-  TableHeap *storage =
-      zx_heap_block(r, sizeof *storage + buckets, sizeof *storage + buckets);
-  ZxHeap *heap = &storage->heap;
+  size_t slots = array <= 8 ? array : 0;
+  size_t size = header + slots * sizeof(ZxValue) + buckets;
+  FixedHeap *storage = zx_heap_block(r, size, size);
+  TableBody *body = (TableBody *)(storage->items + slots);
+  ZxHeap *heap = &storage->header;
   heap->type = ZX_TABLE;
   heap->next = r->heap;
   r->heap = heap;
   r->heap_count++;
   r->allocation_bytes += bytes + buckets;
-  heap->data = &storage->table;
-  storage->table.nodes = capacity ? storage->nodes : NULL;
-  storage->table.capacity = capacity;
+  heap->data = &body->table;
+  body->table.nodes = capacity ? body->nodes : NULL;
+  body->table.capacity = capacity;
   if (array) {
-    heap->items = allocate(array * sizeof(ZxValue));
+    heap->items = slots ? storage->items : allocate(array * sizeof(ZxValue));
     heap->capacity = array;
   }
   return (ZxValue){ZX_TABLE, 0, heap};
 }
 
+size_t zx_table_live_bytes(const ZxHeap *heap) {
+  const ZxTable *t = heap->data;
+  return sizeof(TableBody) + t->capacity * sizeof(ZxTableNode) +
+         heap->capacity * sizeof(ZxValue);
+}
+
 void zx_table_release(ZxHeap *heap) {
   ZxTable *t = heap->data;
-  if (t && t->nodes != ((TableHeap *)heap)->nodes) {
+  if (t && t->nodes != ((TableBody *)t)->nodes) {
     free(t->nodes);
   }
 }
@@ -275,7 +285,7 @@ static void rehash(ZxTable *t, size_t live) {
       insert_node(t, old[i].key, old[i].value);
     }
   }
-  if (old != ((TableHeap *)((char *)t - offsetof(TableHeap, table)))->nodes) {
+  if (old != ((TableBody *)t)->nodes) {
     free(old);
   }
 }

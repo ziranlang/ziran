@@ -4,6 +4,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Fixed payloads follow the header. The flexible member also supplies the
+   alignment required by ZxValue on 32-bit hosts. */
+typedef struct {
+  ZxHeap header;
+  ZxValue items[];
+} FixedHeap;
+
+size_t zx_table_live_bytes(const ZxHeap *);
+
 /* Nonmoving pages for short-lived values. No reference into a live object
    changes during collection. When the last slot dies, even a page omitted
    from the allocation list because it was full is returned immediately. */

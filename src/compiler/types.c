@@ -1609,6 +1609,25 @@ static int missing_receiver(Scope *scope, const char *name) {
 
 static Type *pattern_type(Frontend *, Node *, const char *, Type *);
 
+static int signature_type_name(Scope *scope, const char *name) {
+  if (frontend_find(scope, name, 1) || view_kind(name)) {
+    return 1;
+  }
+  static const char *const builtins[] = {
+      "string",  "number",   "boolean",  "symbol",    "object",  "any",
+      "unknown", "bigint",   "never",    "undefined", "Array",   "ReadonlyArray",
+      "Promise", "Function", "Object",   "String",    "Number",  "Boolean",
+      "BigInt",  "Symbol",   "Date",     "RegExp",    "Map",     "Set",
+      "Error",   "Iterator", "Iterable", "Record",    "Partial", "Required",
+      "Pick",    "Omit",     NULL};
+  for (size_t i = 0; builtins[i]; i++) {
+    if (!strcmp(name, builtins[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
@@ -2549,6 +2568,20 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
     size_t i = 0;
     for (Node *p = first; p; p = p->next) {
+      if (p->flags & F_SIGNATURE_PARAMETER) {
+        if (signature_type_name(scope, p->a->text)) {
+          source_diagnostic(
+              p->source, p->start,
+              "TS7051: Parameter has a name but no type. Did you mean 'arg%zu: %s%s'?",
+              i, p->a->text, p->flags & F_REST ? "[]" : "");
+        } else {
+          source_diagnostic(
+              p->source, p->start,
+              p->flags & F_REST
+                  ? "TS7019: Rest parameter implicitly has an 'any[]' type."
+                  : "TS7006: Parameter implicitly has an 'any' type.");
+        }
+      }
       Type *pt = frontend_type(f, scope, p->annotation);
       if (p->flags & F_REST) {
         if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
@@ -2563,7 +2596,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         if (pt->kind == ZX_ARRAY) {
           pt = pt->element ? pt->element : frontend_primitive(f, TYPE_UNKNOWN);
         }
-      } else if (p->flags & F_OPTIONAL) {
+      } else if ((p->flags & F_OPTIONAL) && pt->kind != TYPE_ANY) {
         pt = frontend_union(f, pt, frontend_undefined(f));
       }
       if (!(p->flags & (F_OPTIONAL | F_REST))) {
@@ -3084,6 +3117,11 @@ static Type *function_type(Frontend *f, Node *n) {
                : p->b                 ? frontend_infer(f, n->scope, p->b)
                : p->a->kind != N_NAME ? binding_parameter(f, n->scope, p->a)
                                       : frontend_primitive(f, TYPE_UNKNOWN);
+    /* A call can precede the function body. Infer a tuple-shaped default
+     * from its binding pattern when building the initial signature. */
+    if (!p->annotation && p->b && p->b->kind == N_ARRAY) {
+      pt = check_binding_default(f, n->scope, p->a, p->b, pt);
+    }
     if (!p->annotation && p->b && p->b->kind == N_OBJECT && p->a->kind == N_OBJECT &&
         pt->kind == ZX_OBJECT) {
       /* A default on a binding also permits the caller to supply that field. */
@@ -3566,9 +3604,14 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
   } else if (n->kind == N_FUNCTION) {
     t = function_type(f, n);
   } else if (n->kind == N_TRY) {
-    /* Untyped catch bindings can receive arbitrary thrown JavaScript values,
-     * including host exceptions with name and message properties. */
-    t = frontend_primitive(f, TYPE_ANY);
+    /* Strict TypeScript requires narrowing an arbitrary thrown value before
+     * using its members. JavaScript catch bindings remain dynamic. */
+    Node *binding = n->b;
+    int unknown =
+        binding && binding->kind == N_NAME && !frontend_javascript_source(n->source) &&
+        (!binding->annotation ||
+         (binding->annotation->text && !strcmp(binding->annotation->text, "unknown")));
+    t = frontend_primitive(f, unknown ? TYPE_UNKNOWN : TYPE_ANY);
   } else if (n->kind == N_BIND || n->kind == N_PARAM) {
     Type *whole = n->annotation
                       ? frontend_type(f, n->scope ? n->scope : s->scope, n->annotation)

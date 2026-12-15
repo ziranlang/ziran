@@ -875,8 +875,9 @@ static Type *property(Check *c, Node *n, Type *object, const char *name) {
   if (object->kind == TYPE_UNKNOWN && !object->syntax && n->kind == N_GET &&
       frontend_builtin(n->a) < 0) {
     source_diagnostic(n->source, n->start,
-                      n->a->kind == N_NAME ? "TS18046: The value is of type 'unknown'."
-                                           : "TS2571: Object is of type 'unknown'.");
+                      (n->a->kind == N_NAME || n->a->kind == N_GET)
+                          ? "TS18046: The value is of type 'unknown'."
+                          : "TS2571: Object is of type 'unknown'.");
     return primitive(c, TYPE_ANY);
   }
   int allowed = 1;
@@ -1072,7 +1073,8 @@ static void binding_excess(Node *pattern, Node *literal) {
 
 /* A destructuring declaration contextually types a literal as a tuple. Reuse
  * the checked elements, descending only where the target also destructures. */
-static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
+static Type *binding_source(Frontend *f, Scope *scope, Node *target, Node *value,
+                            Type *type, int parameter) {
   if (!target || !value) {
     return type;
   }
@@ -1095,7 +1097,7 @@ static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
       for (Node *p = value->items; field && p; p = p->next) {
         if (p->a && p->text && !strcmp(p->text, part->text) &&
             p->a->type == field->type) {
-          field->type = binding_source(c, part->a, p->a, field->type);
+          field->type = binding_source(f, scope, part->a, p->a, field->type, parameter);
           break;
         }
       }
@@ -1128,11 +1130,40 @@ static Type *binding_source(Check *c, Node *target, Node *value, Type *type) {
       part = part->a->kind == N_ARRAY ? part->a->items : NULL;
     }
     *tail = source_node(value->source, N_TYPE_NAME, p->start);
-    (*tail)->type = binding_source(c, part ? part->a : NULL, p, widen(p->type));
+    (*tail)->type =
+        binding_source(f, scope, part ? part->a : NULL, p, widen(p->type), parameter);
     tail = &(*tail)->next;
     part = part ? part->next : NULL;
   }
-  return frontend_type(c->frontend, c->scope, tuple);
+  /* A parameter may accept more positions than its default supplies. The
+   * omitted suffix is optional, with types from individual binding defaults.
+   * A rest binding alone doesn't extend the initializer's tuple. */
+  if (parameter && target->kind == N_ARRAY) {
+    for (; part && !(part->flags & F_REST); part = part->next) {
+      Type *item = frontend_primitive(f, TYPE_ANY);
+      if (part->b) {
+        item = widen(frontend_infer(f, scope, part->b));
+        item = frontend_union(f, item, frontend_undefined(f));
+      } else if (part->kind != N_EMPTY) {
+        if (part->a->kind == N_NAME) {
+          source_diagnostic(part->source, part->a->start,
+                            "TS7031: binding element implicitly has an 'any' type");
+        } else {
+          frontend_implicit_bindings(part->a);
+        }
+      }
+      *tail = source_node(part->source, N_TYPE_TUPLE_ITEM, part->start);
+      (*tail)->flags = F_OPTIONAL;
+      (*tail)->type = item;
+      tail = &(*tail)->next;
+    }
+  }
+  return frontend_type(f, scope, tuple);
+}
+
+Type *check_binding_default(Frontend *f, Scope *scope, Node *target, Node *value,
+                            Type *type) {
+  return binding_source(f, scope, target, value, type, 1);
 }
 
 static Type *pattern_source(Check *c, Node *n, Type *type) {
@@ -1254,7 +1285,7 @@ static void assign_pattern(Check *c, Node *n, Type *t, Node *value) {
       if (literal && part->a->kind == N_NAME) {
         /* A literal tail preserves the individual positions of its values. */
         Node target = {.kind = N_ARRAY};
-        item = binding_source(c, &target, &suffix, item);
+        item = binding_source(c->frontend, c->scope, &target, &suffix, item, 0);
       }
       /* A nested array pattern consumes the remaining literal positions. */
       element = literal && part->a->kind == N_ARRAY ? &suffix : NULL;
@@ -1348,7 +1379,8 @@ static void pattern(Check *c, Node *n, Type *t, int annotated) {
         Type *initial = check_expression(c, b->b, annotated ? present : NULL);
         if (!annotated) {
           /* An inferred binding can take either the present value or its default. */
-          initial = binding_source(c, b->a, b->b, widen(initial));
+          initial =
+              binding_source(c->frontend, c->scope, b->a, b->b, widen(initial), 0);
           present = check_union(c->frontend, present, initial);
         } else {
           require_type(b, initial, present ? present : item);
@@ -1728,7 +1760,8 @@ static void check_class_fields(Check *c, Node *n) {
 void frontend_implicit_bindings(Node *pattern) {
   for (Node *part = pattern->items; part; part = part->next) {
     if (part->kind == N_EMPTY || part->b ||
-        (pattern->kind == N_OBJECT && (part->flags & F_REST))) {
+        ((part->flags & F_REST) &&
+         (pattern->kind == N_OBJECT || part == pattern->items))) {
       continue;
     }
     if (part->a->kind == N_NAME) {
@@ -1826,8 +1859,12 @@ static Type *function(Check *c, Node *n, Type *expected) {
       }
     }
     if (p->b) {
-      Type *initial = check_expression(c, p->b, value);
-      require_type(p, initial, value);
+      /* Omission is legal at the call site, but does not add undefined
+       * to an explicitly declared type when checking the default. */
+      Type *declared =
+          p->annotation ? frontend_type(c->frontend, n->scope, p->annotation) : value;
+      Type *initial = check_expression(c, p->b, declared);
+      require_type(p, initial, declared);
       Type *present = check_without(c->frontend, value, ZX_VOID);
       value = present ? present : initial;
     } else if ((p->flags & F_OPTIONAL) && p->a->kind != N_NAME && n->a) {
@@ -1890,7 +1927,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
           ? expected->result
           : NULL;
   child.in_loop = 0;
-  child.switch_break = NULL;
+  child.break_target = NULL;
   child.in_async = !!(n->flags & F_ASYNC);
   if (child.in_async && child.expected_result &&
       child.expected_result->kind == TYPE_PROMISE) {
@@ -1908,6 +1945,10 @@ static Type *function(Check *c, Node *n, Type *expected) {
   }
   if (n->a->kind == N_BLOCK) {
     int terminal = check_statement(&child, n->a);
+    if ((n->flags & F_GETTER) && !terminal && !child.result) {
+      source_diagnostic(n->source, n->name_start,
+                        "TS2378: A 'get' accessor must return a value.");
+    }
     if (n->annotation && !terminal && !child.result && child.expected_result &&
         !(n->flags & (F_GENERATOR | F_CLASS)) &&
         child.expected_result->kind != ZX_VOID &&
@@ -2661,6 +2702,9 @@ static int unique_symbol_key(Node *key) {
 }
 
 static Type *call(Check *c, Node *n, Type *context) {
+  if (n->a->kind == N_NAME && (n->a->flags & F_INVALID_SUPER)) {
+    return check_invalid_call(c, n);
+  }
   if (n->d && n->d->kind == N_TYPE_NAME && n->items && n->items->kind == N_FUNCTION) {
     for (Node *implementation = n->d; implementation;
          implementation = implementation->next) {
@@ -3548,7 +3592,10 @@ static Type *call(Check *c, Node *n, Type *context) {
     int overload_gap = !overload_candidates && expanded >= minimum_required &&
                        expanded <= maximum_arity;
     Node *at = !overload_gap && excess ? excess : n;
-    size_t position = at == n && private_access(n->a) ? n->a->name_start : at->start;
+    size_t position =
+        at == n && (n->a->kind == N_GET || private_access(n->a)) && n->a->name_start
+            ? n->a->name_start
+            : at->start;
     source_diagnostic(at->source, position,
                       overload_gap ? "TS2575: No overload expects this number of "
                                      "arguments."
@@ -3995,7 +4042,11 @@ static Type *check_var_read(Check *c, Node *n, Type *type) {
       decl->a->kind == N_NAME && !frontend_javascript_source(n->source)) {
     return frontend_undefined(c->frontend);
   }
-  int early = (decl->b && n->start < decl->start) || (!decl->b && decl->annotation);
+  int catch_shadow = decl->kind == N_BIND && decl->a->kind == N_NAME &&
+                     decl->a->symbol && decl->a->symbol != symbol &&
+                     decl->a->symbol->declaration->kind == N_TRY;
+  int early = catch_shadow || (decl->b && n->start < decl->start) ||
+              (!decl->b && decl->annotation);
   if ((iteration && type->kind != TYPE_ANY && type->kind != ZX_VOID) ||
       (early && !check_assignable(frontend_undefined(c->frontend), type, 0))) {
     source_diagnostic(n->source, n->start,
@@ -4342,6 +4393,11 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
   case N_NULL:
     t = primitive(c, ZX_NULL);
     break;
+  case N_YIELD:
+    /* Valid generator bodies have already been lowered. An erroneous yield
+     * has no usable result type for a contextual assignability check. */
+    t = primitive(c, TYPE_ANY);
+    break;
   case N_UNDEFINED:
     t = frontend_undefined(c->frontend);
     break;
@@ -4373,6 +4429,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       t = frontend_template_strings(c->frontend);
       break;
     }
+    int union_context = expected && expected->kind == TYPE_UNION;
     expected = strip_nullish(c->frontend, expected);
     if (expected && expected->kind == TYPE_UNION) {
       if (expected->element->kind == ZX_ARRAY && expected->result->kind != ZX_ARRAY) {
@@ -4390,6 +4447,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     int contextual_tuple =
         element && expected->syntax && expected->syntax->kind == N_TYPE_TUPLE;
     Node *position = contextual_tuple ? expected->syntax->items : NULL;
+    int invalid_position = 0;
     Node *tuple = contextual_tuple || c->const_context
                       ? source_node(n->source, N_TYPE_TUPLE, n->start)
                       : NULL;
@@ -4413,15 +4471,33 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       Type *target = position                    ? position->type
                      : tuple && contextual_tuple ? expected->result
                                                  : element;
+      /* Indexing a union containing a fixed tuple gives undefined beyond
+       * its end. Diagnose incompatible extras at the element itself. */
+      int excess = union_context && tuple && contextual_tuple && !target;
+      if (excess) {
+        target = frontend_undefined(c->frontend);
+      }
       Type *value = check_expression(c, item, target);
-      require_type(n->flags & F_GENERATOR ? n : item, value, target);
+      /* A non-union rest is checked against the entire tuple. It has no
+       * separate fixed property for an element diagnostic. */
+      int rest = !union_context && tuple && contextual_tuple && expected->rest &&
+                 (!position ||
+                  (position->kind == N_TYPE_TUPLE_ITEM && (position->flags & F_REST)));
+      if (!rest) {
+        require_type(n->flags & F_GENERATOR ? n : item, value, target);
+      }
+      int invalid = tuple && target && !check_assignable(value, target, 0);
+      if (excess && invalid) {
+        continue;
+      }
       if (tuple) {
         *tail = source_node(n->source, N_TYPE_NAME, item->start);
         /* An invalid member already has its own diagnostic. Preserve the
          * position for length checking without cascading to the whole tuple. */
-        (*tail)->type = target && !check_assignable(value, target, 0) ? target
-                        : target && target->kind == TYPE_UNKNOWN      ? widen(value)
-                                                                      : value;
+        invalid_position |= invalid && !rest;
+        (*tail)->type = invalid && invalid_position              ? target
+                        : target && target->kind == TYPE_UNKNOWN ? widen(value)
+                                                                 : value;
         tail = &(*tail)->next;
         position = position ? position->next : NULL;
       }
@@ -5695,6 +5771,15 @@ void check_binding(Check *c, Node *n) {
       }
       return;
     }
+    /* A same-named var declares an outer variable while its initializer
+     * writes to the catch parameter. They are not merged declarations. */
+    if (s->declaration->kind == N_TRY) {
+      Symbol *outer = frontend_find(s->scope->parent, s->name, 0);
+      if (outer && outer->declaration == n) {
+        outer->type = declared ? declared : widen(value);
+      }
+      return;
+    }
     if (s->declaration != n) {
       /* A class/var collision is a duplicate identifier, not a pair of
        * variable declarations to compare for type identity. */
@@ -5734,7 +5819,8 @@ void check_binding(Check *c, Node *n) {
   // A const binding keeps its initializer's literal alternatives. Widen only
   // mutable bindings, whose later writes need the primitive type.
   if (!declared) {
-    value = binding_source(c, n->a, n->b, (n->flags & F_CONST) ? value : widen(value));
+    value = binding_source(c->frontend, c->scope, n->a, n->b,
+                           (n->flags & F_CONST) ? value : widen(value), 0);
   }
   pattern(c, n->a, declared ? declared : value, declared != NULL);
   if (n->b && n->b == check_evolving_literal(n->a)) {

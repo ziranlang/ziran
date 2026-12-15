@@ -66,6 +66,11 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Check TypeScript getter exits, duplicate signatures, binding defaults and
+  unknown catch variables. Narrow unlisted properties after `in` guards,
+  resolve bigint and Intl number overloads, and recover diagnostic locations
+  for invalid decorators, super calls, yield expressions and JSDoc types.
+
 - Parse Python `getopt` and `gnu_getopt` options, including long option
   prefixes, grouped flags and `GetoptError` details. Support wildcard
   imports and `__all__` for getopt, graphlib, copy and copyreg.

@@ -9,6 +9,19 @@ static Type *intl_interface(Frontend *f, const char *name) {
   return type;
 }
 
+/* Use the ordinary template literal matcher for the ES2023 number format
+ * signatures. An arbitrary string is not a StringNumericLiteral. */
+static Type *intl_numeric_string(Frontend *f) {
+  static const char text[] = "`${number}` | 'Infinity' | '-Infinity' | '+Infinity'";
+  Source *source = source_alloc(&f->arena, sizeof *source);
+  source->arena = &f->arena;
+  source->path = "Intl.StringNumericLiteral";
+  source->text = text;
+  source->length = sizeof text - 1;
+  extern Node *compiler_parse_type(Source *);
+  return frontend_type(f, f->library, compiler_parse_type(source));
+}
+
 static Type *intl_namespace(Frontend *f) {
   static const char *const families[] = {
       "Collator", "DateTimeFormat", "DisplayNames", "DurationFormat",     "ListFormat",
@@ -31,10 +44,19 @@ static Type *intl_namespace(Frontend *f) {
           intl_interface(f, date ? "Intl.DateTimeFormatPart" : "Intl.NumberFormatPart");
       Type *range = intl_interface(f, date ? "Intl.DateTimeRangeFormatPart"
                                            : "Intl.NumberRangeFormatPart");
-      property(f, value, "format",
-               library_function(f, string, date ? 0 : 1, input, NULL, NULL), 0);
-      property(f, value, "formatToParts",
-               library_function(f, array(f, part), date ? 0 : 1, input, NULL, NULL), 0);
+      /* Date formatting and the ES2018 number parts overload allow an
+       * omitted or explicitly undefined value. Range endpoints are required. */
+      Type *optional = frontend_union(f, input, frontend_undefined(f));
+      Type *format = library_function(f, string, date ? 0 : 1, date ? optional : number,
+                                      NULL, NULL);
+      Type *parts = library_function(f, array(f, part), 0, optional, NULL, NULL);
+      if (numeric) {
+        input = frontend_union(f, input, intl_numeric_string(f));
+        format->next = library_function(f, string, 1, input, NULL, NULL);
+        parts->next = library_function(f, parts->result, 1, input, NULL, NULL);
+      }
+      property(f, value, "format", format, 0);
+      property(f, value, "formatToParts", parts, 0);
       property(f, value, "formatRange",
                library_function(f, string, 2, input, input, NULL), 0);
       property(f, value, "formatRangeToParts",

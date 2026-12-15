@@ -291,8 +291,20 @@ static Node *ambient_binding(Node *name, Node *annotation) {
   return vars;
 }
 
-void signature_parameters(Node *params) {
+void signature_parameters(Node *params, int function_type) {
   for (Node *param = params; param; param = param->next) {
+    /* Signatures have no function body scope in which to bind parameters. */
+    if (param->a->kind == N_NAME) {
+      for (Node *prior = params; prior != param; prior = prior->next) {
+        if (prior->a->kind == N_NAME && !strcmp(prior->a->text, param->a->text)) {
+          source_diagnostic(prior->source, prior->a->start,
+                            "TS2300: Duplicate identifier '%s'.", prior->a->text);
+          source_diagnostic(param->source, param->a->start,
+                            "TS2300: Duplicate identifier '%s'.", param->a->text);
+          break;
+        }
+      }
+    }
     if (param->flags & F_PARAMETER_PROPERTY) {
       source_diagnostic(param->source, param->start,
                         "TS2369: A parameter property is only allowed in a constructor "
@@ -306,6 +318,10 @@ void signature_parameters(Node *params) {
     if (!param->annotation && !param->b) {
       if (param->a->kind != N_NAME) {
         frontend_implicit_bindings(param->a);
+      } else if (function_type) {
+        /* A parameter named after a type receives a more specific suggestion.
+         * Resolve it after local type declarations have been bound. */
+        param->flags |= F_SIGNATURE_PARAMETER;
       } else {
         source_diagnostic(param->source, param->start,
                           param->flags & F_REST
@@ -390,7 +406,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
               ? "TS1221: Generators are not allowed in an ambient context."
               : "TS1222: An overload signature cannot be declared as a generator.");
     }
-    signature_parameters(n->items);
+    signature_parameters(n->items, 0);
     if (p->ambient && !n->annotation) {
       source_diagnostic(
           l->source, name_start,
@@ -1503,9 +1519,9 @@ static Node *primary(Parser *p) {
           if (setter) {
             method->annotation = NULL;
           }
-          if (!frontend_javascript_source(l->source) && !setter && !method->a->items) {
-            source_diagnostic(l->source, property_start,
-                              "TS2378: A 'get' accessor must return a value.");
+          if (!frontend_javascript_source(l->source) && !setter) {
+            method->flags |= F_GETTER;
+            method->name_start = property_start;
           }
           prop->c = class_node(prop, N_OBJECT, accessor);
           accessors = 1;
@@ -1774,10 +1790,20 @@ static Node *primary(Parser *p) {
           "object literal expressions.");
     }
   }
-  if (token_is(l, "super") && p->class_depth && !p->derived) {
-    source_diagnostic(l->source, n->start,
-                      "TS2335: 'super' can only be referenced in a derived class.");
-    n->flags |= F_INVALID_SUPER;
+  if (token_is(l, "super") && p->class_depth) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (!p->constructor && token_is(&look, "(") &&
+        !frontend_javascript_source(l->source)) {
+      source_diagnostic(l->source, n->start,
+                        "TS2337: Super calls are not permitted outside constructors or "
+                        "in nested functions inside constructors.");
+      n->flags |= F_INVALID_SUPER;
+    } else if (!p->derived) {
+      source_diagnostic(l->source, n->start,
+                        "TS2335: 'super' can only be referenced in a derived class.");
+      n->flags |= F_INVALID_SUPER;
+    }
   }
   if (token_is(l, "yield") && !p->generator && !web_script(l->source)) {
     Lexer next = *l;
@@ -1785,8 +1811,15 @@ static Node *primary(Parser *p) {
     if (!frontend_javascript_source(l->source) && !next.token.line_break_before &&
         (next.token.kind == TOK_NAME || next.token.kind == TOK_NUMBER ||
          next.token.kind == TOK_STRING || next.token.kind == TOK_BIGINT)) {
-      source_error(l->source, n->start,
-                   "TS1163: A 'yield' expression is only allowed in a generator body.");
+      /* Consume the invalid yield expression so later statements and the
+       * containing getter's return flow can still be checked. */
+      source_diagnostic(
+          l->source, n->start,
+          "TS1163: A 'yield' expression is only allowed in a generator body.");
+      *l = next;
+      parse_expression(p, 2);
+      n->kind = N_YIELD;
+      return n;
     }
     if (frontend_javascript_source(l->source)) {
       source_error(l->source, n->start, "TS1212: 'yield' is reserved in strict mode.");
@@ -2857,7 +2890,7 @@ static Node *variables(Parser *p, int terminator) {
       }
     }
     if (token_take(l, ":")) {
-      b->annotation = parse_type(p);
+      b->annotation = parse_binding_type(p, 0);
       if (!(b->flags & F_CONST) && b->annotation->kind == N_TYPE_NAME &&
           !strcmp(b->annotation->text, "unique symbol")) {
         source_diagnostic(
@@ -3373,8 +3406,8 @@ static Node *parse_statement_body(Parser *p) {
           token_is(l, "const") || token_is(l, "let") || token_is(l, "var")) {
         source_error(l->source, n->start, "TS1206: Decorators are not valid here.");
       }
-      source_error(l->source, n->start,
-                   "TS1146: expected a declaration after decorator");
+      source_syntax_error(l->source, l->previous_end,
+                          "TS1146: expected a declaration after decorator");
     }
     return decorate_class(parse_class(p, 1, 0), decorator);
   }

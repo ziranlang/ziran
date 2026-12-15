@@ -293,6 +293,28 @@ static Type *select_member(Frontend *f, Type *t, const char *key, int present) {
   return !present || check_property(f, t, key) ? t : NULL;
 }
 
+/* When no alternative lists the tested key, an `in` guard intersects the
+ * object with Record<key, unknown>. Preserve each alternative and leave
+ * the original type shared by other expressions untouched. */
+static Type *with_unknown_member(Frontend *f, Type *type, const char *key) {
+  if (type->kind == TYPE_UNION) {
+    return check_union(f, with_unknown_member(f, type->element, key),
+                       with_unknown_member(f, type->result, key));
+  }
+  if (type->kind != ZX_OBJECT && type->kind != TYPE_NON_PRIMITIVE &&
+      type->kind != ZX_ARRAY && type->kind != ZX_FUNCTION) {
+    return type;
+  }
+  Type *copy = frontend_primitive(f, type->kind);
+  *copy = *type;
+  Symbol *member = source_alloc(&f->arena, sizeof *member);
+  member->name = key;
+  member->type = frontend_primitive(f, TYPE_UNKNOWN);
+  member->next = copy->properties;
+  copy->properties = member;
+  return copy;
+}
+
 /* Source classes relate through their declared base chain, not structurally,
  * the way TypeScript narrows instanceof. */
 static int class_derived(Type *t, Node *shape) {
@@ -473,8 +495,15 @@ void check_narrow(Check *c, Node *n, int truth) {
       if (!before) {
         before = n->b->type;
       }
-      if (before && before->kind == TYPE_UNION) {
-        check_remember(c, n->b, select_member(f, before, n->a->type->name, truth));
+      if (before) {
+        const char *key = n->a->type->name;
+        Type *selected = select_member(f, before, key, truth);
+        if (!selected && truth) {
+          selected = with_unknown_member(f, before, key);
+        }
+        if (selected != before) {
+          check_remember(c, n->b, selected);
+        }
       }
       return;
     }

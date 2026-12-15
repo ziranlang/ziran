@@ -1097,6 +1097,7 @@ static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signatu
     case N_BOOL:
       value = frontend_literal(f, arg, ZX_BOOLEAN);
       break;
+    case N_BIGINT:
     case N_NULL:
     case N_UNDEFINED:
     case N_NAME:

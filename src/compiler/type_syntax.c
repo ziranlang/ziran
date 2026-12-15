@@ -419,7 +419,7 @@ static Node *signature(Parser *p, int constructor, const char *separator,
   }
   fn->type_parameters = parse_type_parameters(p);
   fn->items = parse_parameters(p, 1);
-  signature_parameters(fn->items);
+  signature_parameters(fn->items, !constructor);
   if (!strcmp(separator, ":") && !token_is(l, ":") &&
       (token_is(l, ";") || token_is(l, ",") || token_is(l, "}"))) {
     if (member) {
@@ -536,9 +536,43 @@ static Node *type_suffix(Parser *p, Node *n) {
   return n;
 }
 
+/* JSDoc nullable syntax is an error in a TypeScript annotation. Keep its
+ * null union for binding and assignment checks after the diagnostic. */
+static Node *nullable_type(Node *value) {
+  Node *result = source_node(value->source, N_TYPE_UNION, value->start);
+  result->a = value;
+  result->b = source_node(value->source, N_TYPE_NAME, value->start);
+  result->b->text = "null";
+  return result;
+}
+
 static Node *type_atom(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = source_node(l->source, N_TYPE_NAME, l->token.start);
+  if (token_take(l, "*")) {
+    source_diagnostic(
+        l->source, n->start,
+        "TS8020: JSDoc types can only be used inside documentation comments.");
+    n->text = "any";
+    return type_suffix(p, n);
+  }
+  if (token_is(l, "?") || token_is(l, "!")) {
+    int nullable = token_is(l, "?");
+    lex_next(l);
+    if (l->token.kind == TOK_END || token_is(l, ";") || token_is(l, "=") ||
+        token_is(l, ",") || token_is(l, ")") || token_is(l, ">")) {
+      source_syntax_diagnostic(l->source, l->token.start, "TS1110: Type expected.");
+      p->syntax_error = 1;
+      n->text = "any";
+      return n;
+    }
+    source_diagnostic(
+        l->source, n->start,
+        "TS17020: '%c' at the start of a type is not valid TypeScript syntax.",
+        nullable ? '?' : '!');
+    Node *type = type_atom(p);
+    return nullable ? nullable_type(type) : type;
+  }
   if (token_is(l, "`")) {
     return template_type(p);
   }
@@ -771,7 +805,7 @@ static Node *type_atom(Parser *p) {
     if (function) {
       n->kind = N_TYPE_FUNCTION;
       n->items = parse_parameters(p, 1);
-      signature_parameters(n->items);
+      signature_parameters(n->items, 1);
       token_expect(l, "=>");
       n->a = parse_type(p);
     } else {
@@ -834,6 +868,12 @@ static Node *type_atom(Parser *p) {
     while (strcmp(n->text, "this") && token_is(l, ".")) {
       size_t dot_end = l->token.end;
       lex_next(l);
+      if (token_is(l, "<")) {
+        source_diagnostic(
+            l->source, dot_end - 1,
+            "TS8020: JSDoc types can only be used inside documentation comments.");
+        break;
+      }
       if (l->token.line_break_before &&
           (token_is(l, "namespace") || token_is(l, "class") ||
            token_is(l, "interface") || token_is(l, "function"))) {
@@ -940,6 +980,78 @@ Node *parse_type(Parser *p) {
     source_syntax_error(p->lex.source, p->lex.token.start, "TS1110: Type expected.");
   }
   return type_expression(p, 1);
+}
+
+/* In a declaration the annotation ends before a default or a separator.
+ * In contrast, a tuple slot, conditional type or assertion expression may
+ * legitimately be followed by a question mark. */
+Node *parse_binding_type(Parser *p, int parameter) {
+  Lexer *l = &p->lex;
+  Node *type = parse_type(p);
+  if (!l->token.line_break_before && (token_is(l, "?") || token_is(l, "!"))) {
+    int nullable = token_is(l, "?");
+    source_diagnostic(
+        l->source, type->start,
+        "TS17019: '%c' at the end of a type is not valid TypeScript syntax.",
+        nullable ? '?' : '!');
+    lex_next(l);
+    return nullable ? nullable_type(type) : type;
+  }
+  if (type->kind != N_TYPE_NAME || strcmp(type->text, "function") ||
+      !token_is(l, "(") || l->token.line_break_before) {
+    return type;
+  }
+  /* A JSDoc function type leaves a parenthesized expression where a comma
+   * should separate declarations. Recover the list using parameter grammar
+   * so nested types and the following declaration remain synchronized. */
+  source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
+  p->syntax_error = 1;
+  Lexer first = *l;
+  lex_next(&first);
+  int empty = token_is(&first, ")");
+  int construct = token_take(&first, "new") && token_is(&first, ":");
+  if (construct) {
+    source_syntax_diagnostic(l->source, first.token.start,
+                             "TS1109: Expression expected.");
+  }
+  Node *params = parse_parameters(p, 1);
+  int arrow = !construct && (empty || (params && params->annotation));
+  if (token_is(l, ":")) {
+    if (!arrow) {
+      source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+    }
+    lex_next(l);
+    size_t start = l->token.start;
+    int is_void = token_is(l, "void");
+    parse_type(p);
+    if (arrow) {
+      source_syntax_diagnostic(l->source, l->token.start, "TS1005: '=>' expected.");
+    } else if (parameter && token_is(l, ")")) {
+      if (is_void) {
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1109: Expression expected.");
+      } else {
+        source_syntax_diagnostic(l->source, start,
+                                 "TS1434: Unexpected keyword or identifier.");
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1128: Declaration or statement expected.");
+      }
+    }
+  } else if (construct) {
+    /* The colon after new ends the expression. The inner closing token is
+     * unmatched, as is a second closing token in parameter position. */
+    source_syntax_diagnostic(l->source, l->previous_end - 1, "TS1005: ';' expected.");
+    if (parameter && token_is(l, ")")) {
+      source_syntax_diagnostic(l->source, l->token.start,
+                               "TS1128: Declaration or statement expected.");
+    }
+  } else if (empty) {
+    source_syntax_diagnostic(l->source, first.token.start,
+                             "TS1109: Expression expected.");
+  } else if (parameter && token_is(l, ")")) {
+    source_syntax_diagnostic(l->source, l->token.start, "TS1005: ';' expected.");
+  }
+  return type;
 }
 
 /* Predicates are return annotations, never the asserted type. A nested
@@ -1115,14 +1227,19 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       lex_next(l);
       rest = 1;
     }
-    if (token_take(l, "@")) {
-      parse_expression(p, 2);
-      if (token_is(l, "this")) {
-        source_error(l->source, n->start,
-                     "TS1433: Neither decorators nor modifiers may be applied to "
-                     "'this' parameters.");
+    if (token_is(l, "@")) {
+      while (token_take(l, "@")) {
+        parse_expression(p, 2);
       }
-      source_error(l->source, n->start, "TS1206: Decorators are not valid here.");
+      if (token_is(l, "this")) {
+        source_syntax_diagnostic(l->source, n->start,
+                                 "TS1433: Neither decorators nor modifiers may be "
+                                 "applied to 'this' parameters.");
+        p->syntax_error = 1;
+      } else {
+        source_diagnostic(l->source, n->start,
+                          "TS1206: Decorators are not valid here.");
+      }
     }
     if (rest) {
       n->flags |= F_REST;
@@ -1213,7 +1330,7 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       n->flags |= F_OPTIONAL;
     }
     if (token_take(l, ":")) {
-      n->annotation = parse_type(p);
+      n->annotation = parse_binding_type(p, 1);
       if (constructor) {
         constructor_this_type(n->annotation);
       }

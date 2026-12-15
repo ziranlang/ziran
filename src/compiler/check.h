@@ -13,7 +13,7 @@ struct Narrow {
 
 struct CheckLabel {
   const char *name;
-  int loopish;
+  int loopish, exits;
   CheckLabel *next;
 };
 
@@ -25,11 +25,12 @@ typedef struct {
   Type *result, *expected_result, *yield_context, *context_only;
   int in_loop, in_async, const_context, unreachable;
   int in_member_name, external_module, implicit_this;
-  int *switch_break;
+  int *break_target;
   CheckLabel *labels;
 } Check;
 
 Type *check_expression(Check *, Node *, Type *);
+Type *check_binding_default(Frontend *, Scope *, Node *, Node *, Type *);
 void check_statement_condition(Check *, Node *, Node *);
 void check_callable_condition(Node *, Type *);
 int check_optional_descent(Node *);

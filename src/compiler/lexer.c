@@ -274,6 +274,7 @@ static size_t operator_length(const char *p, size_t n, int java) {
 }
 
 void lex_next(Lexer *l) {
+  l->previous_end = l->at;
   Source *s = l->source;
   const char *p = s->text;
   size_t n = s->length, i = l->at;

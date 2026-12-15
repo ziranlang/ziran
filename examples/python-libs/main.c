@@ -1,0 +1,52 @@
+#include <zx.h>
+
+static Value add_pair(double a, double b) {
+  return zx(a + b);
+}
+
+int main(void) {
+  Value re_findall = zx_import("../../modules/python/re.c", "findall");
+  Value path_ctor = zx_import("../../modules/python/pathlib.c", "Path");
+  Value dt_ctor = zx_import("../../modules/python/datetime.c", "datetime");
+  Value pack = zx_import("../../modules/python/struct.c", "pack");
+  Value b64enc = zx_import("../../modules/python/base64.c", "b64encode");
+  Value mean = zx_import("../../modules/python/statistics.c", "mean");
+  Value np_array = zx_import("../../modules/python/numpy.c", "array");
+  Value np_matmul = zx_import("../../modules/python/numpy.c", "matmul");
+  Value reduce = zx_import("../../modules/python/functools.c", "reduce");
+  Value parser_ctor = zx_import("../../modules/python/argparse.c", "ArgumentParser");
+  Value tk_root = zx_import("../../modules/python/tkinter.c", "Tk");
+  Value ttk_btn = zx_import("../../modules/python/tkinter_ttk.c", "Button");
+
+  Value nums = zx_call(re_findall, "\\d+", "port 8080 and 443");
+  Value p =
+      zx_method(zx_call(path_ctor, "/var/log"), "joinpath", "ziran", "server.log");
+  Value dt = zx_call(dt_ctor, 2026, 12, 14, 15, 0, 0);
+  Value blob = zx_call(pack, ">HI", 7, 1024);
+  Value b64 = zx_call(b64enc, blob);
+
+  Value a = zx_call(np_array, zx_list(zx_list(1.0, 2.0), zx_list(3.0, 4.0)));
+  Value b = zx_call(np_array, zx_list(zx_list(2.0, 0.0), zx_list(1.0, 2.0)));
+  Value prod = zx_call(np_matmul, a, b);
+  Value total = zx_call(reduce, zxv_callback(add_pair), zx_list(1, 2, 3, 4));
+
+  Value ap = zx_call(parser_ctor, "demo");
+  zx_method(ap, "add_argument", "target");
+  Value ns = zx_method(ap, "parse_args", zx_list("build"));
+
+  Value root = zx_call(tk_root);
+  zx_method(root, "title", "Ziran Tk");
+  Value btn = zx_call(ttk_btn, root, zx_props("text", "Build"));
+  zx_method(btn, "pack");
+  zx_method(root, "update_idletasks");
+
+  zxv_print(
+      zx_join("re=", zx_get(nums, 0), ",", zx_get(nums, 1), " path=", zx_get(p, "stem"),
+              " dt=", zx_method(dt, "isoformat"), " b64len=", zx_length(b64),
+              " mean=", zx_call(mean, zx_list(2, 4, 6, 8)),
+              " mat00=", zx_get(zx_get(zx_method(prod, "tolist"), 0), 0),
+              " sum=", total, " target=", zx_get(ns, "target"),
+              " tk=", zx_method(root, "title"), "/", zx_method(btn, "cget", "text")));
+  zx_method(root, "destroy");
+  return 0;
+}

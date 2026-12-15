@@ -1,0 +1,63 @@
+local re = require("../../modules/python/re.c")
+local pathlib = require("../../modules/python/pathlib.c")
+local collections = require("../../modules/python/collections.c")
+local datetime = require("../../modules/python/datetime.c")
+local struct = require("../../modules/python/struct.c")
+local base64 = require("../../modules/python/base64.c")
+local random = require("../../modules/python/random.c")
+local statistics = require("../../modules/python/statistics.c")
+local urllib_parse = require("../../modules/python/urllib_parse.c")
+local requests = require("../../modules/python/requests.c")
+local np = require("../../modules/python/numpy.c")
+local itertools = require("../../modules/python/itertools.c")
+local functools = require("../../modules/python/functools.c")
+local argparse = require("../../modules/python/argparse.c")
+local tk = require("../../modules/python/tkinter.c")
+local ttk = require("../../modules/python/tkinter_ttk.c")
+
+local ports = re.findall("\\d+", "port 8080 and 443")
+print("re:", ports[1], ports[2])
+
+local p = pathlib.Path("/var/log").joinpath("ziran", "server.log")
+print("pathlib:", p.as_posix(), p.stem, p.suffix)
+
+local c = collections.Counter("ziran")
+print("collections:", c.total())
+
+local dt = datetime.datetime(2026, 12, 14, 12, 0, 0).__add__(datetime.timedelta(0, 0, 0, 0, 0, 3))
+print("datetime:", dt.isoformat())
+
+local blob = struct.pack(">HI", 7, 1024)
+local unpacked = struct.unpack(">HI", base64.b64decode(base64.b64encode(blob)))
+print("struct+base64:", unpacked[1], unpacked[2])
+
+random.seed(42)
+print("random+stats:", statistics.mean(table.array(2, 4, 6, 8)), random.randint(1, 100))
+
+local req = requests.Request("GET", "https://ziran-lang.org/api", table.torecord({}), nil, table.torecord({ q = "c99" })).prepare()
+print("requests+url:", req.url, urllib_parse.quote("c99 rocks", ""))
+
+local a = np.array(table.array(table.array(1, 2), table.array(3, 4)))
+local b = np.array(table.array(table.array(2, 0), table.array(1, 2)))
+print("numpy:", np.matmul(a, b).tolist()[1][1], np.linalg.det(a))
+
+local combs = itertools.combinations(table.array(1, 2, 3), 2)
+local total = functools.reduce(function(x, y) return x + y end, table.array(1, 2, 3, 4))
+print("itertools+functools:", #combs, total)
+
+local ap = argparse.ArgumentParser(table.torecord({ prog = "demo" }))
+ap.add_argument("target")
+ap.add_argument("-n", "--count")
+local ns = ap.parse_args(table.array("build", "--count", "3"))
+print("argparse:", ns.target, ns.count)
+
+local root = tk.Tk()
+root.title("Ziran Tk")
+local status = tk.StringVar(root, table.torecord({ value = "ready" }))
+local btn = ttk.Button(root, table.torecord({ text = "Build" }))
+btn.pack()
+local cv = tk.Canvas(root, table.torecord({ width = 160, height = 80 }))
+local rect = cv.create_rectangle(10, 10, 90, 50, table.torecord({ fill = "teal" }))
+root.update_idletasks()
+print("tkinter:", root.title(), status.get(), btn.cget("text"), cv.type(rect))
+root.destroy()

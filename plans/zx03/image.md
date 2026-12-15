@@ -225,9 +225,17 @@ positional array when no defaults, keyword access or rest packing are needed.
 Selector `15` takes receiver, key and value and stores into an existing plain
 array slot or a Map, returning undefined. Selector `16` takes a plain array,
 the string `append` and one element. It appends the element and returns null.
-Stores and appends are effects and cannot be replayed. If any guard fails,
+Stores and appends are effects and cannot be replayed. If a guard in `0..16` fails,
 call the supplied language operation with all original arguments. This call
 can throw, allocate or reenter. No user-visible effect may precede that call.
+
+Selector `17` takes the saved `next` method as callee and a synchronous iterator
+as its only argument. With the original array values method and a present,
+defined element in a plain array it consumes one element and returns it.
+Otherwise it returns undefined without advancing or invoking the method. The
+caller then performs the full iterator step exactly once. Length is read on
+every advance. Exhaustion, abrupt completion and iterator close retain their
+ordinary behavior.
 
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the

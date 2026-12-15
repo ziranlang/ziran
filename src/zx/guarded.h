@@ -99,6 +99,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 }
 
 int zx_map_read(ZxValue, ZxValue, ZxValue *);
+ZxValue zx_iterator_value(ZxRuntime *, ZxValue, ZxValue);
 
 /* The wrapper has already made a private argument vector. When its elements
    match the fixed slots, the binder can give that vector directly to the
@@ -140,8 +141,8 @@ static inline int zx_numeric_pack(const ZxRuntime *r, ZxValue closure,
     return 0;
   }
   for (unsigned i = 0; captures; ++i, captures >>= 1) {
-    if ((captures & 1) && (i >= closure.heap->length ||
-                           closure.heap->items[i].type != ZX_CELL)) {
+    if ((captures & 1) &&
+        (i >= closure.heap->length || closure.heap->items[i].type != ZX_CELL)) {
       return 0;
     }
   }
@@ -159,11 +160,31 @@ static inline int zx_append_name(ZxValue key) {
          !memcmp(key.heap->text, name, sizeof name);
 }
 
+/* A batch exits before allocation. Delay its last store until the following
+   iteration has passed all guards. On exit ordinary execution reconstructs
+   that last iteration, including its single store, from the saved registers. */
+static inline int zx_trace_append(ZxHeap *list, double *pending, double value,
+                                  unsigned iteration) {
+  if (list->data || list->array_prototype || list->length >= list->capacity ||
+      list->length >= UINT32_MAX) {
+    return 0;
+  }
+  if (iteration) {
+    list->items[list->length++] = (ZxValue){ZX_NUMBER, *pending, NULL};
+  }
+  *pending = value;
+  return 1;
+}
+
 /* Both execution engines use the same guard. The function and operands are
    already evaluated in source order. A miss runs the full language operation
    on those exact values, without repeating a read or a user callback. */
 static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
                                  const ZxValue *args, size_t n) {
+  if (op == ZX_GUARD_ITER_VALUE && n == 1) {
+    zx_heap_safepoint(r);
+    return zx_iterator_value(r, fn, args[0]);
+  }
   if (op == ZX_GUARD_TRUTH && n == 1 &&
       (args[0].type == ZX_BOOLEAN || args[0].type == ZX_NUMBER)) {
     double x = args[0].number;

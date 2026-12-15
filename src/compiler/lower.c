@@ -2899,11 +2899,24 @@ static uint32_t iterator_loop(Function *f, Node *n, Symbol *iter, Symbol *active
   uint32_t next = TEMP(&child, GET, iterator, string(&child, "next"));
   uint32_t step = output(&child)->length;
   write_symbol(&child, active, TEMP(&child, BOOLEAN, 0), n);
+  /* Keep the original next method and close region. A successful pull has
+     consumed exactly one item. On a miss only IteratorStep may advance. */
+  uint32_t pull = 0, ready = 0;
+  if (child.frontend->arena.zx03 && !(n->flags & F_ASYNC)) {
+    pull = TEMP(&child, GUARDED, ZX_GUARD_ITER_VALUE, next, iterator);
+    uint32_t missing = TEMP(&child, BINARY, binary_id("==="), pull, undefined(&child));
+    ready = EMIT(&child, BRANCH, missing, 0);
+  }
   uint32_t record = iterator_step(&child, n, iterator, next);
   uint32_t done = TEMP(&child, GET, record, string(&child, "done"));
   uint32_t more = TEMP(&child, UNARY, 0, done);
   uint32_t exhausted = EMIT(&child, BRANCH, more, 0);
   uint32_t item = TEMP(&child, GET, record, string(&child, "value"));
+  if (ready) {
+    EMIT(&child, MOVE, pull, item);
+    output(&child)->code[ready].args[1] = output(&child)->length;
+    item = pull;
+  }
   if (sync) {
     uint32_t skip = EMIT(&child, BRANCH, read_symbol(&child, sync, n), 0);
     EMIT(&child, MOVE, item, TEMP(&child, AWAIT, item));

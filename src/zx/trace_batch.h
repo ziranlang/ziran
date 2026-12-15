@@ -25,6 +25,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   }
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, &r->program, fn, top, tail, reverse);
+  double pending = 0;
   unsigned iteration = 0;
   for (; iteration < ZX_TRACE_BATCH; ++iteration) {
     t = primary;
@@ -74,6 +75,10 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
           goto done;
         }
       }
+    }
+    if (t->append && !zx_trace_append(regs[t->append - 1].heap, &pending, v[t->element],
+                                      iteration)) {
+      break;
     }
     /* Parallel copy. The previous state is exactly the restart point. */
     for (unsigned j = 0; j < t->carried; ++j) {

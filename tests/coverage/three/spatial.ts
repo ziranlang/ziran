@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import { THREE } from "./reference.ts";
 
 export function spatial() {
   const result: any = {};

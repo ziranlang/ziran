@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": false,
@@ -10,5 +10,5 @@
     "types": ["node"],
     "lib": ["ESNext", "DOM"]
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts", "../../types/*.d.ts"]
 }

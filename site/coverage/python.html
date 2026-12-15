@@ -131,6 +131,7 @@
               <a href="#python-features">Search inventory</a>
               <a href="#python-failures">Inventory failures (2)</a>
               <a href="#python-inputs">Source hashes</a
+              ><a href="#python-benchmark">Core benchmark</a
               ><a href="#tk-benchmark">Tk benchmark</a
               ><a href="/docs/python">Python frontend guide and limitations →</a
               ><a
@@ -569,6 +570,77 @@
             </tbody>
           </table>
         </div>
+        <h2 id="python-benchmark">Python core performance</h2>
+        <p>
+          Median time from launch to exit over 8 runs per workload and runtime on Linux
+          x86_64. Lower times are faster. CPython 3.13.5 runs the source in isolated
+          mode. The ZX interpreter opens saved ZX02 and ZX03 images. The experimental
+          ahead-of-time (AOT) package runs the same ZX03 image with native code.
+          Compilation and packaging are excluded.
+        </p>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="Headless Python medians">
+            <thead>
+              <tr>
+                <th scope="col">Workload</th>
+                <th scope="col">CPython</th>
+                <th scope="col">ZX02</th>
+                <th scope="col">ZX03</th>
+                <th scope="col">ZX03 AOT</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Nested loops</th>
+                <td data-label="CPython">27.61 ms</td>
+                <td data-label="ZX02">1960.38 ms</td>
+                <td data-label="ZX03">24.20 ms</td>
+                <td data-label="ZX03 AOT">10.58 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Filtered list</th>
+                <td data-label="CPython">15.87 ms</td>
+                <td data-label="ZX02">535.61 ms</td>
+                <td data-label="ZX03">5.62 ms</td>
+                <td data-label="ZX03 AOT">4.14 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Generator sum</th>
+                <td data-label="CPython">15.78 ms</td>
+                <td data-label="ZX02">1316.96 ms</td>
+                <td data-label="ZX03">5.55 ms</td>
+                <td data-label="ZX03 AOT">3.12 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Word counts</th>
+                <td data-label="CPython">17.80 ms</td>
+                <td data-label="ZX02">909.49 ms</td>
+                <td data-label="ZX03">8.30 ms</td>
+                <td data-label="ZX03 AOT">6.95 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Text records</th>
+                <td data-label="CPython">12.92 ms</td>
+                <td data-label="ZX02">405.08 ms</td>
+                <td data-label="ZX03">9.70 ms</td>
+                <td data-label="ZX03 AOT">7.99 ms</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Launch order rotates each round. Every run must match CPython’s output.
+          Separate profiling runs verify which functions ran as native code. These
+          programs exercise loops, lists, generators, dictionaries and strings. The Tk
+          comparison below includes window creation and drawing.
+        </p>
+        <p>
+          <a href="/assets/python-benchmarks.json">Samples, profiles and hashes</a> ·
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
+            >Benchmark source</a
+          >
+        </p>
         <h2 id="tk-benchmark">Python and Tk performance</h2>
         <p>
           Median of 9 launches per runtime on Linux x86_64 with Tk 8.6.16 and Xvfb. The
@@ -591,38 +663,38 @@
             <tbody>
               <tr>
                 <th scope="row">CPython</th>
-                <td data-label="First window">54.96 ms</td>
-                <td data-label="120 updates">17.38 ms</td>
-                <td data-label="Launch to exit">81.61 ms</td>
-                <td data-label="Process CPU">64.98 ms</td>
+                <td data-label="First window">54.76 ms</td>
+                <td data-label="120 updates">10.61 ms</td>
+                <td data-label="Launch to exit">81.66 ms</td>
+                <td data-label="Process CPU">65.00 ms</td>
               </tr>
               <tr>
                 <th scope="row">Cython</th>
-                <td data-label="First window">56.12 ms</td>
-                <td data-label="120 updates">11.62 ms</td>
-                <td data-label="Launch to exit">79.41 ms</td>
-                <td data-label="Process CPU">70.08 ms</td>
+                <td data-label="First window">57.89 ms</td>
+                <td data-label="120 updates">10.35 ms</td>
+                <td data-label="Launch to exit">81.69 ms</td>
+                <td data-label="Process CPU">69.07 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX02</th>
-                <td data-label="First window">41.80 ms</td>
-                <td data-label="120 updates">53.35 ms</td>
-                <td data-label="Launch to exit">103.49 ms</td>
-                <td data-label="Process CPU">73.60 ms</td>
+                <td data-label="First window">49.46 ms</td>
+                <td data-label="120 updates">39.97 ms</td>
+                <td data-label="Launch to exit">94.16 ms</td>
+                <td data-label="Process CPU">76.00 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03</th>
-                <td data-label="First window">45.13 ms</td>
-                <td data-label="120 updates">12.96 ms</td>
-                <td data-label="Launch to exit">65.41 ms</td>
-                <td data-label="Process CPU">54.65 ms</td>
+                <td data-label="First window">44.65 ms</td>
+                <td data-label="120 updates">10.47 ms</td>
+                <td data-label="Launch to exit">60.93 ms</td>
+                <td data-label="Process CPU">53.15 ms</td>
               </tr>
               <tr>
                 <th scope="row">ZX03 AOT</th>
-                <td data-label="First window">46.31 ms</td>
-                <td data-label="120 updates">10.02 ms</td>
-                <td data-label="Launch to exit">61.58 ms</td>
-                <td data-label="Process CPU">52.77 ms</td>
+                <td data-label="First window">45.62 ms</td>
+                <td data-label="120 updates">8.82 ms</td>
+                <td data-label="Launch to exit">62.05 ms</td>
+                <td data-label="Process CPU">52.82 ms</td>
               </tr>
             </tbody>
           </table>
@@ -631,9 +703,9 @@
           First window ends after the initial Tk update. Each button invocation changes
           the label, moves 20 rectangles and flushes idle drawing tasks. Separate
           validation runs compared final widget state and all 480 × 320 RGB pixels. The
-          ZX03 AOT validation recorded 4,505 compiled calls and 0 interpreted calls. In
-          separate validation runs, ZX03 AOT allocated 14,630 VM objects and spent 0.76
-          ms in garbage collection. ZX02 allocated 93,278 objects and spent 2.91 ms in
+          ZX03 AOT validation recorded 4,379 compiled calls and 0 interpreted calls. In
+          separate validation runs, ZX03 AOT allocated 11,774 VM objects and spent 0.67
+          ms in garbage collection. ZX02 allocated 93,280 objects and spent 3.89 ms in
           collection. These counts exclude Tk’s own allocations. Process CPU includes
           user and system time over the whole launch, excluding the separate Xvfb
           server. Each column reports an independent median for this Tk application.

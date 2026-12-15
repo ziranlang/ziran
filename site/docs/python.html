@@ -199,6 +199,29 @@ root.mainloop()
             <code>tkinter.__all__</code> and <code>ttk.__all__</code>. It does not count
             all methods or submodules.
           </p>
+          <h2 id="compare-python-core-performance">Compare Python core performance</h2>
+          <p>
+            Build the Linux compiler and runner, then compare the
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
+              >five programs</a
+            >
+            with CPython in isolated mode, direct ZX02 and ZX03 execution, and a
+            packaged ZX03 ahead-of-time build.
+          </p>
+          <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --runs 8 --output /tmp/python-benchmarks.json
+</code></pre>
+          <p>
+            The
+            <a href="https://ziran-lang.org/coverage/python#python-benchmark"
+              >results</a
+            >
+            include process startup and exclude compilation and packaging. Each round
+            rotates launch order and compares every program’s output with CPython.
+            Separate profiling runs record compiled and interpreted calls, allocations
+            and garbage collection. Compare each workload separately. The cost of
+            creating a window and drawing widgets appears in the Tk results below.
+          </p>
           <h2 id="compare-tk-performance">Compare Tk performance</h2>
           <p>
             Run the
@@ -214,9 +237,9 @@ root.mainloop()
 </code></pre>
           <p>
             The harness runs the same source with CPython, an executable compiled by
-            Cython with embedded CPython, the ZX interpreter reading ZX02 and ZX03
-            images, and a packaged ahead-of-time build of the same ZX03 image. On a
-            private X display it checks the execution tier, final widget state and RGB
+            Cython with embedded CPython, the ZX interpreter reading separate ZX02 and
+            ZX03 images, and a package with native code for the same ZX03 image. It
+            creates a private X display and verifies identical widget state and RGB
             pixels before timing. It rotates launch order over nine repetitions per
             runtime. The
             <a href="https://ziran-lang.org/coverage/python#tk-benchmark">results</a>

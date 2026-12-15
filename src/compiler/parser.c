@@ -3498,7 +3498,34 @@ static Node *parse_statement_body(Parser *p) {
     }
     n->type_parameters = parse_type_parameters(p);
     token_expect(l, "=");
-    n->annotation = parse_type(p);
+    int intrinsic = token_is(l, "intrinsic");
+    if (intrinsic) {
+      Lexer look = *l;
+      lex_next(&look);
+      intrinsic = !token_is(&look, ".");
+    }
+    if (intrinsic) {
+      n->annotation = make(p, N_TYPE_INTRINSIC);
+      lex_next(l);
+      size_t count = 0;
+      for (Node *parameter = n->type_parameters; parameter;
+           parameter = parameter->next) {
+        count++;
+      }
+      int valid = count == 0 ? !strcmp(n->text, "BuiltinIteratorReturn")
+                             : count == 1 && (!strcmp(n->text, "Uppercase") ||
+                                              !strcmp(n->text, "Lowercase") ||
+                                              !strcmp(n->text, "Capitalize") ||
+                                              !strcmp(n->text, "Uncapitalize") ||
+                                              !strcmp(n->text, "NoInfer"));
+      if (!valid) {
+        source_diagnostic(n->source, n->annotation->start,
+                          "TS2795: The 'intrinsic' keyword can only be used to "
+                          "declare compiler provided intrinsic types.");
+      }
+    } else {
+      n->annotation = parse_type(p);
+    }
     if (n->annotation->kind == N_TYPE_NAME &&
         !strcmp(n->annotation->text, "unique symbol")) {
       source_diagnostic(n->source, n->annotation->start,

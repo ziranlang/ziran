@@ -5,6 +5,7 @@
 #include "guarded.h"
 #include "trace_lua.h"
 #include "lua_fast.h"
+#include "byte_ops.h"
 #include <string.h>
 
 /* A value is larger than an ARM argument register. Share the copies, bounds

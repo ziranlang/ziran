@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Share URI splitting and path resolution through `text`. Add named URL
+  results, byte conversions and fragment removal to Python `urllib.parse`.
+
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 

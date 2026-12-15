@@ -256,6 +256,12 @@ A failed entry check resumes with the original inputs. Python lengths count
 Unicode code points, while JavaScript retains UTF-16 length and Lua byte
 strings retain their byte lengths.
 
+For a Lua search such as `state.cells[i] == target`, resolve the field
+once per batch when the receiver and nested array are plain tables. Infer
+the field type from its uses. A write still requires a numeric field. Scan
+only present numeric entries and resume the original path at a hole, a type
+change or a match. This preserves the assignment and effects before `break`.
+
 For straight numeric loops, the planner follows control flow through the
 loop exit and enclosing loops. If every changed register outside the carried
 numbers is overwritten before its next read, a batch can commit all completed

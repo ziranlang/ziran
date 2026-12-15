@@ -644,7 +644,9 @@ static inline unsigned zx_trace_field_slot(ZxScalarTrace *t, unsigned regs,
     t->slots++;
     t->read[obj] = t->read[slot] = 1;
     t->alias[slot] = slot;
-    t->type[slot] = ZX_NUMBER;
+    /* Infer the type of an invariant Lua field from its consumers. A
+       subscript needs the table itself, while arithmetic needs a number. */
+    t->type[slot] = kind == ZX_FIELD_LUA ? 0 : ZX_NUMBER;
   }
   return slot;
 }
@@ -670,7 +672,7 @@ static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned 
                                       unsigned key, unsigned kind, int store,
                                       unsigned reg, uint64_t bits) {
   unsigned slot = zx_trace_field_slot(t, regs, obj, key, kind, bits);
-  if (slot == UINT32_MAX) {
+  if (slot == UINT32_MAX || (store && !zx_trace_expect(t, slot, ZX_NUMBER))) {
     return 0;
   }
   return zx_trace_transfer(t, slot, reg, store);
@@ -1431,8 +1433,14 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
         continue;
       }
       int inner = a[1] <= tail;
-      if (inner && pc + 1 < tail && f->code[pc + 1].op == ZX_OP_JUMP &&
-          f->code[pc + 1].args[0] > tail) {
+      /* A successful search often assigns the index, then breaks. Trace
+         only the nonmatching path. On a match the original instructions
+         must still bind the result and run any other effects. */
+      if (inner &&
+          ((pc + 1 < tail && f->code[pc + 1].op == ZX_OP_JUMP &&
+            f->code[pc + 1].args[0] > tail) ||
+           (f->result == ZX_RESULT_LUA && a[1] > pc + 1 &&
+            f->code[a[1] - 1].op == ZX_OP_JUMP && f->code[a[1] - 1].args[0] > tail))) {
         exit = 1;
         pc = a[1] - 1;
         op = ZX_TRACE_FALSE;
@@ -1714,6 +1722,16 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
   }
   for (unsigned i = 0; i < t->slots; ++i) {
     unsigned id = t->alias[i];
+    if (i >= regs && i - regs < t->field_count &&
+        t->fields[i - regs].kind == ZX_FIELD_LUA) {
+      if (t->type[i] == ZX_TABLE && id == i) {
+        t->fields[i - regs].kind = ZX_FIELD_LUA_TABLE;
+        continue;
+      }
+      if (!zx_trace_expect(t, i, ZX_NUMBER)) {
+        return 0;
+      }
+    }
     /* A captured container must stay bound to the same object throughout
        the batch. Only numeric values can cross a backedge under a new ID. */
     if (i >= regs && t->type[i] && t->type[i] != ZX_NUMBER &&

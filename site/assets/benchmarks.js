@@ -786,7 +786,8 @@ function gameScore(data) {
           !run.validation.checks?.length ||
           !run.validation.checks.every((c) => c.ok === true) ||
           JSON.stringify(run.game) !== JSON.stringify(checks.end_state) ||
-          (side === "love" && !run.lua_jit?.startsWith("LuaJIT ")) ||
+          (side === "love" &&
+            (!run.lua_jit?.startsWith("LuaJIT ") || run.jit_enabled !== true)) ||
           !Number.isSafeInteger(us) ||
           us <= 0 ||
           us / 1000 !== metric[side][i]
@@ -796,9 +797,6 @@ function gameScore(data) {
         return us;
       })
     );
-    for (const run of runs[side]) {
-      moveWrites(run);
-    }
   }
   const met = 2 * times.zx <= times.love;
   if (
@@ -885,7 +883,26 @@ function showGameProfile(data) {
   );
   const result = byId("game-result");
   const seconds = (us) => `${(us / 1e6).toFixed(3)} s`;
-  result.replaceChildren(verdict, raceBars("Median game time", times, seconds, false));
+  const gap = (2 * times.zx - times.love) / 2000;
+  const target = gap > 0 ? `missed by ${Math.ceil(gap)} ms` : "met";
+  const excludingWrites = (key) =>
+    median(runs[key].map((run) => run.seconds * 1000 - moveWrites(run)));
+  const ratioWithoutWrites = excludingWrites("love") / excludingWrites("zx");
+  result.replaceChildren(
+    verdict,
+    raceBars("Median game time", times, seconds, false),
+    element("p", `2× target ${target} · ${pairs * 2} runs verified`),
+    element(
+      "p",
+      `Excluding move writes, LÖVE took ${ratioWithoutWrites.toFixed(2)}× Ziran’s time.`,
+      "muted"
+    ),
+    element(
+      "small",
+      `ZX03 AOT · ${data.participants.love.version} · ${runs.love[0].lua_jit} · ${data.measured.slice(0, 10)}`,
+      "muted"
+    )
+  );
   const graph = byId("game-profile");
   const samples = metrics.get("process_ms");
   const ceiling = Math.max(...samples.zx, ...samples.love);

@@ -274,7 +274,10 @@ resize. Floating-point updates retain their order and intermediate range
 checks. For a wide integer total, the executor combines each group's exact
 increments in a signed 64-bit subtotal and records the total just before
 the last iteration for replay. A failed arithmetic guard discards the
-uncommitted group. No executable memory is required.
+uncommitted group. On x86-64 with AVX, full groups use four lanes for
+independent guarded additions, subtractions, multiplications, divisions,
+floor divisions and floor remainders. Partial groups and other CPUs use
+the scalar operations. No executable memory is required.
 
 For one isolated integer sum or difference, the direct executor and generated
 C99 can continue after the total leaves the exact 53-bit range. Both arms

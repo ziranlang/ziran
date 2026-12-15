@@ -3926,6 +3926,9 @@ Node *source_parse(Source *s, int website) {
      * document is active when a timer or handler runs. */
     Node *global = class_node(entry, N_NAME, "[[GlobalObject]]");
     Node *binding = class_binding(global, class_node(entry, N_NAME, "[[HostGlobal]]"));
+    /* The host populates this private realm with module, worker or worklet
+     * bindings at execution time. It is not the source module's globalThis. */
+    binding->items->annotation = class_node(entry, N_TYPE_NAME, "any");
     binding->next = body->items;
     body->items = binding;
     for (Node *item = body->items; item; item = item->next) {

@@ -24,6 +24,38 @@ static inline uint32_t zx_i32_ashr(uint32_t x, uint32_t y) {
   return (x >> shift) | ((0u - (x >> 31)) & ~(UINT32_MAX >> shift));
 }
 
+static inline uint32_t zx_to_uint32(double value) {
+  /* The signed cast truncates toward zero and the unsigned cast wraps.
+     Use an exclusive upper bound since INT64_MAX rounds to 2^63 in double. */
+  if (value >= -0x1p63 && value < 0x1p63) {
+    return (uint32_t)(int64_t)value;
+  }
+  /* All larger finite binary64 values are integral already. */
+  return isfinite(value) ? (uint32_t)(int64_t)fmod(value, 0x1p32) : 0;
+}
+
+/* Both operands have already passed Number checks. Other dynamic tags
+   retain their ordinary coercion and BigInt semantics in zx_binary. */
+static inline double zx_bitwise_number(unsigned op, double left, double right) {
+  uint32_t x = zx_to_uint32(left), y = zx_to_uint32(right);
+  switch (op) {
+  case 12:
+    return zx_i32_signed(x & y);
+  case 13:
+    return zx_i32_signed(x | y);
+  case 14:
+    return zx_i32_signed(x ^ y);
+  case 15:
+    return zx_i32_signed(x << (y & 31));
+  case 16:
+    return zx_i32_signed(zx_i32_ashr(x, y));
+  case 17:
+    return x >> (y & 31);
+  default:
+    zx_error("invalid bitwise operation");
+  }
+}
+
 static inline ZxValue zx_i32(unsigned op, unsigned mode, ZxValue left, ZxValue right) {
   if (op == V3_CONVERT && mode >= 5) {
     double value = trunc(left.number);

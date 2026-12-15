@@ -153,6 +153,17 @@ three frees and the empty state after unload. Browsers expose no local paths.
 Window cases report `browser` alongside ZX and native. The runner records hashes
 of the window provider, image and packaged web files.
 
+`managed.c` and `borderless.c` use `xfwm4`, `xprop` and `dbus-run-session` on
+private 480 × 320 Xvfb displays. Check mapping and flags after minimization,
+maximization and restoration. A maximized client must fill the width and more
+than three quarters of the height, allowing for window decorations. Restoration
+must return to 192 × 124. The borderless program also checks the original
+Linux client position on exit. Each Chromium document gets a fresh keyboard
+activation. After the synchronous C entry yields, the driver checks the real
+fullscreen element and drawing buffer, then exits and checks the restored size.
+Borderless mode must cover the screen at its original resolution. The browser
+checks establish canvas behavior, without changing hardware display modes.
+
 The offscreen program renders into CPU images. Drawing comparisons require nonempty output,
 bounds and centroid within one pixel, coverage within 10% or two pixels and
 mean RGB components within five levels. Rotation checks dimensions and channel

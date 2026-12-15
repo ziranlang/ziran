@@ -128,43 +128,51 @@ export function raylib(
     if (!frozen.windowNative) {
       throw Error("Window service is missing");
     }
-    const windowSource = "tests/coverage/raylib/window.c";
-    const windowImage = path.join(dir, "window.zx");
-    const windowWeb = path.join(dir, "window-web");
-    const windowReference = run("python3", [
-      "tests/coverage/raylib/reference.py",
-      path.join(dir, "upstream-window"),
-      "--window"
-    ]);
-    const windowExpected = observations(windowReference);
-    if (
-      [...windowExpected.keys()].some(
-        (name) => expected.has(name) || audioExpected.has(name)
-      )
-    ) {
-      throw Error("Duplicate window C API case");
-    }
-    run(compiler, ["source", windowSource, "-o", windowImage]);
-    run(compiler, ["build", windowImage, "--target", "web", "-o", windowWeb]);
-    frozen.verifyInputs();
-    frozen.addArtifacts({
-      window_image: windowImage,
-      window_web_html: windowWeb + ".html",
-      window_web_js: windowWeb + ".js",
-      window_web_image: windowWeb + "-web.zx"
+    const seen = new Set([...expected.keys(), ...audioExpected.keys()]);
+    const windows = ["window", "managed", "borderless"].map((program) => {
+      const source = `tests/coverage/raylib/${program}.c`;
+      const image = path.join(dir, `${program}.zx`);
+      const web = path.join(dir, `${program}-web`);
+      const reference = run("python3", [
+        "tests/coverage/raylib/reference.py",
+        path.join(dir, `upstream-${program}`),
+        `--${program}`
+      ]);
+      const expected = observations(reference);
+      for (const name of expected.keys()) {
+        if (seen.has(name)) {
+          throw Error(`Duplicate window C API case: ${name}`);
+        }
+        seen.add(name);
+      }
+      run(compiler, ["source", source, "-o", image]);
+      run(compiler, ["build", image, "--target", "web", "-o", web]);
+      frozen.verifyInputs();
+      frozen.addArtifacts({
+        [`${program}_image`]: image,
+        [`${program}_web_html`]: web + ".html",
+        [`${program}_web_js`]: web + ".js",
+        [`${program}_web_image`]: web + "-web.zx"
+      });
+      const config = path.join(dir, `${program}.json`);
+      fs.writeFileSync(
+        config,
+        JSON.stringify({
+          image,
+          libraries: [
+            { path: frozen.windowProvider, name: "host", entry: "zx_window_prepare" }
+          ]
+        })
+      );
+      const features = path.join(dir, `${program}-features.json`);
+      fs.writeFileSync(features, JSON.stringify([...expected.keys()]));
+      const driver = path.join(
+        root,
+        "tests/coverage/raylib",
+        program === "window" ? "input.py" : "managed.py"
+      );
+      return { source, image, web, config, features, driver, reference, expected };
     });
-    const windowConfig = path.join(dir, "window.json");
-    fs.writeFileSync(
-      windowConfig,
-      JSON.stringify({
-        image: windowImage,
-        libraries: [
-          { path: frozen.windowProvider, name: "host", entry: "zx_window_prepare" }
-        ]
-      })
-    );
-    const windowFeatures = path.join(dir, "window-features.json");
-    fs.writeFileSync(windowFeatures, JSON.stringify([...windowExpected.keys()]));
     process.stderr.write("Raylib browser and native execution artifacts frozen.\n");
     const features = path.join(dir, "audio-features.json");
     fs.writeFileSync(features, JSON.stringify([...audioExpected.keys()]));
@@ -186,20 +194,22 @@ export function raylib(
       native: observations(run(native(audioImage), [], dir))
     };
     results.push(...compare(audioSource, audioExpected, audioActual));
-    const inputDriver = path.join(root, "tests/coverage/raylib/input.py");
-    const windowActual = {
-      zx: observations(
-        run("python3", [inputDriver, runner, "--config", windowConfig], dir)
-      ),
-      browser: observations(
-        run(process.execPath, [browserWorker, root, windowWeb, windowFeatures])
-      ),
-      native: observations(
-        run("python3", [inputDriver, frozen.windowNative(windowImage)], dir)
-      )
-    };
-    results.push(...compare(windowSource, windowExpected, windowActual));
-    references.push(audioReference, windowReference);
+    references.push(audioReference);
+    for (const test of windows) {
+      const observed = {
+        zx: observations(
+          run("python3", [test.driver, runner, "--config", test.config], dir)
+        ),
+        browser: observations(
+          run(process.execPath, [browserWorker, root, test.web, test.features])
+        ),
+        native: observations(
+          run("python3", [test.driver, frozen.windowNative(test.image)], dir)
+        )
+      };
+      results.push(...compare(test.source, test.expected, observed));
+      references.push(test.reference);
+    }
   }
   results.unshift(
     ...compare(source, expected, {

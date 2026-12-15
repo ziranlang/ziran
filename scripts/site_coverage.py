@@ -1228,14 +1228,12 @@ def validated_capture(suite):
         expected_artifacts |= {
             "audio_provider", "audio_browser_worker", "audio_image", "audio_web_html",
             "audio_web_js", "audio_web_image", "audio_web_module", "audio_web_wasm"}
-    if suite["name"] == "raylib" and any(
-            result["id"].startswith("window.c-") for result in suite["results"]):
-        expected_artifacts |= {"window_provider", "window_image", "window_web_html",
-                               "window_web_js", "window_web_image"}
-    if suite["name"] == "raylib" and any(
-            result["id"].startswith("managed.c-") for result in suite["results"]):
-        expected_artifacts |= {"window_provider", "managed_image", "managed_web_html",
-                               "managed_web_js", "managed_web_image"}
+    if suite["name"] == "raylib":
+        for program in ("window", "managed", "borderless"):
+            if any(result["id"].startswith(f"{program}.c-") for result in suite["results"]):
+                expected_artifacts.add("window_provider")
+                expected_artifacts.update(f"{program}_{suffix}" for suffix in
+                                          ("image", "web_html", "web_js", "web_image"))
     if (expected_artifacts is None
             or measurement.get("validated_before_and_after_freeze") is not True
             or measurement.get("artifacts_stable") is not True

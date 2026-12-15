@@ -51,14 +51,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--suite', choices=['raylib', 'raygui'], default='raylib')
-    parser.add_argument('--audio', action='store_true', help='Run the raylib device and playback cases')
-    parser.add_argument('--window', action='store_true', help='Run visible window cases on a private display')
-    parser.add_argument('--refresh', action='store_true')
+    program = parser.add_mutually_exclusive_group()
+    program.add_argument('--audio', action='store_true', help='Run device and playback cases')
+    program.add_argument('--window', action='store_true', help='Run input and presentation cases')
+    program.add_argument('--managed', action='store_true', help='Run managed window cases')
+    program.add_argument('--borderless', action='store_true', help='Run borderless desktop cases')
+    program.add_argument('--refresh', action='store_true')
     args = parser.parse_args()
-    if args.window and (args.audio or args.refresh or args.suite != 'raylib'):
-        parser.error('--window requires a separate raylib comparison run')
-    if args.audio and (args.suite != 'raylib' or args.refresh):
-        parser.error('--audio requires a raylib comparison run')
+    if (args.audio or args.window or args.managed or args.borderless) and args.suite != 'raylib':
+        parser.error('Device and window cases require raylib')
     directory = args.directory.resolve()
     directory.mkdir(parents=True, exist_ok=True)
     if 'RAYLIB_ARCHIVE' in os.environ:
@@ -99,11 +100,22 @@ def main():
         return
     if json.loads(pinned.read_text()) != expected:
         raise ValueError('Pinned raylib inventory differs from the release header')
-    source = suite / ('window.c' if args.window else 'audio.c' if args.audio else 'cases.c')
-    binary = directory / ('window-reference' if args.window else 'audio-reference' if args.audio else 'reference')
+    name = 'cases'
+    if args.audio:
+        name = 'audio'
+    elif args.window:
+        name = 'window'
+    elif args.managed:
+        name = 'managed'
+    elif args.borderless:
+        name = 'borderless'
+    source = suite / f'{name}.c'
+    binary = directory / ('reference' if name == 'cases' else f'{name}-reference')
     observe = ['-DRAYLIB_REFERENCE', '-Wl,--wrap=free'] if args.suite == 'raylib' else []
     if args.window:
         observe.append('-lXfixes')
+    elif args.managed or args.borderless:
+        observe = ['-DRAYLIB_REFERENCE']
     subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source, *observe,
                     directory / 'libraylib.a', '-lX11', '-lm', '-ldl', '-pthread',
                     '-o', binary], check=True)
@@ -111,7 +123,9 @@ def main():
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
         env.pop(key, None)
     env['HARMONY_DESKTOP_RECOVERY'] = '0'
-    command = ['python3', HERE / 'input.py', binary] if args.window else ['xvfb-run', '-a', binary]
+    command = ['xvfb-run', '-a', binary]
+    if args.window or args.managed or args.borderless:
+        command = ['python3', HERE / ('input.py' if args.window else 'managed.py'), binary]
     subprocess.run(command, cwd=directory, env=env, check=True)
 
 

@@ -62,10 +62,15 @@ try {
     headless: true,
     args: ["--no-sandbox"]
   });
-  // Match the single 1280 x 1024 Xvfb screen used by the reference.
+  // Match the private Xvfb screen of each reference program.
+  const borderless = names.has("ToggleBorderlessWindowed");
+  const size =
+    names.has("MaximizeWindow") || borderless
+      ? { width: 480, height: 320 }
+      : { width: 1280, height: 1024 };
   const page = await browser.newPage({
-    viewport: { width: 1280, height: 1024 },
-    screen: { width: 1280, height: 1024 }
+    viewport: size,
+    screen: size
   });
   if (names.has("SetExitKey")) {
     // The C entry runs synchronously. Dispatch DOM input on the two genuine
@@ -139,6 +144,51 @@ try {
     names.size,
     `Incomplete browser observations: ${output.slice(-2000)}`
   );
+  if (names.has("ToggleFullscreen") || borderless) {
+    // A request is not evidence of a transition. Inspect the real fullscreen
+    // element and independently read its drawing buffer after the C entry yields.
+    const pendingLine = borderless
+      ? /^(ToggleBorderlessWindowed [01] \d+ \d+) pending$/m
+      : /^(ToggleFullscreen [01]) pending$/m;
+    assert.match(output, pendingLine);
+    await page.waitForFunction(
+      () => document.fullscreenElement instanceof HTMLCanvasElement
+    );
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
+    const state = await page.evaluate((borderless: boolean) => {
+      const canvas = document.fullscreenElement;
+      if (!(canvas instanceof HTMLCanvasElement)) {
+        throw Error("Canvas left fullscreen before observation");
+      }
+      const rect = canvas.getBoundingClientRect();
+      const coversScreen =
+        rect.x === 0 &&
+        rect.y === 0 &&
+        rect.width === screen.width &&
+        rect.height === screen.height;
+      return [
+        Number(
+          canvas === document.querySelector("canvas") && (!borderless || coversScreen)
+        ),
+        canvas.width,
+        canvas.height
+      ];
+    }, borderless);
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector("canvas");
+      return (
+        !document.fullscreenElement && canvas?.width === 192 && canvas.height === 124
+      );
+    });
+    assert.deepEqual(errors, []);
+    output = output.replace(pendingLine, `$1 ${state.join(" ")}`);
+  }
   process.stdout.write(output);
 } finally {
   release();

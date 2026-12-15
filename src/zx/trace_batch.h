@@ -20,7 +20,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   for (unsigned i = 0; i < t->field_count; ++i) {
     const ZxTraceField *field = t->fields + i;
     if (field->kind == ZX_FIELD_DEFAULT) {
-      defaults[i] = zx_literal_number(field->bits);
+      defaults[i] = zx_number_bits(field->bits);
     }
     if (!zx_trace_field(extra, i, regs[field->object], r->program.strings[field->key],
                         field->kind, defaults + i)) {

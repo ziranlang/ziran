@@ -122,8 +122,7 @@ static int emit_byte_builder(FILE *out, const ZxFunction *f, uint32_t index,
       fprintf(out, "  memset(b+%u,0,%u*sizeof *b);\n", d, a[1]);
       break;
     case ZX_OP_NUMBER:
-      fprintf(out, "  b[%u] = zx_literal_number(UINT64_C(0x%08x%08x));\n", d, a[2],
-              a[1]);
+      fprintf(out, "  b[%u] = zx_number_bits(UINT64_C(0x%08x%08x));\n", d, a[2], a[1]);
       break;
     case ZX_OP_STRING:
       fprintf(out, "  b[%u] = r->program.strings[%u];\n", d, a[1]);

@@ -2709,12 +2709,21 @@ static Type *call(Check *c, Node *n, Type *context) {
       id != ZX_BUILTIN_BOOLEAN && id != 2) {
     target = check_expression(c, n->a, NULL);
     Type *callee = target;
+    if (n->declaring_class && callee->kind == TYPE_ANY && n->a->symbol) {
+      Node *binding = n->a->symbol->declaration;
+      if (binding && binding->kind == N_BIND && binding->b) {
+        callee = declared_read(c, binding->b, callee);
+      }
+    }
     Type *bound = signature_bound(callee);
     if (bound && bound != callee && bound->constructor) {
       callee = bound;
     }
     if (!callee->constructor && callee->kind != TYPE_ANY) {
-      if (callee->kind == ZX_FUNCTION) {
+      if (n->declaring_class) {
+        source_diagnostic(n->source, n->a->start,
+                          "TS2507: Type is not a constructor function type.");
+      } else if (callee->kind == ZX_FUNCTION) {
         check_nongeneric_arguments(n, callee);
         source_diagnostic(n->source, n->start,
                           "TS7009: A new expression whose target lacks a construct "
@@ -2724,6 +2733,13 @@ static Type *call(Check *c, Node *n, Type *context) {
                           "TS2351: This expression is not constructable.");
       }
       return check_invalid_call(c, n);
+    }
+    if (n->declaring_class && n->declaring_class->c &&
+        (n->declaring_class->c->flags & F_FORWARD_CONSTRUCTOR) && callee->constructor &&
+        callee->result) {
+      /* The caller has already supplied the original constructor arguments. */
+      check_expression(c, n->items->a, NULL);
+      return callee->result;
     }
   }
   Frontend *f = c->frontend;
@@ -3209,6 +3225,10 @@ static Type *call(Check *c, Node *n, Type *context) {
   if (n->a->annotation &&
       (n->a->kind == N_NAME || n->a->kind == N_GET || n->a->kind == N_INDEX)) {
     Type *declared = declared_read(c, n->a, target);
+    if (n->declaring_class && declared->kind == TYPE_ANY) {
+      /* The heritage query checked these arguments at class definition. */
+      return check_invalid_call(c, n);
+    }
     if (declared->kind == TYPE_ANY ||
         (declared->kind == ZX_FUNCTION && declared->name &&
          !strcmp(declared->name, "Function"))) {

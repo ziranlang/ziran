@@ -11,6 +11,9 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Support Python `copy.copy`, `copy.deepcopy` and `copy.replace` on containers
+  and user classes, preserving shared references, cycles and custom hooks.
+
 - Infer TypeScript array elements from indexed writes, `push` and `unshift`
   across branches and loops. Report unresolved element types on reads and
   resolve literal bracket calls through the array method signatures.

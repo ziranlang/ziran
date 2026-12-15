@@ -187,8 +187,12 @@ To regenerate the inventory after updating the pinned release, use
 
 The public `ziran/raylib` package contains separate `raylib.c` and `raygui.c`
 entries. `npm run coverage:raygui` uses the same comparison runner with the pinned
-raygui 5.0 header and all 61 public declarations. Set `RAYGUI_HEADER` for an
-offline run. Use `--suite raygui --refresh` on the reference command to refresh
+raygui 5.0 header and all 61 public declarations. The runner packages the same
+ZX image for private Chromium and checks byte identity before execution. Each
+control, style and rendering observation must match the reference on ZX, portable
+JavaScript, packaged Chromium and native execution. The report records the image,
+web files and browser worker hashes. Set `RAYGUI_HEADER` for an offline run.
+Use `--suite raygui --refresh` on the reference command to refresh
 the raygui inventory after reviewing a version change.
 
 ## Direct2D and DirectWrite

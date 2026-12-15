@@ -93,7 +93,34 @@ export function raylib(
   }
   const results: ReturnType<typeof compare> = [];
   const references = [reference];
-  if (suite === "raylib") {
+  const browserWorker = path.join(dir, "browser.mjs");
+  freezeWorker(
+    root,
+    path.join(root, "tests/coverage/raylib/browser.ts"),
+    browserWorker
+  );
+  let controls: Map<string, string> | undefined;
+  if (suite === "raygui") {
+    const web = path.join(dir, "controls");
+    const features = path.join(dir, "features.json");
+    fs.writeFileSync(features, JSON.stringify([...expected.keys()]));
+    run(compiler, ["build", image, "--target", "web", "-o", web]);
+    frozen.verifyInputs();
+    if (!fs.readFileSync(image).equals(fs.readFileSync(web + "-web.zx"))) {
+      throw Error("Packaged raygui image differs from the interpreter image");
+    }
+    frozen.addArtifacts({
+      browser_worker: browserWorker,
+      controls_image: image,
+      controls_web_html: web + ".html",
+      controls_web_js: web + ".js",
+      controls_web_image: web + "-web.zx"
+    });
+    process.stderr.write("Raygui browser and native execution artifacts frozen.\n");
+    controls = observations(
+      run(process.execPath, [browserWorker, root, web, features])
+    );
+  } else {
     const audioSource = "tests/coverage/raylib/audio.c";
     const audioImage = path.join(dir, "audio.zx");
     const audioReference = run("python3", [
@@ -109,12 +136,6 @@ export function raylib(
     frozen.verifyInputs();
     const web = path.join(dir, "audio-web");
     run(compiler, ["build", audioImage, "--target", "web", "-o", web]);
-    const browserWorker = path.join(dir, "audio-browser.mjs");
-    freezeWorker(
-      root,
-      path.join(root, "tests/coverage/raylib/browser.ts"),
-      browserWorker
-    );
     frozen.verifyInputs();
     frozen.addArtifacts({
       audio_browser_worker: browserWorker,
@@ -215,6 +236,7 @@ export function raylib(
     ...compare(source, expected, {
       zx: observations(run(runner, [image], dir)),
       portable: observations(run(process.execPath, [worker, image], dir)),
+      ...(controls ? { browser: controls } : {}),
       native: observations(run(native(image), [], dir))
     })
   );

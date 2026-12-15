@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compare raygui control state and rendered pixels in packaged Chromium.
+  Check that the browser and ZX interpreter use identical application images.
+
 - Refresh Raylib coverage to 603 of 619 APIs passing, including managed-window
   transitions and real browser URL opening. Keep 16 APIs untested.
 

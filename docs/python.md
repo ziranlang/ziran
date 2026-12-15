@@ -57,6 +57,18 @@ unsupported. Class definitions support `@staticmethod`, `@classmethod`,
 
 These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
 
+`shlex.split` handles quoted words, escapes, comments and POSIX or non-POSIX
+splitting. `shlex.quote` and `shlex.join` produce shell-quoted text. The
+`shlex.shlex` class and source inclusion are unsupported.
+
+`difflib.get_close_matches` ranks strings by similarity. `SequenceMatcher`
+compares strings and sequences of string or numeric elements. It supports junk
+predicates, automatic filtering of frequent elements, matching blocks, grouped
+and ungrouped edit operations, all three ratios and changing either sequence.
+Matches are triples with `a`, `b` and `size` fields. Their printed form is a
+plain tuple. Custom equality, named tuple metadata and the text and HTML diff
+formatters are unsupported.
+
 `_string.formatter_parser` and `_string.formatter_field_name_split` return
 iterators that parse one field or lookup at a time. Numeric keys use ZX numbers
 and can lose precision above 2⁵³ − 1. `_json` provides `encode_basestring`,

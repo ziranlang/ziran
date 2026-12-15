@@ -1802,6 +1802,7 @@ static const char *stdlib_module(const char *module) {
       {"colorsys", "colorsys.c"},
       {"fnmatch", "fnmatch.c"},
       {"shlex", "shlex.c"},
+      {"difflib", "difflib.c"},
       {"_string", "formatter.c"},
       {"_json", "json_strings.c"},
       {"textwrap", "textwrap.c"},

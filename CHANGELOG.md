@@ -32,6 +32,10 @@
   class definition’s scope. Keep parameter properties bound to constructor
   arguments and suggest missing receivers for unqualified member names.
 
+- Add Python `shlex.split`, `shlex.quote` and `shlex.join` for shell words.
+  Compare sequences and rank similar strings with `difflib.SequenceMatcher`
+  and `difflib.get_close_matches`.
+
 - Add Python `_string` format field iterators and `_json` string encoding and
   scanning. Report scan errors at Unicode character positions. Escape lone
   surrogates in Python string representations.

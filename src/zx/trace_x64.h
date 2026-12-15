@@ -30,7 +30,8 @@ static inline ZxLoopEntry loop_entry(const ZxLoopCode *code) {
 
 typedef struct {
   unsigned char data[ZX_JIT_BYTES];
-  unsigned used, exits, fixups[4 * ZX_TRACE_STEPS + 2];
+  unsigned used, exits, fixups[4 * ZX_TRACE_STEPS + 4];
+  unsigned char location[ZX_TRACE_FIRST_LIST];
 } ZxLoopBuffer;
 
 static void loop_bytes(ZxLoopBuffer *b, const void *data, unsigned n) {
@@ -54,10 +55,88 @@ static void loop_immediate(ZxLoopBuffer *b, unsigned reg, uint64_t bits) {
   ZX_EMIT(0x66, 0x48, 0x0f, 0x6e, 0xc2 + reg * 8); /* movq xmm, rdx */
 }
 
-/* Scalar SSE2 operation with a fixed displacement into the local slots. */
-static void loop_memory(ZxLoopBuffer *b, unsigned op, unsigned reg, unsigned slot) {
+/* XMM0 and XMM1 are scratch. XMM2 onward stage the simultaneous
+   assignments, and XMM8 onward hold the last completed iteration. Allocate
+   the remaining registers to non-overlapping scalar temporaries. Both arms
+   share a layout so their common prefix is valid on either successor. */
+static int loop_lifetimes(const ZxScalarTrace *t, unsigned *last) {
+  if (t->count > ZX_TRACE_STEPS || t->carried > 6) {
+    return 0;
+  }
+  for (unsigned i = 0; i < t->count; ++i) {
+    const ZxTraceStep *s = t->steps + i;
+    unsigned limit = ZX_TRACE_REGS + i;
+    if (s->left >= limit || s->right >= limit) {
+      return 0;
+    }
+    if (last[s->left] < i + 1) {
+      last[s->left] = i + 1;
+    }
+    if (last[s->right] < i + 1) {
+      last[s->right] = i + 1;
+    }
+  }
+  for (unsigned j = 0; j < t->carried; ++j) {
+    unsigned id = t->carry[j];
+    if (id >= ZX_TRACE_REGS || t->alias[id] >= ZX_TRACE_REGS + t->count) {
+      return 0;
+    }
+    last[t->alias[id]] = ZX_TRACE_STEPS + 1;
+  }
+  if (t->append && t->element != 255) {
+    if (t->element >= ZX_TRACE_REGS + t->count) {
+      return 0;
+    }
+    last[t->element] = ZX_TRACE_STEPS + 1;
+  }
+  return 1;
+}
+
+static int loop_allocate(ZxLoopBuffer *b, const ZxScalarTrace *t,
+                         const ZxScalarTrace *other) {
+  unsigned last[ZX_TRACE_FIRST_LIST] = {0}, until[16] = {0};
+  if (!loop_lifetimes(t, last) || (other && !loop_lifetimes(other, last))) {
+    return 0;
+  }
+  unsigned n = other && other->count > t->count ? other->count : t->count;
+  for (unsigned i = 0; i < n; ++i) {
+    unsigned id = ZX_TRACE_REGS + i;
+    if (!last[id]) {
+      continue;
+    }
+    for (unsigned reg = 2 + t->carried; reg < 16; ++reg) {
+      if ((reg >= 8 && reg < 8 + t->carried) || until[reg] > i) {
+        continue;
+      }
+      b->location[id] = reg;
+      /* A hoisted definition can be read on every trip around the loop. */
+      until[reg] =
+          i < t->invariant && last[id] > t->invariant ? ZX_TRACE_STEPS + 1 : last[id];
+      break;
+    }
+  }
+  return 1;
+}
+
+/* A fixed unboxed slot backs each value that did not receive a register.
+   Full register moves avoid a dependency on the destination's upper bits. */
+static void loop_operand(ZxLoopBuffer *b, unsigned op, unsigned reg, unsigned slot) {
+  unsigned src = b->location[slot];
+  if (src) {
+    int move = op == 0x10 || op == 0x11;
+    ZX_EMIT(move ? 0x66 : 0xf2);
+    if (reg >= 8 || src >= 8) {
+      ZX_EMIT(0x40 | (reg >= 8 ? 4 : 0) | (src >= 8));
+    }
+    ZX_EMIT(0x0f, move ? op + 0x18 : op, 0xc0 | ((reg & 7) << 3) | (src & 7));
+    return;
+  }
   uint32_t offset = slot * 8;
-  ZX_EMIT(0xf2, 0x0f, op, 0x87 + reg * 8);
+  ZX_EMIT(0xf2);
+  if (reg >= 8) {
+    ZX_EMIT(0x44);
+  }
+  ZX_EMIT(0x0f, op, 0x87 + (reg & 7) * 8);
   loop_bytes(b, &offset, 4);
 }
 
@@ -70,7 +149,7 @@ static void loop_exit(ZxLoopBuffer *b, unsigned condition) {
 /* UCOMISD sets ZF for unordered operands too. Compare masks distinguish
    NaN from signed zero for division and branch guards. */
 static void loop_zero_guard(ZxLoopBuffer *b, unsigned slot, int exit_on_zero) {
-  loop_memory(b, 0x10, 0, slot);
+  loop_operand(b, 0x10, 0, slot);
   ZX_EMIT(0x66, 0x0f, 0x57, 0xc9);                /* xorpd xmm1, xmm1 */
   ZX_EMIT(0xf2, 0x0f, 0xc2, 0xc1, 0);             /* cmpeqsd xmm0, xmm1 */
   ZX_EMIT(0x66, 0x0f, 0x50, 0xc8, 0xf6, 0xc1, 1); /* test low mask bit */
@@ -101,16 +180,16 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
   } else if (op >= ZX_GUARD_EQ && op <= ZX_GUARD_GE) {
     static const unsigned char predicates[] = {0, 4, 1, 2, 1, 2};
     int swap = op == ZX_GUARD_GT || op == ZX_GUARD_GE;
-    loop_memory(b, 0x10, 0, swap ? y : x);
-    loop_memory(b, 0xc2, 0, swap ? x : y);
+    loop_operand(b, 0x10, 0, swap ? y : x);
+    loop_operand(b, 0xc2, 0, swap ? x : y);
     ZX_EMIT(predicates[op - ZX_GUARD_EQ]);
     loop_boolean(b);
   } else if (op == ZX_TRACE_NOT || op == ZX_GUARD_TRUTH) {
-    loop_memory(b, 0x10, 0, x);
+    loop_operand(b, 0x10, 0, x);
     ZX_EMIT(0x66, 0x0f, 0x57, 0xc9);
     if (op == ZX_GUARD_TRUTH) {
       ZX_EMIT(0xf2, 0x0f, 0xc2, 0xc1, 4); /* nonzero or unordered */
-      loop_memory(b, 0x10, 1, x);
+      loop_operand(b, 0x10, 1, x);
       ZX_EMIT(0xf2, 0x0f, 0xc2, 0xc9, 7); /* ordered */
       ZX_EMIT(0x66, 0x0f, 0x54, 0xc1);
     } else {
@@ -122,14 +201,14 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
     if (op != ZX_TRACE_FLOOR) {
       loop_zero_guard(b, y, 1);
     }
-    loop_memory(b, 0x10, 0, x);
+    loop_operand(b, 0x10, 0, x);
     if (op != ZX_TRACE_FLOOR) {
-      loop_memory(b, 0x5e, 0, y);
+      loop_operand(b, 0x5e, 0, y);
     }
     ZX_EMIT(0x66, 0x0f, 0x3a, 0x0b, 0xc0, 1); /* roundsd toward -infinity */
     if (op == ZX_GUARD_FLOOR_MOD) {
-      loop_memory(b, 0x59, 0, y);
-      loop_memory(b, 0x10, 1, x);
+      loop_operand(b, 0x59, 0, y);
+      loop_operand(b, 0x10, 1, x);
       ZX_EMIT(0xf2, 0x0f, 0x5c, 0xc8, 0xf2, 0x0f, 0x10, 0xc1); /* x - floor(x/y)*y */
     }
   } else if (op <= ZX_GUARD_DIV || (op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4)) {
@@ -137,8 +216,8 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
     if (op == ZX_GUARD_DIV) {
       loop_zero_guard(b, y, 1);
     }
-    loop_memory(b, 0x10, 0, x);
-    loop_memory(b, arithmetic[op >= ZX_TRACE_PLAIN ? op - ZX_TRACE_PLAIN : op], 0, y);
+    loop_operand(b, 0x10, 0, x);
+    loop_operand(b, arithmetic[op >= ZX_TRACE_PLAIN ? op - ZX_TRACE_PLAIN : op], 0, y);
     if (op < ZX_GUARD_DIV) {
       /* Both endpoints of the exact integer range are allowed. Reject
          unordered results on the same edge as overflow. */
@@ -152,7 +231,7 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
   } else {
     return 0;
   }
-  loop_memory(b, 0x11, 0, result);
+  loop_operand(b, 0x11, 0, result);
   return 1;
 }
 
@@ -178,7 +257,7 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
       pulled = 1;
     }
     unsigned result = ZX_TRACE_REGS + i;
-    if (s->left >= result || s->right >= result || !loop_step(b, s, result)) {
+    if (!loop_step(b, s, result)) {
       return 0;
     }
     if (i == fork) {
@@ -201,10 +280,7 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
     loop_exit(b, 0x83); /* jae */
     ZX_EMIT(0x41, 0x89, 0x48, offsetof(ZxLoopOutput, previous));
     if (t->element != 255) {
-      if (t->element >= ZX_TRACE_REGS + t->count) {
-        return 0;
-      }
-      loop_memory(b, 0x10, 0, t->element);
+      loop_operand(b, 0x10, 0, t->element);
       ZX_EMIT(0xf2, 0x41, 0x0f, 0x11, 0x04, 0xc9); /* movsd [r9 + rcx*8], xmm0 */
       ZX_EMIT(0xff, 0xc1, 0x41, 0x89, 0x48, offsetof(ZxLoopOutput, count));
     }
@@ -212,17 +288,14 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
   /* Load every outgoing value before the first store, including swaps. */
   for (unsigned j = 0; j < t->carried; j++) {
     unsigned id = t->carry[j];
-    if (id >= ZX_TRACE_REGS || t->alias[id] >= ZX_TRACE_REGS + t->count) {
-      return 0;
-    }
-    loop_memory(b, 0x10, j + 2, t->alias[id]);
+    loop_operand(b, 0x10, j + 2, t->alias[id]);
   }
   for (unsigned j = 0; j < t->carried; j++) {
     if (!t->commit) {
-      loop_memory(b, 0x10, 0, t->carry[j]);
+      loop_operand(b, 0x10, 0, t->carry[j]);
       ZX_EMIT(0xf2, 0x0f, 0x11, 0x46, j * 8); /* previous[j] */
     }
-    loop_memory(b, 0x11, j + 2, t->carry[j]);
+    loop_operand(b, 0x11, j + 2, t->carry[j]);
   }
   uint32_t limit = ZX_TRACE_BATCH;
   ZX_EMIT(0xff, 0xc0, 0x3d); /* inc eax; cmp eax, limit */
@@ -230,7 +303,12 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
   ZX_EMIT(0x0f, 0x82); /* jb header */
   int32_t back = (int32_t)*header - (int32_t)b->used - 4;
   loop_bytes(b, &back, 4);
-  ZX_EMIT(0xc3);
+  if (fork < ZX_TRACE_STEPS) {
+    /* The first arm reaches the shared exit on batch exhaustion. */
+    ZX_EMIT(0xe9);
+    b->fixups[b->exits++] = b->used;
+    ZX_EMIT(0, 0, 0, 0);
+  }
   return b->used < ZX_JIT_BYTES;
 }
 
@@ -243,6 +321,15 @@ static int loop_emit(ZxLoopBuffer *b, const ZxScalarTrace *t,
   if (t->iterator) {
     ZX_EMIT(0x4c, 0x8b, 0x52, offsetof(ZxLoopOutput, input));
     ZX_EMIT(0x4c, 0x8b, 0x5a, offsetof(ZxLoopOutput, end));
+  }
+  if ((fork < ZX_TRACE_STEPS && !other) ||
+      !loop_allocate(b, t, fork < ZX_TRACE_STEPS ? other : NULL)) {
+    return 0;
+  }
+  for (unsigned j = 0; j < t->carried; ++j) {
+    unsigned id = t->carry[j];
+    loop_operand(b, 0x10, 8 + j, id);
+    b->location[id] = 8 + j;
   }
   unsigned header = 0, alternate = 0;
   if (!loop_path(b, t, 0, &header, fork, &alternate)) {
@@ -261,7 +348,18 @@ static int loop_emit(ZxLoopBuffer *b, const ZxScalarTrace *t,
       return 0;
     }
   }
-  unsigned end = b->used - 1;
+  /* A guard can branch here before the first commit. The carried
+     registers always describe the most recent complete iteration. */
+  unsigned end = b->used;
+  for (unsigned j = 0; j < t->carried; ++j) {
+    unsigned id = t->carry[j];
+    b->location[id] = 0;
+    loop_operand(b, 0x11, 8 + j, id);
+  }
+  ZX_EMIT(0xc3);
+  if (b->used >= ZX_JIT_BYTES) {
+    return 0;
+  }
   for (unsigned i = 0; i < b->exits; i++) {
     uint32_t displacement = end - b->fixups[i] - 4;
     memcpy(b->data + b->fixups[i], &displacement, 4);

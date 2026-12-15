@@ -46,10 +46,13 @@ reloading code or disposing the runtime retires its pages. Generated code
 cannot allocate, suspend, invoke callbacks or run beyond a 4,096-iteration batch.
 
 Numeric arithmetic, comparisons, floor operations and two-way branches can
-carry up to six numeric values. Existing type, method and field guards run
-on each entry. Both arms commit simultaneous assignments only after their
-last guard. An exit restores either the current header or the inputs of the
-last complete iteration for replay, as specified by the shared plan.
+carry up to six numeric values. The JIT keeps them in XMM registers until
+batch exit. A linear scan over both arms assigns remaining registers to
+intermediate values, spilling excess values to unboxed slots. Hoisted values
+remain available across every iteration that uses them. Existing type, method
+and field guards run on each entry. Both arms commit simultaneous assignments
+only after their last guard. An exit restores either the current header or
+the inputs of the last complete iteration for replay, as specified by the shared plan.
 A single numeric append can use a private 32 KiB buffer shared by the runtime's
 loops. Each batch checks available list capacity and records how many elements
 precede its final iteration, even when a filter skips that iteration's write.

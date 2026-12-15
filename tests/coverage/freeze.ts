@@ -46,7 +46,11 @@ export function freeze(
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
   const providers = suite === "python" ? ["zx-http.so"] : [];
-  run("make", [
+  const make = providers.length
+    ? ["sh", path.join(root, "tools/native-env"), "make"]
+    : ["make"];
+  run(make[0], [
+    ...make.slice(1),
     "-s",
     "-j1",
     "build/ziran-compile",

@@ -229,7 +229,7 @@ def capture(name):
              "scripts/site_coverage.py"}
     directories = [f"tests/coverage/{name}"]
     if name == "python":
-        paths.update({"modules/csv/csv.c", "tools/runner/sources.py"})
+        paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/native-env"})
         paths.update("modules/http/" + source for source in (
             "service.json", "protocol.c", "protocol.h", "request.h", "validation.h", "curl.c"))
         paths.update("modules/zip/" + source for source in (

@@ -153,6 +153,7 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
 int zx_collection_size(ZxValue, double *);
 ZxValue *zx_plain_field(ZxValue, ZxValue);
 int zx_default_prepend(ZxRuntime *, ZxValue);
+int zx_wide_sum(ZxRuntime *, const ZxHeap *, ZxValue, ZxValue *);
 int zx_wide_integer(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 int zx_list_binary(ZxRuntime *, unsigned, ZxValue, ZxValue, ZxValue *);
 ZxValue *zx_map_slot(ZxValue, ZxValue);
@@ -410,9 +411,10 @@ static inline ZxValue zx_range_consume(ZxRuntime *r, unsigned op, ZxValue consum
 }
 
 /* A dense, unmodified array cannot run user code during this scan. Reject a
-   hole, custom element, non-finite comparison or widening sum before any
+   hole, custom element or non-finite comparison before any
    visible effect. Keep the original reduction order and comparison ties. */
-static inline int zx_reduce_array(unsigned op, const ZxValue *args, ZxValue *result) {
+static inline int zx_reduce_array(ZxRuntime *r, unsigned op, const ZxValue *args,
+                                  ZxValue *result) {
   const ZxHeap *list = args[0].heap;
   if (list->data || list->array_prototype) {
     return 0;
@@ -441,7 +443,7 @@ static inline int zx_reduce_array(unsigned op, const ZxValue *args, ZxValue *res
     double x = item->number;
     if (op == ZX_GUARD_SUM) {
       if (!zx_guard_number(ZX_GUARD_ADD, acc, x, &acc)) {
-        return 0;
+        return zx_wide_sum(r, list, args[1], result);
       }
     } else if (!isfinite(x)) {
       return 0;
@@ -509,7 +511,7 @@ static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
   if (op >= ZX_GUARD_SUM && op <= ZX_GUARD_MAX && n == (op == ZX_GUARD_SUM ? 2 : 1) &&
       args[0].type == ZX_ARRAY && r->depth < 504 && !r->lua_debug_event) {
     ZxValue value;
-    if (zx_reduce_array(op, args, &value)) {
+    if (zx_reduce_array(r, op, args, &value)) {
       return value;
     }
   }

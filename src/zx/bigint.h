@@ -450,6 +450,47 @@ static BigInt *big_bits(unsigned op, const BigInt *a, const BigInt *b) {
   return big_decode(x, n * 32, 1);
 }
 
+/* Recheck the entire prefix on widening. Even when the partial sum looks
+   integral, its inputs may have included fractions. Two unsigned limbs cover
+   a size_t count of exact 53-bit terms, including sign extension and carry. */
+int zx_wide_sum(ZxRuntime *r, const ZxHeap *list, ZxValue start, ZxValue *out) {
+  if (start.type == ZX_VOID) {
+    start = zx_number(0);
+  }
+  if (!zx_range_integer(start)) {
+    return 0;
+  }
+  uint64_t lo = (uint64_t)(int64_t)start.number, hi = start.number < 0 ? UINT64_MAX : 0;
+  for (size_t i = 0; i < list->length; ++i) {
+    ZxValue v = list->items[i];
+    if (!zx_range_integer(v)) {
+      return 0;
+    }
+    int64_t x = (int64_t)v.number;
+    uint64_t before = lo;
+    lo += (uint64_t)x;
+    hi += (lo < before) - (x < 0);
+  }
+  int negative = hi >> 63;
+  if (negative) {
+    lo = 0 - lo;
+    hi = ~hi + (lo == 0);
+  }
+  if (!hi && lo < (UINT64_C(1) << 53)) {
+    *out = zx_number(negative ? -(double)lo : (double)lo);
+    return 1;
+  }
+  zx_heap_safepoint(r);
+  BigInt *sum = big_new(4);
+  sum->words[0] = (uint32_t)lo;
+  sum->words[1] = (uint32_t)(lo >> 32);
+  sum->words[2] = (uint32_t)hi;
+  sum->words[3] = (uint32_t)(hi >> 32);
+  sum->negative = negative;
+  *out = big_value(r, sum);
+  return 1;
+}
+
 /* Exact integer guards can cross the binary64 boundary. Borrow existing
    magnitudes and publish only the result, narrowing it whenever possible.
    Never enter this path for a conversion that could invoke user code. */

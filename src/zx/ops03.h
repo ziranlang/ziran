@@ -40,6 +40,7 @@
   X(SREM, 17, "srem")                                                                  \
   X(UREM, 18, "urem")                                                                  \
   X(DIV, 19, "fdiv")                                                                   \
+  X(FREM, 20, "frem")                                                                  \
   X(BAND, 21, "and")                                                                   \
   X(BOR, 22, "or")                                                                     \
   X(XOR, 23, "xor")                                                                    \
@@ -48,6 +49,7 @@
   X(ASHR, 26, "ashr")                                                                  \
   X(COMPARE, 27, "compare")                                                            \
   X(NEG, 28, "neg")                                                                    \
+  X(NOT, 29, "not")                                                                    \
   X(GLOBAL_GET, 30, "global.get")                                                      \
   X(GLOBAL_SET, 31, "global.set")                                                      \
   X(NEW, 32, "cell.new")                                                               \

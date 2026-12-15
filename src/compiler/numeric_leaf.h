@@ -61,7 +61,10 @@ static int leaf_operator(const ZxInstruction *op) {
   if (op->op == ZX_OP_LUA_COMPARE) {
     return k <= ZX_LUA_GE ? (int)k + 6 : -1;
   }
-  return k <= 3 || (op->op == ZX_OP_BINARY && k >= 6 && k <= 17) ? (int)k : -1;
+  if (op->op == ZX_OP_BINARY && (k == 4 || (k >= 6 && k <= 17))) {
+    return (int)k;
+  }
+  return k <= 3 ? (int)k : -1;
 }
 
 static double leaf_number(const uint32_t *a) {
@@ -232,6 +235,11 @@ static int leaf_analyze(const ZxProgram *p, const ZxFunction *f, LeafFacts *in,
             type = ((left == right) == (k == 6)) ? LEAF_TRUE : LEAF_FALSE;
             break;
           }
+          if ((k == 6 || k == 7) && leaf_boolean(left) && leaf_boolean(right)) {
+            type = ZX_BOOLEAN;
+            useful = 1;
+            break;
+          }
           if (left != ZX_NUMBER || right != ZX_NUMBER) {
             return 0;
           }
@@ -241,11 +249,20 @@ static int leaf_analyze(const ZxProgram *p, const ZxFunction *f, LeafFacts *in,
         }
         case ZX_OP_UNARY:
         case ZX_OP_LUA_UNARY:
-          if (a[1] != (op->op == ZX_OP_UNARY ? 0 : ZX_LUA_NOT) || a[2] >= regs ||
-              !leaf_boolean(out.type[a[2]])) {
+          if (a[2] >= regs) {
             return 0;
           }
           guards->reads |= UINT64_C(1) << a[2];
+          if (a[1] == (op->op == ZX_OP_UNARY ? 1 : ZX_LUA_UNM) &&
+              out.type[a[2]] == ZX_NUMBER) {
+            type = ZX_NUMBER;
+            useful = 1;
+            break;
+          }
+          if (a[1] != (op->op == ZX_OP_UNARY ? 0 : ZX_LUA_NOT) ||
+              !leaf_boolean(out.type[a[2]])) {
+            goto exit_path;
+          }
           type = out.type[a[2]] == LEAF_TRUE    ? LEAF_FALSE
                  : out.type[a[2]] == LEAF_FALSE ? LEAF_TRUE
                                                 : ZX_BOOLEAN;
@@ -411,10 +428,15 @@ static void emit_numeric_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f
       break;
     case ZX_OP_UNARY:
     case ZX_OP_LUA_UNARY:
-      fprintf(out, "    n[%u] = !n[%u];\n", a[0], a[2]);
+      fprintf(out, "    n[%u] = %cn[%u];\n", a[0],
+              in[pc].type[a[2]] == ZX_NUMBER ? '-' : '!', a[2]);
       break;
     default: {
       int k = leaf_operator(op);
+      if (k == 4) {
+        fprintf(out, "    n[%u] = fmod(n[%u], n[%u]);\n", a[0], a[2], a[3]);
+        break;
+      }
       if (k >= 12) {
         fprintf(out, "    n[%u] = zx_bitwise_number(%d, n[%u], n[%u]);\n", a[0], k,
                 a[2], a[3]);

@@ -871,6 +871,109 @@ static int plain_array_chain(ZxRuntime *r) {
   return parent.type == ZX_VOID || parent.type == ZX_NULL;
 }
 
+/* Instantiating the ordinary prototypes does not change list operations.
+   Inspect their data without calling getters or creating missing prototypes. */
+static int default_list_methods(ZxRuntime *r, unsigned op) {
+  if (r->prototypes.type != ZX_OBJECT) {
+    return 1;
+  }
+  if (!plain_array_chain(r)) {
+    return 0;
+  }
+  ZxValue array = known_prototype(r, "Array"), object = known_prototype(r, "Object");
+  int repeat = op == ZX_GUARD_MUL;
+  ZxValue number = repeat ? known_prototype(r, "Number") : zx_void();
+  if (number.type == ZX_OBJECT) {
+    ZxValue parent = parent_record(number);
+    if (parent.type != ZX_VOID && parent.type != ZX_NULL && !equal(parent, object)) {
+      return 0;
+    }
+  }
+  ZxValue fields[] = {object, number,
+                      array.type == ZX_ARRAY ? array_fields(r, array, 0) : zx_void()};
+  int found = array.type == ZX_VOID;
+  for (unsigned i = 0; i < 3; ++i) {
+    if (fields[i].type != ZX_OBJECT) {
+      continue;
+    }
+    ZxHeap *h = fields[i].heap;
+    for (size_t j = 0; j < h->length; ++j) {
+      ZxValue key = h->keys[j];
+      if (named(key, "$tuple") ||
+          (repeat && (named(key, "__mul__") || named(key, "__rmul__"))) ||
+          (!repeat && zx_is_symbol(key) &&
+           named(symbol_data(key)->description, "Symbol.isConcatSpreadable"))) {
+        return 0;
+      }
+      if (i == 2 && named(key, repeat ? "push" : "concat")) {
+        found = !(property_state(r, array, key).flags & PROP_ACCESSOR) &&
+                array_intrinsic(r, h->items[j], key);
+      }
+    }
+  }
+  return found;
+}
+
+/* Lists have value slots, so a shallow copy preserves every element's
+   identity. Tuple markers, descriptors, sparse slots and custom prototypes
+   require the full operation. No guest code runs between allocation and the
+   last copy. */
+static inline int zx_dense_list(ZxValue list) {
+  if (list.type != ZX_ARRAY || list.heap->data || list.heap->array_prototype ||
+      list.heap->builtin) {
+    return 0;
+  }
+  for (size_t i = 0; i < list.heap->length; ++i) {
+    if (list.heap->items[i].type == ZX_VOID) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int zx_list_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b, ZxValue *out) {
+  if (op == ZX_GUARD_MUL && b.type == ZX_ARRAY) {
+    ZxValue swap = a;
+    a = b;
+    b = swap;
+  }
+  if (!zx_dense_list(a) || !default_list_methods(r, op)) {
+    return 0;
+  }
+  const size_t max =
+      SIZE_MAX / sizeof(ZxValue) < UINT32_MAX ? SIZE_MAX / sizeof(ZxValue) : UINT32_MAX;
+  size_t first = a.heap->length, total;
+  if (op == ZX_GUARD_ADD) {
+    if (!zx_dense_list(b) || first > max || b.heap->length > max - first) {
+      return 0;
+    }
+    total = first + b.heap->length;
+  } else {
+    if (!zx_range_integer(b) || (first && b.number > (double)(max / first))) {
+      return 0;
+    }
+    total = !first || b.number <= 0 ? 0 : first * (size_t)b.number;
+  }
+  *out = zx_heap_value(r, ZX_ARRAY, total);
+  ZxValue *items = out->heap->items;
+  if (first && total) {
+    memcpy(items, a.heap->items, first * sizeof *items);
+  }
+  if (op == ZX_GUARD_ADD) {
+    if (total > first) {
+      memcpy(items + first, b.heap->items, (total - first) * sizeof *items);
+    }
+  } else {
+    /* Reuse the initialized prefix and double it on every full copy. */
+    while (first < total) {
+      size_t n = first < total - first ? first : total - first;
+      memcpy(items + first, items, n * sizeof *items);
+      first += n;
+    }
+  }
+  return 1;
+}
+
 int zx_default_prepend(ZxRuntime *r, ZxValue key) {
   if (!named(key, "unshift")) {
     return 0;

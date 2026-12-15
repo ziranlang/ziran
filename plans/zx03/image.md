@@ -217,8 +217,13 @@ lists. This list is exhaustive for revision 3.
 `0..11` take the original operation label followed by two operands. Numeric
 operands use add, subtract, multiply, divide, floor divide, floor modulo, equal,
 unequal, less, less-or-equal, greater and greater-or-equal respectively. The
-first three operations require a result magnitude of at most `2^53 − 1`. All
-division forms require a nonzero divisor. Selector `12` tests a single number
+first three numeric operations require a result magnitude of at most `2^53 − 1`.
+Division forms require a nonzero divisor. For plain dense lists, `0` concatenates
+two lists and `2` repeats a list by a safe integer on either side. A nonpositive
+count gives an empty list. Both create a fresh outer list, preserve each element
+by reference and require a representable length and ordinary built-in behavior.
+The list guard declines holes, extra properties and observable prototype hooks.
+Selector `12` tests a single number
 or Boolean for truth. Selector `13` reads a present dense array element at an
 integer index, counting negative indices from the end, or reads an existing
 Map key. Selector `14` takes a private argument array, names, positional-only

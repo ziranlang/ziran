@@ -263,7 +263,9 @@ static int zx_trace_columns(ZxRuntime *r, const ZxScalarTrace *primary,
     }
     term = t->element;
   } else {
-    if (sum == ZX_TRACE_REGS || (wide != ZX_TRACE_REGS && wide != sum) ||
+    if (primary->field_count != primary->globals || primary->method_count ||
+        primary->callee_count || sum == ZX_TRACE_REGS ||
+        (wide != ZX_TRACE_REGS && wide != sum) ||
         !zx_trace_sum(primary, sum, wide == ZX_TRACE_REGS) ||
         (idle && !zx_trace_sum(other, sum, wide == ZX_TRACE_REGS))) {
       return 0;

@@ -148,8 +148,9 @@ enum { ZX_TRACE_COMMITTED = 2 };
    gives its signed increment. Prove this for each arm, including a filter
    that skips the update. Neither the old nor the new total may escape. */
 static int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
-  if (t->field_count || t->cells || t->iterator || t->store || t->append || t->row ||
-      t->split || t->reads_array || t->method_count || t->callee_count) {
+  if (t->field_count != t->globals || t->cells || t->iterator || t->store ||
+      t->append || t->row || t->split || t->reads_array || t->method_count ||
+      t->callee_count) {
     return 0;
   }
   unsigned result = t->alias[id];
@@ -189,11 +190,13 @@ static int zx_trace_reduction(const ZxScalarTrace *t, unsigned id) {
 /* Evaluate only scalar steps. Keep all changes private until an exact
    restart point is available, then box at most one integer per batch. */
 static int zx_trace_wide(ZxRuntime *r, const ZxScalarTrace *primary,
-                         const ZxScalarTrace *other, unsigned fork, ZxValue *regs,
-                         double *v, unsigned id) {
+                         const ZxScalarTrace *other, unsigned fork, ZxFrame *frame,
+                         ZxValue **extra, double *v, unsigned id) {
+  ZxValue *regs = frame->registers;
+  ZxValue *acc = id < frame->nregisters ? regs + id : extra[id - frame->nregisters];
   ZxAccumulator total, previous;
-  if (r->depth >= 504 || r->lua_debug_event ||
-      !zx_accumulator_start(regs[id], &total) || !zx_trace_reduction(primary, id) ||
+  if (r->depth >= 504 || r->lua_debug_event || !zx_accumulator_start(*acc, &total) ||
+      !zx_trace_reduction(primary, id) ||
       (fork < ZX_TRACE_STEPS && !zx_trace_reduction(other, id))) {
     return 0;
   }
@@ -243,10 +246,12 @@ done:
   for (unsigned j = 0; j < primary->carried; ++j) {
     unsigned reg = primary->carry[j];
     if (reg != id) {
-      regs[reg].number = primary->commit ? v[reg] : last[j];
+      ZxValue *value =
+          reg < frame->nregisters ? regs + reg : extra[reg - frame->nregisters];
+      value->number = primary->commit ? v[reg] : last[j];
     }
   }
-  regs[id] = zx_accumulator_result(r, primary->commit ? total : previous);
+  *acc = zx_accumulator_result(r, primary->commit ? total : previous);
   return primary->commit ? ZX_TRACE_COMMITTED : 1;
 }
 
@@ -258,7 +263,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
   const ZxValue *keys[ZX_TRACE_STEPS];
   ZxValue *regs = frame->registers;
   ZxValue *extra[ZX_TRACE_EXTRA], defaults[ZX_TRACE_EXTRA];
-  for (unsigned i = 0; i < t->field_count; ++i) {
+  for (unsigned i = 0; i < t->globals; ++i) {
+    const ZxTraceField *field = t->fields + i;
+    extra[i] = zx_global(r, field->object, field->key);
+  }
+  for (unsigned i = t->globals; i < t->field_count; ++i) {
     const ZxTraceField *field = t->fields + i;
     if (field->kind == ZX_FIELD_DEFAULT) {
       defaults[i] = zx_number_bits(field->bits);
@@ -293,7 +302,8 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         : t->type[i] == ZX_TRACE_SIZED   ? !zx_trace_sized(*value)
                                          : value->type != t->type[i]) {
       if (wide == ZX_TRACE_REGS && t->type[i] == ZX_NUMBER &&
-          value->type == ZX_USERDATA && i < frame->nregisters && frame == r->frame &&
+          value->type == ZX_USERDATA && i < frame->nregisters + t->globals &&
+          frame == r->frame &&
           !r->program.functions[frame->closure.heap->function].native) {
         wide = i;
         v[i] = 0;
@@ -329,7 +339,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     return 0;
   }
   if (wide != ZX_TRACE_REGS) {
-    return zx_trace_wide(r, primary, other, fork, regs, v, wide);
+    return zx_trace_wide(r, primary, other, fork, frame, extra, v, wide);
   }
 #ifdef ZX_TRACE_X64
   ZxLoopCompiler *compiler = zx_loop_compiler;

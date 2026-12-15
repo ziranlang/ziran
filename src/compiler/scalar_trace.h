@@ -314,7 +314,11 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   if (t->cells || t->field_count) {
     fputs("  ZxValue *extra[ZX_TRACE_EXTRA];\n", out);
   }
-  for (unsigned i = 0; i < t->field_count; ++i) {
+  for (unsigned i = 0; i < t->globals; ++i) {
+    const ZxTraceField *field = t->fields + i;
+    fprintf(out, "  extra[%u] = zx_global(r,%u,%u);\n", i, field->object, field->key);
+  }
+  for (unsigned i = t->globals; i < t->field_count; ++i) {
     const ZxTraceField *field = t->fields + i;
     if (field->kind == ZX_FIELD_DEFAULT) {
       fprintf(out,
@@ -323,7 +327,7 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
     }
   }
   fputs("  if (!r->lua_debug_event", out);
-  for (unsigned i = 0; i < t->field_count; ++i) {
+  for (unsigned i = t->globals; i < t->field_count; ++i) {
     const ZxTraceField *field = t->fields + i;
     fprintf(out, " && zx_trace_field(extra,%u,", i);
     reference(out, p, f, regs, 'R', field->object);

@@ -82,7 +82,7 @@ typedef struct {
   ZxTraceBinding bindings[ZX_TRACE_BINDINGS];
   unsigned count, invariant, carried, forks, binding_count;
   ZxTraceField fields[ZX_TRACE_EXTRA];
-  unsigned field_count;
+  unsigned field_count, globals;
   unsigned slots, cells, next, iterator, missing, length_name;
   unsigned method_count;
   ZxTraceMethod methods[ZX_TRACE_CALLEES];
@@ -625,7 +625,7 @@ static inline int zx_trace_plan_length(ZxScalarTrace *t, const ZxTraceList *list
 static inline unsigned zx_trace_field_slot(ZxScalarTrace *t, unsigned regs,
                                            unsigned obj, unsigned key, unsigned kind,
                                            uint64_t bits) {
-  if (obj >= regs || t->cells || t->store || t->append) {
+  if (obj >= regs || t->globals || t->cells || t->store || t->append) {
     return UINT32_MAX;
   }
   unsigned i = 0;
@@ -649,13 +649,8 @@ static inline unsigned zx_trace_field_slot(ZxScalarTrace *t, unsigned regs,
   return slot;
 }
 
-static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned obj,
-                                      unsigned key, unsigned kind, int store,
-                                      unsigned reg, uint64_t bits) {
-  unsigned slot = zx_trace_field_slot(t, regs, obj, key, kind, bits);
-  if (slot == UINT32_MAX) {
-    return 0;
-  }
+static inline int zx_trace_transfer(ZxScalarTrace *t, unsigned slot, unsigned reg,
+                                    int store) {
   if (store) {
     unsigned value = t->alias[reg];
     if (value >= ZX_TRACE_FIRST_LIST || !zx_trace_expect(t, value, ZX_NUMBER)) {
@@ -668,6 +663,54 @@ static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned 
   } else {
     t->alias[reg] = t->alias[slot];
   }
+  return 1;
+}
+
+static inline int zx_trace_plan_field(ZxScalarTrace *t, unsigned regs, unsigned obj,
+                                      unsigned key, unsigned kind, int store,
+                                      unsigned reg, uint64_t bits) {
+  unsigned slot = zx_trace_field_slot(t, regs, obj, key, kind, bits);
+  if (slot == UINT32_MAX) {
+    return 0;
+  }
+  return zx_trace_transfer(t, slot, reg, store);
+}
+
+/* Module slots written by a numeric loop are scalar variables. Discover
+   all of them before following either arm so a load preceding its store
+   sees the loop-carried value. The prefix has identical IDs on both arms.
+   Other global loads still identify possible callees. */
+static inline unsigned zx_trace_global(const ZxScalarTrace *t, unsigned module,
+                                       unsigned slot) {
+  for (unsigned i = 0; i < t->globals; ++i) {
+    if (t->fields[i].object == module && t->fields[i].key == slot) {
+      return i;
+    }
+  }
+  return t->globals;
+}
+
+static inline int zx_trace_globals(ZxScalarTrace *t, const ZxProgram *p,
+                                   const ZxFunction *f, unsigned top, unsigned tail) {
+  for (unsigned pc = top; pc < tail; ++pc) {
+    const ZxInstruction *ins = &f->code[pc];
+    if (ins->op != ZX_OP_GLOBAL_SET) {
+      continue;
+    }
+    const uint32_t *a = ins->args;
+    if (ins->count != 3 || a[0] >= p->module_count || a[1] >= p->modules[a[0]].slots ||
+        a[2] >= f->registers) {
+      return 0;
+    }
+    if (zx_trace_global(t, a[0], a[1]) == t->globals) {
+      if (t->globals == ZX_TRACE_EXTRA || t->slots == ZX_TRACE_REGS) {
+        return 0;
+      }
+      t->fields[t->globals++] = (ZxTraceField){.object = a[0], .key = a[1]};
+      ++t->slots;
+    }
+  }
+  t->field_count = t->globals;
   return 1;
 }
 
@@ -770,6 +813,9 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
   }
   memset(t, 0, sizeof *t);
   t->slots = regs;
+  if (f->result != ZX_RESULT_LUA && !zx_trace_globals(t, program, f, top, tail)) {
+    return 0;
+  }
   /* An arm which never touches a captured cell carries its input unchanged. */
   for (unsigned i = 0; i < ZX_TRACE_REGS; ++i) {
     t->alias[i] = i;
@@ -849,6 +895,23 @@ static inline int zx_trace_plan_body(ZxScalarTrace *t, const ZxProgram *program,
       memset(t->alias + dst, 255, a[1]);
       memset(path + dst, 0, a[1]);
       continue;
+    }
+    if (t->globals && (ins->op == ZX_OP_GLOBAL_SET || ins->op == ZX_OP_GLOBAL_GET)) {
+      int set = ins->op == ZX_OP_GLOBAL_SET;
+      const uint32_t *location = set ? a : a + 1;
+      unsigned field = zx_trace_global(t, location[0], location[1]);
+      if (field < t->globals) {
+        unsigned slot = regs + field, reg = a[set ? 2 : 0];
+        if (reg >= regs || !zx_trace_transfer(t, slot, reg, set)) {
+          return 0;
+        }
+        t->type[slot] = ZX_NUMBER;
+        t->read[slot] = 1;
+        if (!set) {
+          path[reg] = 0;
+        }
+        continue;
+      }
     }
     if ((ins->op == ZX_OP_CAPTURE_GET || ins->op == ZX_OP_CAPTURE_SET) &&
         f->result != ZX_RESULT_LUA) {
@@ -1793,12 +1856,13 @@ static inline int zx_trace_can_commit(const ZxScalarTrace *t, const ZxFunction *
 static inline unsigned zx_trace_fork(ZxScalarTrace *t, ZxScalarTrace *other,
                                      const ZxProgram *p, const ZxFunction *f,
                                      unsigned top, unsigned tail, unsigned reverse) {
-  if (t->split || t->field_count || t->length_name || t->method_count || t->store ||
-      !t->forks || t->forks > 8 ||
+  if (t->split || t->field_count != t->globals || t->length_name || t->method_count ||
+      t->store || !t->forks || t->forks > 8 ||
       !zx_trace_plan(other, p, f, top, tail, reverse ^ (1u << (t->forks - 1)), NULL) ||
-      other->split || other->field_count || other->method_count || other->length_name ||
-      other->store || other->iterator != t->iterator || other->next != t->next ||
-      other->missing != t->missing || other->invariant != t->invariant ||
+      other->split || other->field_count != t->globals || other->method_count ||
+      other->length_name || other->store || other->iterator != t->iterator ||
+      other->next != t->next || other->missing != t->missing ||
+      other->invariant != t->invariant ||
       (t->append && other->append && t->append != other->append) ||
       ((t->append || other->append) && (t->reads_array || other->reads_array)) ||
       other->binding_count != t->binding_count ||

@@ -893,6 +893,10 @@ _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage imag
 #endif
 }
 
+#ifdef __linux__
+#include "aot_cache.h"
+#endif
+
 void driver_aot(Driver *d, const char *output, CompilerImage image) {
 #ifdef __linux__
   if (image.length < 4 || memcmp(image.data, "ZX03", 4)) {
@@ -967,9 +971,7 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
     zx_error("cannot finish AOT binding table");
   }
   driver_argument(&cc, "-lm");
-  driver_argument(&cc, "-o");
-  driver_argument(&cc, output);
-  int status = driver_run_status(&cc);
+  int status = aot_compile(d, &cc, scratch, output);
   free(cc.args);
   driver_remove_build(scratch);
   if (status) {

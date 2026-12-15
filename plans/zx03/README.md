@@ -461,6 +461,35 @@ just the native library for a compatible Linux runner and its providers, use
 still executes code constructed dynamically after startup through the language
 runtime. Measure reference interpreter runs separately from packaged AOT runs.
 
+Linux reuses a verified `program.so` from the user’s private native cache for
+repeat builds with the default compiler. The key covers the emitted source and
+bindings, image and training digests, target macros, compiler, flags and runtime
+headers. The driver validates the library checksum under a per-key lock and
+publishes a separate copy. Set `ZIRAN_ZX03_AOT_CACHE=0` to measure a fresh
+compile. Custom compiler commands and include or library overrides bypass reuse.
+
+### Attributing cost to a module
+
+```sh
+ZIRAN_MODULE_PROFILE=/tmp/modules.tsv ./ziran run examples/greetings/main.ts
+python3 tools/module-profile.py /tmp/modules.tsv --by operation --sort cpu
+ZIRAN_MODULE_PROFILE=/tmp/aot.tsv /tmp/greetings-player/ziran-run \
+  --config /tmp/greetings-player/launch.json
+python3 tools/module-profile.py /tmp/aot.tsv --sort wall
+```
+
+The POSIX runner records up to 65,536 function entries on the root runtime’s
+owning thread. Each row identifies the module, function ID and execution tier.
+Times are in nanoseconds in the file and microseconds in the report. A call’s
+inclusive duration includes its children. Self totals exclude those children
+and time suspended in another coroutine. Off-CPU time estimates elapsed time
+minus thread CPU time. It includes scheduler delays. Object and byte counts
+use the heap profiler’s accounting. A dash means a counter is unavailable.
+The footer reports dropped entries and incomplete calls. After the cap, work
+inside omitted calls is charged to the nearest recorded caller. Native providers
+and loops inside a function are included in its time. Use an uninstrumented run
+for performance comparisons and a separate training file for code generation.
+
 ### Profile-guided Linux AOT
 
 Train an ordinary AOT package on a representative run, then rebuild from the

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generic entry for the full-application benchmarks.
 
-Usage: run --app shovey --platform linux [--runs N] [--output FILE] [--keep] [--zx03 | --zx03-aot]
+Usage: run --app shovey --platform linux [--runs N] [--output FILE] [--keep] [--zx03 | --zx03-aot] [--campaign]
 
 Forwards to the application's own harness (tests/benchmarks/applications/
 <app>/run.py), which builds the production participant from the current tree,
@@ -32,6 +32,7 @@ def main():
     tier.add_argument("--zx03-aot", action="store_true", help="measure a packaged native ZX03 build")
     tier.add_argument("--zx03", action="store_true", help="measure the ZX03 reference interpreter")
     parser.add_argument("--cpu-profile", action="store_true", help="sample the untimed native replay")
+    parser.add_argument("--campaign", action="store_true", help="also replay all stored campaign solutions")
     options = parser.parse_args()
     command = [sys.executable, "-u", str(APPS[options.app])]
     if options.output is not None:
@@ -44,6 +45,8 @@ def main():
         command += ["--zx03-aot"]
     if options.cpu_profile:
         command += ["--cpu-profile"]
+    if options.campaign:
+        command += ["--campaign"]
     if options.keep:
         command += ["--keep"]
     sys.exit(subprocess.call(command))

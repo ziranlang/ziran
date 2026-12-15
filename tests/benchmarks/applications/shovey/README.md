@@ -8,7 +8,7 @@ on Debian), Xvfb, Mesa software GL, `findmnt`, `make` and `pkg-config`.
 
 ```sh
 TMPDIR=/mnt/storage/Projects/tmp \
-  tests/benchmarks/applications/run --app shovey --platform linux
+  tests/benchmarks/applications/run --app shovey --platform linux --cpu-profile --campaign
 ```
 
 `--runs N` sets the number of pairs (default seven). `--output FILE` changes
@@ -41,6 +41,18 @@ IDs within `program.so`. A timer tick may be delayed or coalesced. Counts
 exclude blocked time, other threads and teardown. `--keep` retains the raw
 `runs/diagnostic/cpu.tsv`. For other programs set `ZIRAN_CPU_PROFILE` to an
 output file when invoking `ziran-run` directly.
+
+`--campaign` adds a separate series using the same packages and alternating
+order. `SHOVEY_VERIFY_ROUTES=1` runs the game’s own 175 Classic solutions and
+chest solution. Each process starts in a fresh home, loads the campaign,
+plays all routes, serializes the boards and quits before normal rendering and
+progress writes. Every run must win all levels with identical action counts,
+changed counts, moves and serialized states. `campaign_replay` includes the
+level results, per-run elapsed and CPU microseconds, peak RSS and SHA-256 of
+the 176 level lines joined by LF without a trailing newline. These timings
+are independent of the Classic 1 target. The main harness and campaign
+runner have separate source digests so an existing batch can be extended
+using its retained packages without changing its measurements.
 
 ## What runs
 

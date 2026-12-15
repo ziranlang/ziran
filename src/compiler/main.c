@@ -67,6 +67,7 @@ static void usage(void) {
        "       ziran check SOURCE\n"
        "       ziran bindings MODULE.c\n"
        "       ziran run [DIRECTORY|SOURCE|IMAGE.zx] [--] [ARGUMENT...]\n"
+       "       ziran build IMAGE.zx --target aot -o FILE.so\n"
        "       ziran package SOURCE|IMAGE.zx -o DIRECTORY\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|zx03|native|web|windows] [-o "
        "PATH]\n"
@@ -306,8 +307,14 @@ int main(int argc, char **argv) {
     zx_error("package requires a source file or ZX image and -o DIRECTORY");
   }
   if (!strcmp(command, "build") && strcmp(target, "zx") && strcmp(target, "native") &&
-      strcmp(target, "web") && strcmp(target, "windows") && strcmp(target, "zx03")) {
+      strcmp(target, "web") && strcmp(target, "windows") && strcmp(target, "zx03") &&
+      strcmp(target, "aot")) {
     zx_error("unsupported target %s", target);
+  }
+  int aot = !strcmp(command, "build") && !strcmp(target, "aot");
+  if (aot && (!ends(input, ".zx") || !output || !ends(output, ".so") ||
+              host_same_file(input, output) > 0)) {
+    zx_error("AOT requires a linked ZX03 image and a distinct .so output");
   }
   if (!strcmp(target, "zx03") && (!strcmp(input, "-") || ends(input, ".zx"))) {
     zx_error("ZX03 builds require a source entry");
@@ -399,7 +406,7 @@ int main(int argc, char **argv) {
     if (declarations && host_stream_finish(declarations, &public_types, &types_size)) {
       zx_error("cannot finish public type declarations");
     }
-  } else if ((!strcmp(command, "run") || !strcmp(command, "package")) &&
+  } else if ((aot || !strcmp(command, "run") || !strcmp(command, "package")) &&
              strcmp(input, "-")) {
     image.data = (unsigned char *)driver_read(&d, input, &image.length);
     zx_load(&runtime, image.data, image.length);
@@ -429,6 +436,9 @@ int main(int argc, char **argv) {
     driver_run_image(&d, input, image, argv + program_first, package_fd);
   } else if (!strcmp(command, "package")) {
     driver_package_host(&d, input, output, image);
+  } else if (aot) {
+    driver_aot(&d, output, image);
+    puts(output);
   } else {
     const char *base = strrchr(input, '/');
     base = base ? base + 1 : input;

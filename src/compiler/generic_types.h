@@ -977,7 +977,13 @@ static Type *instantiate_inferred_result(Frontend *f, Scope *local, Type *result
  * an argument and the parameter count of a function can rule it out. */
 static int overload_shape(Type *value, Type *parameter) {
   if (parameter->syntax && parameter->syntax->kind == N_TYPE_PARAMETER) {
-    return 1;
+    /* A primitive bound is already known before inference. A dependent
+     * constraint must wait until all of the type arguments are available. */
+    Type *bound = parameter->element;
+    return !bound ||
+           (bound->kind != ZX_STRING && bound->kind != ZX_NUMBER &&
+            bound->kind != ZX_BOOLEAN && bound->kind != TYPE_LITERAL) ||
+           satisfies_constraint(value, bound);
   }
   int from = frontend_kind(value), to = frontend_kind(parameter);
   if (from == TYPE_UNKNOWN || to == TYPE_UNKNOWN) {
@@ -1479,9 +1485,10 @@ static Type *direct_candidates(Frontend *f, Scope *scope, Node *formal, Node *ar
 Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                 Type *context) {
   fn = frontend_call_signatures(f, call, fn);
+  Type *failure_result = NULL;
   /* Try viable signatures in declaration order. For an invalid call, use
-   * the nearest arity to locate the first excess argument, keeping the
-   * earlier declaration when two intervals are equally close. */
+   * the last candidate with matching arity for the argument error. When no
+   * arity fits, use the closest interval to locate the first excess argument. */
   if (fn && fn->kind == ZX_FUNCTION && fn->next &&
       !(call->flags & F_FORWARD_CONSTRUCTOR)) {
     if (fn->syntax && fn->syntax->kind == N_FUNCTION && fn->syntax->c) {
@@ -1503,12 +1510,47 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                         : !signature->rest && count > signature->arity
                             ? count - signature->arity
                             : 0;
-      if (!by_arity || distance < closest) {
+      if (!by_arity || !distance || distance < closest) {
         by_arity = signature;
         closest = distance;
       }
       if (!distance && (spread || overload_accepts(f, scope, call, signature))) {
         selected = signature;
+      }
+    }
+    if (!selected && by_arity && !closest && !call->a->annotation) {
+      /* The last applicable arity locates the argument error, but its return
+       * type alone cannot describe the failed call. Intersect the overload
+       * results, or instantiate the first candidate for a generic set. */
+      Type *first = NULL;
+      int generic = 0;
+      for (Type *part = fn; part; part = part->next) {
+        if (count < part->required || (!part->rest && count > part->arity)) {
+          continue;
+        }
+        if (!first) {
+          first = part;
+        }
+        generic |= part->syntax && part->syntax->type_parameters;
+      }
+      if (first && first != by_arity) {
+        if (generic) {
+          Type isolated = *first;
+          isolated.next = NULL;
+          failure_result =
+              frontend_instantiate_call(f, scope, call, &isolated, context)->result;
+        } else {
+          failure_result = first->result;
+          for (Type *part = first->next; part; part = part->next) {
+            if (count >= part->required && (part->rest || count <= part->arity)) {
+              if (!failure_result || !part->result) {
+                failure_result = NULL;
+                break;
+              }
+              failure_result = intersect_types(f, failure_result, part->result, 0);
+            }
+          }
+        }
       }
     }
     if (selected || by_arity) {
@@ -1518,6 +1560,12 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
   if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax ||
       (fn->syntax->kind != N_FUNCTION && fn->syntax->kind != N_TYPE_FUNCTION) ||
       !fn->syntax->type_parameters) {
+    if (failure_result) {
+      Type *copy = frontend_primitive(f, ZX_FUNCTION);
+      *copy = *fn;
+      copy->result = failure_result;
+      return copy;
+    }
     return fn;
   }
   Node *decl = fn->syntax;
@@ -1658,6 +1706,9 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
     t->result = function_result(f, local, t, parameters, copy_type_syntax(f, result));
   } else {
     t->result = instantiate_inferred_result(f, local, fn->result);
+  }
+  if (failure_result) {
+    t->result = failure_result;
   }
   return t;
 }

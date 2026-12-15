@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Support `String.prototype.substr` and `fixed` on ZX and web, including
+  UTF-16 slicing and method references. Improve TypeScript overload diagnostics,
+  contextual arguments and private method access through `any` receivers.
+
 - Share SHA-512 block processing between the crypto provider and portable C99
   callers. Expose one-shot byte hashing for reproducible Python random seeds.
 

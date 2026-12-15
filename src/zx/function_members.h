@@ -992,7 +992,7 @@ static ZxValue function_member(ZxRuntime *r, ZxValue fn, ZxValue key) {
       for (size_t i = 0; i < sizeof zx_string_api / sizeof *zx_string_api; i++) {
         if (named(method, zx_string_api[i].name)) {
           if (named(method, "split") || named(method, "slice") ||
-              named(method, "substring")) {
+              named(method, "substr") || named(method, "substring")) {
             return zx_number(2);
           }
           return zx_number(named(method, "concat") ? 1 : zx_string_api[i].required);

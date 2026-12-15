@@ -148,6 +148,7 @@ export function primitives(p: Probes) {
     codePointAt: '"😀".codePointAt(0)',
     concat: '"a".concat("b", "c")',
     endsWith: '"abc".endsWith("b", 2)',
+    fixed: '"x<&>".fixed(), "x".fixed.length',
     indexOf: '"abcabc".indexOf("bc", 2)',
     isWellFormed: '"\\uD800".isWellFormed()',
     lastIndexOf: '"abcabc".lastIndexOf("bc")',
@@ -162,6 +163,8 @@ export function primitives(p: Probes) {
     replaceAll: '"abab".replaceAll("ab", "q")',
     search: '"x4b".search(/\\d/)',
     split: '"a/b/c".split("/")[1]',
+    substr:
+      '"A😀bc".substr(1, 2), "abc".substr(-2), "abc".substr(1, -1).length, "x".substr.length',
     substring: '"abcde".substring(4, 1)',
     toLocaleLowerCase: '"I".toLocaleLowerCase("tr")',
     toLocaleUpperCase: '"i".toLocaleUpperCase("tr")',

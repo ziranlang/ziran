@@ -218,5 +218,18 @@ const char *frontend_suggest_member(Frontend *f, Type *object, const char *name)
   if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
     return frontend_suggest_member(f, object->element, name);
   }
+  if (frontend_kind(object) == ZX_STRING) {
+    /* Primitive methods live in the runtime API table rather than the
+     * object's own symbol list. Include them in spelling suggestions. */
+    Scope members = {.symbols = object->properties};
+    size_t count = sizeof zx_string_api / sizeof *zx_string_api;
+    Symbol *methods = source_alloc(&f->arena, count * sizeof *methods);
+    for (size_t i = count; i; i--) {
+      methods[i - 1].name = zx_string_api[i - 1].name;
+      methods[i - 1].next = members.symbols;
+      members.symbols = &methods[i - 1];
+    }
+    return suggest_name(&members, name, 1, 0);
+  }
   return suggest_name(&(Scope){.symbols = object->properties}, name, 1, 0);
 }

@@ -193,7 +193,7 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
     value = flags & ZX_LUA_RECEIVER ? zx_native_method_call(r, fn, args, count)
                                     : zx_native_call(r, fn, args, count);
   } else {
-    value = zx_call_values(r, fn, args, count);
+    value = zx_call_sync_closure(r, fn, args, count);
     if (entry && (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN)) {
       *entry = (ZxScalarEntry){value.number, key, value.type};
     }

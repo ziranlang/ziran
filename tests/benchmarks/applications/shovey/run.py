@@ -12,6 +12,8 @@ Writes site/assets/shovey-benchmarks-linux.json (schema 1). Never commits.
 """
 
 import argparse
+from bisect import bisect_right
+from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
@@ -37,7 +39,7 @@ BENCH = HERE / "bench"
 DEFAULT_JSON = ROOT / "site" / "assets" / "shovey-benchmarks-linux.json"
 SCRUB_ENV = (
     "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
-    "SESSION_MANAGER", "GDK_DISPLAY", "ZIRAN_EXECUTION_PROFILE",
+    "SESSION_MANAGER", "GDK_DISPLAY", "ZIRAN_EXECUTION_PROFILE", "ZIRAN_CPU_PROFILE",
 )
 ZX_TIMEOUT = 180
 LOVE_TIMEOUT = 30
@@ -305,7 +307,7 @@ def drain(stream, chunks):
     chunks.append(tail)
 
 
-def run_one(command, run_home, display, timeout, profile=None):
+def run_one(command, run_home, display, timeout, profile=None, cpu=None):
     """Run one participant under its private Xvfb display and report peak RSS
     from getrusage (ru_maxrss via os.wait4). Returns wall timing, exit code,
     peak RSS and captured output."""
@@ -319,6 +321,8 @@ def run_one(command, run_home, display, timeout, profile=None):
         ARCADE_DATA=str(run_home / "arcade"))
     if profile is not None:
         environment["ZIRAN_EXECUTION_PROFILE"] = str(profile)
+    if cpu is not None:
+        environment["ZIRAN_CPU_PROFILE"] = str(cpu)
     xvfb = start_xvfb(display)
     lines = queue.Queue()
     started = time.perf_counter()
@@ -587,11 +591,60 @@ def top_functions(image, counts, compiler):
     return sorted(ranked, key=lambda row: (-row["entries"], row["id"]))[:10]
 
 
-def execution_profile(command, scratch, expected, compiler):
+def sampled_cpu(path, library):
+    # Local symbols in the generated library include the linked function ID.
+    # Resolve only within the symbol size. Never charge alignment or another
+    # object to the preceding function.
+    segments = []
+    symbols = subprocess.check_output(["nm", "-S", "--defined-only", library], text=True)
+    for line in symbols.splitlines():
+        fields = line.split()
+        if len(fields) != 4 or fields[2] not in ("t", "T") or not fields[3].startswith("fn_"):
+            continue
+        name = fields[3].split(".", 1)[0]
+        index = name.rsplit("_", 1)[-1]
+        if index.isdecimal():
+            start = int(fields[0], 16)
+            segments.append((start, start + int(fields[1], 16), int(index)))
+    if not segments:
+        raise SystemExit("No linked function symbols for the CPU profile")
+    segments.sort()
+    starts = [segment[0] for segment in segments]
+    objects, functions, helpers = Counter(), Counter(), Counter()
+    with path.open() as stream:
+        header = stream.readline().split()
+        if header[:3] != ["#", "launch-thread-cpu", "interval_us=1000"] or len(header) != 6:
+            raise SystemExit("Invalid CPU profile header")
+        counts = dict(field.split("=") for field in header[3:])
+        if stream.readline().strip() != "object\toffset\tsymbol":
+            raise SystemExit("Invalid CPU profile columns")
+        for line in stream:
+            obj, offset, symbol = line.rstrip("\n").split("\t")
+            objects[obj] += 1
+            if obj == library.name:
+                pc = int(offset, 16)
+                i = bisect_right(starts, pc) - 1
+                if i >= 0 and pc < segments[i][1]:
+                    functions[segments[i][2]] += 1
+            elif symbol != "?":
+                helpers[(obj, symbol)] += 1
+    total = sum(objects.values())
+    if not total or total != int(counts["samples"]) or total >= int(counts["limit"]):
+        raise SystemExit("Incomplete launch-thread CPU profile")
+    return {"scope": "separate replay, launch thread CPU, excluding teardown and blocked time",
+            "interval_us": 1000, "overruns": int(counts["overruns"]), "samples": total,
+            "objects": dict(objects.most_common()),
+            "program_sha256": sha256(library), "functions": dict(functions.most_common()),
+            "top_symbols": [{"object": obj, "name": name, "samples": n}
+                            for (obj, name), n in helpers.most_common(20)]}
+
+
+def execution_profile(command, scratch, expected, compiler, sample_cpu=False):
     # Keep the diagnostic run outside both sets of timed samples.
     folder = scratch / "runs" / "diagnostic"
     path = folder / "entries.tsv"
-    result = run_one(command, folder / "home", 400, ZX_TIMEOUT, profile=path)
+    cpu = folder / "cpu.tsv" if sample_cpu else None
+    result = run_one(command, folder / "home", 400, ZX_TIMEOUT, profile=path, cpu=cpu)
     record = run_record(0, result)
     if not record["validation"]["passed"] or record["game"] != expected:
         raise SystemExit("Execution profile did not reproduce the measured game")
@@ -608,10 +661,16 @@ def execution_profile(command, scratch, expected, compiler):
         raise SystemExit("Execution profile recorded no ZX calls")
     tier = "mixed" if interpreted and compiled else "compiled" if compiled else "interpreted"
     print(f"ZX execution tier {tier}: {interpreted} interpreted and {compiled} compiled calls")
-    return {"scope": "separate untimed replay, root runtime closure entries",
-            "tier": tier, "interpreted": interpreted, "compiled": compiled,
-            "columns": ["interpreted", "compiled"], "functions": counts,
-            "top_by_entries": top_functions(scratch / "shovey/build/shovey.zx", counts, compiler)}
+    report = {
+        "scope": "separate untimed replay, root runtime closure entries",
+        "tier": tier, "interpreted": interpreted, "compiled": compiled,
+        "columns": ["interpreted", "compiled"], "functions": counts,
+        "top_by_entries": top_functions(scratch / "shovey/build/shovey.zx", counts, compiler),
+        "replay_seconds": record["seconds"],
+    }
+    if cpu:
+        report["cpu"] = sampled_cpu(cpu, scratch / "shovey/build/shovey-runtime/program.so")
+    return report
 
 
 def performance(runs):
@@ -638,7 +697,11 @@ def main():
                       help="build the native Linux player and compile the wrapped image separately")
     tier.add_argument("--zx03", action="store_true",
                       help="measure an experimental ZX03 entry with the packaged runner")
+    parser.add_argument("--cpu-profile", action="store_true",
+                        help="sample the native player during the untimed diagnostic replay")
     options = parser.parse_args()
+    if options.cpu_profile and not options.zx03_aot:
+        parser.error("--cpu-profile requires --zx03-aot")
     aot = options.zx03_aot
     image_format = "ZX03" if options.zx03 or aot else "ZX02"
     if image_format == "ZX03" and options.json.resolve() == DEFAULT_JSON.resolve():
@@ -715,7 +778,7 @@ def main():
 
     if any(not run["jit_enabled"] or not run["lua_jit"] for run in runs["love"]):
         raise SystemExit("Stock LÖVE requires an active LuaJIT compiler")
-    profile = execution_profile(commands["zx"], scratch_root, game, compiler)
+    profile = execution_profile(commands["zx"], scratch_root, game, compiler, options.cpu_profile)
     if aot and (profile["tier"] != "compiled" or receipt["format"] != "ZX03"
                 or receipt["aot_sha256"] != sha256(player / "shovey-runtime/program.so")
                 or receipt["sha256"] != sha256(player / "shovey.zx")):

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Update the C99 terminal module to patch changed cells on uniform rows,
+  including a moving cursor, and avoid rescanning unchanged terminal output.
+
 - Remove application submodules. Build independent owner checkouts beside Ziran,
   keep product plans with their apps and retire completed implementation plans.
 

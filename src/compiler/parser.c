@@ -2186,6 +2186,17 @@ Node *parse_expression(Parser *p, int minimum) {
     left = primary(p);
   }
   for (;;) {
+    /* A call binds inside an arrow body or an assignment's right operand.
+     * Once those expressions are complete, only grouping makes them a
+     * call receiver. This also lets ASI end a block arrow at a newline. */
+    if (token_is(l, "(") &&
+        ((left->kind == N_FUNCTION && (left->flags & F_ARROW) &&
+          left->start == expression_start) ||
+         (left->kind == N_BINARY && !(left->flags & F_ARROW) &&
+          parse_precedence(left->text) > 0 && parse_precedence(left->text) <= 2) ||
+         (left->kind == N_CONDITIONAL && left->name_start == expression_start))) {
+      break;
+    }
     if (token_is(l, "`")) {
       if (left->flags & F_OPTIONAL) {
         source_syntax_diagnostic(
@@ -2540,8 +2551,8 @@ void parse_semicolon(Parser *p) {
   }
   if (frontend_javascript_source(l->source) ||
       !(l->token.kind == TOK_NAME || l->token.kind == TOK_NUMBER || token_is(l, "{") ||
-        l->token.kind == TOK_STRING || token_is(l, "~") || token_is(l, "!") ||
-        token_is(l, "+") || token_is(l, "-") || token_is(l, "++") ||
+        token_is(l, "(") || l->token.kind == TOK_STRING || token_is(l, "~") ||
+        token_is(l, "!") || token_is(l, "+") || token_is(l, "-") || token_is(l, "++") ||
         token_is(l, "--"))) {
     source_syntax_error(l->source, l->token.start, "TS1005: ';' expected.");
   }

@@ -18,6 +18,10 @@ from corpus import fetch
 PIN = SOURCES['test262']
 SEED = 941
 
+# Duplicate declarations, yield in a generator parameter initializer, and
+# invalid numeric separators have syntax diagnostics outside TS1xxx.
+EARLY_ERRORS = ('TS2300', 'TS2451', 'TS2523', 'TS6188', 'TS6189')
+
 
 def select(limit):
     url = f"https://codeload.github.com/{PIN['repo']}/tar.gz/{PIN['revision']}"
@@ -193,7 +197,7 @@ def run(work, limit, iterations):
         code, text = check([compiler, 'check', source], work)
         match = re.search(r'case\.mjs:(\d+):(\d+): (TS\d+):', text)
         # Count only source syntax and early-error diagnostics, never arbitrary exits.
-        syntax = match and (match[3].startswith('TS1') or match[3] in {'TS2300','TS2451'})
+        syntax = match and (match[3].startswith('TS1') or match[3] in EARLY_ERRORS)
         status = 'pass' if code and syntax else 'fail'
         result = match[3] if match else 'unclassified rejection' if code else 'accepted'
         return dict(id=name, status=status, detail=f'Node SyntaxError · Ziran {result}',
@@ -206,7 +210,8 @@ def run(work, limit, iterations):
         if name == 'parse':
             results = [negative(*case) for case in entries]
             title = 'Test262 · syntax errors'
-            goal = 'Compare Node syntax rejection with a source diagnostic in the TS1xxx, TS2300 or TS2451 families on .mjs input. This measures rejection, not exact parser phase.'
+            goal = ('Compare Node syntax rejection with a TS1xxx source diagnostic or a recognized '
+                    f'early error ({", ".join(EARLY_ERRORS)}) on .mjs input. The exact parser phase is unscored.')
         else:
             done = '' if name == 'async' else '\nprint(__checks);'
             results = [execute(key, HARNESS + body + done, assertions=True) for key,body,_ in entries]

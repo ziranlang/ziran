@@ -79,6 +79,11 @@ try {
         }
         if (stage === 0 && document.title === "Key test") {
           stage++;
+          const dataTransfer = new DataTransfer();
+          for (const name of ["one file.txt", "café.png"]) {
+            dataTransfer.items.add(new File([], name));
+          }
+          node.dispatchEvent(new DragEvent("drop", { dataTransfer, cancelable: true }));
           node.dispatchEvent(new MouseEvent("mouseenter"));
           node.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape" }));
           node.dispatchEvent(new KeyboardEvent("keyup", { code: "Escape" }));

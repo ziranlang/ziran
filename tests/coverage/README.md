@@ -146,6 +146,10 @@ active cursor and the browser's computed CSS. Chromium dispatches synthetic DOM 
 and pointer events during real focus changes. Compare exit key remapping,
 focus recovery, cursor visibility, pointer crossings and recentering. These
 checks do not establish that asynchronous pointer lock was granted.
+For file drops, `drop.c` sends a URI list over Xdnd to the private X11 window.
+Chromium dispatches a synthetic drop with two `File` objects. Compare ordered
+basenames, including a space and a non-ASCII character, list identity, all
+three frees and the empty state after unload. Browsers expose no local paths.
 Window cases report `browser` alongside ZX and native. The runner records hashes
 of the window provider, image and packaged web files.
 

@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -12,9 +13,22 @@ def drive(program):
 
     root = re.search(r'Window id: (0x[0-9a-f]+)', subprocess.check_output(
         ['xwininfo', '-root'], text=True, env={**os.environ, 'LC_ALL': 'C'}))[1]
+    with tempfile.TemporaryDirectory() as directory:
+        sender = Path(directory) / 'send-drop'
+        subprocess.run(['cc', '-std=c99', '-Wall', '-Werror', Path(__file__).with_name('drop.c'),
+                        '-lX11', '-o', sender], check=True)
+        paths = [Path(directory) / name for name in ('one file.txt', 'café.png')]
+        for file in paths:
+            file.touch()
+        uris = ''.join(file.as_uri() + '\r\n' for file in paths)
+        return exercise(program, xdo, root, sender, uris)
+
+
+def exercise(program, xdo, root, sender, uris):
     with subprocess.Popen(program) as app:
         try:
             window = xdo('search', '--sync', '--onlyvisible', '--name', '^Await escape$')
+            subprocess.run([sender, window, uris], check=True, timeout=6)
             xdo('windowfocus', '--sync', window, 'mousemove', '--window', window, '23', '14',
                 'key', 'Escape', 'windowfocus', '--sync', root)
             xdo('search', '--sync', '--onlyvisible', '--name', '^Await A$')

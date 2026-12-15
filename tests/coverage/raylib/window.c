@@ -1,6 +1,6 @@
 /* A real window on the private X11 desktop or a canvas in private Chromium.
  * The two environments have a single display at scale 1. */
-#include <raylib.h>
+#include "releases.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -281,6 +281,7 @@ int main(void) {
   if (!IsWindowReady()) {
     return 1;
   }
+  int empty = !IsFileDropped() && LoadDroppedFiles().count == 0;
   SetExitKey(KEY_A);
   SetWindowTitle("Await escape");
   double deadline = GetTime() + 8;
@@ -297,6 +298,27 @@ int main(void) {
   }
   int shouldClose = WindowShouldClose(), inside = IsCursorOnScreen(),
       blurred = !IsWindowFocused();
+  FilePathList files = LoadDroppedFiles();
+  int present = IsFileDropped(), again = LoadDroppedFiles().paths == files.paths;
+  int firstName =
+      files.count == 2 && !strcmp(GetFileName(files.paths[0]), "one file.txt");
+  int secondName = files.count == 2 && !strcmp(GetFileName(files.paths[1]), "café.png");
+#ifdef RAYLIB_REFERENCE
+  if (!empty || !present || !firstName || !secondName || !again) {
+    abort();
+  }
+#endif
+  printf("LoadDroppedFiles %u %d %d %d\n", files.count, firstName, secondName, again);
+  if (files.count == 2) {
+    watch(files.paths[0]);
+    watch(files.paths[1]);
+  }
+  watch(files.paths);
+  UnloadDroppedFiles(files);
+  FilePathList cleared = LoadDroppedFiles();
+  printf("UnloadDroppedFiles %d %u %d\n", release_mask(), cleared.count,
+         cleared.paths == NULL);
+  printf("IsFileDropped %d %d %d\n", empty, present, IsFileDropped());
   SetWindowFocused();
   deadline = GetTime() + 5;
   while (!IsWindowFocused() && GetTime() < deadline) {

@@ -48,14 +48,7 @@ typedef struct Python {
  * needing escapes use the string encoder. Infinite numbers still need JSON's
  * spelling instead of the shorter Python spelling. */
 static const char grammar[] =
-    "import _ast, sys, warnings\n"
-    "warned = False\n"
-    "show = warnings.showwarning\n"
-    "def warning(*args, **kwargs):\n"
-    "    global warned\n"
-    "    warned = True\n"
-    "    show(*args, **kwargs)\n"
-    "warnings.showwarning = warning\n"
+    "import _ast, sys\n"
     "emit = sys.stdout.write\n"
     "def record(field, node, literal=False):\n"
     "    kind = type(node).__name__\n"
@@ -98,15 +91,32 @@ static const char grammar[] =
     "        emit(f'{field} {kind} 0 {node}\\n')\n"
     "    emit('\\n')\n"
     "def parse(data, path):\n"
-    "    global lines, warned\n"
-    "    warned = False\n"
+    "    global lines\n"
     "    tree = compile(data, path, 'exec', flags=_ast.PyCF_ONLY_AST)\n"
     "    compile(tree, path, 'exec')\n"
     "    lines = [0]\n"
     "    for line in data.splitlines(True):\n"
     "        lines.append(lines[-1] + len(line))\n"
     "    record('root', tree)\n"
-    "    if warned: print('warning')\n"
+    /* Isolated CPython loads warnings on its first diagnostic. In that case
+       leave this tree uncached. Once loaded, reset the warning registry per
+       source so repeated warnings still reach stderr and bypass the cache. */
+    "def request(data, path):\n"
+    "    if 'warnings' not in sys.modules:\n"
+    "        parse(data, path)\n"
+    "        if 'warnings' in sys.modules: print('warning')\n"
+    "        return\n"
+    "    import warnings\n"
+    "    with warnings.catch_warnings():\n"
+    "        warned = False\n"
+    "        show = warnings.showwarning\n"
+    "        def warning(*args, **kwargs):\n"
+    "            nonlocal warned\n"
+    "            warned = True\n"
+    "            show(*args, **kwargs)\n"
+    "        warnings.showwarning = warning\n"
+    "        parse(data, path)\n"
+    "        if warned: print('warning')\n"
 #ifdef __linux__
     "stream = sys.stdin.buffer\n"
     "for header in stream:\n"
@@ -115,13 +125,12 @@ static const char grammar[] =
     "                                    'surrogateescape')\n"
     "    data = stream.read(length)\n"
     "    if len(data) != length: raise EOFError('incomplete Python source')\n"
-    "    with warnings.catch_warnings():\n"
-    "        parse(data, path)\n"
+    "    request(data, path)\n"
     "    del data\n"
     "    emit('\\0')\n"
     "    sys.stdout.flush()\n"
 #else
-    "parse(sys.stdin.buffer.read(), sys.argv[1])\n"
+    "request(sys.stdin.buffer.read(), sys.argv[1])\n"
 #endif
     ;
 

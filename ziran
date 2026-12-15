@@ -23,11 +23,24 @@ if [ "${1:-}" = icons ]; then
     make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-icons"
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
-# Check both executable dependencies in one Make invocation on normal runs.
-# The order-only mode repair is unnecessary when the compiler is executable.
+# Both checks use the same Make prerequisites. Older compilers, alternate
+# makefiles and custom build options still go through Make itself.
+checkout_current() {
+    case "${MAKEFLAGS:-}" in
+        ''|-j1)
+            if [ -z "${MAKEFILES:-}${GNUMAKEFLAGS:-}" ] &&
+                [ ! -e "$ZIRAN_ROOT/GNUmakefile" ] && [ ! -e "$ZIRAN_ROOT/makefile" ] &&
+                [ "$BUILD_DIR/ziran-compile" -nt "$ZIRAN_ROOT/Makefile" ] &&
+                "$BUILD_DIR/ziran-compile" --checkout-current 2>/dev/null; then
+                return 0
+            fi
+            ;;
+    esac
+    make -srq -o ziran-compiler-mode -C "$ZIRAN_ROOT" \
+        "$BUILD_DIR/ziran-compile" "$BUILD_DIR/ziran-run"
+}
 if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
-    [ -x "$BUILD_DIR/ziran-run" ] && make -srq -o ziran-compiler-mode \
-        -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile" "$BUILD_DIR/ziran-run"; then
+    [ -x "$BUILD_DIR/ziran-run" ] && checkout_current; then
     export ZIRAN_RUNNER_CHECKED=$$
     exec "$BUILD_DIR/ziran-compile" "$@"
 fi

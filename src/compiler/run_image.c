@@ -714,7 +714,7 @@ static const char *prepare_runner(Driver *d, int *discover) {
   const char *name = "ziran-run.exe";
 #else
   const char *name = d->runtime->program.view >= 0 ? "ziran-ui" : "ziran-run";
-  /* The checkout launcher execs us after a successful combined make -q.
+  /* The checkout launcher execs us after checking both binaries.
      A subprocess, an independent compiler invocation or a graphical runner
      still needs its own dependency check. */
   const char *checked = getenv("ZIRAN_RUNNER_CHECKED");

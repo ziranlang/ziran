@@ -82,7 +82,9 @@ HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/pl
 HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
 COMPILER_SRCS += src/compiler/environment.c $(HOST_COMMON) $(HOST_POSIX)
-COMPILER_HEADERS := $(wildcard src/compiler/*.h src/compiler/java/*.h src/compiler/python/*.h src/compiler/lua/*.h src/compiler/c99/*.h) $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
+COMPILER_GLOBS := src/compiler/*.h src/compiler/java/*.h src/compiler/python/*.h src/compiler/lua/*.h src/compiler/c99/*.h
+COMPILER_FIXED_HEADERS := $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
+COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
 	@mkdir -p $(BUILD_DIR)
@@ -102,12 +104,16 @@ $(BUILD_DIR)/zx2c: src/zx2c/main.c src/zx/execute.c $(ZX2C_SRCS) $(ZX2C_HEADERS)
 	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/zx2c" "$$output" $(CC) $(COMPILER_FLAGS) -ffunction-sections -fdata-sections -Wl,--gc-sections -- src/zx2c/main.c $(ZX2C_SRCS) $(ZX_CORE) src/zx/execute.c $(HOST_COMMON) src/platform/posix/files.c; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
-$(BUILD_DIR)/ziran-compile: $(COMPILER_SRCS) $(COMPILER_HEADERS) $(HOST_HEADERS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py | ziran-compiler-mode
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py
+# Keep patterns in the compiler so a new header is visible before the next build.
+# Expand the runner list at recipe time, after both targets have been declared.
+CLI_CHECK_FLAGS = '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
+$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) -- $(COMPILER_SRCS) $(ZX_CORE); \
+	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) $(CLI_CHECK_FLAGS) -- $(COMPILER_SRCS) $(ZX_CORE); \
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
 
@@ -126,12 +132,15 @@ ziran-compiler-inputs:
 
 ZX_LAUNCH := src/zx/main.c src/zx/launch.c src/zx/execute.c $(ZX_CORE)
 ZX_RUN_SRCS := $(ZX_LAUNCH) src/zx/runner.c src/ui/html/dom.c $(HTML_DOCUMENT_SRCS) modules/host/services.c modules/host/c_service.c
-ZX_RUN_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) $(wildcard src/ui/html/dom*.h) $(wildcard src/ui/css/*.h) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
+RUNNER_GLOBS := src/ui/html/dom*.h src/ui/css/*.h
+RUNNER_FIXED_HEADERS := src/zx/cpu_profile.h src/zx/execution_profile.h $(HTML_DOCUMENT_HEADERS) src/platform/posix/image.h src/zx/launch.h src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
+ZX_RUN_HEADERS := $(RUNNER_FIXED_HEADERS) $(wildcard $(RUNNER_GLOBS))
 ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
-$(BUILD_DIR)/ziran-run: src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+CLI_RUNNER_INPUTS := src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+$(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS))
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-run.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \

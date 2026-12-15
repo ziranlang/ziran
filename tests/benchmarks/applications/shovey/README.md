@@ -85,7 +85,9 @@ A failure stops publication and leaves the previous report intact.
   both the campaign and sprite atlas. Each JSON measurement is nested inside
   its corresponding load operation.
 - A move frame includes dispatch, the key handler, update, draw and loop overhead.
-  Checkpoint encoding includes reloading the original board for comparison.
+  Checkpoint encoding includes any reload of the original board for comparison.
+  An unchanged board can reuse that comparison data. A zero reload time means
+  no measured time in the loader during that move.
   File writes are separate. Both are inside the key handler. Timings overlap.
 - Frame intervals run from one draw completion to the next. The first frame
   has no interval. These are software-rendered timings without physical display

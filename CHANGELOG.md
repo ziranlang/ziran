@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep only the newest pending Windows check for pushes to master and build
+  two Windows tools at a time. Reuse one private Wine session per test run.
+
 - Add portable raylib C99 geometry, colors, text and CPU images. Compare
   their behavior against the public raylib 6.2 API on the coverage page.
 

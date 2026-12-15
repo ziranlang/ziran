@@ -8,6 +8,12 @@ on:
     paths: [src/**, tools/runner/**, tests/windows/**, Makefile, .gitea/workflows/windows.yml]
   workflow_dispatch:
 
+# Keep one Windows build running and only the newest master push waiting.
+# Manual runs and pull requests each keep their own place in the queue.
+concurrency:
+  group: ziran-windows-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   wine:
     runs-on: build-native
@@ -28,7 +34,7 @@ jobs:
       - name: Verify POSIX platform contracts
         run: make -j1 test-host
       - name: Build current-tree Windows tools
-        run: make -j1 windows
+        run: make -j2 windows
       - name: Run Windows executables and native GCC under Wine
         run: |
           env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \

@@ -73,9 +73,19 @@ def main():
 
         compiler, runner, translator = (ROOT / 'build' / name for name in
                                        ('ziran-compile.exe', 'ziran-run.exe', 'zx2c.exe'))
+        session = None
         try:
-            # Boot Wine before parallel compiler invocations share the prefix.
-            run(compiler, '--help')
+            if wine:
+                # Keep the private Wine session alive between short commands.
+                # The shell exits on EOF when we close its input or the suite dies.
+                session = subprocess.Popen(['wine', 'cmd', '/q'], cwd=work, env=env,
+                                           stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                           stderr=subprocess.DEVNULL)
+                # Let Wine start services without inheriting a test output pipe.
+                subprocess.run(['wine', str(compiler), '--help'], cwd=work, env=env,
+                               stdout=subprocess.DEVNULL, check=True, timeout=240)
+            else:
+                run(compiler, '--help')
             run(cc, '--version')
 
             def run_contract_tests():
@@ -162,9 +172,11 @@ def main():
             print('Windows CLI: check, imports, declarations, encode, inspect, translator, run, '
                   'native GCC, parallel compilation, relocated package, Unicode and errors passed')
         finally:
-            if wine:
+            if session is not None:
+                session.stdin.close()
                 subprocess.run(['wineserver', '-k'], env=env, check=False,
                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30)
+                session.wait(timeout=30)
 
 
 if __name__ == '__main__':

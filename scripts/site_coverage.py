@@ -561,7 +561,10 @@ def performance_table(caption, columns, rows):
 
 def python_performance():
     report = json.loads((SITE / "assets/python-benchmarks.json").read_text())
-    tiers = ["CPython", "ZX03 first", "ZX03 repeat", "ZX02", "ZX03", "ZX03 AOT"]
+    tiers = ["CPython", "ZX03 first", "ZX03 repeat", "ZX02", "ZX03", "ZX03 JIT", "ZX03 AOT"]
+    compiled = [escape(case["label"]) for case in report["cases"].values()
+                if case["execution"]["ZX03 JIT"]["jit"]["iterations"]]
+    active = ", ".join(compiled) or "none"
     rows = [(case["label"], [f'{case["medians_ms"][tier]:.2f} ms' for tier in tiers])
             for case in report["cases"].values()]
     table = performance_table("Headless Python medians", ["Workload", *tiers], rows)
@@ -574,8 +577,11 @@ def python_performance():
             'ZX03 repeat reuses the compiled image for these unchanged, standalone scripts. '
             'Each run starts a new process and verifies the image.</p>'
             '<p><strong>Prebuilt</strong> · ZX02 and ZX03 open saved images in the interpreter. '
-            'ZX03 AOT runs the same ZX03 image with packaged native code. These three times '
-            'exclude compilation and packaging.</p>'
+            'ZX03 AOT runs the same ZX03 image with packaged native code. '
+            'These times exclude building the image and package.</p>'
+            '<p><strong>ZX03 JIT</strong> · <code>ZIRAN_ZX03_JIT=1</code> enables native compilation '
+            'of hot numeric loops. Times include compilation during execution. '
+            f'Workloads with native loop iterations included {active}.</p>'
             f'{table}<p>Launch order rotates each round. Every run must match CPython’s output. '
             'Separate profiling runs verify which functions ran as native code. These programs exercise loops, '
             'lists, generators, dictionaries, strings and object methods. The Tk comparison below includes window creation and drawing.</p>'

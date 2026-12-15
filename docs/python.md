@@ -63,13 +63,15 @@ Examples exercise classic and themed widgets, layout, text editing, variables, m
 
 ## Compare Python core performance
 
-Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, and a packaged ZX03 ahead-of-time build.
+Build the Linux compiler and runner, then compare the [six programs](../tests/benchmarks/python) with CPython in isolated mode, direct ZX02 and ZX03 execution, the experimental ZX03 loop JIT and a packaged ZX03 ahead-of-time build.
 
 ```sh
-python3 tests/benchmarks/python/run.py --runs 8 --output /tmp/python-benchmarks.json
+python3 tests/benchmarks/python/run.py --jit --runs 8 --output /tmp/python-benchmarks.json
 ```
 
 The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX03 first** times `./ziran run --target zx03 file.py` with an empty compiler cache. **ZX03 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX02**, **ZX03** and **ZX03 AOT** columns time prebuilt programs and exclude compilation and packaging.
+
+On Linux x86-64 with SSE4.1, use `ZIRAN_ZX03_JIT=1 ./ziran run --target zx03 file.py` to enable native compilation of hot numeric loops. Use `ZIRAN_ZX03_JIT=profile` to see compiled loops, compilation time and native iteration counts on standard error. The **ZX03 JIT** column starts with the same saved image as **ZX03** and includes time spent compiling loops during execution. A zero iteration count means that all work stayed in the interpreter. Omit `--jit` to run the other comparisons on a Linux host without JIT support.
 
 Each round rotates launch order and compares every program’s output with CPython. Separate profiling runs record compiled and interpreted calls, allocations and garbage collection. The object benchmark updates a position through two methods and reads the new coordinates through a third. Compare each workload separately. The cost of creating a window and drawing widgets appears in the Tk results below.
 

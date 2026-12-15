@@ -7,14 +7,40 @@
 /* The Python parser owns these private declarations. User identifiers have
    distinct bindings ($v_...). Never infer semantics from a function name in
    a linked image or from an identically named JavaScript function. */
-static int python_guard(const SourceModule *module, const Symbol *symbol,
-                        const Node *first, size_t count) {
+static int python_private_function(const SourceModule *module, const Symbol *symbol) {
   if (!symbol || !symbol->declaration || symbol->declaration->kind != N_FUNCTION ||
       symbol->module != module || !module->path || symbol->name[0] != '$') {
-    return -1;
+    return 0;
   }
   size_t len = strlen(module->path);
-  if (len < 3 || strcmp(module->path + len - 3, ".py")) {
+  return len >= 3 && !strcmp(module->path + len - 3, ".py");
+}
+
+/* Both compiler bindings must be private. A rebound list or range, a
+   starred call or a call through an alias keeps its original evaluation. */
+static int python_range_list(const SourceModule *module, const Symbol *outer,
+                             const Node *inner) {
+  if (!inner || inner->next || inner->kind != N_CALL || !inner->items ||
+      (inner->flags & (F_SPREAD | F_CONSTRUCT)) || inner->a->kind != N_NAME ||
+      !python_private_function(module, outer) || strcmp(outer->name, "$list")) {
+    return 0;
+  }
+  const Symbol *range = frontend_resolve(inner->a->symbol);
+  if (!python_private_function(module, range) || strcmp(range->name, "$range")) {
+    return 0;
+  }
+  unsigned count = 0;
+  for (const Node *arg = inner->items; arg; arg = arg->next) {
+    if ((arg->flags & F_SPREAD) || ++count > 3) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int python_guard(const SourceModule *module, const Symbol *symbol,
+                        const Node *first, size_t count) {
+  if (!python_private_function(module, symbol)) {
     return -1;
   }
   if (count == 2 && !strcmp(symbol->name, "$bool")) {

@@ -239,6 +239,14 @@ caller then performs the full iterator step exactly once. Length is read on
 every advance. Exhaustion, abrupt completion and iterator close retain their
 ordinary behavior.
 
+Selector `18` materializes a half-open integer range as a new array. It takes
+an outer list callee, an inner range callee, and three arguments padded with
+undefined. An absent stop means the first argument is the stop and the start
+is zero. An absent step means one. Exact safe integers with a nonzero step
+and a representable array length permit one allocation and a counted fill.
+Otherwise invoke the inner operation on the original three arguments and
+pass its result to the outer operation. Preserve exceptions and argument order.
+
 For the function wrapper builtin, argument mode `2` supplies a fresh array
 of only the rest arguments as the last private parameter. Mode `1` keeps the
 strict arguments object. Mode `0` omits that private parameter.

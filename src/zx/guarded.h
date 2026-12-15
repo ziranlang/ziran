@@ -183,11 +183,55 @@ static inline int zx_trace_append(ZxHeap *list, double *pending, double value,
   return 1;
 }
 
+/* Materialize a half-open integer progression in a single allocation. All
+   inputs are exact integers, so differences and the final increment fit
+   int64_t even when crossing zero near the limits of binary64 precision. */
+static inline int zx_range_integer(ZxValue v) {
+  return v.type == ZX_NUMBER && fabs(v.number) <= 9007199254740991.0 &&
+         trunc(v.number) == v.number;
+}
+
+static inline ZxValue zx_range_list(ZxRuntime *r, ZxValue list, const ZxValue *args) {
+  ZxValue begin = args[1], stop = args[2], step = args[3];
+  if (stop.type == ZX_VOID) {
+    stop = begin;
+    begin = zx_number(0);
+  }
+  if (step.type == ZX_VOID) {
+    step = zx_number(1);
+  }
+  if (zx_range_integer(begin) && zx_range_integer(stop) && zx_range_integer(step) &&
+      step.number != 0 && r->depth < 504 && !r->lua_debug_event) {
+    int64_t x = (int64_t)begin.number, end = (int64_t)stop.number;
+    int64_t stride = (int64_t)step.number;
+    int64_t distance = stride > 0 ? end - x : x - end;
+    uint64_t count =
+        distance <= 0 ? 0 : 1 + (distance - 1) / (stride > 0 ? stride : -stride);
+    if (count <= UINT32_MAX && count <= SIZE_MAX / sizeof(ZxValue)) {
+      zx_heap_safepoint(r);
+      ZxValue result = zx_heap_value(r, ZX_ARRAY, (size_t)count);
+      for (size_t i = 0; i < count; ++i, x += stride) {
+        result.heap->items[i] = (ZxValue){ZX_NUMBER, (double)x, NULL};
+      }
+      return result;
+    }
+  }
+  ZxValue range = zx_call(r, args[0], args + 1, 3);
+  ZxRoots roots = {r->roots, &range, 1};
+  r->roots = &roots;
+  ZxValue result = zx_call(r, list, &range, 1);
+  r->roots = roots.parent;
+  return result;
+}
+
 /* Both execution engines use the same guard. The function and operands are
    already evaluated in source order. A miss runs the full language operation
    on those exact values, without repeating a read or a user callback. */
 static inline ZxValue zx_guarded(ZxRuntime *r, unsigned op, ZxValue fn,
                                  const ZxValue *args, size_t n) {
+  if (op == ZX_GUARD_RANGE_LIST && n == 4) {
+    return zx_range_list(r, fn, args);
+  }
   if (op == ZX_GUARD_ITER_VALUE && n == 1) {
     zx_heap_safepoint(r);
     return zx_iterator_value(r, fn, args[0]);

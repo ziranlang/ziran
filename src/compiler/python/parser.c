@@ -40,9 +40,11 @@ typedef struct Python {
 
 /* Preorder records terminated by an empty line. Only identifiers and JSON
  * literals cross the line boundary. Validate scope errors without executing
- * imports, decorators, defaults or any other part of the user program. */
+ * imports, decorators, defaults or any other part of the user program.
+ * Request the syntax tree directly from CPython. Ordinary decimal integers
+ * and printable ASCII literals need no JSON encoder on a fresh launch. */
 static const char grammar[] =
-    "import ast, json, sys, warnings\n"
+    "import _ast, sys, warnings\n"
     "warned = False\n"
     "show = warnings.showwarning\n"
     "def warning(*args, **kwargs):\n"
@@ -51,18 +53,19 @@ static const char grammar[] =
     "    show(*args, **kwargs)\n"
     "warnings.showwarning = warning\n"
     "data = sys.stdin.buffer.read()\n"
-    "tree = ast.parse(data, sys.argv[1])\n"
+    "tree = compile(data, sys.argv[1], 'exec', flags=_ast.PyCF_ONLY_AST)\n"
     "compile(tree, sys.argv[1], 'exec')\n"
     "lines = [0]\n"
     "for line in data.splitlines(True):\n"
     "    lines.append(lines[-1] + len(line))\n"
     "def record(field, node, literal=False):\n"
     "    kind = type(node).__name__\n"
-    "    if isinstance(node, ast.AST):\n"
+    "    if isinstance(node, _ast.AST):\n"
     "        offset = lines[getattr(node, 'lineno', 1)-1] + getattr(node, "
     "'col_offset', 0)\n"
     "        print(field, kind, offset)\n"
-    "        for key, value in ast.iter_fields(node):\n"
+    "        for key in node._fields:\n"
+    "            value = getattr(node, key, None)\n"
     "            if isinstance(value, list):\n"
     "                for item in value:\n"
     "                    record(key, item)\n"
@@ -74,7 +77,16 @@ static const char grammar[] =
     "        if isinstance(node, bytes): node = None\n"
     "        if isinstance(node, complex): node = [node.real, node.imag]\n"
     "        if literal and kind != 'ellipsis':\n"
-    "            node = json.dumps(node)\n"
+    "            if node is None:\n"
+    "                node = 'null'\n"
+    "            elif type(node) is bool:\n"
+    "                node = 'true' if node else 'false'\n"
+    "            elif (type(node) is str and node.isascii() and node.isprintable()\n"
+    "                  and '\"' not in node and '\\\\' not in node):\n"
+    "                node = '\"' + node + '\"'\n"
+    "            elif type(node) is not int:\n"
+    "                import json\n"
+    "                node = json.dumps(node)\n"
     "        print(field, kind, 0, node)\n"
     "    print()\n"
     "record('root', tree)\n"

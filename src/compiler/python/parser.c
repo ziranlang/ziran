@@ -1735,19 +1735,22 @@ static void with_statement(Python *p, Tree *n, Tree *item) {
   }
   unsigned id = ++p->serial;
   int async = is(n, "AsyncWith");
-  const char *wait = async ? "await " : "", *prefix = async ? "a" : "";
-  emit(p, "{const $ctx%u=", id);
+  const char *wait = async ? "await " : "";
+  /* Resolve both methods before entering. An entry failure must not invoke
+   * this manager's exit, and rebinding it in the body must have no effect. */
+  emit(p, "{const $ctx%u=$contextMethods(", id);
   expr(p, field(item, "context_expr"));
-  emit(p, ";const $tmp%u=%s$ctx%u.__%senter__();let $normal%u=true;try{", id, wait, id,
-       prefix, id);
+  emit(p, ",%s);const $tmp%u=%s$ctx%u.enter();let $normal%u=true;try{",
+       async ? "true" : "false", id, wait, id, id);
   if (field(item, "optional_vars")) {
     assign(p, field(item, "optional_vars"), id);
   }
   with_statement(p, n, more(item));
   emit(p,
-       "}catch($err){$normal%u=false;if(!$bool(%s$ctx%u.__%sexit__($err.kind,$err,null)"
-       "))throw $err;}finally{if($normal%u)%s$ctx%u.__%sexit__(null,null,null);}}",
-       id, wait, id, prefix, id, wait, id, prefix);
+       "}catch($err){$normal%u=false;if(!$bool(%s$ctx%u.exit($pythonType($err),$err,$"
+       "err.__traceback__??null)"
+       "))throw $err;}finally{if($normal%u)%s$ctx%u.exit(null,null,null);}}",
+       id, wait, id, id, wait, id);
 }
 
 static void try_statement(Python *p, Tree *n, unsigned id) {
@@ -2004,7 +2007,8 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       continue;
     }
     if ((!strcmp(module, "json") || !strcmp(module, "string") ||
-         !strcmp(module, "copy") || !strcmp(module, "copyreg")) &&
+         !strcmp(module, "copy") || !strcmp(module, "copyreg") ||
+         !strcmp(module, "contextlib")) &&
         strcmp(name, "*")) {
       emit(p, "$v_%s=$lib_%s", name, module);
       if (from) {

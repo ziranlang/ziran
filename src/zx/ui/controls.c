@@ -164,7 +164,8 @@ int zx_ui_activate(int index) {
     return 0;
   }
   Node *node = &zx_ui.bundle->node[index];
-  if ((node->event == 0xffff && !choice_kind(node) && !zx_ui_form_button(index)) ||
+  if ((node->event == 0xffff && !choice_kind(node) && !zx_ui_form_button(index) &&
+       !ui_node_web_link(node)) ||
       node->w <= 0 || node->h <= 0 || zx_ui_node_flag(node, SEM_DISABLED) ||
       zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
     return 0;

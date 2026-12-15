@@ -164,6 +164,17 @@ static inline ZxValue zx_lua_relation(ZxRuntime *r, unsigned op, ZxValue a, ZxVa
   return zx_lua_compare(r, op, a, b);
 }
 
+/* Double an initialized byte prefix, truncating its final copy at the
+   allocation boundary. The two spans never overlap. */
+static inline void zx_lua_repeat_prefix(void *data, size_t used, size_t total) {
+  unsigned char *out = data;
+  while (used && used < total) {
+    size_t chunk = used < total - used ? used : total - used;
+    memcpy(out + used, out, chunk);
+    used += chunk;
+  }
+}
+
 /* Input units are validated Lua bytes. No conversion or collection can
    intervene before the last unit is copied. */
 static inline ZxValue zx_lua_span(ZxRuntime *r, const uint16_t *text, size_t count) {

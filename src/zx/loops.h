@@ -3,6 +3,7 @@
 
 #include "heap.h"
 #include "lua_ops.h"
+#include "lua_fast.h"
 #include "trace_batch.h"
 #include "opcodes.h"
 #include <math.h>
@@ -342,11 +343,17 @@ static int loop_progression(ZxRuntime *r, ZxFrame *frame, const ZxLoop *loop,
   if (!out) {
     return 0;
   }
-  for (uint32_t i = 0; i < loop->count; i++) {
+  /* After one modulus the progression is back at its first residue.
+     Repeat the proven values, including a possibly incomplete last cycle. */
+  uint32_t period = delta ? modulus : 1;
+  uint32_t prefix = period < loop->count ? period : loop->count;
+  for (uint32_t i = 0; i < prefix; i++) {
     out[i] =
         conditional ? choices[value == compare] : (ZxValue){ZX_NUMBER, .number = value};
     value = loop_advance(value, delta, modulus);
   }
+  zx_lua_repeat_prefix(out, (size_t)prefix * sizeof *out,
+                       (size_t)loop->count * sizeof *out);
   return 1;
 }
 

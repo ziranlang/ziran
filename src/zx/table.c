@@ -181,12 +181,7 @@ static uint64_t hash_value(ZxValue key) {
   case ZX_BOOLEAN:
     return key.number ? 0x9e3779b97f4a7c15ull : 0x7f4a7c159e3779b9ull;
   case ZX_STRING:
-    /* Strings are immutable. Reuse the same low bits as object properties,
-       never a table slot, so rehashing needs no invalidation. */
-    if (!key.heap->property_hash) {
-      key.heap->property_hash = (uint32_t)zx_string_hash(key.heap);
-    }
-    return key.heap->property_hash;
+    return zx_property_hash(key.heap);
   default: {
     uintptr_t p = (uintptr_t)key.heap;
     return (uint64_t)(p >> 4) * 0x9e3779b97f4a7c15ull;

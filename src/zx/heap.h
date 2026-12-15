@@ -54,6 +54,15 @@ static inline uint64_t zx_string_hash(const ZxHeap *string) {
   return hash;
 }
 
+/* Strings are immutable. Cache low hash bits, never a bucket position, so
+   tables, object properties and collections can share the same result. */
+static inline uint32_t zx_property_hash(ZxHeap *key) {
+  if (!key->property_hash) {
+    key->property_hash = (uint32_t)zx_string_hash(key);
+  }
+  return key->property_hash;
+}
+
 /* Temporary argument vectors must survive callbacks, GC and fiber switches. */
 typedef struct {
   ZxStackChunk *stack;

@@ -74,7 +74,7 @@ ZxValue zx_collection_new(ZxRuntime *r, int kind) {
 
 static size_t collection_hash(ZxValue key) {
   if (key.type == ZX_STRING) {
-    return zx_string_hash(key.heap);
+    return zx_property_hash(key.heap);
   }
   /* SameValueZero folds both signs of zero and all NaN payloads. */
   uint64_t bits = 0;

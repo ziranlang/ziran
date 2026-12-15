@@ -561,16 +561,20 @@ def performance_table(caption, columns, rows):
 
 def python_performance():
     report = json.loads((SITE / "assets/python-benchmarks.json").read_text())
-    tiers = ["CPython", "ZX02", "ZX03", "ZX03 AOT"]
+    tiers = ["CPython", "ZX03 first", "ZX03 repeat", "ZX02", "ZX03", "ZX03 AOT"]
     rows = [(case["label"], [f'{case["medians_ms"][tier]:.2f} ms' for tier in tiers])
             for case in report["cases"].values()]
     table = performance_table("Headless Python medians", ["Workload", *tiers], rows)
     return (f'<h2 id="python-benchmark">Python core performance</h2>'
             f'<p>Median time from launch to exit over {report["runs"]} runs per workload and runtime on '
             f'{escape(report["system"])} {escape(report["machine"])}. Lower times are faster. '
-            f'CPython {escape(report["python"])} runs the source in isolated mode. The ZX interpreter opens '
-            'saved ZX02 and ZX03 images. The experimental ahead-of-time (AOT) package runs the same ZX03 image '
-            'with native code. Compilation and packaging are excluded.</p>'
+            f'CPython {escape(report["python"])} runs the source in isolated mode.</p>'
+            '<p><strong>From source</strong> · <code>./ziran run --target zx03 file.py</code> includes '
+            'launcher checks and compilation. ZX03 first starts with an empty compiler cache. '
+            'ZX03 repeat reuses the parsed Python syntax. Each run starts a new process.</p>'
+            '<p><strong>Prebuilt</strong> · ZX02 and ZX03 open saved images in the interpreter. '
+            'ZX03 AOT runs the same ZX03 image with packaged native code. These three times '
+            'exclude compilation and packaging.</p>'
             f'{table}<p>Launch order rotates each round. Every run must match CPython’s output. '
             'Separate profiling runs verify which functions ran as native code. These programs exercise loops, '
             'lists, generators, dictionaries, strings and object methods. The Tk comparison below includes window creation and drawing.</p>'

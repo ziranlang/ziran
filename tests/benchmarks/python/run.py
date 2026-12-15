@@ -25,8 +25,10 @@ CASES = {'batches': 'Nested loops', 'selection': 'Filtered list',
          'methods': 'Object methods'}
 
 
-def measure(cmd, expected, profile=None):
+def measure(cmd, expected, profile=None, cache=None):
     env = os.environ.copy()
+    if cache:
+        env['XDG_CACHE_HOME'] = str(cache)
     if profile:
         env['ZIRAN_EXECUTION_PROFILE'] = str(profile)
         env['ZIRAN_HEAP_PROFILE'] = str(profile.with_suffix('.heap.json'))
@@ -66,18 +68,44 @@ def compare(name, work, runs):
     def hashes():
         return {str(p.relative_to(work)): digest(p) for p in sorted(artifacts)}
 
+    # Measure the checkout launcher as users call it, including its build checks.
+    # Each first run gets a new cache. Repeated runs retain only compiler data,
+    # never a running process. Verify that the syntax entry actually gets reused.
+    source_cmd = [ROOT / 'ziran', 'run', '--target', 'zx03', source]
+    commands['ZX03 first'] = commands['ZX03 repeat'] = source_cmd
+    warm = work.parent / (name + '-warm')
+    measure(source_cmd, expected, cache=warm)
+    entry, = warm.glob('ziran/projects/*/compiler/python/*')
+    stamp = entry.stat().st_ctime_ns
+
+    def launch(tier, index, profile=None):
+        cache = None
+        if tier == 'ZX03 first':
+            cache = work.parent / f'{name}-first-{index}'
+            if cache.exists():
+                raise RuntimeError('First-run cache already exists')
+        elif tier == 'ZX03 repeat':
+            cache = warm
+        elapsed = measure(commands[tier], expected, profile, cache)
+        if cache and (not (cache / entry.relative_to(warm)).is_file() or
+                      entry.stat().st_ctime_ns != stamp):
+            raise RuntimeError('Unexpected Python syntax cache state')
+        return elapsed
+
     before = hashes()
     execution = {}
-    for tier in ('ZX02', 'ZX03', 'ZX03 AOT'):
+    for tier in commands:
+        if tier == 'CPython':
+            continue
         profile = work / (tier + '.tsv')
-        measure(commands[tier], expected, profile)
+        launch(tier, "profile", profile)
         execution[tier] = execution_counts(profile, tier == 'ZX03 AOT')
         execution[tier]['heap'] = json.loads(profile.with_suffix('.heap.json').read_text())
     samples = {tier: [] for tier in commands}
     order = list(commands)
-    for _ in range(runs):
+    for index in range(runs):
         for tier in order:
-            samples[tier].append(measure(commands[tier], expected))
+            samples[tier].append(launch(tier, index))
         order = order[1:] + order[:1]
     if before != hashes() or digest(source) != digest(HERE / source.name):
         raise RuntimeError('Benchmark inputs changed')
@@ -106,12 +134,14 @@ def main():
         binaries = [Path(shutil.copy2(ROOT / 'build' / name, work))
                     for name in ('ziran-compile', 'ziran-run')]
         inputs = {p.name: p for p in binaries}
-        inputs.update({'CPython': Path(sys.executable), 'python/run.py': HERE / 'run.py',
+        inputs.update({'ziran': ROOT / 'ziran', 'Makefile': ROOT / 'Makefile',
+                       'CPython': Path(sys.executable), 'python/run.py': HERE / 'run.py',
                        'tk/run.py': HERE.parent / 'tk/run.py',
                        **{name + '.py': HERE / (name + '.py') for name in CASES}})
         tools = {k: digest(p) for k, p in inputs.items()}
         cases = {name: compare(name, work / name, args.runs) for name in CASES}
-        if tools != {k: digest(p) for k, p in inputs.items()}:
+        if (tools != {k: digest(p) for k, p in inputs.items()} or
+                any(digest(ROOT / 'build' / p.name) != tools[p.name] for p in binaries)):
             raise RuntimeError('Benchmark inputs or tools changed during measurement')
         report = dict(measured=datetime.now(timezone.utc).isoformat(), system=platform.system(),
                       machine=platform.machine(), python=platform.python_version(), runs=args.runs,

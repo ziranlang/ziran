@@ -378,3 +378,7 @@
 	path = modules/raylib
 	url = https://git.waozi.xyz/ziran/raylib.git
 	branch = master
+[submodule "modules/direct2d"]
+	path = modules/direct2d
+	url = https://git.waozi.xyz/ziran/direct2d.git
+	branch = master

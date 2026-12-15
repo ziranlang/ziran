@@ -93,6 +93,54 @@ static void image(const char *name, Image im) {
   printf("%s %d %d %d %d\n", name, im.width, im.height, im.format, sum);
 }
 
+static void cubemaps(void) {
+  const int w[] = {2, 18, 12, 20, 5}, h[] = {12, 3, 16, 15, 5};
+  printf("LoadTextureCubemap");
+  for (int i = 0; i < 5; i++) {
+    Image faces = GenImageChecked(w[i], h[i], 1, 1, BLUE, RED);
+    TextureCubemap cube =
+        LoadTextureCubemap(faces, i == 2 ? CUBEMAP_LAYOUT_CROSS_THREE_BY_FOUR
+                                         : CUBEMAP_LAYOUT_AUTO_DETECT);
+    printf(" %d %d %d %d %d", IsTextureValid(cube), cube.width, cube.height,
+           cube.format, cube.mipmaps);
+    UnloadTexture(cube);
+    UnloadImage(faces);
+  }
+  printf("\n");
+}
+
+static void gif_cases(void) {
+  /* GIF89a with a two-color global palette. The second frame redraws one
+   * pixel of the previous frame using a local color table. */
+  unsigned char gif[] = {
+      'G', 'I', 'F', '8', '9',  'a',  2, 0, 1,    0,    128,  0,   0,    220,  40,
+      10,  20,  150, 240, 0x21, 0xf9, 4, 4, 5,    0,    0,    0,   0x2c, 0,    0,
+      0,   0,   2,   0,   1,    0,    0, 2, 2,    0x44, 0x0a, 0,   0x21, 0xf9, 4,
+      4,   5,   0,   0,   0,    0x2c, 1, 0, 0,    0,    1,    0,   1,    0,    128,
+      0,   235, 90,  180, 120,  0,    2, 2, 0x44, 1,    0,    0x3b};
+  Image still = LoadImageFromMemory(".gif", gif, sizeof(gif));
+  Color first = GetImageColor(still, 1, 0);
+  UnloadImage(still);
+  int count = 0;
+  Image animation = LoadImageAnimFromMemory(".gif", gif, sizeof(gif), &count);
+  Color *pixels = animation.data;
+  if (count == 2 && pixels) {
+    printf("LoadImageAnimFromMemory %d %d %d %d %d %d %d %d %d\n", first.b,
+           animation.width, animation.height, count, pixels[0].r, pixels[1].b,
+           pixels[2].r, pixels[3].g, pixels[3].a);
+  }
+  UnloadImage(animation);
+  SaveFileData("clip.gif", gif, sizeof(gif));
+  animation = LoadImageAnim("clip.gif", &count);
+  pixels = animation.data;
+  if (count == 2 && pixels) {
+    printf("LoadImageAnim %d %d %d %d %d %d %d\n", animation.format, count, pixels[0].g,
+           pixels[1].r, pixels[2].a, pixels[3].b, pixels[3].r);
+  }
+  UnloadImage(animation);
+  FileRemove("clip.gif");
+}
+
 static void images(void) {
   SetRandomSeed(934);
   int first = GetRandomValue(-200, 500);
@@ -106,6 +154,9 @@ static void images(void) {
   UnloadRandomSequence(sequence);
   Image noise = GenImageWhiteNoise(8, 6, 0.45f);
   image("GenImageWhiteNoise", noise);
+  UnloadImage(noise);
+  noise = GenImagePerlinNoise(13, 7, -2, 3, 1.75f);
+  image("GenImagePerlinNoise", noise);
   UnloadImage(noise);
   noise = GenImageCellular(9, 8, 3);
   image("GenImageCellular", noise);
@@ -321,6 +372,62 @@ static void file_callbacks(void) {
   SetSaveFileTextCallback(NULL);
 }
 
+static int has_path(FilePathList files, const char *expected) {
+  for (unsigned i = 0; i < files.count; i++) {
+    if (!strcmp(files.paths[i], expected)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void directories(void) {
+  const char *root = "rl-fixtures";
+  int create = MakeDirectory("rl-fixtures/sub");
+  printf("MakeDirectory %d %d %d\n", create, MakeDirectory(root), MakeDirectory(""));
+  printf("DirectoryExists %d %d %d\n", DirectoryExists(root),
+         DirectoryExists("rl-fixtures/sub"), DirectoryExists("rl-fixtures/missing"));
+  SaveFileText("rl-fixtures/a.txt", "hello");
+  SaveFileText("rl-fixtures/b.dat", "abc");
+  SaveFileText("rl-fixtures/sub/c.txt", "nested");
+  printf("GetFileModTime %d %d\n", GetFileModTime("rl-fixtures/a.txt") > 0,
+         GetFileModTime("rl-fixtures/missing") == 0);
+  printf("GetDirectoryFileCount %d %d\n", (int)GetDirectoryFileCount(root),
+         (int)GetDirectoryFileCount("rl-fixtures/missing"));
+  printf("GetDirectoryFileCountEx %d %d %d %d\n",
+         (int)GetDirectoryFileCountEx(root, ".txt", true),
+         (int)GetDirectoryFileCountEx(root, "FILES*", false),
+         (int)GetDirectoryFileCountEx(root, "DIRS*", true),
+         (int)GetDirectoryFileCountEx(root, "*.*", true));
+  FilePathList files = LoadDirectoryFiles(root);
+  printf("LoadDirectoryFiles %d %d %d %d\n", (int)files.count,
+         has_path(files, "rl-fixtures/a.txt"), has_path(files, "rl-fixtures/sub"),
+         has_path(files, "rl-fixtures/sub/c.txt"));
+  UnloadDirectoryFiles(files);
+  files = LoadDirectoryFilesEx(root, ".txt", true);
+  printf("LoadDirectoryFilesEx %d %d %d %d\n", (int)files.count,
+         has_path(files, "rl-fixtures/a.txt"), has_path(files, "rl-fixtures/b.dat"),
+         has_path(files, "rl-fixtures/sub/c.txt"));
+  UnloadDirectoryFiles(files);
+  char start[4096];
+  strcpy(start, GetWorkingDirectory());
+  int cd = ChangeDirectory("rl-fixtures/sub");
+  printf("ChangeDirectory %d %d %d %d\n", cd, FileExists("c.txt"),
+         FileExists("../a.txt"), ChangeDirectory("missing"));
+  const char *wd = GetWorkingDirectory();
+  printf("GetWorkingDirectory %d %d %d\n", IsPathAbsolute(wd),
+         strstr(wd, "/rl-fixtures/sub") != NULL, strcmp(wd, start) != 0);
+  const char *app = GetApplicationDirectory();
+  printf("GetApplicationDirectory %d %d %d\n", IsPathAbsolute(app),
+         DirectoryExists(app), app[strlen(app) - 1] == '/');
+  ChangeDirectory(start);
+  FileRemove("rl-fixtures/sub/c.txt");
+  FileRemove("rl-fixtures/a.txt");
+  FileRemove("rl-fixtures/b.dat");
+  remove("rl-fixtures/sub");
+  remove(root);
+}
+
 static void data_cases(void) {
   file_callbacks();
   unsigned char *bytes = MemAlloc(6);
@@ -345,15 +452,18 @@ static void data_cases(void) {
   txt = LoadFileText(file);
   printf("FileTextReplace %d %s\n", ret, txt);
   UnloadFileText(txt);
-  ret = FileCopy(file, "copy.txt");
-  printf("FileCopy %d %d\n", ret, GetFileLength("copy.txt"));
-  ret = FileMove("copy.txt", "moved.txt");
-  printf("FileMove %d %d %d\n", ret, FileExists("copy.txt"),
-         GetFileLength("moved.txt"));
-  ret = FileRename("moved.txt", "renamed.txt");
+  ret = FileCopy(file, "rl-copy/new/copy.txt");
+  printf("FileCopy %d %d\n", ret, GetFileLength("rl-copy/new/copy.txt"));
+  ret = FileMove("rl-copy/new/copy.txt", "rl-copy/other/moved.txt");
+  printf("FileMove %d %d %d\n", ret, FileExists("rl-copy/new/copy.txt"),
+         GetFileLength("rl-copy/other/moved.txt"));
+  ret = FileRename("rl-copy/other/moved.txt", "renamed.txt");
   printf("FileRename %d %d\n", ret, FileExists("renamed.txt"));
   ret = FileRemove("renamed.txt");
   printf("FileRemove %d %d\n", ret, FileExists("renamed.txt"));
+  remove("rl-copy/new");
+  remove("rl-copy/other");
+  remove("rl-copy");
   unsigned char blob[] = {65, 0, 66, 255, 4};
   printf("SaveFileData %d\n", SaveFileData(file, blob, 5));
   bytes = LoadFileData(file, &n);
@@ -1607,12 +1717,15 @@ int main(void) {
   geometry();
   colors();
   images();
+  gif_cases();
   text();
   words();
   data_cases();
+  directories();
   paint();
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
   InitWindow(40, 32, "ZX");
+  cubemaps();
   target = LoadRenderTexture(80, 24);
   begin();
   DrawFPS(2, 2);

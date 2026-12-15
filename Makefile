@@ -57,6 +57,7 @@ ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_builder.h src/z
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/zx/host_bindings.h
 ZX_HEADERS += src/zx/string_methods.h src/zx/string_case.h src/zx/unicode_lower.h src/zx/unicode_upper.h
 ZX_HEADERS += src/zx/small_heap.h src/zx/packed_leaf.h
+ZX_HEADERS += src/zx/trace_compiler.h src/zx/trace_x64.h
 ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/trace_batch.h src/zx/trace_lua.h
 ZX_HEADERS += src/zx/native_abi.h src/zx/closure.h src/zx/ops03.h src/zx/read03.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h

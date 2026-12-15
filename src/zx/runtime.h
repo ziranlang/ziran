@@ -285,6 +285,8 @@ typedef struct {
   int writes;
   ZxRowFunction rows;
   ZxIteratorSpan iterator;
+  /* Optional entry when the caller consumes only the first result. */
+  ZxNative first;
 } ZxNativeEntry;
 
 typedef struct {
@@ -547,6 +549,8 @@ ZxValue zx_value_service(ZxRuntime *, ZxValue name);
 void zx_register_native(ZxRuntime *, const char *name, ZxNative function);
 void zx_register_rows(ZxRuntime *, ZxNative, ZxRowFunction);
 void zx_register_iterator(ZxRuntime *, ZxNative, ZxIteratorSpan);
+void zx_register_first(ZxRuntime *, ZxNative, ZxNative);
+ZxValue zx_native_first(ZxRuntime *, ZxValue, const ZxValue *, size_t, int);
 void zx_register_batch_method(ZxRuntime *, ZxNative function, ZxBatchMethod batch,
                               int writes);
 void zx_register_native_with_captures(ZxRuntime *, const char *name, ZxNative function,

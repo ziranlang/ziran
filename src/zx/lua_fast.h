@@ -263,8 +263,12 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
   r->roots = &roots;
   ZxValue value;
   if (fn.heap->builtin == ZX_HEAP_NATIVE) {
-    value = flags & ZX_LUA_RECEIVER ? zx_native_method_call(r, fn, args, count)
-                                    : zx_native_call(r, fn, args, count);
+    if (!(flags & ZX_LUA_KEEP) && !r->lua_debug_event) {
+      value = zx_native_first(r, fn, args, count, !!(flags & ZX_LUA_RECEIVER));
+    } else {
+      value = flags & ZX_LUA_RECEIVER ? zx_native_method_call(r, fn, args, count)
+                                      : zx_native_call(r, fn, args, count);
+    }
   } else {
     value = zx_call_sync_closure(r, fn, args, count);
     if (entry && (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN)) {

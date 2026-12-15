@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve open streams across portable hard links, resolve symbolic links
+  relative to their parent directory and expose file identity, permissions and
+  timestamps to Python file and path operations.
+
 - Add `argparse` help formatting, option groups, defaults, typed options and
   intermixed parsing. Compare all 36 pinned names with CPython in six languages.
 

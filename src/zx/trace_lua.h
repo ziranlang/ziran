@@ -171,10 +171,12 @@ static inline int zx_trace_index(const ZxHeap *h, ZxValue key, int length,
    the original text when possible. A case change needs scratch storage and
    the ordinary Unicode implementation for non-ASCII inputs. No field may
    become a heap reference, a new map key or a persistent cache entry. */
+enum { ZX_TRACE_COLUMNS = 8 };
+
 typedef struct {
   uint16_t mapped[256];
-  ZxHeap spans[8];
-  ZxValue items[8];
+  ZxHeap spans[ZX_TRACE_COLUMNS];
+  ZxValue items[ZX_TRACE_COLUMNS];
   unsigned count;
 } ZxTraceWords;
 
@@ -220,6 +222,55 @@ static inline const ZxValue *zx_trace_word(const ZxTraceWords *words, double ind
   return index >= 0 && index < words->count && (unsigned)index == index
              ? words->items + (unsigned)index
              : NULL;
+}
+
+/* A row projection is pure within one batch. Only the input string identity,
+   parsed number and address of an existing numeric entry survive the pull.
+   The address is stable, but its value must be read again on every iteration. */
+typedef struct {
+  int change, key, number;
+} ZxTraceProjection;
+
+typedef struct {
+  const ZxHeap *input;
+  ZxValue *slot;
+  double number;
+} ZxTraceRow;
+
+enum { ZX_TRACE_ROWS = 16 };
+
+static inline const ZxTraceRow *zx_trace_row(ZxTraceRow *rows, ZxTraceProjection p,
+                                             ZxValue input, ZxHeap *target) {
+  if (input.type != ZX_STRING) {
+    return NULL;
+  }
+  uintptr_t id = (uintptr_t)input.heap;
+  ZxTraceRow *row = rows + (((id >> 4) ^ (id >> 9)) & (ZX_TRACE_ROWS - 1));
+  if (row->input == input.heap) {
+    return row;
+  }
+  ZxTraceWords words;
+  if (!zx_trace_words(&words, input, p.change)) {
+    return NULL;
+  }
+  const ZxValue *field = zx_trace_word(&words, p.number);
+  double number;
+  if (!field || !zx_plain_int(*field, &number)) {
+    return NULL;
+  }
+  ZxValue *slot = NULL;
+  if (target) {
+    const ZxValue *key = zx_trace_word(&words, p.key);
+    if (!key || target->type != ZX_USERDATA || target->items[2].type != ZX_VOID) {
+      return NULL;
+    }
+    slot = zx_map_slot((ZxValue){ZX_USERDATA, .heap = target}, *key);
+    if (!slot || slot->type != ZX_NUMBER) {
+      return NULL;
+    }
+  }
+  *row = (ZxTraceRow){input.heap, slot, number};
+  return row;
 }
 
 /* A batch cannot call user code or relocate map entries. Cache only successful

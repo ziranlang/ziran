@@ -30,6 +30,22 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
               dst, s->bits);
     } else if (s->op == ZX_TRACE_NOT) {
       fprintf(out, "      double t%u = !t%u;\n", dst, s->left);
+    } else if (s->op == ZX_TRACE_ROW) {
+      ZxTraceProjection p = t->projection;
+      fprintf(out,
+              "      if (cursor + batch >= state[0].heap->length) break;\n"
+              "      const ZxTraceRow *row = zx_trace_row(rows,"
+              "(ZxTraceProjection){%d,%d,%d},state[0].heap->items[cursor+batch],",
+              p.change, p.key, p.number);
+      if (t->store) {
+        fprintf(out, "t%u", t->store - 1);
+      } else {
+        fputs("NULL", out);
+      }
+      fprintf(out, ");\n      if (!row) break;\n      double t%u = row->number;\n",
+              dst);
+    } else if (s->op == ZX_TRACE_ROW_GET) {
+      fprintf(out, "      double t%u = row->slot->number;\n", dst);
     } else if (s->op == ZX_TRACE_SPLIT) {
       fprintf(out,
               "      ZxTraceWords words;\n      if (!zx_trace_words(&words,*t%u,%u)) "
@@ -98,7 +114,12 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
 }
 
 static void emit_trace_commit(FILE *out, const ZxScalarTrace *t) {
-  if (t->store && zx_trace_boxed_key(t, t->key)) {
+  if (t->store && t->row) {
+    fprintf(out,
+            "      undo = (ZxTraceWrite){row->slot,row->slot->number,NULL};\n"
+            "      row->slot->number = t%u;\n",
+            t->element);
+  } else if (t->store && zx_trace_boxed_key(t, t->key)) {
     fprintf(out, "      if (!zx_trace_key_store(t%u,*t%u,t%u,&undo,slots)) break;\n",
             t->store - 1, t->key, t->element);
   } else if (t->store) {
@@ -390,6 +411,9 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             i);
     trace_reference(out, p, f, regs, i);
     fputs(num ? ".number;\n" : ".heap;\n", out);
+  }
+  if (t->row) {
+    fputs("    ZxTraceRow rows[ZX_TRACE_ROWS] = {0};\n", out);
   }
   if (t->store) {
     fputs("    ZxTraceWrite undo = {0};\n", out);

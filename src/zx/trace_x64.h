@@ -362,6 +362,33 @@ static int loop_path(ZxLoopBuffer *b, const ZxScalarTrace *t, unsigned first,
       *header = b->used;
     }
     const ZxTraceStep *s = t->steps + i;
+    if (s->op == ZX_TRACE_ROW) {
+      if (!t->row || pulled || i < t->invariant || !t->iterator ||
+          fork < ZX_TRACE_STEPS || t->append) {
+        return 0;
+      }
+      pulled = 1;
+      /* The scratch buffer contains slots followed by parsed numbers.
+         Only the validated prefix can be consumed by generated code. */
+      ZX_EMIT(0x44, 0x39, 0xd8); /* cmp eax, r11d */
+      loop_exit(b, 0x83);
+      if (t->store) {
+        ZX_EMIT(0x4d, 0x8b, 0x0c, 0xc2); /* mov r9, [r10 + rax*8] */
+      }
+      ZX_EMIT(0xf2, 0x41, 0x0f, 0x10, 0x84, 0xc2);
+      uint32_t offset = ZX_TRACE_BATCH * sizeof(ZxValue *);
+      loop_bytes(b, &offset, 4);
+      loop_operand(b, 0x11, 0, ZX_TRACE_REGS + i);
+      continue;
+    }
+    if (s->op == ZX_TRACE_ROW_GET) {
+      if (!t->row || !t->store || !pulled) {
+        return 0;
+      }
+      ZX_EMIT(0xf2, 0x41, 0x0f, 0x10, 0x41, offsetof(ZxValue, number));
+      loop_operand(b, 0x11, 0, ZX_TRACE_REGS + i);
+      continue;
+    }
     if (s->op == ZX_TRACE_KEY_NEXT) {
       /* The caller resolves a prefix of existing numeric map entries.
          R9 points at this iteration's slot. Never retain a value across
@@ -472,7 +499,7 @@ static int loop_emit(ZxLoopBuffer *b, const ZxScalarTrace *t,
   if (t->append) {
     ZX_EMIT(0x49, 0x89, 0xd0, 0x4d, 0x8b, 0x08); /* r8 = output, r9 = output->items */
   }
-  if (t->store) {
+  if (t->store || t->row) {
     ZX_EMIT(0x49, 0x89, 0xd0); /* r8 = output */
     ZX_EMIT(0x4c, 0x8b, 0x52, offsetof(ZxLoopOutput, slots));
     ZX_EMIT(0x44, 0x8b, 0x5a, offsetof(ZxLoopOutput, capacity));
@@ -534,8 +561,8 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
   compiler->attempts++;
   ZxLoopBuffer buffer = {.used = ZX_JIT_PREFIX};
   if (loop_emit(&buffer, t, other, fork)) {
-    if ((t->append || t->store) && !compiler->output) {
-      compiler->output = malloc(ZX_TRACE_BATCH * sizeof(double));
+    if ((t->append || t->store || t->row) && !compiler->output) {
+      compiler->output = malloc(ZX_TRACE_BATCH * (sizeof(ZxValue *) + sizeof(double)));
       if (!compiler->output) {
         zx_error("cannot allocate ZX03 loop output");
       }
@@ -552,7 +579,7 @@ zx_jit_compile(ZxLoopCompiler *compiler, ZxLoopCode *code, const ZxScalarTrace *
     }
     compiler->compiled++;
     compiler->bytes += buffer.used - ZX_JIT_PREFIX;
-    if (t->store) {
+    if (t->store || t->row) {
       code->lookahead = ZX_TRACE_BATCH;
       for (unsigned i = 0; i < t->count; ++i) {
         unsigned op = t->steps[i].op;

@@ -370,6 +370,19 @@ static void bind_constructor_source(Frontend *f, SourceModule *m, Node *call) {
   bind_constructor_candidate(f, m, call, callee);
 }
 
+static Node *bound_name(Node *pattern, const char *name) {
+  if (pattern->kind == N_NAME) {
+    return !strcmp(pattern->text, name) ? pattern : NULL;
+  }
+  for (Node *item = pattern->items; item; item = item->next) {
+    Node *found = item->a ? bound_name(item->a, name) : NULL;
+    if (found) {
+      return found;
+    }
+  }
+  return NULL;
+}
+
 static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *decl,
                     int global) {
   if (!p) {
@@ -382,6 +395,22 @@ static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p, Node *d
       if (existing->declaration == decl && p->symbol == existing) {
         p->symbol = existing;
         return;
+      }
+      if (existing->declaration == decl && decl->kind == N_BIND &&
+          !(decl->flags & F_VAR) && !frontend_javascript_source(p->source)) {
+        /* For a repeated destructuring name, report each identifier rather
+         * than the start of the enclosing pattern. */
+        Node *first = bound_name(decl->a, p->text);
+        if (first && first != p) {
+          source_diagnostic(p->source, first->start,
+                            "TS2451: Cannot redeclare block-scoped variable '%s'.",
+                            p->text);
+          source_diagnostic(p->source, p->start,
+                            "TS2451: Cannot redeclare block-scoped variable '%s'.",
+                            p->text);
+          p->symbol = existing;
+          return;
+        }
       }
       if ((decl->flags & F_VAR) && ((existing->declaration->flags & F_VAR) ||
                                     existing->declaration->kind == N_PARAM)) {
@@ -475,6 +504,18 @@ static void bind_var_pattern(Scope *scope, Node *p) {
     Symbol *visible = frontend_find(scope, p->text, 0);
     if (visible != p->symbol) {
       Node *decl = visible ? visible->declaration : NULL;
+      Node *owner = visible && visible->scope ? visible->scope->owner : NULL;
+      if (owner &&
+          (owner->kind == N_FOR_OF || owner->kind == N_FOR_IN ||
+           owner->kind == N_FOR) &&
+          decl && decl->kind == N_BIND && !(decl->flags & F_VAR) &&
+          !frontend_javascript_source(p->source)) {
+        source_diagnostic(p->source, p->start,
+                          "TS2481: Cannot initialize outer scoped variable '%s' in the "
+                          "same scope as a block scoped declaration.",
+                          p->text);
+        return;
+      }
       if (!decl || decl->kind != N_TRY || decl->b->kind != N_NAME) {
         source_error(p->source, p->start,
                      "TS2451: cannot redeclare block-scoped variable %s", p->text);
@@ -705,6 +746,60 @@ static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node, int gl
   }
 }
 
+/* Defaults execute left to right. A nested function closes over the same
+ * bindings but does not read them until it is called. */
+static void check_default_reference(Node *target, Node *value, unsigned depth) {
+  if (!value || depth > 512 || value->kind == N_FUNCTION) {
+    return;
+  }
+  if (value->kind == N_NAME && value->symbol) {
+    Node *decl = value->symbol->declaration;
+    if (!decl || (decl->kind != N_PARAM && decl->kind != N_BIND) ||
+        (decl->flags & F_VAR) || !decl->a) {
+      return;
+    }
+    /* A later declaration in an enclosing function is not in the default's
+     * temporal dead zone. It may be initialized by the time of the call. */
+    if (value->symbol->scope != target->scope) {
+      return;
+    }
+    Node *name = bound_name(decl->a, value->text);
+    if (!name || name->source != target->source || name->start < target->start) {
+      return;
+    }
+    int self = bound_name(target, value->text) == name;
+    int contextual_any = decl->kind == N_BIND && decl->b && decl->b->kind == N_CAST &&
+                         decl->b->annotation &&
+                         decl->b->annotation->kind == N_TYPE_NAME &&
+                         !strcmp(decl->b->annotation->text, "any");
+    if (self && !decl->annotation && !contextual_any) {
+      source_diagnostic(name->source, name->start,
+                        "TS7022: '%s' implicitly has type 'any' because it references "
+                        "itself in its initializer.",
+                        name->text);
+    }
+    if (decl->kind == N_PARAM) {
+      source_diagnostic(value->source, value->start,
+                        self ? "TS2372: Parameter '%s' cannot reference itself."
+                             : "TS2373: Parameter initializer cannot reference "
+                               "identifier '%s' declared after it.",
+                        name->text);
+    } else {
+      source_diagnostic(
+          value->source, value->start,
+          "TS2448: Block-scoped variable '%s' used before its declaration.",
+          name->text);
+    }
+    return;
+  }
+  check_default_reference(target, value->a, depth + 1);
+  check_default_reference(target, value->b, depth + 1);
+  check_default_reference(target, value->c, depth + 1);
+  for (Node *item = value->items; item; item = item->next) {
+    check_default_reference(target, item, depth + 1);
+  }
+}
+
 /* A computed key or default initializer is evaluated in the declaration's
  * lexical scope, after all the pattern's names have been declared. */
 static void bind_defaults(Frontend *f, SourceModule *m, Scope *scope, Node *target) {
@@ -715,6 +810,9 @@ static void bind_defaults(Frontend *f, SourceModule *m, Scope *scope, Node *targ
     if (item->kind != N_EMPTY) {
       bind_node(f, m, scope, item->c);
       bind_node(f, m, scope, item->b);
+      if (item->b && !frontend_javascript(m)) {
+        check_default_reference(item->a, item->b, 0);
+      }
       bind_defaults(f, m, scope, item->a);
     }
   }
@@ -853,8 +951,13 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       }
       p->scope = child;
       pattern(f, m, child, p->a, p, 0);
+    }
+    for (Node *p = n->items; p; p = p->next) {
       bind_defaults(f, m, child, p->a);
       bind_node(f, m, child, p->b);
+      if (p->b && !frontend_javascript(m)) {
+        check_default_reference(p->a, p->b, 0);
+      }
     }
     if (n->a->kind == N_BLOCK) {
       block(f, m, child, n->a, 0);

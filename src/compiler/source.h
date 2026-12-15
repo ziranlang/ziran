@@ -197,6 +197,8 @@ enum {
   F_CONST_ENUM_INITIALIZER = 1 << 21,
   /* N_NAME for a super reference already rejected by the class grammar. */
   F_INVALID_SUPER = 1 << 20,
+  /* A synthetic N_BINARY assignment to an existing for-in target. */
+  F_FOR_IN_WRITE = 1 << 24,
   /* N_EMPTY carrying a non-ambient function overload declaration. */
   F_FUNCTION_SIGNATURE = 1 << 22,
   /* N_FUNCTION introduced by the function keyword, distinct from a method. */

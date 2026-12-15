@@ -119,7 +119,10 @@ void parse_binding_name(Parser *p) {
   if ((token_is(&p->lex, "eval") || token_is(&p->lex, "arguments")) &&
       !p->static_block) {
     source_diagnostic(p->lex.source, p->lex.token.start,
-                      "TS1100: Invalid use of '%s' in strict mode.", p->lex.token.text);
+                      p->class_depth
+                          ? "TS1210: Invalid use of '%s' in strict mode within a class."
+                          : "TS1100: Invalid use of '%s' in strict mode.",
+                      p->lex.token.text);
   }
 }
 

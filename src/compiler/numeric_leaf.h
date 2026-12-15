@@ -2,6 +2,7 @@
 #define ZIRAN_COMPILER_NUMERIC_LEAF_H
 
 #include "../zx/lua_ops.h"
+#include "byte_reader.h"
 
 /* A scalar path has one guard, before its first instruction. Every reachable
    edge must prove the types used at its destination, including backedges.
@@ -315,6 +316,7 @@ static void emit_numeric_leaf(FILE *out, const ZxProgram *p, const ZxFunction *f
   LeafFacts in[LEAF_OPS] = {0};
   LeafGuards guards = {0};
   if (!leaf_analyze(p, f, in, &guards)) {
+    emit_byte_reader(out, p, f);
     return;
   }
   /* Decline if a frame, callback or collection might be observable. Neither

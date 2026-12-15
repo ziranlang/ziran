@@ -27,6 +27,33 @@ static inline int zx_table_dense_end(const ZxHeap *heap) {
   return heap->table_sparse_end != UINT32_MAX && heap->table_sparse_end <= heap->length;
 }
 
+/* Raw table lookup for byte keys. Image literals and library keys can be
+   distinct strings. A missing field leaves metamethod dispatch to the caller. */
+static inline ZxValue zx_lua_byte_field(ZxValue object, ZxValue key) {
+  ZxTable *table = object.heap->data;
+  uint32_t hash = key.heap->property_hash;
+  if (!table->capacity || !hash) {
+    return zx_table_get(object, key);
+  }
+  size_t mask = table->capacity - 1;
+  for (size_t i = hash & mask;; i = (i + 1) & mask) {
+    ZxTableNode *node = &table->nodes[i];
+    if (node->key.type == ZX_VOID) {
+      return (ZxValue){0};
+    }
+    if (node->key.type != ZX_STRING) {
+      continue;
+    }
+    ZxHeap *stored = node->key.heap;
+    if (stored == key.heap ||
+        (stored->property_hash == hash && stored->length == key.heap->length &&
+         !memcmp(stored->text, key.heap->text,
+                 stored->length * sizeof *stored->text))) {
+      return node->value;
+    }
+  }
+}
+
 static inline ZxValue zx_lua_fetch(ZxRuntime *r, ZxValue object, ZxValue key,
                                    uint32_t name) {
   if (object.type == ZX_TABLE) {
@@ -37,34 +64,10 @@ static inline ZxValue zx_lua_fetch(ZxRuntime *r, ZxValue object, ZxValue key,
         return heap->items[index - 1];
       }
     } else if (key.type == ZX_STRING && key.heap->builtin == ZX_HEAP_BYTES) {
-      /* Image literals and library keys can be distinct strings. Probe
-         the table's linear chain directly, including equal byte strings. */
-      ZxTable *table = heap->data;
-      uint32_t hash = key.heap->property_hash;
-      if (table->capacity && hash) {
-        size_t mask = table->capacity - 1;
-        for (size_t i = hash & mask;; i = (i + 1) & mask) {
-          ZxTableNode *node = &table->nodes[i];
-          if (node->key.type == ZX_VOID) {
-            if (table->metatable.type != ZX_TABLE) {
-              return (ZxValue){0};
-            }
-            break;
-          }
-          if (node->key.type != ZX_STRING) {
-            continue;
-          }
-          ZxHeap *stored = node->key.heap;
-          if (stored == key.heap ||
-              (stored->property_hash == hash && stored->length == key.heap->length &&
-               !memcmp(stored->text, key.heap->text,
-                       stored->length * sizeof *stored->text))) {
-            if (node->value.type != ZX_VOID || table->metatable.type != ZX_TABLE) {
-              return node->value;
-            }
-            break;
-          }
-        }
+      ZxValue value = zx_lua_byte_field(object, key);
+      if (value.type != ZX_VOID ||
+          ((ZxTable *)heap->data)->metatable.type != ZX_TABLE) {
+        return value;
       }
     }
   }

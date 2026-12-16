@@ -1129,10 +1129,10 @@ static uint32_t address_of(Emit *e, CExpr *expr) {
   case CX_MEMBER:
     return pack_address(e, lvalue_address(e, expr));
   case CX_COMPOUND: {
-    size_t slots = (c99_sizeof(e->m->c, expr->type) + 3) / 4;
+    size_t slots = (c99_sizeof(e->m->c, expr->cast) + 3) / 4;
     uint32_t block = new_block(e, slots);
     uint32_t object = make_object(e, block, const32(e, 0.0));
-    init_aggregate(e, object, expr->type, expr->b);
+    init_aggregate(e, object, expr->cast, expr->b);
     return object;
   }
   default:
@@ -2904,10 +2904,10 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     expression(e, expr->a);
     return expression(e, expr->b);
   case CX_COMPOUND: {
-    size_t slots = (c99_sizeof(e->m->c, expr->type) + 3) / 4;
+    size_t slots = (c99_sizeof(e->m->c, expr->cast) + 3) / 4;
     uint32_t block = new_block(e, slots);
     uint32_t object = make_object(e, block, const32(e, 0.0));
-    init_aggregate(e, object, expr->type, expr->b);
+    init_aggregate(e, object, expr->cast, expr->b);
     return object;
   }
   case CX_CALL: {

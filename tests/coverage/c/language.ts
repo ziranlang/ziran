@@ -4,6 +4,44 @@ const { cases, add } = suite("");
 export const language = cases;
 
 add(
+  "6.5.2.5",
+  "compound-array-decay",
+  "assert(sum((const int[]){2,3,7},3)==12); const int *p=(const int[4]){1,4,9,16}; assert(p[3]==16); const char *s=(const char[]){\"cafe\"}; assert(s[4]==0 && s[2]=='f'); const int *d=(const int[]){[3]=12,[0]=5}; assert(d[0]==5 && d[1]==0 && d[3]==12);",
+  "static int sum(const int *a, unsigned n){int r=0;for(unsigned i=0;i<n;i++)r+=a[i];return r;}"
+);
+
+add(
+  "6.7.2.1",
+  "flexible-array-storage",
+  "struct Packet *p = malloc(sizeof *p + 37); assert(p); p->length=37; for(unsigned i=0;i<p->length;i++) p->bytes[i]=(unsigned char)(i+3); assert(p->bytes[0]==3 && p->bytes[36]==39); assert((char *)p->bytes-(char *)p == offsetof(struct Packet, bytes)); free(p);",
+  "#include <stdlib.h>\n#include <stddef.h>\nstruct Packet { unsigned length; unsigned char bytes[]; };"
+);
+add(
+  "6.7.2.1",
+  "flexible-array-alignment",
+  "assert(sizeof(struct Aligned)==sizeof(double)); assert(offsetof(struct Aligned, data)==sizeof(double)); struct Aligned *p=malloc(sizeof *p+3*sizeof(double)); assert(p); p->tag=4; p->data[0]=1.25; p->data[2]=9.5; assert(p->tag==4 && p->data[0]+p->data[2]==10.75); free(p);",
+  "#include <stdlib.h>\n#include <stddef.h>\nstruct Aligned { char tag; double data[]; };"
+);
+add(
+  "6.7.2.1",
+  "flexible-array-not-last",
+  "",
+  "struct Invalid { int n; char bytes[]; int after; };"
+).diagnostic = /flexible array/i;
+add(
+  "6.7.2.1",
+  "flexible-array-union",
+  "",
+  "union Invalid { int n; char bytes[]; };"
+).diagnostic = /flexible array/i;
+add(
+  "6.7.2.1",
+  "flexible-array-only-member",
+  "",
+  "struct Invalid { char bytes[]; };"
+).diagnostic = /flexible array/i;
+
+add(
   "5.1.1.1",
   "translation-unit",
   "assert(twice(4)==8);",

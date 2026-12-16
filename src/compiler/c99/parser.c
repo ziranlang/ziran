@@ -16,6 +16,7 @@ static CExpr *unary_expression(C99 *c);
 static CType *parse_type_name(C99 *c);
 static CStmt *statement(C99 *c);
 static CExpr *initializer(C99 *c);
+static size_t initializer_count(CExpr *init);
 static void declaration(C99 *c, CStmt *block);
 static CExpr *constant_expression(C99 *c);
 static void declarator(C99 *c, CType *base, const char **name, CType **out);
@@ -1338,6 +1339,14 @@ static CExpr *cast_expression(C99 *c) {
         e->cast = target;
         e->type = target;
         e->b = initializer(c);
+        if (target->kind == C_ARRAY && !target->count) {
+          CExpr *string = c99_string_initializer(target, e->b);
+          target->count = string ? string->type->count : initializer_count(e->b);
+          if (!target->count) {
+            c99_error(c, e->line, e->file,
+                      "array size cannot be determined from the initializer");
+          }
+        }
         return e;
       }
       CExpr *operand = cast_expression(c);

@@ -268,26 +268,21 @@
                     complete ordered list of diagnostic codes, files, lines and columns.
                     Messages are excluded.</small
                   ><small
-                    >2,392 comparable cases since 2026-12-16 · 0 regressed ·
+                    >2,380 comparable cases since 2026-12-16 · 0 regressed ·
                     <a
                       href="/coverage/behavior?suite=diagnostics&amp;state=recovered#observations"
-                      >7 recovered</a
+                      >157 recovered</a
                     >
-                    · 0 added · 0 removed</small
+                    · 0 added · 12 removed</small
                   >
                 </th>
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=diagnostics&amp;state=pass#observations"
-                    >2,223</a
+                    >2,380</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a
-                    href="/coverage/behavior?suite=diagnostics&amp;state=fail#observations"
-                    >169</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
                 <td data-label="Local run">2026-12-16</td>
               </tr>
@@ -578,7 +573,7 @@
                     >3,195 comparable cases since 2026-12-16 · 0 regressed ·
                     <a
                       href="/coverage/behavior?suite=ts-corpus&amp;state=recovered#observations"
-                      >2 recovered</a
+                      >68 recovered</a
                     >
                     · 0 added · 0 removed</small
                   >
@@ -586,15 +581,10 @@
                 <td data-label="Passed" class="pass-count">
                   <a
                     href="/coverage/behavior?suite=ts-corpus&amp;state=pass#observations"
-                    >3,127</a
+                    >3,195</a
                   >
                 </td>
-                <td data-label="Failed" class="fail-count">
-                  <a
-                    href="/coverage/behavior?suite=ts-corpus&amp;state=fail#observations"
-                    >68</a
-                  >
-                </td>
+                <td data-label="Failed" class="fail-count">0</td>
                 <td data-label="Unresolved" class="unresolved-count">0</td>
                 <td data-label="Local run">2026-12-16</td>
               </tr>
@@ -702,18 +692,8 @@
               <option value="unresolved">Unresolved</option>
               <option value="regressed">Case regressed</option>
               <option value="recovered">Case recovered</option>
-              <optgroup label="TypeScript diagnostic differences">
-                <option value="extra-rejection">Ziran rejected a valid program</option>
-                <option value="missed-rejection">
-                  Ziran accepted an invalid program
-                </option>
-                <option value="first-code">Different first error code</option>
-                <option value="full-list">
-                  Same first code, different errors or locations
-                </option>
-              </optgroup>
-            </select></label
-          >
+              <optgroup label="TypeScript diagnostic differences"></optgroup></select
+          ></label>
           <button type="button" id="behavior-reset">Reset</button>
         </div>
         <p id="profile-scope" class="muted"></p>
@@ -740,7 +720,7 @@
           </table>
         </div>
         <p>
-          <a id="behavior-download" href="/assets/behavior.json?v=341ac45a720b" download
+          <a id="behavior-download" href="/assets/behavior.json?v=200404ca99cf" download
             >Download results, source revisions and input hashes (JSON)</a
           >
         </p>

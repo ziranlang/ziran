@@ -4,6 +4,11 @@
 
 - Print and preview two-column illustration grids with separate, wrapped captions.
 
+- Resolve all 169 remaining mismatches in the pinned TypeScript 7.0.2 sample.
+  All 3,195 programs now agree on acceptance or rejection, and all 2,380
+  rejected programs match on diagnostic codes, locations and order. All 16
+  import and declaration checks pass.
+
 - Preserve TypeScript key constraints across generic reads and writes, infer
   mapped callbacks and generator results, and check overloaded functions,
   class receivers and circular declarations at their source locations.

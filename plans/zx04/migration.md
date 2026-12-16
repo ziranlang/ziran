@@ -38,6 +38,9 @@ integer experiment](suites/wide-locals.md) compares two ZX04 builds on three
 of those workloads separately. A follow-up on [small C99 helpers](suites/wide-returns.md)
 reduced xxHash64 allocations from 2,621,842 to 290 per eight-call process.
 The compiler kept the original code for the other three programs.
+A [separate compiler comparison](suites/wide-arguments.md) changed how private
+C99 functions receive 64-bit arguments. Warm medians fell 29.5% for 128-bit
+division and 14.6% for 256-bit arithmetic. Both controls kept identical code.
 
 ## Earlier batch at 13:21 UTC
 

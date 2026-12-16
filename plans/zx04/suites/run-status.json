@@ -292,6 +292,15 @@
       "alternating_pairs": 4,
       "scope": "ZX04 AOT compiler versions on the same C99 inputs"
     },
+    "wide-arguments": {
+      "report": "plans/zx04/suites/wide-arguments.json",
+      "summary": "plans/zx04/suites/wide-arguments.md",
+      "sha256": "9f5588666b3a40900313cba811e936539485191a6257ac55e8740aea18ffc7db",
+      "measured": "2026-12-16T22:45:57+00:00",
+      "cases": 4,
+      "alternating_pairs": 4,
+      "scope": "Private C99 arguments. Two changed programs and two byte-identical controls."
+    },
     "wide-returns": {
       "report": "plans/zx04/suites/wide-returns.json",
       "summary": "plans/zx04/suites/wide-returns.md",

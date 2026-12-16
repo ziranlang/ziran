@@ -177,6 +177,10 @@
 - Align the exact dependency revisions in 38 module manifests with the SDK’s
   pinned module commits.
 
+- Pass 64-bit arguments to eligible private C99 functions as two words.
+  In a [four-program check](plans/zx04/suites/wide-arguments.md), warm medians fell
+  29.5% for 128-bit division and 14.6% for 256-bit arithmetic.
+
 - Keep the two words of a 64-bit C99 result in registers across small static
   helper calls. In a [four-program comparison](plans/zx04/suites/wide-returns.md),
   xxHash64's median time fell 15.4% and its image grew by 7,520 bytes.

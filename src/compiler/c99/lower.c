@@ -130,7 +130,8 @@ typedef struct {
   int nonlocal_jumps;
   CFn *exit_handlers;
   CFn *scanning;
-  CVar *deferred; /* static locals found while lowering bodies */
+  uint8_t *wide_args; /* extra argument words per private closure slot */
+  CVar *deferred;     /* static locals found while lowering bodies */
 } CModule;
 
 typedef struct CLoopCtx CLoopCtx;
@@ -852,6 +853,27 @@ enum { WIDE_PARAMS = 4, WIDE_NODES = 64, WIDE_GROWTH = 512 };
 
 static unsigned wide_call_cost(CFn *fn, CExpr *args);
 
+/* Only direct callers in this unit can agree on a private word convention.
+ * Keep short scalar signatures, with no addressable or variadic parameters.
+ * The prescan cancels this for every function also used as a value. */
+static unsigned private_wide_args(CFn *fn) {
+  if (!fn->is_static || fn->type->variadic || fn->type->param_count > WIDE_PARAMS) {
+    return 0;
+  }
+  unsigned wide = 0, count = 0;
+  for (CVar *v = fn->params; v; v = v->next) {
+    if (v->address_taken || !c99_is_integer(v->type) ||
+        (v->type->qualifiers & C_QUAL_VOLATILE)) {
+      return 0;
+    }
+    ++count;
+    if (c99_is_wide_integer(v->type)) {
+      ++wide;
+    }
+  }
+  return count == fn->type->param_count ? wide : 0;
+}
+
 /* Pre-scan literals and the total cost of expanding small helpers. Decide for
  * the entire caller so a large function cannot grow on just its first sites. */
 static void prescan_expr(CModule *m, CExpr *e);
@@ -914,10 +936,23 @@ static void prescan_expr(CModule *m, CExpr *e) {
   if (!e) {
     return;
   }
-  if (m->scanning && m->scanning->wide_cost <= WIDE_GROWTH && e->kind == CX_CALL &&
-      e->a && e->a->kind == CX_NAME) {
+  if (e->kind == CX_CALL && e->a && e->a->kind == CX_NAME) {
     CVar *var = (CVar *)e->a->cast;
-    m->scanning->wide_cost += wide_call_cost(var->function, e->args);
+    if (m->scanning && m->scanning->wide_cost <= WIDE_GROWTH) {
+      m->scanning->wide_cost += wide_call_cost(var->function, e->args);
+    }
+    /* The name is the direct callee. Its arguments can still take addresses. */
+    for (CExpr *arg = e->args; arg; arg = arg->next) {
+      prescan_expr(m, arg);
+    }
+    return;
+  }
+  if (e->kind == CX_NAME) {
+    CVar *var = (CVar *)e->cast;
+    if (var->function && var->function->defined) {
+      m->wide_args[var->function->slot] = 0;
+    }
+    return;
   }
   switch (e->kind) {
   case CX_STRING:
@@ -925,7 +960,6 @@ static void prescan_expr(CModule *m, CExpr *e) {
     return;
   case CX_INT:
   case CX_FLOAT:
-  case CX_NAME:
   case CX_SIZEOF_TYPE:
   case CX_ALIGNOF_TYPE:
     return;
@@ -3132,9 +3166,17 @@ static uint32_t expression(Emit *e, CExpr *expr) {
         callee->type->kind == C_POINTER ? callee->type->base : callee->type;
     CWords args = {0};
     CExpr *item = expr->args;
-    for (; item && args.count < signature->param_count; item = item->next) {
+    CFn *direct = callee->kind == CX_NAME ? ((CVar *)callee->cast)->function : NULL;
+    int split = direct && direct->defined && e->m->wide_args[direct->slot];
+    for (size_t i = 0; item && i < signature->param_count; ++i, item = item->next) {
       uint32_t v = expression(e, item);
-      CType *parameter = signature->params[args.count];
+      CType *parameter = signature->params[i];
+      if (split && c99_is_wide_integer(parameter)) {
+        Wide words = wide_words(e, v);
+        words_push(&args, words.lo);
+        words_push(&args, words.hi);
+        continue;
+      }
       if (item->type->kind == C_RECORD) {
         v = aggregate_copy(e, v, item->type);
       } else if (function_pointer(item->type) != function_pointer(parameter)) {
@@ -3612,12 +3654,21 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
                       .source_line = (uint32_t)fn->line,
                       .result = 255,
                       .captures = 0};
-  size_t arity = fn->type->param_count + fn->type->variadic;
+  unsigned extra = m->wide_args[fn->slot];
+  size_t arity = fn->type->param_count + fn->type->variadic + extra;
   out->arity = (uint32_t)arity;
   out->locals = (uint32_t)arity;
   out->parameters = resize_array(NULL, arity ? arity : 1, 1);
   uint32_t position = 0;
   for (CVar *v = fn->params; v; v = v->next, position++) {
+    if (extra && c99_is_wide_integer(v->type)) {
+      out->parameters[position] = ZX_NUMBER;
+      v->reg = TEMP(&e, LOCAL_GET, position);
+      ++position;
+      out->parameters[position] = ZX_NUMBER;
+      v->wide_hi = TEMP(&e, LOCAL_GET, position);
+      continue;
+    }
     out->parameters[position] = parameter_byte(v->type);
     int aggregate = v->type->kind == C_RECORD || v->type->kind == C_ARRAY;
     v->reg = fresh(&e);
@@ -4748,6 +4799,12 @@ void c99_lower(C99 *c) {
       if (!strcmp(v->name, "__zxv_c_setjmp")) {
         mod->nonlocal_jumps = 1;
       }
+    }
+  }
+  mod->wide_args = source_alloc(&f->arena, SLOT_HELPERS + c->function_count);
+  for (CFn *fn = c->functions; fn; fn = fn->next) {
+    if (fn->defined) {
+      mod->wide_args[fn->slot] = mod->nonlocal_jumps ? 0 : private_wide_args(fn);
     }
   }
   /* Statics first: file-scope storage and every string literal in bodies. */

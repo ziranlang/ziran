@@ -292,8 +292,8 @@
       "alternating_pairs": 4,
       "scope": "ZX04 AOT compiler versions on the same C99 inputs"
     },
-    "cleverwasm-recheck": {
-      "report": "site/assets/cleverwasm-benchmarks-linux.json",
+    "cleverwasm-pre-wide": {
+      "report": "plans/zx04/suites/cleverwasm-recheck.json",
       "summary": "plans/zx04/suites/cleverwasm-recheck.md",
       "sha256": "a566aea4a549f5c0e260f0fedd627d702632fa8949c4a41e5611b0b1753f8755",
       "measured": "2026-12-16T18:57:57+00:00",
@@ -302,10 +302,21 @@
       "matched": 65,
       "unpaired": 97,
       "unknown": 2
+    },
+    "cleverwasm-recheck": {
+      "report": "site/assets/cleverwasm-benchmarks-linux.json",
+      "summary": "plans/zx04/suites/cleverwasm-wide.md",
+      "sha256": "1d4723cda8438f746ba63f80c777287e78dbf4e12bcf1c4bf12893c1a5e759c4",
+      "measured": "2026-12-16T19:49:51+00:00",
+      "cases": 162,
+      "attempted": 65,
+      "matched": 65,
+      "unpaired": 97,
+      "unknown": 2
     }
   },
   "open": {
-    "cleverwasm": "The fixed 65 took 277.79 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score.",
+    "cleverwasm": "The fixed 65 took 238.06 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score.",
     "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than L\u00d6VE."
   },
   "previous_attempts": {

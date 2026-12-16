@@ -32,7 +32,7 @@ ZX04 median fell from 599.44 ms to 18.80 ms.
 
 ## Coverage and checks
 
-The [raw measurements](../../../site/assets/cleverwasm-benchmarks-linux.json)
+The [raw measurements](cleverwasm-recheck.json)
 retain all 162 identities in the [original order](cleverwasm.json). The 65
 previously paired inputs were selected before timing. All 65 passed again.
 Another 95 inputs were outside this run. The earlier packaging attempts for

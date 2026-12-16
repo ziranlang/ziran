@@ -40,6 +40,12 @@ function ratios(rows, metric) {
   return values;
 }
 
+function geometricMean(values) {
+  return Math.exp(
+    values.reduce((sum, value) => sum + Math.log(value), 0) / values.length
+  );
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   headless: true
@@ -111,9 +117,7 @@ try {
   );
   assert.equal(await page.locator("#aggregate-charts .bar").count(), 0);
   assert.match(await page.textContent(".ratio-reference"), /reference = 1×/);
-  const mean = Math.exp(
-    ratios(workloads, "p95").reduce((sum, value) => sum + Math.log(value), 0) / matched
-  );
+  const mean = geometricMean(ratios(workloads, "p95"));
   const meanCard = page.locator('[data-statistic="Geometric mean"]');
   assert.ok(Math.abs(Number(await meanCard.getAttribute("data-ratio")) - mean) < 1e-8);
   assert.match(
@@ -205,9 +209,11 @@ try {
   );
   await page.selectOption("#metric", "median");
   const followups = "assets/cleverwasm-followups.json";
+  const medians = ratios(workloads, "median");
+  assert.equal(medians.length, 65);
   assert.equal(
     await page.locator('#progress-runs [data-report="full"] strong').textContent(),
-    "509.43× → 277.79×"
+    `509.43× → ${geometricMean(medians).toFixed(2)}×`
   );
   assert.deepEqual(
     await page

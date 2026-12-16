@@ -1,3 +1,2 @@
 examples.Library ./binding.c
 examples.Values ../../values.c
-examples.Tk ../../tk.c

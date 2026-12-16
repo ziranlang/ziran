@@ -163,7 +163,8 @@ def generate():
         if Path(entry['source']).name == 'pil.c':
             bridge = ['#include <zx.h>', 'static void zx_module_init(void) {', f'Value image = zx_import("{PREFIX}{entry["source"]}", "Image");', 'Value api = zx_props("create", zx_get(image, "new"));', 'zxv_export("Library", zx_props("Image", api), "{ Image: { create(...args: any[]): any } }");', '}']
         (folder / 'binding.c').write_text('\n'.join(bridge) + '\n')
-        (folder / 'java.bindings').write_text('examples.Library ./binding.c\nexamples.Values ../../values.c\nexamples.Tk ../../tk.c\n')
+        uses_tk = entry['module'] == 'tkinter.ttk'
+        (folder / 'java.bindings').write_text('examples.Library ./binding.c\nexamples.Values ../../values.c\n' + ('examples.Tk ../../tk.c\n' if uses_tk else ''))
         for lang in LANGS:
             code = body(entry, lang)
             kind = 'Python builtin surface' if entry['module'].startswith('builtins.') else 'Python import'
@@ -190,6 +191,10 @@ def generate():
                 code = code.replace('Library.partial(add,', 'Library.partial(Values.add,')
                 text = '// ' + provenance + '\nimport examples.Library;\nimport examples.Values;\nimport examples.Tk;\npublic class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
                 filename = 'Main.java'
+            if not uses_tk:
+                text = '\n'.join(line for line in text.split('\n') if not (
+                    line == 'import tkinter as tk' or line == 'import examples.Tk;' or
+                    line.startswith('import * as tk from ') or line.startswith('local tk = require(')))
             (folder / filename).write_text(text)
     (HERE / 'inventory.json').write_text(json.dumps(entries, indent=2) + '\n')
     from aggregate import write

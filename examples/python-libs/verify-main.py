@@ -11,8 +11,12 @@ from run_support import execute
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--language', choices=LANGS, action='append')
+parser.add_argument('--output', type=Path, help='Evidence directory outside the checkout')
 args = parser.parse_args()
-output = Path(tempfile.mkdtemp(prefix='zx-python-main-'))
+output = args.output or Path(tempfile.mkdtemp(prefix='zx-python-main-'))
+if output.resolve().is_relative_to(ROOT):
+    parser.error('Store run evidence outside the checkout')
+output.mkdir(parents=True, exist_ok=True)
 rows = []
 for language in args.language or LANGS:
     source = HERE / FILES[language]

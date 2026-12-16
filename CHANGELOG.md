@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Check direct C source imports in SDK examples against the generated package
+  declarations. Validate the hosted examples with each frontend's entry type.
+
 - Reuse numeric and boolean results of Lua byte classifiers that call one
   verified helper. Check live bindings and captured values on every lookup.
   The [176-level replay](plans/zx04/suites/scalar-calls.md) used 9.5% less CPU

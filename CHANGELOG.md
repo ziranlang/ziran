@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh raylib coverage to 612 passing comparisons on ZX, optimized native
+  and packaged Chromium, with 513 portable JavaScript comparisons. Add real
+  clipboard text/image transfer and event-waiting checks; preserve all 608
+  earlier results and keep seven of 619 API functions unscored.
+
 - Resolve resource IDs from browser programs before web paint services use
   them. Allow web apps to preload many startup assets in a single request.
 

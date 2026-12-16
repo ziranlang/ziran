@@ -7,7 +7,7 @@ or second initialization. Normal builds retain the portable guest path.
 
 ## Run it
 
-Prepare the [signed ARMv7 dependencies](../../scripts/guest-llvm-android.md)
+Prepare the [signed Android dependencies](../../scripts/guest-llvm-android.md)
 outside the checkout. Use the owning application's existing Android build
 with a standard debug signing configuration and the embedded-app provider.
 
@@ -20,10 +20,34 @@ export ZIRAN_ANDROID_GUEST_LLVM=/tmp/guest-llvm-android
 
 Profiling alone counts portable guest entries. The second setting includes
 profiling, the shared LLVM emitter and a separate compiler library. The SDK
-rejects other ABIs, the generic runner, nonstandard editions and unsigned
-packages for the experiment. The adaptive build requires Android API 28.
+accepts `armeabi-v7a` and `arm64-v8a` for this experiment. It rejects the
+generic runner, nonstandard editions and unsigned packages. The adaptive
+build requires Android API 28.
 Use a fresh build for each configuration. Keep the bundle's dependency
 notices in the APK. Redistribution and channel review remain outstanding.
+
+### Android target checks
+
+For ARM64 prepare the bundle with `--abi arm64-v8a`, select
+`ZIRAN_ANDROID_ABIS=arm64-v8a` and use `aarch64-linux-android28-clang`
+for the independent host below. Its build script selects the matching
+bundle from the NDK compiler target. Both ABIs use the same guest compiler,
+shared graph and runtime. Selecting an ABI without its bundle fails the build.
+
+NDK 28.2.13676358 linked the compiler plugin for both architectures. A
+separate link included all seven dependencies with `--no-allow-shlib-undefined`
+against the API 28 system libraries. The ARM64 objects have 16 KiB load
+segment alignment. The ARMv7 plugin and LLVM hashes matched build 19. The
+ARM64 link produced the following SHA-256 values.
+
+```text
+libzxguest.so    c59b37c622709d0fb86103973cbafff2035cfc98252406893eddd624d8300750
+libLLVM.so       41ff6ba2dffef52687bdf7b4333af4dbb1b03c1c31b9f9a257a33c13137a817e
+```
+
+These checks establish dependency and link compatibility. Physical ARM64
+execution, memory protections and presentation measurements remain open.
+All Android execution measurements below came from the ARMv7 Moto.
 
 ## What runs
 

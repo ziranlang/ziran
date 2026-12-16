@@ -388,6 +388,7 @@ for abi in $ABIS; do
     if [ -n "$GUEST_LLVM" ]; then
         case "$abi" in
             armeabi-v7a) cc=armv7a-linux-androideabi28-clang ;;
+            arm64-v8a) cc=aarch64-linux-android28-clang ;;
             *) echo "No on-device guest LLVM support for $abi" >&2; exit 1 ;;
         esac
     fi
@@ -396,6 +397,10 @@ for abi in $ABIS; do
     echo "building $abi"
     if [ -n "$GUEST_LLVM" ]; then
         guest_root=$GUEST_LLVM/$abi
+        if [ ! -f "$guest_root/lib/libLLVM.so" ]; then
+            echo "Missing $abi guest compiler bundle. Run scripts/guest-llvm-android.py with --abi $abi" >&2
+            exit 1
+        fi
         mkdir -p "$BUILD/assets/guest-llvm/$abi"
         cp -R "$guest_root/licenses/." "$BUILD/assets/guest-llvm/$abi/"
         cp "$guest_root"/lib/*.so "$out/"

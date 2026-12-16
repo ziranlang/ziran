@@ -8,7 +8,7 @@ IDs and a broker that limits the operations available to that app.
 
 The file reader stages at most 64 MiB from a regular file. The provider
 checks the digest over the same bytes it passes to the protected loader.
-The child runs in portable mode. Initialization and the identity exchange
+The child starts in portable mode. Initialization and the identity exchange
 run with the broker closed. This entry accepts no additional native grants.
 The expected ID must match and must be absent from the host's exclusion
 list. The new request has its own field so an older provider cannot open the
@@ -52,10 +52,9 @@ The millisecond clock is too coarse to establish a speed difference or
 exclude a 5% regression. Zero means the clock did not advance. The interval
 excludes host launch and staging. The harness requests the guest's view and
 sends a command directly. It does not measure screen presentation, physical
-input, frame intervals or peak memory. Inner Breeze still needs integration,
-authenticated downloads, revocation, interrupted updates, offline recovery
-and end-to-end measurements on representative guests. The digest check
-alone cannot authenticate a publisher.
+input, frame intervals or peak memory. The [later Inner Breeze runs](adaptive-guest.md#inner-breeze-on-the-moto-e6-play)
+measure those stages separately. The digest check alone cannot authenticate
+a publisher.
 
 ## Closing a guest from its broker
 
@@ -114,23 +113,21 @@ travels with an image and records its distribution and optional capabilities.
 These image checks do not authenticate a publisher's catalog or establish
 application download, update or revocation policy.
 
-Keep the integration milestone open until a report records all of these
-checks against named current host and guest revisions:
+Inner Breeze subsequently verified a signed development catalog on Android
+and opened its downloaded Pacer offline. The [matched series](adaptive-guest.md#repeat-with-identical-host-and-guest-images)
+identifies the host, guest, APKs and native dependencies. The [observations](adaptive-guest-opens.csv)
+include touch, draw, submission and SurfaceFlinger presentation times for
+30 cold and 30 warm opens per mode in each of two series. The metric starts
+at Open and excludes the download and host launch. The first action reached
+the broker and changed the saved counter. Home, resume, close, reopen and
+[low-memory notification](adaptive-guest.md#backgrounding-and-low-memory)
+were exercised separately.
 
-- Authenticate the exact publisher catalog bytes, then verify image length,
-  SHA-256 and application identity before exposing a guest or granting calls.
-- Reject invalid signatures, altered or truncated images, reserved IDs and
-  revoked guests. Record the broker operations allowed and declined.
-- Interrupt a download without replacing the previously verified guest,
-  reopen offline according to the host's policy and exercise revocation.
-- Measure the first presented frame and an acknowledged input on the actual
-  host, with clock definitions, raw observations and artifact hashes.
-- Verify current package resolution and the production catalog separately
-  from a development build. An earlier URL or image-format failure does not
-  establish the current service or registry state.
+These receipts supersede an earlier unsupported 1–5 ms timing draft. The
+provider's 0–1 ms direct calls above remain a separate measurement. Neither
+those calls nor a host layout tick establish screen presentation.
 
-No saved raw receipt accompanies the previously uncommitted Inner Breeze
-timing draft. Its sequential 1–5 ms values, completion assertion and device
-observations are not accepted as measurements here. The earlier provider
-measurements above retain their stated limits; this review adds no timing,
-installation, publication or production-service result.
+Keep physical ARM64, release-channel approval and production catalog
+availability open. A signed development catalog establishes only the
+explicitly tested host flow. Track interrupted replacements, identity failures
+and publisher revocation separately from the presentation benchmark.

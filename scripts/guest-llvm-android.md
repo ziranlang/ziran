@@ -1,16 +1,22 @@
 # Android guest LLVM development dependencies
 
 This bundle is for explicit ZX04 adaptive execution experiments on Android
-`armeabi-v7a`. The host needs Python 3.11+, curl, gpgv, dpkg-deb with zstd
+`armeabi-v7a` and `arm64-v8a`. The host needs Python 3.11+, curl, gpgv, dpkg-deb with zstd
 support and GNU binutils (readelf and nm). Prepare it outside the checkout, in a new directory.
 
 ```sh
 python3 scripts/guest-llvm-android.py /tmp/guest-llvm-android
+python3 scripts/guest-llvm-android.py /tmp/guest-llvm-android --abi arm64-v8a
 export ZIRAN_ANDROID_GUEST_LLVM=/tmp/guest-llvm-android
 ```
 
-The root contains `armeabi-v7a/include` for the LLVM C API, `armeabi-v7a/lib`
-for the seven shared objects, and `armeabi-v7a/licenses` for package versions
+Run only the command for the architecture being tested or both for a dual-ABI
+APK. The default is `armeabi-v7a`. Set `ZIRAN_ANDROID_ABIS` to the prepared
+ABI list. Each selected architecture uses its own Android API 28 compiler,
+LLVM target headers and libraries. The build fails if a bundle is missing.
+
+Each ABI directory contains `include` for the LLVM C API, `lib` for the
+seven shared objects, and `licenses` for package versions
 and notices. Keep the notices together with the libraries. No Termux app,
 package installation, device executable or platform LLVM is required.
 
@@ -19,8 +25,8 @@ package installation, device executable or platform LLVM is required.
 The script pins the Termux automatic build key by SHA-256. Its fingerprint is
 `CC72CF8BA7DBFA0182877D045A897D96E57CF20C`. It verifies the signed
 [Termux main release](https://packages.termux.dev/apt/termux-main/dists/stable/InRelease),
-its ARM package index and the SHA-256 of every selected archive. The package
-pins come from the 2026-12-16 index. Preserve `ROOT/cache` outside Git to retain
+the requested architecture’s package index and the SHA-256 of each archive.
+The package pins come from the 2026-12-16 indexes. Preserve `ROOT/cache` outside Git to retain
 the signed snapshot and archives. Pass `--cache /path/to/cache` with a fresh
 output root to reproduce the bundle offline. A changed package or key fails
 verification. If the rolling repository drops a pin, use the saved snapshot

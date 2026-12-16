@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the development-only ARMv7 LLVM C API bundle. See guest-llvm-android.md."""
+"""Prepare the development-only Android LLVM C API bundle. See guest-llvm-android.md."""
 
 import argparse
 import hashlib
@@ -9,12 +9,13 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = "https://packages.termux.dev/apt/termux-main/"
 KEY = "https://raw.githubusercontent.com/termux/termux-packages/master/packages/termux-keyring/termux-autobuilds.gpg"
 KEY_HASH = "21c385d5a30107453bd60582d64e2f6e5f5ce11e340ac05e57f943f9c0235420"
-# SHA-256 from Termux stable/main binary-arm, including the common license texts.
-PINS = {
+# SHA-256 from the signed Termux stable/main indexes.
+ARM_PINS = {
     "libllvm": "7612dfb00b1662d9ef57efbe5059eb04594e99dc09ab11c42620b948971bfb97",
     "libc++": "5d4e4dfea77402c0b3ee05b6cb4c73108bb69cc149e2d3a73d4ec6ee6919fd16",
     "libffi": "c1a1bf4fc6e4bc1423f04cccc0d88d2b21d8f96b8b2669288caa3ac0a9a0e2db",
@@ -23,6 +24,30 @@ PINS = {
     "zlib": "a04f6ce4f36749b49a7ee0432e6fe3f235bdde95ed53f6b9f86138d58fbdc816",
     "zstd": "e74a53b61dadc85844112b401c6999f79aa3d42b970f16dcdc1085c430076251",
     "termux-licenses": "a3265cd1cf7d04754f2fb683eaf5b21918263792fd714457127900c1d6d9bcd9",
+}
+AARCH64_PINS = {
+    "libllvm": "5056a73f2645fc9c0759e6f94a1bd6edcf36305acaef58dc685211ced9cc2a02",
+    "libc++": "53d0b84a7ba7459024257cb94d5b136fe13ef858567f65a8064b35950799f2ca",
+    "libffi": "b02d4d1ce52c70c621f2c550d4b79b465b5ab4b89a0f29719657ccef946de73b",
+    "libiconv": "a1c6323eff4f660e16ae6f5832356444b3269c19a4f61146355a49e7c4be5ed1",
+    "libxml2": "d315861bbcf716cfb088f53cddab9fb6a96430cc66769f79774cc69c2f53bcff",
+    "zlib": "e3027565ae50bcd8ba5113c988b589754ae192c9cc3e6afbe3e4ed7c06b2598e",
+    "zstd": "c487af7d68664585cc5187330acc7a7a054614cb742fcbb1d8a62e214bb3368a",
+    "termux-licenses": ARM_PINS["termux-licenses"],
+}
+
+
+class Target(NamedTuple):
+    arch: str
+    index: str
+    pins: dict[str, str]
+    llvm: str
+
+
+# Keep the original ARM index filename so existing offline snapshots still work.
+TARGETS = {
+    "armeabi-v7a": Target("arm", "Packages", ARM_PINS, "ARM"),
+    "arm64-v8a": Target("aarch64", "Packages-aarch64", AARCH64_PINS, "AArch64"),
 }
 LIBRARIES = {
     "libllvm": "libLLVM.so",
@@ -57,18 +82,20 @@ def fetch(path, url, digest=None):
     return path
 
 
-def unpack(cache, work):
+def unpack(cache, work, abi):
+    target = TARGETS[abi]
+    pins = target.pins
     key = fetch(cache / "termux-autobuilds.gpg", KEY, KEY_HASH)
     dist = REPO + "dists/stable/"
     signed = fetch(cache / "InRelease", dist + "InRelease")
     release = subprocess.check_output(
         ["gpgv", "--keyring", key, "--output", "-", signed], text=True
     )
-    index = "main/binary-arm/Packages"
+    index = f"main/binary-{target.arch}/Packages"
     match = re.search(rf"^ ([0-9a-f]{{64}}) +\d+ {index}$", release, re.MULTILINE)
     if not match:
-        raise SystemExit("Missing signed ARM index digest")
-    packages = fetch(cache / "Packages", dist + index, match[1])
+        raise SystemExit(f"Missing signed {target.arch} index digest")
+    packages = fetch(cache / target.index, dist + index, match[1])
     (cache / "debs").mkdir(exist_ok=True)
     versions = {}
     for block in packages.read_text().split("\n\n"):
@@ -78,13 +105,15 @@ def unpack(cache, work):
             if ": " in line and not line.startswith(" ")
         )
         name = fields.get("Package")
-        if name not in PINS or fields.get("SHA256") != PINS[name]:
+        if name not in pins or fields.get("SHA256") != pins[name]:
             continue
+        if fields.get("Architecture") != ("all" if name == "termux-licenses" else target.arch):
+            raise SystemExit(f"Unexpected package architecture for {name}")
         filename = fields["Filename"]
-        deb = fetch(cache / "debs" / Path(filename).name, REPO + filename, PINS[name])
+        deb = fetch(cache / "debs" / Path(filename).name, REPO + filename, pins[name])
         subprocess.run(["dpkg-deb", "-x", deb, work], check=True)
         versions[name] = fields["Version"]
-    missing = PINS.keys() - versions.keys()
+    missing = pins.keys() - versions.keys()
     if missing:
         raise SystemExit(f"Pinned packages absent from signed index: {sorted(missing)}")
     return "".join(f"{name} {versions[name]}\n" for name in sorted(versions))
@@ -96,14 +125,22 @@ def readelf(flag, path):
     )
 
 
-def stage_library(src, dst):
+def stage_library(src, dst, abi):
     # Keep all offsets, relocations and load segment alignment intact. Only edit
     # complete strings in .dynstr of the hash-pinned DSOs, never code or .rodata.
     header = readelf("-h", src)
-    if not all(
-        x in header for x in ("ELF32", "little endian", "ARM", "Version5 EABI, soft-float ABI")
-    ):
-        raise SystemExit(f"Unexpected ARM ABI in {src}")
+    expected = ("ELF64", "AArch64") if abi == "arm64-v8a" else (
+        "ELF32", "ARM", "Version5 EABI, soft-float ABI"
+    )
+    if "little endian" not in header or not all(x in header for x in expected):
+        raise SystemExit(f"Unexpected {abi} ABI in {src}")
+    if abi == "arm64-v8a":
+        loads = [
+            line.split() for line in readelf("-l", src).splitlines()
+            if line.lstrip().startswith("LOAD ")
+        ]
+        if not loads or any(int(row[-1], 16) < 16384 for row in loads):
+            raise SystemExit(f"Expected 16 KiB load segment alignment in {src}")
     section = re.search(r"\.dynstr +STRTAB +\w+ +(\w+) +(\w+)", readelf("-S", src))
     if not section:
         raise SystemExit(f"Missing dynamic string table in {src}")
@@ -129,16 +166,16 @@ def stage_library(src, dst):
     return set(re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic))
 
 
-def verify_exports(path):
+def verify_exports(path, target):
     required = {
         "LLVMParseIRInContext",
         "LLVMLinkInMCJIT",
         "LLVMCreateMCJITCompilerForModule",
-        "LLVMInitializeARMTarget",
-        "LLVMInitializeARMTargetInfo",
-        "LLVMInitializeARMTargetMC",
-        "LLVMInitializeARMAsmPrinter",
-        "LLVMInitializeARMAsmParser",
+        f"LLVMInitialize{target}Target",
+        f"LLVMInitialize{target}TargetInfo",
+        f"LLVMInitialize{target}TargetMC",
+        f"LLVMInitialize{target}AsmPrinter",
+        f"LLVMInitialize{target}AsmParser",
         "LLVMAddGlobalMapping",
         "LLVMGetFunctionAddress",
         "LLVMCreateSimpleMCJITMemoryManager",
@@ -155,20 +192,25 @@ def verify_exports(path):
             raise SystemExit(f"Cannot verify LLVM exports: {sorted(required)}")
 
 
-def prepare(cache, work, out):
-    versions = unpack(cache, work)
+def prepare(cache, work, out, abi):
+    versions = unpack(cache, work, abi)
     usr = work / "data/data/com.termux/files/usr"
     for subdir in ("llvm-c", "llvm/Config"):
         shutil.copytree(usr / "include" / subdir, out / "include" / subdir)
+    config = (out / "include/llvm/Config/llvm-config.h").read_text()
+    arch = TARGETS[abi].llvm
+    if not re.search(rf"^#define LLVM_NATIVE_ARCH {arch}$", config, re.MULTILINE):
+        raise SystemExit(f"LLVM headers do not target {arch}")
     lib = out / "lib"
     lib.mkdir()
     needed = set()
     for soname in LIBRARIES.values():
-        needed.update(stage_library(usr / "lib" / soname, lib / APK_NAMES.get(soname, soname)))
+        staged = lib / APK_NAMES.get(soname, soname)
+        needed.update(stage_library(usr / "lib" / soname, staged, abi))
     external = needed - {p.name for p in lib.iterdir()}
     if external != {"libc.so", "libdl.so", "libm.so"}:
         raise SystemExit(f"Unexpected external dependencies: {external}")
-    verify_exports(lib / "libLLVM.so")
+    verify_exports(lib / "libLLVM.so", TARGETS[abi].llvm)
     notices = out / "licenses"
     notices.mkdir()
     (notices / "versions.txt").write_text(versions)
@@ -198,19 +240,20 @@ def prepare(cache, work, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path, help="destination for a new armeabi-v7a directory")
+    parser.add_argument("root", type=Path, help="destination for a new ABI directory")
+    parser.add_argument("--abi", choices=TARGETS, default="armeabi-v7a")
     parser.add_argument("--cache", type=Path, help="signed snapshot directory (default ROOT/cache)")
     args = parser.parse_args()
     root = args.root.resolve()
     cache = (args.cache or root / "cache").resolve()
     cache.mkdir(parents=True, exist_ok=True)
     root.mkdir(parents=True, exist_ok=True)
-    target = root / "armeabi-v7a"
+    target = root / args.abi
     if target.exists():
         raise SystemExit(f"Output already exists: {target}")
     with tempfile.TemporaryDirectory(dir=root) as temp:
         out = Path(temp) / "bundle"
-        prepare(cache, Path(temp) / "extracted", out)
+        prepare(cache, Path(temp) / "extracted", out, args.abi)
         out.rename(target)
     print(target)
 

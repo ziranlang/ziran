@@ -73,7 +73,7 @@ ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h
 
 ZX2C_SRCS := src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
 ZX2C_SRCS += src/zx2c/io.c src/zx2c/features.c src/zx2c/host.c
-ZX2C_HEADERS := src/compiler/byte_builder.h src/compiler/scalar_trace.h src/compiler/numeric_leaf.h src/compiler/packed_leaf.h src/zx/encode.h src/zx2c/emit.h src/compiler/compiler.h src/platform/compat.h
+ZX2C_HEADERS := src/compiler/byte_builder.h src/compiler/byte_reader.h src/compiler/scalar_trace.h src/compiler/numeric_leaf.h src/compiler/packed_leaf.h src/zx/encode.h src/zx2c/emit.h src/compiler/compiler.h src/platform/compat.h
 COMPILER_SRCS := src/compiler/main.c src/compiler/zx03.c $(ZX2C_SRCS)
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
 COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c

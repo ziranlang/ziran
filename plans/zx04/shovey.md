@@ -51,8 +51,8 @@ Action processing remains the largest measured gap. Halving this batch's
 gap requires 138.946 ms or less. The [earlier measurement](README.md#what-the-measurements-tell-us)
 was 223.551 ms for Ziran and 54.312 ms for LÖVE. The new batch does not
 show a gain in moves. Setup and encoding took less time than before, but
-the two batches do not isolate a single change. Profile the campaign's move
-loop separately before deciding which calls or table accesses to specialize.
+the two batches do not isolate a single change. The [follow-up replay](move-checks.md) isolates
+the effect of optimizing small numeric checks on the action loop.
 
 ## What ran
 

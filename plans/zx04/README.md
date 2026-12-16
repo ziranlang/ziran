@@ -360,6 +360,8 @@ The [latest Linux Shovey batch](shovey.md) reached 2.030× for launch to
 exit with the production ZX03 AOT path. Stock LÖVE with LuaJIT still finished
 the unrendered campaign faster. Keep the game logic and repeatability targets
 open. The phase measurements are separate from both timing comparisons.
+A [separate replay](move-checks.md) reduced median action CPU time by 8.05%
+with guarded Lua modulo and numeric result reuse. All 176 boards matched.
 
 The [first shared optimization](first-pass.md) reuses identical typed
 expressions within a basic block. The reopened ZX03 graph preserves the

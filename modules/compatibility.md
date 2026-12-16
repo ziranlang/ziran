@@ -104,6 +104,11 @@ Java. Each client must call the entry and assert an observable result. Thin
 bindings may convert values. Keep algorithms and expected answers out of the
 bindings. Exercise failures, boundary values and an existing consumer as well.
 
+For [text and byte strings](../docs/c99.md#text-and-byte-strings), check the
+same non-ASCII input in every frontend, including Lua. Include a character
+outside the BMP such as `😀` to catch confusion between UTF-8 bytes, UTF-16
+units and Unicode code points. For binary APIs, verify the exact bytes survive.
+
 | Entry | Where to add examples |
 | --- | --- |
 | Python import, alias or builtin support entry | [python-libs](../examples/python-libs/README.md) using `cases.py` and the import inventory |

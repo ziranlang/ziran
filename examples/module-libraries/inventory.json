@@ -429,7 +429,7 @@
   },
   {
     "module": "http/text",
-    "source": "http/text.ts",
+    "source": "http/text.c",
     "package": "ziran/http",
     "entry": "text",
     "example": true,

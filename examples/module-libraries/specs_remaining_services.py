@@ -37,6 +37,11 @@ CASES = {
     'http/text': [
         ('m.start({"url": "", "method": "GET", "headers": [], "body": "", "timeout": 1, "maxBytes": 1024}).error', 'request'),
         ('m.startBytes({"url": "", "headers": [], "timeout": 1, "maxBytes": 1024}).error', 'request'),
+        ('m.executeBinary({"url": "", "method": "POST", "headers": [], "body": [0, 128, 255], "timeout": 1, "maxBytes": 1024}).error', 'request'),
+        ('m.executeBinary({"url": "https://example.org/", "method": "POST", "headers": [], "body": [-1], "timeout": 1, "maxBytes": 1024}).error', 'request'),
+        ('m.executeBinary({"url": "https://example.org/", "method": "POST", "headers": [], "body": [256], "timeout": 1, "maxBytes": 1024}).error', 'request'),
+        ('m.executeBinary({"url": "https://example.org/", "method": "POST", "headers": [], "body": [1.5], "timeout": 1, "maxBytes": 1024}).error', 'request'),
+        ('m.executeBinary({"url": "https://example.org/", "method": "GET", "headers": [], "body": [0], "timeout": 1, "maxBytes": 1024}).error', 'request'),
         ('m.poll(0).error', 'request'),
         ('m.cancel(-1).error', 'request'),
         ('m.pollBytes(0).error', 'request'),

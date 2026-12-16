@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Make HTTP requests without blocking the app." />
+    <meta
+      name="description"
+      content="HTTP text and byte transfers with explicit host providers."
+    />
     <link rel="canonical" href="https://ziran-lang.org/core/http" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>http · Core modules · Ziran</title>
@@ -95,7 +98,7 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>http</h1>
-          <p>Make HTTP requests without blocking the app.</p>
+          <p>HTTP text and byte transfers with explicit host providers.</p>
         </div>
         <div class="source">
           <p class="eyebrow">C99 source</p>
@@ -168,13 +171,22 @@ export function main() {
         <details class="entry" id="api-text" open>
           <summary>
             <code>http/text</code
-            ><span>start, poll, cancel, startBytes, pollBytes, readBytes</span>
+            ><span
+              >start, poll, cancel, startBytes, pollBytes, readBytes,
+              executeBinary</span
+            >
           </summary>
           <p>
             Start a text transfer with a timeout in milliseconds and a response limit in
             bytes. Poll the ID until done or error. Check the HTTP status even on done.
             For binary GETs, pollBytes reports the length, then readBytes returns chunks
-            until last. Cancel releases an outstanding ID.
+            until last. Cancel releases an outstanding ID. executeBinary sends an array
+            of integer bytes and returns status, headers and raw response bytes
+            synchronously. Native binary echo is verified; the browser provider returns
+            synchronous_io_unavailable, and Android is compile-checked only. The shared
+            multipart.h writer preserves opaque payload bytes; callers choose boundaries
+            and normalize their fields. Request methods, headers, timeouts and body
+            sizes remain bounded by validation.h.
           </p>
           <pre
             class="signatures"
@@ -183,7 +195,8 @@ poll: (id: number) =&gt; Result
 cancel: (id: number) =&gt; Result
 startBytes: (request: BinaryRequest) =&gt; BinaryResult
 pollBytes: (id: number) =&gt; BinaryResult
-readBytes: (id: number) =&gt; BinaryResult</code></pre>
+readBytes: (id: number) =&gt; BinaryResult
+executeBinary: (request: ExecuteBinaryRequest) =&gt; BinaryExecuteResult</code></pre>
           <details>
             <summary>Type definitions</summary>
             <pre><code class="language-typescript">export interface Header {
@@ -203,7 +216,12 @@ export interface Request extends BinaryRequest {
   body: string;
 }
 
-type TransferResult =
+export interface ExecuteBinaryRequest extends BinaryRequest {
+  method: Request[&quot;method&quot;];
+  body: number[];
+}
+
+export type TransferResult =
   | { state: &quot;started&quot;; id: number }
   | { state: &quot;pending&quot; }
   | { state: &quot;cancelled&quot; }
@@ -216,12 +234,16 @@ export type Result =
 export type BinaryResult =
   | TransferResult
   | { state: &quot;bytes&quot;; status: number; length: number }
-  | { state: &quot;chunk&quot;; bytes: number[]; last: boolean };</code></pre>
+  | { state: &quot;chunk&quot;; bytes: number[]; last: boolean };
+
+export type BinaryExecuteResult =
+  | { state: &quot;done&quot;; status: number; bytes: number[]; headers: Header[] }
+  | TransferResult;</code></pre>
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/http/src/commit/36593e08d39bc46ccc8ef6fbe8d313be71bef371/text.ts"
-              >Source · text.ts ↗</a
+              href="https://git.waozi.xyz/ziran/http/src/commit/087a69817d4dd7857245b4a2d48d5cf1af88bd53/text.c"
+              >Source · text.c ↗</a
             >
           </p>
           <div class="tags">

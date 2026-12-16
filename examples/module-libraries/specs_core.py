@@ -2,6 +2,13 @@
 import json
 CASES = {
     'math/math': [('m.gcd(84, 30)', 6), ('m.lcm(6, 14)', 42), ('m.isqrt(81)', 9), ('m.clamp(12, 0, 10)', 10)],
+    'math/range': [
+        ('reverse = m.plan(6, -2)', None), ('reverse.ok', True),
+        ('reverse.first', 5), ('reverse.stop', -1), ('reverse.step', -2), ('reverse.count', 3),
+        ('m.plan(6, -2, 5, -1).count', 0), ('m.plan(6, 2, -4, 99).first', 2),
+        ('m.plan(6, 2, -4, 99).count', 2), ('m.plan(0, -1).count', 0),
+        ('m.plan(6, 0).ok', False), ('m.plan(-1, 1).ok', False), ('m.plan(3, 1.5).ok', False),
+    ],
     'color/rgb': [('m.rgb(255, 0, 128)', '#ff0080')],
     'formula/integer': [('result = m.evaluate("price * count + 2", {"price": 8, "count": 5}, 1000)', None), ('result.ok', True), ('result.value', 42)],
     'formula/number': [('m.numberText(42.125)', '42.125')],

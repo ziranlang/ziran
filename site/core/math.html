@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Small number helpers such as absolute value and sign."
+      content="Compute numeric functions, matrix operations and bounded index ranges."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/math" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -98,7 +98,7 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>math</h1>
-          <p>Small number helpers such as absolute value and sign.</p>
+          <p>Compute numeric functions, matrix operations and bounded index ranges.</p>
         </div>
         <div class="source">
           <p class="eyebrow">Benchmark · Linear algebra</p>
@@ -113,18 +113,21 @@
       </header>
       <section id="example">
         <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Reduce a screen size to an aspect ratio</h2>
+        <h2>Read every other sample in reverse</h2>
         <div class="walkthrough">
           <div>
             <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
-import { gcd } from &quot;../../modules/math/math.ts&quot;;
+import { plan } from &quot;../../modules/math/range.c&quot;;
 
 export function main() {
-  const width = 1920;
-  const height = 1080;
-  const divisor = gcd(width, height);
-  print(width / divisor);
-  print(height / divisor);
+  const samples = [10, 20, 30, 40, 50, 60];
+  const range = plan(samples.length, -2);
+  if (!range.ok) {
+    throw new Error(&quot;Invalid sampling interval&quot;);
+  }
+  for (let i = 0; i &lt; range.count; i++) {
+    print(samples[range.first + i * range.step]);
+  }
 }</code></pre>
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/math.ts"
@@ -136,11 +139,13 @@ export function main() {
             <h3>Run from the SDK root</h3>
             <pre><code class="language-bash">./ziran run examples/core/math.ts</code></pre>
             <h3>Expected output</h3>
-            <pre class="result"><code>16
-9</code></pre>
+            <pre class="result"><code>60
+40
+20</code></pre>
             <p>
-              Divide both dimensions by their greatest common divisor, 120. The
-              resulting width and height give a 16∶9 ratio.
+              Start at the last of six samples and step back two at a time. The plan
+              selects indices 5, 3 and 1. Its count lets you visit only those samples
+              without reversing the array.
             </p>
           </div>
         </div>
@@ -151,7 +156,54 @@ export function main() {
           TypeScript signatures for the shared SDK. Open an entry for its types, source
           and examples in six languages.
         </p>
-        <details class="entry" id="api-math" open>
+        <details class="entry" id="api-range" open>
+          <summary><code>math/range</code><span>plan</span></summary>
+          <p>
+            Call plan(length, step, start?, stop?) with safe integers. Omit a bound or
+            pass null to use the end in that direction. The stop is exclusive. Negative
+            bounds count from the end, so an explicit stop of −1 names the last element.
+            Bounds are clipped. A negative length, zero step or invalid number gives ok
+            = false. On success, use first + i × step for i from zero up to count − 1.
+            An empty range has count zero.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">plan: (length: number, step: number, start?: number | null, stop?: number | null) =&gt; { ok: boolean; first: number; stop: number; step: number; count: number; }</code></pre>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/math/src/commit/ee91e0f4dd208b20dad8b264651d2873e937c5dc/range.c"
+              >Source · range.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/math_range/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-math">
           <summary>
             <code>math/math</code
             ><span
@@ -181,7 +233,7 @@ lerp: (a: number, b: number, t: number) =&gt; number
 half: (value: number) =&gt; number</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/math/src/commit/739b9837dbefa7031235d99fc18692e4fe9711d8/math.ts"
+              href="https://git.waozi.xyz/ziran/math/src/commit/ee91e0f4dd208b20dad8b264651d2873e937c5dc/math.ts"
               >Source · math.ts ↗</a
             >
           </p>
@@ -309,10 +361,10 @@ half: (value: number) =&gt; number</code></pre>
       </div>
       <section class="connections">
         <div>
-          <h2>Used by 3 packages</h2>
+          <h2>Used by 4 packages</h2>
           <div class="tags">
             <a href="/coverage/libgdx">gdx</a> <a href="/coverage/love">love</a>
-            <a href="/coverage/numpy">numpy</a>
+            <a href="/coverage/numpy">numpy</a> <a href="/coverage/python">python</a>
           </div>
         </div>
         <div>
@@ -324,7 +376,7 @@ half: (value: number) =&gt; number</code></pre>
         <h2>Related compatibility reports</h2>
         <div class="tags">
           <a href="/coverage/libgdx">libgdx</a> <a href="/coverage/love">love</a>
-          <a href="/coverage/numpy">numpy</a>
+          <a href="/coverage/numpy">numpy</a> <a href="/coverage/python">python</a>
         </div>
       </section>
       <section class="notes">

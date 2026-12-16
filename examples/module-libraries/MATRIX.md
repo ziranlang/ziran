@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-225 example entries / 225 manifest library entries outside the Python compatibility inventory.
+226 example entries / 226 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -83,6 +83,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/love:love` | [love/love.ts](../../modules/love/love.ts) | P | P | P | P | P | P |
 | `ziran/love:ui` | [love/ui.ts](../../modules/love/ui.ts) | P | P | P | P | P | P |
 | `ziran/math:math` | [math/math.ts](../../modules/math/math.ts) | P | P | P | P | P | P |
+| `ziran/math:range` | [math/range.c](../../modules/math/range.c) | P | P | P | P | P | P |
 | `ziran/mesh:account` | [mesh/account.ts](../../modules/mesh/account.ts) | P | P | P | P | P | P |
 | `ziran/mesh:account-http` | [mesh/account-http.ts](../../modules/mesh/account-http.ts) | P | P | P | P | P | P |
 | `ziran/mesh:account-request` | [mesh/account-request.ts](../../modules/mesh/account-request.ts) | P | P | P | P | P | P |
@@ -232,6 +233,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 225}; ts {'passed': 225}; js {'passed': 225}; lua {'passed': 225}; c99 {'passed': 225}; java {'passed': 225}.
+Per frontend: python {'passed': 226}; ts {'passed': 226}; js {'passed': 226}; lua {'passed': 226}; c99 {'passed': 226}; java {'passed': 226}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

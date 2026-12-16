@@ -191,6 +191,42 @@ static void bind_type_argument(Frontend *f, Scope *scope, Node *param, Type *val
 static void inherit_interface(Frontend *, Scope *, Node *, Type *, Node *, Symbol *,
                               int);
 
+/* Global wrapper declarations augment the standard shape. Resolve built-in
+ * members without looking up this same interface while it is being built. */
+static void augment_wrapper(Frontend *f, Type *shape, const char *name) {
+  int kind = !strcmp(name, "Boolean")  ? ZX_BOOLEAN
+             : !strcmp(name, "Number") ? ZX_NUMBER
+             : !strcmp(name, "String") ? ZX_STRING
+                                       : 0;
+  if (!kind || shape->kind != ZX_OBJECT) {
+    return;
+  }
+  Type *scalar = frontend_primitive(f, kind);
+  static const char *const numeric[] = {"valueOf", "toString", "toFixed", "toPrecision",
+                                        "toExponential"};
+  size_t count = kind == ZX_STRING   ? sizeof zx_string_api / sizeof *zx_string_api
+                 : kind == ZX_NUMBER ? sizeof numeric / sizeof *numeric
+                                     : 2;
+  for (size_t i = 0; i < count; i++) {
+    const char *key = kind == ZX_STRING ? zx_string_api[i].name : numeric[i];
+    if (!check_declared_member(shape, key)) {
+      Type *member = frontend_primitive_member(f, NULL, scalar, key);
+      if (member) {
+        property(f, shape, key, member, 0);
+      }
+    }
+  }
+  if (kind == ZX_STRING) {
+    if (!check_declared_member(shape, "length")) {
+      property(f, shape, "length", frontend_primitive(f, ZX_NUMBER), 0);
+    }
+    if (!shape->number_index) {
+      shape->number_index = scalar;
+      shape->readonly_number_index = 1;
+    }
+  }
+}
+
 static Type *declaration_body(Frontend *f, Scope *scope, Node *decl, int copy) {
   Node *body = copy ? copy_type_syntax(f, decl->annotation) : decl->annotation;
   if (decl->kind == N_INTERFACE ||
@@ -204,7 +240,12 @@ static Type *declaration_body(Frontend *f, Scope *scope, Node *decl, int copy) {
     }
     scope = frontend_scope(f, scope, owner);
   }
-  return frontend_type(f, scope, body);
+  Type *result = frontend_type(f, scope, body);
+  if (decl->kind == N_INTERFACE && !copy && !(decl->flags & (F_NAMESPACE | F_EXPORT)) &&
+      scope->parent && !scope->parent->owner && !scope->parent->external_module) {
+    augment_wrapper(f, result, decl->text);
+  }
+  return result;
 }
 
 /* The number of materialized members of a recursive application depends on
@@ -323,6 +364,20 @@ static int same_type_arguments(GenericExpansion *expansion, Node *args) {
 
 static int direct_alias(Type *, Type *);
 
+/* Re-entering the same use site is finite when a conditional alias peels
+ * a tuple. Compare against the prior actual arguments before deferring it. */
+static int consumes_tuple(Node *prior, Node *next) {
+  for (; prior && next; prior = prior->next, next = next->next) {
+    Type *a = prior->type, *b = next->type;
+    if (a && b && a->kind == ZX_ARRAY && b->kind == ZX_ARRAY && !a->rest && !b->rest &&
+        a->syntax && a->syntax->kind == N_TYPE_TUPLE && b->syntax &&
+        b->syntax->kind == N_TYPE_TUPLE && b->arity < a->arity) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) {
   /* Nested uses such as Box<Box<T>> are finite. Resolve their arguments
    * before guarding expansion of the bounds, defaults and alias body. */
@@ -344,7 +399,8 @@ static Type *instantiate_alias(Frontend *f, Scope *scope, Symbol *s, Node *use) 
       }
       return p->result;
     }
-    if (!growing && p->use->source == use->source && p->use->start == use->start) {
+    if (!growing && p->use->source == use->source && p->use->start == use->start &&
+        !consumes_tuple(p->use->items, use->items)) {
       growing = p;
     }
   }
@@ -501,6 +557,34 @@ static Type *infer_index_value(Frontend *f, Type *value, const char *key) {
   return result;
 }
 
+/* The variadic part of a tuple excludes both fixed ends. Retain flags on
+ * the captured positions, without linking the synthetic type to the suffix. */
+static Type *tuple_middle(Frontend *f, Type *value, Node *rest, size_t prefix) {
+  if (!value->syntax || value->syntax->kind != N_TYPE_TUPLE) {
+    return value;
+  }
+  size_t suffix = 0;
+  for (Node *p = rest->next; p; p = p->next) {
+    suffix++;
+  }
+  if (suffix > value->arity) {
+    suffix = value->arity;
+  }
+  Node *tuple = source_node(rest->source, N_TYPE_TUPLE, rest->start);
+  Node **tail = &tuple->items;
+  size_t i = 0;
+  for (Node *p = value->syntax->items; p && i < value->arity - suffix;
+       p = p->next, i++) {
+    if (i >= prefix) {
+      *tail = source_node(rest->source, p->kind, p->start);
+      **tail = *p;
+      tail = &(*tail)->next;
+    }
+  }
+  *tail = NULL;
+  return frontend_type(f, NULL, tuple);
+}
+
 static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
                                  const char *param, Type *value,
                                  const InferencePath *path) {
@@ -538,11 +622,28 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
     return candidate ? candidate
                      : infer_argument_path(f, scope, second, param, value, path);
   }
+  /* A bare variable captures the whole union. Structured patterns instead
+   * collect candidates from the alternatives they can actually match. */
+  if (value->kind == TYPE_UNION &&
+      (pattern->kind == N_TYPE_OBJECT || pattern->kind == N_TYPE_FUNCTION)) {
+    Type *a = infer_argument_path(f, scope, pattern, param, value->element, path);
+    Type *b = infer_argument_path(f, scope, pattern, param, value->result, path);
+    return frontend_union(f, a, b);
+  }
+  if (pattern->kind == N_TYPE_NAME && pattern->items &&
+      !strcmp(pattern->text, "Iterable")) {
+    Type *item = frontend_iteration_element(f, value);
+    return infer_argument_path(f, scope, pattern->items, param, item, path);
+  }
   if (pattern->kind == N_TYPE_TUPLE && value->kind == ZX_ARRAY) {
     size_t index = 0;
-    for (Node *item = pattern->items; item; item = item->next, index++) {
-      Type *candidate = infer_argument_path(f, scope, item, param,
-                                            frontend_index_type(f, value, index), path);
+    for (Node *item = pattern->items; item; item = item->next) {
+      int rest = item->kind == N_TYPE_TUPLE_ITEM && (item->flags & F_REST);
+      Type *part = rest ? tuple_middle(f, value, item, index)
+                        : frontend_index_type(f, value, index);
+      Node *inner = item->kind == N_TYPE_TUPLE_ITEM ? item->a : item;
+      Type *candidate = infer_argument_path(f, scope, inner, param, part, path);
+      index += rest && part != value ? part->arity : 1;
       if (candidate) {
         return candidate;
       }
@@ -712,26 +813,35 @@ static int infer_constraint_variables(Frontend *f, Scope *scope, Node *root, Nod
     if (!candidate) {
       candidate = frontend_primitive(f, TYPE_UNKNOWN);
     }
+    /* Sibling infer bindings are only visible in the true branch. */
+    Type *bound =
+        node->annotation ? frontend_type(f, scope->parent, node->annotation) : NULL;
     Symbol *binding = frontend_find(scope, node->text, 1);
     if (!binding || binding->scope != scope) {
       binding = frontend_declare(f, scope, node->text, node, 1);
+    } else if (binding->declaration && binding->declaration->kind == N_TYPE_INFER &&
+               !same_parameter_type(f, scope->parent, binding->declaration->annotation,
+                                    node->annotation)) {
+      Node *first = binding->declaration;
+      const char *message =
+          "TS2838: All declarations of '%s' must have identical constraints.";
+      source_diagnostic(first->source, first->name_start, message, first->text);
+      source_diagnostic(node->source, node->name_start, message, node->text);
     }
     node->type = binding->type = candidate;
-    return !node->annotation ||
-           check_assignable(candidate, frontend_type(f, scope, node->annotation), 0);
+    return !bound || check_assignable(candidate, bound, 0);
   }
+  /* Check every declaration even when a previous bound ruled out a match. */
+  int matches = 1;
   Node *children[] = {node->a, node->b, node->c, node->d, node->annotation};
   for (size_t i = 0; i < sizeof children / sizeof *children; i++) {
-    if (!infer_constraint_variables(f, scope, root, children[i], value, depth + 1)) {
-      return 0;
-    }
+    matches &=
+        infer_constraint_variables(f, scope, root, children[i], value, depth + 1);
   }
   for (Node *item = node->items; item; item = item->next) {
-    if (!infer_constraint_variables(f, scope, root, item, value, depth + 1)) {
-      return 0;
-    }
+    matches &= infer_constraint_variables(f, scope, root, item, value, depth + 1);
   }
-  return 1;
+  return matches;
 }
 
 static int match_constraint(Frontend *f, Scope *scope, Node *pattern, Type *value) {
@@ -819,6 +929,13 @@ static Node *capture_signature(Frontend *f, Scope *local, Node *decl) {
   if (!decl || (decl->kind != N_FUNCTION && decl->kind != N_TYPE_FUNCTION) ||
       !decl->type_parameters) {
     return decl;
+  }
+  /* Applied class bodies add a scope for this inside the scope that
+   * holds the class arguments. Its methods close over those arguments. */
+  if (local->owner && local->owner->kind == N_TYPE && local->parent &&
+      local->parent->owner && local->owner->type_parameters &&
+      local->owner->type_parameters == local->parent->owner->type_parameters) {
+    local = local->parent;
   }
   Node *copy = decl;
   for (Symbol *arg = local->symbols; arg; arg = arg->next) {
@@ -1518,6 +1635,69 @@ Type *frontend_call_signatures(Frontend *f, Node *call, Type *target) {
   return target;
 }
 
+static Type *argument_tuple(Frontend *f, Scope *scope, Node *origin, Node *items) {
+  Node *tuple = source_node(origin->source, N_TYPE_TUPLE, origin->start);
+  Node **tail = &tuple->items;
+  for (Node *item = items; item; item = item->next) {
+    if (item->flags & F_SPREAD) {
+      return NULL;
+    }
+    int kind = item->kind == N_STRING   ? ZX_STRING
+               : item->kind == N_NUMBER ? ZX_NUMBER
+               : item->kind == N_BOOL   ? ZX_BOOLEAN
+                                        : 0;
+    *tail = source_node(origin->source, N_TYPE_NAME, item->start);
+    (*tail)->type =
+        kind ? frontend_literal(f, item, kind) : frontend_infer(f, scope, item);
+    tail = &(*tail)->next;
+  }
+  return frontend_type(f, scope, tuple);
+}
+
+/* A tuple union describes correlated argument lists. Select a complete
+ * alternative before expanding positions, so the call cannot mix arms. */
+static Type *rest_alternative(Type *rest, Type *args) {
+  if (rest->kind == TYPE_UNION) {
+    Type *left = rest_alternative(rest->element, args);
+    return left ? left : rest_alternative(rest->result, args);
+  }
+  return check_assignable(args, rest, 0) ? rest : NULL;
+}
+
+static Type *call_rest(Frontend *f, Scope *scope, Node *call, size_t prefix,
+                       Type *rest) {
+  Node *item = call->items;
+  while (item && prefix) {
+    item = item->next;
+    prefix--;
+  }
+  Type *args = argument_tuple(f, scope, call, item);
+  return args ? rest_alternative(rest, args) : NULL;
+}
+
+/* Const parameters infer a finite tuple from an array literal or a list
+ * of rest arguments. Preserve each element's literal type until the full
+ * tuple has been compared with its constraint. */
+static Type *infer_const_argument(Frontend *f, Scope *scope, Node *formal, Node *param,
+                                  Node *actual) {
+  Node *pattern = formal->annotation;
+  if (!pattern || (!(formal->flags & F_REST) &&
+                   (!actual || actual->kind != N_ARRAY || actual->b))) {
+    return NULL;
+  }
+  if (pattern->kind != N_TYPE_TUPLE &&
+      (pattern->kind != N_TYPE_NAME || strcmp(pattern->text, param->text))) {
+    return NULL;
+  }
+  Type *tuple =
+      argument_tuple(f, scope, formal, formal->flags & F_REST ? actual : actual->items);
+  if (tuple && (!param->annotation || (param->annotation->flags & F_READONLY))) {
+    tuple->readonly_array = 1;
+    tuple->syntax->flags |= F_READONLY;
+  }
+  return infer_argument(f, scope, pattern, param->text, tuple);
+}
+
 /* A fresh object argument retains literal discriminants for branch selection.
  * Its ordinary property types still supply widened payload candidates. */
 static Type *inference_value(Frontend *f, Scope *scope, Node *argument) {
@@ -1703,6 +1883,32 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
   if (!fn || fn->kind != ZX_FUNCTION || !fn->syntax ||
       (fn->syntax->kind != N_FUNCTION && fn->syntax->kind != N_TYPE_FUNCTION) ||
       !fn->syntax->type_parameters) {
+    if (fn && fn->kind == ZX_FUNCTION && fn->rest && fn->arity && fn->syntax) {
+      Node *param = fn->syntax->items;
+      while (param && param->next) {
+        param = param->next;
+      }
+      Type *rest = fn->parameters[fn->arity - 1];
+      if (param && param->annotation && param->annotation->type == rest &&
+          rest->kind == TYPE_UNION && frontend_kind(rest) == ZX_ARRAY) {
+        Type *selected = call_rest(f, scope, call, fn->arity - 1, rest);
+        if (selected) {
+          Type *copy = frontend_primitive(f, ZX_FUNCTION);
+          *copy = *fn;
+          copy->syntax = NULL;
+          if (selected->syntax && selected->syntax->kind == N_TYPE_TUPLE) {
+            expand_tuple_parameters(f, copy, fn->arity - 1, selected);
+          } else {
+            copy->parameters =
+                source_alloc(&f->arena, fn->arity * sizeof *copy->parameters);
+            memcpy(copy->parameters, fn->parameters,
+                   fn->arity * sizeof *copy->parameters);
+            copy->parameters[fn->arity - 1] = selected->element;
+          }
+          fn = copy;
+        }
+      }
+    }
     if (failure_result) {
       Type *copy = frontend_primitive(f, ZX_FUNCTION);
       *copy = *fn;
@@ -1736,7 +1942,19 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
       Node *actual = call->items;
       Node *first = fn->receiver ? decl->items->next : decl->items;
       for (Node *p = first; p; p = p->next, actual = actual->next) {
+        if ((param->flags & F_CONST) &&
+            (value = infer_const_argument(f, scope, p, param, actual))) {
+          break;
+        }
         if (p->flags & F_REST) {
+          if (p->annotation && p->annotation->kind == N_TYPE_UNION &&
+              frontend_kind(p->annotation->type) == ZX_ARRAY) {
+            Type *tuple = argument_tuple(f, scope, p, actual);
+            if (tuple) {
+              value = infer_argument(f, decl->scope, p->annotation, param->text, tuple);
+              break;
+            }
+          }
           /* Infer against the array formed by the remaining arguments. A
            * spread contributes its iterator element, not its container. */
           Type *element = NULL;
@@ -1838,6 +2056,13 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
     t->parameters[index] =
         p->annotation ? frontend_type(f, local, copy_type_syntax(f, p->annotation))
                       : fn->parameters[index];
+    if ((p->flags & F_REST) && t->parameters[index]->kind == TYPE_UNION &&
+        frontend_kind(t->parameters[index]) == ZX_ARRAY) {
+      Type *selected = call_rest(f, scope, call, index, t->parameters[index]);
+      if (selected) {
+        t->parameters[index] = selected;
+      }
+    }
     if ((p->flags & F_REST) && t->parameters[index]->kind == ZX_ARRAY) {
       Type *rest = t->parameters[index];
       if (rest->syntax && rest->syntax->kind == N_TYPE_TUPLE) {

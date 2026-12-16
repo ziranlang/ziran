@@ -747,17 +747,35 @@ Type *frontend_primitive_member(Frontend *f, Scope *scope, Type *receiver,
     const ZxStringMethod *method = frontend_string_method(name);
     /* Method references and indexed reads need the same arity and result
      * as direct calls. Keep optional arguments distinct from missing ones. */
-    if (method && method->maximum <= 2 && method->first < ZX_REPLACEMENT &&
-        method->second < ZX_REPLACEMENT) {
-      Type *args[2] = {NULL, NULL};
-      for (size_t i = 0; i < method->maximum; i++) {
-        args[i] = frontend_primitive(f, i ? method->second : method->first);
-        if (i >= method->required) {
+    if (method) {
+      Type *args[3] = {NULL, NULL, NULL};
+      int rest = method->maximum == SIZE_MAX;
+      size_t count = rest ? 1 : method->maximum;
+      for (size_t i = 0; i < count; i++) {
+        int parameter = i ? method->second : method->first;
+        if (parameter == ZX_PATTERN) {
+          args[i] =
+              frontend_union(f, frontend_primitive(f, ZX_STRING), frontend_regexp(f));
+        } else if (parameter == ZX_REPLACEMENT) {
+          Type *text = frontend_primitive(f, ZX_STRING);
+          Type *callback =
+              library_function(f, text, 1, text, frontend_primitive(f, TYPE_ANY), NULL);
+          callback->rest = 1;
+          args[i] = frontend_union(f, text, callback);
+        } else if (parameter == ZX_LOCALES) {
+          args[i] =
+              i == 2 ? frontend_primitive(f, ZX_OBJECT) : frontend_locales_argument(f);
+        } else {
+          args[i] = frontend_primitive(f, parameter);
+        }
+        if (!rest && i >= method->required) {
           args[i] = frontend_union(f, args[i], frontend_undefined(f));
         }
       }
-      return library_function(f, frontend_string_result(f, method), method->required,
-                              args[0], args[1], NULL);
+      Type *fn = library_function(f, frontend_string_result(f, method),
+                                  method->required, args[0], args[1], args[2]);
+      fn->rest = rest;
+      return fn;
     }
   }
   if (kind == ZX_NUMBER &&
@@ -1231,12 +1249,77 @@ static Type *mapped_key_group(Frontend *f, Type *keys, const char *name) {
   return keys->kind == TYPE_LITERAL && !strcmp(keys->name, name) ? keys : NULL;
 }
 
+/* Resolve a template key once every placeholder has a concrete spelling. */
+static Type *mapped_template_key(Frontend *f, Type *key) {
+  if (!key->syntax || key->syntax->kind != N_TYPE_TEMPLATE) {
+    return key;
+  }
+  size_t length = 0;
+  for (Node *span = key->syntax->items; span; span = span->next) {
+    if (span->a && (!span->type || span->type->kind != TYPE_LITERAL)) {
+      return key;
+    }
+    length += span->text_length + (span->a ? strlen(span->type->name) : 0);
+  }
+  char *text = source_alloc(&f->arena, length + 1), *end = text;
+  for (Node *span = key->syntax->items; span; span = span->next) {
+    memcpy(end, span->text, span->text_length);
+    end += span->text_length;
+    if (span->a) {
+      size_t size = strlen(span->type->name);
+      memcpy(end, span->type->name, size);
+      end += size;
+    }
+  }
+  *end = 0;
+  return frontend_literal(f, &(Node){.text = text}, ZX_STRING);
+}
+
+static void mapped_member(Frontend *f, Type *object, Node *prop, Type *key, Type *value,
+                          int optional) {
+  if (key->kind == TYPE_NEVER) {
+    return;
+  }
+  if (key->kind == TYPE_UNION) {
+    mapped_member(f, object, prop, key->element, value, optional);
+    mapped_member(f, object, prop, key->result, value, optional);
+    return;
+  }
+  key = mapped_template_key(f, key);
+  if (key->kind == TYPE_LITERAL &&
+      (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER)) {
+    for (Symbol *p = prop->d ? object->properties : NULL; p; p = p->next) {
+      if (!strcmp(p->name, key->name)) {
+        p->type = frontend_union(f, p->type, value);
+        p->optional &= optional;
+        return;
+      }
+    }
+    property(f, object, key->name, value, optional)->numeric_key =
+        key->element->kind == ZX_NUMBER;
+  } else if (key->kind == ZX_STRING) {
+    object->element = frontend_union(f, object->element, value);
+  } else if (key->kind == ZX_NUMBER) {
+    object->number_index = frontend_union(f, object->number_index, value);
+  } else if (key->kind == TYPE_SYMBOL) {
+    object->symbol_index = frontend_union(f, object->symbol_index, value);
+  } else {
+    source_error(prop->source, prop->start, "TS2322: invalid mapped property key");
+  }
+}
+
 static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
                           Type *key, Type *keys) {
   if (key->kind == TYPE_UNION && key->syntax && key->syntax->kind == N_TYPE_KEYOF) {
     /* Open mappings have no enumerable set of members yet. Check the
      * expression with the dependent key, then expand on instantiation. */
-    mapped_value(f, scope, prop, key);
+    prop->type = mapped_value(f, scope, prop, key);
+    object->syntax = prop;
+    if (prop->d) {
+      Scope *local = frontend_scope(f, scope, prop);
+      frontend_declare(f, local, prop->text, prop, 1)->type = key;
+      frontend_type(f, local, copy_type_syntax(f, prop->d));
+    }
     return;
   }
   if (key->kind == TYPE_UNION) {
@@ -1247,7 +1330,7 @@ static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
   if (key->kind == TYPE_NEVER) {
     return;
   }
-  if (key->kind == TYPE_LITERAL && key->result) {
+  if (key->kind == TYPE_LITERAL && key->result && !prop->d) {
     for (Symbol *prior = object->properties; prior; prior = prior->next) {
       if (!strcmp(prior->name, key->name)) {
         return;
@@ -1258,19 +1341,26 @@ static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
              !!(prop->flags & F_OPTIONAL));
     return;
   }
-  Type *value = mapped_value(f, scope, prop, key);
-  if (key->kind == TYPE_LITERAL &&
-      (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER)) {
-    property(f, object, key->name, value, !!(prop->flags & F_OPTIONAL));
-  } else if (key->kind == ZX_STRING) {
-    object->element = value;
-  } else if (key->kind == ZX_NUMBER) {
-    object->number_index = value;
-  } else if (key->kind == TYPE_SYMBOL) {
-    object->symbol_index = value;
-  } else {
-    source_error(prop->source, prop->start, "TS2322: invalid mapped property key");
+  /* Remapping changes the emitted name only. T[P] is evaluated with the
+   * original key, including when several names map to one property. */
+  Scope *local = frontend_scope(f, scope, prop);
+  frontend_declare(f, local, prop->text, prop, 1)->type = key;
+  Type *name = prop->d ? frontend_type(f, local, copy_type_syntax(f, prop->d)) : key;
+  if (name->kind == TYPE_NEVER) {
+    return;
   }
+  int optional = !!(prop->flags & F_OPTIONAL);
+  if (key->kind == TYPE_LITERAL && prop->a->kind == N_TYPE_KEYOF &&
+      !(prop->flags & (F_OPTIONAL | F_DEFINITE))) {
+    for (Symbol *p = prop->a->a->type->properties; p; p = p->next) {
+      if (!strcmp(p->name, key->name)) {
+        optional = p->optional;
+        break;
+      }
+    }
+  }
+  Type *value = frontend_type(f, local, copy_type_syntax(f, prop->annotation));
+  mapped_member(f, object, prop, name, value, optional);
 }
 
 // Assignability alone can discard optional fields contributed by the other
@@ -1346,7 +1436,8 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
     if (parameter->syntax && parameter->syntax->kind == N_TYPE_PARAMETER &&
         parameter->element && parameter->element->kind == TYPE_UNION &&
         (other->kind == ZX_STRING || other->kind == ZX_NUMBER ||
-         other->kind == ZX_BOOLEAN || other->kind == TYPE_LITERAL)) {
+         other->kind == ZX_BOOLEAN || other->kind == TYPE_LITERAL ||
+         other->kind == ZX_VOID || other->kind == ZX_NULL)) {
       Type *bound = intersect_types(f, parameter->element, other, depth + 1);
       if (bound->kind == TYPE_NEVER) {
         return bound;
@@ -1357,10 +1448,10 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
       return refined;
     }
   }
-  if (a->syntax && a->syntax->kind == N_TYPE_PARAMETER && a->element &&
-      a->element->kind == ZX_OBJECT && b->syntax &&
+  if (a->syntax && a->syntax->kind == N_TYPE_PARAMETER && a->element && b->syntax &&
       b->syntax->kind == N_TYPE_PARAMETER && b->element &&
-      b->element->kind == ZX_OBJECT) {
+      ((a->element->kind == ZX_OBJECT && b->element->kind == ZX_OBJECT) ||
+       a->element->kind == TYPE_UNION || b->element->kind == TYPE_UNION)) {
     return intersect_types(f, a->element, b->element, depth + 1);
   }
   if (a->kind == TYPE_UNION || b->kind == TYPE_UNION) {
@@ -1452,6 +1543,12 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   return out;
 }
 
+static Type *property_key_union(Frontend *f) {
+  Type *keys = frontend_union(f, frontend_primitive(f, ZX_STRING),
+                              frontend_primitive(f, ZX_NUMBER));
+  return frontend_union(f, keys, frontend_primitive(f, TYPE_SYMBOL));
+}
+
 /* keyof a union contains only keys shared by all its constituents. Index
  * signatures participate in that intersection just like named members. */
 static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) {
@@ -1469,9 +1566,7 @@ static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) 
     return type_keys(f, object->element, syntax, depth + 1);
   }
   if (generic || object->kind == TYPE_ANY || object->kind == TYPE_NEVER) {
-    Type *keys = frontend_union(f, frontend_primitive(f, ZX_STRING),
-                                frontend_primitive(f, ZX_NUMBER));
-    keys = frontend_union(f, keys, frontend_primitive(f, TYPE_SYMBOL));
+    Type *keys = property_key_union(f);
     /* The upper bound of an unresolved key is PropertyKey. Preserve the
      * operand so an arbitrary key cannot be assigned to keyof T. */
     if (generic) {
@@ -1804,6 +1899,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       t = array(f, frontend_type(f, scope, n->items));
       t->readonly_array = !strcmp(name, "ReadonlyArray");
       return n->type = t;
+    }
+    if (!strcmp(name, "PropertyKey") &&
+        (!s || s->scope == f->library || s->scope == f->builtins)) {
+      return n->type = property_key_union(f);
     }
     if (!strcmp(name, "Record") &&
         (!s || s->scope == f->library || s->scope == f->builtins)) {
@@ -2208,6 +2307,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     Type *left = frontend_type(f, scope, n->a);
     Type *right = frontend_type(f, scope, n->b);
     t = intersect_types(f, left, right, 0);
+    if (left->syntax && left->syntax->kind == N_TYPE_PARAMETER && right->syntax &&
+        right->syntax->kind == N_TYPE_PARAMETER && t != left && t != right &&
+        t->kind != TYPE_NEVER && !t->syntax) {
+      Type *combined = frontend_primitive(f, t->kind);
+      *combined = *t;
+      combined->syntax = n;
+      t = combined;
+    }
     /* Preserve the origin of a merged shape for assignment diagnostics.
      * Reduction may return an existing constituent. Keep it unchanged. */
     if (t != left && t != right && t->kind == ZX_OBJECT && !t->syntax &&
@@ -2219,6 +2326,17 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_TUPLE_ITEM:
     t = frontend_type(f, scope, n->a);
     if (n->flags & F_REST) {
+      while (t->syntax && t->syntax->kind == N_TYPE_PARAMETER && t->element) {
+        t = t->element;
+      }
+      /* A rest infer binding implicitly ranges over arrays, even when
+       * checking a generic branch with no concrete candidate yet. */
+      if (n->a->kind == N_TYPE_INFER && t->kind == TYPE_UNKNOWN && !t->syntax) {
+        break;
+      }
+      if (t->kind == TYPE_ANY) {
+        break;
+      }
       if (t->kind != ZX_ARRAY) {
         source_error(n->source, n->start,
                      "TS2574: a rest element must be an array type");
@@ -2277,16 +2395,68 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                                                                 : ZX_BOOLEAN);
     break;
   case N_TYPE_TUPLE: {
-    Type *element = NULL;
+    /* A substituted tuple spread contributes its individual slots. Keep
+     * the declaration's syntax intact for the next instantiation. */
+    Node *tuple = n;
+    Node **tail = NULL;
+    int unbounded = 0;
     for (Node *item = n->items; item; item = item->next) {
+      Type *spread =
+          item->kind == N_TYPE_TUPLE_ITEM && (item->flags & F_REST) && item->a
+              ? frontend_type(f, scope, item->a)
+              : NULL;
+      int flatten = spread && spread->kind == ZX_ARRAY && spread->syntax &&
+                    spread->syntax->kind == N_TYPE_TUPLE;
+      /* A parameter can later be instantiated with a finite tuple. Only
+       * a declared unbounded rest prevents another rest or optional slot. */
+      if (spread && !flatten && spread->kind == ZX_ARRAY) {
+        Symbol *binding = item->a->kind == N_TYPE_NAME
+                              ? frontend_find(scope, item->a->text, 1)
+                              : NULL;
+        if (!binding || !binding->declaration ||
+            binding->declaration->kind != N_TYPE_PARAMETER) {
+          if (unbounded) {
+            source_diagnostic(
+                item->source, item->start,
+                "TS1265: A rest element cannot follow another rest element.");
+          }
+          unbounded = 1;
+        }
+      } else if (unbounded && item->kind == N_TYPE_TUPLE_ITEM &&
+                 (item->flags & F_OPTIONAL)) {
+        source_diagnostic(item->source, item->start,
+                          "TS1266: An optional element cannot follow a rest element.");
+      }
+      if (flatten && !tail) {
+        tuple = source_node(n->source, N_TYPE_TUPLE, n->start);
+        *tuple = *n;
+        tail = &tuple->items;
+        for (Node *p = n->items; p != item; p = p->next) {
+          *tail = source_alloc(&f->arena, sizeof **tail);
+          **tail = *p;
+          tail = &(*tail)->next;
+        }
+      }
+      if (tail) {
+        for (Node *slot = flatten ? spread->syntax->items : item; slot;
+             slot = flatten ? slot->next : NULL) {
+          *tail = source_alloc(&f->arena, sizeof **tail);
+          **tail = *slot;
+          tail = &(*tail)->next;
+        }
+        *tail = NULL;
+      }
+    }
+    Type *element = NULL;
+    for (Node *item = tuple->items; item; item = item->next) {
       Type *member = frontend_type(f, scope, item);
       element = element ? frontend_union(f, element, member) : member;
     }
     t = array(f, element ? element : frontend_primitive(f, TYPE_NEVER));
     t->readonly_array = !!(n->flags & F_READONLY);
-    t->syntax = n;
+    t->syntax = tuple;
     size_t i = 0;
-    for (Node *item = n->items; item; item = item->next) {
+    for (Node *item = tuple->items; item; item = item->next) {
       if (item->kind == N_TYPE_TUPLE_ITEM && (item->flags & F_REST)) {
         t->rest = 1;
         t->result = frontend_type(f, scope, item);
@@ -2305,7 +2475,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_OBJECT:
     /* A homomorphic mapping preserves the array shape. Tuple positions
      * use literal keys while the variable part has a numeric key. */
-    if (n->items && !n->items->next && (n->items->flags & F_MAPPED) &&
+    if (n->items && !n->items->next && (n->items->flags & F_MAPPED) && !n->items->d &&
         n->items->a->kind == N_TYPE_KEYOF) {
       Node *prop = n->items;
       Type *input = frontend_type(f, scope, prop->a->a);
@@ -2349,8 +2519,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     t = n->a ? frontend_type(f, scope, n->a) : frontend_primitive(f, ZX_OBJECT);
     n->type = t;
-    if (!n->items && !n->a && !(n->flags & (F_CLASS | F_ENUM))) {
+    if (!n->a && !(n->flags & (F_CLASS | F_ENUM))) {
       t->syntax = n;
+      if (!n->scope) {
+        n->scope = scope;
+      }
     }
     if (n->flags & F_ENUM) {
       t->syntax = n;
@@ -2628,7 +2801,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
       }
       if (p->flags & F_REST) {
-        if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
+        if (frontend_kind(pt) != ZX_ARRAY && pt->kind != TYPE_UNKNOWN &&
+            pt->kind != TYPE_ANY) {
           source_diagnostic(p->source, p->start,
                             "TS2370: rest parameter must be of an array type");
         }
@@ -2637,6 +2811,9 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           break;
         }
         t->rest = 1;
+        if (pt->kind == TYPE_UNION && frontend_kind(pt) == ZX_ARRAY) {
+          t->syntax = n;
+        }
         if (pt->kind == ZX_ARRAY) {
           pt = pt->element ? pt->element : frontend_primitive(f, TYPE_UNKNOWN);
         }
@@ -3191,14 +3368,20 @@ static Type *function_type(Frontend *f, Node *n) {
     }
     if (p->flags & F_REST) {
       if (((n->flags & F_ARROW) && p->name_start && (p->flags & F_OPTIONAL) && !p->b) ||
-          (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY)) {
+          (frontend_kind(pt) != ZX_ARRAY && pt->kind != TYPE_UNKNOWN &&
+           pt->kind != TYPE_ANY)) {
         source_diagnostic(p->source, p->start,
                           "TS2370: A rest parameter must be of an array type.");
       }
       /* The parameter is an array inside the body and a repeated element
        * in the signature seen by callers. */
       t->rest = 1;
-      p->type = pt->kind == ZX_ARRAY ? pt : array(f, pt);
+      p->type = frontend_kind(pt) == ZX_ARRAY ? pt : array(f, pt);
+      if (pt->kind == TYPE_UNION && frontend_kind(pt) == ZX_ARRAY) {
+        t->syntax = n;
+        t->parameters[i++] = pt;
+        continue;
+      }
       if (pt->syntax && pt->syntax->kind == N_TYPE_TUPLE) {
         t->syntax = n;
       }

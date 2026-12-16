@@ -106,6 +106,8 @@ export function buildNatives(
     const libraries = [...new Set(natives.ports)];
     const usesDeriveWorker = libraries.includes("crypto_worker");
     const luaFibers = natives.features?.includes("lua-fibers");
+    const hostSuspension = natives.features?.includes("host-suspension");
+    const asyncify = luaFibers || hostSuspension;
     const usesCairo = libraries.includes("cairo");
     const emscriptenPorts = new Set(libraries);
     emscriptenPorts.delete("openssl");
@@ -130,7 +132,7 @@ export function buildNatives(
         [
           fileURLToPath(new URL(`./${name}.sh`, import.meta.url)),
           compiler,
-          luaFibers ? "emscripten" : "wasm"
+          asyncify ? "emscripten" : "wasm"
         ],
         { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }
       ).trim();
@@ -223,7 +225,7 @@ export function buildNatives(
       "-Wall",
       "-Wextra",
       "--no-entry",
-      ...(luaFibers
+      ...(asyncify
         ? [
             "-sASYNCIFY=1",
             "-sSUPPORT_LONGJMP=emscripten",
@@ -233,6 +235,7 @@ export function buildNatives(
             "-sASYNCIFY_STACK_SIZE=65536"
           ]
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
+      ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
       "-DZX_NO_ASYNC",
       "-sMODULARIZE=1",
       "-sEXPORT_ES6=1",

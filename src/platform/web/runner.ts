@@ -14,7 +14,7 @@ interface Service {
     bytes: Uint8Array,
     view: ReturnType<typeof mount>
   ): Promise<void>;
-  call?(request: string): string | undefined;
+  call?(request: string): ReturnType<NonNullable<Runtime["callService"]>>;
   callValue?(request: unknown, runtime: Runtime): unknown;
   image?(index: number): ImageBitmap;
   dispose(): void;

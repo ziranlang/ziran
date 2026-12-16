@@ -585,7 +585,7 @@ export function compileBundle(program: ZxProgram) {
   const numeric: number[] = [];
   const calls = new Set<number>();
   const services = program.functions.some((fn) =>
-    fn.code.some(([op]) => op === OP.VALUE_SERVICE)
+    fn.code.some(([op]) => op === OP.VALUE_SERVICE || op === OP.SERVICE)
   );
   let remaining = 4 * 1024 * 1024;
   for (const [id, fn] of program.functions.entries()) {

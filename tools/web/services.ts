@@ -12,6 +12,7 @@ export interface NativeService {
   directory: string;
   sources: string[];
   packages: string[];
+  features: string[];
   adapter?: string;
   register: string;
 }
@@ -34,16 +35,21 @@ function readNativeService(
 ): NativeService {
   const keys = Object.keys(value)
     // The compiler validates and passes provider files with the link inputs.
-    .filter((key) => key !== "packages" && (values || key !== "files"))
+    .filter(
+      (key) => key !== "packages" && key !== "features" && (values || key !== "files")
+    )
     .sort()
     .join(",");
   const packages = Object.hasOwn(value, "packages") ? value.packages : [];
+  const features = Object.hasOwn(value, "features") ? value.features : [];
   if (
     keys !== (values ? "register,sources" : "adapter,register,sources") ||
     !Array.isArray(value.sources) ||
     value.sources.length === 0 ||
     !Array.isArray(packages) ||
     packages.some((name) => typeof name !== "string" || !/^[a-z0-9_]+$/.test(name)) ||
+    !Array.isArray(features) ||
+    features.some((name) => name !== "host-suspension") ||
     typeof value.register !== "string" ||
     !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.register)
   ) {
@@ -53,6 +59,7 @@ function readNativeService(
     directory,
     sources: value.sources.map((source) => contained(directory, source, ".c")),
     packages: packages as string[],
+    features: features as string[],
     adapter: values ? undefined : contained(directory, value.adapter, ".js"),
     register: value.register
   };

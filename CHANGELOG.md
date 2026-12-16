@@ -18,8 +18,10 @@
 - Register the HTTP client as seven shared C99 exports. Preserve binary request
   and response bodies on native hosts and share a portable multipart writer.
   Exercise validation from all six frontends and all seven exports on native
-  loopback. Align HTTP and urllib peer pins. Browser synchronous transport remains
-  unavailable and Android device behavior is untested.
+  loopback. Align HTTP and urllib peer pins. Browser guest calls suspend through
+  Fetch and resume once in interpreted JavaScript, compiled JavaScript and C/Wasm.
+  Verify binary transport, errors, cancellation and disposal on real loopback.
+  Android device behavior is untested.
 
 - Document how to refresh one SDK example across six languages while keeping
   unrelated results and detecting missing runs.

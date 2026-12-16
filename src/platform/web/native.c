@@ -22,6 +22,11 @@ static int program_loaded;
 
 EM_JS(int, host_value, (int kind, unsigned id, const ZxValue *args, size_t count),
       { return Module.zxHostValue(kind, id, args, count); });
+#ifdef ZIRAN_WEB_HOST_SUSPENSION
+EM_ASYNC_JS(int, host_service, (const ZxValue *args, size_t count),
+            { return await Module.zxHostService(args, count); });
+EM_JS(void, host_service_finished, (), { Module.zxHostServiceFinished(); });
+#endif
 EM_JS(void, host_release, (unsigned id), { Module.zxHostRelease(id); });
 EM_JS(double, host_now, (), { return Module.zxHostNow(); });
 EM_JS(void, host_started, (int success, int error),
@@ -50,6 +55,9 @@ EM_JS(void, zx_web_text_units, (int text, uint16_t *units),
       { Module.zxTextUnits(text, units); });
 EM_JS(void, zx_web_reply_texts, (const int *parts, size_t count),
       { Module.zxReplyTexts(parts, count); });
+EM_JS(void, zx_web_service_complete,
+      (int ticket, const uint16_t *reply, ptrdiff_t length),
+      { Module.zxServiceComplete(ticket, reply, length); });
 
 void zx_web_register(ZxRuntime *r);
 
@@ -379,15 +387,10 @@ static ZxValue call_host(int kind, unsigned id, const ZxValue *args, size_t coun
   return result;
 }
 
-static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
-  (void)r;
-  ZxValue args[] = {name, request};
-  return call_host(1, 0, args, 2);
-}
-
 typedef struct {
   char *name;
   ZxWebService call;
+  ZxWebAsyncService async_call;
   ZxWebServiceDispose dispose;
   void *state;
   int disposed;
@@ -430,6 +433,36 @@ static int service_name(const char *known, const uint16_t *name, size_t length) 
   return at == length && !known[at];
 }
 
+static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
+  (void)r;
+  ZxValue args[] = {name, request};
+#ifdef ZIRAN_WEB_HOST_SUSPENSION
+  for (size_t i = 0; i < web_service_count; i++) {
+    WebService *service = &web_services[i];
+    if (service->async_call &&
+        service_name(service->name, name.heap->text, name.heap->length)) {
+      /* Keep the result and argument handles rooted across the suspended C
+         stack. Provider callbacks themselves return without suspending. */
+      size_t checkpoint = transient.roots.count;
+      unsigned parent_scopes = scopes;
+      scopes++;
+      int handle = host_service(args, 2);
+      ZxValue result = get(handle < 0 ? -handle : handle);
+      if (!parent_scopes) {
+        transient.roots.count = checkpoint;
+      }
+      scopes--;
+      host_service_finished();
+      if (handle < 0) {
+        zx_throw(&runtime, result);
+      }
+      return result;
+    }
+  }
+#endif
+  return call_host(1, 0, args, 2);
+}
+
 static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   for (WebValueService *s = web_value_services; s; s = s->next) {
     if (service_name(s->name, name.heap->text, name.heap->length)) {
@@ -451,7 +484,14 @@ void zx_web_register_service(const char *name, ZxWebService call,
   if (!copy) {
     zx_error("out of memory");
   }
-  web_services[web_service_count++] = (WebService){copy, call, dispose, state, 0};
+  web_services[web_service_count++] =
+      (WebService){.name = copy, .call = call, .dispose = dispose, .state = state};
+}
+
+void zx_web_register_async_service(const char *name, ZxWebAsyncService call,
+                                   ZxWebServiceDispose dispose, void *state) {
+  zx_web_register_service(name, NULL, dispose, state);
+  web_services[web_service_count - 1].async_call = call;
 }
 
 static void dispose_web_service(WebService *service) {
@@ -459,6 +499,13 @@ static void dispose_web_service(WebService *service) {
     service->dispose(service->state);
   }
   service->disposed = 1;
+}
+
+/* Stop I/O before releasing a runtime whose C stack may still be suspended. */
+EMSCRIPTEN_KEEPALIVE void zx_web_services_close(void) {
+  for (size_t i = 0; i < web_service_count; i++) {
+    dispose_web_service(&web_services[i]);
+  }
 }
 
 static void dispose_web_services(void) {
@@ -511,7 +558,23 @@ EMSCRIPTEN_KEEPALIVE ptrdiff_t zx_web_service_invoke(int index, ptrdiff_t length
     return -1;
   }
   WebService *service = &web_services[index];
-  return service->call(service->state, length, &service_output);
+  return service->call ? service->call(service->state, length, &service_output) : -1;
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_service_async(int index) {
+  return index >= 0 && (size_t)index < web_service_count &&
+         web_services[index].async_call != NULL;
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_service_start(int index, ptrdiff_t length,
+                                               int ticket) {
+  if (index < 0 || (size_t)index >= web_service_count ||
+      !web_services[index].async_call) {
+    zx_web_service_complete(ticket, NULL, -1);
+    return;
+  }
+  WebService *service = &web_services[index];
+  service->async_call(service->state, length, ticket);
 }
 
 EMSCRIPTEN_KEEPALIVE const uint16_t *zx_web_service_output(void) {

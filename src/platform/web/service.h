@@ -13,6 +13,8 @@ void zx_web_register_service(const char *name, ZxWebService call,
                              ZxWebServiceDispose dispose, void *state);
 void zx_web_register_value_service(const char *name, ZxWebValueService call,
                                    void *state, ZxWebServiceDispose dispose);
+/* Translate an ID in a portable service request to the local Wasm table. */
+int zx_web_service_resource(int index);
 void zx_web_request_units(size_t start, size_t end, uint16_t *units);
 ptrdiff_t zx_web_request_string(size_t quote);
 int zx_web_text_slice(size_t start, size_t end);

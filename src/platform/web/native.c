@@ -30,6 +30,8 @@ EM_JS(void, host_write, (const char *bytes, size_t length),
       { Module.zxHostWrite(bytes, length); });
 EM_JS(int, host_random, (unsigned char *bytes, size_t length),
       { return Module.zxHostRandom(bytes, length); });
+EM_JS(int, zx_web_service_resource, (int index),
+      { return Module.zxServiceResource(index); });
 EM_JS(void, zx_web_request_units, (size_t start, size_t end, uint16_t *units),
       { Module.zxRequestUnits(start, end, units); });
 EM_JS(ptrdiff_t, zx_web_request_string, (size_t quote),

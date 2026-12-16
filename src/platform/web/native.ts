@@ -198,6 +198,20 @@ export async function prepareNatives(
   );
   const wasm = await createModule({
     zxHostProcess: process,
+    zxServiceResource(index: number) {
+      // The C executor already uses the Wasm table. A portable browser client
+      // sends a program index in its request, bypassing argument conversion.
+      if (hasImage) {
+        return index;
+      }
+      const owner = activeHost();
+      const data = owner.program.resources?.[index];
+      if (!data) {
+        return -1;
+      }
+      const value = transfer!.resource(owner.resourceObject(index, data.mime));
+      return value === undefined ? -1 : wasm._zx_web_resource_index(value, 1);
+    },
     zxRequestUnits(start: number, end: number, pointer: number) {
       const units = wasm.HEAPU16;
       const base = pointer / 2 - start;
@@ -1154,7 +1168,10 @@ export async function prepareNatives(
       if (index < 0) {
         return undefined;
       }
-      const size = invoke(index, typeof value === "string" ? value : undefined);
+      // Keep imported handles rooted until the provider finishes its request.
+      const size = scope(() =>
+        invoke(index, typeof value === "string" ? value : undefined)
+      );
       if (size < 0) {
         return undefined;
       }

@@ -106,7 +106,7 @@ const pyLibSuites = [
   "argparse",
   "tkinter"
 ] as const;
-const formatSuites = ["commonmark", "gfm", "csv", "tsv"];
+const formatSuites = ["commonmark", "gfm", "csv", "tsv", "gnumeric", "ods", "xlsx"];
 const suiteNames = [
   "html",
   "css",

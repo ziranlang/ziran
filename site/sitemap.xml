@@ -204,6 +204,9 @@
   <url><loc>https://ziran-lang.org/coverage/gfm</loc></url>
   <url><loc>https://ziran-lang.org/coverage/csv</loc></url>
   <url><loc>https://ziran-lang.org/coverage/tsv</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/gnumeric</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/ods</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/xlsx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/marked</loc></url>
   <url><loc>https://ziran-lang.org/coverage/android</loc></url>
   <url><loc>https://ziran-lang.org/coverage/linux</loc></url>

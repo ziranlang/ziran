@@ -45,7 +45,9 @@ first paint. The site theme and exported Material UI theme are independent.
   Document API compatibility and Platform APIs. HTML/CSS measure web engines;
   Marked retains its pinned API expectations separately from CommonMark/GFM
   specification fixtures. The explicit RFC 4180 CSV and IANA TSV
-  profiles have separate selected inventories. See the
+  profiles have separate selected inventories. Gnumeric XML, ODS and XLSX
+  count selected file properties by direction on the Linux document service.
+  Leave XLSX export untested until a real writer is measured. See the
   [format workflow](../tests/coverage/standards/README.md) for exact scope.
   The overview measures compatibility surfaces;
   the separate module inventory lists shared C99 implementations. Keep React,

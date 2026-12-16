@@ -130,6 +130,9 @@
         <a href="/coverage/gfm">GFM</a>
         <a href="/coverage/csv">CSV</a>
         <a href="/coverage/tsv" aria-current="page">TSV</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
         <a href="/coverage/marked">Marked</a>
         <a href="/coverage/android">Android</a>
         <a href="/coverage/linux">Linux</a>
@@ -165,13 +168,13 @@
               <p class="digest">
                 Frozen compiler SHA-256
                 <code
-                  >c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2</code
+                  >0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84</code
                 >
               </p>
               <p class="digest">
                 Frozen runner SHA-256
                 <code
-                  >3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64</code
+                  >829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474</code
                 >
               </p>
 
@@ -184,16 +187,16 @@
               <p>Changes · No previous comparable run</p>
 
               <p class="measurement">
-                <time datetime="2026-12-16T19:46:15.815431Z"
-                  >2026-12-16 19:46:15.815431 UTC</time
+                <time datetime="2026-12-16T22:46:57.719886Z"
+                  >2026-12-16 22:46:57.719886 UTC</time
                 >
                 ·
                 <a
                   class="baseline"
-                  title="IANA TSV selected constraints"
+                  title="IANA TSV registration"
                   href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
-                  aria-label="TSV reference, IANA TSV selected constraints"
-                  >Reference · IANA TSV selected constraints</a
+                  aria-label="TSV reference, IANA TSV registration"
+                  >Reference · IANA TSV registration</a
                 >
               </p>
             </details>
@@ -204,9 +207,9 @@
               <a
                 class="card-reference"
                 href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
-                title="TSV reference, IANA TSV selected constraints"
-                aria-label="TSV reference, IANA TSV selected constraints"
-                >IANA TSV selected constraints<span aria-hidden="true">↗</span></a
+                title="TSV reference, IANA TSV registration"
+                aria-label="TSV reference, IANA TSV registration"
+                >IANA TSV registration<span aria-hidden="true">↗</span></a
               >
             </div>
             <svg
@@ -270,17 +273,30 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">IANA TSV selected record and field behavior</th>
+                <th scope="row">Import</th>
                 <td data-label="Total">
-                  <a
-                    href="/coverage/tsv?state=all&amp;category=IANA+TSV+selected+record+and+field+behavior#tsv-features"
-                    >9</a
+                  <a href="/coverage/tsv?state=all&amp;category=Import#tsv-features"
+                    >7</a
                   >
                 </td>
                 <td data-label="Passing">
-                  <a
-                    href="/coverage/tsv?state=pass&amp;category=IANA+TSV+selected+record+and+field+behavior#tsv-features"
-                    >9</a
+                  <a href="/coverage/tsv?state=pass&amp;category=Import#tsv-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Export</th>
+                <td data-label="Total">
+                  <a href="/coverage/tsv?state=all&amp;category=Export#tsv-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/tsv?state=pass&amp;category=Export#tsv-features"
+                    >2</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
@@ -301,7 +317,7 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">typescript/zx</th>
+                <th scope="row">TypeScript · ZX</th>
                 <td>
                   <a href="/coverage/tsv?outcome=typescript%2Fzx%3Apass#tsv-features"
                     >9</a
@@ -331,7 +347,8 @@
             <label
               >Category<select id="tsv-category">
                 <option value="all">All categories</option>
-                <option>IANA TSV selected record and field behavior</option>
+                <option>Import</option>
+                <option>Export</option>
               </select></label
             >
             <label
@@ -389,11 +406,20 @@
           <ul class="evidence">
             <li>
               <a
+                href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
+                >IANA text/tab-separated-values registration and BNF</a
+              ><code class="digest"
+                >SHA-256
+                a7f4e7c51afe2c3cec71f3e327577368bf1a0835c46e5ae92b2834263641b5ff</code
+              >
+            </li>
+            <li>
+              <a
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py"
                 >Selected fixture inventory (canonical JSON digest)</a
               ><code class="digest"
                 >SHA-256
-                52929ca379c2374e2313e30c4183ff87cd6e385dc3dca711f9a968ac694b268f</code
+                bb973311bd2730909a25ca6f0b7dfa29252d7461dea4755f2278e5a65622c100</code
               >
             </li>
           </ul>
@@ -410,7 +436,7 @@
           </ul>
         </details>
         <p class="muted">
-          Measured checkout base <code>b2cdfa1c0d51336f8c40d7ed4fcc22b072be225d</code>.
+          Measured checkout base <code>3dac826ecbeb922c8584136126333e029ea59984</code>.
           Local source changes, where present, are identified by exact input hashes
           below. This is a saved local measurement, not a CI result.
         </p>
@@ -419,16 +445,16 @@
           <ul class="evidence">
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c"
                 >modules/csv/csv.c</a
               ><code class="digest"
                 >SHA-256
-                2ba22e29e22eb6ebedbe5e061ea39abd5fbc3802c9153f491ef5b93263ae649d</code
+                62419e2fe5796301a8f18f06c975d06a50be5348d35010d76e074abe1d490135</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c.d.ts"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c.d.ts"
                 >modules/csv/csv.c.d.ts</a
               ><code class="digest"
                 >SHA-256
@@ -437,7 +463,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.ts"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
                 >modules/csv/csv.ts</a
               ><code class="digest"
                 >SHA-256
@@ -446,7 +472,7 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv_rfc4180.h"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv_rfc4180.h"
                 >modules/csv/csv_rfc4180.h</a
               ><code class="digest"
                 >SHA-256
@@ -455,11 +481,11 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/zx-package.json"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/zx-package.json"
                 >modules/csv/zx-package.json</a
               ><code class="digest"
                 >SHA-256
-                520d0b7253a8a9dd9a6ddc7d00115869bc367e03e79b278be23216cd3610e142</code
+                96f968ed295405f021341494a0d2891ea0be32d9a0071434dd059d50bfd13a46</code
               >
             </li>
             <li>
@@ -472,15 +498,26 @@
               >
             </li>
             <li>
-              <code>src/compiler/c99/include/ziran_value.h</code> · local source
-              changes<code class="digest"
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/compiler/c99/include/ziran_value.h"
+                >src/compiler/c99/include/ziran_value.h</a
+              ><code class="digest"
                 >SHA-256
                 5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/b2cdfa1c0d51336f8c40d7ed4fcc22b072be225d/tests/coverage/standards/formats/tsv.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/office-pins.json"
+                >tests/coverage/standards/formats/office-pins.json</a
+              ><code class="digest"
+                >SHA-256
+                60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/tsv.json"
                 >tests/coverage/standards/formats/tsv.json</a
               ><code class="digest"
                 >SHA-256
@@ -488,10 +525,21 @@
               >
             </li>
             <li>
-              <code>tests/coverage/standards/formats.py</code> · local source
-              changes<code class="digest"
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats.py"
+                >tests/coverage/standards/formats.py</a
+              ><code class="digest"
                 >SHA-256
-                bc8b3f0a848b42f8961b1016c42ecdc0c5ded05a2d235c8427b09af4d705f383</code
+                e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/office.py"
+                >tests/coverage/standards/office.py</a
+              ><code class="digest"
+                >SHA-256
+                09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7</code
               >
             </li>
           </ul>
@@ -506,14 +554,21 @@
       {
         "tsv": {
           "name": "tsv",
-          "inventory_version": "IANA TSV selected constraints",
+          "inventory_version": "IANA TSV registration",
           "sources": [
             {
+              "name": "IANA text/tab-separated-values registration and BNF",
+              "version": "IANA TSV registration",
+              "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+              "sha256": "a7f4e7c51afe2c3cec71f3e327577368bf1a0835c46e5ae92b2834263641b5ff",
+              "license": "IANA media type registration, published by the University of Minnesota Internet Gopher Team"
+            },
+            {
               "name": "Selected fixture inventory (canonical JSON digest)",
-              "version": "IANA TSV selected constraints",
+              "version": "IANA TSV registration",
               "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
               "definitions": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
-              "sha256": "52929ca379c2374e2313e30c4183ff87cd6e385dc3dca711f9a968ac694b268f",
+              "sha256": "bb973311bd2730909a25ca6f0b7dfa29252d7461dea4755f2278e5a65622c100",
               "license": "See referenced specification and repository licenses"
             }
           ],
@@ -528,72 +583,72 @@
           "features": [
             {
               "id": "header-and-records",
-              "name": "header-and-records",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Name line followed by records · BNF tsv",
+              "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["header-and-records"]
             },
             {
               "id": "spaces-in-fields",
-              "name": "spaces-in-fields",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Spaces in names and values · BNF name and field",
+              "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["spaces-in-fields"]
             },
             {
               "id": "literal-quotes",
-              "name": "literal-quotes",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Literal quotes · BNF field",
+              "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["literal-quotes"]
             },
             {
               "id": "doubled-quotes-are-literal",
-              "name": "doubled-quotes-are-literal",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Two literal quotes · BNF field",
+              "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["doubled-quotes-are-literal"]
             },
             {
               "id": "quoted-tab-is-not-escape",
-              "name": "quoted-tab-is-not-escape",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Tab inside quotes separates fields · BNF record",
+              "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["quoted-tab-is-not-escape"]
             },
             {
               "id": "unequal-field-count",
-              "name": "unequal-field-count",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Validate constant tab count · record width",
+              "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["unequal-field-count"]
             },
             {
               "id": "empty-field-outside-bnf",
-              "name": "empty-field-outside-bnf",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Reject empty fields · BNF field",
+              "category": "Import",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["empty-field-outside-bnf"]
             },
             {
               "id": "generate-record-lines",
-              "name": "generate-record-lines",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Terminate every line · BNF nameline and record",
+              "category": "Export",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["generate-record-lines"]
             },
             {
               "id": "generate-literal-quotes",
-              "name": "generate-literal-quotes",
-              "category": "IANA TSV selected record and field behavior",
+              "name": "Write quotes literally · BNF field",
+              "category": "Export",
               "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
               "status": "pass",
               "cases": ["generate-literal-quotes"]
@@ -606,7 +661,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"Name\\tAge\\nPaul\\t23\\nBessy\\t5\\n\"\nExpected [[\"Name\", \"Age\"], [\"Paul\", \"23\"], [\"Bessy\", \"5\"]]\nObserved [[\"Name\", \"Age\"], [\"Paul\", \"23\"], [\"Bessy\", \"5\"]]"
             },
             {
               "id": "spaces-in-fields",
@@ -614,7 +670,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"First name\\tHome\\nPaul Smith\\tBig Farm Way\\n\"\nExpected [[\"First name\", \"Home\"], [\"Paul Smith\", \"Big Farm Way\"]]\nObserved [[\"First name\", \"Home\"], [\"Paul Smith\", \"Big Farm Way\"]]"
             },
             {
               "id": "literal-quotes",
@@ -622,7 +679,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"Name\\tText\\nPaul\\t\\\"hello\\\"\\n\"\nExpected [[\"Name\", \"Text\"], [\"Paul\", \"\\\"hello\\\"\"]]\nObserved [[\"Name\", \"Text\"], [\"Paul\", \"\\\"hello\\\"\"]]"
             },
             {
               "id": "doubled-quotes-are-literal",
@@ -630,7 +688,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"Name\\tText\\nPaul\\t\\\"a\\\"\\\"b\\\"\\n\"\nExpected [[\"Name\", \"Text\"], [\"Paul\", \"\\\"a\\\"\\\"b\\\"\"]]\nObserved [[\"Name\", \"Text\"], [\"Paul\", \"\\\"a\\\"\\\"b\\\"\"]]"
             },
             {
               "id": "quoted-tab-is-not-escape",
@@ -638,7 +697,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"Name\\tText\\nPaul\\t\\\"a\\tb\\\"\\n\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "unequal-field-count",
@@ -646,7 +706,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"Name\\tAge\\nPaul\\t23\\textra\\n\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "empty-field-outside-bnf",
@@ -654,7 +715,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"Name\\tAge\\nPaul\\t\\n\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "generate-record-lines",
@@ -662,7 +724,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"Name\", \"Age\"], [\"Paul\", \"23\"]]\nExpected \"Name\\tAge\\nPaul\\t23\\n\"\nObserved \"Name\\tAge\\nPaul\\t23\\n\""
             },
             {
               "id": "generate-literal-quotes",
@@ -670,14 +733,23 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"Name\", \"Text\"], [\"Paul\", \"\\\"hello\\\"\"]]\nExpected \"Name\\tText\\nPaul\\t\\\"hello\\\"\\n\"\nObserved \"Name\\tText\\nPaul\\t\\\"hello\\\"\\n\""
             }
           ],
           "categories": {
-            "IANA TSV selected record and field behavior": {
-              "total": 9,
-              "tested": 9,
-              "passing": 9,
+            "Import": {
+              "total": 7,
+              "tested": 7,
+              "passing": 7,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "Export": {
+              "total": 2,
+              "tested": 2,
+              "passing": 2,
               "failing": 0,
               "untested": 0,
               "tested_percent": 100.0
@@ -698,47 +770,48 @@
                 "passed": 9,
                 "failed": 0
               }
-            }
+            },
+            "requirement_inventory_complete": false
           }
         },
         "measurements": {
           "tsv": {
-            "commit": "b2cdfa1c0d51336f8c40d7ed4fcc22b072be225d",
+            "commit": "3dac826ecbeb922c8584136126333e029ea59984",
             "inputs": [
               {
                 "path": "modules/csv/csv.c",
-                "sha256": "2ba22e29e22eb6ebedbe5e061ea39abd5fbc3802c9153f491ef5b93263ae649d",
+                "sha256": "62419e2fe5796301a8f18f06c975d06a50be5348d35010d76e074abe1d490135",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c"
               },
               {
                 "path": "modules/csv/csv.c.d.ts",
                 "sha256": "450845e2292218a021abc0ae90c6d4363b68c203ca828bacd95048868d001901",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c.d.ts"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c.d.ts"
               },
               {
                 "path": "modules/csv/csv.ts",
                 "sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.ts"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
               },
               {
                 "path": "modules/csv/csv_rfc4180.h",
                 "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv_rfc4180.h"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv_rfc4180.h"
               },
               {
                 "path": "modules/csv/zx-package.json",
-                "sha256": "520d0b7253a8a9dd9a6ddc7d00115869bc367e03e79b278be23216cd3610e142",
+                "sha256": "96f968ed295405f021341494a0d2891ea0be32d9a0071434dd059d50bfd13a46",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/zx-package.json"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/zx-package.json"
               },
               {
                 "path": "modules/text/rope.h",
@@ -750,7 +823,13 @@
               {
                 "path": "src/compiler/c99/include/ziran_value.h",
                 "sha256": "5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d",
-                "modified": true,
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/office-pins.json",
+                "sha256": "60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33",
+                "modified": false,
                 "tracked": true
               },
               {
@@ -761,15 +840,21 @@
               },
               {
                 "path": "tests/coverage/standards/formats.py",
-                "sha256": "bc8b3f0a848b42f8961b1016c42ecdc0c5ded05a2d235c8427b09af4d705f383",
-                "modified": true,
+                "sha256": "e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/office.py",
+                "sha256": "09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7",
+                "modified": false,
                 "tracked": true
               }
             ],
-            "generated_at": "2026-12-16T19:46:15.815431Z",
+            "generated_at": "2026-12-16T22:46:57.719886Z",
             "artifacts": {
-              "compiler": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
-              "runner": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64"
+              "compiler": "0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84",
+              "runner": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474"
             },
             "execution": "TypeScript frontend / frozen C ZX interpreter"
           }

@@ -44,8 +44,25 @@ their existing grammar inventories and saved measurements.
   literal; the separate generic quoted dialect receives no conformance credit.
   Original dialect fixtures remain separately saved.
 
-See [precise CSV/TSV scope](FORMAT_SCOPE.md) for exclusions and retained
-historical evidence.
+- Gnumeric XML, ODS and XLSX use independently authored documents in
+  `formats/spreadsheets/`. The [format profiles](FORMAT_SCOPE.md) identify
+  schema revisions, selected clauses, separate directions and exclusions.
+  The TypeScript client runs on ZX with the Linux Gnumeric document service.
+  This requires libspreadsheet 1.12.57, the OpenOffice and Excel plugins and
+  the native development packages listed in `modules/gnumeric/native.json`.
+  The CSV and TSV profiles still exercise the shared CSV module directly.
+
+Verify official source hashes, OpenDocument section links and all spreadsheet
+input parts with Python and `lxml`. The command caches the original publications
+outside the checkout. Omit `--download` to verify a populated cache offline.
+
+```sh
+python3 tests/coverage/standards/verify_office.py /tmp/ziran-format-specs --download
+```
+
+After deliberately updating a fixture, review the independent expected values
+and use `--record` to renew its digest after schema validation. Each measurement
+checks the authored parts against these digests without requiring the network.
 
 Run via `desktop_run(project=ziran)` under the shared build lock:
 
@@ -54,12 +71,13 @@ flock /tmp/zx04-perf.aI5Mzl3l/bench.lock npm run coverage:formats -- --output /t
 ```
 
 The registry includes `coverage:commonmark`, `coverage:gfm`, `coverage:csv`,
-and `coverage:tsv`. `coverage:formats` runs all four serially. Add
+`coverage:tsv`, `coverage:gnumeric`, `coverage:ods` and `coverage:xlsx`.
+`coverage:formats` runs all seven serially. Add
 `--inventory-only` to enumerate the selected scopes without behavior measurements.
 Standalone reports can update the saved site:
 
 ```sh
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv commonmark gfm --output /tmp/ziran-format-site.json --site
+flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv gnumeric ods xlsx --output /tmp/ziran-format-site.json --site
 flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 scripts/site_coverage.py render
 ```
 
@@ -69,15 +87,16 @@ untested reports without running a parser. The runner serially builds the
 current compiler and interpreter, copies them to scratch, records their
 SHA-256 hashes, and checks source/fixture hashes before and after execution.
 Compiler errors or missing observations are runner errors, never passes.
-Completed comparisons may contain failing cases. TypeScript callers compile the shared C99 bodies into ZX. Add
+Completed comparisons can contain failing cases. The Markdown and delimited
+text callers compile shared C99 bodies into ZX. Add
 `--markdown-backends` to execute every Markdown example on native, portable
 JavaScript and headless Chromium as well as the C ZX interpreter. This flag
 does not extend measurements of non-Markdown suites.
 Selected inventories do not enumerate every requirement of a format standard.
-Source entries identify the canonical fixture digest separately from the
-specification link; that digest is not a downloaded specification hash.
+Each of the five tabular profiles records the hashes of the referenced publications
+separately from the digest of the selected fixture inventory.
 
-[Native spreadsheet import and save tests](../../workbook/README.md) run separately.
+[Workbook application regressions](../../workbook/README.md) run separately.
 They do not contribute to these inventories.
 
 ## JSON and XML

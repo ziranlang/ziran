@@ -1,0 +1,1364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Ziran XLSX test results, searchable inventory, case evidence and pinned sources."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/xlsx" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>XLSX coverage · Ziran</title>
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=d89a5495a85c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=2a4fad94dce2"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html" aria-current="page">Coverage</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx" aria-current="page">XLSX</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section id="xlsx" aria-labelledby="xlsx-title">
+        <div class="suite-overview">
+          <div>
+            <h1 id="xlsx-title">XLSX · selected checks</h1>
+            <p>
+              <strong>11 / 22 selected format checks exercised.</strong> 11 / 11 cases
+              passed, 0 failed.
+            </p>
+            <p>
+              These checks cover selected properties from
+              <a
+                href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                >ECMA-376 · 5th edition</a
+              >
+              on the Linux libspreadsheet service. Import only. The service has no XLSX
+              writer. Export checks remain untested.
+            </p>
+            <nav class="report-links" aria-label="XLSX evidence">
+              <a href="#xlsx-features">Search inventory</a>
+              <a href="#xlsx-failures">Inventory failures (0)</a>
+
+              <a href="#xlsx-inputs">Source hashes</a>
+            </nav>
+
+            <details>
+              <summary>Measurement details</summary>
+              <p>
+                Import uses a Transitional SpreadsheetML package. Feature links identify
+                clauses in ECMA-376 Part 1. Parts 2 and 4 supply the packaging and
+                Transitional schemas. Strict OOXML, drawings and most formulas remain
+                unmeasured.
+              </p>
+              <p>
+                TypeScript client on the C ZX interpreter with the Linux libspreadsheet
+                1.12.57 provider.
+              </p>
+              <p class="digest">
+                Frozen compiler SHA-256
+                <code
+                  >0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84</code
+                >
+              </p>
+              <p class="digest">
+                Frozen runner SHA-256
+                <code
+                  >829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474</code
+                >
+              </p>
+              <p class="digest">
+                Frozen image SHA-256
+                <code
+                  >1ea670432add142927882b05f0ca32e37a713fbd3943c75f9ba6e7f9702e2656</code
+                >
+              </p>
+              <p class="digest">
+                Frozen input SHA-256
+                <code
+                  >a2070e431314b84c3d33c7f3ffd350eb2364d30e6c9526383f62cfe3762c83ce</code
+                >
+              </p>
+              <p class="digest">
+                Frozen libspreadsheet SHA-256
+                <code
+                  >4d0f04c999a7baec12fce34a38d3aec51924315bb587bdafa30b4d3641d35d1f</code
+                >
+              </p>
+              <p class="digest">
+                Frozen excel SHA-256
+                <code
+                  >b821c1bc7cbbe00b2b297170dbeccbabeb33824338e3e6d06dfabd203a8f4ae4</code
+                >
+              </p>
+
+              <p class="depth-links">
+                <a href="/coverage/xlsx?depth=single#xlsx-features"
+                  >11 with one registered case</a
+                >
+              </p>
+              <p>Targets · typescript/zx-libspreadsheet</p>
+              <p>Changes · No previous comparable run</p>
+
+              <p class="measurement">
+                <time datetime="2026-12-16T22:46:58.859439Z"
+                  >2026-12-16 22:46:58.859439 UTC</time
+                >
+                ·
+                <a
+                  class="baseline"
+                  title="ECMA-376 · 5th edition"
+                  href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                  aria-label="XLSX reference, ECMA-376 · 5th edition"
+                  >Reference · ECMA-376 · 5th edition</a
+                >
+              </p>
+            </details>
+          </div>
+          <article
+            id="xlsx-card"
+            class="standard-card"
+            aria-labelledby="xlsx-card-title"
+          >
+            <div class="card-heading">
+              <h2 id="xlsx-card-title">Inventory</h2>
+              <a
+                class="card-reference"
+                href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                title="XLSX reference, ECMA-376 · 5th edition"
+                aria-label="XLSX reference, ECMA-376 · 5th edition"
+                >ECMA-376 · 5th edition<span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <svg
+              class="coverage-ring"
+              viewBox="0 0 120 120"
+              role="img"
+              aria-labelledby="xlsx-diagram-title"
+            >
+              <title id="xlsx-diagram-title">
+                Inventory · 11 passed, 0 failing, 11 untested
+              </title>
+              <circle class="ring-track" cx="60" cy="60" r="44" />
+              <circle
+                class="ring-pass"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="138.23008 276.46015"
+                transform="rotate(-90 60 60)"
+              />
+              <circle
+                class="ring-fail"
+                cx="60"
+                cy="60"
+                r="44"
+                stroke-dasharray="0.00000 276.46015"
+                stroke-dashoffset="-138.23008"
+                transform="rotate(-90 60 60)"
+              />
+              <text class="ring-value" x="60" y="58" text-anchor="middle">50%</text>
+              <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+            </svg>
+            <ul class="chart-key" aria-label="Inventory">
+              <li>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                  ><a href="/coverage/xlsx?state=pass#xlsx-features">11</a></strong
+                >
+              </li>
+              <li>
+                <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
+              </li>
+              <li>
+                <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                  ><a href="/coverage/xlsx?state=untested#xlsx-features">11</a></strong
+                >
+              </li>
+            </ul>
+          </article>
+        </div>
+        <h2>Inventory by category</h2>
+        <div class="table-wrap">
+          <table class="inventory" aria-label="XLSX inventory categories">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Total</th>
+                <th scope="col">Passing</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Import</th>
+                <td data-label="Total">
+                  <a href="/coverage/xlsx?state=all&amp;category=Import#xlsx-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/xlsx?state=pass&amp;category=Import#xlsx-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Export</th>
+                <td data-label="Total">
+                  <a href="/coverage/xlsx?state=all&amp;category=Export#xlsx-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Passing">0</td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/xlsx?state=untested&amp;category=Export#xlsx-features"
+                    >11</a
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Execution backends</h3>
+        <div class="table-wrap">
+          <table aria-label="XLSX backend results">
+            <thead>
+              <tr>
+                <th scope="col">Backend</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">TypeScript · ZX · Linux libspreadsheet</th>
+                <td>
+                  <a
+                    href="/coverage/xlsx?outcome=typescript%2Fzx-libspreadsheet%3Apass#xlsx-features"
+                    >11</a
+                  >
+                </td>
+                <td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details id="xlsx-failures" class="case-failures">
+          <summary>Observed failures · 0</summary>
+          <ul>
+            <li>None observed.</li>
+          </ul>
+        </details>
+        <details id="xlsx-features" class="feature-explorer" data-suite="xlsx">
+          <summary>Explore all 22 XLSX selected format checks</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="xlsx-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="xlsx-category">
+                <option value="all">All categories</option>
+                <option>Import</option>
+                <option>Export</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="xlsx-state">
+                <option value="all">All states</option>
+                <option value="pass">Passing cases</option>
+                <option value="fail">Failing cases</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="xlsx-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (11)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="xlsx-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+                <option value="typescript/zx-libspreadsheet:pass">
+                  typescript/zx-libspreadsheet · passed
+                </option>
+              </select></label
+            >
+            <button type="button" id="xlsx-reset">Reset</button
+            ><output id="xlsx-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="XLSX feature matrix"
+            tabindex="0"
+          >
+            <table id="xlsx-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="xlsx-empty" hidden>No features match these filters.</p>
+          <noscript
+            ><p>
+              Enable JavaScript to search the feature matrix. The complete report is
+              embedded in this page as <code>#snapshot-data</code>.
+            </p></noscript
+          >
+        </details>
+        <details>
+          <summary>Pinned XLSX reference sources</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://ecma-international.org/wp-content/uploads/ECMA-376-1_5th_edition_december_2016.zip"
+                >ECMA-376 Part 1 · SpreadsheetML, clause 18 (ZIP)</a
+              ><code class="digest"
+                >SHA-256
+                9d0bcad9cf06054785b03762fcfadbf6bab7e54a5f9d69434e34b7fd464d4129</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://ecma-international.org/wp-content/uploads/ECMA-376-2_5th_edition_december_2021.zip"
+                >ECMA-376 Part 2 · Open Packaging Conventions (ZIP)</a
+              ><code class="digest"
+                >SHA-256
+                1d489dc491168ea1f9e9a59063acc8dd5f02b4ad1d21aa7ec19ba9a58d020c70</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip"
+                >ECMA-376 Part 4 · Transitional schemas, Annex A.3 (ZIP)</a
+              ><code class="digest"
+                >SHA-256
+                bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/office.py"
+                >Selected fixture inventory (canonical JSON digest)</a
+              ><code class="digest"
+                >SHA-256
+                4fa92ec6bc5e20d309b60d3e4458b71442efb0e6ea48802b6d429a4d668d4379</code
+              >
+            </li>
+          </ul>
+        </details>
+
+        <p class="muted">
+          Measured checkout base <code>3dac826ecbeb922c8584136126333e029ea59984</code>.
+          Local source changes, where present, are identified by exact input hashes
+          below. This is a saved local measurement, not a CI result.
+        </p>
+        <details id="xlsx-inputs">
+          <summary>XLSX inputs and source hashes</summary>
+          <ul class="evidence">
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/decimal.h"
+                >modules/formula/decimal.h</a
+              ><code class="digest"
+                >SHA-256
+                22533a7873406395530195b40f178d2c67518a690d2dd774771411119d35e0a5</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/dialogs.c"
+                >modules/gnumeric/dialogs.c</a
+              ><code class="digest"
+                >SHA-256
+                d5eb2f84c0ceeee4db963e6602e94c7e1fde110da783018f9f2fc2d86ca0c4b5</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/gnumeric.c"
+                >modules/gnumeric/gnumeric.c</a
+              ><code class="digest"
+                >SHA-256
+                e0a27eaf5b9cae09a2a2fac287c760fbef48c859dfa3a694a23a3f483832885b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/native.json"
+                >modules/gnumeric/native.json</a
+              ><code class="digest"
+                >SHA-256
+                f89584182977799bfc70e2f637a397a63589e0dd411fbd9b67a0b0e76ac61933</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/sheet_objects.h"
+                >modules/gnumeric/sheet_objects.h</a
+              ><code class="digest"
+                >SHA-256
+                65c13d7f827e40ed86837ffb696c208e3d0816b399eedfc096776131ec268c53</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/workbook.ts"
+                >modules/gnumeric/workbook.ts</a
+              ><code class="digest"
+                >SHA-256
+                e6ad6d5dd63ac712eef1e820e43e0261f22f38c3abbd5499e12db6a8924ead19</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/zx-package.json"
+                >modules/gnumeric/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                178cc2d0f7fedfb70f236c59f857710f8c6bccfee0c6880f313ee07c9631036a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/arguments.h"
+                >modules/process/arguments.h</a
+              ><code class="digest"
+                >SHA-256
+                00c5990f6b2b90cbd254742217d3336edfc1a491c9cc52e53168112a4d9221e9</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/native.json"
+                >modules/process/native.json</a
+              ><code class="digest"
+                >SHA-256
+                19e97ccf76bddf3806374e24b5281750b0f85f2471142117395e1a3c461213c1</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.c"
+                >modules/process/process.c</a
+              ><code class="digest"
+                >SHA-256
+                7e82f1bbb29a82001ba6a78b19c076eb5b709a522e3d97f04c6257586ed49856</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.ts"
+                >modules/process/process.ts</a
+              ><code class="digest"
+                >SHA-256
+                d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/zx-package.json"
+                >modules/process/zx-package.json</a
+              ><code class="digest"
+                >SHA-256
+                8a2a9b7ec30536845419fab8c8bf6cabb0561c2cf352493c08f1c2525ae85c65</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/compiler/c99/include/ziran_value.h"
+                >src/compiler/c99/include/ziran_value.h</a
+              ><code class="digest"
+                >SHA-256
+                5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/compiler/run_image.c"
+                >src/compiler/run_image.c</a
+              ><code class="digest"
+                >SHA-256
+                051ffecc0e638398700d394ddc67b2155b9a11345453625720c4a3bb22d86a3a</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/zx/provider_abi.c"
+                >src/zx/provider_abi.c</a
+              ><code class="digest"
+                >SHA-256
+                e078ed63d504a9f64582732140648a598c494c39fcc2af82a9007fbdc6aa211b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/office-pins.json"
+                >tests/coverage/standards/formats/office-pins.json</a
+              ><code class="digest"
+                >SHA-256
+                60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheet-inputs.json"
+                >tests/coverage/standards/formats/spreadsheet-inputs.json</a
+              ><code class="digest"
+                >SHA-256
+                a7babf2c54c5dcafc6ba15f2878dce79b5cc481e671766be82438055790790a7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/[Content_Types].xml"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/[Content_Types].xml</a
+              ><code class="digest"
+                >SHA-256
+                fd47b0cb98d8598d7caaead188744c1d5f78bd9318655f70f5b0d58d8ac661ef</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/_rels/.rels"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/_rels/.rels</a
+              ><code class="digest"
+                >SHA-256
+                b1dee43a9dec28492e7865a820ebff12958e95da6b1300ebe509cb4b8a3cd538</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/xl/_rels/workbook.xml.rels"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/xl/_rels/workbook.xml.rels</a
+              ><code class="digest"
+                >SHA-256
+                933cfe93acfa330ff6801996acdaecea138159ddc1d4dce2a2adc95f58d6b0aa</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/xl/sharedStrings.xml"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/xl/sharedStrings.xml</a
+              ><code class="digest"
+                >SHA-256
+                f0cee25524a238078d74d89383d03cfc770cd0d051875f7a1d457f629c1c2deb</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/xl/styles.xml"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/xl/styles.xml</a
+              ><code class="digest"
+                >SHA-256
+                d0c4f45edaf2e557958eee6e93ccdabd1583ef7fb47eb392fd3f698d306d3bee</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/xl/workbook.xml"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/xl/workbook.xml</a
+              ><code class="digest"
+                >SHA-256
+                d8f94a6263c98fb78a2496e926972fd11fc5276af3493ac05fa9dad872feadcd</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/xl/worksheets/data.xml"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/xl/worksheets/data.xml</a
+              ><code class="digest"
+                >SHA-256
+                d6b336e3c2ea6c44df1275a6291db97bd38001f03f26a0f7ba1b94bf68babe5c</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/spreadsheets/xlsx/xl/worksheets/notes.xml"
+                >tests/coverage/standards/formats/spreadsheets/xlsx/xl/worksheets/notes.xml</a
+              ><code class="digest"
+                >SHA-256
+                189127a96c8f992a629ab04d82ceb22188d17c7858fb4585868df5b0fdf7b872</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats.py"
+                >tests/coverage/standards/formats.py</a
+              ><code class="digest"
+                >SHA-256
+                e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/office.py"
+                >tests/coverage/standards/office.py</a
+              ><code class="digest"
+                >SHA-256
+                09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/spreadsheet.py"
+                >tests/coverage/standards/spreadsheet.py</a
+              ><code class="digest"
+                >SHA-256
+                b0b3eb255e48795574d85efbc447360e224cf4026d79ff5ed2a586aacec3948b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/spreadsheet.ts"
+                >tests/coverage/standards/spreadsheet.ts</a
+              ><code class="digest"
+                >SHA-256
+                5d5803cdb7dfd7104320a8d8f0e3b80ebc3781c5028f3d4f756eeb9c2a89e9de</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/verify_office.py"
+                >tests/coverage/standards/verify_office.py</a
+              ><code class="digest"
+                >SHA-256
+                3071ab058fd97a19971dcae0b29ac53bc0e71646dda51e878e07bba76d40236b</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tools/native-env"
+                >tools/native-env</a
+              ><code class="digest"
+                >SHA-256
+                41be9f67f918903cdb6f97b45b97b8179bfe2441426bb74219366e4171ba3e95</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "xlsx": {
+          "name": "xlsx",
+          "inventory_version": "ECMA-376 · 5th edition",
+          "sources": [
+            {
+              "name": "ECMA-376 Part 1 · SpreadsheetML, clause 18 (ZIP)",
+              "version": "5th edition, December 2016",
+              "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-1_5th_edition_december_2016.zip",
+              "sha256": "9d0bcad9cf06054785b03762fcfadbf6bab7e54a5f9d69434e34b7fd464d4129",
+              "license": "Ecma International, standard copyright and licensing terms",
+              "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+            },
+            {
+              "name": "ECMA-376 Part 2 · Open Packaging Conventions (ZIP)",
+              "version": "5th edition, December 2021",
+              "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-2_5th_edition_december_2021.zip",
+              "sha256": "1d489dc491168ea1f9e9a59063acc8dd5f02b4ad1d21aa7ec19ba9a58d020c70",
+              "license": "Ecma International, standard copyright and licensing terms",
+              "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+            },
+            {
+              "name": "ECMA-376 Part 4 · Transitional schemas, Annex A.3 (ZIP)",
+              "version": "5th edition, December 2016",
+              "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip",
+              "sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd",
+              "license": "Ecma International, standard copyright and licensing terms",
+              "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+            },
+            {
+              "name": "Selected fixture inventory (canonical JSON digest)",
+              "version": "ECMA-376 · 5th edition",
+              "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/office.py",
+              "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "sha256": "4fa92ec6bc5e20d309b60d3e4458b71442efb0e6ea48802b6d429a4d668d4379",
+              "license": "See referenced specification and repository licenses"
+            }
+          ],
+          "excluded": [],
+          "features": [
+            {
+              "id": "import-sheets",
+              "name": "Sheet names and order · Part 1 §18.2.19",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-sheets"]
+            },
+            {
+              "id": "import-text",
+              "name": "Escaped Unicode text · Part 1 §18.4.8",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-text"]
+            },
+            {
+              "id": "import-number",
+              "name": "Numeric value · Part 1 §18.3.1.96",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-number"]
+            },
+            {
+              "id": "import-decimals",
+              "name": "Two decimal places · Part 1 §18.8.30",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-decimals"]
+            },
+            {
+              "id": "import-formula",
+              "name": "Cell reference and multiplication · Part 1 §18.3.1.40",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-formula"]
+            },
+            {
+              "id": "import-boolean",
+              "name": "Boolean value · Part 1 §18.3.1.4",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-boolean"]
+            },
+            {
+              "id": "import-sparse",
+              "name": "Empty cells before G1 · Part 1 §18.3.1.4",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-sparse"]
+            },
+            {
+              "id": "import-bold",
+              "name": "Bold only on the heading · Part 1 §18.8.2",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-bold"]
+            },
+            {
+              "id": "import-merged",
+              "name": "Merged range A2:B2 · Part 1 §18.3.1.54",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-merged"]
+            },
+            {
+              "id": "import-hidden",
+              "name": "Hidden third row · Part 1 §18.3.1.73",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-hidden"]
+            },
+            {
+              "id": "import-second",
+              "name": "Second sheet content · Part 1 §18.3.1.53",
+              "category": "Import",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "pass",
+              "cases": ["import-second"]
+            },
+            {
+              "id": "export-sheets",
+              "name": "Sheet names and order · Part 1 §18.2.19",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-text",
+              "name": "Escaped Unicode text · Part 1 §18.4.8",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-number",
+              "name": "Numeric value · Part 1 §18.3.1.96",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-decimals",
+              "name": "Two decimal places · Part 1 §18.8.30",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-formula",
+              "name": "Cell reference and multiplication · Part 1 §18.3.1.40",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-boolean",
+              "name": "Boolean value · Part 1 §18.3.1.4",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-sparse",
+              "name": "Empty cells before G1 · Part 1 §18.3.1.4",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-bold",
+              "name": "Bold only on the heading · Part 1 §18.8.2",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-merged",
+              "name": "Merged range A2:B2 · Part 1 §18.3.1.54",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-hidden",
+              "name": "Hidden third row · Part 1 §18.3.1.73",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            },
+            {
+              "id": "export-second",
+              "name": "Second sheet content · Part 1 §18.3.1.53",
+              "category": "Export",
+              "url": "https://ecma-international.org/publications-and-standards/standards/ecma-376/",
+              "status": "untested",
+              "cases": []
+            }
+          ],
+          "results": [
+            {
+              "id": "import-sheets",
+              "feature": "import-sheets",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected [\"Costs & Tax\", \"Notes\"]\nObserved [\"Costs & Tax\", \"Notes\"]"
+            },
+            {
+              "id": "import-text",
+              "feature": "import-text",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected \"Café & \u003ctea> 😀\"\nObserved \"Café & \u003ctea> 😀\""
+            },
+            {
+              "id": "import-number",
+              "feature": "import-number",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected \"12\"\nObserved \"12\""
+            },
+            {
+              "id": "import-decimals",
+              "feature": "import-decimals",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected \"12.00\"\nObserved \"12.00\""
+            },
+            {
+              "id": "import-formula",
+              "feature": "import-formula",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected [\"=B1*2\", \"24\"]\nObserved [\"=B1*2\", \"24\"]"
+            },
+            {
+              "id": "import-boolean",
+              "feature": "import-boolean",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected \"TRUE\"\nObserved \"TRUE\""
+            },
+            {
+              "id": "import-sparse",
+              "feature": "import-sparse",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected [\"\", \"\", \"tail\"]\nObserved [\"\", \"\", \"tail\"]"
+            },
+            {
+              "id": "import-bold",
+              "feature": "import-bold",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected [true, false]\nObserved [true, false]"
+            },
+            {
+              "id": "import-merged",
+              "feature": "import-merged",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected [1, 0, 1, 1]\nObserved [1, 0, 1, 1]"
+            },
+            {
+              "id": "import-hidden",
+              "feature": "import-hidden",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected [false, true]\nObserved [false, true]"
+            },
+            {
+              "id": "import-second",
+              "feature": "import-second",
+              "status": "pass",
+              "backends": {
+                "typescript/zx-libspreadsheet": "pass"
+              },
+              "detail": "Expected \"Other sheet\"\nObserved \"Other sheet\""
+            }
+          ],
+          "categories": {
+            "Import": {
+              "total": 11,
+              "tested": 11,
+              "passing": 11,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "Export": {
+              "total": 11,
+              "tested": 0,
+              "passing": 0,
+              "failing": 0,
+              "untested": 11,
+              "tested_percent": 0.0
+            }
+          },
+          "summary": {
+            "features": 22,
+            "tested_features": 11,
+            "untested_features": 11,
+            "tested_feature_percent": 50.0,
+            "cases": 11,
+            "passed": 11,
+            "failed": 0,
+            "case_pass_percent": 100.0,
+            "inventory_complete": false,
+            "backends": {
+              "typescript/zx-libspreadsheet": {
+                "passed": 11,
+                "failed": 0
+              }
+            },
+            "requirement_inventory_complete": false
+          }
+        },
+        "measurements": {
+          "xlsx": {
+            "commit": "3dac826ecbeb922c8584136126333e029ea59984",
+            "inputs": [
+              {
+                "path": "modules/formula/decimal.h",
+                "sha256": "22533a7873406395530195b40f178d2c67518a690d2dd774771411119d35e0a5",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/formula/src/commit/c6ae7e4a8e3aa171f7b06ca03950ba9c82cedf0e/decimal.h"
+              },
+              {
+                "path": "modules/gnumeric/dialogs.c",
+                "sha256": "d5eb2f84c0ceeee4db963e6602e94c7e1fde110da783018f9f2fc2d86ca0c4b5",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/dialogs.c"
+              },
+              {
+                "path": "modules/gnumeric/gnumeric.c",
+                "sha256": "e0a27eaf5b9cae09a2a2fac287c760fbef48c859dfa3a694a23a3f483832885b",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/gnumeric.c"
+              },
+              {
+                "path": "modules/gnumeric/native.json",
+                "sha256": "f89584182977799bfc70e2f637a397a63589e0dd411fbd9b67a0b0e76ac61933",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/native.json"
+              },
+              {
+                "path": "modules/gnumeric/sheet_objects.h",
+                "sha256": "65c13d7f827e40ed86837ffb696c208e3d0816b399eedfc096776131ec268c53",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/sheet_objects.h"
+              },
+              {
+                "path": "modules/gnumeric/workbook.ts",
+                "sha256": "e6ad6d5dd63ac712eef1e820e43e0261f22f38c3abbd5499e12db6a8924ead19",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/workbook.ts"
+              },
+              {
+                "path": "modules/gnumeric/zx-package.json",
+                "sha256": "178cc2d0f7fedfb70f236c59f857710f8c6bccfee0c6880f313ee07c9631036a",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/gnumeric/src/commit/7eb6fc01188118af9a139266914ced1a2d31af50/zx-package.json"
+              },
+              {
+                "path": "modules/process/arguments.h",
+                "sha256": "00c5990f6b2b90cbd254742217d3336edfc1a491c9cc52e53168112a4d9221e9",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/arguments.h"
+              },
+              {
+                "path": "modules/process/native.json",
+                "sha256": "19e97ccf76bddf3806374e24b5281750b0f85f2471142117395e1a3c461213c1",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/native.json"
+              },
+              {
+                "path": "modules/process/process.c",
+                "sha256": "7e82f1bbb29a82001ba6a78b19c076eb5b709a522e3d97f04c6257586ed49856",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.c"
+              },
+              {
+                "path": "modules/process/process.ts",
+                "sha256": "d2e91f7ef0dcb907f7ead6ad1cac5fb684a51411ec064bd2d7c6f98b367a338c",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/process.ts"
+              },
+              {
+                "path": "modules/process/zx-package.json",
+                "sha256": "8a2a9b7ec30536845419fab8c8bf6cabb0561c2cf352493c08f1c2525ae85c65",
+                "modified": false,
+                "tracked": true,
+                "source_url": "https://git.waozi.xyz/ziran/process/src/commit/333f5d3eb04f2ab828c2c5f465bb9e925bbadf76/zx-package.json"
+              },
+              {
+                "path": "src/compiler/c99/include/ziran_value.h",
+                "sha256": "5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "src/compiler/run_image.c",
+                "sha256": "051ffecc0e638398700d394ddc67b2155b9a11345453625720c4a3bb22d86a3a",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "src/zx/provider_abi.c",
+                "sha256": "e078ed63d504a9f64582732140648a598c494c39fcc2af82a9007fbdc6aa211b",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/office-pins.json",
+                "sha256": "60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheet-inputs.json",
+                "sha256": "a7babf2c54c5dcafc6ba15f2878dce79b5cc481e671766be82438055790790a7",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/[Content_Types].xml",
+                "sha256": "fd47b0cb98d8598d7caaead188744c1d5f78bd9318655f70f5b0d58d8ac661ef",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/_rels/.rels",
+                "sha256": "b1dee43a9dec28492e7865a820ebff12958e95da6b1300ebe509cb4b8a3cd538",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/xl/_rels/workbook.xml.rels",
+                "sha256": "933cfe93acfa330ff6801996acdaecea138159ddc1d4dce2a2adc95f58d6b0aa",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/xl/sharedStrings.xml",
+                "sha256": "f0cee25524a238078d74d89383d03cfc770cd0d051875f7a1d457f629c1c2deb",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/xl/styles.xml",
+                "sha256": "d0c4f45edaf2e557958eee6e93ccdabd1583ef7fb47eb392fd3f698d306d3bee",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/xl/workbook.xml",
+                "sha256": "d8f94a6263c98fb78a2496e926972fd11fc5276af3493ac05fa9dad872feadcd",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/xl/worksheets/data.xml",
+                "sha256": "d6b336e3c2ea6c44df1275a6291db97bd38001f03f26a0f7ba1b94bf68babe5c",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/spreadsheets/xlsx/xl/worksheets/notes.xml",
+                "sha256": "189127a96c8f992a629ab04d82ceb22188d17c7858fb4585868df5b0fdf7b872",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats.py",
+                "sha256": "e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/office.py",
+                "sha256": "09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/spreadsheet.py",
+                "sha256": "b0b3eb255e48795574d85efbc447360e224cf4026d79ff5ed2a586aacec3948b",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/spreadsheet.ts",
+                "sha256": "5d5803cdb7dfd7104320a8d8f0e3b80ebc3781c5028f3d4f756eeb9c2a89e9de",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/verify_office.py",
+                "sha256": "3071ab058fd97a19971dcae0b29ac53bc0e71646dda51e878e07bba76d40236b",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tools/native-env",
+                "sha256": "41be9f67f918903cdb6f97b45b97b8179bfe2441426bb74219366e4171ba3e95",
+                "modified": false,
+                "tracked": true
+              }
+            ],
+            "generated_at": "2026-12-16T22:46:58.859439Z",
+            "artifacts": {
+              "compiler": "0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84",
+              "runner": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474",
+              "image": "1ea670432add142927882b05f0ca32e37a713fbd3943c75f9ba6e7f9702e2656",
+              "input": "a2070e431314b84c3d33c7f3ffd350eb2364d30e6c9526383f62cfe3762c83ce",
+              "libspreadsheet": "4d0f04c999a7baec12fce34a38d3aec51924315bb587bdafa30b4d3641d35d1f",
+              "excel": "b821c1bc7cbbe00b2b297170dbeccbabeb33824338e3e6d06dfabd203a8f4ae4"
+            },
+            "execution": "TypeScript client on the C ZX interpreter with the Linux libspreadsheet 1.12.57 provider."
+          }
+        },
+        "groups": {
+          "single": {
+            "title": "with one registered case",
+            "indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

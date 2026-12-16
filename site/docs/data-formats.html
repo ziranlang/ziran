@@ -137,6 +137,18 @@
                 </td>
               </tr>
               <tr>
+                <td>Gnumeric XML, ODS and XLSX</td>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gnumeric"
+                    >Gnumeric document service</a
+                  >
+                </td>
+                <td>
+                  Native spreadsheet import and editing on Linux, with Gnumeric XML and
+                  ODS export
+                </td>
+              </tr>
+              <tr>
                 <td>Spreadsheet references and number formats</td>
                 <td>
                   <a href="https://ziran-lang.org/core/formula">Formula module</a>
@@ -265,9 +277,85 @@ shiftReferences(copy, &quot;Sales&quot;, { local: true, rows: true, start: 0, co
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/workbook/README.md"
               >Workbook regression tests</a
             >
-            check these paths against independently read files. They run outside public
-            coverage and award no format conformance credit.
+            check application behavior separately from the format inventories.
           </p>
+          <p>
+            The following reports group selected properties by import and export. For
+            spreadsheet files, a ZX client reads independently authored documents. The
+            export checks inspect the XML and package entries of newly created files.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Report</th>
+                <th>Reference</th>
+                <th>Tested operations</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="https://ziran-lang.org/coverage/csv">CSV</a></td>
+                <td>
+                  <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+                    >RFC 4180 §2</a
+                  >
+                </td>
+                <td>Parse and write the selected ASCII profile</td>
+              </tr>
+              <tr>
+                <td><a href="https://ziran-lang.org/coverage/tsv">TSV</a></td>
+                <td>
+                  <a
+                    href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
+                    >IANA TSV registration</a
+                  >
+                </td>
+                <td>Parse and write records with literal quotes</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://ziran-lang.org/coverage/gnumeric">Gnumeric XML</a>
+                </td>
+                <td>
+                  <a
+                    href="https://gitlab.gnome.org/GNOME/gnumeric/-/blob/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd"
+                    >Gnumeric 1.12.57 v10 schema</a
+                  >
+                </td>
+                <td>Import and export compressed XML</td>
+              </tr>
+              <tr>
+                <td><a href="https://ziran-lang.org/coverage/ods">ODS</a></td>
+                <td>
+                  OpenDocument 1.2
+                  <a
+                    href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html"
+                    >schema</a
+                  >,
+                  <a
+                    href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html"
+                    >formulas</a
+                  >
+                  and
+                  <a
+                    href="https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html"
+                    >packages</a
+                  >
+                </td>
+                <td>Import and export spreadsheets</td>
+              </tr>
+              <tr>
+                <td><a href="https://ziran-lang.org/coverage/xlsx">XLSX</a></td>
+                <td>
+                  <a
+                    href="https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+                    >ECMA-376 fifth edition</a
+                  >
+                </td>
+                <td>Import Transitional SpreadsheetML. Export remains untested</td>
+              </tr>
+            </tbody>
+          </table>
           <h2 id="reading-coverage">Reading coverage</h2>
           <p>
             The

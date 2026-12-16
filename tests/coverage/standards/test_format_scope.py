@@ -16,8 +16,10 @@ import spreadsheet
 class FormatScope(unittest.TestCase):
     def test_group_boundary(self):
         groups = formats.site.GROUPS
-        self.assertIn('tsv', groups['formats'][1])
-        self.assertIn('csv', groups['formats'][1])
+        self.assertEqual(groups['formats'][1][-5:], ('csv', 'tsv', *office.SPREADSHEETS))
+        for name in office.OFFICE:
+            self.assertIn(name, formats.site.REPORTS)
+            self.assertEqual(sum(name in members for _, members in groups.values()), 1)
         self.assertNotIn('workbook', formats.site.SUITES)
         self.assertNotIn('workbook', formats.site.REPORTS)
         self.assertNotIn('implementation-formats', groups)
@@ -34,7 +36,7 @@ class FormatScope(unittest.TestCase):
                         self.fail(f'Stale Workbook target in {page.name}')
 
     def test_published_format_digests_use_wrapping_markup(self):
-        for name in ('csv', 'tsv', 'commonmark', 'gfm'):
+        for name in (*office.OFFICE, 'commonmark', 'gfm'):
             page = (formats.site.SITE / 'coverage' / f'{name}.html').read_text()
             measured = formats.site.read_snapshot(name)['measurements'][name]
             for key, digest in measured['artifacts'].items():
@@ -48,6 +50,26 @@ class FormatScope(unittest.TestCase):
             self.assertTrue(all(row['url'] == url for row in suite['features']))
             self.assertFalse(suite['summary']['inventory_complete'])
             self.assertEqual(suite['summary']['passed'], 0)
+
+    def test_published_spreadsheet_evidence(self):
+        for name in office.SPREADSHEETS:
+            snapshot = formats.site.read_snapshot(name)
+            suite = snapshot[name]
+            measured = snapshot['measurements'][name]
+            self.assertFalse(suite['summary']['requirement_inventory_complete'])
+            self.assertEqual(set(suite['summary']['backends']), {spreadsheet.BACKEND})
+            self.assertEqual(suite['categories']['Import']['tested'], len(office.IMPORT))
+            self.assertIn('libspreadsheet', measured['artifacts'])
+            self.assertEqual(suite['sources'][0], office.SOURCES[office.OFFICE[name][0]])
+            self.assertEqual({row['id']: row['url'] for row in suite['features']},
+                             {row['id']: row['url'] for row in office.inventory(name)})
+            if name == 'xlsx':
+                self.assertNotIn('output', measured['artifacts'])
+                self.assertEqual(suite['categories']['Export']['tested'], 0)
+                self.assertEqual(suite['categories']['Export']['untested'], len(office.IMPORT))
+            else:
+                self.assertIn('output', measured['artifacts'])
+                self.assertEqual(suite['categories']['Export']['untested'], 0)
 
     def test_tsv_quotes_and_invalid_width(self):
         rows = {r['id']: r for r in formats.fixtures('tsv')}

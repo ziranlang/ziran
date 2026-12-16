@@ -131,7 +131,10 @@
         <a href="/coverage/commonmark">CommonMark</a>
         <a href="/coverage/gfm">GFM</a>
         <a href="/coverage/csv">CSV</a>
-        <a href="/coverage/tsv">TSV dialect</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
         <a href="/coverage/marked">Marked</a>
         <a href="/coverage/android">Android</a>
         <a href="/coverage/linux">Linux</a>
@@ -227,6 +230,27 @@
           x86 ABI. The guest verifies dispatch separately from behavior. Only operations
           that pass their assertions on both ZX and native execution contribute to the
           behavior score. The inventory retains reserved numbers.
+        </p>
+        <p>
+          <a href="/coverage/csv">CSV</a> and <a href="/coverage/tsv">TSV</a> measure
+          selected constraints from
+          <a href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+            >RFC 4180 §2</a
+          >
+          and the
+          <a
+            href="https://www.iana.org/assignments/media-types/text/tab-separated-values"
+            >IANA TSV registration</a
+          >. The shared CSV module parses and writes these profiles directly.
+        </p>
+        <p>
+          <a href="/coverage/gnumeric">Gnumeric XML</a>,
+          <a href="/coverage/ods">ODS</a> and <a href="/coverage/xlsx">XLSX</a> measure
+          selected file properties on Linux. Each inventory links to the Gnumeric v10
+          schema, OpenDocument 1.2 clauses or ECMA-376 fifth edition. A ZX client
+          imports independently authored files. Separate readers inspect XML and package
+          entries exported from new documents. Each property counts once per direction.
+          XLSX export remains untested.
         </p>
         <p>
           The <a href="/coverage/marked">Marked suite</a> compares the C, TypeScript and

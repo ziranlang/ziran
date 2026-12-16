@@ -130,6 +130,9 @@
         <a href="/coverage/gfm">GFM</a>
         <a href="/coverage/csv" aria-current="page">CSV</a>
         <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
         <a href="/coverage/marked">Marked</a>
         <a href="/coverage/android">Android</a>
         <a href="/coverage/linux">Linux</a>
@@ -166,13 +169,13 @@
               <p class="digest">
                 Frozen compiler SHA-256
                 <code
-                  >10569c1b62e10c15dc956f266a4510cdbb11adcd9667bb76e1d15b2e17647aa1</code
+                  >0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84</code
                 >
               </p>
               <p class="digest">
                 Frozen runner SHA-256
                 <code
-                  >3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64</code
+                  >829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474</code
                 >
               </p>
 
@@ -185,16 +188,16 @@
               <p>Changes · No previous comparable run</p>
 
               <p class="measurement">
-                <time datetime="2026-12-16T19:07:12.101237Z"
-                  >2026-12-16 19:07:12.101237 UTC</time
+                <time datetime="2026-12-16T22:46:57.473884Z"
+                  >2026-12-16 22:46:57.473884 UTC</time
                 >
                 ·
                 <a
                   class="baseline"
-                  title="RFC 4180 selected constraints"
+                  title="RFC 4180 §2"
                   href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
-                  aria-label="CSV reference, RFC 4180 selected constraints"
-                  >Reference · RFC 4180 selected constraints</a
+                  aria-label="CSV reference, RFC 4180 §2"
+                  >Reference · RFC 4180 §2</a
                 >
               </p>
             </details>
@@ -205,9 +208,9 @@
               <a
                 class="card-reference"
                 href="https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
-                title="CSV reference, RFC 4180 selected constraints"
-                aria-label="CSV reference, RFC 4180 selected constraints"
-                >RFC 4180 selected constraints<span aria-hidden="true">↗</span></a
+                title="CSV reference, RFC 4180 §2"
+                aria-label="CSV reference, RFC 4180 §2"
+                >RFC 4180 §2<span aria-hidden="true">↗</span></a
               >
             </div>
             <svg
@@ -271,17 +274,30 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">RFC 4180 selected constraints</th>
+                <th scope="row">Import</th>
                 <td data-label="Total">
-                  <a
-                    href="/coverage/csv?state=all&amp;category=RFC+4180+selected+constraints#csv-features"
-                    >27</a
+                  <a href="/coverage/csv?state=all&amp;category=Import#csv-features"
+                    >19</a
                   >
                 </td>
                 <td data-label="Passing">
-                  <a
-                    href="/coverage/csv?state=pass&amp;category=RFC+4180+selected+constraints#csv-features"
-                    >27</a
+                  <a href="/coverage/csv?state=pass&amp;category=Import#csv-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Export</th>
+                <td data-label="Total">
+                  <a href="/coverage/csv?state=all&amp;category=Export#csv-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Passing">
+                  <a href="/coverage/csv?state=pass&amp;category=Export#csv-features"
+                    >8</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
@@ -302,7 +318,7 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">typescript/zx</th>
+                <th scope="row">TypeScript · ZX</th>
                 <td>
                   <a href="/coverage/csv?outcome=typescript%2Fzx%3Apass#csv-features"
                     >27</a
@@ -332,7 +348,8 @@
             <label
               >Category<select id="csv-category">
                 <option value="all">All categories</option>
-                <option>RFC 4180 selected constraints</option>
+                <option>Import</option>
+                <option>Export</option>
               </select></label
             >
             <label
@@ -389,12 +406,20 @@
           <summary>Pinned CSV reference sources</summary>
           <ul class="evidence">
             <li>
+              <a href="https://www.rfc-editor.org/rfc/rfc4180.txt"
+                >RFC 4180, section 2 and ABNF</a
+              ><code class="digest"
+                >SHA-256
+                5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21</code
+              >
+            </li>
+            <li>
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py"
                 >Selected fixture inventory (canonical JSON digest)</a
               ><code class="digest"
                 >SHA-256
-                e9e68bff090449f2ff769b839da7b07bf4a19be3174e321b310a075c02c86c04</code
+                dc01fd283a9c0ff5c1668432b0f1665e22461b725391172fd93aa35152042c69</code
               >
             </li>
           </ul>
@@ -411,7 +436,7 @@
           </ul>
         </details>
         <p class="muted">
-          Measured checkout base <code>efe87a54b42dcb849667d0dc6a4e4124aa934cfe</code>.
+          Measured checkout base <code>3dac826ecbeb922c8584136126333e029ea59984</code>.
           Local source changes, where present, are identified by exact input hashes
           below. This is a saved local measurement, not a CI result.
         </p>
@@ -420,34 +445,34 @@
           <ul class="evidence">
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.c"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c"
                 >modules/csv/csv.c</a
               ><code class="digest"
                 >SHA-256
-                79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2</code
+                62419e2fe5796301a8f18f06c975d06a50be5348d35010d76e074abe1d490135</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.c.d.ts"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c.d.ts"
                 >modules/csv/csv.c.d.ts</a
               ><code class="digest"
                 >SHA-256
-                0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768</code
+                450845e2292218a021abc0ae90c6d4363b68c203ca828bacd95048868d001901</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.ts"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
                 >modules/csv/csv.ts</a
               ><code class="digest"
                 >SHA-256
-                389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e</code
+                dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv_rfc4180.h"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv_rfc4180.h"
                 >modules/csv/csv_rfc4180.h</a
               ><code class="digest"
                 >SHA-256
@@ -456,16 +481,16 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/zx-package.json"
+                href="https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/zx-package.json"
                 >modules/csv/zx-package.json</a
               ><code class="digest"
                 >SHA-256
-                520d0b7253a8a9dd9a6ddc7d00115869bc367e03e79b278be23216cd3610e142</code
+                96f968ed295405f021341494a0d2891ea0be32d9a0071434dd059d50bfd13a46</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/rope.h"
+                href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/rope.h"
                 >modules/text/rope.h</a
               ><code class="digest"
                 >SHA-256
@@ -474,18 +499,38 @@
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/efe87a54b42dcb849667d0dc6a4e4124aa934cfe/src/compiler/c99/include/ziran_value.h"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/src/compiler/c99/include/ziran_value.h"
                 >src/compiler/c99/include/ziran_value.h</a
               ><code class="digest"
                 >SHA-256
-                36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6</code
+                5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d</code
               >
             </li>
             <li>
-              <code>tests/coverage/standards/formats.py</code> · local source
-              changes<code class="digest"
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats/office-pins.json"
+                >tests/coverage/standards/formats/office-pins.json</a
+              ><code class="digest"
                 >SHA-256
-                334a9b1987dc972adc187c729c8d4b8779157b667a553a3ca083c7075c2357d3</code
+                60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/formats.py"
+                >tests/coverage/standards/formats.py</a
+              ><code class="digest"
+                >SHA-256
+                e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2</code
+              >
+            </li>
+            <li>
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/3dac826ecbeb922c8584136126333e029ea59984/tests/coverage/standards/office.py"
+                >tests/coverage/standards/office.py</a
+              ><code class="digest"
+                >SHA-256
+                09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7</code
               >
             </li>
           </ul>
@@ -500,14 +545,22 @@
       {
         "csv": {
           "name": "csv",
-          "inventory_version": "RFC 4180 selected constraints",
+          "inventory_version": "RFC 4180 §2",
           "sources": [
             {
+              "name": "RFC 4180, section 2 and ABNF",
+              "version": "October 2005",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.txt",
+              "sha256": "5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21",
+              "license": "Internet Society, RFC 4180 copyright statement",
+              "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+            },
+            {
               "name": "Selected fixture inventory (canonical JSON digest)",
-              "version": "RFC 4180 selected constraints",
+              "version": "RFC 4180 §2",
               "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
               "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "sha256": "e9e68bff090449f2ff769b839da7b07bf4a19be3174e321b310a075c02c86c04",
+              "sha256": "dc01fd283a9c0ff5c1668432b0f1665e22461b725391172fd93aa35152042c69",
               "license": "See referenced specification and repository licenses"
             }
           ],
@@ -522,216 +575,216 @@
           "features": [
             {
               "id": "records",
-              "name": "records",
-              "category": "RFC 4180 selected constraints",
+              "name": "CRLF record boundaries · §2 rule 1",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["records"]
             },
             {
               "id": "final-record",
-              "name": "final-record",
-              "category": "RFC 4180 selected constraints",
+              "name": "Optional final CRLF · §2 rule 2",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["final-record"]
             },
             {
               "id": "spaces",
-              "name": "spaces",
-              "category": "RFC 4180 selected constraints",
+              "name": "Spaces are significant · §2 rule 4",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["spaces"]
             },
             {
               "id": "empty-fields",
-              "name": "empty-fields",
-              "category": "RFC 4180 selected constraints",
+              "name": "Empty unquoted fields · ABNF non-escaped",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["empty-fields"]
             },
             {
               "id": "quoted-comma",
-              "name": "quoted-comma",
-              "category": "RFC 4180 selected constraints",
+              "name": "Quoted comma · §2 rule 6",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["quoted-comma"]
             },
             {
               "id": "quoted-crlf",
-              "name": "quoted-crlf",
-              "category": "RFC 4180 selected constraints",
+              "name": "Quoted CRLF · §2 rule 6",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["quoted-crlf"]
             },
             {
               "id": "doubled-quote",
-              "name": "doubled-quote",
-              "category": "RFC 4180 selected constraints",
+              "name": "Doubled quote · §2 rule 7",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["doubled-quote"]
             },
             {
               "id": "quoted-cr",
-              "name": "quoted-cr",
-              "category": "RFC 4180 selected constraints",
+              "name": "Quoted CR · ABNF escaped",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["quoted-cr"]
             },
             {
               "id": "quoted-lf",
-              "name": "quoted-lf",
-              "category": "RFC 4180 selected constraints",
+              "name": "Quoted LF · ABNF escaped",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["quoted-lf"]
             },
             {
               "id": "unclosed-quote",
-              "name": "unclosed-quote",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject missing closing quote · ABNF escaped",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["unclosed-quote"]
             },
             {
               "id": "quote-in-bare-field",
-              "name": "quote-in-bare-field",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject quote in unquoted field · §2 rule 5",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["quote-in-bare-field"]
             },
             {
               "id": "text-after-quote",
-              "name": "text-after-quote",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject text after closing quote · ABNF field",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["text-after-quote"]
             },
             {
               "id": "bare-lf",
-              "name": "bare-lf",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject lone LF between records · §2 rule 1",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["bare-lf"]
             },
             {
               "id": "bare-cr",
-              "name": "bare-cr",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject lone CR between records · §2 rule 1",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["bare-cr"]
             },
             {
               "id": "unequal-fields",
-              "name": "unequal-fields",
-              "category": "RFC 4180 selected constraints",
+              "name": "Validate record width · §2 rule 4",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["unequal-fields"]
             },
             {
               "id": "tab-textdata",
-              "name": "tab-textdata",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject tab · ABNF TEXTDATA",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["tab-textdata"]
             },
             {
               "id": "non-ascii-abnf",
-              "name": "non-ascii-abnf",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject non-ASCII input · ABNF TEXTDATA",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["non-ascii-abnf"]
             },
             {
-              "id": "generate-crlf",
-              "name": "generate-crlf",
-              "category": "RFC 4180 selected constraints",
-              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["generate-crlf"]
-            },
-            {
-              "id": "generate-escaping",
-              "name": "generate-escaping",
-              "category": "RFC 4180 selected constraints",
-              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
-              "status": "pass",
-              "cases": ["generate-escaping"]
-            },
-            {
               "id": "parse-empty-field",
-              "name": "parse-empty-field",
-              "category": "RFC 4180 selected constraints",
+              "name": "Quoted empty field · ABNF escaped",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["parse-empty-field"]
             },
             {
               "id": "parse-empty-records",
-              "name": "parse-empty-records",
-              "category": "RFC 4180 selected constraints",
+              "name": "Two empty records · ABNF file",
+              "category": "Import",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["parse-empty-records"]
             },
             {
+              "id": "generate-crlf",
+              "name": "CRLF between records · §2 rule 1",
+              "category": "Export",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-crlf"]
+            },
+            {
+              "id": "generate-escaping",
+              "name": "Quote commas and escape quotes · §2 rules 6–7",
+              "category": "Export",
+              "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+              "status": "pass",
+              "cases": ["generate-escaping"]
+            },
+            {
               "id": "generate-empty-field",
-              "name": "generate-empty-field",
-              "category": "RFC 4180 selected constraints",
+              "name": "Encode an empty field · ABNF escaped",
+              "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["generate-empty-field"]
             },
             {
               "id": "generate-empty-records",
-              "name": "generate-empty-records",
-              "category": "RFC 4180 selected constraints",
+              "name": "Encode two empty records · ABNF file",
+              "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["generate-empty-records"]
             },
             {
               "id": "generate-quoted-crlf",
-              "name": "generate-quoted-crlf",
-              "category": "RFC 4180 selected constraints",
+              "name": "Quote a field containing CRLF · §2 rule 6",
+              "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["generate-quoted-crlf"]
             },
             {
               "id": "reject-ragged-output",
-              "name": "reject-ragged-output",
-              "category": "RFC 4180 selected constraints",
+              "name": "Validate output width · §2 rule 4",
+              "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["reject-ragged-output"]
             },
             {
               "id": "reject-tab-output",
-              "name": "reject-tab-output",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject tab in output · ABNF TEXTDATA",
+              "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["reject-tab-output"]
             },
             {
               "id": "reject-unicode-output",
-              "name": "reject-unicode-output",
-              "category": "RFC 4180 selected constraints",
+              "name": "Reject non-ASCII output · ABNF TEXTDATA",
+              "category": "Export",
               "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
               "status": "pass",
               "cases": ["reject-unicode-output"]
@@ -744,7 +797,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a,b\\r\\nc,d\\r\\n\"\nExpected [[\"a\", \"b\"], [\"c\", \"d\"]]\nObserved [[\"a\", \"b\"], [\"c\", \"d\"]]"
             },
             {
               "id": "final-record",
@@ -752,7 +806,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a,b\"\nExpected [[\"a\", \"b\"]]\nObserved [[\"a\", \"b\"]]"
             },
             {
               "id": "spaces",
@@ -760,7 +815,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \" a , b \"\nExpected [[\" a \", \" b \"]]\nObserved [[\" a \", \" b \"]]"
             },
             {
               "id": "empty-fields",
@@ -768,7 +824,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a,,\\r\\n\"\nExpected [[\"a\", \"\", \"\"]]\nObserved [[\"a\", \"\", \"\"]]"
             },
             {
               "id": "quoted-comma",
@@ -776,7 +833,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"a,b\\\",c\"\nExpected [[\"a,b\", \"c\"]]\nObserved [[\"a,b\", \"c\"]]"
             },
             {
               "id": "quoted-crlf",
@@ -784,7 +842,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"a\\r\\nb\\\",c\"\nExpected [[\"a\\r\\nb\", \"c\"]]\nObserved [[\"a\\r\\nb\", \"c\"]]"
             },
             {
               "id": "doubled-quote",
@@ -792,7 +851,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"a\\\"\\\"b\\\",c\"\nExpected [[\"a\\\"b\", \"c\"]]\nObserved [[\"a\\\"b\", \"c\"]]"
             },
             {
               "id": "quoted-cr",
@@ -800,7 +860,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"a\\rb\\\",c\"\nExpected [[\"a\\rb\", \"c\"]]\nObserved [[\"a\\rb\", \"c\"]]"
             },
             {
               "id": "quoted-lf",
@@ -808,7 +869,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"a\\nb\\\",c\"\nExpected [[\"a\\nb\", \"c\"]]\nObserved [[\"a\\nb\", \"c\"]]"
             },
             {
               "id": "unclosed-quote",
@@ -816,7 +878,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"abc\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "quote-in-bare-field",
@@ -824,7 +887,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a\\\"b\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "text-after-quote",
@@ -832,7 +896,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"a\\\"b\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "bare-lf",
@@ -840,7 +905,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a,b\\nc,d\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "bare-cr",
@@ -848,7 +914,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a,b\\rc,d\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "unequal-fields",
@@ -856,7 +923,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a,b\\r\\nc\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "tab-textdata",
@@ -864,7 +932,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"a\\tb,c\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "non-ascii-abnf",
@@ -872,23 +941,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
-            },
-            {
-              "id": "generate-crlf",
-              "feature": "generate-crlf",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              }
-            },
-            {
-              "id": "generate-escaping",
-              "feature": "generate-escaping",
-              "status": "pass",
-              "backends": {
-                "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"é,b\"\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "parse-empty-field",
@@ -896,7 +950,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"\\\"\"\nExpected [[\"\"]]\nObserved [[\"\"]]"
             },
             {
               "id": "parse-empty-records",
@@ -904,7 +959,26 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input \"\\\"\\\"\\r\\n\\\"\\\"\"\nExpected [[\"\"], [\"\"]]\nObserved [[\"\"], [\"\"]]"
+            },
+            {
+              "id": "generate-crlf",
+              "feature": "generate-crlf",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              },
+              "detail": "Input [[\"a\", \"b\"], [\"c\", \"d\"]]\nExpected \"a,b\\r\\nc,d\"\nObserved \"a,b\\r\\nc,d\""
+            },
+            {
+              "id": "generate-escaping",
+              "feature": "generate-escaping",
+              "status": "pass",
+              "backends": {
+                "typescript/zx": "pass"
+              },
+              "detail": "Input [[\"a,b\", \"a\\\"b\"]]\nExpected \"\\\"a,b\\\",\\\"a\\\"\\\"b\\\"\"\nObserved \"\\\"a,b\\\",\\\"a\\\"\\\"b\\\"\""
             },
             {
               "id": "generate-empty-field",
@@ -912,7 +986,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"\"]]\nExpected \"\\\"\\\"\"\nObserved \"\\\"\\\"\""
             },
             {
               "id": "generate-empty-records",
@@ -920,7 +995,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"\"], [\"\"]]\nExpected \"\\\"\\\"\\r\\n\\\"\\\"\"\nObserved \"\\\"\\\"\\r\\n\\\"\\\"\""
             },
             {
               "id": "generate-quoted-crlf",
@@ -928,7 +1004,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"a\\r\\nb\", \"c\"]]\nExpected \"\\\"a\\r\\nb\\\",c\"\nObserved \"\\\"a\\r\\nb\\\",c\""
             },
             {
               "id": "reject-ragged-output",
@@ -936,7 +1013,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"a\", \"b\"], [\"c\"]]\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "reject-tab-output",
@@ -944,7 +1022,8 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"a\\tb\"]]\nExpected \"reject\"\nObserved \"reject\""
             },
             {
               "id": "reject-unicode-output",
@@ -952,14 +1031,23 @@
               "status": "pass",
               "backends": {
                 "typescript/zx": "pass"
-              }
+              },
+              "detail": "Input [[\"é\"]]\nExpected \"reject\"\nObserved \"reject\""
             }
           ],
           "categories": {
-            "RFC 4180 selected constraints": {
-              "total": 27,
-              "tested": 27,
-              "passing": 27,
+            "Import": {
+              "total": 19,
+              "tested": 19,
+              "passing": 19,
+              "failing": 0,
+              "untested": 0,
+              "tested_percent": 100.0
+            },
+            "Export": {
+              "total": 8,
+              "tested": 8,
+              "passing": 8,
               "failing": 0,
               "untested": 0,
               "tested_percent": 100.0
@@ -980,72 +1068,85 @@
                 "passed": 27,
                 "failed": 0
               }
-            }
+            },
+            "requirement_inventory_complete": false
           }
         },
         "measurements": {
           "csv": {
-            "commit": "efe87a54b42dcb849667d0dc6a4e4124aa934cfe",
+            "commit": "3dac826ecbeb922c8584136126333e029ea59984",
             "inputs": [
               {
                 "path": "modules/csv/csv.c",
-                "sha256": "79ee0ccaeca1b75033bf3890cf0e616d22bb62a27cf4bed3ea9449a643de3fd2",
+                "sha256": "62419e2fe5796301a8f18f06c975d06a50be5348d35010d76e074abe1d490135",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.c"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c"
               },
               {
                 "path": "modules/csv/csv.c.d.ts",
-                "sha256": "0bfd178f23c89c3e6e089336a28b6bd1e9ec11a264b670bf97f2a0e5e69c7768",
+                "sha256": "450845e2292218a021abc0ae90c6d4363b68c203ca828bacd95048868d001901",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.c.d.ts"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.c.d.ts"
               },
               {
                 "path": "modules/csv/csv.ts",
-                "sha256": "389611d9c19c323a782eb45c44a5f3b2b63189865cada5f6078af94bdb79b61e",
+                "sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.ts"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv.ts"
               },
               {
                 "path": "modules/csv/csv_rfc4180.h",
                 "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv_rfc4180.h"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/csv_rfc4180.h"
               },
               {
                 "path": "modules/csv/zx-package.json",
-                "sha256": "520d0b7253a8a9dd9a6ddc7d00115869bc367e03e79b278be23216cd3610e142",
+                "sha256": "96f968ed295405f021341494a0d2891ea0be32d9a0071434dd059d50bfd13a46",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/zx-package.json"
+                "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/4d9c784d007298e782f3519e9f672358b4ad9af6/zx-package.json"
               },
               {
                 "path": "modules/text/rope.h",
                 "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/rope.h"
+                "source_url": "https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/rope.h"
               },
               {
                 "path": "src/compiler/c99/include/ziran_value.h",
-                "sha256": "36ed6add46b324ac23dcf1285dc78d9c1407a9874001109f4d7ddd6fde2cd2c6",
+                "sha256": "5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/formats/office-pins.json",
+                "sha256": "60b692e4c7415b2a4d25a3e6600feff9f44e1a2cd7f4d9de49c21dd52b830a33",
                 "modified": false,
                 "tracked": true
               },
               {
                 "path": "tests/coverage/standards/formats.py",
-                "sha256": "334a9b1987dc972adc187c729c8d4b8779157b667a553a3ca083c7075c2357d3",
-                "modified": true,
+                "sha256": "e385a676ac0ffbf389361ffc5f393e3385e9334e486092842ccbbee847bca1d2",
+                "modified": false,
+                "tracked": true
+              },
+              {
+                "path": "tests/coverage/standards/office.py",
+                "sha256": "09cee514044a5d1fcc8aeb56fcae83dd9194de4d6fb9ac444ed827ca5870d7e7",
+                "modified": false,
                 "tracked": true
               }
             ],
-            "generated_at": "2026-12-16T19:07:12.101237Z",
+            "generated_at": "2026-12-16T22:46:57.473884Z",
             "artifacts": {
-              "compiler": "10569c1b62e10c15dc956f266a4510cdbb11adcd9667bb76e1d15b2e17647aa1",
-              "runner": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64"
+              "compiler": "0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84",
+              "runner": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474"
             },
             "execution": "TypeScript frontend / frozen C ZX interpreter"
           }

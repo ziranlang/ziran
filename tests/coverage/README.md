@@ -2,7 +2,10 @@
 
 Format behavior is separate from related API compatibility on the coverage
 overview. See [the format workflow](standards/README.md) for independent
-CommonMark/GFM, RFC 4180 CSV and IANA TSV fixtures. Marked keeps its pinned upstream API oracle.
+CommonMark/GFM, RFC 4180 CSV, IANA TSV, Gnumeric XML, ODS and XLSX fixtures.
+The spreadsheet profiles measure the native Linux document service. They separate
+import from export and retain untested XLSX export entries in the inventory.
+Marked keeps its pinned upstream API oracle.
 
 These suites measure progress toward current HTML, CSS, JavaScript and TypeScript support,
 the Lua and C versions Ziran's frontends compile, and selected library APIs.

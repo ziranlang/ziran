@@ -245,20 +245,13 @@ def javascript_inputs():
                    "$(shell pkg-config --cflags libxml-2.0) -MM -MT coverage-javascript "
                    "$(ZX_RUN_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(ZX_POSIX_HOST)\n"
                    "\t@$(CC) $(COMPILER_FLAGS) -MM -MT coverage-javascript-native "
-                   "$(ZX_CORE) src/zx/execute.c $(ZX_POSIX_HOST)\n")
+                   "$(ZX_CORE) src/zx/execute.c src/zx/compiled.c src/zx/compiled_main.c $(ZX_POSIX_HOST)\n")
     paths = set()
     for args in (["make", "-s", "ziran-compiler-inputs"],
                  ["make", "-s", "--eval=" + runner_rule, "coverage-javascript-inputs"]):
         text = subprocess.check_output(args, cwd=ROOT, text=True)
         for rule in text.replace("\\\n", " ").splitlines():
             paths.update(shlex.split(rule.split(":", 1)[1]))
-    # Generated native programs include this header even though the compiler
-    # itself only emits its name, so discover its transitive inputs separately.
-    emitted = subprocess.check_output(
-        [os.environ.get("CC", "cc"), "-std=gnu11", "-DZIRAN_NATIVE", "-Isrc", "-MM", "-MT", "coverage-native-header", "-x", "c", "-"],
-        input='#include "zx/native_ops.h"\n', cwd=ROOT, text=True)
-    for rule in emitted.replace("\\\n", " ").splitlines():
-        paths.update(shlex.split(rule.split(":", 1)[1]))
     # Read esbuild's actual input graph, including the pinned installed reference
     # modules. No generated bundle or metafile is written to the checkout.
     script = r"""
@@ -404,7 +397,7 @@ def capture(name):
             directories.append("modules/mui")
     elif name in {"java", "python", "raylib", "raygui", "direct2d"}:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
-        directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
+        directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
                         "src/platform/web", "modules/host"]
     elif name in PY_LIB_SUITES:
         paths.update({"modules/bytes/utf8.h", "modules/crypto/sha512.h"})
@@ -413,14 +406,14 @@ def capture(name):
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         paths.update(["tests/coverage/native.ts", "tests/coverage/freeze.ts",
                       "tests/coverage/portable.ts", "tools/native-env"])
-        directories += ["tests/coverage/pylibs", "src/compiler", "src/zx", "src/zx2c",
+        directories += ["tests/coverage/pylibs", "src/compiler", "src/zx",
                         "src/ui/html", "src/platform/posix", "modules/host"]
         if name == "requests":
             directories += ["tools/runner", "modules/http"]
     elif name == "libgdx":
         paths.update({"examples/gdx/Catch.java", "tools/compiler-cache.py"})
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
-        directories += ["src/compiler", "src/zx", "src/zx2c", "src/ui/html", "src/platform/posix",
+        directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
                         "modules/math", "modules/ui", "modules/gdx", "modules/host"]
     elif name == "love":
         # This standalone runner links the non-UI ZX runtime and LÖVE's own

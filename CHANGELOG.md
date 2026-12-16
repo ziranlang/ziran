@@ -2,9 +2,9 @@
 
 ## [Unreleased]
 
-- Share output handling between native builds, `emit-native` and `zx2c`.
-  Both C emission commands reject a destination that aliases the input.
-
+- Replace `zx2c` and generated application C with LLVM IR. Native builds
+  require Clang. `ziran emit-native` accepts saved images and standard input,
+  supports `--functions-only` and rejects output that aliases the input.
 - Use ZX function signatures for argument conversion and multiple results.
   Preserve the ZX03 encoding and leave untyped and extra arguments intact.
 - Return actual Tk dialog choices in the shared message box module. Verify No

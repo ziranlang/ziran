@@ -85,9 +85,9 @@ try {
     `import {print} from "ziran";\nexport function main(){\n${program}\n}\n`
   );
   const image = file("checkout.zx");
-  const source = file("checkout.c");
+  const ir = file("checkout.ll");
   run(compiler, "build", file("checkout.mjs"), "-o", image);
-  run(compiler, "emit-native", image, "-o", source);
+  run(compiler, "emit-native", image, "-o", ir);
   const core = run(
     "make",
     "-s",
@@ -96,27 +96,33 @@ try {
     "parity-inputs"
   ).split(/\s+/);
   assert(core.length > 3 && core.every((name) => /^src\/[\w/]+\.c$/.test(name)));
-  const flags = [
-    "-std=gnu11",
-    "-O1",
-    "-DZIRAN_NATIVE",
-    "-Isrc",
-    source,
-    ...core,
-    "-lm"
-  ];
+  const sources = [...core, "src/zx/compiled.c", "src/zx/compiled_main.c"];
+  const flags = ["-std=gnu11", "-O1", "-DZIRAN_NATIVE", "-Isrc"];
+  const compile = ["-c", "-O2", "-Wno-override-module", ir, "-o"];
+  const linuxObject = file("linux.o");
+  const androidObject = file("android.o");
   const inputs = {
     runner: digest(import.meta.filename),
     compiler: digest(compiler),
     interpreter: digest(file("ziran-run")),
     image: digest(image),
-    source: digest(source)
+    ir: digest(ir)
   };
   const runtime = () =>
-    Object.fromEntries(core.map((f) => [f, digest(path.join(root, f))]));
+    Object.fromEntries(sources.map((f) => [f, digest(path.join(root, f))]));
   const before = runtime();
-  run(process.env.CC ?? "cc", ...flags, "-o", file("linux"));
-  run(ndk, ...flags, "-llog", "-o", file("android"));
+  run("clang", ...compile, linuxObject);
+  run(
+    process.env.CC ?? "cc",
+    ...flags,
+    linuxObject,
+    ...sources,
+    "-lm",
+    "-o",
+    file("linux")
+  );
+  run(ndk, ...compile, androidObject);
+  run(ndk, ...flags, androidObject, ...sources, "-lm", "-llog", "-o", file("android"));
   assert.deepEqual(before, runtime(), "Runtime changed during native builds");
   Object.assign(inputs, before, {
     linux: digest(file("linux")),

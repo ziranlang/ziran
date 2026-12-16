@@ -3,12 +3,8 @@
 **Retain ZX03 for the measured changes.** The shared expression, word-range,
 view and Number optimizations all work after serialization. The JIT lab
 also consumes the reopened graph. None introduces a new requirement for an
-image producer or a guest. No production replacement for a reader, `zx2c`
-or the x86-64 trace compiler has passed the platform gates. Remove duplicated
-pieces as their callers converge. Keep the standalone
-image translator until there is a tested replacement for SDK-free translation,
-including Windows and standard input. A future incompatible requirement needs
-a new format review.
+image producer or a guest. The [LLVM migration](llvm.md) replaced the standalone C translator
+and its generator. The C comparisons below record the earlier baseline.
 
 ## Which images were checked
 
@@ -42,13 +38,9 @@ by one byte with its total length adjusted. These checks leave internal type,
 control-flow and provider rejection tests open. No existing guest was launched
 or rewritten during this inspection.
 
-For both fixtures, compare `build/zx2c IMAGE` with
-`build/ziran-compile emit-native IMAGE` and repeat with `--functions-only`.
-All four pairs emitted byte-identical C. Both commands also reproduced each
-digest from standard input. Both call `zx2c_write`. The shared C generator
-also serves native builds. Deleting only the standalone executable would
-leave the generator in place and remove translation without an SDK checkout.
-The SDK's packaged C results are recorded separately.
+Before retirement, both fixtures produced identical C from `zx2c` and
+`emit-native` in full, functions-only and stdin modes. The two commands
+shared one generator. Current `emit-native` emits LLVM IR.
 
 ## Rebuilds and cached code
 
@@ -121,7 +113,7 @@ identifies a temporary test app whose source and lock were not retained.
 | --- | --- | --- |
 | Compiler CLI | Numeric, Effects | Rebuild and encode agreed. Extend the [harness](../../tests/benchmarks/backends/run.py) checks to other frontends. |
 | Inspector | All six | Native and web metadata agree. Preserve offsets, diagnostics and graph output. |
-| Standalone `zx2c` | Numeric, Effects | Full and functions-only output match the driver. Standard input passed. The MinGW x64 build ran under Wine. Check installation on Windows. |
+| Historical `zx2c` | Numeric, Effects | Full and functions-only output match the driver. Standard input passed. The MinGW x64 build ran under Wine. Check installation on Windows. |
 | Package builder | Numeric, Effects | Packaged Linux runner and direct controls agree on output. Verify provider ABI, stale bindings and cache invalidation on every packaging target. |
 | Linux `ziran-run` | Numeric, Effects, [Shovey](shovey.md) `8a44dce5a7bf` | Both fixtures agree across portable and packaged runs. The compiled game passed one seven-pair [Shovey gate](../zx03/acceptance.md#linux-shovey-performance-contract). Repeatability and core execution remain open. |
 | POSIX `zx-core` | `08df7c2fcb26`, `8f32d9053d9a` | Console, exported calls and error cases passed on Linux. Check other host ports. |

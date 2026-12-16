@@ -3,7 +3,7 @@
 #include "packages.h"
 #include "zx/run_config.h"
 #include "zx/sha256.h"
-#include "zx2c/emit.h"
+#include "native_emit.h"
 
 #include "platform/files.h"
 #include <errno.h>
@@ -913,68 +913,24 @@ void driver_aot(Driver *d, const char *output, CompilerImage image) {
   zx_sha256_hex((const char *)image.data, image.length, digest);
   signed char *heat = compiler_aot_profile(program, digest, profile_digest);
   const char *scratch = driver_build_scratch(d);
-  const char *table = driver_path(d, scratch, "bindings.c");
-  FILE *index = host_fopen(table, "wb");
-  if (!index) {
-    zx_error("cannot create AOT binding table");
-  }
-  if (heat) {
-    fprintf(index,
-            "__attribute__((visibility(\"default\")))\n"
-            "const char zx_aot_profile_sha256[] = \"%s\";\n",
-            profile_digest);
-  }
-  fprintf(index,
-          "#include \"zx/native_abi.h\"\n"
-          "__attribute__((visibility(\"default\")))\n"
-          "int zx_bind_aot_v2(ZxRuntime *r, const char *digest, const uint32_t "
-          "*layout, size_t bytes) {\n"
-          "  if (!zx_same_native_layout(layout, bytes) || strcmp(digest, \"%s\") ||\n"
-          "      r->program.function_count != %u) return 0;\n",
-          digest, program->function_count);
+  const char *ir = driver_path(d, scratch, "program.ll");
+  FILE *out = zx_open_output(NULL, ir);
+  compiler_llvm(out, program, image, 1, NULL, heat, profile_digest);
+  zx_finish_output(out);
+  free(heat);
   Driver cc = {0};
-  driver_argument(&cc, provider_compiler(d));
-  driver_argument(&cc, "-std=gnu11");
-  driver_argument(&cc, heat ? "-O2" : "-O1");
+  const char *clang = driver_environment(d, "ZIRAN_CLANG");
+  driver_argument(&cc, clang && *clang ? clang : "clang");
+  driver_argument(&cc, "-Wno-override-module");
+  driver_argument(&cc, "-O2");
   driver_argument(&cc, "-fPIC");
   driver_argument(&cc, "-fvisibility=hidden");
   driver_argument(&cc, "-shared");
+  driver_argument(&cc, "-DZIRAN_AOT");
   driver_argument(&cc, "-I");
   driver_argument(&cc, driver_path(d, d->root, "src"));
-  driver_argument(&cc, table);
-  for (uint32_t first = 0; first < program->function_count;) {
-    uint32_t end = first;
-    size_t ops = 0;
-    do {
-      ops += program->functions[end++].length;
-    } while (end < program->function_count && ops < 4096);
-    char name[48];
-    snprintf(name, sizeof name, "functions-%u.c", first);
-    const char *source = driver_path(d, scratch, name);
-    FILE *file = host_fopen(source, "wb");
-    if (!file) {
-      zx_error("cannot create AOT source");
-    }
-    compiler_emit_group(file, program, first, end, heat);
-    if (ferror(file) || fclose(file)) {
-      zx_error("cannot finish AOT source");
-    }
-    driver_argument(&cc, source);
-    fprintf(index,
-            "  extern const ZxNative zx_group_%u[];\n"
-            "  extern const ZxNative zx_numeric_group_%u[];\n"
-            "  for (uint32_t i = %u; i < %u; ++i) {\n"
-            "    r->program.functions[i].native = zx_group_%u[i - %u];\n"
-            "    r->program.functions[i].numeric = zx_numeric_group_%u[i - %u];\n"
-            "  }\n",
-            first, first, first, end, first, first, first, first);
-    first = end;
-  }
-  free(heat);
-  fputs("  return 1;\n}\n", index);
-  if (ferror(index) || fclose(index)) {
-    zx_error("cannot finish AOT binding table");
-  }
+  driver_argument(&cc, driver_path(d, d->root, "src/zx/compiled.c"));
+  driver_argument(&cc, ir);
   driver_argument(&cc, "-lm");
   int status = aot_compile(d, &cc, scratch, output);
   free(cc.args);

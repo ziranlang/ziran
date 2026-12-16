@@ -1,0 +1,168 @@
+/* Fixed runtime for LLVM bodies. The only values crossing the IR boundary are
+   pointers and 32-bit integers. The target C compiler owns the closure ABI. */
+#include "heap.h"
+#include "guarded.h"
+#include "lua_fast.h"
+#include "native_abi.h"
+#include <stdlib.h>
+#include <stdio.h>
+
+typedef struct {
+  ZxRuntime *runtime;
+  ZxFrame activation;
+  const ZxValue *arguments;
+  size_t length;
+  uint64_t declined;
+  uint8_t misses;
+} Invocation;
+
+typedef uint32_t (*Body)(Invocation *, ZxValue *, const ZxValue *, ZxValue *);
+extern Body const zx_bodies[];
+extern const uint32_t zx_body_count;
+extern const char zx_image_digest[];
+
+/* The decoded graph is immutable for the lifetime of a call. Arguments for
+   each operation are constants in the object, including Lua debug scopes. */
+#define frame (ctx->activation)
+#define args (ctx->arguments)
+#define argc (ctx->length)
+#define R(i) (*zx_frame_register(&frame, (i)))
+#define S(i)                                                                           \
+  ((i) < r->program.string_count ? r->program.strings[(i)]                             \
+                                 : (zx_error("bad string reference"), zx_void()))
+#define ZX_COUNT(name) name##_count
+#define ZX_VALUES(name, read, first, step)                                             \
+  size_t ZX_COUNT(name) = count > (first) ? 1 + (count - 1 - (first)) / (step) : 0;    \
+  ZxValue name[ZX_COUNT(name) ? ZX_COUNT(name) : 1];                                   \
+  for (size_t i = 0; i < ZX_COUNT(name); i++)                                          \
+  name[i] = read(a[(first) + i * (step)])
+#define ZX_COMPILED_OPS
+#define ZX_INSTRUCTION(name, number, operands, ...)                                    \
+  void zx_op_##name(Invocation *ctx, const uint32_t *a, uint32_t count) {              \
+    ZxRuntime *r = ctx->runtime;                                                       \
+    ZxValue closure = frame.closure;                                                   \
+    (void)closure;                                                                     \
+    (void)a;                                                                           \
+    (void)count;                                                                       \
+    zx_heap_safepoint(r);                                                              \
+    __VA_ARGS__                                                                        \
+  }
+#include "instructions.def"
+#undef ZX_INSTRUCTION
+#undef ZX_COMPILED_OPS
+#undef ZX_VALUES
+#undef ZX_COUNT
+#undef R
+#undef S
+#undef frame
+#undef args
+#undef argc
+
+int zx_ir_truth(Invocation *ctx, uint32_t slot) {
+  return zx_truth(*zx_frame_register(&ctx->activation, slot));
+}
+
+void zx_ir_poll(Invocation *ctx) {
+  zx_heap_safepoint(ctx->runtime);
+}
+
+/* The frame uses the graph's original slots, so the runtime's checked loop
+   batches can consume them directly. Recheck a declined site periodically. */
+void zx_ir_backedge(Invocation *ctx, uint32_t top, uint32_t tail) {
+  uint64_t bit = UINT64_C(1) << (tail & 63);
+  zx_ir_poll(ctx);
+  if (ctx->declined & bit) {
+    if (++ctx->misses == 0) {
+      ctx->declined = 0;
+    }
+  } else if (!zx_native_trace(ctx->runtime, &ctx->activation, top, tail, NULL, NULL)) {
+    ctx->declined |= bit;
+  }
+}
+
+void zx_ir_missing_return(void) {
+  zx_error("function has no return");
+}
+
+#ifdef ZIRAN_NATIVE_COUNTS
+static uint64_t *counts;
+static FILE *destination;
+
+static void finish_counts(void) {
+  fprintf(destination,
+          "# ziran-native-counts-v1\n# image-sha256\t%s\nfunction_id\tentries\n",
+          zx_image_digest);
+  for (uint32_t i = 0; i < zx_body_count; i++) {
+    fprintf(destination, "%u\t%llu\n", i,
+            (unsigned long long)__atomic_load_n(&counts[i], __ATOMIC_RELAXED));
+  }
+  if (ferror(destination) || fclose(destination)) {
+    fputs("ziran: cannot finish native counts output\n", stderr);
+    _Exit(EXIT_FAILURE);
+  }
+}
+
+static void prepare_counts(void) {
+  if (counts) {
+    return;
+  }
+  const char *path = getenv("ZIRAN_NATIVE_COUNTS_FILE");
+  if (!path || !*path) {
+    zx_error("counting builds require ZIRAN_NATIVE_COUNTS_FILE");
+  }
+  destination = fopen(path, "w");
+  counts = calloc(zx_body_count, sizeof *counts);
+  if (!counts || !destination || atexit(finish_counts)) {
+    zx_error("cannot prepare native counts output");
+  }
+}
+#endif
+
+static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
+  uint32_t id = closure.heap->function;
+  const ZxFunction *fn = &r->program.functions[id];
+  Invocation ctx = {.runtime = r, .arguments = args, .length = argc};
+#ifdef ZIRAN_NATIVE_COUNTS
+  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
+#endif
+  ZxFrame *f = &ctx.activation;
+  if (!fn->arity) {
+    zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, 0);
+  } else {
+    *f = zx_native_frame(r, closure, args, argc, fn->registers);
+  }
+  r->frame = f;
+  zx_heap_safepoint(r);
+  uint32_t result = zx_bodies[id](&ctx, f->registers, args, f->locals);
+  return zx_debug_return(r, f, *zx_frame_register(f, result));
+}
+
+void zx_native_bind(ZxRuntime *r) {
+  if (r->program.function_count != zx_body_count) {
+    zx_error("compiled function count mismatch");
+  }
+#ifdef ZIRAN_NATIVE_COUNTS
+  for (uint32_t i = 0; i < zx_body_count; i++) {
+    if (!zx_bodies[i]) {
+      zx_error("native counts require a build without a native profile");
+    }
+  }
+  prepare_counts();
+#endif
+  for (uint32_t i = 0; i < zx_body_count; i++) {
+    /* A null slot occurs only for explicitly unselected profile entries. */
+    r->program.functions[i].native = zx_bodies[i] ? enter : zx_interpret;
+    r->program.functions[i].numeric = NULL;
+  }
+}
+#ifdef ZIRAN_AOT
+__attribute__((visibility("default"))) int
+zx_bind_aot_v2(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t bytes) {
+  if (!zx_same_native_layout(layout, bytes) || strcmp(digest, zx_image_digest) ||
+      r->program.function_count != zx_body_count) {
+    return 0;
+  }
+  zx_native_bind(r);
+  return 1;
+}
+#endif

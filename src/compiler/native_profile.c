@@ -2,7 +2,7 @@
 /* Selects which functions a native build compiles from an entry-count profile
    of the exact same ZX image. Unselected functions stay bytecode. */
 #define _POSIX_C_SOURCE 200809L
-#include "../zx2c/emit.h"
+#include "native_emit.h"
 #include "../zx/sha256.h"
 #include <errno.h>
 #include <stdlib.h>

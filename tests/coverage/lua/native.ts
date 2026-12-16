@@ -5,15 +5,13 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
-// Keep each production-generated entry and its embedded image intact. Only its
-// entry/binding symbol names change, so many fixtures can share one runtime link.
+// Give each image a private copy of the compiled host and its global bindings.
 // Every invocation still starts a separate process and calls exactly one entry.
 export function nativeBatch(
   images: string[],
   directory: string,
   optimization: "-O0" | "-O2" = "-O2"
 ) {
-  const sources: string[] = [];
   function command(executable: string, args: string[]) {
     const result = spawnSync(executable, args, {
       cwd: root,
@@ -35,22 +33,46 @@ export function nativeBatch(
   if (!/^[A-Za-z_]\w*$/.test(descriptor.register)) {
     throw Error("invalid Lua native registration function");
   }
+  const cc = process.env.CC ?? "cc";
+  const flags = [
+    "-std=gnu11",
+    optimization,
+    "-Wall",
+    "-Wextra",
+    "-DZIRAN_NATIVE",
+    "-Isrc"
+  ];
+  const main = path.join(directory, "native-main.c");
+  fs.writeFileSync(
+    main,
+    '#include "zx/runtime.h"\n' +
+      `void ${descriptor.register}(ZxRuntime *, void *);\n` +
+      `#define ZIRAN_PREPARE_SERVICES ${descriptor.register}\n` +
+      '#include "zx/compiled_main.c"\n'
+  );
+  const host = path.join(directory, "native-host.o");
+  command(cc, [...flags, "-r", "-nostdlib", "src/zx/compiled.c", main, "-o", host]);
+  const ir = path.join(directory, "native.ll");
+  const program = path.join(directory, "native-program.o");
+  const combined = path.join(directory, "native-combined.o");
+  const objects: string[] = [];
   for (const [index, image] of images.entries()) {
-    const output = path.join(directory, `native-${index}.c`);
-    const generated = command(path.join(root, "build/ziran-compile"), [
-      "emit-native",
-      image
+    command(path.join(root, "build/ziran-compile"), ["emit-native", image, "-o", ir]);
+    command("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", program]);
+    // Resolve host-to-image references before localizing all definitions except
+    // the entry. Undefined references still resolve against the common runtime.
+    command(cc, ["-r", "-nostdlib", program, host, "-o", combined]);
+    const entry = `coverage_entry_${index}`;
+    const object = path.join(directory, `native-${index}.o`);
+    command("objcopy", [
+      "--redefine-sym",
+      `main=${entry}`,
+      "--keep-global-symbol",
+      entry,
+      combined,
+      object
     ]);
-    fs.writeFileSync(
-      output,
-      '#include "zx/runtime.h"\n' +
-        `void ${descriptor.register}(ZxRuntime *, void *);\n` +
-        `#define main coverage_entry_${index}\n` +
-        `#define zx_native_bind coverage_bind_${index}\n` +
-        `#define ZIRAN_PREPARE_SERVICES ${descriptor.register}\n` +
-        generated
-    );
-    sources.push(output);
+    objects.push(object);
   }
   const dispatch = path.join(directory, "native-dispatch.c");
   fs.writeFileSync(
@@ -74,15 +96,10 @@ export function nativeBatch(
   const provider = descriptor.native;
   const luaSources: string[] = [...provider.sources, ...provider.load.sources];
   const binary = path.join(directory, "lua-native");
-  command(process.env.CC ?? "cc", [
-    "-std=gnu11",
-    optimization,
-    "-Wall",
-    "-Wextra",
-    "-DZIRAN_NATIVE",
-    "-Isrc",
+  command(cc, [
+    ...flags,
     dispatch,
-    ...sources,
+    ...objects,
     ...core,
     "src/zx/execute.c",
     ...luaSources.map((source) => path.resolve(root, "src/zx/lua", source)),
@@ -90,8 +107,8 @@ export function nativeBatch(
     "-o",
     binary
   ]);
-  for (const source of [dispatch, ...sources]) {
-    fs.unlinkSync(source);
+  for (const file of [dispatch, main, host, ir, program, combined, ...objects]) {
+    fs.rmSync(file, { force: true });
   }
   return binary;
 }

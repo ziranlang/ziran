@@ -73,12 +73,15 @@ def prepare_guest(fs):
     return modules
 
 
-def sources():
+def sources(*, native=True):
     units = re.findall(r'^ZX_(?:CORE|POSIX_HOST) (?:\+|:)= (.+)$',
                        (ROOT / 'Makefile').read_text(), re.M)
     if not units:
         raise ValueError('Missing ZX runtime source list')
-    return ' '.join(units).split() + ['src/zx/execute.c']
+    runtime = ' '.join(units).split() + ['src/zx/execute.c']
+    if native:
+        runtime.extend(['src/zx/compiled.c', 'src/zx/compiled_main.c'])
+    return runtime
 
 
 def case_source(source, abi, macro, entries):
@@ -102,11 +105,13 @@ def build(command, directory, fs, source, abi, macro, entries):
     expected = re.findall(r'record\(\s*"(\w+)"', expanded)
     image = fs / f'cases-{abi}.zx'
     command([ROOT / 'ziran', 'build', case, '--target', 'zx', '-o', image])
-    emitted = directory / f'native-{abi}.c'
-    command([ROOT / 'build/ziran-compile', 'emit-native', image, '-o', emitted])
-    command([*flags, *sources(), 'src/zx/main.c', 'src/zx/launch.c', '-lm', '-ldl',
+    ir = directory / f'native-{abi}.ll'
+    obj = directory / f'native-{abi}.o'
+    command([ROOT / 'build/ziran-compile', 'emit-native', image, '-o', ir])
+    command(['clang', '-m' + abi, '-c', '-O2', '-Wno-override-module', ir, '-o', obj])
+    command([*flags, *sources(native=False), 'src/zx/main.c', 'src/zx/launch.c', '-lm', '-ldl',
              '-o', fs / f'run-{abi}'])
-    command([*flags, '-DZIRAN_NATIVE', *sources(), emitted, '-lm', '-ldl',
+    command([*flags, '-DZIRAN_NATIVE', obj, *sources(), '-lm', '-ldl',
              '-o', fs / f'native-{abi}'])
     return expected
 

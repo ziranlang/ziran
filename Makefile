@@ -29,7 +29,7 @@ HDRS += src/ui/css/grid.h src/ui/css/grid_values.h src/ui/css/tree_selectors.h s
 HDRS += src/ui/css/gradient.h src/platform/x11/gradient.h
 HDRS += src/ui/css/motion.h
 
-all: $(BUILD_DIR)/zx2c $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
+all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
 
 check:
 	npm run check
@@ -60,7 +60,7 @@ $(BUILD_DIR)/ziran-cache: tools/cache-retain.c src/compiler/cache_retention.h
 ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c
 ZX_CORE += src/zx/async.c src/zx/fiber.c src/zx/lua/context.c
 ZX_POSIX_HOST := src/platform/posix/host.c
-ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/native_ops.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
+ZX_HEADERS := src/numeric_text.h src/zx/array_methods.h src/zx/numeric_views.h src/zx/typed_array.h src/zx/typed_encoding.h src/zx/lua/context.h src/zx/runtime.h src/zx/heap.h src/zx/image.h src/zx/lua_ops.h src/zx/lua_fast.h src/zx/loops.h src/zx/series.h src/zx/series_loop.h src/zx/record_loop.h src/zx/row_loop.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 ZX_HEADERS += src/zx/block_loop.h src/zx/byte_map.h
 ZX_HEADERS += src/zx/lua_scalar.h src/zx/byte_loop.h src/zx/byte_builder.h src/zx/byte_ops.h
 ZX_HEADERS += src/platform/posix/linux.h src/platform/posix/linux_syscalls.h src/platform/posix/tk.h src/zx/host_bindings.h
@@ -71,10 +71,8 @@ ZX_HEADERS += src/zx/guard_ids.h src/zx/guarded.h src/zx/scalar_trace.h src/zx/t
 ZX_HEADERS += src/zx/native_abi.h src/zx/aot_profile.h src/zx/closure.h src/zx/ops03.h src/zx/i32.h src/zx/read03.h
 ZX_HEADERS += src/zx/module_import.h src/zx/disposal.h src/zx/function_members.h src/zx/uri.h src/zx/regexp.h src/zx/string_api.h src/zx/atomic_ops.h src/zx/atomics.h src/zx/intl.h src/zx/intl_format.h src/zx/proxy.h src/zx/properties.h src/zx/reflection.h src/zx/object_ops.h src/zx/iterators.h src/zx/symbols.h src/zx/errors.h src/zx/bigint.h src/zx/collections.h src/zx/data_view.h src/zx/date.h src/zx/temporal.h src/zx/temporal_iso.h src/zx/temporal_duration.h src/zx/date_methods.h src/zx/locale_number.h
 
-ZX2C_SRCS := src/compiler/native.c src/compiler/native_counts.c src/compiler/native_profile.c
-ZX2C_SRCS += src/zx2c/io.c src/zx2c/features.c src/zx2c/host.c
-ZX2C_HEADERS := src/compiler/byte_builder.h src/compiler/byte_reader.h src/compiler/scalar_trace.h src/compiler/numeric_leaf.h src/compiler/packed_leaf.h src/zx/encode.h src/zx2c/emit.h src/compiler/compiler.h src/platform/compat.h
-COMPILER_SRCS := src/compiler/main.c src/compiler/zx03.c $(ZX2C_SRCS)
+COMPILER_SRCS := src/compiler/main.c src/compiler/zx03.c src/compiler/llvm.c
+COMPILER_SRCS += src/compiler/native_profile.c src/compiler/native_io.c src/compiler/native_features.c
 COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
 COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
 COMPILER_SRCS += src/zx/execute.c
@@ -92,7 +90,7 @@ HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c 
 HOST_HEADERS := src/platform/environment.h src/platform/files.h src/platform/streams.h src/platform/process.h
 COMPILER_SRCS += src/compiler/environment.c $(HOST_COMMON) $(HOST_POSIX)
 COMPILER_GLOBS := src/compiler/*.h src/compiler/java/*.h src/compiler/python/*.h src/compiler/lua/*.h src/compiler/c99/*.h
-COMPILER_FIXED_HEADERS := $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
+COMPILER_FIXED_HEADERS := src/zx/encode.h src/platform/compat.h $(HTML_DOCUMENT_HEADERS) src/compiler/library.inc src/elements.h src/zx/run_config.h
 COMPILER_HEADERS := $(wildcard $(COMPILER_GLOBS)) $(COMPILER_FIXED_HEADERS)
 COMPILER_FLAGS := -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc
 $(BUILD_DIR)/ziran-icons: src/compiler/icons.c
@@ -103,17 +101,7 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/android_crypto/main.c src/compil
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/android_crypto/main.c src/compiler/android_crypto/profile.c
 
-# The image translator needs no source frontend, package resolver or UI host.
-.PHONY: zx2c
-zx2c: $(BUILD_DIR)/zx2c
-$(BUILD_DIR)/zx2c: src/zx2c/main.c src/zx/execute.c $(ZX2C_SRCS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(HOST_COMMON) src/platform/posix/files.c $(HOST_HEADERS) Makefile tools/compiler-cache.py
-	@mkdir -p $(BUILD_DIR)
-	@set -e; output=$$(mktemp "$(@D)/.zx2c.XXXXXXXX"); \
-	trap 'rm -f "$$output"' EXIT; \
-	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/zx2c" "$$output" $(CC) $(COMPILER_FLAGS) -ffunction-sections -fdata-sections -Wl,--gc-sections -- src/zx2c/main.c $(ZX2C_SRCS) $(ZX_CORE) src/zx/execute.c $(HOST_COMMON) src/platform/posix/files.c; \
-	chmod u+x "$$output"; mv -f "$$output" "$@"
-
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
 CLI_CHECK_FLAGS = '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
@@ -230,20 +218,16 @@ WINDOWS_CC := $(or $(ZIRAN_WINDOWS_CC),x86_64-w64-mingw32-gcc)
 WINDOWS_FLAGS := -std=gnu11 -O2 -Wall -Wextra -Isrc -static -DWIN32_LEAN_AND_MEAN -municode
 COMPILER_WINDOWS_SRCS := $(filter-out $(HOST_POSIX),$(COMPILER_SRCS)) $(HOST_WINDOWS)
 .PHONY: windows compiler-windows runner-windows test-windows test-host
-windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/zx2c.exe $(BUILD_DIR)/ziran-run.exe
+windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe
 test-windows: windows
 	python3 tests/windows/run.py
 test-host:
 	python3 tests/windows/host.py
 
-$(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(ZX2C_HEADERS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/host.h src/platform/windows/providers.h Makefile
+$(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/host.h src/platform/windows/providers.h Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -o $@ $(COMPILER_WINDOWS_SRCS) $(ZX_CORE) -lbcrypt -ladvapi32 -lm
-
-$(BUILD_DIR)/zx2c.exe: src/zx2c/main.c src/zx/execute.c $(ZX2C_SRCS) $(ZX2C_HEADERS) $(ZX_CORE) $(ZX_HEADERS) $(HOST_COMMON) src/platform/windows/files.c src/platform/windows/host.c src/platform/windows/host.h src/platform/windows/entry.h $(HOST_HEADERS) Makefile
-	@mkdir -p $(BUILD_DIR)
-	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_NATIVE -ffunction-sections -fdata-sections -Wl,--gc-sections -o $@ src/zx2c/main.c $(ZX2C_SRCS) $(ZX_CORE) src/zx/execute.c $(HOST_COMMON) src/platform/windows/files.c src/platform/windows/host.c -lbcrypt -ladvapi32 -lm
 
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/services.c modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h Makefile
 	@mkdir -p $(BUILD_DIR)
@@ -307,8 +291,7 @@ preview-host: $(BUILD_DIR)/ziran-compile
 # Both commands use this checkout's driver, including its compiler freshness check.
 BINDIR ?= $(HOME)/.local/bin
 .PHONY: install-cli
-install-cli: ziran zx2c
-	install -Dm755 "$(BUILD_DIR)/zx2c" "$(BINDIR)/zx2c"
+install-cli: ziran
 	@set -e; launcher=$$(mktemp); trap 'rm -f "$$launcher"' EXIT; \
 	printf '%s\n' '#!/bin/sh' 'exec "$(CURDIR)/ziran" "$$@"' > "$$launcher"; \
 	install -Dm755 "$$launcher" "$(BINDIR)/ziran"; \

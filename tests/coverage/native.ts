@@ -12,11 +12,12 @@ export function nativeCompiler(
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
   const runtime = path.join(directory, "runtime.o");
-  run(cc, [...flags, "-r", "-nostdlib", ...nativeSources(root), "-o", runtime]);
+  const sources = prepareNativeSources(root, directory);
+  run(cc, [...flags, "-r", "-nostdlib", ...sources, "-o", runtime]);
   return nativeLinker(directory, run, compiler, includeDirectory, runtime);
 }
 
-function nativeSources(root: string) {
+function prepareNativeSources(root: string, directory: string) {
   const makefile = fs.readFileSync(path.join(root, "Makefile"), "utf8");
   const core = [
     ...makefile.matchAll(/^ZX_(?:CORE|POSIX_HOST)\s*(?::=|\+=)\s*(.+)$/gm)
@@ -24,7 +25,13 @@ function nativeSources(root: string) {
   if (!core.length || core.some((file) => !/^src\/[\w/]+\.c$/.test(file))) {
     throw Error("Cannot resolve native ZX runtime sources");
   }
-  return [...core, "src/zx/execute.c"];
+  // One frozen runtime can have multiple service registrations. Snapshot the
+  // entry source now and compile it with each linker's registration below.
+  fs.copyFileSync(
+    path.join(root, "src/zx/compiled_main.c"),
+    path.join(directory, "compiled_main.c")
+  );
+  return [...core, "src/zx/execute.c", "src/zx/compiled.c"];
 }
 
 // Preprocess with the production flags while the suite checks its source
@@ -39,7 +46,8 @@ export function freezeNativeRuntime(
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
   flags.push(...extraFlags);
-  const units = [...nativeSources(root), ...extraSources].map((file, index) => {
+  const sources = prepareNativeSources(root, directory);
+  const units = [...sources, ...extraSources].map((file, index) => {
     const output = path.join(directory, `runtime-${index}.i`);
     run(cc, [...flags, "-E", file, "-o", output]);
     return output;
@@ -75,23 +83,38 @@ export function nativeLinker(
   libraries: string[] = []
 ) {
   const { cc, flags } = nativeFlags(includeDirectory);
-  return (image: string) => {
-    const source = path.join(directory, "program.c");
-    const binary = path.join(directory, "program");
-    run(compiler, ["emit-native", image, "-o", source]);
-    if (prepareServices) {
-      if (!/^[A-Za-z_]\w*$/.test(prepareServices)) {
-        throw Error("Invalid native registration function");
-      }
-      fs.writeFileSync(
-        source,
-        '#include "zx/runtime.h"\n' +
-          `void ${prepareServices}(ZxRuntime *, void *);\n` +
-          `#define ZIRAN_PREPARE_SERVICES ${prepareServices}\n` +
-          fs.readFileSync(source, "utf8")
-      );
+  const runtimeDirectory = path.dirname(runtime);
+  let main = path.join(runtimeDirectory, "compiled_main.c");
+  if (prepareServices) {
+    if (!/^[A-Za-z_]\w*$/.test(prepareServices)) {
+      throw Error("Invalid native registration function");
     }
-    run(cc, [...flags, source, runtime, ...libraries, "-lm", "-o", binary]);
+    main = path.join(directory, `main-${prepareServices}.c`);
+    fs.writeFileSync(
+      main,
+      '#include "zx/runtime.h"\n' +
+        `void ${prepareServices}(ZxRuntime *, void *);\n` +
+        `#define ZIRAN_PREPARE_SERVICES ${prepareServices}\n` +
+        '#include "compiled_main.c"\n'
+    );
+  }
+  const entry = path.join(directory, path.basename(main, ".c") + ".o");
+  run(cc, [
+    ...flags,
+    `-I${runtimeDirectory}`,
+    `-I${includeDirectory}/zx`,
+    "-c",
+    main,
+    "-o",
+    entry
+  ]);
+  return (image: string) => {
+    const ir = path.join(directory, "program.ll");
+    const object = path.join(directory, "program.o");
+    const binary = path.join(directory, "program");
+    run(compiler, ["emit-native", image, "-o", ir]);
+    run("clang", ["-c", "-O2", "-Wno-override-module", ir, "-o", object]);
+    run(cc, [...flags, object, entry, runtime, ...libraries, "-lm", "-o", binary]);
     return binary;
   };
 }

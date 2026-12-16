@@ -37,7 +37,7 @@ static const char *aot_cache_path(Driver *d, Driver *cc, const char *scratch) {
     return NULL;
   }
   /* User toolchain wrappers and include overrides may have hidden inputs. */
-  if (strcmp(cc->args[0], "cc") || getenv("CPATH") || getenv("C_INCLUDE_PATH") ||
+  if (strcmp(cc->args[0], "clang") || getenv("CPATH") || getenv("C_INCLUDE_PATH") ||
       getenv("GCC_EXEC_PREFIX") || getenv("COMPILER_PATH") || getenv("LIBRARY_PATH")) {
     return NULL;
   }
@@ -46,7 +46,7 @@ static const char *aot_cache_path(Driver *d, Driver *cc, const char *scratch) {
     return NULL;
   }
   ZxValue key = zx_array(d->runtime, NULL, 0);
-  key_text(d, key, "zx03-aot-1");
+  key_text(d, key, "zx-llvm-aot-1");
   key_text(d, key, host_abi(d));
   aot_key_file(d, key, compiler, compiler);
   free(compiler);
@@ -65,8 +65,11 @@ static const char *aot_cache_path(Driver *d, Driver *cc, const char *scratch) {
   key_text(d, key, driver_capture(&probe));
   source_free(&probe.arena);
   free(probe.args);
-  /* bindings.c contains the image digest and optional training digest. Hash
-   * emitted groups as well so emitter changes invalidate old code directly. */
+  /* The IR contains both image and training digests. The runtime adapter
+   * is also an input even when its ABI headers have not changed. */
+  aot_key_file(d, key, driver_path(d, d->root, "src/zx/compiled.c"), "compiled.c");
+  aot_key_file(d, key, driver_path(d, d->root, "src/zx/instructions.def"),
+               "instructions.def");
   size_t prefix = strlen(scratch);
   for (size_t i = 0; i < cc->count; ++i) {
     const char *arg = cc->args[i];

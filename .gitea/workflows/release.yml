@@ -20,11 +20,11 @@ jobs:
           ./update_version.sh
           git diff --exit-code -- VERSION
           python3 tools/zx-opcodes.py --check
-      - name: Build the compiler, ZX interpreter and native translator
+      - name: Build the compiler and ZX interpreter
         run: |
           set -eu
           git submodule update --init -- modules/host modules/gdx modules/math modules/ui
-          make -j1 build/ziran-compile build/ziran-run build/zx2c
+          make -j1 build/ziran-compile build/ziran-run
       - name: Compile Java with the shared libGDX bindings and run the ZX image
         run: |
           set -eu
@@ -32,7 +32,8 @@ jobs:
           test "$(build/ziran-run build/catch.zx)" = 4
           output=$(mktemp -d)
           trap 'rm -rf "$output"' EXIT
-          build/zx2c build/catch.zx -o "$output/catch.c"
+          ./ziran build build/catch.zx --target native -o "$output/catch"
+          test "$("$output/catch")" = 4
 
   release:
     needs: check

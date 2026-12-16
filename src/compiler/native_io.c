@@ -1,6 +1,5 @@
-#include "emit.h"
+#include "native_emit.h"
 #include "../platform/files.h"
-#include "../zx/sha256.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -31,11 +30,11 @@ CompilerImage zx_read_stream(FILE *file, const char *format) {
   return bytes;
 }
 
-/* Both translators must check identity before opening a C destination. */
+/* Check identity before opening a destination for writing. */
 FILE *zx_open_output(const char *input, const char *output) {
   if (input && output &&
       (!strcmp(input, output) || host_same_file(input, output) > 0)) {
-    zx_error("input and C output must use distinct paths");
+    zx_error("input and native output must use distinct paths");
   }
   FILE *out = output ? host_fopen(output, "wb") : stdout;
   if (!out) {
@@ -50,14 +49,4 @@ void zx_finish_output(FILE *out) {
   if ((out == stdout ? fflush(out) : fclose(out)) || failed) {
     zx_error("cannot finish compiler output");
   }
-}
-
-/* Profiles and native bindings identify the exact verified graph. */
-void zx2c_write(const ZxProgram *program, FILE *source, int functions_only,
-                CompilerImage image) {
-  char digest[65];
-  zx_sha256_hex((const char *)image.data, image.length, digest);
-  unsigned char *compiled = compiler_native_selection(program, digest);
-  compiler_emit_native(source, program, functions_only, compiled, image, digest);
-  free(compiled);
 }

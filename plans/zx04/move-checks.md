@@ -10,7 +10,7 @@ rendering or disk saves. It cannot establish a new launch-to-exit ratio.
 
 Many small Lua functions read a table field, take a remainder and compare the
 result. The generated C previously entered a general Lua frame for these
-functions. The [reader](../../src/compiler/byte_reader.h) now checks the live
+functions. The [reader](https://git.waozi.xyz/ziran/ziran/src/commit/1e1a464dbb3cfafb08e6438333da2d93eece53ec/src/compiler/byte_reader.h) now checks the live
 field and both operands before using the runtime's floor modulo operation.
 On a failed guard the normal function executes from its entry. The reader
 has performed no observable writes or metamethod calls at that point.

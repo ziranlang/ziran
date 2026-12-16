@@ -387,7 +387,7 @@ operations and changes of type still follow language semantics. Linux runners
 check provider layouts and resolve the native and service imports required on
 that platform before initialization.
 
-Both the interpreter and generated C can scan numbers in a Lua table held
+Both the interpreter and compiled code can scan numbers in a Lua table held
 in a fixed field, such as `board.cells[i]`. A search can skip the branch
 that handles a match. The first match resumes ordinary execution to apply
 its effects. A read-only scan that tests `not rules.test(value)` can also
@@ -400,22 +400,9 @@ Missing entries, changed rules, other input types and debug hooks keep
 ordinary Lua calls. A long skipped branch can span up to 256 instructions
 between loop header and backedge. The plan still emits at most 96 steps.
 
-The C emitter can run a small Lua byte reader without setting up a VM frame.
-It follows forward branches, reads current closure cells and raw table fields,
-and checks the native identity and arguments of `string.byte` or `string.sub`.
-A reader can pass a byte to a one-argument decoder when the live closure
-has a cached scalar result for that byte and its captured fields still match.
-The emitter considers the complete read before optimizing a numeric prefix
-such as an early bounds check. A substring can allocate only on the way out.
-A capture write must be the last action before an empty return. Until then
-all intermediate values stay private. A failed guard can restart at entry
-without repeating a callback or write. Debug hooks, pending collection and
-the depth limit use a normal frame.
-
-Short Lua predicates can combine comparisons and calls to cached leaves in
-one native path. Each call checks the current function and its inputs only
-when the branch reaches it. This preserves short-circuit evaluation when a
-function is replaced or a field must be resolved through a metatable.
+The retired C emitter specialized small Lua byte readers and predicates.
+The [LLVM backend](../zx04/llvm.md) currently uses shared runtime operations
+for these calls. Track their cost separately from the checked loop batches.
 
 A native function may register a second entry for calls that consume only
 its first result. The dispatcher chooses by live function identity and the
@@ -531,7 +518,7 @@ Report code size, build cost and measured run time separately for both modes.
 ## Measuring compiled code
 
 The [runtime](../../docs/architecture.md) can interpret a verified image or
-translate its functions to C through `zx2c`. A compiled host may still dispatch
+lower its functions to LLVM IR for Clang. A compiled host may still dispatch
 interpreted instructions. Even a compiled function may need to check tags,
 probe tables or call user code on each iteration. Use execution profiles to
 identify which application and module functions ran as native code, then
@@ -601,9 +588,8 @@ references and provider handles distinct even when their machine widths match.
 ### 1. Compile the actual packaged program
 
 Start with whole-program AOT. Generate code from a reopened, verified image,
-including reusable module bodies. The existing C emitter is a useful first
-backend if it emits typed expressions and direct calls from the shared optimizer.
-Keep standalone `zx2c` and driver emission consistent. The production packager
+including reusable module bodies. Lower to LLVM IR from the same graph as
+`emit-native`. The production packager
 must bind the compiled entries before initialization and report what ran.
 A binary containing only an interpreter and an embedded image is classified as
 interpreted. Count dynamically loaded modules separately.

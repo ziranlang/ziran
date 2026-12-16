@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Replace Modules with Core in the website navigation, linking to the shared
+  core directory and marking its module pages as the current section.
+
 - Accept Java lambdas with multiple parameters from a source functional interface,
   including explicitly typed parameters and captured values.
 

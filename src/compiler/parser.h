@@ -21,7 +21,11 @@ typedef struct {
   struct CoverInitializer *cover_initializers;
   unsigned depth, for_head_depth;
   size_t missing_expression;
-  int ambient, class_depth, derived, computed_name, namespace_body, async_body;
+  int ambient, class_depth, derived, computed_name, namespace_body, enum_initializer,
+      async_body;
+
+  enum { THIS_TYPE_NORMAL, THIS_TYPE_INTERFACE, THIS_TYPE_INVALID } this_type_context;
+
   unsigned function_depth;
   int website, script_literal, syntax_error, in_with;
   Node *labels, *generator;

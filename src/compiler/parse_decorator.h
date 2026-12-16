@@ -139,7 +139,7 @@ static int decorator_parameters(ClassDecorator *d, Node *member, const char *kin
   if (d->at->kind != N_FUNCTION) {
     return 0;
   }
-  int count = 0, required = 0, rest = 0;
+  int count = 0, required = 0;
   for (Node *param = d->at->items; param; param = param->next) {
     if (param->a->kind == N_NAME && !strcmp(param->a->text, "this")) {
       continue;
@@ -158,9 +158,7 @@ static int decorator_parameters(ClassDecorator *d, Node *member, const char *kin
       }
     }
     count++;
-    if (param->flags & F_REST) {
-      rest = 1;
-    } else if (!(param->flags & F_OPTIONAL)) {
+    if (!(param->flags & (F_REST | F_OPTIONAL))) {
       required = count;
     }
   }
@@ -174,7 +172,7 @@ static int decorator_parameters(ClassDecorator *d, Node *member, const char *kin
         code, kind);
     return -1;
   }
-  return rest || count > 1 ? 2 : 1;
+  return 1;
 }
 
 static Node *class_assign(Node *at, const char *target, Node *value) {
@@ -193,15 +191,70 @@ static Node *decorator_present(Node *at, const char *result) {
   return test;
 }
 
+static Node *decorator_property(Node *at, const char *name, const char *key) {
+  Node *get = class_node(at, N_GET, key);
+  get->a = class_node(at, N_NAME, name);
+  return get;
+}
+
+/* Auto-accessor replacements can omit either half of the descriptor. Capture
+ * the replacement members once and carry each one into the next invocation. */
+static const char *accessor_result(Node *at, const char *target, const char *result,
+                                   Node **steps, Node **tail) {
+  static const char *const parts[] = {"get", "set", "init"};
+  for (size_t i = 0; i < 3; i++) {
+    const char *part = parts[i];
+    const char *key = class_temp(at, part);
+    Node *read = class_node(at, N_CONDITIONAL, NULL);
+    read->a = decorator_present(at, result)->a;
+    read->b = decorator_property(at, result, part);
+    read->c = class_node(at, N_UNDEFINED, NULL);
+    parse_append(steps, tail, class_binding(class_node(at, N_NAME, key), read));
+    Node *present = decorator_present(at, key);
+    Node *invalid = class_node(at, N_BINARY, "!==");
+    invalid->a = class_node(at, N_UNARY, "typeof");
+    invalid->a->a = class_node(at, N_NAME, key);
+    invalid->b = class_string(at, "function");
+    present->b = class_node(at, N_BLOCK, NULL);
+    Node *guard = present->b->items = class_guard(at, invalid, "TypeError");
+    parse_append(steps, tail, present);
+    if (!strcmp(part, "init")) {
+      return key;
+    }
+    Node *replace = guard->next = class_node(at, N_EXPR, NULL);
+    replace->a = class_node(at, N_BINARY, "=");
+    replace->a->a = decorator_property(at, target, part);
+    replace->a->b = class_node(at, N_NAME, key);
+  }
+  return NULL;
+}
+
 /* A field decorator returns an initializer, not the field value. Capture it at
  * class evaluation, but run it on each instance, in the original list order. */
 static Node *apply_decorators(ClassDecorator *list, Node *member, const char *kind,
                               int is_static, Node *value, Node **steps, Node **tail) {
   int field = !strcmp(kind, "field");
   const char *target = class_temp(list->at, "Decorated");
-  Node *binding = class_binding(class_node(member, N_NAME, target), value);
+  int accessor = !strcmp(kind, "accessor");
+  Node *pair = NULL;
+  if (accessor) {
+    pair = class_node(member, N_OBJECT, NULL);
+    for (Node *part = member->c->items; part; part = part->next) {
+      if (strcmp(part->text, "get") && strcmp(part->text, "set")) {
+        continue;
+      }
+      Node *original = class_node(part, N_PROPERTY, part->text);
+      original->a = part->a;
+      original->next = pair->items;
+      pair->items = original;
+      part->a = decorator_property(member, target, part->text);
+    }
+    parse_append(steps, tail, class_binding(class_node(member, N_NAME, target), pair));
+  }
+  const char *initial = accessor ? class_temp(member, "Initial") : target;
+  Node *binding = class_binding(class_node(member, N_NAME, initial), value);
   binding->flags = 0;
-  if (!field) {
+  if (!field && !accessor) {
     parse_append(steps, tail, binding);
   }
   Node *initializers = NULL;
@@ -210,7 +263,18 @@ static Node *apply_decorators(ClassDecorator *list, Node *member, const char *ki
     Node *arg =
         field ? class_node(at, N_UNDEFINED, NULL) : class_node(at, N_NAME, target);
     if (!frontend_javascript_source(member->source)) {
-      decorator_parameters(d, member, kind, value);
+      decorator_parameters(d, member, kind, accessor ? pair : value);
+    }
+    if (accessor) {
+      /* A replacement can close over the previous getter and setter. Never
+       * hand out the mutable descriptor updated after each invocation. */
+      arg = class_node(at, N_OBJECT, NULL);
+      for (Node *item = pair->items; item; item = item->next) {
+        Node *property = class_node(at, N_PROPERTY, item->text);
+        property->a = decorator_property(at, target, item->text);
+        property->next = arg->items;
+        arg->items = property;
+      }
     }
     arg->next = decorator_context(member, kind, is_static);
     Node *call;
@@ -231,26 +295,29 @@ static Node *apply_decorators(ClassDecorator *list, Node *member, const char *ki
     Node *invalid = class_node(at, N_BINARY, "!==");
     invalid->a = class_node(at, N_UNARY, "typeof");
     invalid->a->a = class_node(at, N_NAME, result);
-    invalid->b = class_string(at, "function");
+    invalid->b = class_string(at, accessor ? "object" : "function");
     present->b = class_node(at, N_BLOCK, NULL);
     Node *guard = present->b->items = class_guard(at, invalid, "TypeError");
     parse_append(steps, tail, present);
-    if (field) {
+    if (field || accessor) {
+      if (accessor) {
+        result = accessor_result(at, target, result, steps, tail);
+      }
       Node *init = class_call(at, result, "call", class_node(at, N_NAME, "this"));
-      init->items->next = class_node(at, N_NAME, target);
+      init->items->next = class_node(at, N_NAME, initial);
       Node *run = decorator_present(at, result);
-      run->b = class_assign(at, target, init);
+      run->b = class_assign(at, initial, init);
       run->next = initializers;
       initializers = run;
     } else {
       guard->next = class_assign(at, target, class_node(at, N_NAME, result));
     }
   }
-  if (!field) {
+  if (!field && !accessor) {
     return class_node(member, N_NAME, target);
   }
   binding->next = initializers;
-  Node *call = scoped_expression(binding, target);
+  Node *call = scoped_expression(binding, initial);
   call->a->flags = F_ARROW;
   return call;
 }
@@ -268,7 +335,9 @@ static void class_definition_target(Node *definition, int is_static) {
 /* A public auto-accessor has a prototype descriptor and a separate private
  * storage slot for each receiver. Reuse the normal private brand checks. */
 static Node *auto_accessor_definition(Parser *p, Node *member, int is_static,
-                                      Node **fields, Node **last) {
+                                      Node **fields, Node **last,
+                                      ClassDecorator *decorators, Node **steps,
+                                      Node **tail) {
   const char *storage = class_temp(member, "Backing");
   char *name = source_alloc(member->source->arena, strlen(storage) + 2);
   snprintf(name, strlen(storage) + 2, "#%s", storage);
@@ -313,5 +382,11 @@ static Node *auto_accessor_definition(Parser *p, Node *member, int is_static,
   class_accessor(member, "set", set);
   class_method_receiver(get);
   class_method_receiver(set);
+  if (decorators) {
+    Node *value =
+        slot->member->b ? slot->member->b : class_node(member, N_UNDEFINED, NULL);
+    slot->member->b =
+        apply_decorators(decorators, member, "accessor", is_static, value, steps, tail);
+  }
   return definition;
 }

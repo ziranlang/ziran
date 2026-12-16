@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Share Python slice construction and sequence bounds with the portable C99
+  slice entry, including custom subscription, assignment and deletion keys.
+
 - Add portable two-finger pinch events with stable contact identities, focal
   zoom, cancellation and a smooth return to one-finger panning on native and
   web hosts. Avoid repeated visibility layout probes while a frame is queued.

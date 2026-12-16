@@ -507,6 +507,28 @@ static Value button_props(Value state) {
             Memory copies preserve complete aligned ZX value slots. Inspecting or
             modifying the individual bytes of an opaque value is outside this interface.
           </p>
+          <h3 id="text-and-byte-strings">Text and byte strings</h3>
+          <p>
+            Lua can pass a byte string to a C callback. For an API that takes Unicode
+            text, check the argument type before calling <code>zxv_to_string</code>.
+            This decodes UTF-8 bytes once and leaves an existing ZX text string
+            unchanged. Read the length and character codes from the converted value.
+          </p>
+          <pre><code class="language-c">static zx_value utf16_length(zx_value input) {
+  if (!zxv_is_string(input)) {
+    zxv_throw(zxv_string(&quot;expected a string&quot;));
+  }
+  zx_value text = zxv_to_string(input);
+  return zxv_number(zxv_length(text));
+}
+</code></pre>
+          <p>
+            For <code>"café"</code> this returns 4 UTF-16 units. The same string takes 5
+            bytes in UTF-8. For <code>"😀"</code> the counts are 2 and 4. Document which
+            unit an offset or length uses. Conversion replaces malformed UTF-8 with
+            U+FFFD, so keep the original bytes for binary data and for decoders that
+            must reject invalid input.
+          </p>
           <h2 id="linux-host-calls">Linux host calls</h2>
           <p>
             <code>&lt;ziran_linux.h&gt;</code> exposes the Linux host's syscall boundary

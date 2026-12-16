@@ -248,6 +248,9 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Match Python exceptions by class identity and follow secondary base classes
+  in exception handlers, `isinstance` and `issubclass`.
+
 - Freeze Python SDK imports with coverage builds and verify their contents
   before and after each run so concurrent edits cannot mix source versions.
 

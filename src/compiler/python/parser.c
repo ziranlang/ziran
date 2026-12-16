@@ -2486,8 +2486,7 @@ static void class_def(Python *p, Tree *n) {
         if (setter) {
           emit(p, "$bindMethod($method%zu,$self)", setter->offset);
         } else {
-          emit(p,
-               "()=>{throw $errors.types.AttributeError('property has no setter');}");
+          emit(p, "undefined");
         }
         emit(p, "});}else{$self.%s=$self.$type.%s;}", key, key);
         continue;

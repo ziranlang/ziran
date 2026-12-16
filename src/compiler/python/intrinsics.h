@@ -1460,23 +1460,46 @@ static const struct {
     {"$writeAttr",
      "function $writeAttr(x,key,v) {\n"
      "  if (x.__setattr__ && typeof x !== 'function') return x.__setattr__(key,v);\n"
+     "  return $objectSetAttr(x,key,v);\n"
+     "}\n"},
+    {"$objectSetAttr",
+     "function $objectSetAttr(x,key,v) {\n"
      "  if (x.$slots && !x.$slots.has(key)) throw $errors.types.AttributeError(key);\n"
-     "  x[key] = v;\n"
+     "  if (!Reflect.set(x,key,v)) throw $attributeMutationError(x,key,'setter');\n"
      "  return null;\n"
      "}\n"},
     {"$deleteAttr",
      "function $deleteAttr(x,key) {\n"
      "  if (x.__delattr__ && typeof x !== 'function') return x.__delattr__(key);\n"
+     "  return $objectDeleteAttr(x,key);\n"
+     "}\n"},
+    {"$objectDeleteAttr",
+     "function $objectDeleteAttr(x,key) {\n"
+     "  const member = x.$type && x.$type[key];\n"
+     "  if (member && (member.$property || member.$descriptor === 'property')) throw "
+     "$attributeMutationError(x,key,'deleter');\n"
      "  if (!Object.hasOwn(x,key)) throw $errors.types.AttributeError(key);\n"
-     "  delete x[key];\n"
+     "  if (!Reflect.deleteProperty(x,key)) throw "
+     "$attributeMutationError(x,key,'deleter');\n"
      "  return null;\n"
      "}\n"},
-    {"$baseObject",
-     "function $baseObject() { return { $type: $baseObject }; }\n"
-     "$baseObject.$setup = (self) => {};\n"
-     "$baseObject.__setattr__ = (x,key,value) => {x[key]=value;return null;};\n"
-     "$baseObject.__delattr__ = (x,key) => {delete x[key];return null;};\n"
-     "$baseObject.__name__ = \"object\";\n"},
+    {"$attributeMutationError",
+     "function $attributeMutationError(x,key,action) {\n"
+     "  const member = x.$type && x.$type[key];\n"
+     "  const type = $pythonType(x);\n"
+     "  const message = member && (member.$property || member.$descriptor === "
+     "'property')\n"
+     "    ? 'property ' + $repr(key) + ' of ' + $repr(type.__name__) + "
+     "' object has no ' + action\n"
+     "    : 'attribute ' + $repr(key) + ' of ' + $repr(type.__name__) + "
+     "' objects is not writable';\n"
+     "  return $errors.types.AttributeError(message);\n"
+     "}\n"},
+    {"$baseObject", "function $baseObject() { return { $type: $baseObject }; }\n"
+                    "$baseObject.$setup = (self) => {};\n"
+                    "$baseObject.__setattr__ = $objectSetAttr;\n"
+                    "$baseObject.__delattr__ = $objectDeleteAttr;\n"
+                    "$baseObject.__name__ = \"object\";\n"},
     {"$issubclass",
      "function $issubclass(cls, target) {\n"
      "  if (typeof cls !== \"function\") throw $TypeError(\"issubclass() arg 1 must be "

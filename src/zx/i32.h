@@ -34,6 +34,26 @@ static inline uint32_t zx_to_uint32(double value) {
   return isfinite(value) ? (uint32_t)(int64_t)fmod(value, 0x1p32) : 0;
 }
 
+/* Repeated sums often need at most one subtraction. For y <= x < 2*y
+   that subtraction is exact in binary64 (Sterbenz's lemma). Returning x
+   unchanged below y also preserves -0. Range-check both operands before
+   casting and use integer remainder only for exact, positive words. */
+static inline double zx_number_remainder(double x, double y) {
+  if (x >= 0 && y > 0) {
+    if (x < y) {
+      return x;
+    }
+    double difference = x - y;
+    if (difference < y) {
+      return difference;
+    }
+    if (x <= UINT32_MAX && y >= 1 && (uint32_t)x == x && (uint32_t)y == y) {
+      return (uint32_t)x % (uint32_t)y;
+    }
+  }
+  return fmod(x, y);
+}
+
 /* Both operands have already passed Number checks. Other dynamic tags
    retain their ordinary coercion and BigInt semantics in zx_binary. */
 static inline double zx_bitwise_number(unsigned op, double left, double right) {

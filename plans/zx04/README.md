@@ -380,8 +380,10 @@ Cranelift modes are isolated experiments.
 
 - [ ] Measure the first presented frame and input in Inner Breeze with a
       verified guest, including interrupted downloads and offline reopening.
-- [ ] Measure typed call overhead across the driver and its callees, then
-      compare with the original native C and Wasm controls on another consumer.
+- [ ] Repeat the [call boundary experiment](reentry.md#remainder-and-call-costs)
+      on another consumer with original native C and Wasm controls. Lowering
+      the two leaf functions alone slowed the numeric fixture. Test the
+      caller and its callees together.
 - [ ] Verify suspension, host reentry and retirement during shutdown before
       any production use of adaptive entries.
 

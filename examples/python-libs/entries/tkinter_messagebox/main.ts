@@ -11,5 +11,11 @@ export function main() {
   if (!(m.CANCEL == "cancel")) {
     throw new Error("m.CANCEL");
   }
+  if (!(m.askquestion("ZX question", "Choose No to continue.") == "no")) {
+    throw new Error("m.askquestion");
+  }
+  if (!(m.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false)) {
+    throw new Error("m.askokcancel");
+  }
   print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c");
 }

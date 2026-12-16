@@ -16,6 +16,8 @@ if {row['language'] for row in aggregate} != set(LANGS) or len(aggregate) != len
 if {(row['module'], row['language']) for row in rows} != expected or len(rows) != len(expected):
     raise SystemExit('A complete, unique matrix is required')
 for row in rows + aggregate:
+    if not row.get('compiler_sha256') or not row.get('runner_sha256'):
+        raise SystemExit('Missing stable compiler or runner evidence: ' + row['source'])
     if digest(ROOT / row['source']) != row['source_sha256']:
         raise SystemExit('Example changed after verification: ' + row['source'])
 for row in rows:
@@ -24,8 +26,6 @@ for row in rows:
         raise SystemExit('Module changed after verification: ' + entry['source'])
 report = dict(verified_at=datetime.now(timezone.utc).isoformat(),
               runner='./ziran run', target='Linux ZX interpreter',
-              compiler_sha256=digest(ROOT / 'build/ziran-compile'),
-              runner_sha256=digest(ROOT / 'build/ziran-run'),
               modules=rows, aggregate=aggregate)
 # Logs stay outside Git. Preserve status, inputs and per-cell diagnostics.
 for row in rows + aggregate:
@@ -33,7 +33,7 @@ for row in rows + aggregate:
 (HERE / 'verification.json').write_text(json.dumps(report, indent=2) + '\n')
 lines = ['# Local example matrix', '',
          'Generated from local ZX executions by `report.py`. See `verification.json` for source hashes, target, timestamp and diagnostics.', '',
-         'P = asserted behavior passed; C = constants passed, real dialog behavior blocked; F = failed.', '',
+         'P = asserted behavior passed; C = limited checks only; F = failed.', '',
          '| Python import / builtin surface | SDK source | Python | TS | JS | Lua | C99 | Java |',
          '| --- | --- | --- | --- | --- | --- | --- | --- |']
 for entry in entries:
@@ -44,6 +44,6 @@ for entry in entries:
         cells.append(status)
     lines.append('| `' + entry['module'] + '` | [' + entry['source'] + '](../../modules/' + entry['source'] + ') | ' + ' | '.join(cells) + ' |')
 lines += ['', 'The six complete entry points: ' + ', '.join(row['language'] + ' ' + row['status'] + ' (' + str(row['verified_entries']) + ' entries)' for row in aggregate) + '.', '',
-          'Real message dialogs remain unverified because `tkinter_messagebox.c` returns prebound replies without invoking Tk. Constant checks do not establish dialog behavior.', '']
+          'The Tk examples verify No and Cancel responses from real dialogs on a private display.', '']
 (HERE / 'MATRIX.md').write_text('\n'.join(lines))
 print('Published examples/python-libs/MATRIX.md and verification.json')

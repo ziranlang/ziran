@@ -4,6 +4,8 @@
 
 - Use ZX function signatures for argument conversion and multiple results.
   Preserve the ZX03 encoding and leave untyped and extra arguments intact.
+- Return actual Tk dialog choices in the shared message box module. Verify No
+  and Cancel from all six languages and record build hashes for each run.
 - Inline small private numeric helpers in the shared compiler before writing
   the portable image. Rebuild from source to use the optimization on every
   target. Existing ZX03 images remain compatible.

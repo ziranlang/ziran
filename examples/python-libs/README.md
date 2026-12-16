@@ -36,16 +36,20 @@ Every module also has six independent programs under `entries/<import>/` so one
 failure does not conceal results for later modules. Each source names its Python
 surface, package, manifest entry and C implementation. The [local matrix](MATRIX.md)
 and [hashed run evidence](verification.json) distinguish actual behavior from
-limited checks. **`tkinter.messagebox` is limited to constants**: the package's
-functions return canned replies without showing a dialog. These checks do not
-claim working message boxes. No replacement dialog implementation is supplied.
+limited checks. The message box example opens two Tk dialogs. Choose **No** in
+the first and **Cancel** in the second. Automated verification uses `xdotool`
+inside a private Xvfb server to make those choices and checks both return values.
 
-To regenerate and verify:
+Each result records its compiler and runner hashes. A rebuild during an example
+invalidates that result. Build the checkout before starting verification.
+
+To regenerate and verify
 
 ```sh
 python3 examples/python-libs/generate.py
 npm run format -- examples/python-libs
 npm run format:check -- examples/python-libs
+make build/ziran-compile build/ziran-run
 python3 examples/python-libs/verify.py --output /tmp/zx-python-examples
 python3 examples/python-libs/verify-main.py --output /tmp/zx-python-main
 python3 examples/python-libs/report.py /tmp/zx-python-examples/results.json /tmp/zx-python-main/results.json

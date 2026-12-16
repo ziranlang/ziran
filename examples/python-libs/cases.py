@@ -49,6 +49,8 @@ CASES = {
     'argparse.c': [('p = m.ArgumentParser("demo")', None), ('p.add_argument("target")', None), ('p.parse_args(["build"]).target', 'build')],
     'tkinter.c': [('root = m.Tk()', None), ('root.title("Ziran example")', None), ('root.update_idletasks()', None), ('root.title()', 'Ziran example'), ('root.destroy()', None)],
     'tkinter_ttk.c': [('root = tk.Tk()', None), ('b = m.Button(root, {"text": "Build"})', None), ('b.pack()', None), ('root.update_idletasks()', None), ('b.cget("text")', 'Build'), ('root.destroy()', None)],
-    'tkinter_messagebox.c': [('m.OK', 'ok'), ('m.CANCEL', 'cancel')],
+    'tkinter_messagebox.c': [('m.OK', 'ok'), ('m.CANCEL', 'cancel'),
+        ('m.askquestion("ZX question", "Choose No to continue.")', 'no'),
+        ('m.askokcancel("ZX confirmation", "Choose Cancel to finish.")', False)],
 }
-LIMITS = {'tkinter.messagebox': 'Constants only: dialog functions return canned replies in the package; real dialog behavior is blocked.'}
+LIMITS = {}

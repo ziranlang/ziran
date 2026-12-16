@@ -9,7 +9,7 @@ from pathlib import Path
 import tempfile
 import time
 from generate import HERE, ROOT, LANGS, inventory
-from run_support import execute
+from run_support import execute, private_dialogs
 
 FILES = dict(zip(LANGS, ('main.py', 'main.ts', 'main.js', 'main.lua', 'main.c', 'Main.java')))
 
@@ -17,6 +17,24 @@ FILES = dict(zip(LANGS, ('main.py', 'main.ts', 'main.js', 'main.lua', 'main.c', 
 def digest(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def measure(command, log, env, source, modules):
+    # A concurrent build can replace either executable between examples.
+    # Keep each observation tied to the exact files present for its whole run.
+    build = Path(env.get('BUILD_DIR', ROOT / 'build'))
+    if not build.is_absolute():
+        build = ROOT / build
+    paths = [build / 'ziran-compile', build / 'ziran-run', source, *modules]
+    before = [digest(path) if path.exists() else None for path in paths]
+    code = execute(command, log, ROOT, env)
+    after = [digest(path) for path in paths]
+    if before != after:
+        changed = [str(path) for path, a, b in zip(paths, before, after) if a != b]
+        print('Inputs changed during execution:', ', '.join(changed), flush=True)
+        return 125, {}
+    return code, dict(compiler_sha256=before[0], runner_sha256=before[1],
+                      source_sha256=before[2])
 
 
 def main():
@@ -44,14 +62,15 @@ def main():
             source = HERE / 'entries' / module.replace('.', '_') / FILES[lang]
             command = [str(ROOT / 'ziran'), 'run', str(source)]
             env = dict(os.environ)
-            if module in ('tkinter', 'tkinter.ttk'):
+            if module in ('tkinter', 'tkinter.ttk', 'tkinter.messagebox'):
                 for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
                     env.pop(key, None)
                 env['HARMONY_DESKTOP_RECOVERY'] = '0'
-                command = ['xvfb-run', '-a', *command]
+                command = private_dialogs(command) if module == 'tkinter.messagebox' else ['xvfb-run', '-a', *command]
             log = destination / (module + '.' + lang + '.log')
             began = time.monotonic()
-            code = execute(command, log, ROOT, env)
+            module_source = ROOT / 'modules' / entry['source']
+            code, inputs = measure(command, log, env, source, [module_source])
             with log.open('rb') as stream:
                 stream.seek(max(0, log.stat().st_size - 5000))
                 tail = stream.read().decode('utf-8', errors='replace')
@@ -59,7 +78,7 @@ def main():
             status = 'passed' if code == 0 and marker in tail else 'failed'
             row = dict(module=module, language=lang, status=status, exit_code=code,
                        limited=entry['limit'], source=str(source.relative_to(ROOT)),
-                       source_sha256=digest(source), module_sha256=digest(ROOT / 'modules' / entry['source']),
+                       **inputs, module_sha256=digest(module_source),
                        seconds=round(time.monotonic() - began, 3), log=str(log), diagnostic=tail if status == 'failed' else '')
             results.append(row)
             print(f'{module:24} {lang:7} {status}' + (' (constants only)' if entry['limit'] else ''), flush=True)

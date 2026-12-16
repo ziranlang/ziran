@@ -913,6 +913,20 @@ int main(void) {
       zxv_print(zx("FAIL tkinter.messagebox: assertion"));
       return 1;
     };
+    if (!zx_equal(zx_call(zx_import("../../modules/tkinter/tkinter_messagebox.c",
+                                    "askquestion"),
+                          "ZX question", "Choose No to continue."),
+                  "no")) {
+      zxv_print(zx("FAIL tkinter.messagebox: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("../../modules/tkinter/tkinter_messagebox.c",
+                                    "askokcancel"),
+                          "ZX confirmation", "Choose Cancel to finish."),
+                  zx_bool(0))) {
+      zxv_print(zx("FAIL tkinter.messagebox: assertion"));
+      return 1;
+    };
     zxv_print(zx("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c"));
   }
 

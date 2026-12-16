@@ -6,4 +6,6 @@ def add(a, b):
 
 assert m.OK == "ok", "m.OK"
 assert m.CANCEL == "cancel", "m.CANCEL"
+assert m.askquestion("ZX question", "Choose No to continue.") == "no", "m.askquestion(\"ZX question\", \"Choose No to continue.\")"
+assert m.askokcancel("ZX confirmation", "Choose Cancel to finish.") == False, "m.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")"
 print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")

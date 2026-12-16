@@ -1,6 +1,6 @@
 // Check the site's calculations against the saved Linux experiment, entirely offline.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
@@ -10,7 +10,11 @@ const data = JSON.parse(readFileSync(join(site, report), "utf8"));
 assert.equal(data.ziran.format, "ZX04");
 const { workloads } = data;
 for (const row of workloads) {
-  if (row.build.error) {
+  if (row.unavailable) {
+    assert.deepEqual(row.zx, []);
+    assert.deepEqual(row.clever, []);
+    assert.deepEqual(row.build, {});
+  } else if (row.build.error) {
     assert.deepEqual(row.zx, []);
   } else {
     assert.match(row.build.image_sha256, /^[0-9a-f]{64}$/);
@@ -94,22 +98,98 @@ try {
     }
     console.log(metric, ...table[0]);
   }
-  for (const width of [1280, 390, 320]) {
-    await page.setViewportSize({ width, height: 800 });
-    assert.ok(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      `Overflow at ${width}`
+  // Every chart point has a real paired row; missing timings never become zeros.
+  const matched = ratios(workloads, "p95").length;
+  assert.equal(await page.locator("#workload-chart .workload-point").count(), matched);
+  assert.match(
+    await page.textContent("#chart-coverage"),
+    new RegExp(`${matched} plotted of 162 selected`)
+  );
+  assert.match(
+    await page.textContent("#chart-coverage"),
+    /95 not remeasured.*2 unknown/
+  );
+  assert.equal(await page.locator("#aggregate-charts .bar").count(), 0);
+  assert.match(await page.textContent(".ratio-reference"), /reference = 1×/);
+  const mean = Math.exp(
+    ratios(workloads, "p95").reduce((sum, value) => sum + Math.log(value), 0) / matched
+  );
+  const meanCard = page.locator('[data-statistic="Geometric mean"]');
+  assert.ok(Math.abs(Number(await meanCard.getAttribute("data-ratio")) - mean) < 1e-8);
+  assert.match(
+    await meanCard.textContent(),
+    new RegExp(`${(100 * (1 - 1 / mean)).toFixed(2)}% less ZX04 time needed`)
+  );
+  for (const view of ["latency", "ranked", "distribution"]) {
+    await page.selectOption("#chart-view", view);
+    assert.equal(
+      await page.locator("#workload-chart .workload-point").count(),
+      matched
     );
-    assert.ok(
-      await page
-        .locator("#clever-groups .table-wrap")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth),
-      `Table overflow at ${width}`
+    assert.match(await page.textContent("#workload-chart"), /log scale/);
+    const point = page.locator("#workload-chart .workload-point").first();
+    const id = await point.getAttribute("data-workload");
+    const description = await point.getAttribute("aria-label");
+    await point.focus();
+    assert.equal(await page.textContent("#chart-selection"), description);
+    await point.press("Enter");
+    const detail = page.locator(`#rows > details[data-workload="${id}"]`);
+    assert.ok((await detail.getAttribute("open")) !== null);
+    await detail.evaluate((node) => (node.open = false));
+  }
+  await page.fill("#workload-search", "no-such-measured-workload");
+  assert.equal(await page.locator("#workload-chart .workload-point").count(), 0);
+  assert.equal(await page.locator("#rows > details").count(), 0);
+  await page.fill("#workload-search", "core");
+  assert.equal(await page.locator("#rows > details").count(), 10);
+  assert.equal(await page.locator("#workload-chart .workload-point").count(), 10);
+  await page.fill("#workload-search", "");
+  for (const scheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.evaluate(
+      (theme) => (document.documentElement.dataset.theme = theme),
+      scheme
     );
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForFunction(() => {
+        const chart = document.querySelector("#workload-chart");
+        return (
+          Number(chart.querySelector("svg").viewBox.baseVal.width) <=
+          chart.clientWidth + 1
+        );
+      });
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        `Overflow at ${width}`
+      );
+      assert.ok(
+        await page
+          .locator("#clever-groups .table-wrap")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        `Table overflow at ${width}`
+      );
+      if (process.env.ZIRAN_BENCHMARK_SCREENSHOTS) {
+        mkdirSync(process.env.ZIRAN_BENCHMARK_SCREENSHOTS, { recursive: true });
+        for (const [name, selector] of [
+          ["score", "#score"],
+          ["explorer", ".workload-explorer"]
+        ]) {
+          await page.locator(selector).screenshot({
+            path: join(
+              process.env.ZIRAN_BENCHMARK_SCREENSHOTS,
+              `${name}-${scheme}-${width}.png`
+            )
+          });
+        }
+      }
+    }
   }
   await page.selectOption("#result", "error");
   const count = () => page.locator("#rows > details").count();
   assert.equal(await count(), workloads.length - ratios(workloads, "p95").length);
+  assert.equal(await page.locator("#workload-chart .workload-point").count(), 0);
+  assert.match(await page.textContent("#workload-chart"), /No paired measurements/);
   await page
     .locator("#group-results")
     .getByRole("button", { name: "core", exact: true })
@@ -125,12 +205,23 @@ try {
   );
   await page.selectOption("#metric", "median");
   const followups = "assets/cleverwasm-followups.json";
-  assert.deepEqual(await page.locator("#progress-runs strong").allTextContents(), [
-    "254.56× → 92.25×",
-    "338.09× → 286.80×",
-    "176.06× → 164.04×",
-    "655.39× → 399.64×"
-  ]);
+  assert.equal(
+    await page.locator('#progress-runs [data-report="full"] strong').textContent(),
+    "509.43× → 277.79×"
+  );
+  assert.deepEqual(
+    await page
+      .locator('#progress-runs a:not([data-report="full"]) strong')
+      .allTextContents(),
+    ["254.56× → 92.25×", "338.09× → 286.80×", "176.06× → 164.04×", "655.39× → 399.64×"]
+  );
+  await page.selectOption("#report", "baseline");
+  await page
+    .locator("#group-results tr")
+    .first()
+    .filter({ hasText: "509.43× faster" })
+    .waitFor();
+  assert.equal(await count(), 162);
   for (const [key, pairs, gap] of [
     ["core-only", 10, "92.25"],
     ["shared", 16, "286.80"],
@@ -200,15 +291,21 @@ try {
       ({ ziran }) => (ziran.format = "ZX03"),
       "Expected a verified ZX04 cleverWASM report"
     ],
-    [({ workloads: rows }) => rows.pop(), "Incomplete cleverWASM corpus"],
+    [({ workloads: rows }) => rows.pop(), "Inconsistent current measurement counts"],
+    [(data) => data.matched++, "Inconsistent current measurement counts"],
+    [
+      ({ workloads: rows }) =>
+        delete rows.find((row) => row.zx.length).build.profile_sha256,
+      "Missing current measurement provenance"
+    ],
     [
       ({ workloads: rows }) => (rows[1].id = rows[0].id),
       "Incomplete cleverWASM corpus"
     ],
     [
       ({ workloads: rows }) =>
-        (rows.find((row) => row.build.error).zx = rows.find((row) => row.zx.length).zx),
-      "Unexpected ZX04 samples after failed validation"
+        (rows.find((row) => row.unavailable).zx = rows.find((row) => row.zx.length).zx),
+      "Unexpected samples or profile for unavailable workload"
     ],
     [
       ({ workloads: rows }) =>

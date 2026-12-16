@@ -806,3 +806,110 @@ dd {
     padding: 1rem;
   }
 }
+
+.ratio-reference {
+  font-size: 0.72rem;
+}
+.ratio-value,
+.parity-gap,
+.samples-chart > strong,
+.samples-chart > small {
+  display: block;
+}
+.ratio-value {
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.parity-gap {
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-top: 0.35rem;
+}
+.samples-chart > strong {
+  font-size: 1rem;
+  margin-bottom: 0.35rem;
+}
+.workload-explorer {
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  min-width: 0;
+}
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.chart-controls label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  min-width: 0;
+}
+.chart-controls input,
+.chart-controls select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  padding: 0.6rem;
+  max-width: 100%;
+  font: inherit;
+}
+#chart-coverage,
+#chart-axis {
+  font-size: 0.8rem;
+}
+#workload-chart {
+  max-height: 36rem;
+  overflow-y: auto;
+}
+#workload-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#chart-selection {
+  display: block;
+  min-height: 3.5em;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin-top: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.workload-point {
+  cursor: pointer;
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+.workload-point:hover,
+.workload-point:focus,
+.workload-point.selected {
+  stroke: var(--text);
+  stroke-width: 3;
+  outline: none;
+}
+.ratio-stem {
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0.5;
+}
+@media (max-width: 540px) {
+  .chart-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .chart-controls input,
+  .chart-controls select {
+    width: 100%;
+  }
+  .workload-explorer {
+    padding: 0.65rem;
+  }
+  .ratio-value {
+    font-size: 1.15rem;
+  }
+}

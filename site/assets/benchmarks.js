@@ -50,6 +50,7 @@ const suites = {
 const comparisons = Array.from(byId("framework").options, (option) => option.value);
 let request;
 let selection;
+let redrawWorkloadChart = () => {};
 const manifest = fetch("assets/benchmark-platforms.json", { cache: "no-cache" }).then(
   async (response) => {
     if (!response.ok) {
@@ -283,6 +284,30 @@ function sampleDetails(series, unit = "ms") {
 function compare(row, data, other, statistic) {
   const times = {};
   const problems = [];
+  if (other === "clever" && row.unavailable) {
+    if (
+      data.schema !== 2 ||
+      !["unknown", "not_remeasured"].includes(row.unavailable) ||
+      row.zx.length ||
+      row.clever.length ||
+      Object.keys(row.build).length
+    ) {
+      throw new Error(
+        `Unexpected samples or profile for unavailable workload ${row.id}`
+      );
+    }
+    return {
+      ...row,
+      times,
+      result: "error",
+      problems: [
+        row.unavailable === "unknown"
+          ? "Unknown — interrupted packaging; no current timing"
+          : "Not remeasured — no current timing",
+        ...(row.previous_error ? [`Previous run: ${row.previous_error}`] : [])
+      ]
+    };
+  }
   for (const platform of ["zx", other]) {
     const batches = row[platform];
     if (platform === "zx" && other === "clever" && row.build.error) {
@@ -385,6 +410,7 @@ function winner(ratio, other) {
 
 function workload(row, other, tail) {
   const details = element("details");
+  details.dataset.workload = String(row.id ?? row.name);
   const summary = element("summary");
   const work = element("span", "", "work");
   work.append(
@@ -445,7 +471,7 @@ function workload(row, other, tail) {
         )
       );
     }
-    if (!row.build.error) {
+    if (!row.build.error && !row.unavailable) {
       breakdown.append(
         element(
           "p",
@@ -532,6 +558,229 @@ function showCleverGroups(rows, tail, filter) {
   }
 }
 
+function parityGap(ratio) {
+  if (ratio === 1) {
+    return "At parity";
+  }
+  return ratio > 1
+    ? `${(100 * (1 - 1 / ratio)).toFixed(2)}% less ZX04 time needed for parity`
+    : `${(100 * (1 - ratio)).toFixed(2)}% less time than the reference`;
+}
+
+function chartPoint(node, row, other) {
+  const description = `${row.group} / ${row.name}: ZX04 ${displayTime(row.times.zx)}, ${labels[other]} ${displayTime(row.times[other])}; ${row.ratio.toFixed(3)}× time. ${parityGap(row.ratio)}`;
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("role", "button");
+  node.setAttribute("aria-label", description);
+  node.dataset.workload = String(row.id ?? row.name);
+  node.classList.add("workload-point");
+  const inspect = () => {
+    byId("chart-selection").textContent = description;
+    for (const point of document.querySelectorAll(".workload-point")) {
+      point.classList.toggle(
+        "selected",
+        point.dataset.workload === node.dataset.workload
+      );
+    }
+  };
+  const open = () => {
+    // The overview can point outside the current filters. Reset those filters
+    // before locating the actual measured row, never manufacture a chart row.
+    const find = () =>
+      [...byId("rows").children].find(
+        (detail) => detail.dataset.workload === node.dataset.workload
+      );
+    if (!find()) {
+      byId("group").value = "all";
+      byId("result").value = "all";
+      byId("workload-search").value = "";
+      byId("group").onchange();
+    }
+    const detail = find();
+    if (detail) {
+      detail.open = true;
+      detail.querySelector("summary").focus();
+      detail.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    inspect();
+  };
+  node.addEventListener("pointerenter", inspect);
+  node.addEventListener("focus", inspect);
+  node.addEventListener("click", open);
+  node.addEventListener("keydown", (event) => {
+    if (["Enter", " "].includes(event.key)) {
+      event.preventDefault();
+      open();
+    }
+  });
+}
+
+function showExplorer(rows, other, metric) {
+  const chart = byId("workload-chart");
+  const valid = rows.filter((row) => !row.problems);
+  const statuses = [
+    [
+      "not remeasured",
+      rows.filter((row) => row.unavailable === "not_remeasured").length
+    ],
+    ["unknown", rows.filter((row) => row.unavailable === "unknown").length],
+    ["failed / unpaired", rows.filter((row) => row.problems && !row.unavailable).length]
+  ].filter(([, count]) => count);
+  byId("chart-coverage").textContent =
+    `${valid.length} plotted of ${rows.length} selected · ${valid.length * 20} timed samples per engine${statuses.map(([name, count]) => ` · ${count} ${name}`).join("")} · Missing measurements are excluded.`;
+  byId("chart-selection").textContent =
+    "Focus or point at a workload to inspect. Select it to open its measurements.";
+  chart.replaceChildren();
+  byId("chart-axis").textContent = "";
+  if (!valid.length) {
+    chart.append(element("p", "No paired measurements in this selection.", "muted"));
+    return;
+  }
+  const mode = byId("chart-view").value;
+  if (mode === "distribution") {
+    byId("chart-coverage").textContent += " Vertical placement only separates points.";
+  }
+  byId("chart-axis").textContent =
+    mode === "latency"
+      ? `Horizontal: ${labels[other]} time; vertical: ZX04 time. Both axes use milliseconds on a log scale. Below the diagonal: ZX04 faster.`
+      : `ZX04 / ${labels[other]} time on a log scale. Left of parity: ZX04 faster; right: reference faster.`;
+  const ranked = mode === "ranked";
+  const width = Math.min(1000, Math.max(200, chart.clientWidth));
+  const height = ranked ? Math.max(180, 58 + 24 * valid.length) : 340;
+  const svg = svgNode("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    role: "group",
+    "aria-label": `${metric} ${mode} chart; ${valid.length} paired workloads. Focus a point and press Enter to open its measurements.`
+  });
+  const left = ranked ? Math.min(200, width * 0.35) : 52,
+    right = width - 28,
+    top = 24,
+    bottom = height - 44;
+  const values =
+    mode === "latency"
+      ? valid.flatMap((row) => [row.times.zx, row.times[other]])
+      : valid.map((row) => row.ratio);
+  const low = Math.min(
+    mode === "latency" ? Infinity : -1,
+    Math.floor(Math.log10(Math.min(...values)))
+  );
+  const high = Math.max(
+    mode === "latency" ? -Infinity : 1,
+    Math.ceil(Math.log10(Math.max(...values))),
+    low + 1
+  );
+  const x = (value) =>
+    left + ((right - left) * (Math.log10(value) - low)) / (high - low);
+  const y = (value) =>
+    bottom - ((bottom - top) * (Math.log10(value) - low)) / (high - low);
+  for (let exponent = low; exponent <= high; exponent++) {
+    const value = 10 ** exponent;
+    svg.append(
+      svgNode("line", {
+        x1: x(value),
+        x2: x(value),
+        y1: top,
+        y2: bottom,
+        class: "chart-axis"
+      })
+    );
+    svg.append(
+      svgNode(
+        "text",
+        { x: x(value), y: height - 24, "text-anchor": "middle", class: "chart-tick" },
+        mode === "latency" ? `${value.toPrecision(1)} ms` : `${value.toPrecision(1)}×`
+      )
+    );
+    if (mode === "latency") {
+      svg.append(
+        svgNode("line", {
+          x1: left,
+          x2: right,
+          y1: y(value),
+          y2: y(value),
+          class: "chart-axis"
+        })
+      );
+      svg.append(
+        svgNode(
+          "text",
+          { x: left - 8, y: y(value) + 4, "text-anchor": "end", class: "chart-tick" },
+          value.toPrecision(1)
+        )
+      );
+    }
+  }
+  svg.append(
+    svgNode(
+      "line",
+      mode === "latency"
+        ? { x1: left, y1: bottom, x2: right, y2: top, class: "chart-baseline" }
+        : { x1: x(1), x2: x(1), y1: top, y2: bottom, class: "chart-baseline" }
+    )
+  );
+  svg.append(
+    svgNode(
+      "text",
+      { x: right, y: 15, "text-anchor": "end", class: "chart-tick" },
+      "Parity = equal time"
+    )
+  );
+  const ordered = ranked ? [...valid].sort((a, b) => b.ratio - a.ratio) : valid;
+  ordered.forEach((row, index) => {
+    const cy =
+      mode === "latency"
+        ? y(row.times.zx)
+        : ranked
+          ? top + 12 + 24 * index
+          : top + 18 + (index % 13) * ((bottom - top - 36) / 12);
+    const cx = x(mode === "latency" ? row.times[other] : row.ratio);
+    if (ranked) {
+      svg.append(
+        svgNode(
+          "text",
+          { x: left - 10, y: cy + 4, "text-anchor": "end", class: "chart-tick" },
+          `${row.group}/${row.name}`.slice(0, Math.floor((left - 16) / 6.5))
+        )
+      );
+      svg.append(
+        svgNode("line", {
+          x1: x(1),
+          x2: cx,
+          y1: cy,
+          y2: cy,
+          class: `ratio-stem ${row.result}`
+        })
+      );
+    }
+    const point = svgNode("circle", {
+      cx,
+      cy,
+      r: 5,
+      fill: "currentColor",
+      class: row.result,
+      "data-ratio": row.ratio
+    });
+    point.append(
+      svgNode("title", {}, `${row.name}: ${row.ratio.toFixed(3)}× ZX04 time`)
+    );
+    chartPoint(point, row, other);
+    svg.append(point);
+  });
+  svg.append(
+    svgNode(
+      "text",
+      {
+        x: (left + right) / 2,
+        y: height - 4,
+        "text-anchor": "middle",
+        class: "chart-tick"
+      },
+      mode === "latency" ? "Reference time (ms, log scale)" : "Time ratio (log scale)"
+    )
+  );
+  chart.append(svg);
+}
+
 function showScore(rows, other, tail, data) {
   byId("metric-title").textContent =
     `ZX04 vs ${labels[other]} · ${tail ? "p95" : "median"}`;
@@ -554,42 +803,26 @@ function showScore(rows, other, tail, data) {
       figure.append(element("strong", "No paired results"));
     } else {
       figure.append(element("strong", winner(ratio, other), ratio <= 1 ? "zx" : other));
-      for (const [key, value] of [
-        ["zx", ratio],
-        [other, 1]
-      ]) {
-        const bar = element("span", "", `bar ${key}`);
-        const track = element("i");
-        track.setAttribute("aria-hidden", "true");
-        const line = element("b");
-        line.style.width = `${(100 * value) / Math.max(1, ratio)}%`;
-        track.append(line);
-        bar.append(
-          element("span", key === "zx" ? "ZX04" : labels[key]),
-          track,
-          element("span", `${value.toFixed(3)}×`)
-        );
-        figure.append(bar);
-      }
+      figure.append(
+        element("span", `${ratio.toFixed(3)}× ZX04 time`, "ratio-value"),
+        element("small", parityGap(ratio), "parity-gap")
+      );
     }
     charts.append(figure);
   }
   const samples = element("figure", "", "samples-chart");
   samples.append(element("figcaption", "Paired samples"));
-  for (const key of ["zx", other]) {
-    const bar = element("span", "", `bar ${key}`);
-    const track = element("i");
-    const line = element("b");
-    line.style.width = valid.length ? "100%" : "0%";
-    track.setAttribute("aria-hidden", "true");
-    track.append(line);
-    bar.append(
-      element("span", labels[key]),
-      track,
-      element("span", String(valid.length * data.pairs * data.samples))
-    );
-    samples.append(bar);
-  }
+  samples.append(
+    element(
+      "strong",
+      `${(valid.length * data.pairs * data.samples).toLocaleString("en")} per engine`
+    ),
+    element(
+      "small",
+      `${valid.length} matched workloads × ${data.pairs} pairs × ${data.samples} samples`,
+      "muted"
+    )
+  );
   const checks = element("figure", "", "checks-chart");
   const excluded = other === "clever" ? "unpaired" : "failed";
   checks.append(element("figcaption", other === "clever" ? "Matched" : "Validated"));
@@ -605,7 +838,7 @@ function showScore(rows, other, tail, data) {
       cy: 50,
       r: 39,
       pathLength: 100,
-      "stroke-dasharray": `${(100 * valid.length) / rows.length} 100`,
+      "stroke-dasharray": `${rows.length ? (100 * valid.length) / rows.length : 0} 100`,
       class: "check-pass"
     })
   );
@@ -631,7 +864,7 @@ function showScore(rows, other, tail, data) {
     const x = (value) => 24 + (372 * (Math.log2(value) - low)) / (high - low);
     const plot = svgNode("svg", {
       viewBox: "0 0 420 76",
-      role: "img",
+      role: "group",
       "aria-label": `${valid.length} workload time ratios on a logarithmic scale`
     });
     plot.append(
@@ -656,6 +889,7 @@ function showScore(rows, other, tail, data) {
           `${row.name}: ZX04 ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
         )
       );
+      chartPoint(dot, row, other);
       plot.append(dot);
     });
     for (const value of [2 ** low, 1, 2 ** high]) {
@@ -682,6 +916,34 @@ function cleverReports(full, runs, digest) {
   if (full.ziran?.format !== "ZX04") {
     throw new Error("Expected a verified ZX04 cleverWASM report");
   }
+  if (full.schema !== 2) {
+    throw new Error("Expected current benchmark schema 2");
+  }
+  const counts = { matched: 0, unknown: 0, not_remeasured: 0, failed: 0 };
+  for (const row of full.workloads) {
+    if (row.unavailable) {
+      counts[row.unavailable]++;
+    } else if (row.build.error) {
+      counts.failed++;
+    } else {
+      counts.matched++;
+      if (
+        !Number.isFinite(Date.parse(row.measured)) ||
+        !/^[a-f0-9]{64}$/.test(row.build.profile_sha256)
+      ) {
+        throw new Error(`Missing current measurement provenance for ${row.id}`);
+      }
+    }
+  }
+  if (
+    full.matched !== counts.matched ||
+    full.unknown !== counts.unknown ||
+    full.attempted !== counts.matched + counts.failed ||
+    full.unpaired !== counts.failed + counts.unknown + counts.not_remeasured ||
+    Object.values(counts).reduce((a, b) => a + b, 0) !== full.workloads.length
+  ) {
+    throw new Error("Inconsistent current measurement counts");
+  }
   const inputs = new Map(full.workloads.map((row) => [row.id, row]));
   if (inputs.size !== 162 || full.workloads.length !== 162) {
     throw new Error("Incomplete cleverWASM corpus");
@@ -692,7 +954,43 @@ function cleverReports(full, runs, digest) {
   if (runs.full_sha256 !== digest) {
     throw new Error("The follow-ups refer to a different Linux report");
   }
-  const reports = { full };
+  const baseline = runs.baseline;
+  if (!baseline) {
+    throw new Error("Missing historical baseline");
+  }
+  const baselineInputs = new Map(baseline.workloads.map((row) => [row.id, row]));
+  if (
+    baselineInputs.size !== 162 ||
+    baseline.workloads.length !== 162 ||
+    baseline.ziran?.format !== "ZX04"
+  ) {
+    throw new Error("Incomplete historical baseline");
+  }
+  for (const row of baseline.workloads) {
+    const current = inputs.get(row.id);
+    if (
+      !current ||
+      ["sha256", "export", "expected"].some((k) => current[k] !== row[k]) ||
+      JSON.stringify(current.args) !== JSON.stringify(row.args)
+    ) {
+      throw new Error(`Mismatched historical input for ${row.id}`);
+    }
+    compare(row, baseline, "clever", median);
+  }
+  const reports = {
+    full: {
+      ...full,
+      workloads: full.workloads.map((row) => {
+        const control = baselineInputs.get(row.id);
+        return !row.unavailable &&
+          !row.build.error &&
+          !compare(control, baseline, "clever", median).problems
+          ? { ...row, control }
+          : row;
+      })
+    },
+    baseline
+  };
   for (const [key, count] of [
     ["views", 16],
     ["core", 21],
@@ -774,7 +1072,7 @@ function cleverReports(full, runs, digest) {
   }
   reports["core-only"] = {
     ...reports.core,
-    workloads: core.map((row) => ({ ...row, control: inputs.get(row.id) }))
+    workloads: core.map((row) => ({ ...row, control: baselineInputs.get(row.id) }))
   };
   reports.shared = {
     ...reports.core,
@@ -787,6 +1085,29 @@ function showProgress(reports, tail) {
   const metric = tail ? p95 : median;
   const links = byId("progress-runs");
   links.replaceChildren();
+  const matched = reports.full.workloads.filter((row) => row.control);
+  const before = matched.map((row) =>
+    compare(row.control, reports.baseline, "clever", metric)
+  );
+  const after = matched.map((row) => compare(row, reports.full, "clever", metric));
+  if (matched.length) {
+    const ratio = (rows) => geometricMean(rows.map((row) => row.ratio)).toFixed(2);
+    const url = new URL(location.href);
+    url.searchParams.set("report", "full");
+    url.hash = "comparison-title";
+    const link = element("a");
+    link.dataset.report = "full";
+    link.href = url.href;
+    link.append(
+      element("span", `${matched.length} paired workloads · current campaign ↘`),
+      element("strong", `${ratio(before)}× → ${ratio(after)}×`),
+      element(
+        "small",
+        `ZX04 time improved on ${after.filter((row, index) => row.times.zx < before[index].times.zx).length} of ${matched.length}; fixed matched cohort`
+      )
+    );
+    links.append(link);
+  }
   for (const [label, report] of [
     ["10 core workloads", "core-only"],
     ["16 memory workloads", "shared"],
@@ -816,7 +1137,7 @@ function showProgress(reports, tail) {
     links.append(link);
   }
   byId("progress-note").textContent =
-    `ZX04 time ÷ cleverWASM time, geometric mean of ${tail ? "p95 times" : "medians"}. Lower is better. Core and memory compare earlier runs with the same inputs in the 21-case run. Integer and float access compare two adapters in each run. Select a comparison to see individual results.`;
+    `ZX04 time ÷ cleverWASM time, geometric mean of ${tail ? "p95 times" : "medians"}. Lower is better; parity is 1×. The current campaign compares the fixed matched cohort with the historical baseline. Other cards are separate historical experiments. Core and memory compare earlier runs with the same inputs in the 21-case run. Integer and float access compare two adapters in each run. Select a comparison to see individual results.`;
   byId("clever-progress").hidden = false;
 }
 
@@ -975,9 +1296,12 @@ function show(data, other, reports) {
     const group = byId("group").value;
     const result = byId("result").value;
     const order = byId("order").value;
+    const query = byId("workload-search").value.trim().toLowerCase();
     const selected = rows.filter(
       (row) =>
         (group === "all" || row.group === group) &&
+        (!query ||
+          `${row.group} ${row.name} ${row.work}`.toLowerCase().includes(query)) &&
         (result === "all" || result === row.result || (result === "mixed" && row.mixed))
     );
     if (order !== "group") {
@@ -991,16 +1315,20 @@ function show(data, other, reports) {
     byId("rows").replaceChildren(
       ...selected.map((row) => workload(row, other, metric.value === "p95"))
     );
+    redrawWorkloadChart = () => showExplorer(selected, other, metric.value);
+    redrawWorkloadChart();
     byId("count").textContent = selected.length
       ? `${selected.length} of ${rows.length} workloads`
       : "No matching workloads";
   }
-  for (const id of ["group", "result", "order"]) {
+  for (const id of ["group", "result", "order", "chart-view"]) {
     byId(id).onchange = filter;
   }
+  byId("workload-search").oninput = filter;
   measure();
   byId("score").hidden = false;
   byId("results").hidden = false;
+  redrawWorkloadChart();
   byId("status").hidden = true;
 }
 
@@ -1902,6 +2230,7 @@ async function select(id, platform, kind, report) {
   request = new AbortController();
   const { signal } = request;
   selection = `${kind}/${id}/${platform}/${report}`;
+  redrawWorkloadChart = () => {};
   byId("clever-progress").hidden = true;
   byId("report-label").hidden = id !== "cleverwasm" || platform !== "linux";
   byId("report").value = report;
@@ -1945,6 +2274,7 @@ async function select(id, platform, kind, report) {
   for (const name of ["machine", "rows", "bundles", "application-metrics"]) {
     byId(name).replaceChildren();
   }
+  byId("workload-search").value = "";
   byId("group").length = 1;
   for (const name of ["group", "result", "order"]) {
     byId(name).selectedIndex = 0;
@@ -2100,5 +2430,10 @@ for (const id of ["method", "game-details"]) {
     byId(id).open = true;
   };
 }
+window.addEventListener("resize", () => {
+  if (!byId("results").hidden) {
+    redrawWorkloadChart();
+  }
+});
 window.addEventListener("popstate", fromLocation);
 fromLocation();

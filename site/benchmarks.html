@@ -14,8 +14,8 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="assets/benchmarks.css?v=acc953026457" />
-    <script defer src="assets/benchmarks.js?v=75381a79e9d2"></script>
+    <link rel="stylesheet" href="assets/benchmarks.css?v=4ea426535aef" />
+    <script defer src="assets/benchmarks.js?v=d8034bd3b6d7"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -122,7 +122,8 @@
         >
         <label id="report-label" hidden
           >Measurement<select id="report">
-            <option value="full">Full suite · 162</option>
+            <option value="full">Current campaign · 162</option>
+            <option value="baseline">Historical baseline · 162</option>
             <option value="integer">Integer access · 10</option>
             <option value="float-calls">Float access · 6</option>
             <option value="polybench">More PolyBench fixes · 3</option>
@@ -173,6 +174,9 @@
           ></section>
           <div id="score" hidden>
             <p class="eyebrow" id="metric-title">Performance</p>
+            <p class="muted ratio-reference">
+              Time ratio · reference = 1× · lower is faster
+            </p>
             <div id="aggregate-charts"></div>
             <figure id="ratio-distribution"></figure>
           </div>
@@ -256,6 +260,29 @@
             >
             <output id="count" for="metric group result order"></output>
           </div>
+          <section class="workload-explorer" aria-labelledby="explorer-title">
+            <div class="section-head">
+              <h3 id="explorer-title">Explore the measurements</h3>
+            </div>
+            <div class="chart-controls">
+              <label>
+                Find workload
+                <input id="workload-search" type="search" placeholder="Name or group" />
+              </label>
+              <label>
+                Chart
+                <select id="chart-view">
+                  <option value="distribution">Time ratio distribution</option>
+                  <option value="latency">Paired latency</option>
+                  <option value="ranked">Ranked parity gaps</option>
+                </select>
+              </label>
+            </div>
+            <p id="chart-coverage" class="muted"></p>
+            <div id="workload-chart"></div>
+            <p id="chart-axis" class="muted"></p>
+            <output id="chart-selection" aria-live="polite"></output>
+          </section>
           <div id="rows"></div>
           <div id="sizes" data-suite="mui" hidden>
             <h2>Bundle sizes</h2>

@@ -5,6 +5,10 @@
 - Record the correctness-only recheck of 40 formerly incorrect cleverWASM cases:
   34 validated outputs and six packaging timeouts. Keep the full corpus open.
 
+- Add a shared C99 JSON reader with raw-number and ordered-member callbacks,
+  neutral grammar diagnostics, configurable literals and bounded nesting.
+  Preserve reserved object keys as data. Include clients in all six frontends.
+
 - Preserve Python built-in iterator type names and stable class identity across
   list, tuple, string, byte, dictionary, set and range iterators. Keep generator
   and custom iterator identity.

@@ -1,0 +1,2054 @@
+{
+  "schema": 1,
+  "scope": "Four AOT programs, two changed images and two controls. Separate from timings against cleverWASM.",
+  "platform": {
+    "id": "linux",
+    "execution": "native"
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "affinity": 31,
+  "system": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "corpus": "3756a7903f2264a7c1895a33ae2d6ef412fa23b8",
+  "pairs": 4,
+  "warmups": 3,
+  "samples": 5,
+  "timeout": 15,
+  "measured": "2026-12-16T22:45:57+00:00",
+  "profile_calls": 8,
+  "percentile": "nearest rank, per workload across twenty timed calls",
+  "compilers": {
+    "before": {
+      "head": "c3de7a789cedcbf4780f97deb7694037f30391f7",
+      "captured": "2026-12-16T21:55:05+00:00",
+      "compiler_input": "1433a4dcca1958898a4ea799e9256ea324141ac9d4aa4f6fcecf9c45d9e3a1da",
+      "archive": "cb7b72b26efff44ab2338a04f9d22b3cc88c36c776349fdb75b4c2e8bb3bcd32",
+      "sdk": "f5a227c052110d0fcab713260feb78c13253bc7c841444b29cf58dbc5587765d",
+      "lower": "a1660c5fb7400f6f411f392bcba2c861d45e59640bc9fbfc3e68830a2f25daf7",
+      "ziran-compile": "eb14e41897ade9662abc95a4465913ae12a07977e837d47b5b10b718460e1435",
+      "ziran-run": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474"
+    },
+    "after": {
+      "head": "c3de7a789cedcbf4780f97deb7694037f30391f7",
+      "captured": "2026-12-16T21:55:07+00:00",
+      "compiler_input": "1433a4dcca1958898a4ea799e9256ea324141ac9d4aa4f6fcecf9c45d9e3a1da",
+      "archive": "f3009bad7a8715c53c252d9903395bb2c98378fa4380061edaaccd171d8bc571",
+      "sdk": "f5a227c052110d0fcab713260feb78c13253bc7c841444b29cf58dbc5587765d",
+      "lower": "ef2b2cd47801118b76d7563f51aae45f1e311ffc01d3ed42441c54e85de67547",
+      "ziran-compile": "0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84",
+      "ziran-run": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474"
+    }
+  },
+  "baseline": {
+    "base": "1495e25669ddc76b6d6fc29bfc874e6d106c571e",
+    "modified": true,
+    "source_status": "Concurrent checkout. Source hashes unchanged through build and capture. Changed source files relative to base are listed separately.",
+    "source_changes": {
+      "tests/benchmarks/cleverwasm/build.py": "9c4b7e56b6541bb55b9261ae84a5d176416a5b3745fbab18494898e9b4510e69",
+      "tests/benchmarks/cleverwasm/compare.py": "2b007aaa577fbcf5be7919abe8e788606524ada097f89b059d69ad03b6b839ea",
+      "tests/benchmarks/cleverwasm/run.py": "2543eb4c63fb749f6fd4ae1e99e9bcd14b4d4b751c9d0dd1aa289fc4b9188e5c"
+    },
+    "source_snapshot_sha256": "95696eb1040349f0159b3ee9db0d56d4b29528af9118b446439e354422162ac7",
+    "source_files": 578,
+    "compiler": "eb14e41897ade9662abc95a4465913ae12a07977e837d47b5b10b718460e1435",
+    "runner": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474",
+    "format": "ZX04",
+    "sdk_sha256": "f5a227c052110d0fcab713260feb78c13253bc7c841444b29cf58dbc5587765d",
+    "manifest_sha256": "fd4f0f356420df318aaaade14e4d88ca3f5bd5485646da41ca3a6d3e1573a40b",
+    "host_revision": "6df31c46032d38407e44581234b0d97946993532",
+    "harness": {
+      "adapt.py": "97f7f3c4015cc761e5204c5d3256a0be0532fbd8636b7e7d005305638582226b",
+      "bits.h": "e9084394dfc449e06d23afec8116ceed0c746932ebf795eac6611bb5ccb4b0d0",
+      "build.py": "9c4b7e56b6541bb55b9261ae84a5d176416a5b3745fbab18494898e9b4510e69",
+      "compare.py": "2b007aaa577fbcf5be7919abe8e788606524ada097f89b059d69ad03b6b839ea",
+      "guest.h": "27bc2eff1a879a3df94f1055fd5364906c201029b64a8e7557e99bed7ec6a59d",
+      "host.c": "4518038eb904d6e9c2e815455ba4f6eb50064c1daf2308be4d717feec7f04726",
+      "host.sh": "6ddcd6c28be7784ce2bdcf035e76e7967c774dfed9a7fb13328041dd4b981656",
+      "indirect.py": "4acbdc624bca8e828b237b30ab16350461c785c65a1ff7cd5ed0f27473ed2107",
+      "prepare.sh": "ff24733a1f28baf6ac9809cdf8d3c51c252e21bc4874ae21635375c032d39935",
+      "run.py": "2543eb4c63fb749f6fd4ae1e99e9bcd14b4d4b751c9d0dd1aa289fc4b9188e5c",
+      "test_indirect.py": "e1e15b6bc9111f77e5f6d6b53bc244b88ae77a8775d4b0f2b528f5a34067aba2"
+    },
+    "captured": "2026-12-16T21:23:41+00:00",
+    "wabt": "1.0.39",
+    "wasm2c": "c58625569940e8d76d3b4d921865f98b147fbb980933744b81e33fb47b214598"
+  },
+  "different_input_hashes": {
+    "src/compiler/c99/lower.c": {
+      "before": "a1660c5fb7400f6f411f392bcba2c861d45e59640bc9fbfc3e68830a2f25daf7",
+      "after": "ef2b2cd47801118b76d7563f51aae45f1e311ffc01d3ed42441c54e85de67547"
+    }
+  },
+  "semantic_checks": {
+    "before": {
+      "mixed": {
+        "sha256": "dcfce6a288deabb311ff35cbae6b163413d3e5a3f49b350812e4f015f4129f33",
+        "outputs": 4160,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 13106,
+          "accounted_bytes": 1500038,
+          "peak_objects": 1364,
+          "end_objects": 1311,
+          "collections": 11,
+          "gc_ns": 82150,
+          "longest_gc_ns": 15090
+        },
+        "signature_count": 64
+      },
+      "fixture": {
+        "outputs": 321,
+        "stdout_sha256": "58daf5d0bce796568c6d073f60bc7aa988a962df911dcb802c060afa4d4dc8ff",
+        "image_sha256": "7854e5338f45c707f45a9965f3c04ac4a26df1253bd7f9901b9081e3325517a0",
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 992,
+          "accounted_bytes": 111220,
+          "peak_objects": 992,
+          "end_objects": 992,
+          "collections": 1,
+          "gc_ns": 1900,
+          "longest_gc_ns": 1900
+        }
+      },
+      "loop": {
+        "direct": [
+          {
+            "trips": 1,
+            "source_sha256": "3feee040856587e0bdb49ca20febbdb45ef34cc3e1eefd5a16a8a22e0018b1f8",
+            "image_sha256": "45007789dfbbe1a116b40b74bdabaca260c81e757a3bf6f7e27781cc4d70f123",
+            "allocated_objects": 31
+          },
+          {
+            "trips": 4097,
+            "source_sha256": "83521cf4fcb7096480b459bc202be139a69ffe23149b30f5268342ee78bbed65",
+            "image_sha256": "eed995e577f972d4722c658318946b0f58de10b42a823ff2fe147e6e41f77e90",
+            "allocated_objects": 12319
+          }
+        ],
+        "pointer": [
+          {
+            "trips": 1,
+            "source_sha256": "3b6a399caf525fe2ffa947aa9f3e165685480ade93f540366fb2462723dee1b2",
+            "image_sha256": "6ba47c7381a9c13379ab2251dbfd9be59b6528c7fa685d0f69ad657c9a3057ec",
+            "allocated_objects": 35
+          },
+          {
+            "trips": 4097,
+            "source_sha256": "8c1c6d9f5d27e522972db2253e29f6f287db4596b3b4586d785ce2233d618794",
+            "image_sha256": "b3b0622581fb6760b033e56b0d78a8bb71c6c25ed362fff1b726d3824280c619",
+            "allocated_objects": 12323
+          }
+        ]
+      }
+    },
+    "after": {
+      "mixed": {
+        "sha256": "1262128ebb9c2b99dfb039b1ec195d1dfd65ac9412c1de371818157ac82b5215",
+        "outputs": 4160,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 9970,
+          "accounted_bytes": 1098630,
+          "peak_objects": 1364,
+          "end_objects": 572,
+          "collections": 9,
+          "gc_ns": 60440,
+          "longest_gc_ns": 13920
+        },
+        "signature_count": 64
+      },
+      "fixture": {
+        "outputs": 321,
+        "stdout_sha256": "58daf5d0bce796568c6d073f60bc7aa988a962df911dcb802c060afa4d4dc8ff",
+        "image_sha256": "cafe781be5e9e0cb9c304368979ca4141f03064f4bd43930f7679ca6fa4d41bb",
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 656,
+          "accounted_bytes": 68212,
+          "peak_objects": 656,
+          "end_objects": 656,
+          "collections": 1,
+          "gc_ns": 3060,
+          "longest_gc_ns": 3060
+        }
+      },
+      "loop": {
+        "direct": [
+          {
+            "trips": 1,
+            "source_sha256": "3feee040856587e0bdb49ca20febbdb45ef34cc3e1eefd5a16a8a22e0018b1f8",
+            "image_sha256": "4ef6c1cda5ce12ae0ea6e30d842cc7f67bb4b25f46f9b369541e3ae44415292d",
+            "allocated_objects": 28
+          },
+          {
+            "trips": 4097,
+            "source_sha256": "83521cf4fcb7096480b459bc202be139a69ffe23149b30f5268342ee78bbed65",
+            "image_sha256": "234d2c6f8ab84d2f6f3093c97cdd161bac191b6d1cdd0d8f678a0a683c0a0a5c",
+            "allocated_objects": 28
+          }
+        ],
+        "pointer": [
+          {
+            "trips": 1,
+            "source_sha256": "3b6a399caf525fe2ffa947aa9f3e165685480ade93f540366fb2462723dee1b2",
+            "image_sha256": "6ba47c7381a9c13379ab2251dbfd9be59b6528c7fa685d0f69ad657c9a3057ec",
+            "allocated_objects": 35
+          },
+          {
+            "trips": 4097,
+            "source_sha256": "8c1c6d9f5d27e522972db2253e29f6f287db4596b3b4586d785ce2233d618794",
+            "image_sha256": "b3b0622581fb6760b033e56b0d78a8bb71c6c25ed362fff1b726d3824280c619",
+            "allocated_objects": 12323
+          }
+        ]
+      }
+    }
+  },
+  "fixture_sha256": "0ccbdaa0821901a91858973611bec43e7249262921cebec91c7a1050c240ef7b",
+  "mixed_source_sha256": "f58ad196421c982c6182c7400082b6a0908bacde018f100bce354a456dd5d23b",
+  "totals": {
+    "before": {
+      "compiled": 11855403,
+      "compiled_bodies": 87,
+      "interpreted": 0,
+      "image_bytes": 722600,
+      "native_bytes": 2246088
+    },
+    "after": {
+      "compiled": 11855403,
+      "compiled_bodies": 87,
+      "interpreted": 0,
+      "image_bytes": 720272,
+      "native_bytes": 2241992
+    }
+  },
+  "workloads": [
+    {
+      "id": "compute/as-bignum-u128-div",
+      "export": "main",
+      "args": [],
+      "expected": 637363429,
+      "sha256": "f84f94cf7ee308729988060f4442f0cacd23d27a132119118a000b0159a92c48",
+      "index": 27,
+      "source_sha256": "5bbaf83a36fb6fa09accc8a78f23125be06aa8b8a111a9bcff1ae68e4c19332a",
+      "before": {
+        "build": {
+          "image_bytes": 195888,
+          "source_sha256": "5bbaf83a36fb6fa09accc8a78f23125be06aa8b8a111a9bcff1ae68e4c19332a",
+          "image_sha256": "3d05a644804bef952085a6ac9b024255b4cb8ddbd2961a8b0633fafbc9359288",
+          "aot_sha256": "9b5dce89ad517a464a3770cd6c5e89012c6c3bd1dc073938ec9e0b33e5683e23",
+          "interpreted": 0,
+          "compiled": 10350755,
+          "compiled_bodies": 29,
+          "profile_sha256": "7c674f2797c36e907b7c1015a051f85a9713618dd6a72a27783928f2a2fb8088",
+          "native_bytes": 585320
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 11847292,
+          "accounted_bytes": 2589926686,
+          "peak_objects": 133491,
+          "end_objects": 110364,
+          "collections": 139,
+          "gc_ns": 1088408111,
+          "longest_gc_ns": 45777623
+        },
+        "ms": [
+          [
+            749.218446,
+            547.170124,
+            493.916235,
+            473.177844,
+            1211.904321
+          ],
+          [
+            736.282097,
+            492.226529,
+            474.997279,
+            484.20932,
+            1246.98335
+          ],
+          [
+            745.001006,
+            490.075487,
+            488.201625,
+            475.904592,
+            1248.120552
+          ],
+          [
+            743.781061,
+            483.186632,
+            465.879695,
+            464.201171,
+            1193.17373
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_byte_at",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 50
+          },
+          {
+            "name": "__c_set_byte",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 50
+          },
+          {
+            "name": "__c_memcpy",
+            "parameters": [
+              "object",
+              "object",
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "__c_memset",
+            "parameters": [
+              "object",
+              "number",
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 12
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "__c_free",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 12
+          },
+          {
+            "name": "__c_string_copy",
+            "parameters": [
+              "object",
+              "string"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main_0",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "w2c_guest_f1",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_f0",
+            "parameters": [
+              "object",
+              "object"
+            ],
+            "compiled": 1496136
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "I64_CLZ",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 268264
+          },
+          {
+            "name": "I32_CLZ",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 268264
+          },
+          {
+            "name": "grow",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "load_data",
+            "parameters": [
+              "number",
+              "object",
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "store64",
+            "parameters": [
+              "number",
+              "object"
+            ],
+            "compiled": 3307232
+          },
+          {
+            "name": "load64",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 5010576
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 493.07138199999997,
+        "p95_ms": 1246.98335
+      },
+      "after": {
+        "build": {
+          "image_bytes": 194568,
+          "source_sha256": "5bbaf83a36fb6fa09accc8a78f23125be06aa8b8a111a9bcff1ae68e4c19332a",
+          "image_sha256": "5935a612022c71069bfc9629f36358a4dbba83ed8ac42f28793f60270c92c173",
+          "aot_sha256": "fabaaf077d0c1cd6833eb58893c2523eb4cff85ab7117a54ec6395e12a49baa4",
+          "interpreted": 0,
+          "compiled": 10350755,
+          "compiled_bodies": 29,
+          "profile_sha256": "7c674f2797c36e907b7c1015a051f85a9713618dd6a72a27783928f2a2fb8088",
+          "native_bytes": 581224
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 5279524,
+          "accounted_bytes": 1749252382,
+          "peak_objects": 133492,
+          "end_objects": 79413,
+          "collections": 66,
+          "gc_ns": 527079686,
+          "longest_gc_ns": 50165056
+        },
+        "ms": [
+          [
+            677.314691,
+            343.454146,
+            342.539916,
+            341.536494,
+            1018.743178
+          ],
+          [
+            682.245304,
+            342.568964,
+            343.404024,
+            346.561409,
+            1063.281335
+          ],
+          [
+            661.579926,
+            345.99967,
+            346.523902,
+            348.520204,
+            1086.301767
+          ],
+          [
+            670.451322,
+            348.209102,
+            344.056997,
+            343.825427,
+            1052.351965
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_byte_at",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 50
+          },
+          {
+            "name": "__c_set_byte",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 50
+          },
+          {
+            "name": "__c_memcpy",
+            "parameters": [
+              "object",
+              "object",
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "__c_memset",
+            "parameters": [
+              "object",
+              "number",
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 12
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "__c_free",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 12
+          },
+          {
+            "name": "__c_string_copy",
+            "parameters": [
+              "object",
+              "string"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main_0",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "w2c_guest_f1",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_f0",
+            "parameters": [
+              "number",
+              "number",
+              "number",
+              "number"
+            ],
+            "compiled": 1496136
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "I64_CLZ",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 268264
+          },
+          {
+            "name": "I32_CLZ",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 268264
+          },
+          {
+            "name": "grow",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "load_data",
+            "parameters": [
+              "number",
+              "object",
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "store64",
+            "parameters": [
+              "number",
+              "number",
+              "number"
+            ],
+            "compiled": 3307232
+          },
+          {
+            "name": "load64",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 5010576
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 11
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 347.38525549999997,
+        "p95_ms": 1063.281335
+      },
+      "order": [
+        [
+          "after",
+          "before"
+        ],
+        [
+          "before",
+          "after"
+        ],
+        [
+          "after",
+          "before"
+        ],
+        [
+          "before",
+          "after"
+        ]
+      ],
+      "measured": "2026-12-16T22:39:58+00:00",
+      "faster_pairs": 4,
+      "after_over_before": 0.7045333965458169,
+      "identical_image": false,
+      "identical_native": false,
+      "split_arguments": 6567768,
+      "p95_after_over_before": 0.8526828646108225
+    },
+    {
+      "id": "compute/as-bignum-u256",
+      "export": "main",
+      "args": [],
+      "expected": 7644311,
+      "sha256": "d959de67052d39906883f4e35b00bd5d32ac9187dc242c959b1681264a8ccd54",
+      "index": 28,
+      "source_sha256": "9be0b0a8b2f43c0a64e77db161a19e7e7ea64321ce645f356a8c486a4907ab4d",
+      "before": {
+        "build": {
+          "image_bytes": 219252,
+          "source_sha256": "9be0b0a8b2f43c0a64e77db161a19e7e7ea64321ce645f356a8c486a4907ab4d",
+          "image_sha256": "181b120e528023179bb02d0162f0e11e3cd73a0b998c2432af32417c5fc41452",
+          "aot_sha256": "d210026f3d1c59094383a4e1254d21fbac9f4299fbfec7de5df707674bf4bbbb",
+          "interpreted": 0,
+          "compiled": 1504283,
+          "compiled_bodies": 27,
+          "profile_sha256": "082202726e8747bbd23dd454c98064e6ba479bc5d525032ef28ec3199ec1a72b",
+          "native_bytes": 708136
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 1888728,
+          "accounted_bytes": 308597890,
+          "peak_objects": 100731,
+          "end_objects": 9096,
+          "collections": 84,
+          "gc_ns": 60453774,
+          "longest_gc_ns": 3093932
+        },
+        "ms": [
+          [
+            63.35594,
+            104.276715,
+            65.812734,
+            63.3387,
+            65.046893
+          ],
+          [
+            67.244566,
+            105.107306,
+            67.548598,
+            66.007513,
+            68.458679
+          ],
+          [
+            63.47139,
+            99.852079,
+            64.095321,
+            62.207698,
+            64.097792
+          ],
+          [
+            63.490941,
+            102.413841,
+            65.987775,
+            62.584629,
+            65.931345
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_byte_at",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 6
+          },
+          {
+            "name": "__c_set_byte",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 6
+          },
+          {
+            "name": "__c_memcpy",
+            "parameters": [
+              "object",
+              "object",
+              "number"
+            ],
+            "compiled": 4
+          },
+          {
+            "name": "__c_memset",
+            "parameters": [
+              "object",
+              "number",
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "__c_free",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "__c_string_copy",
+            "parameters": [
+              "object",
+              "string"
+            ],
+            "compiled": 4
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main_0",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "w2c_guest_f1",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_f0",
+            "parameters": [
+              "object",
+              "object",
+              "object",
+              "object"
+            ],
+            "compiled": 128024
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "grow",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "load_data",
+            "parameters": [
+              "number",
+              "object",
+              "number"
+            ],
+            "compiled": 4
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "store64",
+            "parameters": [
+              "number",
+              "object"
+            ],
+            "compiled": 512096
+          },
+          {
+            "name": "load64",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 864008
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 65.8720395,
+        "p95_ms": 104.276715
+      },
+      "after": {
+        "build": {
+          "image_bytes": 218244,
+          "source_sha256": "9be0b0a8b2f43c0a64e77db161a19e7e7ea64321ce645f356a8c486a4907ab4d",
+          "image_sha256": "bfe8bf5b42f58a8673f023aac5957ae6c48710c23d44643507f4f693488daf68",
+          "aot_sha256": "9af7fb846484a6b3d05ca9c6996cfd827a222ee9a5447f38f37794004a2ce955",
+          "interpreted": 0,
+          "compiled": 1504283,
+          "compiled_bodies": 27,
+          "profile_sha256": "082202726e8747bbd23dd454c98064e6ba479bc5d525032ef28ec3199ec1a72b",
+          "native_bytes": 708136
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 864536,
+          "accounted_bytes": 177501312,
+          "peak_objects": 100730,
+          "end_objects": 50805,
+          "collections": 40,
+          "gc_ns": 24561143,
+          "longest_gc_ns": 2692241
+        },
+        "ms": [
+          [
+            55.369817,
+            91.896155,
+            58.637043,
+            58.416622,
+            55.647049
+          ],
+          [
+            55.211397,
+            91.251014,
+            56.76711,
+            55.952509,
+            54.201045
+          ],
+          [
+            55.433809,
+            91.904014,
+            57.272731,
+            56.386589,
+            54.384247
+          ],
+          [
+            55.405467,
+            91.513835,
+            56.92938,
+            56.095379,
+            54.264987
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_byte_at",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 6
+          },
+          {
+            "name": "__c_set_byte",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 6
+          },
+          {
+            "name": "__c_memcpy",
+            "parameters": [
+              "object",
+              "object",
+              "number"
+            ],
+            "compiled": 4
+          },
+          {
+            "name": "__c_memset",
+            "parameters": [
+              "object",
+              "number",
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "__c_free",
+            "parameters": [
+              "object"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "__c_string_copy",
+            "parameters": [
+              "object",
+              "string"
+            ],
+            "compiled": 4
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main_0",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "w2c_guest_f1",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_f0",
+            "parameters": [
+              "number",
+              "number",
+              "number",
+              "number",
+              "number",
+              "number",
+              "number",
+              "number"
+            ],
+            "compiled": 128024
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "grow",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "load_data",
+            "parameters": [
+              "number",
+              "object",
+              "number"
+            ],
+            "compiled": 4
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "store64",
+            "parameters": [
+              "number",
+              "number",
+              "number"
+            ],
+            "compiled": 512096
+          },
+          {
+            "name": "load64",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 864008
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "realloc",
+            "parameters": [
+              "object",
+              "number"
+            ],
+            "compiled": 7
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 56.240984,
+        "p95_ms": 91.896155
+      },
+      "order": [
+        [
+          "before",
+          "after"
+        ],
+        [
+          "after",
+          "before"
+        ],
+        [
+          "before",
+          "after"
+        ],
+        [
+          "after",
+          "before"
+        ]
+      ],
+      "measured": "2026-12-16T22:45:29+00:00",
+      "faster_pairs": 4,
+      "after_over_before": 0.8537914481910037,
+      "identical_image": false,
+      "identical_native": false,
+      "split_arguments": 1024192,
+      "p95_after_over_before": 0.8812720557988425
+    },
+    {
+      "id": "crypto/xxhash-xxh64",
+      "export": "main",
+      "args": [],
+      "expected": 12565116,
+      "sha256": "4f34df93cc4a0c2a41fc5a7bc971f0f85d25416098563bba7e1d890a9e4b52f2",
+      "index": 48,
+      "source_sha256": "0dde56acb48230c36d89f38c5175d27c42e4477d0ed5fcd2c5bf81c3958e85e1",
+      "before": {
+        "build": {
+          "image_bytes": 103604,
+          "source_sha256": "0dde56acb48230c36d89f38c5175d27c42e4477d0ed5fcd2c5bf81c3958e85e1",
+          "image_sha256": "e73ef615d94553be69fc2acc14b44b40195300234ef6bdf85c3a3325c77d8c62",
+          "aot_sha256": "e247a0746262aaf019d0fe6db8e497cd5730c8070da31b81461d8d9e90e672c5",
+          "interpreted": 0,
+          "compiled": 81,
+          "compiled_bodies": 13,
+          "profile_sha256": "5847bde8ec57add440a8bb24a5d31c44d75f3305b2876de8a666e5ee544306ed",
+          "native_bytes": 293944
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 290,
+          "accounted_bytes": 67410800,
+          "peak_objects": 286,
+          "end_objects": 286,
+          "collections": 2,
+          "gc_ns": 3414180,
+          "longest_gc_ns": 3412070
+        },
+        "ms": [
+          [
+            95.722231,
+            96.258423,
+            95.937332,
+            95.419841,
+            95.755792
+          ],
+          [
+            92.588597,
+            93.041797,
+            92.763288,
+            92.998628,
+            92.135996
+          ],
+          [
+            93.451328,
+            93.971959,
+            94.61676,
+            95.025501,
+            94.40008
+          ],
+          [
+            93.634239,
+            94.198,
+            94.27333,
+            92.774416,
+            93.300489
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main_0",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 94.0849795,
+        "p95_ms": 95.937332
+      },
+      "after": {
+        "build": {
+          "image_bytes": 103604,
+          "source_sha256": "0dde56acb48230c36d89f38c5175d27c42e4477d0ed5fcd2c5bf81c3958e85e1",
+          "image_sha256": "e73ef615d94553be69fc2acc14b44b40195300234ef6bdf85c3a3325c77d8c62",
+          "aot_sha256": "e247a0746262aaf019d0fe6db8e497cd5730c8070da31b81461d8d9e90e672c5",
+          "interpreted": 0,
+          "compiled": 81,
+          "compiled_bodies": 13,
+          "profile_sha256": "5847bde8ec57add440a8bb24a5d31c44d75f3305b2876de8a666e5ee544306ed",
+          "native_bytes": 293944
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 290,
+          "accounted_bytes": 67410784,
+          "peak_objects": 286,
+          "end_objects": 286,
+          "collections": 2,
+          "gc_ns": 3367961,
+          "longest_gc_ns": 3365501
+        },
+        "ms": [
+          [
+            93.466848,
+            93.880779,
+            93.920009,
+            93.231567,
+            93.405448
+          ],
+          [
+            94.559029,
+            94.741521,
+            95.610701,
+            95.017841,
+            94.49584
+          ],
+          [
+            92.638606,
+            93.741899,
+            93.371689,
+            92.890008,
+            93.612398
+          ],
+          [
+            95.069671,
+            94.7913,
+            94.54946,
+            95.369942,
+            95.800872
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main_0",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 94.20792449999999,
+        "p95_ms": 95.610701
+      },
+      "order": [
+        [
+          "before",
+          "after"
+        ],
+        [
+          "after",
+          "before"
+        ],
+        [
+          "before",
+          "after"
+        ],
+        [
+          "after",
+          "before"
+        ]
+      ],
+      "measured": "2026-12-16T22:45:35+00:00",
+      "faster_pairs": 2,
+      "after_over_before": 1.0013067441865149,
+      "identical_image": true,
+      "identical_native": true,
+      "split_arguments": 0,
+      "p95_after_over_before": 0.9965953712367153
+    },
+    {
+      "id": "serialization/zig-base64-codec",
+      "export": "main",
+      "args": [],
+      "expected": 1861975885,
+      "sha256": "c8e94e55742ff23ba411c219c24331e0b7641142c7f1f0e4811f13a205789d27",
+      "index": 141,
+      "source_sha256": "92584cec69b137c3681c3ef35420a6f5357ca78ec22ca32cca5ef8b571f84ec7",
+      "before": {
+        "build": {
+          "image_bytes": 203856,
+          "source_sha256": "92584cec69b137c3681c3ef35420a6f5357ca78ec22ca32cca5ef8b571f84ec7",
+          "image_sha256": "66b5bd15de523784cc5b959eb1554f5c3be41209c9cee08fe65e205a6d384b99",
+          "aot_sha256": "baa2ca2a75cbef6e28dafa197e9c153fbd8f6b9234f21dbb5875b6dcdd9959df",
+          "interpreted": 0,
+          "compiled": 284,
+          "compiled_bodies": 18,
+          "profile_sha256": "9e7450f99a31a3b049db7fc546e5098e81b77b1d554de6e690fa59a715579587",
+          "native_bytes": 658688
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 182,
+          "accounted_bytes": 4783650,
+          "peak_objects": 180,
+          "end_objects": 180,
+          "collections": 2,
+          "gc_ns": 242730,
+          "longest_gc_ns": 240160
+        },
+        "ms": [
+          [
+            329.139874,
+            328.533214,
+            327.830612,
+            324.868437,
+            325.810629
+          ],
+          [
+            329.312345,
+            325.989351,
+            326.34581,
+            331.188828,
+            328.888265
+          ],
+          [
+            328.588635,
+            328.207446,
+            329.518819,
+            329.443237,
+            328.898417
+          ],
+          [
+            326.849445,
+            329.029047,
+            329.9947,
+            328.230036,
+            328.348988
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_memcpy",
+            "parameters": [
+              "object",
+              "object",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "__c_string_copy",
+            "parameters": [
+              "object",
+              "string"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main0x2Emain",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "load_data",
+            "parameters": [
+              "number",
+              "object",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "split_store32",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 192
+          },
+          {
+            "name": "split_load32",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 328.5609245,
+        "p95_ms": 329.9947
+      },
+      "after": {
+        "build": {
+          "image_bytes": 203856,
+          "source_sha256": "92584cec69b137c3681c3ef35420a6f5357ca78ec22ca32cca5ef8b571f84ec7",
+          "image_sha256": "66b5bd15de523784cc5b959eb1554f5c3be41209c9cee08fe65e205a6d384b99",
+          "aot_sha256": "baa2ca2a75cbef6e28dafa197e9c153fbd8f6b9234f21dbb5875b6dcdd9959df",
+          "interpreted": 0,
+          "compiled": 284,
+          "compiled_bodies": 18,
+          "profile_sha256": "9e7450f99a31a3b049db7fc546e5098e81b77b1d554de6e690fa59a715579587",
+          "native_bytes": 658688
+        },
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 182,
+          "accounted_bytes": 4783650,
+          "peak_objects": 180,
+          "end_objects": 180,
+          "collections": 2,
+          "gc_ns": 243921,
+          "longest_gc_ns": 241531
+        },
+        "ms": [
+          [
+            337.795127,
+            345.121708,
+            342.055205,
+            344.449538,
+            347.327383
+          ],
+          [
+            338.447582,
+            339.296301,
+            339.261503,
+            338.46898,
+            345.989573
+          ],
+          [
+            345.084351,
+            342.007908,
+            340.969435,
+            340.661025,
+            348.440038
+          ],
+          [
+            341.608329,
+            341.445488,
+            342.702681,
+            342.05417,
+            343.199112
+          ]
+        ],
+        "functions": [
+          {
+            "name": "__c_block_new",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_memcpy",
+            "parameters": [
+              "object",
+              "object",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_malloc",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_heap_block",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "__c_string_copy",
+            "parameters": [
+              "object",
+              "string"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "main",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "w2c_guest_main0x2Emain",
+            "parameters": [],
+            "compiled": 8
+          },
+          {
+            "name": "timestamp",
+            "parameters": [
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "word",
+            "parameters": [
+              "dynamic",
+              "number"
+            ],
+            "compiled": 32
+          },
+          {
+            "name": "load_data",
+            "parameters": [
+              "number",
+              "object",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "allocate_memory",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "split_store32",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 192
+          },
+          {
+            "name": "split_load32",
+            "parameters": [
+              "number"
+            ],
+            "compiled": 8
+          },
+          {
+            "name": "zx_linux_syscall",
+            "parameters": [
+              "dynamic",
+              "dynamic"
+            ],
+            "compiled": 16
+          },
+          {
+            "name": "__c_run_exit_handlers",
+            "parameters": [],
+            "compiled": 1
+          },
+          {
+            "name": "calloc",
+            "parameters": [
+              "number",
+              "number"
+            ],
+            "compiled": 1
+          },
+          {
+            "name": "__c_init",
+            "parameters": [],
+            "compiled": 1
+          }
+        ],
+        "median_ms": 342.03103899999996,
+        "p95_ms": 347.327383
+      },
+      "order": [
+        [
+          "after",
+          "before"
+        ],
+        [
+          "before",
+          "after"
+        ],
+        [
+          "after",
+          "before"
+        ],
+        [
+          "before",
+          "after"
+        ]
+      ],
+      "measured": "2026-12-16T22:45:57+00:00",
+      "faster_pairs": 0,
+      "after_over_before": 1.0409973112916535,
+      "identical_image": true,
+      "identical_native": true,
+      "split_arguments": 0,
+      "p95_after_over_before": 1.0525241253874682
+    }
+  ]
+}

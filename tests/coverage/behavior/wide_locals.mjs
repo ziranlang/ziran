@@ -20,7 +20,8 @@ try {
   run("make", ["-s", "-j1", "build/ziran-compile", "build/ziran-run"]);
   const fixtures = [
     ["wide_locals.c", 132],
-    ["wide_returns.c", 338]
+    ["wide_returns.c", 338],
+    ["wide_arguments.c", 321]
   ].map(([file, count]) => {
     const source = path.join(import.meta.dirname, file);
     const ref = path.join(work, `${file}.reference`);
@@ -60,6 +61,18 @@ export function main() {
     const image = path.join(work, path.basename(entry) + ".zx");
     run("build/ziran-compile", ["build", entry, "--target", "zx", "-o", image]);
     assert.equal(run("build/ziran-run", [image]), output);
+    if (path.basename(entry) === "wide_arguments.c") {
+      const { functionTable } = JSON.parse(
+        run("build/ziran-compile", ["inspect", image, "--details"])
+      );
+      const parameters = (name) =>
+        functionTable.find((f) => f.name === name).parameters;
+      assert.deepEqual(parameters("fold"), Array(6).fill("number"));
+      assert.deepEqual(parameters("recurse"), Array(3).fill("number"));
+      for (const name of ["visible", "escaped", "local_pointer", "addressable"]) {
+        assert.deepEqual(parameters(name), ["object"], name);
+      }
+    }
     assert.equal(run(process.execPath, [worker, image]), output);
     assert.equal(run(link(image), []), output);
     console.log(
@@ -120,6 +133,50 @@ int main(void) {
       allocations[0]
     );
   }
+
+  // A private call consumes the words directly even when its result is narrow.
+  const argumentAllocations = [1, 4097].map((trips) => {
+    const file = path.join(work, `arguments-${trips}.c`);
+    const image = `${file}.zx`;
+    const profile = `${file}.json`;
+    fs.writeFileSync(
+      file,
+      `#include <stdint.h>
+#include <zx.h>
+static uint32_t mix(uint64_t x, unsigned n, uint64_t y) {
+  x += y;
+  return (uint32_t)(x >> 32) ^ (uint32_t)x ^ n;
+}
+int main(void) {
+  uint32_t sum = 0;
+  uint64_t x = 0xffffffffull;
+  for (unsigned i = 0; i < ${trips}; ++i) {
+    sum ^= mix(x, i, 0x100000001ull + i);
+    x += 0x800000001ull;
+  }
+  zxv_print(zx(sum));
+  return 0;
+}`
+    );
+    let sum = 0n;
+    for (let i = 0n; i < BigInt(trips); ++i) {
+      const word = 0x200000000n + 0x800000002n * i;
+      sum ^= (word >> 32n) ^ (word & 0xffffffffn) ^ i;
+    }
+    run("build/ziran-compile", ["build", file, "--target", "zx", "-o", image]);
+    assert.equal(
+      run("build/ziran-run", [image], { ZIRAN_HEAP_PROFILE: profile }),
+      `${sum}\n`
+    );
+    const count = JSON.parse(fs.readFileSync(profile, "utf8")).allocated_objects;
+    assert.ok(Number.isSafeInteger(count) && count > 0);
+    return count;
+  });
+  assert.equal(argumentAllocations[0], argumentAllocations[1]);
+  console.log(
+    "PASS constant allocations for private wide arguments",
+    argumentAllocations[1]
+  );
 
   // A large caller must keep all of its calls, including the first few sites.
   const sites = 80;

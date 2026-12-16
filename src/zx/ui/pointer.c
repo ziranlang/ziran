@@ -802,12 +802,25 @@ int zx_ui_wheel(int pixels, int at) {
   while (at >= 0 && ui_dialog_allows(zx_ui.bundle, at)) {
     Node *node = &zx_ui.bundle->node[at];
     if (node->wheel_event != 0xffff) {
-      invoked = 1;
       ZxValue payload = zx_wheel_event(zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y,
                                        pixels, platform_modifiers());
-      if (zx_truth(zx_event_call(
-              zx_ui.runtime, zx_ui.events.heap->items[node->wheel_event], payload))) {
-        return 1;
+      ZxValue result = zx_event_call(
+          zx_ui.runtime, zx_ui.events.heap->items[node->wheel_event], payload);
+      if (result.type == ZX_OBJECT && zx_ui_get(result, "handled").type != ZX_VOID) {
+        ZxValue handled = zx_ui_get(result, "handled");
+        ZxValue changed = zx_ui_get(result, "changed");
+        if (handled.type != ZX_BOOLEAN || changed.type != ZX_BOOLEAN) {
+          zx_error("wheel result requires boolean handled and changed");
+        }
+        if (handled.number) {
+          return changed.number ? 1 : 2;
+        }
+        invoked |= changed.number ? 2 : 0;
+      } else {
+        invoked |= 2;
+        if (zx_truth(result)) {
+          return 1;
+        }
       }
     }
     if (node->dialog_open || node->popover_open) {
@@ -815,5 +828,5 @@ int zx_ui_wheel(int pixels, int at) {
     }
     at = node->parent;
   }
-  return invoked ? -1 : 0;
+  return (invoked & 2) ? -1 : 0;
 }

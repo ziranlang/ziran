@@ -133,6 +133,20 @@ return (
 
 `useDirectory` is the example's adapter. `onFrame` passes a monotonic time in
 milliseconds. Advance the model once and return whether the view changed.
+Returning `false` preserves the view; other ordinary results request a rebuild.
+A container with `overflow-y:auto`, `scroll` or `hidden` may instead return
+`{scrollY: number}`: finite absolute logical pixels, truncated toward zero and
+clamped to its current scroll bounds. Eligible native scenes retain the tree
+and layout while moving paint, clipping and input geometry together. Scroll
+observers and ineligible scenes retain their normal update behavior. The web
+host sets the same container's scroll position.
+
+`onWheel` also accepts `{handled: boolean, changed: boolean}`. `handled` consumes
+the event (preventing native scrolling and propagation); `changed` requests a
+view rebuild. Use `{handled:true, changed:false}` when a later frame will apply
+the model's scroll position. Legacy boolean wheel results keep their behavior:
+`true` consumes and rebuilds, while `false` permits default scrolling and refresh.
+
 `loading` describes the remaining pages. `error` and `watchError` distinguish
 an unreadable directory from a failed subscription. File jobs can run across
 frames in the same way. Call `stepFileJob` with a small budget and read

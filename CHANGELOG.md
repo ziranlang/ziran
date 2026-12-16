@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Let portable UI wheel handlers consume input without rebuilding through
+  `{handled:true,changed:false}`. Add absolute `{scrollY:number}` frame results
+  with retained native scroll painting, clipping and input geometry, plus web
+  parity. Preserve legacy wheel booleans and normal frame update modes.
+
 - Verify compiler headers in their owning SDK submodules when staging packages.
   Reject changed gitlinks, edited inputs and untracked headers. Enforce a
   module's declared image format during build, staging and package verification.

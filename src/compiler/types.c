@@ -664,8 +664,7 @@ static Type *descriptor_type(Frontend *f, Type *value) {
 Type *frontend_object_member(Frontend *f, Type *receiver, const char *name) {
   Type *result = NULL, *arg = NULL;
   if (!strcmp(name, "constructor")) {
-    return library_function(f, frontend_primitive(f, ZX_OBJECT), 0,
-                            frontend_primitive(f, TYPE_UNKNOWN), NULL, NULL);
+    return untyped_function(f);
   }
   if (!strcmp(name, "valueOf")) {
     result = receiver;
@@ -818,11 +817,48 @@ static Type *error_type(Frontend *f, int id) {
   return type;
 }
 
+static const char *const symbol_keys[] = {"asyncDispose",
+                                          "asyncIterator",
+                                          "dispose",
+                                          "hasInstance",
+                                          "isConcatSpreadable",
+                                          "iterator",
+                                          "match",
+                                          "matchAll",
+                                          "metadata",
+                                          "replace",
+                                          "search",
+                                          "species",
+                                          "split",
+                                          "toPrimitive",
+                                          "toStringTag",
+                                          "unscopables",
+                                          NULL};
+
+static int symbol_key_name(const char *name) {
+  for (size_t i = 0; symbol_keys[i]; i++) {
+    if (!strcmp(name, symbol_keys[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int symbol_key_access(Node *key) {
+  if (!key || key->kind != N_GET) {
+    return 0;
+  }
+  Type *receiver = key->a->type;
+  return frontend_builtin(key) == ZX_BUILTIN_WELL_KNOWN_SYMBOL ||
+         (receiver && receiver->library_name &&
+          !strcmp(receiver->library_name, "SymbolConstructor") &&
+          symbol_key_name(key->text));
+}
+
 /* Use the same member spelling as parse_member_name, after resolving the
  * constructor. A local object called Symbol does not define intrinsic keys. */
 const char *frontend_symbol_key(Frontend *f, Node *key) {
-  if (!key || key->kind != N_GET ||
-      frontend_builtin(key) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+  if (!symbol_key_access(key)) {
     return NULL;
   }
   size_t length = sizeof "[Symbol.]" + strlen(key->text);
@@ -847,8 +883,7 @@ Type *frontend_symbol_member(Frontend *f, Type *object, const char *name) {
       continue;
     }
     Node *decl = p->declaration;
-    if (decl && frontend_builtin(decl->d) != ZX_BUILTIN_WELL_KNOWN_SYMBOL &&
-        frontend_builtin(decl->b) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+    if (decl && !symbol_key_access(decl->d) && !symbol_key_access(decl->b)) {
       continue;
     }
     return p->optional ? check_union(f, p->type, frontend_undefined(f)) : p->type;
@@ -857,8 +892,7 @@ Type *frontend_symbol_member(Frontend *f, Type *object, const char *name) {
 }
 
 int frontend_disposal_key(Node *key) {
-  if (!key || key->kind != N_GET ||
-      frontend_builtin(key) != ZX_BUILTIN_WELL_KNOWN_SYMBOL) {
+  if (!symbol_key_access(key)) {
     return -1;
   }
   return !strcmp(key->text, "dispose")        ? 0
@@ -1780,13 +1814,18 @@ static int signature_type_name(Scope *scope, const char *name) {
   if (frontend_find(scope, name, 1) || view_kind(name)) {
     return 1;
   }
-  static const char *const builtins[] = {
-      "string",  "number",   "boolean",  "symbol",    "object",  "any",
-      "unknown", "bigint",   "never",    "undefined", "Array",   "ReadonlyArray",
-      "Promise", "Function", "Object",   "String",    "Number",  "Boolean",
-      "BigInt",  "Symbol",   "Date",     "RegExp",    "Map",     "Set",
-      "Error",   "Iterator", "Iterable", "Record",    "Partial", "Required",
-      "Pick",    "Omit",     "Readonly", NULL};
+  static const char *const builtins[] = {"string",    "number",   "boolean",
+                                         "symbol",    "object",   "any",
+                                         "unknown",   "bigint",   "never",
+                                         "undefined", "Array",    "ReadonlyArray",
+                                         "Promise",   "Function", "Object",
+                                         "String",    "Number",   "Boolean",
+                                         "BigInt",    "Symbol",   "SymbolConstructor",
+                                         "Date",      "RegExp",   "Map",
+                                         "Set",       "Error",    "Iterator",
+                                         "Iterable",  "Record",   "Partial",
+                                         "Required",  "Pick",     "Omit",
+                                         "Readonly",  NULL};
   for (size_t i = 0; builtins[i]; i++) {
     if (!strcmp(name, builtins[i])) {
       return 1;
@@ -1875,6 +1914,22 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     if (!strcmp(name, "TemplateStringsArray")) {
       return n->type = frontend_template_strings(f);
+    }
+    if (!strcmp(name, "SymbolConstructor") && !frontend_find(scope, name, 1)) {
+      Type *symbol = symbol_type(f), *string = frontend_primitive(f, ZX_STRING);
+      Type *description = frontend_union(f, string, frontend_primitive(f, ZX_NUMBER));
+      Type *ctor = library_function(f, symbol, 0, description, NULL, NULL);
+      ctor->library_name = "SymbolConstructor";
+      property(f, ctor, "prototype", boxed_symbol(f), 0);
+      property(f, ctor, "for", library_function(f, symbol, 1, string, NULL, NULL), 0);
+      property(f, ctor, "keyFor",
+               library_function(f, frontend_union(f, string, frontend_undefined(f)), 1,
+                                symbol, NULL, NULL),
+               0);
+      for (size_t i = 0; symbol_keys[i]; i++) {
+        property(f, ctor, symbol_keys[i], symbol, 0);
+      }
+      return n->type = ctor;
     }
     if (!strcmp(name, "Symbol")) {
       return n->type = boxed_symbol(f);
@@ -2646,16 +2701,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         tail = tail->next;
       }
     }
+    ClassIndexResolution *indexes = NULL;
     if (n->flags & F_CLASS) {
       t->syntax = n;
+      indexes = source_alloc(&f->arena, sizeof *indexes);
+      *indexes = (ClassIndexResolution){t, NULL, f->class_indexes};
+      f->class_indexes = indexes;
       if (n->c) {
         Type *base = frontend_type(f, scope, n->c);
-        t->element = base->element;
-        t->readonly_string_index = base->readonly_string_index;
-        t->number_index = base->number_index;
-        t->readonly_number_index = base->readonly_number_index;
-        t->symbol_index = base->symbol_index;
-        t->readonly_symbol_index = base->readonly_symbol_index;
+        inherit_class_indexes(t, base);
         /* An interface merged with this class can supply inherited members
          * even when the class body has no corresponding declaration. */
         Symbol *merged = n->text ? frontend_find(scope, n->text, 1) : NULL;
@@ -2833,12 +2887,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
       }
     }
-    if (!n->a || n->a->kind == N_TYPE_FUNCTION) {
-      Type *base = (n->flags & F_CLASS) && n->c ? n->c->type : NULL;
-      check_member_indexes(f, n, t, base);
-      if (n->flags & F_CLASS) {
-        infer_class_indexes(f, t);
-      }
+    if (indexes) {
+      finish_class_indexes(f, indexes, n->c ? n->c->type : NULL);
+    } else if (!n->a || n->a->kind == N_TYPE_FUNCTION) {
+      check_member_indexes(f, n, t, NULL);
     }
     break;
   case N_TYPE_FUNCTION: {
@@ -3341,6 +3393,104 @@ static Type *binding_parameter(Frontend *f, Scope *scope, Node *pattern) {
   return array ? frontend_type(f, scope, tuple) : object;
 }
 
+typedef struct ReturnPath {
+  const struct ReturnPath *outer;
+  Symbol *symbol;
+} ReturnPath;
+
+static int return_seen(const ReturnPath *path, Symbol *symbol) {
+  for (const ReturnPath *p = path; p; p = p->outer) {
+    if (p->symbol == symbol) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* A function identity can be recursive. It is the use of its result, via a
+ * call or ReturnType, that requires its return annotation to be resolved.
+ * Object members, arrays and nested signatures defer that resolution. */
+static int return_query(Node *type, Scope *scope, Symbol *root, const ReturnPath *path,
+                        int result) {
+  if (!type) {
+    return 0;
+  }
+  if (type->kind == N_TYPE_UNION || type->kind == N_TYPE_INTERSECTION) {
+    return return_query(type->a, scope, root, path, result) ||
+           return_query(type->b, scope, root, path, result);
+  }
+  if (type->kind == N_TYPE_NAME && type->items && type->text &&
+      !strcmp(type->text, "ReturnType") && !type->items->next &&
+      !frontend_find(scope, type->text, 1)) {
+    return return_query(type->items, scope, root, path, 1);
+  }
+  Symbol *symbol = NULL;
+  if (type->kind == N_TYPE_NAME && !type->items) {
+    symbol = frontend_find(scope, type->text, 1);
+  } else if (type->kind == N_TYPE_QUERY && !type->a) {
+    symbol = frontend_find(scope, type->text, 0);
+  } else if (type->kind == N_CALL && !(type->flags & F_CONSTRUCT) && type->a &&
+             type->a->kind == N_NAME) {
+    symbol = type->a->symbol;
+    result = 1;
+  } else if (type->kind == N_NAME) {
+    symbol = type->symbol;
+  }
+  symbol = frontend_resolve(symbol);
+  if (!symbol || !symbol->declaration) {
+    return 0;
+  }
+  if (symbol == root) {
+    return result;
+  }
+  if (return_seen(path, symbol)) {
+    return 0;
+  }
+  ReturnPath next = {path, symbol};
+  Node *decl = symbol->declaration;
+  if (decl->kind == N_TYPE && !decl->type_parameters &&
+      return_query(decl->annotation, symbol->scope, root, &next, result)) {
+    /* An alias for the callable itself is already complete by the time
+     * ReturnType asks for its result. */
+    if (!result) {
+      source_diagnostic(decl->source, decl->name_start,
+                        "TS2456: Type alias '%s' circularly references itself.",
+                        symbol->name);
+    }
+    return 1;
+  }
+  if (decl->kind == N_FUNCTION && result && !decl->c) {
+    return return_query(decl->annotation, decl->scope, root, &next, 0);
+  }
+  if (decl->kind == N_BIND && !decl->annotation && decl->a && decl->a->kind == N_NAME &&
+      return_query(decl->b, symbol->scope, root, &next, result)) {
+    if (!result) {
+      source_diagnostic(
+          decl->source, decl->a->start,
+          "TS7022: '%s' is referenced in its own initializer and needs a type.",
+          symbol->name);
+    }
+    return 1;
+  }
+  return 0;
+}
+
+static int circular_return(Node *fn) {
+  if (!fn->annotation || fn->c || !fn->symbol || fn->symbol->declaration != fn ||
+      (fn->flags & (F_CLASS | F_CHECKED))) {
+    return 0;
+  }
+  if (!return_query(fn->annotation, fn->scope, fn->symbol, NULL, 0)) {
+    return 0;
+  }
+  source_diagnostic(fn->source,
+                    fn->annotation->kind == N_TYPE_QUERY && fn->annotation->name_start
+                        ? fn->annotation->name_start
+                        : fn->annotation->start,
+                    "TS2577: Return type annotation circularly references itself.");
+  return 1;
+}
+
 static Type *function_type(Frontend *f, Node *n) {
   if (n->type) {
     return n->type;
@@ -3494,6 +3644,9 @@ static Type *function_type(Frontend *f, Node *n) {
     }
     t->parameters[i++] = pt;
     p->type = pt;
+  }
+  if (circular_return(n)) {
+    n->annotation->type = frontend_primitive(f, TYPE_ANY);
   }
   t->result = n->annotation ? function_result(f, n->scope, t, first, n->annotation)
                             : frontend_primitive(f, TYPE_UNKNOWN);
@@ -4392,6 +4545,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
       return value;
     }
     Type *obj = frontend_primitive(f, ZX_OBJECT);
+    obj->name = "Object";
     if (value && value->kind != ZX_VOID && value->kind != ZX_NULL) {
       property(f, obj, "valueOf", library_function(f, value, 0, NULL, NULL, NULL), 0);
     }
@@ -4674,27 +4828,8 @@ int frontend_builtin(Node *n) {
       return ZX_BUILTIN_REGEXP_ESCAPE;
     }
     if (s && s->builtin == -2 && !strcmp(s->name, "Symbol")) {
-      static const char *const keys[] = {"asyncDispose",
-                                         "asyncIterator",
-                                         "dispose",
-                                         "hasInstance",
-                                         "isConcatSpreadable",
-                                         "iterator",
-                                         "match",
-                                         "matchAll",
-                                         "metadata",
-                                         "replace",
-                                         "search",
-                                         "species",
-                                         "split",
-                                         "toPrimitive",
-                                         "toStringTag",
-                                         "unscopables",
-                                         NULL};
-      for (size_t i = 0; keys[i]; i++) {
-        if (!strcmp(n->text, keys[i])) {
-          return ZX_BUILTIN_WELL_KNOWN_SYMBOL;
-        }
+      if (symbol_key_name(n->text)) {
+        return ZX_BUILTIN_WELL_KNOWN_SYMBOL;
       }
     }
     if (s && !strcmp(n->text, "prototype") &&
@@ -5382,7 +5517,7 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       return n->type = frontend_primitive(f, TYPE_ANY);
     }
     t = frontend_type(f, scope, n->annotation);
-    if (t->kind == TYPE_UNKNOWN) {
+    if (t->kind == TYPE_UNKNOWN && !t->syntax) {
       t = frontend_infer(f, scope, n->a);
       if (n->annotation->text && !strcmp(n->annotation->text, "const") &&
           (n->a->kind == N_STRING || n->a->kind == N_NUMBER || n->a->kind == N_BOOL)) {

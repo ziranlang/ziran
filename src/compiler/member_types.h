@@ -46,27 +46,39 @@ static int readonly_key(Type *object, Type *key, const char *name) {
   if (!name && key && key->kind == TYPE_LITERAL) {
     name = key->name;
   }
+  int numeric =
+      frontend_kind(key) == ZX_NUMBER || (name && frontend_numeric_member_name(name));
+  if (object->kind == TYPE_UNION) {
+    /* An invalid numeric access has no write constraint. A declared
+     * property can supply a position even without a common index. */
+    if (numeric && !check_index_signature(object, ZX_NUMBER) &&
+        !check_index_signature(object, ZX_STRING) &&
+        !(name && check_declared_member(object, name))) {
+      return 0;
+    }
+    return readonly_key(object->element, key, name) ||
+           readonly_key(object->result, key, name);
+  }
+  if (frontend_kind(object) == ZX_STRING) {
+    return numeric;
+  }
   for (Symbol *p = object->properties; name && p; p = p->next) {
     if (!strcmp(p->name, name)) {
       return 0;
     }
   }
-  if (frontend_kind(key) == TYPE_SYMBOL) {
+  if (key && key->kind == TYPE_SYMBOL) {
     return object->readonly_symbol_index;
   }
-  if (object->number_index && (frontend_kind(key) == ZX_NUMBER ||
-                               (name && frontend_numeric_member_name(name)))) {
+  if (object->number_index && numeric) {
     return object->readonly_number_index;
   }
   return object->readonly_string_index;
 }
 
 int frontend_readonly_index(Type *object, Node *access) {
-  if (object->kind == TYPE_UNION) {
-    return frontend_readonly_index(object->element, access) ||
-           frontend_readonly_index(object->result, access);
-  }
-  if (!object->readonly_string_index && !object->readonly_number_index &&
+  if (object->kind != TYPE_UNION && frontend_kind(object) != ZX_STRING &&
+      !object->readonly_string_index && !object->readonly_number_index &&
       !object->readonly_symbol_index) {
     return 0;
   }
@@ -280,6 +292,58 @@ static void infer_class_indexes(Frontend *f, Type *type) {
     }
     if (strings) {
       check_member_index(f, p, type->element, "string", decl);
+    }
+  }
+}
+
+/* A base member can refer to its own subclass, resolving the subclass
+ * before the base has installed its index signatures. Keep these edges
+ * until the base is complete, including chains of dependent subclasses. */
+typedef struct ClassIndexResolution {
+  Type *type, *base;
+  struct ClassIndexResolution *next;
+} ClassIndexResolution;
+
+static void inherit_class_indexes(Type *type, Type *base) {
+  if (!type->element) {
+    type->element = base->element;
+    type->readonly_string_index = base->readonly_string_index;
+  }
+  if (!type->number_index) {
+    type->number_index = base->number_index;
+    type->readonly_number_index = base->readonly_number_index;
+  }
+  if (!type->symbol_index) {
+    type->symbol_index = base->symbol_index;
+    type->readonly_symbol_index = base->readonly_symbol_index;
+  }
+}
+
+static void finish_class_indexes(Frontend *f, ClassIndexResolution *entry, Type *base) {
+  for (ClassIndexResolution *p = f->class_indexes; p; p = p->next) {
+    if (p->type == base && p != entry) {
+      entry->base = base;
+      return;
+    }
+  }
+  ClassIndexResolution **link = &f->class_indexes;
+  while (*link != entry) {
+    link = &(*link)->next;
+  }
+  *link = entry->next;
+  Type *type = entry->type;
+  if (entry->base) {
+    inherit_class_indexes(type, base);
+  }
+  check_member_indexes(f, type->syntax, type, base);
+  infer_class_indexes(f, type);
+  /* Finishing a child can also remove its descendants from the list. */
+  for (ClassIndexResolution *p = f->class_indexes; p;) {
+    if (p->base == type) {
+      finish_class_indexes(f, p, type);
+      p = f->class_indexes;
+    } else {
+      p = p->next;
     }
   }
 }

@@ -422,6 +422,7 @@ struct Frontend {
   int exclude_dom; /* Explicit TypeScript library list without DOM. */
   int checking;    /* Only the semantic pass can recover before lowering. */
   struct GenericExpansion *expansions;
+  struct ClassIndexResolution *class_indexes;
   struct ReturnInference *inferring_returns;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;

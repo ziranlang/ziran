@@ -56,6 +56,12 @@ put library names or special cases into the compiler or execution engine.
   headers, required assets and license. Keep host providers behind the same
   public entry. Export typed values through [zxv_export in zx_module_init](../docs/c99.md#typed-exports-and-generated-bindings).
   Run `npm run bindings -- modules/NAME` and `npm run bindings:check -- modules/NAME`.
+- Check how TypeScript resolves the entry. For example, the `text` entry in
+  `ziran/http` generates `text.d.ts`. Clients that import `./text.c` also need
+  `text.c.d.ts`, which shares the generated declarations with one line,
+  `export * from "./text.d";`. Keep existing `.ts` imports working by reexporting
+  values and types from `./text.c`. ZX must be able to load the target of each
+  reexport when it builds the application.
 - For a core, add `"NAME": "source.c"` or its public C header to `core` in
   `catalog.json`. The source path is relative to the package. Other roles list
   package names. Keep each list sorted. Use a clear package description because
@@ -80,6 +86,12 @@ check, use the corresponding verifier with `--module http/text` or `--module req
 and a fresh `--output` directory outside the checkout. Omit `--language` to run
 all six. Keep failed, limited and unexercised cases visible. Refresh a complete
 matrix from verified output. Never edit generated results to mark a pass.
+
+When moving an entry to C99, type-check both the direct C import and any existing
+TypeScript wrapper with the SDK's `tsconfig.json`. Run a real ZX client of each
+path. For HTTP, the [generated client](../examples/module-libraries/entries/http_text/main.ts)
+checks invalid requests through `text.c`. The [worked example](../examples/core/http.ts)
+uses `text.ts` to fetch the public directory and should print `200`.
 
 For a core, add a small runnable `examples/core/NAME.ts` program. Write its
 expected output and an explanation in [site_core_docs.py](../scripts/site_core_docs.py).

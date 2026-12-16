@@ -124,9 +124,15 @@ static const struct {
     {"$complex", complex_source},
     {"$frozenset", frozen_source},
     {"$future", future_source},
+    {"$mappingProxy", proxy_source},
+    {"$unionType", "function $unionType() { throw $TypeError('cannot create UnionType "
+                   "instances'); }\n"
+                   "$unionType.__name__='UnionType'; $unionType.__module__='types';\n"},
+    {"$specialize", specialize_source},
     {"$genericAlias", alias_source},
     {"$typeOr", union_source},
     {"$typeLabel", type_label_source},
+    {"$classPattern", class_pattern_source},
     {"$contextMethods", context_methods_source},
     {"$lib_errno", "const $lib_errno={errorcode:new Map()};\n"},
     {"$lib_token", token_source},
@@ -166,10 +172,12 @@ static const struct {
     {"$exception", "function $exception(e) {\n"
                    "  return typeof e === \"function\" ? e() : e;\n"
                    "}\n"},
-    {"$matches", "function $matches(e, t) {\n"
-                 "  if (Array.isArray(t)) return t.some((x) => $matches(e, x));\n"
-                 "  return t === null || $errors.matches(e, t);\n"
-                 "}\n"},
+    {"$matches",
+     "function $matches(e, t) {\n"
+     "  if (Array.isArray(t)) return t.some((x) => $matches(e, x));\n"
+     "  if (e?.$type && e.$type.kind && t?.kind) return $issubclass(e.$type,t);\n"
+     "  return t === null || $errors.matches(e, t);\n"
+     "}\n"},
     {"$bind",
      "function $bind(args, names, posOnly, positional, defaults, rest, kw) {\n"
      "  const last = args[args.length - 1];\n"
@@ -275,11 +283,11 @@ static const struct {
              "  return new Set($iter(x));\n"
              "}\n"
              "$set.__name__='set';\n"},
-    {"$dict",
-     "function $dict(x = []) {\n"
-     "  return x.$keywords ? new Map(Object.entries(x.$keywords)) : new Map(x);\n"
-     "}\n"
-     "$dict.__name__='dict';\n"},
+    {"$dict", "function $dict(x = []) {\n"
+              "  return x.$keywords ? new Map(Object.entries(x.$keywords)) : new "
+              "Map(x.$mapping ?? x);\n"
+              "}\n"
+              "$dict.__name__='dict';\n"},
     {"$len", "function $len(x) {\n"
              "  if (typeof x === \"string\") return Array.from(x).length;\n"
              "  if (x instanceof Map || x instanceof Set) return x.size;\n"
@@ -351,6 +359,12 @@ static const struct {
      "            .join(\", \") +\n"
      "          \"}\"\n"
      "      : \"set()\";\n"
+     "  if (typeof x === 'function' && x.$genericBase) {\n"
+     "    const describe = x.__repr__;\n"
+     "    return describe();\n"
+     "  }\n"
+     "  if (typeof x === 'function' && x.$enum) return \"<enum '\" + x.__name__ + "
+     "\"'>\";\n"
      "  if (typeof x === 'function' && x.__name__) {\n    const prefix = "
      "x.__module__ ? x.__module__ + '.' : '';\n    return \"<class '\" + "
      "prefix + x.__name__ + \"'>\";\n  }\n"
@@ -672,9 +686,11 @@ static const struct {
      "  if (op === \"!=\") return a != null && a.__ne__ ? $bool(a.__ne__(b)) : "
      "!$compare(\"==\", a, b);\n"
      "  if (a === b) return true;\n"
-     "  if (a != null && typeof a === \"object\" && a.__eq__) return "
+     "  if (a != null && (typeof a === \"object\" || a.$genericBase) && a.__eq__) "
+     "return "
      "$bool(a.__eq__(b));\n"
-     "  if (b != null && typeof b === \"object\" && b.__eq__) return "
+     "  if (b != null && (typeof b === \"object\" || b.$genericBase) && b.__eq__) "
+     "return "
      "$bool(b.__eq__(a));\n"
      "  if (a instanceof Uint8Array && b instanceof Uint8Array)\n"
      "    return a.length === b.length && a.every((v, i) => v === b[i]);\n"
@@ -946,9 +962,14 @@ static const struct {
               "  if (defaults.length) return defaults[0];\n"
               "  throw $StopIteration();\n"
               "}\n"},
-    {"$Ellipsis", "const $Ellipsis = {__str__: () => \"Ellipsis\"};\n"},
-    {"$NotImplemented",
-     "const $NotImplemented = {__str__: () => \"NotImplemented\"};\n"},
+    {"$Ellipsis",
+     "function $ellipsisType() {return $Ellipsis;}\n"
+     "$ellipsisType.__name__='ellipsis';\n"
+     "const $Ellipsis = {$type:$ellipsisType, __str__: () => 'Ellipsis'};\n"},
+    {"$NotImplemented", "function $notImplementedType() {return $NotImplemented;}\n"
+                        "$notImplementedType.__name__='NotImplementedType';\n"
+                        "const $NotImplemented = {$type:$notImplementedType, __str__: "
+                        "() => 'NotImplemented'};\n"},
     {"$aiter", "function $aiter(it) {\n"
                "  if (it == null || !it.__aiter__) throw $TypeError(\"expected an "
                "async iterable\");\n"
@@ -971,6 +992,7 @@ static const struct {
      "function $bindMethod(fn, receiver) {\n"
      "  const bound = (...args) => fn(receiver, ...args);\n"
      "  if (fn.__annotations__) bound.__annotations__ = fn.__annotations__;\n"
+     "  if (fn.__type_params__) bound.__type_params__ = fn.__type_params__;\n"
      "  if (fn.__isabstractmethod__) bound.__isabstractmethod__ = true;\n"
      "  return bound;\n"
      "}\n"},
@@ -996,9 +1018,26 @@ static const struct {
      "    self[key] = self.$type[key];\n"
      "  } else self[key] = typeof fn === 'function' ? $bindMethod(fn, self) : fn;\n"
      "}\n"},
-    {"$baseObject", "function $baseObject() { return { $type: $baseObject }; }\n"
-                    "$baseObject.$setup = (self) => {};\n"
-                    "$baseObject.__name__ = \"object\";\n"},
+    {"$writeAttr",
+     "function $writeAttr(x,key,v) {\n"
+     "  if (x.__setattr__ && typeof x !== 'function') return x.__setattr__(key,v);\n"
+     "  if (x.$slots && !x.$slots.has(key)) throw $errors.types.AttributeError(key);\n"
+     "  x[key] = v;\n"
+     "  return null;\n"
+     "}\n"},
+    {"$deleteAttr",
+     "function $deleteAttr(x,key) {\n"
+     "  if (x.__delattr__ && typeof x !== 'function') return x.__delattr__(key);\n"
+     "  if (!Object.hasOwn(x,key)) throw $errors.types.AttributeError(key);\n"
+     "  delete x[key];\n"
+     "  return null;\n"
+     "}\n"},
+    {"$baseObject",
+     "function $baseObject() { return { $type: $baseObject }; }\n"
+     "$baseObject.$setup = (self) => {};\n"
+     "$baseObject.__setattr__ = (x,key,value) => {x[key]=value;return null;};\n"
+     "$baseObject.__delattr__ = (x,key) => {delete x[key];return null;};\n"
+     "$baseObject.__name__ = \"object\";\n"},
     {"$issubclass",
      "function $issubclass(cls, target) {\n"
      "  if (typeof cls !== \"function\") throw $TypeError(\"issubclass() arg 1 must be "
@@ -1011,7 +1050,11 @@ static const struct {
      "  if (target === $baseObject || (cls === $bool && target === $int)) return "
      "true;\n"
      "  if (target.$abcCheck) return target.$abcCheck(cls);\n"
-     "  if (cls.kind && target.kind) return $errors.matches(cls, target);\n"
+     "  if (cls.kind && target.kind) {\n"
+     "    for (let type = cls; type; type = type.__base__) if "
+     "($errors.matches(type,target)) return true;\n"
+     "    return false;\n"
+     "  }\n"
      "  for (let base = cls; base != null; base = base.__base__) if (base === target) "
      "return true;\n"
      "  return false;\n"
@@ -1052,6 +1095,12 @@ static const struct {
                   "  _reset_caches:cls=>cls._abc_caches_clear()\n"
                   "};\n"},
     {"$lib_numbers", numbers_source},
+    {"$lib_enum", enum_source},
+    {"$lib_pprint", pprint_source},
+    {"$lib_types", types_source},
+    {"$lib__typing", core_source},
+    {"$lib_typing", typing_source},
+    {"$lib_dataclasses", dataclasses_source},
     {"$lib_array", array_source},
     {"$lib_cmath", cmath_source},
     {"$lib_fractions", fractions_source},

@@ -179,3 +179,33 @@ After one warmup pair, median move CPU time fell from 119.073 to 116.809 ms
 239.476 ms (14 of 16 faster). All 176 final boards matched in every process.
 A separate profile recorded 1,184,066 compiled entries across 99 guest bodies
 and zero interpreted entries. The rendered 2× target remains open.
+
+## Private C99 return words
+
+A small static C99 helper can return the low word directly and write the
+high word to a single array owned by its caller. The caller reads it before
+another call can overwrite it. The compiler requires a single bounded return
+expression and the [private argument checks](suites/wide-arguments.md).
+Callbacks and externally visible functions retain their original signatures.
+
+| Workload | Warm median ms | p95 ms | Objects per eight calls |
+| --- | ---: | ---: | ---: |
+| 128-bit division | 371.287 → 264.135 | 1127.791 → 968.623 | 5,279,524 → 636 |
+| 256-bit arithmetic | 58.718 → 47.492 | 96.920 → 89.988 | 864,536 → 480 |
+
+Both programs improved in all four alternating pairs on CPU 31. Each process
+made three warmup calls and five measured calls. Separate profiles recorded
+11,855,038 compiled entries across 56 guest bodies in total per build, with
+zero interpreted entries. The 128-bit native library grew by 4,096 bytes and
+the 256-bit library shrank by the same amount.
+
+The [samples and hashes](migration-samples.json) under `private_results`
+compare the previous argument optimization with an isolated change to C99
+lowering. The final eligibility checks and the checkout build produced the
+same four ZX04 images as the experiment. The two changed programs passed
+all eight calls again. The xxHash64 and base64 images matched the control
+byte for byte. The earlier suite comparison with cleverWASM remains separate.
+
+Run `node tests/coverage/behavior/wide_locals.mjs` to check the three executors,
+including nested calls and callbacks. The private result loop allocated 30
+objects at both one and 4,097 iterations.

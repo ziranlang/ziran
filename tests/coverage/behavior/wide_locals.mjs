@@ -21,7 +21,8 @@ try {
   const fixtures = [
     ["wide_locals.c", 132],
     ["wide_returns.c", 338],
-    ["wide_arguments.c", 321]
+    ["wide_arguments.c", 321],
+    ["wide_slots.c", 704]
   ].map(([file, count]) => {
     const source = path.join(import.meta.dirname, file);
     const ref = path.join(work, `${file}.reference`);
@@ -61,6 +62,26 @@ export function main() {
     const image = path.join(work, path.basename(entry) + ".zx");
     run("build/ziran-compile", ["build", entry, "--target", "zx", "-o", image]);
     assert.equal(run("build/ziran-run", [image]), output);
+    if (path.basename(entry) === "wide_slots.c") {
+      const { functionTable } = JSON.parse(
+        run("build/ziran-compile", ["inspect", image, "--details"])
+      );
+      const parameters = (name) =>
+        functionTable.find((f) => f.name === name).parameters;
+      for (const name of ["mix", "nested"]) {
+        assert.deepEqual(
+          parameters(name),
+          ["number", "number", "number", "array"],
+          name
+        );
+      }
+      assert.deepEqual(parameters("signed_word"), ["number", "number", "array"]);
+      assert.deepEqual(parameters("recurse"), Array(3).fill("number"));
+      for (const name of ["visible", "escaped", "local", "vol"]) {
+        assert.deepEqual(parameters(name), ["object"], name);
+      }
+      assert.deepEqual(parameters("variadic"), ["object", "object"]);
+    }
     if (path.basename(entry) === "wide_arguments.c") {
       const { functionTable } = JSON.parse(
         run("build/ziran-compile", ["inspect", image, "--details"])
@@ -176,6 +197,50 @@ int main(void) {
   console.log(
     "PASS constant allocations for private wide arguments",
     argumentAllocations[1]
+  );
+
+  // A non-inlined helper must snapshot its high word before a sibling call.
+  // Keep both printed words distinct so string interning is constant.
+  const resultAllocations = [1, 4097].map((trips) => {
+    const file = path.join(work, `results-${trips}.c`);
+    const image = `${file}.zx`;
+    const profile = `${file}.json`;
+    fs.writeFileSync(
+      file,
+      `#include <stdint.h>
+#include <zx.h>
+static uint64_t add(uint64_t x) {
+  return x + 0x100000001ull;
+}
+int main(void) {
+  uint64_t x = 0xffffffffull;
+  for (unsigned i = 0; i < ${trips}; ++i) {
+    x = add(add(x)) + add(~(uint64_t)i);
+  }
+  zxv_print(zx((uint32_t)(x >> 32)));
+  zxv_print(zx((uint32_t)x));
+  return 0;
+}`
+    );
+    let x = 0xffffffffn;
+    const add = (word) => BigInt.asUintN(64, word + 0x100000001n);
+    for (let i = 0; i < trips; ++i) {
+      x = BigInt.asUintN(64, add(add(x)) + add(~BigInt(i)));
+    }
+    assert.notEqual(x >> 32n, x & 0xffffffffn);
+    run("build/ziran-compile", ["build", file, "--target", "zx", "-o", image]);
+    assert.equal(
+      run("build/ziran-run", [image], { ZIRAN_HEAP_PROFILE: profile }),
+      `${x >> 32n}\n${x & 0xffffffffn}\n`
+    );
+    const count = JSON.parse(fs.readFileSync(profile, "utf8")).allocated_objects;
+    assert.ok(Number.isSafeInteger(count) && count > 0);
+    return count;
+  });
+  assert.equal(resultAllocations[0], resultAllocations[1]);
+  console.log(
+    "PASS constant allocations for private wide results",
+    resultAllocations[0]
   );
 
   // A large caller must keep all of its calls, including the first few sites.

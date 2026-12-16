@@ -259,6 +259,31 @@ export function verify() {
     ) !== undefined,
     "relative image resolver"
   );
+  const pendingSource =
+    "Before pending image.\n\n![Pending mark](./images/mark.png)\n\nAfter pending image.";
+  for (let i = 0; i < 2; i++) {
+    let loaded = false;
+    const options = {
+      source: pendingSource,
+      resolveImage: () => (loaded ? mark : i === 0 ? undefined : null)
+    };
+    const pending = MarkdownView(options);
+    check(
+      tags(pending, "img").length === 0,
+      "pending image has no invalid host source"
+    );
+    check(
+      text(pending).includes("Before pending image.") &&
+        text(pending).includes("After pending image."),
+      "pending image retains surrounding content"
+    );
+    loaded = true;
+    const ready = tags(MarkdownView(options), "img");
+    check(
+      ready.length === 1 && ready[0].props.src === mark,
+      "cached document resolves newly ready actual image"
+    );
+  }
   let imageCalls = 0;
   let secondOpened = "";
   const repeated = MarkdownView({

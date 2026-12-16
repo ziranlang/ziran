@@ -38,6 +38,26 @@ reject(plainText, plainText.sha256, "Plain text");
 reject(nonSvgXml, nonSvgXml.sha256, "Non-SVG XML root");
 require(beginImage("text/plain", plainText.size, plainText.sha256, "record") ===
   undefined, "text/plain is not an accepted image media type");
+const originals: ImageHandle[] = [];
+for (let i = 0; i < 7; i++) {
+  const original = begin(architecture, architecture.sha256);
+  require(appendRecordImage(
+    original,
+    architecture.hex
+  ), "concurrent original record append");
+  require(finishImage(original), "concurrent original record authentication");
+  originals.push(original);
+}
+require(beginImage(
+  "image/svg+xml",
+  architecture.size,
+  architecture.sha256,
+  "record"
+) === undefined, "seven-handle pool bound remains enforced");
+for (const original of originals) {
+  cancelImage(original);
+}
+print("PASS seven concurrent originals, pool bound and released slots");
 const image = begin(architecture, architecture.sha256);
 require(image.mime === "image/svg+xml", "handle retains the declared SVG MIME");
 require(pollImage(image) === "pending", "valid handle starts pending");

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Honor embedded app closure during a service request. Stop further broker
+  calls immediately and discard pending views, callbacks and command replies.
+- Reduce repeated Lua call overhead for numeric checks involving modulo and
+  division. Recheck captured table fields before using cached results.
+
 - Share the native ZX document, symbol registry and network checks with React.
   Resolve absent DOM properties consistently across callers and expose Linux
   inline HTML, browser safe-area measurements and network state.

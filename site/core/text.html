@@ -158,9 +158,10 @@ export function main() {
             ><span>byteLength, encodeUtf8, decodeUtf8, cellWidth, displayWidth</span>
           </summary>
           <p>
-            Convert between strings and UTF-8 byte arrays. Decoding can return
-            undefined. For cell widths, choose whether ambiguous characters count as
-            wide.
+            byteLength counts the bytes written by encodeUtf8. For example, café takes
+            five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8
+            returns undefined for malformed sequences or invalid byte values. Set
+            ambiguousWide to count ambiguous characters as two cells.
           </p>
           <pre
             class="signatures"
@@ -171,7 +172,7 @@ cellWidth: (codepoint: number, ambiguousWide?: boolean) =&gt; number
 displayWidth: (text: string, ambiguousWide?: boolean) =&gt; number</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/utf8.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/utf8.c"
               >Source · utf8.c ↗</a
             >
           </p>
@@ -215,7 +216,7 @@ equalIgnoringCase: (a: string, b: string) =&gt; boolean
 integer: (text: string) =&gt; number</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/ascii.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/ascii.c"
               >Source · ascii.c ↗</a
             >
           </p>
@@ -258,7 +259,7 @@ integer: (text: string) =&gt; number</code></pre>
           ><code class="language-typescript">concat: (parts: string[]) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/concat.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/concat.c"
               >Source · concat.c ↗</a
             >
           </p>
@@ -309,7 +310,7 @@ integer: (text: string) =&gt; number</code></pre>
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/fit.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/fit.c"
               >Source · fit.c ↗</a
             >
           </p>
@@ -349,7 +350,7 @@ integer: (text: string) =&gt; number</code></pre>
           ><code class="language-typescript">filled: (template: string, first: number, second?: number) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/format.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/format.c"
               >Source · format.c ↗</a
             >
           </p>
@@ -474,7 +475,7 @@ export interface MarkedFunction {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/marked.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/marked.c"
               >Source · marked.c ↗</a
             >
           </p>
@@ -560,7 +561,7 @@ type MarkdownStep = { line: MarkdownLine; next: MarkdownCursor | undefined };</c
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/markdown.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/6b6dab1eae6a688f710620d7ca925282cff9df79/markdown.c"
               >Source · markdown.c ↗</a
             >
           </p>

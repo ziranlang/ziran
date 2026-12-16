@@ -31,6 +31,7 @@ CASES = {
     'functools.c': [('f = m.partial(add, 7)', None), ('f(5)', 12)],
     'heapq.c': [('h = [4, 1, 3]', None), ('m.heapify(h)', None), ('m.heappop(h)', 1), ('m.heappop(h)', 3)],
     'operator.c': [('m.mul(6, 7)', 42), ('m.itemgetter(1)([3, 7])', 7)],
+    'secrets.c': [('m.randbelow(1)', 0), ('m.choice([7])', 7), ('token = m.token_urlsafe(24)', None), ('m.compare_digest(token, token)', True), ('m.compare_digest(token, "")', False), ('m.token_hex(0)', '')],
     'random.c': [('r = m.Random(42)', None), ('r.random()', 0.6394267984578837), ('r.randint(7, 7)', 7), ('r.choice(["only"])', 'only')],
     'struct.c': [('blob = m.pack(">HI", 7, 1024)', None), ('m.unpack(">HI", blob)[1]', 1024), ('m.calcsize(">HI")', 6)],
     'zlib.c': [('blob = m.compress(raw([90, 88, 90]))', None), ('m.decompress(blob)[2]', 90)],

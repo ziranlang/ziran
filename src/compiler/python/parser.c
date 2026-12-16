@@ -708,6 +708,10 @@ static const char *const *library_exports(const char *module) {
                                               "algorithms_available",
                                               "file_digest",
                                               NULL};
+  static const char *const secrets_names[] = {
+      "choice",        "randbelow",      "randbits",
+      "SystemRandom",  "token_bytes",    "token_hex",
+      "token_urlsafe", "compare_digest", NULL};
   static const char *const hmac_names[] = {
       "trans_5C", "trans_36", "digest_size",    "new",
       "digest",   "HMAC",     "compare_digest", NULL};
@@ -737,6 +741,7 @@ static const char *const *library_exports(const char *module) {
                                            "RESERVED_MICROSOFT",
                                            "RESERVED_FUTURE",
                                            "uuid3",
+                                           "uuid4",
                                            "uuid5",
                                            "NAMESPACE_DNS",
                                            "NAMESPACE_URL",
@@ -944,6 +949,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "hashlib")) {
     return hashlib_names;
+  }
+  if (!strcmp(module, "secrets")) {
+    return secrets_names;
   }
   if (!strcmp(module, "hmac")) {
     return hmac_names;
@@ -1812,7 +1820,7 @@ static const char *method_receivers(const char *name) {
                  {"items", "dict"},      {"keys", "dict"},
                  {"setdefault", "dict"}, {"update", "dict"},
                  {"values", "dict"},     {"add", "set"},
-                 {"discard", "set"},     {"hex", "bytes"},
+                 {"discard", "set"},     {"hex", "bytes bytearray memoryview"},
                  {"join", "str bytes"},  {"splitlines", "str bytes"},
                  {"encode", "str"},      {"decode", "bytes bytearray"},
                  {"endswith", "str"},    {"find", "str"},
@@ -2836,6 +2844,7 @@ static const char *stdlib_module(const char *module) {
       {"tkinter.messagebox", "tkinter/tkinter_messagebox.c"},
       {"hashlib", "python/hashlib.c"},
       {"hmac", "python/hmac.c"},
+      {"secrets", "python-random/secrets.c"},
   };
 
   for (size_t i = 0; i < sizeof entries / sizeof *entries; i++) {
@@ -3404,6 +3413,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$fiIo", "python-io/io.c"},
                       {"$hashAPI", "python/hashlib.c"},
                       {"$macAPI", "python/hmac.c"},
+                      {"$randomAPI", "python-random/random.c"},
                       {"$json_strings", "python/json_strings.c"},
                       {"$pathOps", "python-pathlib/os_path.c"},
                       {"$xmlBase64", "python-binascii/base64.c"},

@@ -471,18 +471,29 @@ print("PASS hmac -> modules/python/hmac.c")
 end
 
 do
-local m64 = require("../../modules/python/buffers.c")
-local buffer = m64.bytearray(table.array(65))
+local m64 = require("../../modules/python-random/secrets.c")
+assert(m64.randbelow(1) == 0, "m64.randbelow(1)")
+assert(m64.choice(table.array(7)) == 7, "m64.choice([7])")
+local token = m64.token_urlsafe(24)
+assert(m64.compare_digest(token, token) == true, "m64.compare_digest(token, token)")
+assert(m64.compare_digest(token, "") == false, "m64.compare_digest(token, \"\")")
+assert(m64.token_hex(0) == "", "m64.token_hex(0)")
+print("PASS secrets -> modules/python-random/secrets.c")
+end
+
+do
+local m65 = require("../../modules/python/buffers.c")
+local buffer = m65.bytearray(table.array(65))
 buffer.append(66)
-local view = m64.memoryview(buffer)
+local view = m65.memoryview(buffer)
 assert(view.__getitem__(1) == 66, "view.__getitem__(1)")
 view.release()
 print("PASS builtins.buffers -> modules/python/buffers.c")
 end
 
 do
-local m65 = require("../../modules/python/builtin_io.c")
-local stream = m65.open("sdk-example.txt", "w+")
+local m66 = require("../../modules/python/builtin_io.c")
+local stream = m66.open("sdk-example.txt", "w+")
 assert(stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")")
 assert(stream.seek(0) == 0, "stream.seek(0)")
 assert(stream.read() == "ZX shared file example\n", "stream.read()")
@@ -491,7 +502,7 @@ print("PASS builtins.io -> modules/python/builtin_io.c")
 end
 
 do
-local m66 = require("../../modules/python/exceptions.c")
-assert(values.get(m66.types.ValueError("example").args, 0) == "example", "m66.types.ValueError(\"example\").args[0]")
+local m67 = require("../../modules/python/exceptions.c")
+assert(values.get(m67.types.ValueError("example").args, 0) == "example", "m67.types.ValueError(\"example\").args[0]")
 print("PASS builtins.exceptions -> modules/python/exceptions.c")
 end

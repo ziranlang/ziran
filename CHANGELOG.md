@@ -286,6 +286,11 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Generate Python `secrets` tokens and version 4 UUIDs with host randomness.
+  Support hexadecimal decoding and grouped output for Python byte buffers.
+  Resolve direct TypeScript imports for all eight entries in `python` and
+  `python-random`.
+
 - Stream and copy MD5, SHA-1 and SHA-2 hashes and keyed HMACs in Python.
   Generate name-based UUIDs with `uuid3` and `uuid5`.
 

@@ -14,6 +14,22 @@
   corpora, extension protocols and licenses; distinguish Marked API regression,
   mixed-document reference differences and prose requirements not yet inventoried.
 
+- Match NumPy 2.x removal diagnostics for ndarray itemset, newbyteorder and ptp.
+  Verify 705 comparisons on seven paths and descriptor defaults on Linux,
+  native and Chromium; retain the fixed 605-name inventory and remaining gaps.
+
+- Read Python descriptors once in getattr and suppress AttributeError for
+  hasattr and getattr defaults while preserving other exceptions and identities.
+
+- Preserve Python read-only property assignment and deletion errors, including
+  explicit object attribute methods, without evaluating property getters.
+
+- Expose portable C99 property deletion through the existing shared reflection
+  primitive, preserving non-configurable properties and avoiding accessor reads.
+
+- Initialize user exception subclasses through the shared exception registry,
+  preserving constructor arguments, subclass identity and `super().__init__`.
+
 - Add interactive benchmark charts with paired latency, ranked parity gaps,
   searchable workloads and keyboard access to actual samples. Keep the current
   65-workload comparison separate from historical experiments and show missing

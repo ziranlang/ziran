@@ -42,7 +42,64 @@ int main(void) {
     zxv_print(zx("FAIL gnumeric/document: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_method(book, "editStructure", 0, 0, 1, zx_bool(1), zx_bool(1)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(book, "cellText", 0, 1, 1), "=A2*2")) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(book, "addSheet", "Totals"), zx_bool(1))) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(book, "setCell", 1, 0, 0, "=Sheet1!$A$2"), zx_bool(1))) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(book, "renameSheet", 0, "New Tax"), zx_bool(1))) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(book, "cellText", 1, 0, 0), "='New Tax'!$A$2")) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(book, "deleteSheet", 0), zx_bool(1))) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(book, "cellText", 0, 0, 0), "=#REF!")) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
   zx_method(book, "free");
+  Value imported =
+      zx_call(zx_import("../../../../modules/gnumeric/document.c", "createCsvDocument"),
+              "alpha,2,=B1*2\r\n\"café,😀\",,3", services);
+  if (!zx_equal(zx_method(imported, "cellText", 0, 1, 0), "café,😀")) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(imported, "cellText", 0, 0, 2), "=B1*2")) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(imported, "cellDisplay", 0, 0, 2), "4")) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(imported, "cellCount"), 5)) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(imported, "csvText"), "alpha,2,4\n\"café,😀\",,3")) {
+    zxv_print(zx("FAIL gnumeric/document: assertion"));
+    return 1;
+  };
+  zx_method(imported, "free");
   zxv_print(zx("PASS gnumeric/document -> modules/gnumeric/document.c"));
   return 0;
 }

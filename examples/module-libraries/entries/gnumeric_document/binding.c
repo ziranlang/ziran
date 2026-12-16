@@ -17,11 +17,15 @@ static void zx_module_init(void) {
          _fixture_document_inputs_ts_calculations);
   zxv_export("_fixture_document_inputs_ts_calculations",
              _fixture_document_inputs_ts_calculations, "any");
+  Value v_createCsvDocument =
+      zx_import("../../../../modules/gnumeric/document.c", "createCsvDocument");
+  zx_set(api, "createCsvDocument", v_createCsvDocument);
+  zxv_export("createCsvDocument", v_createCsvDocument, "any");
   Value v_createDocument =
       zx_import("../../../../modules/gnumeric/document.c", "createDocument");
   zx_set(api, "createDocument", v_createDocument);
   zxv_export("createDocument", v_createDocument, "any");
   zxv_export("Library", api,
-             "{ _isUndefined(value: any): boolean; createDocument: any; "
-             "_fixture_document_inputs_ts_calculations: any }");
+             "{ _isUndefined(value: any): boolean; createCsvDocument: any; "
+             "createDocument: any; _fixture_document_inputs_ts_calculations: any }");
 }

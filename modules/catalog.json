@@ -23,13 +23,13 @@
   },
   "service": [
     "argon2id", "assets", "audio", "avif", "camera", "clipboard", "desktop",
-    "device-secret", "ed25519", "embedded-app", "files", "graphics", "host",
+    "device-secret", "ed25519", "embedded-app", "files", "gnumeric", "graphics", "host",
     "image-folders", "migrate", "mldsa44", "oqs", "place", "print", "private-storage",
     "process", "raster", "scroll", "server", "sqlite", "storage", "tasks", "theme",
     "tray", "websocket", "x25519"
   ],
   "compatibility": [
-    "cui", "direct2d", "gdx", "gnumeric", "love", "mui", "numpy", "pillow", "python",
+    "cui", "direct2d", "gdx", "love", "mui", "numpy", "pillow", "python",
     "python-argparse", "python-binascii", "python-codecs", "python-collections",
     "python-colorsys", "python-compression", "python-contextvars", "python-csv",
     "python-datetime", "python-difflib", "python-html", "python-io", "python-itertools",

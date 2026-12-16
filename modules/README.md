@@ -35,10 +35,10 @@ Habits, and UI components use the optional UI host.
 | `ed25519/` | Ed25519 signing and verification for compatibility with older clients |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
-| `gnumeric/` | libspreadsheet document bindings: open/save .gnumeric, .ods and .xlsx, editing and display cell text, styles, structure edits, clipboard ranges and charts |
+| `gnumeric/` | Native CSV, ODS, XLSX and Gnumeric import, CSV, ODS and Gnumeric save, plus the portable editing model using `csv` and `formula` |
 | `host/` | Optional host-service registry and provider contract |
 | `http/` | Optional asynchronous UTF-8 HTTP, cancellation and bounded responses |
-| `formula/` | Bounded integer expressions without eval, plus spreadsheet cell references in C: finding, relocating for copy and fill, sheet prefixes, column names and fifteen-digit number text |
+| `formula/` | Bounded integer expressions without eval, plus spreadsheet cell references in C: lookup, copy, structural edits, sheet renames, column names, decimal patterns and fifteen-digit number text |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `gdx/` | [libGDX compatibility](../docs/libgdx.md) via portable math, game and audio bindings |

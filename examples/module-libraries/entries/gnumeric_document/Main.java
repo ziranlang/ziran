@@ -29,7 +29,49 @@ public class Main {
         if (!(Values.equal(book.cellDisplay(0, 0, 1), "10"))) {
             throw new RuntimeException("book.cellDisplay(0, 0, 1)");
         };
+        if (!(Values.equal(book.editStructure(0, 0, 1, true, true), true))) {
+            throw new RuntimeException("book.editStructure(0, 0, 1, True, True)");
+        };
+        if (!(Values.equal(book.cellText(0, 1, 1), "=A2*2"))) {
+            throw new RuntimeException("book.cellText(0, 1, 1)");
+        };
+        if (!(Values.equal(book.addSheet("Totals"), true))) {
+            throw new RuntimeException("book.addSheet(\"Totals\")");
+        };
+        if (!(Values.equal(book.setCell(1, 0, 0, "=Sheet1!$A$2"), true))) {
+            throw new RuntimeException("book.setCell(1, 0, 0, \"=Sheet1!$A$2\")");
+        };
+        if (!(Values.equal(book.renameSheet(0, "New Tax"), true))) {
+            throw new RuntimeException("book.renameSheet(0, \"New Tax\")");
+        };
+        if (!(Values.equal(book.cellText(1, 0, 0), "='New Tax'!$A$2"))) {
+            throw new RuntimeException("book.cellText(1, 0, 0)");
+        };
+        if (!(Values.equal(book.deleteSheet(0), true))) {
+            throw new RuntimeException("book.deleteSheet(0)");
+        };
+        if (!(Values.equal(book.cellText(0, 0, 0), "=#REF!"))) {
+            throw new RuntimeException("book.cellText(0, 0, 0)");
+        };
         book.free();
+        var imported =
+            Library.createCsvDocument("alpha,2,=B1*2\r\n\"café,😀\",,3", services);
+        if (!(Values.equal(imported.cellText(0, 1, 0), "café,😀"))) {
+            throw new RuntimeException("imported.cellText(0, 1, 0)");
+        };
+        if (!(Values.equal(imported.cellText(0, 0, 2), "=B1*2"))) {
+            throw new RuntimeException("imported.cellText(0, 0, 2)");
+        };
+        if (!(Values.equal(imported.cellDisplay(0, 0, 2), "4"))) {
+            throw new RuntimeException("imported.cellDisplay(0, 0, 2)");
+        };
+        if (!(Values.equal(imported.cellCount(), 5))) {
+            throw new RuntimeException("imported.cellCount()");
+        };
+        if (!(Values.equal(imported.csvText(), "alpha,2,4\n\"café,😀\",,3"))) {
+            throw new RuntimeException("imported.csvText()");
+        };
+        imported.free();
         System.out.println("PASS gnumeric/document -> modules/gnumeric/document.c");
     }
 }

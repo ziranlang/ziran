@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share Markdown document parsing between direct callers, Marked and editor views.
+  Add explicit RFC 4180 CSV operations and separate measured format, library API
+  and native workbook coverage.
+
 - Reuse primitive Number values in shared numeric-view conversions. Six frozen
   numerical workloads improve 6.4% in warm calls; linked TSX/C99 improves
   10.4% from launch to exit, and adaptive guest warm actions improve 3.8%.

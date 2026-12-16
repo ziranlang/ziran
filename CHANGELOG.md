@@ -21,6 +21,10 @@
   against independent outputs. Compare native lowering on fixed images and
   record per-module execution counts in the [typed report](plans/zx04/suites/typed.md).
 
+- Defer Unicode classification in Python `repr` until a character needs it.
+  Programs that never use this operation can start on the C/Wasm runtime
+  without loading a regular expression engine.
+
 - Consume lazy C99 iterators in Python lists and loops when `__iter__` returns
   the iterator itself. Preserve the current position after `next()`.
   Align `itertools`, `functools` and `operator` with the same Python revision.

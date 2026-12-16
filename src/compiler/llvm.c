@@ -1,10 +1,12 @@
 /* Emit target-independent LLVM IR from the verified, reopened ZX graph.
  * Each body has its own CFG. Keep target ABI details in zx/compiled.c. */
 #include "native_emit.h"
+#include "../zx/i32.h"
 #include "../zx/opcodes.h"
 #include "../zx/lua_ops.h"
 #include "../zx/sha256.h"
 #include <inttypes.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -31,6 +33,28 @@ static void bytes(FILE *out, const char *name, const unsigned char *data, size_t
   fputs("\"\n", out);
 }
 
+enum { WORD_NONE = 0, WORD_I32 = 1, WORD_U32 = 2, WORD_BOTH = 3 };
+
+typedef struct {
+  unsigned char known;
+  unsigned char tag;
+  unsigned char is_const;
+  unsigned char word;
+  unsigned char has_i32;
+  uint32_t i32_id;
+  uint64_t bits;
+} RegFact;
+
+typedef struct {
+  FILE *out;
+  const ZxFunction *f;
+  uint32_t id;
+  RegFact *facts;
+  int has_debug_scope;
+  int has_line;
+  uint32_t line_offset;
+} Emitter;
+
 static void address(FILE *out, uint32_t pc, const char *name, uint32_t reg) {
   fprintf(out, "  %%%s%u = getelementptr %%Value, ptr %%regs, i32 %u\n", name, pc, reg);
 }
@@ -43,44 +67,160 @@ static void operation(FILE *out, const ZxInstruction *op, uint32_t id,
           names[op->op], id, offset, op->count);
 }
 
+static void emit_line_call(FILE *out, uint32_t id, uint32_t line_offset) {
+  fprintf(out,
+          "  call void @zx_op_LINE(ptr %%ctx, ptr getelementptr (i32, ptr @args%u, i32 "
+          "%u), i32 1)\n",
+          id, line_offset);
+}
+
+static void flush_line(Emitter *e) {
+  if (e->has_line) {
+    emit_line_call(e->out, e->id, e->line_offset);
+    e->has_line = 0;
+  }
+}
+
+static void invalidate_all(Emitter *e) {
+  memset(e->facts, 0, (e->f->registers ? e->f->registers : 1) * sizeof *e->facts);
+}
+
+static void clear_fact(Emitter *e, uint32_t reg) {
+  if (reg < e->f->registers) {
+    e->facts[reg] = (RegFact){0};
+  }
+}
+
+static RegFact get_fact(const Emitter *e, uint32_t reg) {
+  return reg < e->f->registers ? e->facts[reg] : (RegFact){0};
+}
+
+static int const_word(uint64_t bits, uint32_t *out) {
+  double x;
+  memcpy(&x, &bits, sizeof x);
+  if (x >= -0x1p63 && x < 0x1p63) {
+    *out = (uint32_t)(int64_t)x;
+    return 1;
+  }
+  return 0;
+}
+
+static RegFact fact_number_const(uint64_t bits) {
+  RegFact fact = {.known = 1, .tag = ZX_NUMBER, .is_const = 1, .bits = bits};
+  double x;
+  memcpy(&x, &bits, sizeof x);
+  if (!(x == 0.0 && signbit(x))) {
+    uint32_t w;
+    if (const_word(bits, &w)) {
+      if (x == (double)zx_i32_signed(w)) {
+        fact.word |= WORD_I32;
+      }
+      if (x == (double)w) {
+        fact.word |= WORD_U32;
+      }
+    }
+  }
+  return fact;
+}
+
+static void store_number_const(FILE *out, uint32_t pc, uint32_t dst, uint64_t bits) {
+  address(out, pc, "d", dst);
+  fprintf(out, "  store %%Value {i32 %u, double 0x%016" PRIX64 "}, ptr %%d%u\n",
+          ZX_NUMBER, bits, pc);
+}
+
+static void copy_register(FILE *out, uint32_t pc, uint32_t dst, uint32_t src) {
+  if (dst == src) {
+    return;
+  }
+  address(out, pc, "a", src);
+  address(out, pc, "d", dst);
+  fprintf(out, "  %%v%u = load %%Value, ptr %%a%u\n  store %%Value %%v%u, ptr %%d%u\n",
+          pc, pc, pc, pc);
+}
+
 /* Use the same truncation interval as zx_to_uint32. Ordered comparisons
  * keep NaN, infinities and out-of-range doubles out of fptosi. */
-static void word_binary(FILE *out, uint32_t k, uint32_t pc) {
+static void word_range_guard(FILE *out, uint32_t pc, int check_x, int check_y) {
+  if (check_x) {
+    fprintf(out,
+            "  %%xlo%u = fcmp oge double %%x%u, 0xC3E0000000000000\n"
+            "  %%xhi%u = fcmp olt double %%x%u, 0x43E0000000000000\n"
+            "  %%xfit%u = and i1 %%xlo%u, %%xhi%u\n",
+            pc, pc, pc, pc, pc, pc, pc);
+  }
+  if (check_y) {
+    fprintf(out,
+            "  %%ylo%u = fcmp oge double %%y%u, 0xC3E0000000000000\n"
+            "  %%yhi%u = fcmp olt double %%y%u, 0x43E0000000000000\n"
+            "  %%yfit%u = and i1 %%ylo%u, %%yhi%u\n",
+            pc, pc, pc, pc, pc, pc, pc);
+  }
+  if (check_x && check_y) {
+    fprintf(out, "  %%fits%u = and i1 %%xfit%u, %%yfit%u\n", pc, pc, pc);
+  }
+  if (check_x || check_y) {
+    fprintf(out, "  br i1 %%%s%u, label %%word%u, label %%dyn%u\nword%u:\n",
+            (check_x && check_y) ? "fits"
+            : check_x            ? "xfit"
+                                 : "yfit",
+            pc, pc, pc, pc);
+  }
+}
+
+static void word_binary(FILE *out, uint32_t k, uint32_t pc, int a_const, uint32_t xw,
+                        int a_ssa, uint32_t a_id, int b_const, uint32_t yw, int b_ssa,
+                        uint32_t b_id, int check_x, int check_y) {
   static const char *const words[] = {"and", "or", "xor", "shl", "ashr", "lshr"};
-  for (char v = 'x'; v <= 'y'; ++v) {
+  word_range_guard(out, pc, check_x, check_y);
+  char left_ref[32], right_ref[32];
+  if (a_const) {
+    snprintf(left_ref, sizeof left_ref, "%" PRId64, zx_i32_signed(xw));
+  } else if (a_ssa) {
+    snprintf(left_ref, sizeof left_ref, "%%res%u", a_id);
+  } else {
     fprintf(out,
-            "  %%%clo%u = fcmp oge double %%%c%u, 0xC3E0000000000000\n"
-            "  %%%chi%u = fcmp olt double %%%c%u, 0x43E0000000000000\n"
-            "  %%%cfit%u = and i1 %%%clo%u, %%%chi%u\n",
-            v, pc, v, pc, v, pc, v, pc, v, pc, v, pc, v, pc);
+            "  %%xi%u = fptosi double %%x%u to i64\n"
+            "  %%xw%u = trunc i64 %%xi%u to i32\n",
+            pc, pc, pc, pc);
+    snprintf(left_ref, sizeof left_ref, "%%xw%u", pc);
+  }
+  if (b_const) {
+    uint32_t rhs = k >= 15 ? (yw & 31u) : yw;
+    snprintf(right_ref, sizeof right_ref, "%" PRId64, zx_i32_signed(rhs));
+  } else if (b_ssa) {
+    if (k >= 15) {
+      fprintf(out, "  %%shift%u = and i32 %%res%u, 31\n", pc, b_id);
+      snprintf(right_ref, sizeof right_ref, "%%shift%u", pc);
+    } else {
+      snprintf(right_ref, sizeof right_ref, "%%res%u", b_id);
+    }
+  } else {
+    fprintf(out,
+            "  %%yi%u = fptosi double %%y%u to i64\n"
+            "  %%yw%u = trunc i64 %%yi%u to i32\n",
+            pc, pc, pc, pc);
+    if (k >= 15) {
+      fprintf(out, "  %%shift%u = and i32 %%yw%u, 31\n", pc, pc);
+      snprintf(right_ref, sizeof right_ref, "%%shift%u", pc);
+    } else {
+      snprintf(right_ref, sizeof right_ref, "%%yw%u", pc);
+    }
   }
   fprintf(out,
-          "  %%fits%u = and i1 %%xfit%u, %%yfit%u\n"
-          "  br i1 %%fits%u, label %%word%u, label %%dyn%u\nword%u:\n",
-          pc, pc, pc, pc, pc, pc, pc);
-  for (char v = 'x'; v <= 'y'; ++v) {
-    fprintf(out,
-            "  %%%ci%u = fptosi double %%%c%u to i64\n"
-            "  %%%cw%u = trunc i64 %%%ci%u to i32\n",
-            v, pc, v, pc, v, pc, v, pc);
-  }
-  if (k >= 15) {
-    fprintf(out, "  %%shift%u = and i32 %%yw%u, 31\n", pc, pc);
-  }
-  fprintf(out,
-          "  %%res%u = %s i32 %%xw%u, %%%s%u\n"
+          "  %%res%u = %s i32 %s, %s\n"
           "  %%v%u = %sitofp i32 %%res%u to double\n",
-          pc, words[k - 12], pc, k >= 15 ? "shift" : "yw", pc, pc, k == 17 ? "u" : "s",
-          pc);
+          pc, words[k - 12], left_ref, right_ref, pc, k == 17 ? "u" : "s", pc);
 }
 
 /* Tagged operations on non-numbers still have the language's coercion and
  * exception semantics. Only the proven numeric edge uses IEEE operations. */
-static void binary(FILE *out, const ZxInstruction *op, uint32_t id, uint32_t offset,
-                   uint32_t pc) {
+static void binary(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_t pc) {
   static const char *const ops[] = {"fadd",     "fsub",     "fmul",     "fdiv",
                                     NULL,       NULL,       "fcmp oeq", "fcmp une",
                                     "fcmp olt", "fcmp ole", "fcmp ogt", "fcmp oge"};
+  FILE *out = e->out;
+  uint32_t id = e->id;
   uint32_t k = op->args[1];
   /* Lua has distinct opcode spaces for arithmetic and comparisons. Only
      take a shared numeric path when no metamethod or conversion can run. */
@@ -96,28 +236,114 @@ static void binary(FILE *out, const ZxInstruction *op, uint32_t id, uint32_t off
   }
   int word = op->op == ZX_OP_BINARY && k >= 12 && k <= 17;
   if (!word && (k >= sizeof ops / sizeof *ops || !ops[k])) {
+    flush_line(e);
     operation(out, op, id, offset);
+    if (e->has_debug_scope) {
+      invalidate_all(e);
+    } else {
+      clear_fact(e, op->args[0]);
+    }
     return;
   }
-  address(out, pc, "a", op->args[2]);
-  address(out, pc, "b", op->args[3]);
-  address(out, pc, "d", op->args[0]);
-  fprintf(out, "  %%ta%u = load i32, ptr %%a%u\n  %%tb%u = load i32, ptr %%b%u\n", pc,
-          pc, pc, pc);
-  fprintf(out, "  %%na%u = icmp eq i32 %%ta%u, %u\n  %%nb%u = icmp eq i32 %%tb%u, %u\n",
-          pc, pc, ZX_NUMBER, pc, pc, ZX_NUMBER);
-  fprintf(out,
-          "  %%ok%u = and i1 %%na%u, %%nb%u\n  br i1 %%ok%u, label %%num%u, label "
-          "%%dyn%u\nnum%u:\n",
-          pc, pc, pc, pc, pc, pc, pc);
-  fprintf(out,
-          "  %%ax%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%bx%u = "
-          "getelementptr %%Value, ptr %%b%u, i32 0, i32 1\n",
-          pc, pc, pc, pc);
-  fprintf(out, "  %%x%u = load double, ptr %%ax%u\n  %%y%u = load double, ptr %%bx%u\n",
-          pc, pc, pc, pc);
+  uint32_t dst = op->args[0], left = op->args[2], right = op->args[3];
+  RegFact fa = get_fact(e, left), fb = get_fact(e, right);
+  uint32_t xw = 0, yw = 0;
+  int a_const_word = word && fa.is_const && const_word(fa.bits, &xw);
+  int b_const_word = word && fb.is_const && const_word(fb.bits, &yw);
+  if (word && a_const_word && b_const_word) {
+    uint32_t r = k == 12   ? (xw & yw)
+                 : k == 13 ? (xw | yw)
+                 : k == 14 ? (xw ^ yw)
+                 : k == 15 ? (xw << (yw & 31u))
+                 : k == 16 ? zx_i32_ashr(xw, yw)
+                           : (xw >> (yw & 31u));
+    double v = k == 17 ? (double)r : (double)zx_i32_signed(r);
+    uint64_t bits;
+    memcpy(&bits, &v, sizeof bits);
+    store_number_const(out, pc, dst, bits);
+    e->facts[dst] = fact_number_const(bits);
+    return;
+  }
+  if (!word && k <= 2 && fa.is_const && fb.is_const) {
+    double x, y;
+    memcpy(&x, &fa.bits, sizeof x);
+    memcpy(&y, &fb.bits, sizeof y);
+    double v = k == 0 ? x + y : k == 1 ? x - y : x * y;
+    if (isfinite(x) && isfinite(y) && isfinite(v)) {
+      uint64_t bits;
+      memcpy(&bits, &v, sizeof bits);
+      store_number_const(out, pc, dst, bits);
+      e->facts[dst] = fact_number_const(bits);
+      return;
+    }
+  }
   if (word) {
-    word_binary(out, k, pc);
+    if (k == 17 && b_const_word && (yw & 31u) == 0 && (fa.word & WORD_U32)) {
+      copy_register(out, pc, dst, left);
+      e->facts[dst] = fa;
+      return;
+    }
+    if (k == 12 && b_const_word && yw == UINT32_MAX && (fa.word & WORD_I32)) {
+      copy_register(out, pc, dst, left);
+      e->facts[dst] = fa;
+      return;
+    }
+    if (k == 12 && a_const_word && xw == UINT32_MAX && (fb.word & WORD_I32)) {
+      copy_register(out, pc, dst, right);
+      e->facts[dst] = fb;
+      return;
+    }
+  }
+  int a_num = fa.known && fa.tag == ZX_NUMBER;
+  int b_num = fb.known && fb.tag == ZX_NUMBER;
+  int a_ssa = word && !a_const_word && fa.has_i32;
+  int b_ssa = word && !b_const_word && fb.has_i32;
+  int check_x = word && !a_const_word && !a_ssa && !fa.word;
+  int check_y = word && !b_const_word && !b_ssa && !fb.word;
+  int need_tag = !a_num || !b_num;
+  int need_dyn = need_tag || check_x || check_y;
+  if (!a_const_word && !a_ssa) {
+    address(out, pc, "a", left);
+  }
+  if (!b_const_word && !b_ssa) {
+    address(out, pc, "b", right);
+  }
+  address(out, pc, "d", dst);
+  if (need_tag) {
+    if (!a_num) {
+      fprintf(out,
+              "  %%ta%u = load i32, ptr %%a%u\n  %%na%u = icmp eq i32 %%ta%u, %u\n", pc,
+              pc, pc, pc, ZX_NUMBER);
+    }
+    if (!b_num) {
+      fprintf(out,
+              "  %%tb%u = load i32, ptr %%b%u\n  %%nb%u = icmp eq i32 %%tb%u, %u\n", pc,
+              pc, pc, pc, ZX_NUMBER);
+    }
+    if (!a_num && !b_num) {
+      fprintf(out, "  %%ok%u = and i1 %%na%u, %%nb%u\n", pc, pc, pc);
+    }
+    fprintf(out, "  br i1 %%%s%u, label %%num%u, label %%dyn%u\nnum%u:\n",
+            (!a_num && !b_num) ? "ok"
+            : !a_num           ? "na"
+                               : "nb",
+            pc, pc, pc, pc);
+  }
+  if (!a_const_word && !a_ssa) {
+    fprintf(out,
+            "  %%ax%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
+            "double, ptr %%ax%u\n",
+            pc, pc, pc, pc);
+  }
+  if (!b_const_word && !b_ssa) {
+    fprintf(out,
+            "  %%bx%u = getelementptr %%Value, ptr %%b%u, i32 0, i32 1\n  %%y%u = load "
+            "double, ptr %%bx%u\n",
+            pc, pc, pc, pc);
+  }
+  if (word) {
+    word_binary(out, k, pc, a_const_word, xw, a_ssa, fa.i32_id, b_const_word, yw, b_ssa,
+                fb.i32_id, check_x, check_y);
   } else {
     fprintf(out, "  %%v%u = %s double %%x%u, %%y%u\n", pc, ops[k], pc, pc);
   }
@@ -127,32 +353,602 @@ static void binary(FILE *out, const ZxInstruction *op, uint32_t id, uint32_t off
   }
   fprintf(out,
           "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n  store i32 %u, "
-          "ptr %%d%u\n  store double %%%s%u, ptr %%dx%u\n  br label %%join%u\ndyn%u:\n",
+          "ptr %%d%u\n  store double %%%s%u, ptr %%dx%u\n",
           pc, pc, comparison ? ZX_BOOLEAN : ZX_NUMBER, pc, comparison ? "bool" : "v",
-          pc, pc, pc, pc);
-  operation(out, op, id, offset);
-  fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+          pc, pc);
+  if (need_dyn) {
+    fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
+    if (e->has_line) {
+      emit_line_call(out, id, e->line_offset);
+    }
+    operation(out, op, id, offset);
+    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+  }
+  if (e->has_debug_scope && need_dyn) {
+    invalidate_all(e);
+  }
+  if (comparison) {
+    e->facts[dst] = (RegFact){.known = 1, .tag = ZX_BOOLEAN};
+  } else if (word) {
+    if (!need_dyn || a_num || b_num) {
+      unsigned char w = k == 17 ? (b_const_word && (yw & 31u) ? WORD_BOTH : WORD_U32)
+                        : k == 12 && ((a_const_word && xw <= INT32_MAX) ||
+                                      (b_const_word && yw <= INT32_MAX))
+                            ? WORD_BOTH
+                            : WORD_I32;
+      e->facts[dst] = (RegFact){.known = 1,
+                                .tag = ZX_NUMBER,
+                                .word = w,
+                                .has_i32 = (unsigned char)!need_dyn,
+                                .i32_id = pc};
+    } else {
+      clear_fact(e, dst);
+    }
+  } else if (!need_dyn) {
+    e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER};
+  } else {
+    clear_fact(e, dst);
+  }
 }
 
-/* Lua truth differs from ZX truth for zero and empty strings. Keep the
-   intermediate booleans in their original slots for merges and inspection.
-   A preceding boolean producer in the same basic block needs no tag check. */
-static int boolean_result(const ZxInstruction *op, uint32_t reg) {
-  const uint32_t *a = op->args;
-  return (op->op == ZX_OP_BOOLEAN || op->op == ZX_OP_LUA_COMPARE ||
-          op->op == ZX_OP_LUA_TEST ||
-          (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_NOT) ||
-          (op->op == ZX_OP_UNARY && a[1] == 0) ||
-          (op->op == ZX_OP_BINARY && a[1] >= 6 && a[1] <= 11)) &&
-         a[0] == reg;
-}
-
-static void predicate(FILE *out, uint32_t i, uint32_t reg, int known, int lua) {
-  if (!known && !lua) {
+static void unary_number(Emitter *e, const ZxInstruction *op, uint32_t offset,
+                         uint32_t pc) {
+  FILE *out = e->out;
+  uint32_t dst = op->args[0], kind = op->args[1], src = op->args[2];
+  RegFact fa = get_fact(e, src);
+  uint32_t xw = 0;
+  int c_word = kind == 3 && fa.is_const && const_word(fa.bits, &xw);
+  if (c_word) {
+    double v = (double)zx_i32_signed(~xw);
+    uint64_t bits;
+    memcpy(&bits, &v, sizeof bits);
+    store_number_const(out, pc, dst, bits);
+    e->facts[dst] = fact_number_const(bits);
+    return;
+  }
+  if (kind == 1 && fa.is_const) {
+    uint64_t bits = fa.bits ^ UINT64_C(0x8000000000000000);
+    store_number_const(out, pc, dst, bits);
+    e->facts[dst] = fact_number_const(bits);
+    return;
+  }
+  if (kind == 2 && fa.known && fa.tag == ZX_NUMBER) {
+    copy_register(out, pc, dst, src);
+    e->facts[dst] = fa;
+    return;
+  }
+  int a_num = fa.known && fa.tag == ZX_NUMBER;
+  int a_ssa = kind == 3 && fa.has_i32;
+  int check_x = kind == 3 && !a_ssa && !fa.word;
+  int need_dyn = !a_num || check_x;
+  if (!a_ssa) {
+    address(out, pc, "a", src);
+  }
+  address(out, pc, "d", dst);
+  if (!a_num) {
+    fprintf(
+        out,
+        "  %%ta%u = load i32, ptr %%a%u\n  %%na%u = icmp eq i32 %%ta%u, %u\n  br i1 "
+        "%%na%u, label %%num%u, label %%dyn%u\nnum%u:\n",
+        pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc);
+  }
+  if (!a_ssa) {
     fprintf(out,
-            "  %%t%u = call i32 @zx_ir_truth(ptr %%ctx, i32 %u)\n  %%cond%u = icmp ne "
-            "i32 %%t%u, 0\n",
-            i, reg, i, i);
+            "  %%ax%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
+            "double, ptr %%ax%u\n",
+            pc, pc, pc, pc);
+  }
+  if (kind == 3) {
+    word_range_guard(out, pc, check_x, 0);
+    if (a_ssa) {
+      fprintf(out,
+              "  %%res%u = xor i32 %%res%u, -1\n"
+              "  %%v%u = sitofp i32 %%res%u to double\n",
+              pc, fa.i32_id, pc, pc);
+    } else {
+      fprintf(out,
+              "  %%xi%u = fptosi double %%x%u to i64\n"
+              "  %%xw%u = trunc i64 %%xi%u to i32\n"
+              "  %%res%u = xor i32 %%xw%u, -1\n"
+              "  %%v%u = sitofp i32 %%res%u to double\n",
+              pc, pc, pc, pc, pc, pc, pc, pc);
+    }
+  } else if (kind == 1) {
+    fprintf(out, "  %%v%u = fneg double %%x%u\n", pc, pc);
+  }
+  fprintf(out,
+          "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n  store i32 %u, "
+          "ptr %%d%u\n  store double %%%s%u, ptr %%dx%u\n",
+          pc, pc, ZX_NUMBER, pc, kind == 2 ? "x" : "v", pc, pc);
+  if (need_dyn) {
+    fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
+    if (e->has_line) {
+      emit_line_call(out, e->id, e->line_offset);
+    }
+    operation(out, op, e->id, offset);
+    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+  }
+  if (e->has_debug_scope && need_dyn) {
+    invalidate_all(e);
+  }
+  if (!need_dyn) {
+    e->facts[dst] = (RegFact){.known = 1,
+                              .tag = ZX_NUMBER,
+                              .word = kind == 3 ? WORD_I32 : WORD_NONE,
+                              .has_i32 = (unsigned char)(kind == 3),
+                              .i32_id = pc};
+  } else {
+    clear_fact(e, dst);
+  }
+}
+
+static int register_dead_after(const ZxFunction *f, const unsigned char *label,
+                               uint32_t start, uint32_t reg) {
+  for (uint32_t j = start; j < f->length && !label[j]; j++) {
+    const ZxInstruction *op = f->code + j;
+    const uint32_t *a = op->args;
+    switch (op->op) {
+    case ZX_OP_CLEAR:
+      if (reg >= a[0] && reg < a[0] + a[1]) {
+        return 1;
+      }
+      break;
+    case ZX_OP_LINE:
+    case ZX_OP_LUA_DEBUG_INFO:
+      break;
+    case ZX_OP_NUMBER:
+    case ZX_OP_BOOLEAN:
+    case ZX_OP_NULL:
+    case ZX_OP_UNDEFINED:
+      if (a[0] == reg) {
+        return 1;
+      }
+      break;
+    case ZX_OP_MOVE:
+      if (a[1] == reg) {
+        return 0;
+      }
+      if (a[0] == reg) {
+        return 1;
+      }
+      break;
+    case ZX_OP_BINARY:
+      if (a[2] == reg || a[3] == reg) {
+        return 0;
+      }
+      if (a[0] == reg) {
+        return 1;
+      }
+      break;
+    default:
+      return 0;
+    }
+  }
+  return 0;
+}
+
+static void imul_call(Emitter *e, const ZxInstruction *builtin,
+                      const ZxInstruction *call, uint32_t offset, uint32_t pc) {
+  FILE *out = e->out;
+  uint32_t dst = call->args[0], left = call->args[2], right = call->args[3];
+  RegFact fa = get_fact(e, left), fb = get_fact(e, right);
+  uint32_t xw = 0, yw = 0;
+  int a_const = fa.is_const && const_word(fa.bits, &xw);
+  int b_const = fb.is_const && const_word(fb.bits, &yw);
+  if (a_const && b_const) {
+    double v = (double)zx_i32_signed(xw * yw);
+    uint64_t bits;
+    memcpy(&bits, &v, sizeof bits);
+    store_number_const(out, pc, dst, bits);
+    e->facts[dst] = fact_number_const(bits);
+    return;
+  }
+  int a_num = fa.known && fa.tag == ZX_NUMBER;
+  int b_num = fb.known && fb.tag == ZX_NUMBER;
+  int a_ssa = !a_const && fa.has_i32;
+  int b_ssa = !b_const && fb.has_i32;
+  int check_x = !a_const && !a_ssa && !fa.word;
+  int check_y = !b_const && !b_ssa && !fb.word;
+  int need_tag = !a_num || !b_num;
+  int need_dyn = need_tag || check_x || check_y;
+  if (!a_const && !a_ssa) {
+    address(out, pc, "a", left);
+  }
+  if (!b_const && !b_ssa) {
+    address(out, pc, "b", right);
+  }
+  address(out, pc, "d", dst);
+  if (need_tag) {
+    if (!a_num) {
+      fprintf(out,
+              "  %%ta%u = load i32, ptr %%a%u\n  %%na%u = icmp eq i32 %%ta%u, %u\n", pc,
+              pc, pc, pc, ZX_NUMBER);
+    }
+    if (!b_num) {
+      fprintf(out,
+              "  %%tb%u = load i32, ptr %%b%u\n  %%nb%u = icmp eq i32 %%tb%u, %u\n", pc,
+              pc, pc, pc, ZX_NUMBER);
+    }
+    if (!a_num && !b_num) {
+      fprintf(out, "  %%ok%u = and i1 %%na%u, %%nb%u\n", pc, pc, pc);
+    }
+    fprintf(out, "  br i1 %%%s%u, label %%num%u, label %%dyn%u\nnum%u:\n",
+            (!a_num && !b_num) ? "ok"
+            : !a_num           ? "na"
+                               : "nb",
+            pc, pc, pc, pc);
+  }
+  if (!a_const && !a_ssa) {
+    fprintf(out,
+            "  %%ax%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
+            "double, ptr %%ax%u\n",
+            pc, pc, pc, pc);
+  }
+  if (!b_const && !b_ssa) {
+    fprintf(out,
+            "  %%bx%u = getelementptr %%Value, ptr %%b%u, i32 0, i32 1\n  %%y%u = load "
+            "double, ptr %%bx%u\n",
+            pc, pc, pc, pc);
+  }
+  word_range_guard(out, pc, check_x, check_y);
+  char left_ref[32], right_ref[32];
+  if (a_const) {
+    snprintf(left_ref, sizeof left_ref, "%" PRId64, zx_i32_signed(xw));
+  } else if (a_ssa) {
+    snprintf(left_ref, sizeof left_ref, "%%res%u", fa.i32_id);
+  } else {
+    fprintf(
+        out,
+        "  %%xi%u = fptosi double %%x%u to i64\n  %%xw%u = trunc i64 %%xi%u to i32\n",
+        pc, pc, pc, pc);
+    snprintf(left_ref, sizeof left_ref, "%%xw%u", pc);
+  }
+  if (b_const) {
+    snprintf(right_ref, sizeof right_ref, "%" PRId64, zx_i32_signed(yw));
+  } else if (b_ssa) {
+    snprintf(right_ref, sizeof right_ref, "%%res%u", fb.i32_id);
+  } else {
+    fprintf(
+        out,
+        "  %%yi%u = fptosi double %%y%u to i64\n  %%yw%u = trunc i64 %%yi%u to i32\n",
+        pc, pc, pc, pc);
+    snprintf(right_ref, sizeof right_ref, "%%yw%u", pc);
+  }
+  fprintf(out,
+          "  %%res%u = mul i32 %s, %s\n  %%v%u = sitofp i32 %%res%u to double\n"
+          "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n  store i32 %u, "
+          "ptr %%d%u\n  store double %%v%u, ptr %%dx%u\n",
+          pc, left_ref, right_ref, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc);
+  if (need_dyn) {
+    fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
+    if (e->has_line) {
+      emit_line_call(out, e->id, e->line_offset);
+    }
+    operation(out, builtin, e->id, offset);
+    operation(out, call, e->id, offset + builtin->count);
+    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+  }
+  if (e->has_debug_scope && need_dyn) {
+    invalidate_all(e);
+  }
+  e->facts[dst] = (RegFact){.known = 1,
+                            .tag = ZX_NUMBER,
+                            .word = WORD_I32,
+                            .has_i32 = (unsigned char)!need_dyn,
+                            .i32_id = pc};
+}
+
+static void i32_load_operand(Emitter *e, uint32_t pc, char side, uint32_t reg,
+                             char out_ref[32]) {
+  RegFact f = get_fact(e, reg);
+  uint32_t w = 0;
+  if (f.is_const && const_word(f.bits, &w)) {
+    snprintf(out_ref, 32, "%" PRId64, zx_i32_signed(w));
+    return;
+  }
+  if (f.has_i32) {
+    snprintf(out_ref, 32, "%%res%u", f.i32_id);
+    return;
+  }
+  char aname[4] = {side, 0};
+  address(e->out, pc, aname, reg);
+  fprintf(e->out,
+          "  %%%cp%u = getelementptr %%Value, ptr %%%c%u, i32 0, i32 1\n"
+          "  %%%cd%u = load double, ptr %%%cp%u\n"
+          "  %%%cw%u = fptoui double %%%cd%u to i32\n",
+          side, pc, side, pc, side, pc, side, pc, side, pc, side, pc);
+  snprintf(out_ref, 32, "%%%cw%u", side, pc);
+}
+
+/* Lower verified ZX04 i32 instructions directly to native LLVM i32.
+   All verified i32 operands carry exact unsigned 32-bit patterns in Number slots.
+   Trapping divisions and out-of-range float conversions defer to zx_op_I32. */
+static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_t pc) {
+  FILE *out = e->out;
+  uint32_t dst = op->args[0], kind = op->args[1], mode = op->args[2];
+  uint32_t left = op->args[3], right = op->args[4];
+  if (kind == V3_CONVERT) {
+    if (mode == 3 || mode == 4) {
+      char lhs[32];
+      i32_load_operand(e, pc, 'a', left, lhs);
+      address(out, pc, "d", dst);
+      fprintf(out,
+              "  %%res%u = add i32 %s, 0\n"
+              "  %%v%u = %sitofp i32 %%res%u to double\n"
+              "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+              "  store i32 %u, ptr %%d%u\n"
+              "  store double %%v%u, ptr %%dx%u\n",
+              pc, lhs, pc, mode == 3 ? "s" : "u", pc, pc, pc, ZX_NUMBER, pc, pc, pc);
+      e->facts[dst] = (RegFact){.known = 1,
+                                .tag = ZX_NUMBER,
+                                .word = mode == 3 ? WORD_I32 : WORD_U32,
+                                .has_i32 = 1,
+                                .i32_id = pc};
+      return;
+    }
+    if (mode == 5 || mode == 6) {
+      address(out, pc, "a", left);
+      address(out, pc, "d", dst);
+      fprintf(out,
+              "  %%ap%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n"
+              "  %%ad%u = load double, ptr %%ap%u\n"
+              "  %%tr%u = call double @llvm.trunc.f64(double %%ad%u)\n"
+              "  %%lo%u = fcmp oge double %%tr%u, %s\n"
+              "  %%hi%u = fcmp ole double %%tr%u, %s\n"
+              "  %%ok%u = and i1 %%lo%u, %%hi%u\n"
+              "  br i1 %%ok%u, label %%hit%u, label %%dyn%u\nhit%u:\n",
+              pc, pc, pc, pc, pc, pc, pc, pc,
+              mode == 5 ? "0xC1E0000000000000" : "0x0000000000000000", pc, pc,
+              mode == 5 ? "0x41DFFFFFFFC00000" : "0x41EFFFFFFFE00000", pc, pc, pc, pc,
+              pc, pc, pc);
+      fprintf(out,
+              "  %%res%u = fpto%si double %%tr%u to i32\n"
+              "  %%v%u = uitofp i32 %%res%u to double\n"
+              "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+              "  store i32 %u, ptr %%d%u\n"
+              "  store double %%v%u, ptr %%dx%u\n"
+              "  br label %%join%u\ndyn%u:\n",
+              pc, mode == 5 ? "s" : "u", pc, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc,
+              pc);
+      if (e->has_line) {
+        emit_line_call(out, e->id, e->line_offset);
+      }
+      operation(out, op, e->id, offset);
+      fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+      if (e->has_debug_scope) {
+        invalidate_all(e);
+      }
+      e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
+      return;
+    }
+    flush_line(e);
+    operation(out, op, e->id, offset);
+    if (e->has_debug_scope) {
+      invalidate_all(e);
+    } else {
+      clear_fact(e, dst);
+    }
+    return;
+  }
+  if (kind == V3_COMPARE) {
+    static const char *const preds[] = {"eq",  "ne",  "slt", "sle", "sgt",
+                                        "sge", "ult", "ule", "ugt", "uge"};
+    if (mode >= sizeof preds / sizeof *preds) {
+      flush_line(e);
+      operation(out, op, e->id, offset);
+      clear_fact(e, dst);
+      return;
+    }
+    char lhs[32], rhs[32];
+    i32_load_operand(e, pc, 'a', left, lhs);
+    i32_load_operand(e, pc, 'b', right, rhs);
+    address(out, pc, "d", dst);
+    fprintf(out,
+            "  %%cmp%u = icmp %s i32 %s, %s\n"
+            "  %%v%u = uitofp i1 %%cmp%u to double\n"
+            "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+            "  store i32 %u, ptr %%d%u\n"
+            "  store double %%v%u, ptr %%dx%u\n",
+            pc, preds[mode], lhs, rhs, pc, pc, pc, pc, ZX_BOOLEAN, pc, pc, pc);
+    e->facts[dst] = (RegFact){.known = 1, .tag = ZX_BOOLEAN};
+    return;
+  }
+  if (kind == V3_NEG) {
+    char lhs[32];
+    i32_load_operand(e, pc, 'a', left, lhs);
+    address(out, pc, "d", dst);
+    fprintf(out,
+            "  %%res%u = sub i32 0, %s\n"
+            "  %%v%u = uitofp i32 %%res%u to double\n"
+            "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+            "  store i32 %u, ptr %%d%u\n"
+            "  store double %%v%u, ptr %%dx%u\n",
+            pc, lhs, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc);
+    e->facts[dst] = (RegFact){
+        .known = 1, .tag = ZX_NUMBER, .word = WORD_U32, .has_i32 = 1, .i32_id = pc};
+    return;
+  }
+  if (kind == V3_SDIV || kind == V3_UDIV || kind == V3_SREM || kind == V3_UREM) {
+    char lhs[32], rhs[32];
+    i32_load_operand(e, pc, 'a', left, lhs);
+    i32_load_operand(e, pc, 'b', right, rhs);
+    address(out, pc, "d", dst);
+    fprintf(out,
+            "  %%nz%u = icmp ne i32 %s, 0\n"
+            "  br i1 %%nz%u, label %%hit%u, label %%dyn%u\nhit%u:\n",
+            pc, rhs, pc, pc, pc, pc);
+    if (kind == V3_SDIV || kind == V3_SREM) {
+      /* Widen to i64 so INT32_MIN / -1 matches zx_i32 without UB. */
+      fprintf(out,
+              "  %%sx%u = sext i32 %s to i64\n"
+              "  %%sy%u = sext i32 %s to i64\n"
+              "  %%q%u = %s i64 %%sx%u, %%sy%u\n"
+              "  %%res%u = trunc i64 %%q%u to i32\n",
+              pc, lhs, pc, rhs, pc, kind == V3_SDIV ? "sdiv" : "srem", pc, pc, pc, pc);
+    } else {
+      fprintf(out, "  %%res%u = %s i32 %s, %s\n", pc, kind == V3_UDIV ? "udiv" : "urem",
+              lhs, rhs);
+    }
+    fprintf(out,
+            "  %%v%u = uitofp i32 %%res%u to double\n"
+            "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+            "  store i32 %u, ptr %%d%u\n"
+            "  store double %%v%u, ptr %%dx%u\n"
+            "  br label %%join%u\ndyn%u:\n",
+            pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc, pc);
+    if (e->has_line) {
+      emit_line_call(out, e->id, e->line_offset);
+    }
+    operation(out, op, e->id, offset);
+    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+    if (e->has_debug_scope) {
+      invalidate_all(e);
+    }
+    e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
+    return;
+  }
+  const char *mnemonic = kind == V3_ADD    ? "add"
+                         : kind == V3_SUB  ? "sub"
+                         : kind == V3_MUL  ? "mul"
+                         : kind == V3_BAND ? "and"
+                         : kind == V3_BOR  ? "or"
+                         : kind == V3_XOR  ? "xor"
+                         : kind == V3_SHL  ? "shl"
+                         : kind == V3_LSHR ? "lshr"
+                         : kind == V3_ASHR ? "ashr"
+                                           : NULL;
+  if (!mnemonic) {
+    flush_line(e);
+    operation(out, op, e->id, offset);
+    if (e->has_debug_scope) {
+      invalidate_all(e);
+    } else {
+      clear_fact(e, dst);
+    }
+    return;
+  }
+  char lhs[32], rhs[32];
+  i32_load_operand(e, pc, 'a', left, lhs);
+  i32_load_operand(e, pc, 'b', right, rhs);
+  if (kind == V3_SHL || kind == V3_LSHR || kind == V3_ASHR) {
+    fprintf(out, "  %%sh%u = and i32 %s, 31\n", pc, rhs);
+    snprintf(rhs, sizeof rhs, "%%sh%u", pc);
+  }
+  address(out, pc, "d", dst);
+  fprintf(out,
+          "  %%res%u = %s i32 %s, %s\n"
+          "  %%v%u = uitofp i32 %%res%u to double\n"
+          "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+          "  store i32 %u, ptr %%d%u\n"
+          "  store double %%v%u, ptr %%dx%u\n",
+          pc, mnemonic, lhs, rhs, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc);
+  e->facts[dst] = (RegFact){
+      .known = 1, .tag = ZX_NUMBER, .word = WORD_U32, .has_i32 = 1, .i32_id = pc};
+}
+
+static void i32_argument(Emitter *e, const ZxInstruction *op, uint32_t offset,
+                         uint32_t pc) {
+  FILE *out = e->out;
+  uint32_t dst = op->args[0], index = op->args[1];
+  if (index >= e->f->arity) {
+    flush_line(e);
+    operation(out, op, e->id, offset);
+    if (e->has_debug_scope) {
+      invalidate_all(e);
+    }
+    e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
+    return;
+  }
+  int known_num = e->f->parameters[index] == ZX_NUMBER;
+  fprintf(out, "  %%a%u = getelementptr %%Value, ptr %%args, i32 %u\n", pc, index);
+  address(out, pc, "d", dst);
+  if (!known_num) {
+    fprintf(
+        out,
+        "  %%ta%u = load i32, ptr %%a%u\n  %%na%u = icmp eq i32 %%ta%u, %u\n  br i1 "
+        "%%na%u, label %%num%u, label %%dyn%u\nnum%u:\n",
+        pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc);
+  }
+  fprintf(out,
+          "  %%ax%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n"
+          "  %%x%u = load double, ptr %%ax%u\n"
+          "  %%lo%u = fcmp oge double %%x%u, 0x0000000000000000\n"
+          "  %%hi%u = fcmp ole double %%x%u, 0x41EFFFFFFFE00000\n"
+          "  %%in%u = and i1 %%lo%u, %%hi%u\n"
+          "  br i1 %%in%u, label %%rng%u, label %%dyn%u\nrng%u:\n"
+          "  %%res%u = fptoui double %%x%u to i32\n"
+          "  %%rt%u = uitofp i32 %%res%u to double\n"
+          "  %%ex%u = fcmp oeq double %%rt%u, %%x%u\n"
+          "  br i1 %%ex%u, label %%hit%u, label %%dyn%u\nhit%u:\n"
+          "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+          "  store i32 %u, ptr %%d%u\n"
+          "  store double %%rt%u, ptr %%dx%u\n"
+          "  br label %%join%u\ndyn%u:\n",
+          pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc,
+          pc, pc, pc, pc, pc, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc, pc);
+  if (e->has_line) {
+    emit_line_call(out, e->id, e->line_offset);
+  }
+  operation(out, op, e->id, offset);
+  fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+  if (e->has_debug_scope) {
+    invalidate_all(e);
+  }
+  e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER, .word = WORD_U32};
+}
+
+static void predicate(Emitter *e, uint32_t i, uint32_t reg, int lua) {
+  FILE *out = e->out;
+  RegFact f = get_fact(e, reg);
+  if (f.known && f.tag == ZX_BOOLEAN) {
+    address(out, i, "a", reg);
+    fprintf(out,
+            "  %%p%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
+            "double, ptr %%p%u\n  %%cond%u = fcmp une double %%x%u, 0.0\n",
+            i, i, i, i, i, i);
+    return;
+  }
+  if (!lua) {
+    if (f.known && f.tag == ZX_NUMBER) {
+      address(out, i, "a", reg);
+      fprintf(
+          out,
+          "  %%p%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
+          "double, ptr %%p%u\n  %%cond%u = fcmp one double %%x%u, 0.0\n",
+          i, i, i, i, i, i);
+      return;
+    }
+    if (f.known && (f.tag == ZX_VOID || f.tag == ZX_NULL)) {
+      fprintf(out, "  %%cond%u = or i1 false, false\n", i);
+      return;
+    }
+    address(out, i, "a", reg);
+    fprintf(out,
+            "  %%tag%u = load i32, ptr %%a%u\n  %%in%u = icmp eq i32 %%tag%u, %u\n  "
+            "%%ib%u = icmp eq i32 %%tag%u, %u\n  %%inb%u = or i1 %%in%u, %%ib%u\n  "
+            "br i1 %%inb%u, label %%pnum%u, label %%poth%u\npnum%u:\n",
+            i, i, i, i, ZX_NUMBER, i, i, ZX_BOOLEAN, i, i, i, i, i, i, i);
+    fprintf(out,
+            "  %%p%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
+            "double, ptr %%p%u\n  %%pn%u = fcmp one double %%x%u, 0.0\n  br label "
+            "%%pjoin%u\npoth%u:\n",
+            i, i, i, i, i, i, i, i);
+    fprintf(out,
+            "  %%iv%u = icmp eq i32 %%tag%u, %u\n  %%iu%u = icmp eq i32 %%tag%u, %u\n  "
+            "%%ivn%u = or i1 %%iv%u, %%iu%u\n  br i1 %%ivn%u, label %%pjoin%u, label "
+            "%%pdyn%u\npdyn%u:\n",
+            i, i, ZX_VOID, i, i, ZX_NULL, i, i, i, i, i, i, i);
+    fprintf(out,
+            "  %%is%u = icmp eq i32 %%tag%u, %u\n  %%id%u = icmp eq i32 %%tag%u, %u\n  "
+            "%%isd%u = or i1 %%is%u, %%id%u\n  br i1 %%isd%u, label %%pcall%u, label "
+            "%%pjoin%u\npcall%u:\n",
+            i, i, ZX_STRING, i, i, ZX_USERDATA, i, i, i, i, i, i, i);
+    fprintf(
+        out,
+        "  %%t%u = call i32 @zx_ir_truth(ptr %%ctx, i32 %u)\n  %%pc%u = icmp ne i32 "
+        "%%t%u, 0\n  br label %%pjoin%u\npjoin%u:\n  %%cond%u = phi i1 [ %%pn%u, "
+        "%%pnum%u ], [ false, %%poth%u ], [ true, %%pdyn%u ], [ %%pc%u, %%pcall%u ]\n",
+        i, reg, i, i, i, i, i, i, i, i, i, i, i);
     return;
   }
   address(out, i, "a", reg);
@@ -160,10 +956,6 @@ static void predicate(FILE *out, uint32_t i, uint32_t reg, int known, int lua) {
           "  %%p%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n  %%x%u = load "
           "double, ptr %%p%u\n",
           i, i, i, i);
-  if (known) {
-    fprintf(out, "  %%cond%u = fcmp une double %%x%u, 0.0\n", i, i);
-    return;
-  }
   fprintf(out,
           "  %%tag%u = load i32, ptr %%a%u\n  %%def%u = icmp ne i32 %%tag%u, %u\n  "
           "%%nn%u = icmp ne i32 %%tag%u, %u\n",
@@ -175,33 +967,38 @@ static void predicate(FILE *out, uint32_t i, uint32_t reg, int known, int lua) {
           i, i, i, i, i, ZX_BOOLEAN, i, i, i, i, i, i);
 }
 
-static void test_value(FILE *out, const ZxInstruction *op, uint32_t i, int preceding) {
+static void test_value(Emitter *e, const ZxInstruction *op, uint32_t i) {
   int invert = op->op != ZX_OP_LUA_TEST;
   uint32_t reg = op->args[invert ? 2 : 1];
-  predicate(out, i, reg, preceding && boolean_result(op - 1, reg),
-            op->op != ZX_OP_UNARY);
+  predicate(e, i, reg, op->op != ZX_OP_UNARY);
   if (invert) {
-    fprintf(out, "  %%inv%u = xor i1 %%cond%u, true\n", i, i);
+    fprintf(e->out, "  %%inv%u = xor i1 %%cond%u, true\n", i, i);
   }
-  address(out, i, "d", op->args[0]);
-  fprintf(out,
+  address(e->out, i, "d", op->args[0]);
+  fprintf(e->out,
           "  %%v%u = uitofp i1 %%%s%u to double\n  %%dx%u = getelementptr %%Value, ptr "
           "%%d%u, i32 0, i32 1\n  store i32 %u, ptr %%d%u\n  store double %%v%u, ptr "
           "%%dx%u\n",
           i, invert ? "inv" : "cond", i, i, i, ZX_BOOLEAN, i, i, i);
+  e->facts[op->args[0]] = (RegFact){.known = 1, .tag = ZX_BOOLEAN};
 }
 
 static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
   size_t words = 0;
   unsigned char *label = calloc((size_t)f->length + 1, 1);
   unsigned char *boxed = calloc(f->locals ? f->locals : 1, 1);
-  if (!label || !boxed) {
+  RegFact *facts = calloc(f->registers ? f->registers : 1, sizeof *facts);
+  if (!label || !boxed || !facts) {
     zx_error("out of memory");
   }
+  int has_debug_scope = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
     if (op->op >= sizeof names / sizeof *names || !names[op->op]) {
       zx_error("unknown native instruction");
+    }
+    if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
+      has_debug_scope = 1;
     }
     if (op->op == ZX_OP_CELL_LOCAL) {
       if (op->args[1] >= f->locals) {
@@ -241,6 +1038,8 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
           : heat > 0        ? "hot"
           : heat < 0        ? "cold"
                             : "");
+  Emitter e = {
+      .out = out, .f = f, .id = id, .facts = facts, .has_debug_scope = has_debug_scope};
   int terminated = 0;
   offset = 0;
   for (uint32_t i = 0; i < f->length; i++) {
@@ -248,9 +1047,14 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
     const uint32_t *a = op->args;
     if (label[i]) {
       if (!terminated) {
+        if (op->op != ZX_OP_LINE) {
+          flush_line(&e);
+        }
         fprintf(out, "  br label %%L%u\n", i);
       }
       fprintf(out, "L%u:\n", i);
+      e.has_line = 0;
+      invalidate_all(&e);
     }
     terminated = 0;
     /* A field read often spans three operations. Only fuse a straight-line
@@ -259,20 +1063,44 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
     if ((capture || op->op == ZX_OP_STRING) && f->length - i > 1 + capture &&
         !label[i + 1] && !label[i + 1 + capture] && op[capture].op == ZX_OP_STRING &&
         op[capture + 1].op == ZX_OP_LUA_INDEX) {
+      flush_line(&e);
       fprintf(out,
               "  call void @zx_ir_field(ptr %%ctx, ptr getelementptr (i32, ptr "
               "@args%u, i32 %u), i32 %u)\n",
               id, offset, capture);
+      if (e.has_debug_scope) {
+        invalidate_all(&e);
+      } else {
+        if (capture) {
+          clear_fact(&e, op[0].args[0]);
+        }
+        clear_fact(&e, op[capture].args[0]);
+        clear_fact(&e, op[capture + 1].args[0]);
+      }
       i += 1 + capture;
       offset += 6 + 2 * capture;
       continue;
     }
+    if (op->op == ZX_OP_BUILTIN && a[1] == ZX_BUILTIN_IMUL && i + 1 < f->length &&
+        !label[i + 1] && op[1].op == ZX_OP_CALL && op[1].count == 4 &&
+        op[1].args[1] == a[0] && op[1].args[2] != a[0] && op[1].args[3] != a[0] &&
+        (op[1].args[0] == a[0] || register_dead_after(f, label, i + 2, a[0]))) {
+      imul_call(&e, op, op + 1, offset, i);
+      offset += op->count + op[1].count;
+      i++;
+      continue;
+    }
     switch (op->op) {
     case ZX_OP_RETURN:
+      flush_line(&e);
       fprintf(out, "  ret i32 %u\n", a[0]);
       terminated = 1;
       break;
     case ZX_OP_JUMP:
+      if (f->code[a[0]].op != ZX_OP_LINE) {
+        flush_line(&e);
+      }
+      e.has_line = 0;
       if (a[0] < i) {
         fprintf(out, "  call void @zx_ir_backedge(ptr %%ctx, i32 %u, i32 %u)\n", a[0],
                 i);
@@ -286,9 +1114,18 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
       if (a[1] <= i) {
         fputs("  call void @zx_ir_poll(ptr %ctx)\n", out);
       }
-      predicate(out, i, a[0], i && !label[i] && boolean_result(op - 1, a[0]), 0);
+      predicate(&e, i, a[0], 0);
+      if (i + 1 >= f->length || f->code[i + 1].op != ZX_OP_LINE ||
+          f->code[a[1]].op != ZX_OP_LINE) {
+        flush_line(&e);
+      }
+      e.has_line = 0;
       fprintf(out, "  br i1 %%cond%u, label %%L%u, label %%L%u\n", i, i + 1, a[1]);
       terminated = 1;
+      break;
+    case ZX_OP_LINE:
+      e.has_line = 1;
+      e.line_offset = offset;
       break;
     case ZX_OP_NUMBER:
     case ZX_OP_BOOLEAN:
@@ -304,6 +1141,11 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
       address(out, i, "d", a[0]);
       fprintf(out, "  store %%Value {i32 %u, double 0x%016" PRIX64 "}, ptr %%d%u\n",
               tag, bits, i);
+      if (tag == ZX_NUMBER) {
+        facts[a[0]] = fact_number_const(bits);
+      } else {
+        facts[a[0]] = (RegFact){.known = 1, .tag = (unsigned char)tag};
+      }
       break;
     }
     case ZX_OP_LUA_TEST:
@@ -312,9 +1154,17 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
       if (op->op == ZX_OP_LUA_TEST ||
           (op->op == ZX_OP_LUA_UNARY && a[1] == ZX_LUA_NOT) ||
           (op->op == ZX_OP_UNARY && !a[1])) {
-        test_value(out, op, i, i && !label[i]);
+        test_value(&e, op, i);
+      } else if (op->op == ZX_OP_UNARY && a[1] >= 1 && a[1] <= 3) {
+        unary_number(&e, op, offset, i);
       } else {
+        flush_line(&e);
         operation(out, op, id, offset);
+        if (e.has_debug_scope) {
+          invalidate_all(&e);
+        } else {
+          clear_fact(&e, a[0]);
+        }
       }
       break;
     case ZX_OP_CLEAR:
@@ -322,10 +1172,19 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
         zx_error("bad native register range");
       }
       if (a[1] > 16) {
-        operation(out, op, id, offset);
+        address(out, i, "d", a[0]);
+        fprintf(out,
+                "  %%szp%u = getelementptr %%Value, ptr null, i32 %u\n"
+                "  %%sz%u = ptrtoint ptr %%szp%u to i64\n"
+                "  call void @llvm.memset.p0.i64(ptr %%d%u, i8 0, i64 %%sz%u, i1 "
+                "false)\n",
+                i, a[1], i, i, i, i);
       } else if (a[1]) {
         address(out, i, "d", a[0]);
         fprintf(out, "  store [%u x %%Value] zeroinitializer, ptr %%d%u\n", a[1], i);
+      }
+      for (uint32_t j = 0; j < a[1]; j++) {
+        facts[a[0] + j] = (RegFact){.known = 1, .tag = ZX_VOID};
       }
       break;
     case ZX_OP_LUA_DEBUG_INFO:
@@ -341,7 +1200,13 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
         zx_error("bad native local");
       }
       if (boxed[slot] && op->op != ZX_OP_LOCAL_NEW) {
+        flush_line(&e);
         operation(out, op, id, offset);
+        if (e.has_debug_scope) {
+          invalidate_all(&e);
+        } else if (read) {
+          clear_fact(&e, a[0]);
+        }
         break;
       }
       address(out, i, read ? "d" : "a", a[read ? 0 : 1]);
@@ -350,6 +1215,9 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
       fprintf(out,
               "  %%v%u = load %%Value, ptr %%a%u\n  store %%Value %%v%u, ptr %%d%u\n",
               i, i, i, i);
+      if (read) {
+        clear_fact(&e, a[0]);
+      }
       break;
     }
     case ZX_OP_ARGUMENT:
@@ -369,24 +1237,44 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
                   "  br label %%join%u\nabsent%u:\n  store %%Value zeroinitializer, "
                   "ptr %%d%u\n  br label %%join%u\njoin%u:\n",
                   i, i, i, i, i);
+          clear_fact(&e, a[0]);
           break;
         }
         fprintf(out, "  %%a%u = getelementptr %%Value, ptr %%args, i32 %u\n", i, a[1]);
+        address(out, i, "d", a[0]);
+        fprintf(out,
+                "  %%v%u = load %%Value, ptr %%a%u\n  store %%Value %%v%u, ptr %%d%u\n",
+                i, i, i, i);
+        unsigned char ptype = f->parameters[a[1]];
+        if (ptype == ZX_NUMBER || ptype == ZX_BOOLEAN) {
+          facts[a[0]] = (RegFact){.known = 1, .tag = ptype};
+        } else {
+          clear_fact(&e, a[0]);
+        }
       } else {
-        address(out, i, "a", a[1]);
+        copy_register(out, i, a[0], a[1]);
+        facts[a[0]] = get_fact(&e, a[1]);
       }
-      address(out, i, "d", a[0]);
-      fprintf(out,
-              "  %%v%u = load %%Value, ptr %%a%u\n  store %%Value %%v%u, ptr %%d%u\n",
-              i, i, i, i);
       break;
     case ZX_OP_LUA_COMPARE:
     case ZX_OP_LUA_ARITH:
     case ZX_OP_BINARY:
-      binary(out, op, id, offset, i);
+      binary(&e, op, offset, i);
+      break;
+    case ZX_OP_I32:
+      i32_op(&e, op, offset, i);
+      break;
+    case ZX_OP_I32_ARGUMENT:
+      i32_argument(&e, op, offset, i);
       break;
     default:
+      flush_line(&e);
       operation(out, op, id, offset);
+      if (e.has_debug_scope) {
+        invalidate_all(&e);
+      } else if (op->count) {
+        clear_fact(&e, a[0]);
+      }
       break;
     }
     offset += op->count;
@@ -396,9 +1284,11 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
     terminated = 0;
   }
   if (!terminated) {
+    flush_line(&e);
     fputs("  call void @zx_ir_missing_return()\n  unreachable\n", out);
   }
   fputs("}\n", out);
+  free(facts);
   free(boxed);
   free(label);
 }
@@ -441,11 +1331,14 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
   if (scalar) {
     fputs("; ZIRAN_SCALAR_DATA\n", out);
   }
-  fputs("declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
-        "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
-        "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
-        "hidden void @zx_ir_missing_return()\n",
-        out);
+  fputs(
+      "declare void @llvm.memset.p0.i64(ptr nocapture writeonly, i8, i64, i1 immarg)\n"
+      "declare double @llvm.trunc.f64(double)\n"
+      "declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
+      "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
+      "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
+      "hidden void @zx_ir_missing_return()\n",
+      out);
 #define ZX_COMPILED_OPS
 #define ZX_INSTRUCTION(name, id, count, ...)                                           \
   fputs("declare hidden void @zx_op_" #name "(ptr,ptr,i32)\n", out);

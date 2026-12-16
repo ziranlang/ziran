@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -74,10 +75,87 @@ def cases():
     for key in ['X', 'Y', 'Width', 'Height']:
         yield 'Rectangle', f'get{key}()', f'{r}.get{key}()'
         yield 'Rectangle', f'set{key}(float)', f'{r}.set{key}(17).{key.lower()}'
+    # Append to preserve the original case IDs. Probe mutation, both branches,
+    # zero vectors and argument overloads, against the pinned Java implementation.
+    for method in ['limit', 'limit2', 'setLength', 'setLength2']:
+        for value in [0, 2, 40]:
+            for component in ['x', 'y']:
+                yield 'Vector2', f'{method}(float)', f'{v}.{method}({value}).{component}'
+        yield 'Vector2', f'{method}(float)', f'new Vector2().{method}(2).x'
+    for lo, hi in [(1, 3), (6, 8), (1, 8)]:
+        for component in ['x', 'y']:
+            yield 'Vector2', 'clamp(float,float)', f'{v}.clamp({lo},{hi}).{component}'
+    yield 'Vector2', 'clamp(float,float)', 'new Vector2().clamp(1,2).x'
+    for method in ['angle', 'angleDeg', 'angleRad']:
+        for vector in [v, 'new Vector2(-3,-4)', 'new Vector2()']:
+            yield 'Vector2', f'{method}()', f'{vector}.{method}()'
+            yield 'Vector2', f'{method}(Vector2)', f'{vector}.{method}(new Vector2(-1,2))'
+    for method in ['setAngle', 'setAngleDeg', 'setAngleRad', 'rotate']:
+        for value in [-1, 0, 1]:
+            for component in ['x', 'y']:
+                yield 'Vector2', f'{method}(float)', f'{v}.{method}({value}).{component}'
+    for method in ['rotateAround', 'rotateAroundDeg', 'rotateAroundRad']:
+        for component in ['x', 'y']:
+            yield 'Vector2', f'{method}(Vector2,float)', f'{v}.{method}(new Vector2(1,2),-1).{component}'
+    for direction in [-1, 0, 1]:
+        for component in ['x', 'y']:
+            yield 'Vector2', 'rotate90(int)', f'{v}.rotate90({direction}).{component}'
+    for method in ['isOnLine', 'isCollinear', 'isCollinearOpposite', 'isPerpendicular',
+                   'hasSameDirection', 'hasOppositeDirection']:
+        for other in ['new Vector2(6,8)', 'new Vector2(-6,-8)', 'new Vector2(-4,3)', 'new Vector2()']:
+            yield 'Vector2', f'{method}(Vector2)', f'{v}.{method}({other})'
+            if method not in ['hasSameDirection', 'hasOppositeDirection']:
+                yield 'Vector2', f'{method}(Vector2,float)', f'{v}.{method}({other},0.1f)'
+    for method in ['isZero', 'isUnit']:
+        for vector in [v, 'new Vector2()', 'new Vector2(1,0)']:
+            yield 'Vector2', f'{method}(float)', f'{vector}.{method}(0.1f)'
+            if method == 'isUnit':
+                yield 'Vector2', f'{method}()', f'{vector}.{method}()'
+    for other in ['new Vector2(3,4)', 'new Vector2(3.1f,4)', 'new Vector2(8,9)']:
+        yield 'Vector2', 'epsilonEquals(Vector2)', f'{v}.epsilonEquals({other})'
+        yield 'Vector2', 'epsilonEquals(Vector2,float)', f'{v}.epsilonEquals({other},0.2f)'
+    yield 'Vector2', 'epsilonEquals(Vector2)', 'new Vector2().epsilonEquals(null)'
+    yield 'Vector2', 'epsilonEquals(Vector2,float)', 'new Vector2().epsilonEquals(null,0.2f)'
+    for x in [3, 3.1, 8]:
+        yield 'Vector2', 'epsilonEquals(float,float)', f'{v}.epsilonEquals({x}f,4)'
+        yield 'Vector2', 'epsilonEquals(float,float,float)', f'{v}.epsilonEquals({x}f,4,0.2f)'
+    for component in ['x', 'y']:
+        yield 'Vector2', 'mulAdd(Vector2,Vector2)', f'{v}.mulAdd(new Vector2(2,-1),new Vector2(-3,4)).{component}'
+    for method in ['getPosition', 'getSize']:
+        for component in ['x', 'y']:
+            yield 'Rectangle', f'{method}(Vector2)', f'{r}.{method}(new Vector2()).{component}'
+    yield 'Rectangle', 'getAspectRatio()', f'{r}.getAspectRatio()'
+    for method in ['fitInside', 'fitOutside', 'merge']:
+        for other in ['new Rectangle(-2,-3,8,2)', 'new Rectangle(1,2,2,12)', r]:
+            for component in ['x', 'y', 'width', 'height']:
+                yield 'Rectangle', f'{method}(Rectangle)', f'{r}.{method}({other}).{component}'
+    for component in ['x', 'y', 'width', 'height']:
+        yield 'Rectangle', 'merge(Vector2)', f'{r}.merge(new Vector2(-2,12)).{component}'
+        yield 'Rectangle', 'merge(float,float)', f'{r}.merge(12,-2).{component}'
 
 
 def lines(*command):
-    return subprocess.check_output(command, cwd=ROOT, text=True).splitlines()
+    return subprocess.check_output(command, cwd=ROOT, text=True, timeout=300).splitlines()
+
+
+def ts_expression(expression):
+    return re.sub(r'(?<=[0-9])f\b', '', expression)
+
+
+def target_results(directory, client, count):
+    """Execute the same image; packaging alone never establishes a pass."""
+    image = directory / (client.stem + '.zx')
+    native = directory / (client.stem + '-native')
+    web = directory / (client.stem + '-web')
+    lines(ROOT / 'ziran', 'build', client, '-o', image)
+    results = {'portable': lines('node', HERE.parent / 'portable.ts', image)}
+    lines(ROOT / 'ziran', 'build', image, '--target', 'native', '-o', native)
+    results['native'] = lines(native)
+    lines(ROOT / 'ziran', 'build', image, '--target', 'web', '-o', web)
+    if image.read_bytes() != web.with_name(web.name + '-web.zx').read_bytes():
+        raise RuntimeError('Browser package changed the portable image')
+    results['web'] = lines('node', HERE / 'browser.ts', web, str(count))
+    return results
 
 
 def equal(actual, expected):
@@ -143,8 +221,10 @@ def suite_data(api, game):
         url = f'https://github.com/libgdx/libgdx/blob/{VERSION}/gdx/src/{owner.replace(".", "/")}.java'
         features.append(dict(id=key, name=item['signature'], category=item['kind'], url=url))
         for n, case in enumerate(item.get('cases', []), 1):
-            backends = {f'{client} on ZX': 'pass' if equal(case[client.lower()], case['expected']) else 'fail'
-                        for client in ['Java', 'TypeScript']}
+            measured = {'Java on ZX': case['java'], 'TypeScript on ZX': case['typescript']}
+            measured.update(case.get('targets', {}))
+            backends = {client: 'pass' if equal(value, case['expected']) else 'fail'
+                        for client, value in measured.items()}
             results.append(dict(id=f'{key}/{n}', feature=key, backends=backends,
                                 status='pass' if case['passed'] else 'fail',
                                 detail=f"{case['expression']} → upstream {case['expected']}, "
@@ -160,7 +240,10 @@ def main():
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--suite', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--require-complete', action='store_true')
+    parser.add_argument('--zx-only', dest='targets', action='store_false', help='Focused development check; omits native, portable and browser execution')
     args = parser.parse_args()
+    if args.suite and not args.targets:
+        parser.error('Published suite results require every execution target')
     jar = reference()
     java = ['java', '-cp', jar]
     api = {}
@@ -177,17 +260,25 @@ def main():
                             + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
         client.write_text('import {print} from "ziran";\n'
                           + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
-                          + 'export function main() {\n' + ''.join(f'print({expr});\n' for _, _, expr in probes) + '}\n')
+                          + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
         expected = lines(*java, upstream)
         actual = lines(ROOT / 'ziran', 'run', client)
         java_client = lines(ROOT / 'ziran', 'run', upstream)
+        targets = {}
+        if args.targets:
+            for name, source in [('Java', upstream), ('TypeScript', client)]:
+                for target, values in target_results(Path(tmp), source, len(probes)).items():
+                    if len(values) != len(probes):
+                        raise RuntimeError(f'Incomplete {name} on {target} results: {len(values)}')
+                    targets[f'{name} on {target}'] = values
         game = replay(Path(tmp), jar)
-    for (name, method, expr), ref, got, java_result in zip(probes, expected, actual, java_client, strict=True):
+    for index, ((name, method, expr), ref, got, java_result) in enumerate(zip(probes, expected, actual, java_client, strict=True)):
         for param in ['Rectangle', 'Vector2']:
             method = method.replace(param, PACKAGE + param)
         item = api[PACKAGE + name + '#' + method]
-        passed = equal(got, ref) and equal(java_result, ref)
-        item.setdefault('cases', []).append(dict(expression=expr, expected=ref, typescript=got, java=java_result, passed=passed))
+        measured = {target: values[index] for target, values in targets.items()}
+        passed = equal(got, ref) and equal(java_result, ref) and all(equal(value, ref) for value in measured.values())
+        item.setdefault('cases', []).append(dict(expression=expr, expected=ref, typescript=got, java=java_result, targets=measured, passed=passed))
         if item['status'] != 'failing':
             item['status'] = 'passing' if passed else 'failing'
     counts = Counter(entry['status'] for entry in api.values())

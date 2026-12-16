@@ -27,6 +27,59 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
+  Value limited = zx_call(zx_import("../../../../modules/gdx/gdx.c", "Vector2"), 0, 4);
+  if (!zx_equal(zx_bool(zx_equal(zx_method(limited, "limit", 2), limited)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(limited, "y"), 2)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  zx_method(limited, "rotate90", -1);
+  if (!zx_equal(zx_get(limited, "x"), 2)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(limited, "y"), 0)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(limited, "isPerpendicular",
+                          zx_call(zx_import("../../../../modules/gdx/gdx.c", "Vector2"),
+                                  0, 3)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(limited, "epsilonEquals", 2, 0), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  zx_method(rectangle, "merge", -2, 12);
+  if (!zx_equal(zx_get(rectangle, "x"), -2)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(rectangle, "height"), 10)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  Value out = zx_call(zx_import("../../../../modules/gdx/gdx.c", "Vector2"));
+  if (!zx_equal(zx_bool(zx_equal(zx_method(rectangle, "getSize", out), out)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(out, "x"), 9)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(out, "y"), 10)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/gdx -> modules/gdx/gdx.c"));
   return 0;
 }

@@ -20,5 +20,42 @@ export function main() {
   if (!((rectangle as any).contains(2, 3) == true)) {
     throw new Error("rectangle.contains(2, 3)");
   }
+  const limited: any = new m.Vector2(0, 4);
+  if (!(((limited as any).limit(2) == limited) == true)) {
+    throw new Error("equal(limited.limit(2), limited)");
+  }
+  if (!((limited as any).y == 2)) {
+    throw new Error("limited.y");
+  }
+  (limited as any).rotate90(-1);
+  if (!((limited as any).x == 2)) {
+    throw new Error("limited.x");
+  }
+  if (!((limited as any).y == 0)) {
+    throw new Error("limited.y");
+  }
+  if (!((limited as any).isPerpendicular(new m.Vector2(0, 3)) == true)) {
+    throw new Error("limited.isPerpendicular(construct(m.Vector2, 0, 3))");
+  }
+  if (!((limited as any).epsilonEquals(2, 0) == true)) {
+    throw new Error("limited.epsilonEquals(2, 0)");
+  }
+  (rectangle as any).merge(-2, 12);
+  if (!((rectangle as any).x == -2)) {
+    throw new Error("rectangle.x");
+  }
+  if (!((rectangle as any).height == 10)) {
+    throw new Error("rectangle.height");
+  }
+  const out: any = new m.Vector2();
+  if (!(((rectangle as any).getSize(out) == out) == true)) {
+    throw new Error("equal(rectangle.getSize(out), out)");
+  }
+  if (!((out as any).x == 9)) {
+    throw new Error("out.x");
+  }
+  if (!((out as any).y == 10)) {
+    throw new Error("out.y");
+  }
   print("PASS gdx/gdx -> modules/gdx/gdx.c");
 }

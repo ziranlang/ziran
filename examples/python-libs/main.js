@@ -65,11 +65,12 @@ import * as m60 from "../../modules/tkinter/tkinter_ttk.c";
 import * as m61 from "../../modules/tkinter/tkinter_messagebox.c";
 import * as m62 from "../../modules/python/hashlib.c";
 import * as m63 from "../../modules/python/sha3.c";
-import * as m64 from "../../modules/python/hmac.c";
-import * as m65 from "../../modules/python-random/secrets.c";
-import * as m66 from "../../modules/python/buffers.c";
-import * as m67 from "../../modules/python/builtin_io.c";
-import * as m68 from "../../modules/python/exceptions.c";
+import * as m64 from "../../modules/python/blake2.c";
+import * as m65 from "../../modules/python/hmac.c";
+import * as m66 from "../../modules/python-random/secrets.c";
+import * as m67 from "../../modules/python/buffers.c";
+import * as m68 from "../../modules/python/builtin_io.c";
+import * as m69 from "../../modules/python/exceptions.c";
 
 const add = (a, b) => a + b;
 
@@ -747,50 +748,105 @@ export function main() {
   }
 
   {
-    const mac = m64.HMAC(
+    if (!(m64.BLAKE2B_MAX_DIGEST_SIZE == 64)) {
+      throw new Error("m64.BLAKE2B_MAX_DIGEST_SIZE");
+    }
+    if (!(m64.BLAKE2S_SALT_SIZE == 8)) {
+      throw new Error("m64.BLAKE2S_SALT_SIZE");
+    }
+    const s = m64.blake2b(new Uint8Array([97]));
+    s.update(new Uint8Array([98, 99]));
+    if (
+      !(
+        s.hexdigest() ==
+        "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"
+      )
+    ) {
+      throw new Error("s.hexdigest()");
+    }
+    const fork = s.copy();
+    fork.update(new Uint8Array([100]));
+    if (!(s.digest()[0] == 186)) {
+      throw new Error("s.digest()[0]");
+    }
+    if (!(fork.digest_size == 64)) {
+      throw new Error("fork.digest_size");
+    }
+    const x = m64.blake2s(new Uint8Array([97, 98, 99]));
+    if (
+      !(
+        x.hexdigest() ==
+        "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982"
+      )
+    ) {
+      throw new Error("x.hexdigest()");
+    }
+    if (!(x.block_size == 64)) {
+      throw new Error("x.block_size");
+    }
+    if (!(x.digest_size == 32)) {
+      throw new Error("x.digest_size");
+    }
+    if (
+      !(
+        m64
+          .blake2s(new Uint8Array([99, 97, 102, 195, 169, 32, 240, 159, 152, 128]))
+          .hexdigest() ==
+        "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7"
+      )
+    ) {
+      throw new Error(
+        "m64.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
+      );
+    }
+    print("PASS _blake2 -> modules/python/blake2.c");
+  }
+
+  {
+    const mac = m65.HMAC(
       new Uint8Array([107, 101, 121]),
       new Uint8Array([97, 98, 99]),
       "sha256"
     );
     if (
       !(
-        m64.compare_digest(
+        m65.compare_digest(
           mac.hexdigest(),
           "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
         ) == true
       )
     ) {
       throw new Error(
-        'm64.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
+        'm65.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
       );
     }
     print("PASS hmac -> modules/python/hmac.c");
   }
 
   {
-    if (!(m65.randbelow(1) == 0)) {
-      throw new Error("m65.randbelow(1)");
+    if (!(m66.randbelow(1) == 0)) {
+      throw new Error("m66.randbelow(1)");
     }
-    if (!(m65.choice([7]) == 7)) {
-      throw new Error("m65.choice([7])");
+    if (!(m66.choice([7]) == 7)) {
+      throw new Error("m66.choice([7])");
     }
-    const token = m65.token_urlsafe(24);
-    if (!(m65.compare_digest(token, token) == true)) {
-      throw new Error("m65.compare_digest(token, token)");
+    const token = m66.token_urlsafe(24);
+    if (!(m66.compare_digest(token, token) == true)) {
+      throw new Error("m66.compare_digest(token, token)");
     }
-    if (!(m65.compare_digest(token, "") == false)) {
-      throw new Error('m65.compare_digest(token, "")');
+    if (!(m66.compare_digest(token, "") == false)) {
+      throw new Error('m66.compare_digest(token, "")');
     }
-    if (!(m65.token_hex(0) == "")) {
-      throw new Error("m65.token_hex(0)");
+    if (!(m66.token_hex(0) == "")) {
+      throw new Error("m66.token_hex(0)");
     }
     print("PASS secrets -> modules/python-random/secrets.c");
   }
 
   {
-    const buffer = m66.bytearray([65]);
+    const buffer = m67.bytearray([65]);
     buffer.append(66);
-    const view = m66.memoryview(buffer);
+    const view = m67.memoryview(buffer);
     if (!(view.__getitem__(1) == 66)) {
       throw new Error("view.__getitem__(1)");
     }
@@ -799,7 +855,7 @@ export function main() {
   }
 
   {
-    const stream = m67.open("sdk-example.txt", "w+");
+    const stream = m68.open("sdk-example.txt", "w+");
     if (!(stream.write("ZX shared file example\n") == 23)) {
       throw new Error('stream.write("ZX shared file example\\n")');
     }
@@ -814,8 +870,8 @@ export function main() {
   }
 
   {
-    if (!(m68.types.ValueError("example").args[0] == "example")) {
-      throw new Error('m68.types.ValueError("example").args[0]');
+    if (!(m69.types.ValueError("example").args[0] == "example")) {
+      throw new Error('m69.types.ValueError("example").args[0]');
     }
     print("PASS builtins.exceptions -> modules/python/exceptions.c");
   }

@@ -70,12 +70,13 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `tkinter.messagebox` | [tkinter/tkinter_messagebox.c](../../modules/tkinter/tkinter_messagebox.c) | P | P | P | P | P | P |
 | `hashlib` | [python/hashlib.c](../../modules/python/hashlib.c) | P | P | P | P | P | P |
 | `_sha3` | [python/sha3.c](../../modules/python/sha3.c) | P | P | P | P | P | P |
+| `_blake2` | [python/blake2.c](../../modules/python/blake2.c) | P | P | P | P | P | P |
 | `hmac` | [python/hmac.c](../../modules/python/hmac.c) | P | P | P | P | P | P |
 | `secrets` | [python-random/secrets.c](../../modules/python-random/secrets.c) | P | P | P | P | P | P |
 | `builtins.buffers` | [python/buffers.c](../../modules/python/buffers.c) | P | P | P | P | P | P |
 | `builtins.io` | [python/builtin_io.c](../../modules/python/builtin_io.c) | P | P | P | P | P | P |
 | `builtins.exceptions` | [python/exceptions.c](../../modules/python/exceptions.c) | P | P | P | P | P | P |
 
-The six complete entry points: python passed (69 entries), ts passed (69 entries), js passed (69 entries), lua passed (69 entries), c99 passed (69 entries), java passed (69 entries).
+The six complete entry points: python passed (70 entries), ts passed (70 entries), js passed (70 entries), lua passed (70 entries), c99 passed (70 entries), java passed (70 entries).
 
 The Tk examples verify No and Cancel responses from real dialogs on a private display.

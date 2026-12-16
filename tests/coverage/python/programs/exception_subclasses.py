@@ -1,4 +1,4 @@
-# Covers: ClassDef builtin.AttributeError builtin.Exception builtin.KeyError builtin.StopIteration
+# Covers: ClassDef builtin.AttributeError builtin.Exception builtin.KeyError builtin.StopIteration builtin.SystemExit
 class MissingAttribute(AttributeError):
     pass
 

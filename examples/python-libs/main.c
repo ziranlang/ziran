@@ -1011,6 +1011,62 @@ int main(void) {
   }
 
   {
+    if (!zx_equal(zx_import("../../modules/python/blake2.c", "BLAKE2B_MAX_DIGEST_SIZE"),
+                  64)) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_import("../../modules/python/blake2.c", "BLAKE2S_SALT_SIZE"), 8)) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    Value s = zx_call(zx_import("../../modules/python/blake2.c", "blake2b"),
+                      zxv_new_bytes(zx_list(97)));
+    zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
+    if (!zx_equal(zx_method(s, "hexdigest"),
+                  "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87"
+                  "c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923")) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    Value fork = zx_method(s, "copy");
+    zx_method(fork, "update", zxv_new_bytes(zx_list(100)));
+    if (!zx_equal(zx_get(zx_method(s, "digest"), 0), 186)) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(fork, "digest_size"), 64)) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    Value x = zx_call(zx_import("../../modules/python/blake2.c", "blake2s"),
+                      zxv_new_bytes(zx_list(97, 98, 99)));
+    if (!zx_equal(zx_method(x, "hexdigest"),
+                  "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982")) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(x, "block_size"), 64)) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(x, "digest_size"), 32)) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_method(zx_call(zx_import("../../modules/python/blake2.c", "blake2s"),
+                              zxv_new_bytes(zx_list(99, 97, 102, 195, 169, 32, 240, 159,
+                                                    152, 128))),
+                      "hexdigest"),
+            "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7")) {
+      zxv_print(zx("FAIL _blake2: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS _blake2 -> modules/python/blake2.c"));
+  }
+
+  {
     Value mac = zx_call(zx_import("../../modules/python/hmac.c", "HMAC"),
                         zxv_new_bytes(zx_list(107, 101, 121)),
                         zxv_new_bytes(zx_list(97, 98, 99)), "sha256");

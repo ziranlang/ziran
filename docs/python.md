@@ -390,6 +390,19 @@ and can lose precision above 2⁵³ − 1. `_json` provides `encode_basestring`,
 `scanstring` counts Unicode characters for its cursor and `JSONDecodeError`
 locations. The `_json` encoder and scanner factories are unsupported.
 
+`json.JSONDecodeError(msg, doc, pos)` preserves `msg`, `doc`, `pos`, `lineno`,
+`colno` and a single formatted message in `args`. Positions count Unicode
+characters, so an emoji before the error counts as one character. The constructor
+also accepts named arguments. Invalid `json.loads` input uses the shared C99
+JSON scanner for its location.
+
+```python
+import json
+error = json.JSONDecodeError("bad value", "😀\nx", 2)
+print(error.lineno, error.colno)  # 2 1
+print(error.msg, error.doc == "😀\nx", error.pos)  # bad value True 2
+```
+
 `io` and `_io` provide `StringIO` and `BytesIO` for in-memory reads, writes,
 seeking, truncation and context management. Text streams count Unicode characters
 and use the default newline mode. `_pyio` provides `BytesIO`. Its `StringIO`

@@ -18,6 +18,44 @@ public class Main {
         if (!(Values.equal(rectangle.contains(2, 3), true))) {
             throw new RuntimeException("rectangle.contains(2, 3)");
         };
+        var limited = Library.Vector2(0, 4);
+        if (!(Values.equal(Values.equal(limited.limit(2), limited), true))) {
+            throw new RuntimeException("equal(limited.limit(2), limited)");
+        };
+        if (!(Values.equal(limited.y, 2))) {
+            throw new RuntimeException("limited.y");
+        };
+        limited.rotate90(-1);
+        if (!(Values.equal(limited.x, 2))) {
+            throw new RuntimeException("limited.x");
+        };
+        if (!(Values.equal(limited.y, 0))) {
+            throw new RuntimeException("limited.y");
+        };
+        if (!(Values.equal(limited.isPerpendicular(Library.Vector2(0, 3)), true))) {
+            throw new RuntimeException(
+                "limited.isPerpendicular(construct(Library.Vector2, 0, 3))");
+        };
+        if (!(Values.equal(limited.epsilonEquals(2, 0), true))) {
+            throw new RuntimeException("limited.epsilonEquals(2, 0)");
+        };
+        rectangle.merge(-2, 12);
+        if (!(Values.equal(rectangle.x, -2))) {
+            throw new RuntimeException("rectangle.x");
+        };
+        if (!(Values.equal(rectangle.height, 10))) {
+            throw new RuntimeException("rectangle.height");
+        };
+        var out = Library.Vector2();
+        if (!(Values.equal(Values.equal(rectangle.getSize(out), out), true))) {
+            throw new RuntimeException("equal(rectangle.getSize(out), out)");
+        };
+        if (!(Values.equal(out.x, 9))) {
+            throw new RuntimeException("out.x");
+        };
+        if (!(Values.equal(out.y, 10))) {
+            throw new RuntimeException("out.y");
+        };
         System.out.println("PASS gdx/gdx -> modules/gdx/gdx.c");
     }
 }

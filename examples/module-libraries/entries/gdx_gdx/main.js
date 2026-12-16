@@ -20,5 +20,42 @@ export function main() {
   if (!(rectangle.contains(2, 3) == true)) {
     throw new Error("rectangle.contains(2, 3)");
   }
+  const limited = new m.Vector2(0, 4);
+  if (!((limited.limit(2) == limited) == true)) {
+    throw new Error("equal(limited.limit(2), limited)");
+  }
+  if (!(limited.y == 2)) {
+    throw new Error("limited.y");
+  }
+  limited.rotate90(-1);
+  if (!(limited.x == 2)) {
+    throw new Error("limited.x");
+  }
+  if (!(limited.y == 0)) {
+    throw new Error("limited.y");
+  }
+  if (!(limited.isPerpendicular(new m.Vector2(0, 3)) == true)) {
+    throw new Error("limited.isPerpendicular(construct(m.Vector2, 0, 3))");
+  }
+  if (!(limited.epsilonEquals(2, 0) == true)) {
+    throw new Error("limited.epsilonEquals(2, 0)");
+  }
+  rectangle.merge(-2, 12);
+  if (!(rectangle.x == -2)) {
+    throw new Error("rectangle.x");
+  }
+  if (!(rectangle.height == 10)) {
+    throw new Error("rectangle.height");
+  }
+  const out = new m.Vector2();
+  if (!((rectangle.getSize(out) == out) == true)) {
+    throw new Error("equal(rectangle.getSize(out), out)");
+  }
+  if (!(out.x == 9)) {
+    throw new Error("out.x");
+  }
+  if (!(out.y == 10)) {
+    throw new Error("out.y");
+  }
   print("PASS gdx/gdx -> modules/gdx/gdx.c");
 }

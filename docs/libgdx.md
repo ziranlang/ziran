@@ -98,6 +98,12 @@ This prints `5` and `true`. `cpy()` creates an independent vector. Operations
 such as `add`, `scl` and `nor` update their receiver and return it. Rectangles
 include boundary points and require strict overlap for `overlaps`.
 
+Vectors also support length limiting and clamping, angle queries and setters,
+pivot rotation, tolerance comparisons and direction predicates. Rectangles can
+merge points or rectangles, fit inside or outside a rectangle while preserving
+aspect ratio, and write position or size into a supplied vector. These operations
+mutate their receiver except for queries and output-vector getters.
+
 [Java source](java.md) imports `com.badlogic.gdx.math.Vector2` and
 `com.badlogic.gdx.math.Rectangle`. Lua uses `require("../../modules/gdx/gdx.c")`
 and calls `gdx.Vector2(3, 4)` and `v.len()` with dot syntax. C uses
@@ -119,7 +125,11 @@ signature and its Java and TypeScript results. The
 [libGDX 1.14.2](https://github.com/libgdx/libgdx/releases/tag/1.14.2) core JAR and
 inventories declared public types, nested types, fields, constructors and
 method overloads by package. Each measured case compares the upstream Java
-result with both a Java and a TypeScript client compiled to ZX. A method with
+result with both a Java and a TypeScript client compiled to ZX. The runner also
+executes each frontend's image on the portable runtime, as a native executable
+and in headless Chromium, comparing each result with the same upstream value.
+`--zx-only` skips those targets for a focused development check and cannot emit
+published suite results. A method with
 passing probes can still have untested inputs. A row without a comparison
 stays untested. The reference JDK and JAR stay outside distributed applications.
 

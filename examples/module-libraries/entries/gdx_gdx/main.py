@@ -11,4 +11,19 @@ assert vector.x == 6, "vector.x"
 rectangle = m.Rectangle(1, 2, 6, 7)
 assert rectangle.area() == 42, "rectangle.area()"
 assert rectangle.contains(2, 3) == True, "rectangle.contains(2, 3)"
+limited = m.Vector2(0, 4)
+assert (limited.limit(2) == limited) == True, "equal(limited.limit(2), limited)"
+assert limited.y == 2, "limited.y"
+limited.rotate90(-1)
+assert limited.x == 2, "limited.x"
+assert limited.y == 0, "limited.y"
+assert limited.isPerpendicular(m.Vector2(0, 3)) == True, "limited.isPerpendicular(construct(m.Vector2, 0, 3))"
+assert limited.epsilonEquals(2, 0) == True, "limited.epsilonEquals(2, 0)"
+rectangle.merge(-2, 12)
+assert rectangle.x == -2, "rectangle.x"
+assert rectangle.height == 10, "rectangle.height"
+out = m.Vector2()
+assert (rectangle.getSize(out) == out) == True, "equal(rectangle.getSize(out), out)"
+assert out.x == 9, "out.x"
+assert out.y == 10, "out.y"
 print("PASS gdx/gdx -> modules/gdx/gdx.c")

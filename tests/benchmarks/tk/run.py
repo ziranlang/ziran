@@ -107,7 +107,7 @@ def execution_counts(path, compiled):
 def run(work, runs):
     import Cython
     import tkinter
-    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', 'build/zx2c'], check=True)
+    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
     # Other builds may replace the stable executables between timed samples.
     compiler = Path(shutil.copy2(ROOT / 'build/ziran-compile', work))
     runner = Path(shutil.copy2(RUNNER, work))

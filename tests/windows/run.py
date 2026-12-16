@@ -28,12 +28,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cc', default=os.getenv('ZIRAN_WINDOWS_NATIVE_CC', 'gcc.exe'),
                         help='Windows-native GCC executable, also when testing under Wine')
+    parser.add_argument('--clang', default=os.getenv('ZIRAN_CLANG', 'clang.exe'),
+                        help='Windows-native Clang for LLVM IR compilation')
     parser.add_argument('--contracts', action='store_true',
                         help='only build and run the platform contract test binaries')
     args = parser.parse_args()
     wine = os.name != 'nt'
     if not args.contracts:
-        for name in ('ziran-compile.exe', 'ziran-run.exe', 'zx2c.exe'):
+        for name in ('ziran-compile.exe', 'ziran-run.exe'):
             if not (ROOT / 'build' / name).is_file():
                 parser.error(f'Build {name} with make windows first')
     if wine and not shutil.which('wine'):
@@ -54,6 +56,7 @@ def main():
 
         cc = path(args.cc) if Path(args.cc).is_file() else args.cc
         env['CC'] = cc
+        env['ZIRAN_CLANG'] = path(args.clang) if Path(args.clang).is_file() else args.clang
         env['ZIRAN_ROOT'] = path(ROOT)
         env['XDG_CACHE_HOME'] = path(work / 'cache')
         for key in ('LOCALAPPDATA', 'APPDATA'):
@@ -71,8 +74,8 @@ def main():
                                      f'{result.stdout[-2000:]!r}\n{result.stderr[-2000:]!r}')
             return result.stdout.decode('utf-8').replace('\r\n', '\n')
 
-        compiler, runner, translator = (ROOT / 'build' / name for name in
-                                       ('ziran-compile.exe', 'ziran-run.exe', 'zx2c.exe'))
+        compiler, runner = (ROOT / 'build' / name for name in
+                                       ('ziran-compile.exe', 'ziran-run.exe'))
         session = None
         try:
             if wine:
@@ -125,11 +128,12 @@ def main():
             assert run(runner, path(image)).strip() == 'Windows Ω 世界'
             assert run(compiler, 'run', path(source)).strip() == 'Windows Ω 世界'
             run(compiler, 'inspect', '-', input=image.read_bytes())
-            generated = source_dir / 'main.c'
-            run(translator, path(image), '-o', path(generated))
-            assert generated.stat().st_size > 0
+            generated = source_dir / 'main.ll'
+            run(compiler, 'emit-native', path(image), '-o', path(generated))
+            assert b'@zx_bodies = ' in generated.read_bytes()
+            assert run(compiler, 'emit-native', '-', input=image.read_bytes()) == generated.read_text()
             digest = hashlib.sha256(image.read_bytes()).digest()
-            run(translator, path(image), '-o', path(image), success=False)
+            run(compiler, 'emit-native', path(image), '-o', path(image), success=False)
             assert hashlib.sha256(image.read_bytes()).digest() == digest
             # Binary stdout/stdin must round-trip without Windows text translation.
             encoded = subprocess.run((['wine'] if wine else []) +
@@ -170,7 +174,7 @@ def main():
             run_provider_tests(ROOT, work, path, run, cc, image)
             run_link_option_tests(ROOT, work, path, run, cc)
             run_contract_tests()
-            print('Windows CLI: check, imports, declarations, encode, inspect, translator, run, '
+            print('Windows CLI: check, imports, declarations, encode, inspect, LLVM emission, run, '
                   'native GCC, parallel compilation, relocated package, Unicode and errors passed')
         finally:
             if session is not None:

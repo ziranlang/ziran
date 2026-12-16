@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-#include "../zx2c/emit.h"
+#include "native_emit.h"
 #include "../zx/opcodes.h"
 #include "providers.h"
 #include "checkout.h"
@@ -76,7 +76,7 @@ static void usage(void) {
        "PATH]\n"
        "         [--sdk-from SOURCE] [--overlay-stdin] [--external-packages]\n"
        "       ziran encode SOURCE [--overlay-stdin] [-o IMAGE.zx]\n"
-       "       ziran emit-native SOURCE|IMAGE.zx|- [-o FILE.c]\n"
+       "       ziran emit-native SOURCE|IMAGE.zx|- [-o FILE.ll]\n"
        "         [--functions-only]\n"
        "       ziran inspect IMAGE.zx|- [--details] [--graph]\n"
        "       ziran inspect-html DOCUMENT.html|-");
@@ -155,7 +155,7 @@ static void emit(Driver *d, const char *native_input, const char *output,
   }
   FILE *out = zx_open_output(native_input, output);
   if (native_input) {
-    zx2c_write(&d->runtime->program, out, functions_only, input);
+    compiler_llvm(out, &d->runtime->program, input, functions_only, NULL, NULL, NULL);
   } else {
     CompilerImage image = input.data ? input : driver_encode_zx03(d);
     if (fwrite(image.data, 1, image.length, out) != image.length) {
@@ -321,7 +321,12 @@ int main(int argc, char **argv) {
   }
   ZxRuntime runtime = {0};
   Driver d = {.runtime = &runtime};
-  d.root = root(&d, argv[0]);
+  /* Saved images contain the complete graph, even without an SDK tree. */
+  int image_emission =
+      !strcmp(command, "emit-native") && (!strcmp(input, "-") || ends(input, ".zx"));
+  if (!image_emission) {
+    d.root = root(&d, argv[0]);
+  }
   HostFileInfo input_status;
   if (strcmp(input, "-") && !host_stat(input, 1, &input_status) &&
       input_status.kind == HOST_DIRECTORY) {
@@ -359,7 +364,7 @@ int main(int argc, char **argv) {
   }
   const char *sdk_input = sdk_from ? sdk_from : input;
   HostLock *package_fd = NULL;
-  if (strcmp(sdk_input, "-")) {
+  if (!image_emission && strcmp(sdk_input, "-")) {
     char *path = host_realpath(sdk_input);
     if (!path && sdk_from) {
       zx_error("cannot find --sdk-from path: %s", sdk_input);

@@ -153,9 +153,9 @@ if [ "$RUNNER" = 1 ]; then
     CFLAGS="$CFLAGS -DZIRAN_ANDROID_RUNNER"
     APP_SOURCE=src/zx/launch.c
 else
-    APP_SOURCE=$BUILD/app.c
+    APP_SOURCE=$BUILD/app.ll
     CFLAGS="$CFLAGS -DZIRAN_NATIVE"
-    "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.c"
+    "$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.ll"
     cp "$IMAGE" "$BUILD/assets/app.zx"
 fi
 if [ -n "${ZIRAN_ANDROID_RECEIPT:-}" ]; then
@@ -218,9 +218,11 @@ SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c $RUNTIME_SOUR
 ACTIVITY=com.ziran.app.ZxActivity
 if [ "$RUNNER" = 1 ]; then
     ACTIVITY=com.ziran.app.RunnerActivity
+else
+    SOURCES="$SOURCES src/zx/compiled.c"
 fi
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
-if [ "$RUNNER" != 1 ] && grep -q '^#define ZIRAN_UI_3D 1$' "$BUILD/app.c"; then
+if [ "$RUNNER" != 1 ] && grep -q '^; ZIRAN_UI_3D$' "$BUILD/app.ll"; then
     USES_THREE=1
     SOURCES="$SOURCES modules/three/renderer.c modules/three/surface.c modules/three/png.c modules/three/android.c"
     LDFLAGS="$LDFLAGS -lEGL -lGLESv3"
@@ -253,7 +255,7 @@ esac
 # Other hosts leave scalar data unavailable instead of linking an unused store.
 SQLITE_SOURCE=
 NEEDS_SQLITE=0
-if [ "$RUNNER" = 1 ] || grep -q '^#define ZIRAN_SCALAR_DATA 1$' "$BUILD/app.c"; then
+if [ "$RUNNER" = 1 ] || grep -q '^; ZIRAN_SCALAR_DATA$' "$BUILD/app.ll"; then
     NEEDS_SQLITE=1
     SOURCES="$SOURCES src/platform/posix/data.c"
 else
@@ -326,11 +328,15 @@ compile_source() {
     fi
     # Very large generated functions can take minutes in the ARM ThinLTO
     # optimizer. Development builds can compile just this unit directly.
-    if [ "$source" = "$BUILD/app.c" ] && [ "${ZIRAN_ANDROID_DEBUG_APP:-0}" = 1 ]; then
+    if [ "$source" = "$BUILD/app.ll" ] && [ "${ZIRAN_ANDROID_DEBUG_APP:-0}" = 1 ]; then
         set -- "$@" -O0 -fno-lto
     fi
     object_count=$((object_count + 1))
     objects="$objects $object_count.o"
+    if [ "$source" = "$BUILD/app.ll" ]; then
+        "$TOOLCHAIN/$cc" $LTO_FLAGS -Wno-override-module "$@" -c "$source" -o "$out/$object_count.o"
+        return
+    fi
     (
         cd "$root"
         "$TOOLCHAIN/$cc" $CFLAGS -ffile-compilation-dir=. \

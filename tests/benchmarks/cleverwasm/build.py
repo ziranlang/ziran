@@ -79,8 +79,8 @@ def main(work):
     if len(rows) != 162 or len({c['id'] for c in rows}) != len(rows):
         raise ValueError('Unexpected benchmark corpus')
     (work / 'cases.json').write_text(json.dumps(rows))
-    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', 'build/zx2c'], check=True)
-    for name in ['ziran-compile', 'ziran-run', 'zx2c']:
+    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
+    for name in ['ziran-compile', 'ziran-run']:
         shutil.copy2(ROOT / 'build' / name, work)
     (work / 'revision.json').write_text(json.dumps({
         'base': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),

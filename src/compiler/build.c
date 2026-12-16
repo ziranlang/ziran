@@ -1,4 +1,4 @@
-#include "../zx2c/emit.h"
+#include "native_emit.h"
 #include "providers.h"
 #include "frontend.h"
 #include "../zx/opcodes.h"
@@ -574,15 +574,23 @@ void driver_native(Driver *d, const char *target, const char *output,
   }
   driver_directory(output);
   const char *scratch = driver_build_scratch(d);
-  const char *source = driver_path(d, scratch, "app.c");
+  const char *source = driver_path(d, scratch, "app.ll");
+  const char *object = driver_path(d, scratch, "app.o");
   FILE *out = zx_open_output(NULL, source);
-  zx2c_write(p, out, 0, image);
-  fputs("const char zx_app_root[]=\"", out);
-  for (const char *c = d->app_root ? d->app_root : ""; *c; c++) {
-    fprintf(out, *c == '"' || *c == '\\' ? "\\%c" : "%c", *c);
-  }
-  fputs("\";\n", out);
+  compiler_llvm(out, p, image, 0, d->app_root ? d->app_root : "", NULL, NULL);
   zx_finish_output(out);
+  const char *clang = driver_environment(d, "ZIRAN_CLANG");
+  driver_argument(d, clang && *clang ? clang : "clang");
+  if (d->windows) {
+    driver_argument(d, "--target=x86_64-w64-windows-gnu");
+  }
+  driver_argument(d, "-Wno-override-module");
+  driver_argument(d, "-O2");
+  driver_argument(d, "-c");
+  driver_argument(d, source);
+  driver_argument(d, "-o");
+  driver_argument(d, object);
+  driver_run(d);
 #ifdef _WIN32
   const char *cc = driver_environment(d, native_target ? "CC" : "ZIRAN_WINDOWS_CC");
   if (!cc || !*cc) {
@@ -604,6 +612,9 @@ void driver_native(Driver *d, const char *target, const char *output,
   }
   const char *counts = driver_environment(d, "ZIRAN_NATIVE_COUNTS");
   if (counts) {
+    if (driver_environment(d, "ZIRAN_NATIVE_PROFILE")) {
+      zx_error("ZIRAN_NATIVE_COUNTS and ZIRAN_NATIVE_PROFILE cannot be combined");
+    }
     if (strcmp(counts, "1")) {
       zx_error("ZIRAN_NATIVE_COUNTS must be 1 when set");
     }
@@ -611,7 +622,12 @@ void driver_native(Driver *d, const char *target, const char *output,
   }
   driver_argument(d, "-I");
   driver_argument(d, driver_path(d, d->root, "src"));
-  driver_argument(d, source);
+  driver_argument(d, object);
+  if (p->view >= 0) {
+    driver_argument(d, "-DZIRAN_APP_UI");
+  }
+  driver_argument(d, driver_path(d, d->root, "src/zx/compiled.c"));
+  driver_argument(d, driver_path(d, d->root, "src/zx/compiled_main.c"));
   static const char *const core[] = {
       "src/zx/value.c",   "src/zx/native.c",      "src/zx/table.c",
       "src/zx/lua.c",     "src/zx/protect.c",     "src/zx/number.c",
@@ -643,11 +659,13 @@ void driver_native(Driver *d, const char *target, const char *output,
     packages(d, required);
     unsigned features = compiler_ui_features(p);
     if (features & COMPILER_UI_SVG) {
+      driver_argument(d, "-DZIRAN_APP_SVG");
       driver_argument(d, driver_path(d, d->root, "modules/graphics/cairo_x11.c"));
       static const char *const cairo[] = {"cairo-xlib", NULL};
       packages(d, cairo);
     }
     if (features & COMPILER_UI_3D) {
+      driver_argument(d, "-DZIRAN_APP_3D");
       driver_argument(d, driver_path(d, d->root, "modules/three/renderer.c"));
       driver_argument(d, driver_path(d, d->root, "modules/three/x11.c"));
       driver_argument(d, driver_path(d, d->root, "modules/three/surface.c"));
@@ -655,6 +673,7 @@ void driver_native(Driver *d, const char *target, const char *output,
       packages(d, gl);
     }
     if (features & COMPILER_UI_IMAGES) {
+      driver_argument(d, "-DZIRAN_APP_IMAGES");
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/image_mask.c"));
       static const char *const codecs[] = {"libpng", "libwebp", "xrender",
@@ -662,6 +681,7 @@ void driver_native(Driver *d, const char *target, const char *output,
       packages(d, codecs);
     }
     if (features & COMPILER_UI_AVIF) {
+      driver_argument(d, "-DZIRAN_APP_AVIF");
       /* The explicit decoder provider already links its own copy. */
       if (!compiler_uses_native(p, "avif.decode")) {
         driver_argument(d, driver_path(d, d->root, "modules/avif/decode.c"));

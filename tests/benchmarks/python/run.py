@@ -150,7 +150,7 @@ def main():
                 'ZIRAN_ZX03_JIT', 'ZIRAN_ZX03_TRAIN', 'ZIRAN_ZX03_PROFILE'):
         os.environ.pop(key, None)
     os.environ.update(ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
-    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', 'build/zx2c'], check=True)
+    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
     with tempfile.TemporaryDirectory(prefix='zx-python-') as directory:
         work = Path(directory)
         binaries = [Path(shutil.copy2(ROOT / 'build' / name, work))

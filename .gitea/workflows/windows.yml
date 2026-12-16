@@ -29,14 +29,15 @@ jobs:
           command -v wineserver
           command -v 7z
           command -v python3
-      - name: Fetch verified Windows-native GCC
+      - name: Fetch verified Windows-native GCC and Clang
         run: python3 tests/windows/toolchain.py "$RUNNER_TEMP/windows-gcc"
       - name: Verify POSIX platform contracts
         run: make -j1 test-host
       - name: Build current-tree Windows tools
         run: make -j2 windows
-      - name: Run Windows executables and native GCC under Wine
+      - name: Run Windows executables and native compilers under Wine
         run: |
           env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
             HARMONY_DESKTOP_RECOVERY=0 \
-            python3 tests/windows/run.py --cc "$RUNNER_TEMP/windows-gcc/w64devkit/bin/gcc.exe"
+            python3 tests/windows/run.py --cc "$RUNNER_TEMP/windows-gcc/w64devkit/bin/gcc.exe" \
+              --clang "$RUNNER_TEMP/windows-gcc/llvm/bin/clang.exe"

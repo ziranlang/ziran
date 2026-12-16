@@ -1,5 +1,5 @@
 /* Linked-program requirements shared by the driver and native host generator. */
-#include "emit.h"
+#include "native_emit.h"
 #include "../zx/opcodes.h"
 #include <stdlib.h>
 #include <string.h>

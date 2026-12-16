@@ -8,15 +8,7 @@
 #include <math.h>
 #include <string.h>
 
-/* Generated loops pass a literal selector to each step. Inline the guard
-   even at -O1 so the C compiler can remove its switch and keep intermediate
-   results in registers. The interpreter passes a runtime selector. */
-#if defined(ZIRAN_ZX_NATIVE_OPS_H) && defined(__GNUC__) && defined(__OPTIMIZE__) &&    \
-    !defined(__OPTIMIZE_SIZE__) && !defined(__TINYC__)
-#define ZX_TRACE_INLINE static inline __attribute__((always_inline))
-#else
 #define ZX_TRACE_INLINE static inline
-#endif
 
 static inline double zx_scalar_constant(uint64_t bits) {
   double number;

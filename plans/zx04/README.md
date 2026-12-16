@@ -3,8 +3,8 @@
 **Status — implementation in progress.** ZX03 remains the shipping format.
 The [integer and view experiments](word-ranges.md) support keeping its
 encoding. The shared compiler now [inlines private numeric calls](inline.md) by default.
-Android acceptance, adaptive execution and migration remain open. The current
-production backends remain in place pending wider evidence.
+The [LLVM backend](llvm.md) replaces the C generator. Performance parity,
+Android acceptance and adaptive execution remain open.
 
 ## Recommendation
 
@@ -245,7 +245,7 @@ access to source files or private compiler state.
 
 | Candidate | Experiment | Decision it informs |
 | --- | --- | --- |
-| Current `src/zx2c/` and `src/compiler/native.c` | Compile the optimized graph through C with pinned compiler flags. Inspect residual helpers and build time. | How much speed comes from fixing the shared graph alone? |
+| Historical C baseline | Compile the optimized graph through C with pinned compiler flags. Inspect residual helpers and build time. | How much speed comes from fixing the shared graph alone? |
 | [Cranelift](https://cranelift.dev/) | Prototype a narrow C interface to an isolated Rust library. Test direct graph lowering on x86-64 and ARM64, first for hot functions and then AOT. | Can one backend handle both fast compilation and packaged code? |
 | [LLVM IR](https://llvm.org/docs/LangRef.html) | Compare direct offline lowering with the existing C route through Clang. Check integer overflow, floating point and pointer assumptions. | Does a separate optimizing AOT path justify its build, size and maintenance cost? |
 | [WebAssembly](https://webassembly.github.io/spec/core/) | Exercise the same typed operations in the browser path and compare original Wasm fixtures independently. | Which validation and lowering techniques transfer, and where does translation dominate? |
@@ -295,15 +295,14 @@ compile failures separately from ordinary guard misses.
 Maintain the [consumer inventory](consumers.md) with each current image hash,
 source and lock availability, required features, replacement revision, parity
 results and remaining blocker. Include the CLI, inspector, standalone player,
-`zx2c`, package builder, embedded guests, Linux, Android, browser, other
+`emit-native`, package builder, embedded guests, Linux, Android, browser, other
 supported players, module registry, update flows, examples and cached images.
 
 | Existing code | Replacement required before removal |
 | --- | --- |
 | Repeated frontend or emitter optimizations | Shared pass with equivalent semantics and evidence from multiple frontends |
 | Handwritten x86 loop generation and scalar traces | Chosen backend covers the same operations, exit states, latency and target CPUs |
-| Standalone `zx2c` command | A smaller tool supports SDK-free image translation on Linux and Windows, including stdin and `--functions-only`, or all users have migrated off C output |
-| Shared C generator used by `zx2c`, `emit-native` and native builds | Direct lowering covers every required function and platform, including provider packaging, without generated C. Migrate remaining C consumers and delete the generator and its build rules together. |
+| Image translator and C generator | Replaced by `emit-native` and [LLVM lowering](llvm.md). Keep the image-only, stdin and embedding checks. |
 | Redundant native emitters and cache formats | Selected build route supports all required targets, debugging, native modules and repeat builds |
 | ZX03 writer, readers and version switches, only if the format changes | Rebuilt and verified consumers, matching loaders, explicit unsupported-version diagnostics and migration documentation |
 
@@ -389,7 +388,7 @@ Callback mutation, detachment and index boundary checks passed.
 The [callback and JIT experiment](reentry.md) covered a real byte module,
 allocation, mutation, collection, exceptions, target changes and recursive
 entry. It found no consistent advantage from adding a second code generator.
-Keep the generated C route and portable execution in production. The new
+The follow-up [LLVM migration](llvm.md) measures the cost of replacing C. The
 Cranelift modes are isolated experiments.
 
 - [ ] Measure the first presented frame and input in Inner Breeze with a

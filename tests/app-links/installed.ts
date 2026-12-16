@@ -1,6 +1,6 @@
 import { print } from "ziran";
-import { createLinkRegistry, installedLinks } from "../../modules/app/links";
-import { sleep } from "../../modules/process/process";
+import { createLinkRegistry, installedLinks } from "ziran/app/links";
+import { sleep } from "ziran/process/process";
 
 const registry = createLinkRegistry(
   () => true,

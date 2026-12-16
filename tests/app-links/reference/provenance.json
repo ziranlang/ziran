@@ -10,7 +10,7 @@
   },
   "adaptations": [
     "Relative records/endpoints type imports point to local contracts; Status type declared locally.",
-    "JSON helpers use SDK relative source entry.",
+    "JSON and RPC helpers use the same SDK source entries as the protocol under test.",
     "Service AccountScope becomes structural owner/node type.",
     "Habits session/rule reexports excluded. SDK formatting applied. Protocol algorithm bodies unchanged."
   ]

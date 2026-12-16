@@ -4,7 +4,9 @@ Run `python3 tests/app-links/run.py` from the SDK checkout. It restores the exac
 fixture dependencies, runs real ZX consumers, builds the source-zero notes
 provider from current C99 module code, installs it into a temporary private app
 registry and discovers/reads/releases it through the real apps host provider.
-No owner installation is changed; the temporary registry is removed on exit.
+The installed client imports `ziran/app/links` and `ziran/process/process`
+from the pinned SDK snapshot, including their exact RPC and Bytes peers.
+The temporary registry is removed on exit. The owner installation is unchanged.
 
 `protocol.ts` compares registry and scoped service event traces and exact wire
 strings against the BSD original TypeScript fixture. `reference/provenance.json`

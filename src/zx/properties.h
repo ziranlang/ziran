@@ -434,6 +434,11 @@ static int loose_equal(ZxRuntime *r, ZxValue a, ZxValue b) {
 }
 
 static double property_number(ZxRuntime *r, ZxValue value) {
+  /* A Number is already primitive and cannot run a conversion hook. Preserve
+     its bits, including signed zero and NaN, without invoking Number(). */
+  if (value.type == ZX_NUMBER) {
+    return value.number;
+  }
   value = ordinary_primitive(r, value, 0);
   if (zx_is_symbol(value) || big_data(value)) {
     property_error(r, "invalid numeric conversion");

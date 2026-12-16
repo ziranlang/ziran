@@ -1,6 +1,61 @@
 #include "internal.h"
+#include "images.h"
 #include <math.h>
 #include <string.h>
+
+static int (*measure_image)(const AppImage *, int *, int *);
+
+void layout_image_measure_host(int (*measure)(const AppImage *, int *, int *)) {
+  measure_image = measure;
+}
+
+int layout_image_measure(AppImage *image) {
+  if (image->natural_checked || !measure_image) {
+    return 0;
+  }
+  AppImage source = *image;
+  if (!app_load_image(&source)) {
+    return 0;
+  }
+  measure_image(&source, &image->natural_w, &image->natural_h);
+  image->natural_checked = 1;
+  return 1;
+}
+
+static int image_extent(double value) {
+  return value > 32767 ? 32767 : value > 0 ? (int)(value + 0.5) : 0;
+}
+
+void layout_image_size(Bundle *b, int index, int width, int height, int available,
+                       int *image_width, int *image_height) {
+  Node *node = &b->node[index];
+  Style *style = &b->style[node->style_id];
+  AppImage *image = &node->image;
+  layout_image_measure(image);
+  int natural_w = image->sw ? image->sw : image->natural_w;
+  int natural_h = image->sh ? image->sh : image->natural_h;
+  double ratio = style->aspect_ratio > 0          ? style->aspect_ratio
+                 : natural_w > 0 && natural_h > 0 ? (double)natural_w / natural_h
+                                                  : 0;
+  int authored_w = (style->flags & STYLE_WIDTH) && style->width_mode != STYLE_AUTO;
+  int authored_h = (style->flags & STYLE_HEIGHT) && style->height_mode != STYLE_AUTO &&
+                   (style->height_mode != STYLE_PERCENT || height > 0);
+  int w = authored_w                ? width
+          : authored_h && ratio > 0 ? image_extent(height * ratio)
+          : natural_w > 0           ? natural_w
+                                    : 100;
+  w = layout_limit_width(style, w, available);
+  int h = authored_h      ? height
+          : ratio > 0     ? image_extent(w / ratio)
+          : natural_h > 0 ? natural_h
+                          : 60;
+  int limited_h = layout_limit_height(style, h);
+  if (!authored_w && !authored_h && ratio > 0 && limited_h != h) {
+    w = layout_limit_width(style, image_extent(limited_h * ratio), available);
+  }
+  *image_width = w;
+  *image_height = limited_h;
+}
 
 static int remap_child_font(Bundle *parent, Bundle *child, int font) {
   App *dst = &parent->scene;
@@ -148,12 +203,8 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
     return by + ih + mb;
   }
 
-  int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 100, avail);
-  int ih = fixed_h ? fixed_h : 60;
-  if (!fixed_h && st->aspect_ratio > 0) {
-    double height = iw / st->aspect_ratio;
-    ih = layout_limit_height(st, height > 32767 ? 32767 : (int)(height + 0.5));
-  }
+  int iw, ih;
+  layout_image_size(b, idx, bw, fixed_h, avail, &iw, &ih);
   int loaded = n->image.bytes || n->image.load;
   int filled = (st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT;
   if (loaded && (filled || st->shadows.count || border)) {

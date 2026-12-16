@@ -4,6 +4,7 @@
 #include "events.h"
 #include "heap.h"
 #include "ui/internal.h"
+#include "../ui/layout/images.h"
 #include <math.h>
 #include <stdlib.h>
 #include <time.h>
@@ -59,7 +60,23 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
     }
     resource = next.resource;
   }
-  if (next_x == current->frame_x && next_y == current->frame_y &&
+  Style *style = &b->style[node->style_id];
+  int automatic = !(style->flags & STYLE_WIDTH) || style->width_mode == STYLE_AUTO ||
+                  !(style->flags & STYLE_HEIGHT) || style->height_mode == STYLE_AUTO ||
+                  style->height_mode == STYLE_PERCENT;
+  int source_changed = current->resource != resource;
+  if (source_changed) {
+    current->natural_w = current->natural_h = current->natural_checked = 0;
+  }
+  AppImage source = *current;
+  source.resource = resource;
+  int measure_ready = automatic && layout_image_measure(&source);
+  if (measure_ready) {
+    current->natural_w = source.natural_w;
+    current->natural_h = source.natural_h;
+    current->natural_checked = source.natural_checked;
+  }
+  if (!measure_ready && next_x == current->frame_x && next_y == current->frame_y &&
       current->resource == resource) {
     return ZX_FRAME_IDLE;
   }
@@ -82,7 +99,7 @@ static int image_frame(Bundle *b, int index, ZxValue result) {
       dirty = ZX_FRAME_PAINT;
     }
   }
-  return dirty;
+  return automatic && (source_changed || measure_ready) ? ZX_FRAME_LAYOUT : dirty;
 }
 
 int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue events,

@@ -86,5 +86,7 @@ void flex_order_items(Bundle *b, int *kids, int count);
 int layout_input(Bundle *b, int index, const LayoutBox *box);
 int layout_button(Bundle *b, int index, const LayoutBox *box);
 int layout_image(Bundle *b, int index, const LayoutBox *box);
+void layout_image_size(Bundle *, int index, int width, int height, int available,
+                       int *image_width, int *image_height);
 
 #endif

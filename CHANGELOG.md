@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Size native images from cached encoded dimensions and their natural aspect
+  ratio, honoring authored dimensions, automatic sizing, CSS aspect ratio and
+  maximum width. Resolve inline image percentages against their containing line
+  once and relayout automatic dimensions when a live image source changes.
+
 - Add configurable MIME databases through the shared HTTP C99 core and Python
   `mimetypes` compatibility, with licensed CPython defaults and six-frontend
   Linux/Web validation. Preserve wide BLAKE2 integer parameters and exact

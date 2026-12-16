@@ -438,6 +438,11 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       Node *child = &b->node[index];
       int available = layout_preferred_width(b, index, width, box->size, box->font,
                                              box->weight, box->italic, 0);
+      /* Replaced images resolve percentages against the containing line,
+       * not against their already-resolved preferred width a second time. */
+      if (layout_node_kind(b, child) == ELEM_IMG) {
+        available = width;
+      }
       meta->from = layout_scene_mark(b);
       meta->height = layout_node(b, index, 0, 0, available, box->color, box->size,
                                  box->font, box->weight, box->italic);

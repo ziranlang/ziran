@@ -35,10 +35,12 @@ const bundle = buildSync({
       ${nativeImports}
       window.observations = async () => {
         const bytes = new Uint8Array(await (await fetch('/probe.zx')).arrayBuffer());
-        const lines = [];
-        const runtime = new Runtime(decode(bytes), {write:s=>lines.push(s)});
+        const output = [];
+        const runtime = new Runtime(decode(bytes), {
+          write:(text,kind)=>output.push(kind === 'line' ? text + '\\n' : text)
+        });
         ${start}
-        return lines.join('\\n');
+        return output.join('');
       };`,
     resolveDir: root
   },

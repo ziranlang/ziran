@@ -438,6 +438,7 @@ static const char *const *library_exports(const char *module) {
                                           "update_abstractmethods",
                                           "ABC",
                                           NULL};
+  static const char *const fractions_names[] = {"Fraction", NULL};
   static const char *const numbers_names[] = {"Number",   "Complex",  "Real",
                                               "Rational", "Integral", NULL};
   static const char *const colorsys_names[] = {"rgb_to_yiq", "yiq_to_rgb", "rgb_to_hls",
@@ -542,6 +543,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "_abc")) {
     return abc_core_names;
+  }
+  if (!strcmp(module, "fractions")) {
+    return fractions_names;
   }
   if (!strcmp(module, "numbers")) {
     return numbers_names;

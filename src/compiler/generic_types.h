@@ -1983,6 +1983,23 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
         }
         value = infer_argument(f, decl->scope, p->annotation, param->text,
                                inference_value(f, scope, actual));
+        /* A nested generic call with no argument candidates can still be
+         * inferred from the enclosing call's result. A declared unknown
+         * property, by contrast, is a real inference candidate. */
+        if (context && value && value->kind == TYPE_UNKNOWN && !value->syntax &&
+            actual->kind == N_OBJECT && p->annotation &&
+            p->annotation->kind == N_TYPE_OBJECT) {
+          for (Node *entry = actual->items; entry; entry = entry->next) {
+            Node *nested = entry->a;
+            if (!nested || nested->kind != N_CALL || nested->items ||
+                nested->a->annotation || nested->type != value || !nested->a->type ||
+                !nested->a->type->syntax || !nested->a->type->syntax->type_parameters) {
+              continue;
+            }
+            value = NULL;
+            break;
+          }
+        }
         if (value && p->annotation && p->annotation->kind == N_TYPE_NAME &&
             !p->annotation->items && !strcmp(p->annotation->text, param->text) &&
             !(actual->flags & F_SPREAD) && p->next && actual->next) {

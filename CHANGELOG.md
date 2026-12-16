@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compile all six frontends against one verified SDK snapshot per Python library
+  coverage run, including Requests and NumPy.
+
 - Highlight native dropdown options across the full row as the pointer moves.
   Clicks use the same bounds, including in scrolled lists.
 

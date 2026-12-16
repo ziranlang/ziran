@@ -164,6 +164,8 @@ struct Emit {
   CModule *m;
   CFn *fn;
   uint32_t index, registers, reserved, peak;
+  uint32_t *wide_defs;
+  size_t wide_capacity;
   size_t line;
   CLoopCtx *loops;
   CLoopCtx *switch_ctx;
@@ -194,11 +196,20 @@ static uint32_t emit_words(Emit *e, uint32_t op, const uint32_t *args, size_t co
   emit_words(e, ZX_OP_##op, (uint32_t[]){__VA_ARGS__},                                 \
              sizeof((uint32_t[]){__VA_ARGS__}) / sizeof(uint32_t))
 
-static uint32_t temporary(Emit *e, uint32_t op, const uint32_t *args, size_t count) {
+static uint32_t fresh(Emit *e) {
   uint32_t reg = e->registers++;
   if (e->registers > e->peak) {
     e->peak = e->registers;
   }
+  /* Automatic storage and temporaries reuse register numbers across scopes. */
+  if (reg < e->wide_capacity) {
+    e->wide_defs[reg] = 0;
+  }
+  return reg;
+}
+
+static uint32_t temporary(Emit *e, uint32_t op, const uint32_t *args, size_t count) {
+  uint32_t reg = fresh(e);
   append_instruction(&e->code, output(e), op, args, count, 1, reg);
   return reg;
 }
@@ -221,14 +232,6 @@ static uint32_t jump(Emit *e) {
 
 static void move(Emit *e, uint32_t target, uint32_t value) {
   EMIT(e, MOVE, target, value);
-}
-
-static uint32_t fresh(Emit *e) {
-  uint32_t reg = e->registers++;
-  if (e->registers > e->peak) {
-    e->peak = e->registers;
-  }
-  return reg;
 }
 
 static uint32_t number(Emit *e, double value) {
@@ -406,15 +409,42 @@ typedef struct {
 static uint32_t wide_value(Emit *e, Wide words) {
   uint32_t lo = name_index(e, "lo");
   uint32_t hi = name_index(e, "hi");
-  return temporary(e, ZX_OP_OBJECT, (uint32_t[]){lo, words.lo, hi, words.hi}, 4);
+  uint32_t reg =
+      temporary(e, ZX_OP_OBJECT, (uint32_t[]){lo, words.lo, hi, words.hi}, 4);
+  /* A temporary pair is immutable. Keep its defining instruction so word reads
+   * can use the original scalars. A call or return still takes the ABI object. */
+  if (e->fn) {
+    if (reg >= e->wide_capacity) {
+      size_t size = 2 * ((size_t)reg + 1);
+      e->wide_defs = resize_array(e->wide_defs, size, sizeof *e->wide_defs);
+      memset(e->wide_defs + e->wide_capacity, 0,
+             (size - e->wide_capacity) * sizeof *e->wide_defs);
+      e->wide_capacity = size;
+    }
+    e->wide_defs[reg] = here(e);
+  }
+  return reg;
+}
+
+static const uint32_t *wide_definition(Emit *e, uint32_t value) {
+  uint32_t end = value < e->wide_capacity ? e->wide_defs[value] : 0;
+  return end ? output(e)->code[end - 1].args : NULL;
 }
 
 static uint32_t wide_low(Emit *e, uint32_t value) {
+  const uint32_t *pair = wide_definition(e, value);
+  if (pair) {
+    return pair[2];
+  }
   uint32_t key = TEMP(e, STRING, name_index(e, "lo"));
   return TEMP(e, GET, value, key);
 }
 
 static Wide wide_words(Emit *e, uint32_t value) {
+  const uint32_t *pair = wide_definition(e, value);
+  if (pair) {
+    return (Wide){pair[2], pair[4]};
+  }
   uint32_t lo = wide_low(e, value);
   uint32_t key = TEMP(e, STRING, name_index(e, "hi"));
   return (Wide){lo, TEMP(e, GET, value, key)};
@@ -1650,6 +1680,12 @@ static uint32_t load_var(Emit *e, CVar *var) {
     return load_at(e, static_address(e, var), var->type);
   }
   if (var->storage == 0) {
+    if (var->wide_hi) {
+      /* Snapshot both words before a later subexpression can assign the local. */
+      uint32_t lo = TEMP(e, MOVE, var->reg);
+      uint32_t hi = TEMP(e, MOVE, var->wide_hi);
+      return wide_value(e, (Wide){lo, hi});
+    }
     if (!variable_memory(var)) {
       return var->reg;
     }
@@ -1673,6 +1709,10 @@ static void store_var(Emit *e, CVar *var, uint32_t v) {
     return;
   }
   if (var->storage == 0) {
+    if (var->wide_hi) {
+      wide_move(e, (Wide){var->reg, var->wide_hi}, wide_words(e, v));
+      return;
+    }
     if (!variable_memory(var)) {
       move(e, var->reg, v);
       return;
@@ -3041,6 +3081,11 @@ static void declare_variable(Emit *e, CVar *var) {
     uint32_t block = new_block(e, slots);
     move(e, var->reg, make_object(e, block, const32(e, 0.0)));
     init_aggregate(e, var->reg, var->type, var->init);
+  } else if (c99_is_wide_integer(var->type)) {
+    var->wide_hi = fresh(e);
+    if (var->init) {
+      store_var(e, var, expression(e, var->init));
+    }
   } else if (var->init) {
     uint32_t value = expression(e, var->init);
     if (function_pointer(var->init->type) != function_pointer(var->type)) {
@@ -3487,6 +3532,7 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
   emit_unwind(&e);
   resolve_gotos(&e);
   out->registers = e.peak;
+  free(e.wide_defs);
   free(e.parents);
 }
 
@@ -4709,6 +4755,7 @@ void c99_lower(C99 *c) {
   patch(&e, ready, 1, here(&e));
   EMIT(&e, RETURN, block);
   out->registers = e.peak;
+  free(e.wide_defs);
   free(e.parents);
   zm->init = init_index;
   zm->slots = mod->slots;

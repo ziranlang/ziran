@@ -315,15 +315,23 @@ static void zx_module_init(void) {
           <p>
             <code>stdio.h</code> supports byte streams, file positions, pushback and
             formatted integer, character and string I/O, including literal or
-            argument-supplied field widths and precisions. Named files live in an
-            in-memory namespace for the duration of the ZX program. Removing or renaming
-            a file preserves existing open handles. Use the files service to access
-            persistent host files. <code>wchar.h</code>, <code>wctype.h</code>,
-            <code>string.h</code> and <code>ctype.h</code> cover narrow and wide string
-            operations, character classification and UTF-8 conversion.
-            <code>locale.h</code> uses the C locale. <code>time.h</code> provides
-            Gregorian calendar conversion, local time, clock readings and date
-            formatting.
+            argument-supplied field widths and precisions. Both narrow and wide output
+            support <code>%f</code> and <code>%F</code> for fixed-point decimal numbers.
+            The default precision is six places. <code>%.0f</code> rounds to a whole
+            number using the current <code>fesetround</code> mode. For example,
+            <code>snprintf(buf, sizeof buf, "%.0f of %d", 2.5, 4)</code> writes
+            <code>2 of 4</code> with the default ties-to-even rounding when the buffer
+            is large enough.
+          </p>
+          <p>
+            Named files live in an in-memory namespace for the duration of the ZX
+            program. Removing or renaming a file preserves existing open handles. Use
+            the files service to access persistent host files. <code>wchar.h</code>,
+            <code>wctype.h</code>, <code>string.h</code> and <code>ctype.h</code> cover
+            narrow and wide string operations, character classification and UTF-8
+            conversion. <code>locale.h</code> uses the C locale.
+            <code>time.h</code> provides Gregorian calendar conversion, local time,
+            clock readings and date formatting.
           </p>
           <p>
             <code>math.h</code> includes real arithmetic and special functions.

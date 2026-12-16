@@ -2,6 +2,99 @@
  * a character array. Keep the required length independent of the write limit. */
 #include <limits.h>
 #include <ctype.h>
+#include <math.h>
+
+#if !__wide_format
+/* A binary64 number is an integer times a power of two. For negative
+ * exponents multiply by 5 instead and place the point that many digits
+ * from the right. Keep the exact digits until the single rounding step.
+ * At most 767 significant digits and 1074 fractional places are needed. */
+static inline int __c_fixed_digits(char *out, double value, int precision, int point,
+                                   int *trailing) {
+  int exponent;
+  double n = frexp((fabs)(value), &exponent);
+  while (n != (floor)(n)) {
+    n *= 2;
+    exponent--;
+  }
+  int scale = exponent < 0 ? -exponent : 0;
+  /* Little-endian base 10^7 blocks. Multipliers of 2^7 or 5^3 keep
+   * each product, including its carry, within a signed 32-bit int. */
+  int blocks[110], used = 0;
+  do {
+    double q = (floor)(n / 10000000.0);
+    blocks[used++] = (int)(n - q * 10000000.0);
+    n = q;
+  } while (n);
+  while (exponent) {
+    int factor = 1, carry = 0;
+    while (exponent > 0 && factor < 128) {
+      factor *= 2;
+      exponent--;
+    }
+    while (exponent < 0 && factor < 125) {
+      factor *= 5;
+      exponent++;
+    }
+    for (int i = 0; i < used; i++) {
+      int product = blocks[i] * factor + carry;
+      blocks[i] = product % 10000000;
+      carry = product / 10000000;
+    }
+    if (carry) {
+      blocks[used++] = carry;
+    }
+  }
+  int length = 0;
+  for (int i = 0; i < used; i++) {
+    int block = blocks[i];
+    do {
+      out[length++] = '0' + block % 10;
+      block /= 10;
+    } while (block || (i + 1 < used && length % 7));
+  }
+  while (length <= scale) {
+    out[length++] = '0';
+  }
+  if (precision < scale) {
+    int cut = scale - precision;
+    int first = out[cut - 1] - '0', sticky = 0;
+    for (int i = 0; i < cut - 1; i++) {
+      sticky |= out[i] != '0';
+    }
+    int mode = fegetround();
+    int up = mode == FE_TONEAREST
+                 ? first > 5 || (first == 5 && (sticky || (out[cut] - '0') % 2))
+                 : (first || sticky) &&
+                       (signbit(value) ? mode == FE_DOWNWARD : mode == FE_UPWARD);
+    length -= cut;
+    for (int i = 0; i < length; i++) {
+      out[i] = out[i + cut];
+    }
+    if (up) {
+      int i = 0;
+      while (i < length && out[i] == '9') {
+        out[i++] = '0';
+      }
+      if (i == length) {
+        out[length++] = '1';
+      } else {
+        out[i]++;
+      }
+    }
+    scale = precision;
+  }
+  *trailing = precision - scale;
+  if (precision || point) {
+    for (int i = length; i > scale; i--) {
+      out[i] = out[i - 1];
+    }
+    out[scale] = '.';
+    length++;
+  }
+  return length;
+}
+#endif
 
 static inline int __fmt(__emit)(FILE *file, __unit *dst, size_t size, int *count,
                                 int ch) {
@@ -33,12 +126,14 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
       }
       continue;
     }
-    int left = 0, zero = 0, plus = 0;
-    while (*fmt == '-' || *fmt == '0' || *fmt == '+' || *fmt == ' ') {
+    int left = 0, zero = 0, plus = 0, alternate = 0;
+    while (*fmt == '-' || *fmt == '0' || *fmt == '+' || *fmt == ' ' || *fmt == '#') {
       if (*fmt == '-') {
         left = 1;
       } else if (*fmt == '0') {
         zero = 1;
+      } else if (*fmt == '#') {
+        alternate = 1;
       } else if (*fmt == '+' || !plus) {
         plus = *fmt;
       }
@@ -88,11 +183,35 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
       long_arg++;
       fmt++;
     }
+    int extended = *fmt == 'L';
+    if (extended) {
+      fmt++;
+    }
     ch = *fmt++;
-    int sign = 0, length = 0, leading_zeroes = 0;
+    int fixed = ch == 'f' || ch == 'F';
+    if ((alternate || extended) && !fixed) {
+      return -1;
+    }
+    int sign = 0, length = 0, leading_zeroes = 0, trailing = 0;
+    char decimal[1077];
     __unit digits[65];
     const __unit *text = digits;
-    if (ch == 's') {
+    if (fixed) {
+      double value = extended ? va_arg(ap, long double) : va_arg(ap, double);
+      sign = signbit(value) ? '-' : plus;
+      if (isfinite(value)) {
+        length = __c_fixed_digits(decimal, value, precision < 0 ? 6 : precision,
+                                  alternate, &trailing);
+      } else {
+        const char *word =
+            isnan(value) ? (ch == 'F' ? "NAN" : "nan") : (ch == 'F' ? "INF" : "inf");
+        for (int i = 0; i < 3; i++) {
+          decimal[i] = word[2 - i];
+        }
+        length = 3;
+        zero = 0;
+      }
+    } else if (ch == 's') {
       if (long_arg != __wide_format) {
         return -1;
       }
@@ -137,10 +256,10 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
     } else {
       return -1;
     }
-    if (length > INT_MAX - leading_zeroes - (sign != 0)) {
+    if (length > INT_MAX - leading_zeroes - trailing - (sign != 0)) {
       return -1;
     }
-    int padding = width - length - leading_zeroes - (sign != 0);
+    int padding = width - length - leading_zeroes - trailing - (sign != 0);
     if (sign && zero && !left) {
       if (__fmt(__emit)(file, dst, size, &count, sign)) {
         return -1;
@@ -162,10 +281,21 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
       }
     }
     for (int i = 0; i < length; i++) {
-      if (__fmt(__emit)(file, dst, size, &count, text[i])) {
+      int unit = fixed ? decimal[length - 1 - i] : text[i];
+      if (__fmt(__emit)(file, dst, size, &count, unit)) {
         return -1;
       }
     }
+    if (trailing > INT_MAX - count) {
+      return -1;
+    }
+    while (trailing > 0 && (file || (size_t)count + 1 < size)) {
+      if (__fmt(__emit)(file, dst, size, &count, '0')) {
+        return -1;
+      }
+      trailing--;
+    }
+    count += trailing;
     while (padding-- > 0) {
       if (__fmt(__emit)(file, dst, size, &count, ' ')) {
         return -1;

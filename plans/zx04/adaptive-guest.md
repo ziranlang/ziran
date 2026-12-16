@@ -165,3 +165,153 @@ arm adaptive     6fc8a8085cb78c6621c98344879c146cd453c20e0600b49d6cbfa10dfe05ae5
 linux portable   ebfa26233ee2d52f06cd1107494cf800b23be63e93f4b94cd0575370b39f189d
 linux adaptive   d6c1ff27ade4f5421462e4b3d46cb08bb1111a0ba4d63e5f9ea5bdf6d52a07e3
 ```
+
+A separate check with the final [replacement driver](../../tests/benchmarks/guest/host.c)
+used the same counter image and matched every save again. The Moto recorded
+963 portable and 858 compiled entries, Linux 697 portable and 1,124 compiled.
+The Moto's elapsed times were 4,639.683 and 1,230.806 ms, with peak RSS of
+3,552 and 51,932 KiB respectively. The extra pair is outside the medians above.
+
+```text
+arm portable     9967a3b8437231b21317d8a621202ff368a42181972f0e505869d8e8ebe1d726
+arm adaptive     d47d58c2edb8ce7b2dfff8bf2dc81c8bd0cd4ad53508b54c21e657a908f37781
+linux portable   bf21f4774a545d80833f24193637b1fc57c7074b64218bbb0381c031eebde90f
+linux adaptive   42da0ceaa00bbb7019fd0a10a3e17d2fe39ca5f197ac30e8ce34c211b677364e
+```
+
+## Inner Breeze on the Moto e6 play
+
+The Android API 28 debug host downloaded the 4,752-byte Breeze Pacer
+through its signed catalog and verified the publisher and digest. The
+public catalog returned HTTP 404, so the debug build explicitly selected a
+development catalog over a reverse ADB connection. The test disconnected
+the server before restarting offline. The [host fixes](https://git.waozi.xyz/waozi/breeze/commit/3f10ad1a98e993bc7cf73f861982bf9afe2f8267)
+cover Android catalog parsing and preservation of verified offline installs.
+
+Both builds ran the same downloaded image. Concurrent host product changes
+also changed the host image between builds. The complete app measurements
+include this difference and cannot isolate a speedup from compilation.
+The debug APK grew by 41,752,413 bytes, from 64,070,905 to 105,823,318.
+There is no persistent compiled guest cache.
+
+```text
+Pacer            41f9567c39c2ff6c9c5cf92696a8081a08d864da12ebd9795b05eeac8d3ac56d
+portable APK     744b0866b9a9f24bf062dd9f1bfacb0ffd6840f37463e5e05c837046b25c6c00
+adaptive APK     ee0f0b32e99dee1b7395cddee5ec923e1e3efb39d451fa2863b3acbd2d4ad325
+portable app.zx  1752f4bc396fab0de2c0cf25dec9e64817553e72504e8388080964c085d44906
+adaptive app.zx  a62d301d0418e8ad0b9ddec27337f0c723bb41596620135b6ca5eacb4c065590
+```
+
+Each pair starts a fresh host process and navigates to Guests. Cold is
+the first tap on Open, warm the second after closing the guest in the same
+process. Each open includes one Complete round and one Close. Timing starts
+at injected Android touch down, excluding host launch, navigation and the
+earlier download. A pressed button can appear before the guest is visible.
+For each action, match SurfaceFlinger submissions to the nearest Android
+`gfxinfo` frame completion. Use the first actual presentation submitted
+after synchronous touch up with draw start no more than 4 ms before touch
+up returned. Separate screen captures check the displayed counter. These
+latencies describe a frame associated with the action, without identifying
+the pixels of every individual buffer.
+
+### First series, debug builds 13 and 14
+
+The [120 observations](adaptive-guest-opens.csv) contain 30 cold and 30
+warm opens in each configuration. Each `*_us` time is in microseconds from
+that tap, except `open_intervals_us`, which lists successive presentation
+intervals within 500 ms of tapping Open. The battery temperature, Android
+`am start -W` host time and post-close PSS are per pair and appear on both
+rows. The measurements below are in milliseconds, with nearest-rank p95
+and unrounded event timestamps used before summarizing.
+
+| Event | Portable median / p95 / max | Adaptive median / p95 / max |
+| --- | ---: | ---: |
+| Host launch | 1,804.5 / 2,102 / 2,105 | 1,798.5 / 1,900 / 2,068 |
+| Cold Open | 103.647 / 137.833 / 155.141 | 107.085 / 135.293 / 136.983 |
+| Cold first input | 71.210 / 86.292 / 100.332 | 72.884 / 90.872 / 95.398 |
+| Cold Close | 40.222 / 53.373 / 71.878 | 38.564 / 54.982 / 72.368 |
+| Warm Open | 75.818 / 111.777 / 138.816 | 75.384 / 95.219 / 165.055 |
+| Warm first input | 67.754 / 110.850 / 122.833 | 68.214 / 106.505 / 122.177 |
+| Warm Close | 39.454 / 63.625 / 74.759 | 41.748 / 49.060 / 49.814 |
+| Open frame interval, 90 per build | 34.655 / 52.122 / 121.422 | 34.683 / 52.050 / 103.849 |
+
+All 360 actions had a corresponding presentation. Each short-session series
+made 990 portable entries and zero compilation attempts. Median PSS after
+closing both guests was 203,895.5 and 203,614 KiB. Cold input p95 increased
+4.580 ms (5.31%), crossing the investigation threshold. Warm input p95 fell
+4.345 ms (3.92%). Battery temperature ranged from 30 to 31 °C on build 13
+and 31 to 32 °C on build 14. No compiler worker ran in these short sessions.
+
+### First interaction, sustained use and reopening
+
+A separate visual run used a fresh process, one tap, another 40 taps, Close,
+Open and a final tap. The verified install retained its data as the device
+runs proceeded. The portable counter went from 0 to 1 to 41, reopened at
+41 and reached 42. The adaptive counter went from 143 to 144 to 184,
+reopened at 184 and reached 185. Both made 83 broker calls then 3 on reopen,
+with zero declines. The host recorded 5 ms and 3 ms respectively between
+the first guest input and its completed action, excluding time before the
+tap. These individual action timings do not include presentation.
+
+The first acknowledged action in both modes had 15 portable and zero
+compiled entries. The adaptive worker subsequently published three bodies
+from guest module 0. Reopening Pacer's graph with `inspect --graph` gives
+the names below. The totals exclude the host executable.
+
+| Guest body | Function ID | Worker ms | Text bytes | Native entries |
+| --- | ---: | ---: | ---: | ---: |
+| `hostedView` | 4 | 643.688 | 1,704 | 35 |
+| `completeRound` | 3 | 29.082 | 436 | 33 |
+| `save` | 2 | 26.806 | 264 | 32 |
+
+The portable instance made 258 portable entries. The adaptive instance
+made 158 portable and 100 native entries. The next instance in both modes
+made 15 portable entries and no compilation attempts. The counter and
+broker history continued through publication.
+
+The sampled peak PSS was 207,353 KiB portable and 252,833 KiB adaptive.
+Process peak RSS was 233,000 and 269,344 KiB. In the adaptive process PSS
+rose from 205,431 KiB just before sustained input to 252,833 KiB after the
+first ten taps. Android attributed 43,640 KiB of that 47,402 KiB increase
+to shared library mappings, which remained at 72,642 KiB after closing.
+The device exposed only the aggregate for shared libraries. Retiring the
+2,404 bytes of generated text does not unload the compiler libraries.
+
+### Backgrounding and low memory
+
+Another 40 consecutive actions followed by Home, resume and one more action
+produced 102 → 142 → 142 → 143 in the portable run and 245 → 285 → 285 → 286
+in the adaptive run. Both made 83 broker calls with zero declines. Guest
+entry counts again matched at 258, including 100 native in adaptive mode.
+Time from touch down to the first presentation submitted after touch up
+was 49.245 / 66.149 / 76.227 ms portable and 46.611 / 66.024 / 91.661 ms
+adaptive (median / p95 / worst). There was only one such presentation per
+action. Gaps between deliberate taps are excluded from frame intervals.
+Peak RSS rose from 230,664 to 269,424 KiB (16.80%). Peak sampled PSS rose
+from 204,461 to 246,533 KiB (20.58%). Battery readings were 31 and 32 °C.
+
+In a separate Android `RUNNING_LOW` notification test, Pacer started at
+286, reached 296 with all three bodies published and reached 301 after
+cancellation. The Android callback reached the guest owner. Subsequent
+input and close succeeded, with 94 portable and 8 native entries, 31 broker
+calls and zero declines. The test delivered the OS notification without
+exhausting system memory.
+
+### Android API floor
+
+Build 14 ran on API 28, but `aapt2` preserved the host manifest's explicit
+minimum of 21. The [packaging correction](https://git.waozi.xyz/ziran/ziran/commit/a423a9bcaf5dc5f313ecb3dd921d3c1750ef0c61)
+raises the generated manifest minimum for the LLVM build and preserves
+higher minimums. Link checks covered 21, 28, 32 and a missing declaration.
+The package manager and `aapt2` both reported minimum 28 and target 36 on
+build 15. Its installed APK matched the signed 105,405,594-byte build.
+
+```text
+build 15 APK     6359bbf6ec76c2c692834c98f6a40093abf4f617f5930c318d0ba59666920872
+build 15 app.zx  2ae38f949c3b8b6b19a2c90f778ea29e2225eac6d52a1a7a00fd30f51e8b0a70
+```
+
+Keep this mode opt-in. The measured memory regression exceeds the 5% gate.
+The compute-heavy example benefits from compilation. These data establish
+no reliable speedup for Pacer. ARM64, channel approval and the production
+catalog remain unverified.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add private native menu action regression coverage for icon and label clicks,
+  pointer-enter rerenders and dismissal before dispatch in portable and native builds.
+
 - Add streaming Python `_blake2` over one portable C99 BLAKE2b/BLAKE2s core,
   preserving keyed, salted, personalized and tree parameters, independent copies
   and repeatable digests. Compare CPython 3.13.5 across six frontends and hosts.

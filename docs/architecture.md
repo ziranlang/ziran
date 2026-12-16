@@ -69,7 +69,10 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 ## Services and natives
 
 - `service("name")` binds an optional host callable with string requests and
-  replies; a missing provider returns undefined. `modules/host` owns the
+  replies. An explicitly unbound service returns `undefined`. A provider
+  descriptor with `"native": null` declares that contract for Linux, just as
+  `"web": null` does for browsers. The launcher preserves the declared name
+  while checking all other imports. `modules/host` owns the
   per-runtime registry. `modules/http` supplies polled UTF-8 transfers through
   libcurl, Android HTTP or browser fetch.
 - `native("module.name")` binds a C function directly via
@@ -78,6 +81,21 @@ To inspect the LLVM IR, pass a saved image or read it from standard input.
 - Browser builds link the selected providers and the C value engine into one
   WebAssembly module; calls use scoped value handles and preserve aliasing,
   cycles and mutations.
+
+### Window operations
+
+The linker and the saved-image runner recognize six exact window imports.
+Linux resolves even cold imports before initialization. Android binds
+them to the activity. For Linux and browser UI images, the capability query
+`window.pictureInPictureAvailable` returns false. The host also returns
+false for `window.enterPictureInPicture` and `window.backgroundPlayback`.
+It retains no listener. Calls to
+`window.pictureInPicture`, `window.tilt` and `window.accessibilityEnabled`
+raise an error naming the unavailable operation. The latter two require real
+sensor or accessibility state. These bindings are unavailable to headless
+Linux and browser images and to downloaded guests. Windows rejects UI images.
+Run `python3 tests/window-host/run.py` for the [Linux contract](../tests/window-host/run.py)
+and add `--web` to check the [same image in Chromium](../tests/window-host/web.mjs).
 
 ## Shared modules
 

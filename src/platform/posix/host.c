@@ -1,5 +1,6 @@
 #include "../../zx/runtime.h"
 #if defined(__linux__) && !defined(__ANDROID__)
+#include "../window.h"
 #include "linux.h"
 #include "tk.h"
 #endif
@@ -23,5 +24,8 @@ void zx_host_prepare(ZxRuntime *r) {
   zx_register_native(r, "platform.linux.syscall", linux_syscall);
   zx_register_native(r, "platform.linux.abi", linux_abi);
   zx_register_native(r, "platform.tk", tk_host);
+  if (r->program.view >= 0) {
+    zx_register_unsupported_window(r);
+  }
 #endif
 }

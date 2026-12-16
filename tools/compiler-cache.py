@@ -16,6 +16,13 @@ import tempfile
 import time
 
 
+def run(*args, **kwargs):
+    lease = os.environ.get("ZIRAN_CACHE_LEASE_FD")
+    if lease is not None and int(lease) >= 0:
+        kwargs["pass_fds"] = (int(lease),)
+    return subprocess.run(*args, **kwargs)
+
+
 def checksum(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -69,7 +76,7 @@ class Archive:
         )
         obj = self.tmp / (name + ".o")
         depfile = obj.with_suffix(".d")
-        subprocess.run(
+        run(
             [*self.cc, "-MD", "-MF", depfile, "-MT", "unit", "-c", file, "-o", obj],
             check=True,
         )
@@ -84,7 +91,7 @@ class Archive:
         library = self.tmp / "compiler.a"
         if self.reusable:
             shutil.copyfile(self.archive, library)
-        subprocess.run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True)
+        run(["ar", "rcs", library, *(obj for obj, _ in compiled)], check=True)
         for file, (_, deps) in zip(self.dirty, compiled):
             # An edit during compilation must still be visible to the next make.
             self.units[file] = {
@@ -123,14 +130,14 @@ def link(group, output, flags):
         inputs = ["-Wl,--whole-archive", *inputs, "-Wl,--no-whole-archive", *flags]
     else:
         inputs.append("-lm")
-    subprocess.run([*group.cc, "-o", output, *inputs], check=True)
+    run([*group.cc, "-o", output, *inputs], check=True)
 
 
 def build(cache, output, cc, sources, link_flags):
     with ExitStack() as stack:
         lock_file(stack, cache / "lock")
         archive = Archive(cache, cc, sources, stack, {})
-        compile_archives([archive], 4)
+        compile_archives([archive], min(4, len(os.sched_getaffinity(0))))
         link(archive, output, link_flags)
         os.utime(output, ns=(archive.started, archive.started))
 
@@ -142,7 +149,7 @@ def prepare_native_host(build, profile):
     env = dict(os.environ, BUILD_DIR=str(build), ZIRAN_PREPARE_NATIVE="1")
     with tempfile.TemporaryDirectory() as tmp:
         app = Path(tmp) / "app"
-        subprocess.run(
+        run(
             ["./ziran", "package", profile, "-o", app],
             env=env,
             check=True,
@@ -215,6 +222,15 @@ def providers(cache, plan):
 
 
 def main():
+    if "ZIRAN_CACHE_LEASE_FD" not in os.environ:
+        root = Path(__file__).resolve().parent.parent
+        build_dir = Path(os.environ.get("BUILD_DIR", root / "build"))
+        if not build_dir.is_absolute():
+            build_dir = root / build_dir
+        helper = build_dir / "ziran-cache"
+        run(["make", "-s", "-C", str(root), "BUILD_DIR=" + str(build_dir),
+             str(helper)], check=True)
+        os.execv(helper, [str(helper), sys.executable, __file__, *sys.argv[1:]])
     if sys.argv[1] == "--prepare-native":
         prepare_native_host(Path(sys.argv[2]), sys.argv[3])
     elif sys.argv[1] == "--providers":

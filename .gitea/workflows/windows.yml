@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the recorded headless providers
-        run: git submodule update --init modules/host modules/math modules/json
+        run: git submodule update --init modules/host modules/math modules/json modules/text
       - name: Verify build host prerequisites
         run: |
           set -eu

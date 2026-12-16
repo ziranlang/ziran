@@ -13,6 +13,8 @@ def site_header(path):
     route = path.strip('/').split('/')
     base = '../' * (len(route) - 1)
     section = 'ui' if route[0] in ('mui', 'cui') else route[0] or 'index'
+    if section == 'core':
+        section = 'modules'
     current = f'<a href="{base}{section}.html"'
     return HEADER.substitute(base=base).replace(current, current + ' aria-current="page"')
 

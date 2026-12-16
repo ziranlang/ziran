@@ -30,6 +30,19 @@ and generate declarations with `npm run bindings -- modules/NAME`. Verify with
 built with `./ziran` on the native and browser runners. Report which frontends
 and targets actually ran. A native provider alone cannot establish portability.
 
+## Shared core modules
+
+Language frontends resolve calls to compatibility adapters. Adapters call
+shared C99 modules, which use the portable runtime and explicit host services.
+Keep this direction acyclic. A shared module must never import its adapters.
+For example, both Python `struct` and NumPy use `bytes/ieee754.h` for floating-point
+encoding. The adapters own their respective argument checks and errors.
+
+Run `npm run check:core` to check dependency direction, cycles, copied C functions,
+client output and performance budgets. The [core measurement guide](../tests/benchmarks/core/README.md)
+explains the checks and how to add evidence to the [core directory](../site/core.html).
+Keep direct algorithm checks separate from public API coverage totals.
+
 ## When to change [coverage](https://ziran-lang.org/coverage)
 
 | Change | Action |

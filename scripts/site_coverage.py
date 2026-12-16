@@ -24,6 +24,7 @@ import site_compatibility
 from site_frameworks import DEMOS, FRAMEWORKS, GALLERIES
 from site_gallery import CUI_REFERENCE
 from site_header import site_header
+from site_core_links import consumer_links
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -158,7 +159,7 @@ GROUPS = {
     'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
     'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
     'ui': ('UI, graphics & documents', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'marked', 'xterm', 'tkinter')),
-    'core': ('Core & text libraries', ('re', 'pathlib', 'collections', 'datetime', 'struct', 'itertools', 'argparse')),
+    'core': ('Python libraries', ('re', 'pathlib', 'collections', 'datetime', 'struct', 'itertools', 'argparse')),
     'science': ('Math, science & network', ('numpy', 'random', 'requests')),
     'web': ('Standards & data formats', ('html', 'css', 'json', 'xml')),
     'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
@@ -179,6 +180,7 @@ def write_page(name, title, description, content, snapshot=None):
             navigation.append(f'<a href="/coverage/{slug}"{current}>{label}</a>')
     else:
         navigation = [f'<a href="#{key}">{label}</a>' for key, (label, _) in GROUPS.items()]
+        navigation.append('<a href="/core">Core modules →</a>')
     data = ''
     if snapshot:
         # Fixture strings must never close the JSON script tag.
@@ -371,6 +373,7 @@ def capture(name):
                       "tests/coverage/portable.ts", "tools/web/reader.c",
                       "tools/native-env", "tools/compiler-cache.py"})
     if name == "json":
+        paths.add("modules/text/rope.h")
         directories += ["modules/math", "modules/json", "tools/runner",
                         "tools/web", "src/platform/web"]
     if name in {"direct2d", "raylib", "raygui"}:
@@ -1179,6 +1182,7 @@ def section(name, suite, measured):
           <nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>
             <a href="#{name}-failures">Inventory failures ({s['failed']:,})</a>
+            {consumer_links(name)}
             {source_link}{gallery}
           </nav>
           {evidence_ui.related_checks(name)}

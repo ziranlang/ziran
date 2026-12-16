@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Align the file, ZIP and Python package dependencies used by NumPy and random.
+  Document how to check shared dependency revisions before updating the SDK.
+
 - Align Python, random and secrets with the same crypto and bytes revisions
   used by the SDK.
 

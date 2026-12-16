@@ -79,9 +79,19 @@ Historical authored GFM fixtures and pre-change observations remain separate.
 The pinned example corpus is complete; the inventory of prose requirements is
 not. `inventory_complete: false` continues to reflect that limitation.
 
+Recorded command IDs, source/corpus digests, resource peaks and raw reports
+are indexed in [the verification record](evidence/markdown-20261216.json).
+The original four-path report is immutable, including its inherited old GFM
+display label. A later ZX check verifies the corrected complete-corpus label;
+the record discloses the metadata-only runner hash change separately.
+
 `markdown_mixed.py` also reports all 677 published HTML columns against uniform
 default GFM options. This diagnostic keeps the base-example/extension-protocol
 differences visible; it does not replace or contribute to the official score.
+The measured uniform result is 669/677: base raw-HTML examples 140, 141, 142,
+145 and 147 are filtered, and base autolink examples 617, 620 and 621 become
+links. All eight exact differences remain in the saved diagnostic. The reviewed
+mixed-document regression passes all 11 cases on each of the four paths.
 Use `--reference /path/to/cmark-gfm` to independently verify the frozen reference
 HTML. Its archive URL, digest, source commit, arguments and measured binary
 digest are recorded in `marked/format_reference.json`. Build it out of tree with

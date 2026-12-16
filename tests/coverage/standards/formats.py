@@ -191,7 +191,10 @@ def report(name, rows, results):
         if metadata and not item['modified'] and metadata['origin'].startswith('https://git.waozi.xyz/'):
             item['source_url'] = f'{metadata["origin"]}/src/commit/{metadata["commit"]}/{local}'
         inputs.append(item)
-    source = dict(name='Selected fixture inventory (canonical JSON digest)', version=site.SUITES[name][1],
+    version = {'commonmark': 'CommonMark 0.31.2 examples',
+               'gfm': 'GFM 0.29-gfm (2019-04-06), all 677 published examples'}.get(name, site.SUITES[name][1])
+    source = dict(name=('Complete pinned official example corpus (canonical JSON digest)' if name in {'commonmark', 'gfm'} else
+                        'Selected fixture inventory (canonical JSON digest)'), version=version,
                   url='https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py', definitions=reference,
                   sha256=hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest(),
                   license='See referenced specification and repository licenses')
@@ -249,7 +252,9 @@ def main():
             before = report(name, rows, [])[1]['inputs']
             results = [] if args.inventory_only else execute(name, rows, scratch, tools, args.markdown_backends)
             suite, measured = report(name, rows, results)
-            if before != measured['inputs']:
+            # A concurrent commit can update provenance without changing the
+            # bytes compiled. Guard source content, retaining final provenance.
+            if [(p['path'], p['sha256']) for p in before] != [(p['path'], p['sha256']) for p in measured['inputs']]:
                 raise ValueError(f'{name}: source inputs changed during execution; rerun')
             measured['artifacts'] = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()} if results else {}
             measured['execution'] = 'TypeScript frontend / frozen C ZX interpreter' if results else 'Inventory only; no behavior executed'

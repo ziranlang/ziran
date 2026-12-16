@@ -1,0 +1,201 @@
+{
+  "scope": "Complete official example corpora, not every prose requirement",
+  "module_commit": "5dba04d7d207c4e96b392b81f58ef284cee4e87b",
+  "sdk_source_commit": "9b2c4ef10",
+  "baseline": {
+    "command_id": "a4ca88c4a33809b6d342284536991c0ed688",
+    "commonmark": {
+      "passed": 503,
+      "total": 652
+    },
+    "authored_gfm_extensions": {
+      "passed": 3,
+      "total": 5
+    },
+    "full_published_gfm": "Not measured before changes; do not infer a 677-case baseline",
+    "core_commit": "b6f77bdd9cc3c9879a99cdad6417774f581d0276"
+  },
+  "official": {
+    "command_id": "55475309ae1b3a280589c6ca6057207f5ddb",
+    "previous_four_path_command_id": "cef37ffd6f50fb76342bb9062bff22c6060a",
+    "commonmark": {
+      "version": "0.31.2",
+      "passed": 652,
+      "total": 652
+    },
+    "gfm": {
+      "version": "0.29-gfm (2019-04-06)",
+      "passed": 677,
+      "total": 677
+    },
+    "paths": [
+      "ZX C interpreter",
+      "emitted native",
+      "portable JavaScript",
+      "Chromium"
+    ],
+    "comparison": "Original specification HTML, exact strings; explicit upstream example extension flags; no skips or HTML normalization"
+  },
+  "marked": {
+    "command_id": "6943eaab76bb602ccf9bb91336566a07e4f9",
+    "passed": 2009,
+    "total": 2009,
+    "oracle": "Pinned Marked 18.4.1 API behavior, separate from format specification",
+    "backends": {
+      "ts-zx": {
+        "passed": 2009,
+        "failed": 0
+      },
+      "lua-zx": {
+        "passed": 2009,
+        "failed": 0
+      },
+      "c-zx": {
+        "passed": 2009,
+        "failed": 0
+      },
+      "ts-native": {
+        "passed": 2009,
+        "failed": 0
+      },
+      "lua-native": {
+        "passed": 2009,
+        "failed": 0
+      },
+      "c-native": {
+        "passed": 2009,
+        "failed": 0
+      }
+    }
+  },
+  "mixed": {
+    "command_id": "7069777704eadd6b92635a1b9a97b91b7331",
+    "reviewed_spec": {
+      "passed": 11,
+      "total": 11,
+      "paths": 4
+    },
+    "independent_cmark_exact": {
+      "passed": 8,
+      "total": 11,
+      "differences": [
+        "mixed-2: checkbox serialization",
+        "mixed-8: checkbox serialization",
+        "mixed-9: checkbox serialization and quoted task-list semantics"
+      ]
+    },
+    "uniform_default_gfm": {
+      "passed": 669,
+      "total": 677,
+      "differences": [
+        "example-140",
+        "example-141",
+        "example-142",
+        "example-145",
+        "example-147",
+        "example-617",
+        "example-620",
+        "example-621"
+      ],
+      "reason": "Base raw-HTML/autolink example protocol versus uniformly enabled GFM extensions; all differences retained"
+    }
+  },
+  "focused": {
+    "command_id": "3b9fcbea521171df4a0e7be8d9a78cd67bf3",
+    "result": "Pass: ASan/UBSan ranges, document/editor consumers on ZX and native, shipped-header C99 document API"
+  },
+  "metadata": {
+    "bindings_command_id": "f0d5bded3fe7d576830612da8e62aaac6354",
+    "format_check_command_id": "2f9fa8a319b64fbf1d7a2e2a9b2c7e7977f4",
+    "pin_check_command_id": "41787d7807be59330f828cfcd53eb7b45b36",
+    "maintenance_and_binary_composition_command_id": "3a4a839d984ca368f923105226c90f909567"
+  },
+  "initial_setup_failures_resolved": [
+    "Entity generator initially required an explicit path to the installed clang-format 19; pinned regeneration now passes",
+    "Generated Markdown declarations were stale after new optional flags; generation and check now pass"
+  ],
+  "raw_four_path_label": "The preserved four-path raw report inherited the old site display label GFM 0.29 extension fixtures. Its source URL/digest, 677 original examples and explicit 0.29-gfm protocol are correct. The separate label-check report verifies the corrected complete-corpus inventory name on ZX.",
+  "corrected_inventory_command_id": "32bef2a346111923e1b634c0dce0cbadad1b",
+  "resources": [
+    {
+      "command": [
+        "python3",
+        "/tmp/markdown-maintenance.py"
+      ],
+      "seconds": 0.076,
+      "peak_rss_kib": 29428,
+      "code": 1
+    },
+    {
+      "command": [
+        "python3",
+        "/tmp/markdown-maintenance.py"
+      ],
+      "seconds": 0.067,
+      "peak_rss_kib": 30392,
+      "code": 1
+    },
+    {
+      "command": [
+        "python3",
+        "/tmp/markdown-maintenance.py"
+      ],
+      "seconds": 1.071,
+      "peak_rss_kib": 91784,
+      "code": 1
+    },
+    {
+      "command": [
+        "python3",
+        "tests/coverage/standards/markdown_mixed.py",
+        "--markdown-backends",
+        "--reference",
+        "/tmp/markdown-reference/build/src/cmark-gfm",
+        "--output",
+        "/tmp/markdown-mixed-final.json"
+      ],
+      "seconds": 57.355,
+      "peak_rss_kib": 2239116,
+      "code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/tmp/markdown-final-official.py"
+      ],
+      "seconds": 125.751,
+      "peak_rss_kib": 2290108,
+      "code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "/tmp/markdown-maintenance.py"
+      ],
+      "seconds": 1.835,
+      "peak_rss_kib": 135476,
+      "code": 0
+    }
+  ],
+  "reports_sha256": {
+    "markdown-official-20261216.json": "816cb8ec6943299c9cf2c8453451f7e96f01242450a47bf359c17a543dd96797",
+    "markdown-marked-20261216.json": "1853bba7f835db0c459767090f56b288d42a6578a5bea62d5c9c3416e3c7fb56",
+    "markdown-mixed-20261216.json": "35c63fc440b270b305729d84765bd8580aba66e2fe02beb13154acea61ecebf2",
+    "markdown-label-check-20261216.json": "48128468f08175c31bd3390d3b8f4486a93f90055745ba80eb534e4307f49f3b"
+  },
+  "ci": "Not checked",
+  "release": "Not requested",
+  "device_install": "Not requested",
+  "post_four_path_input_changes": [
+    {
+      "path": "tests/coverage/standards/formats.py",
+      "before": "e91951ccb799a527c203fbe72f50ec8c8aa23ee2e757424e2636572c7e5c58dd",
+      "after": "bc8b3f0a848b42f8961b1016c42ecdc0c5ded05a2d235c8427b09af4d705f383",
+      "reason": "Report source name/version metadata only; original four-path report preserved"
+    }
+  ],
+  "historical_command_ids": {
+    "first_exact_zx_all_official": "97f303431650ec6a32c9da8786bfad340fb9",
+    "original_cmark_exact_differential": "5c6bc972591ac81589b4cc0b10fd5417d8cf"
+  }
+}

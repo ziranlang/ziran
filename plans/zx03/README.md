@@ -10,7 +10,7 @@ one-step direct run. It builds the same verified image in memory and runs
 it through the reference executor. On Linux, standalone Python scripts can reuse the linked
 image across runs. Direct sibling imports must resolve to regular `.py` files
 in the entry directory. Standard library imports can use fixed C99 sources
-under `modules/python/` and their local and compiler headers. The compiler
+under `modules/` and their shared and compiler headers. The compiler
 checks the SDK location and the contents of each input, including transitive
 imports and nested includes. A quoted include that depends on a missing
 local file, a package search, providers or resources require a fresh link.

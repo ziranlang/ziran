@@ -548,6 +548,11 @@ ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t n
       }
       return zx_get(r, object, zx_lua_text(r, key));
     } else if (zx_lua_sequence_length(object, &length)) {
+      /* Named members (including a Buffer's own prototype) use normal ZX
+       * lookup. Only numeric element access translates the index base. */
+      if (key.type == ZX_STRING) {
+        return zx_get(r, object, zx_lua_text(r, key));
+      }
       return sequence_item(r, object, key, length);
     } else if (object.type == ZX_USERDATA && object.heap->items[0].type == ZX_OBJECT) {
       if (key.type != ZX_STRING) {

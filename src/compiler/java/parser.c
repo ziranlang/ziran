@@ -775,8 +775,11 @@ static int reified_array(Java *j, const char *element) {
 static void array_initializer(Java *j, const char *element) {
   int reified = reified_array(j, element);
   if (reified) {
-    write_word(
-        j, format(j, "$javaArray(%s,", class_object(j, format(j, "%s[]", element))));
+    /* An Object[] can mix unrelated values and arrays of different ranks.
+     * Use the declared element type instead of inferring it from the first item. */
+    int object = !strcmp(element, "Object") && !lookup(j->declared_types, element);
+    write_word(j, format(j, object ? "$javaArray<unknown>(%s," : "$javaArray(%s,",
+                         class_object(j, format(j, "%s[]", element))));
   }
   expect(j, "{");
   write_word(j, "[");

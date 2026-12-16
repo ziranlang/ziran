@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh Python coverage to 549 passing ZX and native cases, including 389
+  portable JavaScript cases and new getopt, reprlib and quopri checks.
+  Preserve all 524 previous results; exercise 460 of 686 tracked features
+  and keep 226 untested.
+
 - Refresh TypeScript inventory coverage to 2,105 passing cases: 1,302
   programs on ZX, portable JavaScript and native execution, plus 704 checker
   contracts and 99 matching rejections. Preserve all 2,067 previous results

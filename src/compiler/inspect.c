@@ -21,7 +21,7 @@ static const char *type_name(unsigned char type) {
     return names[type];
   }
   if (type == ZX_RESULT_LUA) {
-    return "lua";
+    return "variadic";
   }
   if (type == ZX_RESULT_ASYNC) {
     return "async";
@@ -43,7 +43,9 @@ static void module_identity(Driver *d, uint32_t index, uint32_t first,
   char *id = zx_to_utf8(d->runtime, p->strings[p->modules[index].id]);
   const char *suffix = strrchr(id, '.');
   int source = suffix && (!strcmp(suffix, ".ts") || !strcmp(suffix, ".tsx") ||
-                          !strcmp(suffix, ".lua") || !strcmp(suffix, ".c"));
+                          !strcmp(suffix, ".lua") || !strcmp(suffix, ".c") ||
+                          !strcmp(suffix, ".js") || !strcmp(suffix, ".jsx") ||
+                          !strcmp(suffix, ".java") || !strcmp(suffix, ".py"));
   size_t length = source ? (size_t)(suffix - id) : strlen(id);
   char *identity = source_alloc(&d->arena, length + 4);
   memcpy(identity, id, length);

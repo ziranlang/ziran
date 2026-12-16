@@ -1,10 +1,6 @@
-import {
-  ASYNC_RESULT,
-  decode,
-  hasMountedService,
-  type ZxProgram
-} from "../../zx/format.ts";
+import { decode, hasMountedService, type ZxProgram } from "../../zx/format.ts";
 import { Runtime, mount, settle, serviceHost } from "./runtime.ts";
+import { useCExecutor, webBindings } from "./execution.ts";
 import { prepareNatives } from "./native.ts";
 
 interface Service {
@@ -42,22 +38,21 @@ export async function openImage(
   executorServices: string[] = [],
   unbound: string[] = []
 ) {
-  const bindings = { natives: new Set<string>(), services: new Set<string>() };
+  const bindings = webBindings();
   const program = decode(bytes, bindings);
   const root = program.modules[program.root];
   const names = root.exports.map((e) => program.strings[e.name]);
-  const lua = program.functions.some((fn) => fn.result === 254); // ZX_RESULT_LUA
-  if (lua && program.functions.some((fn) => fn.result === ASYNC_RESULT)) {
-    throw Error("The browser Lua executor does not support async functions");
-  }
+  const cExecutor = useCExecutor(program, bindings);
   const services = new Map<string, Service>();
   let wasm: NativeHost | undefined;
-  const resources = lua ? [...(program.resources ?? [])] : (program.resources ?? []);
+  const resources = cExecutor
+    ? [...(program.resources ?? [])]
+    : (program.resources ?? []);
   const audioResources: NonNullable<ZxProgram["resources"]> = [];
   const runtime = new Runtime(program, {
     write: (text, kind) => write(kind === "line" ? text + "\n" : text),
     callService(name, request) {
-      if (lua) {
+      if (cExecutor) {
         wasm.syncResources(resources);
       } else if (name === "audio") {
         wasm.syncResources(audioResources);
@@ -72,14 +67,14 @@ export async function openImage(
     program.view < 0 && typeof document !== "undefined"
       ? runtime.attachDocument()
       : undefined;
-  if (!lua) {
+  if (!cExecutor) {
     await runtime.prepare();
   }
   function lookup(module: number, index: number) {
-    return lua ? wasm.export(module, index) : runtime.exportAt(module, index);
+    return cExecutor ? wasm.export(module, index) : runtime.exportAt(module, index);
   }
   const host = serviceHost(program, () => runtime, lookup);
-  const library = program.view < 0 && program.entry < 0 && !lua && names.length > 0;
+  const library = bindings.library;
   let view: ReturnType<typeof mount> | undefined;
   let closed = false;
   function dispose() {
@@ -96,7 +91,7 @@ export async function openImage(
   try {
     if (
       bindings.natives.size ||
-      lua ||
+      cExecutor ||
       nativeServices.some((name) => bindings.services.has(name))
     ) {
       if (!loadNative) {
@@ -105,7 +100,7 @@ export async function openImage(
       wasm = await prepareNatives(
         await loadNative(),
         () => runtime,
-        lua ? bytes : undefined
+        cExecutor ? bytes : undefined
       );
       Object.assign(runtime, {
         native: wasm.native,
@@ -119,7 +114,7 @@ export async function openImage(
       bindings.services.add("apps");
     }
     for (const name of bindings.services) {
-      if (lua && executorServices.includes(name)) {
+      if (cExecutor && executorServices.includes(name)) {
         continue; // Already registered directly in the C executor.
       }
       if (nativeServices.includes(name)) {
@@ -138,7 +133,7 @@ export async function openImage(
         if (!prepare) {
           throw Error(`This runner does not provide service ${name}`);
         }
-        if (!lua && name === "audio") {
+        if (!cExecutor && name === "audio") {
           wasm.importResources("audio/");
           wasm.syncResources(audioResources);
           services.set(name, await prepare(host, audioResources));
@@ -152,7 +147,7 @@ export async function openImage(
     }
     if (!library) {
       const start = async () => {
-        await (lua ? wasm.start() : runtime.start());
+        await (cExecutor ? wasm.start() : runtime.start());
       };
       const command = services.get("process");
       if (command?.run) {

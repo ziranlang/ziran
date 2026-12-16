@@ -90,6 +90,29 @@ void zx_load_file(ZxRuntime *r, const char *path) {
 #endif
 }
 
+int zx_image_is_library(const ZxRuntime *r) {
+  const ZxProgram *p = &r->program;
+  const ZxModule *root = &p->modules[p->root];
+  if (p->entry >= 0 || p->view >= 0 || !root->export_count) {
+    return 0;
+  }
+  const ZxExport *item = root->exports;
+  if (root->export_count != 1 || !equal03(p->strings[item->name], "default")) {
+    return 1;
+  }
+  /* A script can reserve a default result slot even when it returns nothing.
+   * Only an assignment publishes that slot as a library value. */
+  const ZxFunction *init = &p->functions[root->init];
+  for (uint32_t i = 0; i < init->length; i++) {
+    const ZxInstruction *op = &init->code[i];
+    if (op->op == ZX_OP_GLOBAL_SET && op->args[0] == p->root &&
+        op->args[1] == item->slot) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 void zx_initialize(ZxRuntime *r) {
   if (r->initialized) {
     return;

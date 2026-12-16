@@ -81,6 +81,8 @@ export function serviceNames(program: ZxProgram): string[] {
 export interface ZxBindings {
   natives: Set<string>;
   services: Set<string>;
+  operations?: Set<number>;
+  library?: boolean;
 }
 
 // Preserve lone UTF-16 surrogates and BOMs exactly as the native reader does.
@@ -184,6 +186,7 @@ export function decode(
       for (let j = 0; j < n; j++) {
         code[dst++] = words[args + j];
       }
+      bindings?.operations?.add(op);
       if (bindings && op === OP.NATIVE) {
         bindings.natives.add(strings[words[args + 1]]);
       } else if (op === OP.SERVICE || op === OP.VALUE_SERVICE) {
@@ -208,5 +211,8 @@ export function decode(
       bytes: bytes.slice(data, data + length)
     };
   });
+  if (bindings) {
+    bindings.library = Boolean(word());
+  }
   return { strings, modules, functions, resources, root, entry, view };
 }

@@ -238,6 +238,12 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Add Python collection protocols, sequence and mapping mixins, and live
+  dictionary views. Support custom iterators and preserve their identity.
+  Convert UTC timestamps, format time tuples and parse dates with numeric
+  offsets using the shared calendar implementation. Parse signed infinity,
+  NaN and Unicode decimal digits in `float()` and reject malformed inputs.
+
 - Read TOML and INI files with Python `tomllib` and `configparser`. Parse
   IPv4 and IPv6 addresses and networks with `ipaddress`. Add Windows path
   operations, recursive globbing, file comparisons, multi-file input and

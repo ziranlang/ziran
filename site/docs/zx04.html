@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="Current portable image header, instruction encoding and reference bytes."
+    />
+    <title>ZX04 portable image — Ziran docs</title>
+    <link rel="canonical" href="https://ziran-lang.org/docs/zx04" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <script src="../assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="../styles.css?v=f747ff90f05d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="ZX04 portable image — Ziran docs" />
+    <meta name="twitter:card" content="summary" />
+    <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
+    <link rel="stylesheet" href="../assets/zx.css?v=e3ae130ad5ce" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html" aria-current="page">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../modules.html">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="article-layout">
+      <div class="article-head">
+        <p class="eyebrow">Documentation</p>
+        <h1 id="zx04-portable-image">ZX04 portable image</h1>
+        <p>Current portable image header, instruction encoding and reference bytes.</p>
+      </div>
+      <div class="article-grid">
+        <nav class="page-toc" aria-label="Format specification">
+          <a href="../zx.html">← ZX04 overview</a><a href="#encoding">Encoding</a
+          ><a href="#reference-vector">Reference vector</a>
+        </nav>
+        <article class="article-body">
+          <p>
+            ZX04 keeps the
+            <a href="zx03.html"
+              >typed graph, operation IDs, validation rules and table order of ZX03</a
+            >. It changes instruction framing to reduce the size of downloaded programs.
+            A decoder must reject earlier images. Rebuild from source before deploying
+            to a ZX04 host.
+          </p>
+          <h2 id="encoding">Encoding</h2>
+          <p>
+            The first 16 bytes are ASCII <code>ZX04</code>, little-endian revision
+            <code>4</code>, the total byte length as a little-endian u32, and a zero u32
+            for required features. The instruction vector in each block still begins
+            with the instruction count. Every instruction starts with one little-endian
+            u32.
+          </p>
+          <div class="zx-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bits</th>
+                  <th>Meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0–7</td>
+                  <td>Opcode</td>
+                </tr>
+                <tr>
+                  <td>8–15</td>
+                  <td>Result type, including zero for void</td>
+                </tr>
+                <tr>
+                  <td>16–31</td>
+                  <td>
+                    Number of operand words, or <code>0xffff</code> for an extended
+                    count
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            An extended count occupies the next u32 and must be at least 65,535. Exactly
+            that many little-endian u32 operands follow the header and any extension.
+            Nested vectors, including branch arguments, retain their own counts. Check
+            the entire operand span before reading or allocating it. Reject noncanonical
+            extensions, unknown operations, unsupported types and incorrect operand
+            signatures. Implicit SSA IDs, scope, effects and control flow are unchanged.
+            A block needs at least 12 bytes and a function at least 32 bytes.
+          </p>
+          <p>
+            For example, <code>text.const</code> with text pool index 7 is now
+            <code>0x00010902 0x00000007</code>. A revision 3 reader would treat the
+            first word as an unknown opcode. Replacing the magic and revision alone
+            cannot convert an old program. Native code and profiles are keyed to the new
+            image bytes.
+          </p>
+          <h2 id="reference-vector">Reference vector</h2>
+          <p>
+            This 132-byte library has one module <code>m</code>. Its only function is a
+            zero-argument initializer that returns void. The
+            <code>52 00 00 00</code> instruction needs no operands. The four bytes that
+            follow are the empty resource count.
+          </p>
+          <pre><code class="language-hex">5a583034 04000000 84000000 00000000
+01000000 01000000 6d000000
+00000000
+01000000 00000000 00000000 00000000
+00000000
+01000000 00000000 00000000 00000000 00000000 00000000
+01000000 00000000 00000000 00000000 00000000 01000000
+00000000 01000000 52000000
+00000000
+00000000 ffffffff ffffffff
+00000000
+</code></pre>
+          <p>
+            To inspect the program, run <code>./ziran inspect library.zx --graph</code>.
+            Changing <code>52000000</code> to <code>5200ffff</code> makes the following
+            zero resource count appear to be an extended operand count. Both readers
+            must reject this noncanonical length.
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-top">
+        <a class="brand" href="../index.html"
+          ><img
+            class="brand-icon"
+            src="../assets/logo-capybara.png"
+            alt=""
+            width="36"
+            height="36"
+          /><span>Ziran</span></a
+        >
+        <nav aria-label="Footer">
+          <a href="../get-started.html">Get started</a
+          ><a href="../examples.html">Examples</a><a href="../ui.html">UI</a
+          ><a href="../docs.html">Docs</a><a href="../coverage.html">Coverage</a
+          ><a href="../index.html#support">Support</a
+          ><a href="../showcase.html">Showcase</a
+          ><a href="https://git.waozi.xyz/ziran/ziran">Gitea ↗</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>A language for useful software.</p>
+        <p>© 2026 Kryon Labs · <a href="https://waozi.xyz/">Made by Waozi</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

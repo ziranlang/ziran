@@ -26,10 +26,10 @@
   <meta name="twitter:image" content="https://kryonlabs.com/live/kanban/preview.jpg">
   <meta name="twitter:image:alt" content="Kryon Kanban and the Kryon dragon with a three-column task board">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kryon Kanban","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebAssembly","isAccessibleForFree":true,"headline":"Kryon Kanban – Interactive Project Board","url":"https://kryonlabs.com/live/kanban/","description":"Try a Kanban board in your browser. Move tasks between columns, track checklists and due dates, and filter cards by project, assignee or tag.","image":"https://kryonlabs.com/live/kanban/preview.jpg","inLanguage":"en"}</script>
-  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-dGtvGhAWzBot+8UWygENxRtUi5mFpai0AyGuKuFfXn8=">
+  <link rel="preload" as="fetch" crossorigin href="./index-web.zx" integrity="sha256-T8deBWNyJofD2donR88IpKoCzpRTokuAbFmfaD/NUUQ=">
   <link rel="modulepreload" href="./index-native-module.mjs">
   <link rel="preload" as="fetch" crossorigin href="./index.wasm">
-  <link rel="modulepreload" href="./index.js?v=ae1b4f8ef46efa3a">
+  <link rel="modulepreload" href="./index.js?v=619cadd4ca496e84">
   <style>
     body { margin: 0; font: 16px sans-serif; color: white; background: #202020; }
     p { margin: 8px 0; }
@@ -109,7 +109,7 @@
     new MutationObserver(() => {
       if (document.title === windowTitle) document.title = pageTitle;
     }).observe(document.querySelector("title"), { childList: true });
-    import("./index.js?v=ae1b4f8ef46efa3a").catch((error) => {
+    import("./index.js?v=619cadd4ca496e84").catch((error) => {
       loading.textContent = app + " couldn’t start. Reload to try again.";
       console.error(error);
     });

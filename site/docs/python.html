@@ -757,7 +757,7 @@ root.mainloop()
 </code></pre>
           <p>
             Save the example as <code>counter.py</code>. Run
-            <code>./ziran run counter.py</code> to use ZX03.
+            <code>./ziran run counter.py</code> to use ZX04.
           </p>
           <p>
             For repeated launches, build once with
@@ -772,7 +772,7 @@ root.mainloop()
             >.
           </p>
           <p>
-            The Linux Python adapter compiles to ZX03 and calls the system Tcl/Tk 8.6
+            The Linux Python adapter compiles to ZX04 and calls the system Tcl/Tk 8.6
             libraries. Widget calls pass Tcl object arguments, including lists and
             Unicode text. Python callbacks execute in ZX. Programs can also use
             <code>root.tk.call</code> and <code>root.tk.eval</code>.
@@ -806,8 +806,8 @@ root.mainloop()
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/python"
               >six programs</a
             >
-            with CPython in isolated mode, direct ZX03 execution, the opt-in ZX03 loop
-            JIT and a packaged ZX03 ahead-of-time build.
+            with CPython in isolated mode, direct ZX04 execution, the opt-in ZX04 loop
+            JIT and a packaged ZX04 ahead-of-time build.
           </p>
           <pre><code class="language-sh">python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 </code></pre>
@@ -817,23 +817,23 @@ root.mainloop()
               >results</a
             >
             measure fresh processes from launch to exit.
-            <strong>ZX03 first</strong> times <code>./ziran run file.py</code> with an
-            empty compiler cache. <strong>ZX03 repeat</strong> runs the same command
+            <strong>ZX04 first</strong> times <code>./ziran run file.py</code> with an
+            empty compiler cache. <strong>ZX04 repeat</strong> runs the same command
             with the verified image cached. Both include launcher checks. The first run
-            also includes compilation and linking. The <strong>ZX03</strong> and
-            <strong>ZX03 AOT</strong> columns time prebuilt programs and exclude
+            also includes compilation and linking. The <strong>ZX04</strong> and
+            <strong>ZX04 AOT</strong> columns time prebuilt programs and exclude
             compilation and packaging.
           </p>
           <p>
             On Linux x86-64 with SSE4.1, use
-            <code>ZIRAN_ZX03_JIT=1 ./ziran run file.py</code> to enable native
-            compilation of hot numeric loops. Use <code>ZIRAN_ZX03_JIT=profile</code> to
+            <code>ZIRAN_ZX04_JIT=1 ./ziran run file.py</code> to enable native
+            compilation of hot numeric loops. Use <code>ZIRAN_ZX04_JIT=profile</code> to
             see compiled loops, compilation time and native iteration counts on standard
-            error. The <strong>ZX03 JIT first</strong> and
-            <strong>ZX03 JIT repeat</strong> columns include the same launcher and cache
+            error. The <strong>ZX04 JIT first</strong> and
+            <strong>ZX04 JIT repeat</strong> columns include the same launcher and cache
             checks as the direct source runs. In the prebuilt table,
-            <strong>ZX03 JIT</strong> opens the same saved image as
-            <strong>ZX03</strong>. Every JIT measurement includes compiling loops in the
+            <strong>ZX04 JIT</strong> opens the same saved image as
+            <strong>ZX04</strong>. Every JIT measurement includes compiling loops in the
             fresh process. A zero native iteration count means no iterations ran through
             the JIT. Omit <code>--jit</code> to run the other comparisons on a Linux
             host without JIT support.
@@ -861,7 +861,7 @@ root.mainloop()
 </code></pre>
           <p>
             The harness runs the same source with CPython, an executable compiled by
-            Cython with embedded CPython, the ZX interpreter reading a saved ZX03 image,
+            Cython with embedded CPython, the ZX interpreter reading a saved ZX04 image,
             and a native package built from that same image. It creates a private X
             display and verifies identical widget state and RGB pixels before timing. It
             rotates launch order over nine repetitions per runtime. The

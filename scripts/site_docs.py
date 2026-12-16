@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the repository docs into the website.
 
-Each Markdown file under docs/ and the ZX03 specification become pages under site/docs/. Relative
+Each Markdown file under docs/ and the current and previous image specifications become pages under site/docs/. Relative
 links to other repository files are rewritten to their Gitea blob URLs so the
 rendered pages never reference paths that do not exist on the site.
 
@@ -24,6 +24,7 @@ from site_header import site_header
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
 OUT = ROOT / 'site' / 'docs'
+ZX04 = ROOT / 'plans' / 'zx04' / 'image.md'
 ZX03 = ROOT / 'plans' / 'zx03' / 'image.md'
 BLOB = 'https://git.waozi.xyz/ziran/ziran/src/branch/master'
 
@@ -49,7 +50,8 @@ FOOTER = '''  </article></div>
 
 DESCRIPTIONS = {
     'architecture': 'From one ZX image to the interpreter, browser or native code.',
-    'zx03': 'Portable image layout, typed blocks, instruction encoding and verification.',
+    'zx04': 'Current portable image header, instruction encoding and reference bytes.',
+    'zx03': 'Previous format and the typed operations shared with ZX04.',
     'embedding': 'Host a ZX interface inside an X11 window.',
     'ui-components': 'Components, layouts, forms and reactive bindings.',
     'windows': 'Build tools and native executables for Windows.',
@@ -79,7 +81,9 @@ def rewrite_links(html: str, source: Path) -> str:
         repo_path = posixpath.normpath(posixpath.join(directory, path))
         if repo_path.startswith('..'):
             return match.group(0)
-        if ROOT / repo_path == ZX03:
+        if ROOT / repo_path == ZX04:
+            target = 'zx04.html'
+        elif ROOT / repo_path == ZX03:
             target = 'zx03.html'
         elif repo_path.startswith('docs/') and (ROOT / repo_path).is_file() and repo_path.endswith('.md'):
             target = f'{Path(repo_path).stem}.html'
@@ -95,8 +99,8 @@ def rewrite_links(html: str, source: Path) -> str:
 def render() -> list[tuple[str, str, str]]:
     OUT.mkdir(parents=True, exist_ok=True)
     pages = []
-    for source in [ZX03, *sorted(DOCS.glob('*.md'))]:
-        name = 'zx03' if source == ZX03 else source.stem
+    for source in [ZX04, ZX03, *sorted(DOCS.glob('*.md'))]:
+        name = source.parent.name if source in (ZX03, ZX04) else source.stem
         text = source.read_text(encoding='utf-8')
         heading_match = re.search(r'^#\s+(.+)$', text, re.MULTILINE)
         heading = heading_match.group(1).strip() if heading_match else name
@@ -113,7 +117,7 @@ def render() -> list[tuple[str, str, str]]:
         body = rewrite_links(body, source)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
         navigation = extra_styles = ''
-        if name == 'zx03':
+        if name in ('zx03', 'zx04'):
             extra_styles = '<link rel="stylesheet" href="../assets/zx.css">'
             links = ''.join(
                 f'<a href="#{item["id"]}">{escape(item["name"])}</a>'
@@ -121,7 +125,7 @@ def render() -> list[tuple[str, str, str]]:
                 for item in [section, *section['children']]
             )
             navigation = ('<nav class="page-toc" aria-label="Format specification">'
-                          '<a href="../zx.html">← ZX03 overview</a>' + links + '</nav>')
+                          '<a href="../zx.html">← ZX04 overview</a>' + links + '</nav>')
             body = body.replace('<table>', '<div class="zx-table"><table>').replace('</table>', '</table></div>')
         page = HEADER.format(
             navigation=navigation, extra_styles=extra_styles, header=site_header(f'docs/{name}'),

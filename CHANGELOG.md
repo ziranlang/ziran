@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Preserve the supplied argument count when TypeScript calls a bound C99
+  export with optional parameters. The callback can distinguish an omitted
+  argument from an explicit `undefined`.
+- Escape control characters in Python and Lua coverage observations so a NUL
+  in a JSON error document survives comparison with CPython.
+
 - Keep popovers and their actions visible above focused Linux text editors while preserving the caret and selection.
 
 - Check direct C source imports in SDK examples against the generated package

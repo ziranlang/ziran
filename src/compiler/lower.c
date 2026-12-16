@@ -407,7 +407,8 @@ static uint32_t chain_call(Function *f, Node *original, Chain *chain) {
   }
   if (!method && (n->a->kind == N_GET || n->a->kind == N_INDEX)) {
     Type *fn_type = frontend_infer(f->frontend, n->scope, n->a);
-    size_t fixed = fn_type->arity - (fn_type->rest ? 1 : 0);
+    size_t fixed =
+        fn_type->takes_arguments ? 0 : fn_type->arity - (fn_type->rest ? 1 : 0);
     for (size_t i = args.count - 1; i < fixed; i++) {
       push(&args, undefined(f));
     }

@@ -1245,6 +1245,16 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
       Symbol *s = frontend_declare(f, m->scope, n->text, n, 0);
       s->module = m;
       s->type = frontend_type(f, m->scope, n->annotation);
+      /* A bound C callback observes the supplied argument array. Keep this
+       * property local to the export, even for a shared signature alias. */
+      CExpr *value = binding->call->args->next;
+      if (value->kind == CX_CALL && value->a->kind == CX_NAME &&
+          !strcmp(value->a->text, "__zxv_bind")) {
+        Type *bound = source_alloc(&f->arena, sizeof *bound);
+        *bound = *s->type;
+        bound->takes_arguments = 1;
+        s->type = bound;
+      }
     }
     append_module(f, m);
     for (CFn *fn = c->functions; fn; fn = fn->next) {

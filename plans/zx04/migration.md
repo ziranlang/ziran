@@ -5,6 +5,21 @@ Move processing took 244.679 ms in ZX04 and 53.616 ms in LÖVE. The
 [call trace](suites/shovey.md#calls-in-the-saved-image) explains which calls
 remain dynamic after compilation.
 
+## Suite coverage
+
+The [report index](suites/run-status.json) lists each measured input by file
+and SHA-256. The [initial checks](suites/migration-validation.json) identify
+the preflight tools. Individual runs span different revisions and machines.
+Use the paired measurements in each report for speed comparisons.
+
+The [core run](suites/core.json) measured nine clients through the portable
+interpreter. Every Linux image matched its Chromium build byte for byte.
+All 19 module revisions stayed fixed and their working trees were clean at
+the final check. Two earlier runs failed those checks. The [Three rerun](suites/three.json)
+passed state and pixel checks for both scenes after the earlier memory error.
+The [typed measurements](suites/typed.md) separate compiler and native backend
+changes. The full 162-case cleverWASM comparison remains open.
+
 ## Earlier batch at 13:21 UTC
 
 On 16 December 2026, Shovey 0.6.180 finished the rendered Linux test in

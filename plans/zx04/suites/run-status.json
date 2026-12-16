@@ -1,154 +1,164 @@
 {
-  "started": "2026-12-16T13:24:00.126720+00:00",
-  "timing_gate": "/tmp/zx04-perf.aI5Mzl3l/timing-free",
+  "scope": "ZX04 migration measurements from separate builds. Each report identifies its own inputs. A recorded measurement does not imply a speed target was met.",
   "suites": {
-    "python": {
-      "command": [
-        "python3",
-        "-B",
-        "tests/benchmarks/python/run.py",
-        "--jit",
-        "--output",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/python.json"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 41.34,
-      "log": "/home/wao/.cache/zx04-suites/python.log",
-      "tail": "batches {'CPython': 31.93, 'ZX04': 8.55, 'ZX04 JIT': 7.73, 'ZX04 AOT': 6.98, 'ZX04 first': 45.4, 'ZX04 repeat': 23.93, 'ZX04 JIT first': 42.33, 'ZX04 JIT repeat': 22.4}\nselection {'CPython': 19.37, 'ZX04': 8.76, 'ZX04 JIT': 9.31, 'ZX04 AOT': 8.99, 'ZX04 first': 50.09, 'ZX04 repeat': 23.21, 'ZX04 JIT first': 49.92, 'ZX04 JIT repeat': 25.05}\nreduction {'CPython': 19.68, 'ZX04': 7.07, 'ZX04 JIT': 6.94, 'ZX04 AOT': 6.61, 'ZX04 first': 44.52, 'ZX04 repeat': 21.62, 'ZX04 JIT first': 43.16, 'ZX04 JIT repeat': 22.43}\nfrequencies {'CPython': 19.78, 'ZX04': 7.8, 'ZX04 JIT': 7.36, 'ZX04 AOT': 7.68, 'ZX04 first': 47.26, 'ZX04 repeat': 10.9, 'ZX04 JIT first': 46.85, 'ZX04 JIT repeat': 10.81}\ntext {'CPython': 13.65, 'ZX04': 6.4, 'ZX04 JIT': 6.03, 'ZX04 AOT': 6.43, 'ZX04 first': 44.42, 'ZX04 repeat': 9.08, 'ZX04 JIT first': 43.35, 'ZX04 JIT repeat': 8.57}\nmethods {'CPython': 27.8, 'ZX04': 300.06, 'ZX04 JIT': 299.27, 'ZX04 AOT': 257.11, 'ZX04 first': 337.69, 'ZX04 repeat': 298.42, 'ZX04 JIT first': 341.28, 'ZX04 JIT repeat': 294.94}\n"
-    },
-    "tk": {
-      "command": [
-        "python3",
-        "-B",
-        "tests/benchmarks/tk/run.py",
-        "--output",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/tk.json"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 16.38,
-      "log": "/home/wao/.cache/zx04-suites/tk.log",
-      "tail": "{\n  \"CPython\": {\n    \"first_window_ms\": 63.501,\n    \"updates_ms\": 12.639,\n    \"launch_to_exit_ms\": 86.796,\n    \"process_cpu_ms\": 73.357\n  },\n  \"Cython\": {\n    \"first_window_ms\": 69.112,\n    \"updates_ms\": 13.897,\n    \"launch_to_exit_ms\": 98.411,\n    \"process_cpu_ms\": 82.86\n  },\n  \"ZX04\": {\n    \"first_window_ms\": 63.048,\n    \"updates_ms\": 16.458,\n    \"launch_to_exit_ms\": 85.817,\n    \"process_cpu_ms\": 62.99\n  },\n  \"ZX04 AOT\": {\n    \"first_window_ms\": 56.585,\n    \"updates_ms\": 16.0,\n    \"launch_to_exit_ms\": 77.326,\n    \"process_cpu_ms\": 60.31\n  }\n}\n"
-    },
     "core": {
-      "command": [
-        "python3",
-        "-B",
-        "tests/benchmarks/core/run.py",
-        "--output",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/core.json"
-      ],
-      "exit_code": 1,
-      "elapsed_seconds": 21.05,
-      "log": "/home/wao/.cache/zx04-suites/core.log",
-      "tail": "bytes: 12.61 ms ZX, 1166 interpreted calls\ncolor: 9.18 ms ZX, 702 interpreted calls\ncrypto: 85.27 ms ZX, 22836 interpreted calls\ncsv: 10.87 ms ZX, 1884 interpreted calls\nmath: 64.70 ms ZX, 8813 interpreted calls\nstatistics: 16.36 ms ZX, 935 interpreted calls\ntext: 21.45 ms ZX, 5543 interpreted calls\ntime: 15.19 ms ZX, 1336 interpreted calls\nzip: 10.70 ms ZX, 440 interpreted calls\nTraceback (most recent call last):\n  File \"/mnt/storage/Projects/ziran/tests/benchmarks/core/run.py\", line 178, in <module>\n    main()\n    ~~~~^^\n  File \"/mnt/storage/Projects/ziran/tests/benchmarks/core/run.py\", line 164, in main\n    raise ValueError(f'Module changed during measurement: {key}')\nValueError: Module changed during measurement: bytes\n"
+      "report": "plans/zx04/suites/core.json",
+      "sha256": "0ee7125788011aa614b98e26686887ead9cbf85a727fa4e960319d49ff4ecae0",
+      "measured": "2026-12-16T14:57:36.139610+00:00",
+      "cases": 9,
+      "browser": "156.0.8078.114",
+      "execution": "Portable interpreter",
+      "module_revisions": 19
     },
-    "modules": {
-      "command": [
-        "python3",
-        "-B",
-        "tests/benchmarks/modules/run.py",
-        "--output",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/modules.json"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 323.1,
-      "log": "/home/wao/.cache/zx04-suites/modules.log",
-      "tail": "5384617,\n            3.3846153846153846,\n            3.3076923076923075\n          ],\n          \"edits_per_second\": 308.42,\n          \"min_reused\": 48,\n          \"total\": 52\n        }\n      },\n      \"native\": {\n        \"full\": {\n          \"samples\": 20,\n          \"median_ms\": 16.333333333333332,\n          \"p95_ms\": 17,\n          \"steps_per_sample\": 3.0,\n          \"peak_rss_kib\": 9264,\n          \"samples_ms\": [\n            17,\n            16.666666666666668,\n            17.666666666666668,\n            17,\n            17,\n            16.666666666666668,\n            16.333333333333332,\n            16.666666666666668,\n            16,\n            16,\n            16.333333333333332,\n            16.333333333333332,\n            16,\n            16.666666666666668,\n            17,\n            16,\n            16,\n            16,\n            16.333333333333332,\n            16\n          ],\n          \"edits_per_second\": 60.67,\n          \"min_reused\": 0,\n          \"total\": 52\n        },\n        \"incremental\": {\n          \"samples\": 20,\n          \"median_ms\": 1.2424242424242424,\n          \"p95_ms\": 1.2903225806451613,\n          \"steps_per_sample\": 33.0,\n          \"peak_rss_kib\": 9420,\n          \"samples_ms\": [\n            1.2424242424242424,\n            1.2424242424242424,\n            1.2424242424242424,\n            1.2424242424242424,\n            1.2121212121212122,\n            1.2121212121212122,\n            1.2424242424242424,\n            1.2121212121212122,\n            1.2424242424242424,\n            1.2121212121212122,\n            1.2424242424242424,\n            1.2424242424242424,\n            1.2424242424242424,\n            1.2121212121212122,\n            1.2424242424242424,\n            1.2424242424242424,\n            1.2424242424242424,\n            1.2727272727272727,\n            1.2903225806451613,\n            1.3225806451612903\n          ],\n          \"edits_per_second\": 804.66,\n          \"min_reused\": 48,\n          \"total\": 52\n        }\n      },\n      \"reference\": {\n        \"full\": {\n          \"samples\": 20,\n          \"median_ms\": 0.19093483605497713,\n          \"p95_ms\": 0.22977644000000005,\n          \"steps_per_sample\": 210.0,\n          \"peak_rss_kib\": 70312,\n          \"samples_ms\": [\n            0.4302235789473684,\n            0.20350054822335026,\n            0.17529907423580782,\n            0.22977644000000005,\n            0.17526863755458524,\n            0.17680814096916297,\n            0.1695894430379747,\n            0.2046095380710661,\n            0.1879054788732394,\n            0.18608012558139536,\n            0.17106590638297875,\n            0.20001695522388044,\n            0.2112842879581155,\n            0.19396419323671482,\n            0.21095239790575876,\n            0.20033322388059754,\n            0.20381049746192892,\n            0.18686268837209302,\n            0.17460319913419925,\n            0.18739603720930254\n          ],\n          \"edits_per_second\": 4902.74\n        }\n      }\n    },\n    \"bulk\": {\n      \"zx\": {\n        \"samples\": 20,\n        \"median_ms\": 615.0,\n        \"p95_ms\": 694,\n        \"steps_per_sample\": 1.0,\n        \"peak_rss_kib\": 9376,\n        \"samples_ms\": [\n          763,\n          665,\n          694,\n          644,\n          604,\n          590,\n          563,\n          570,\n          582,\n          590,\n          617,\n          599,\n          607,\n          639,\n          643,\n          672,\n          661,\n          616,\n          602,\n          614\n        ],\n        \"bytes\": 16757,\n        \"megabytes_per_second\": 0.027247154471544716\n      },\n      \"native\": {\n        \"samples\": 20,\n        \"median_ms\": 242.0,\n        \"p95_ms\": 273,\n        \"steps_per_sample\": 1.0,\n        \"peak_rss_kib\": 13020,\n        \"samples_ms\": [\n          279,\n          240,\n          268,\n          243,\n          232,\n          241,\n          248,\n          249,\n          242,\n          264,\n          273,\n          249,\n          235,\n          235,\n          241,\n          239,\n          237,\n          242,\n          236,\n          251\n        ],\n        \"bytes\": 16757,\n        \"megabytes_per_second\": 0.06924380165289255\n      },\n      \"reference\": {\n        \"samples\": 20,\n        \"median_ms\": 3.273476500000002,\n        \"p95_ms\": 6.9450869999999965,\n        \"steps_per_sample\": 13.0,\n        \"peak_rss_kib\": 96892,\n        \"samples_ms\": [\n          7.389323166666666,\n          6.9450869999999965,\n          5.046568499999999,\n          4.807826444444446,\n          4.929931111111109,\n          4.245470399999999,\n          3.6089221666666638,\n          3.067754,\n          3.306448923076923,\n          3.1790585384615437,\n          3.0452280714285718,\n          3.22033484615385,\n          3.103478307692311,\n          3.318633615384617,\n          3.209692461538461,\n          3.1148906923076973,\n          2.9140084999999982,\n          3.029635214285715,\n          3.2405040769230813,\n          3.7360600909090946\n        ],\n        \"bytes\": 16757,\n        \"megabytes_per_second\": 5.119022543769595\n      }\n    }\n  }\n}\n"
+    "python": {
+      "report": "plans/zx04/suites/python.json",
+      "sha256": "64aa5413859ed90d0aa120362d1937ef4ff4cb4c2ec5657a9c87c37e757806e9",
+      "measured": "2026-12-16T13:24:41.387514+00:00",
+      "cases": 6
     },
     "cui": {
-      "command": [
-        "tests/benchmarks/cui/run",
-        "--output",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/cui.json"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 20.67,
-      "log": "/home/wao/.cache/zx04-suites/cui.log",
-      "tail": "/home/wao/.cache/zx04-suites/tmp/ziran-cui-w5ky9t21/scenes.zx\nButton activation: 57 matching frames  zx 0.7907 ms  cui 0.7480 ms\nButton grid: 57 matching frames  zx 3.1122 ms  cui 3.0001 ms\nMixer: 57 matching frames  zx 4.2160 ms  cui 4.1235 ms\nChannel monitor: 57 matching frames  zx 1.1175 ms  cui 0.9355 ms\nSession notes: 57 matching frames  zx 0.4386 ms  cui 0.3764 ms\nShort signal: 57 matching frames  zx 11.6952 ms  cui 11.5234 ms\nLong signal: 57 matching frames  zx 33.9210 ms  cui 31.9963 ms\nTheme switch: 57 matching frames  zx 13.6770 ms  cui 13.8819 ms\n"
+      "report": "plans/zx04/suites/cui.json",
+      "sha256": "745a72e6ad3e4debdc474e92e055cfc007afc46a77f8b4e2ae1b7a76947ecb68",
+      "measured": "2026-12-16T13:30:56+00:00",
+      "workloads": 8
     },
     "mui": {
-      "command": [
-        "node",
-        "tests/benchmarks/mui/run.ts",
-        "--json",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/mui.json"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 202.33,
-      "log": "/home/wao/.cache/zx04-suites/mui.log",
-      "tail": "/home/wao/.cache/zx04-suites/tmp/mui-bench-mNdVe8/counter/zx\n/home/wao/.cache/zx04-suites/tmp/mui-bench-mNdVe8/dashboard/zx\n/home/wao/.cache/zx04-suites/tmp/mui-bench-mNdVe8/form/zx\n/home/wao/.cache/zx04-suites/tmp/mui-bench-mNdVe8/list/zx\n/home/wao/.cache/zx04-suites/tmp/mui-bench-mNdVe8/shell/zx\n/home/wao/.cache/zx04-suites/tmp/mui-bench-mNdVe8/showcase/zx\nPair 1 \u00b7 counter \u00b7 3 outcomes verified on both runtimes\nPair 1 \u00b7 dashboard \u00b7 2 outcomes verified on both runtimes\nPair 1 \u00b7 form \u00b7 7 outcomes verified on both runtimes\nPair 1 \u00b7 list \u00b7 7 outcomes verified on both runtimes\nPair 1 \u00b7 shell \u00b7 5 outcomes verified on both runtimes\nPair 1 \u00b7 showcase \u00b7 6 outcomes verified on both runtimes\nPair 2 \u00b7 counter \u00b7 3 outcomes verified on both runtimes\nPair 2 \u00b7 dashboard \u00b7 2 outcomes verified on both runtimes\nPair 2 \u00b7 form \u00b7 7 outcomes verified on both runtimes\nPair 2 \u00b7 list \u00b7 7 outcomes verified on both runtimes\nPair 2 \u00b7 shell \u00b7 5 outcomes verified on both runtimes\nPair 2 \u00b7 showcase \u00b7 6 outcomes verified on both runtimes\nPair 3 \u00b7 counter \u00b7 3 outcomes verified on both runtimes\nPair 3 \u00b7 dashboard \u00b7 2 outcomes verified on both runtimes\nPair 3 \u00b7 form \u00b7 7 outcomes verified on both runtimes\nPair 3 \u00b7 list \u00b7 7 outcomes verified on both runtimes\nPair 3 \u00b7 shell \u00b7 5 outcomes verified on both runtimes\nPair 3 \u00b7 showcase \u00b7 6 outcomes verified on both runtimes\nPair 4 \u00b7 counter \u00b7 3 outcomes verified on both runtimes\nPair 4 \u00b7 dashboard \u00b7 2 outcomes verified on both runtimes\nPair 4 \u00b7 form \u00b7 7 outcomes verified on both runtimes\nPair 4 \u00b7 list \u00b7 7 outcomes verified on both runtimes\nPair 4 \u00b7 shell \u00b7 5 outcomes verified on both runtimes\nPair 4 \u00b7 showcase \u00b7 6 outcomes verified on both runtimes\nStartup \u00b7 Load counter \u00b7 React 150.25 ms (p95 267.00 ms) \u00b7 Ziran 127.75 ms (p95 345.30 ms)\nCounter \u00b7 Increment a counter \u00b7 React 7.00 ms (p95 18.40 ms) \u00b7 Ziran 3.00 ms (p95 7.60 ms)\nCounter \u00b7 Update 40 chips \u00b7 React 4.80 ms (p95 9.30 ms) \u00b7 Ziran 2.80 ms (p95 5.30 ms)\nStartup \u00b7 Load dashboard \u00b7 React 247.00 ms (p95 337.00 ms) \u00b7 Ziran 162.40 ms (p95 214.30 ms)\nDashboard \u00b7 Change reporting period \u00b7 React 33.05 ms (p95 50.10 ms) \u00b7 Ziran 17.15 ms (p95 30.00 ms)\nStartup \u00b7 Load form \u00b7 React 146.95 ms (p95 182.30 ms) \u00b7 Ziran 118.50 ms (p95 178.60 ms)\nForm \u00b7 Type a character \u00b7 React 7.50 ms (p95 19.00 ms) \u00b7 Ziran 4.10 ms (p95 6.70 ms)\nForm \u00b7 Validate email \u00b7 React 5.95 ms (p95 9.40 ms) \u00b7 Ziran 3.15 ms (p95 11.60 ms)\nForm \u00b7 Check a box \u00b7 React 5.25 ms (p95 8.20 ms) \u00b7 Ziran 2.35 ms (p95 5.50 ms)\nForm \u00b7 Toggle a switch \u00b7 React 3.90 ms (p95 5.70 ms) \u00b7 Ziran 2.40 ms (p95 8.70 ms)\nForm \u00b7 Select a radio button \u00b7 React 4.15 ms (p95 6.70 ms) \u00b7 Ziran 2.10 ms (p95 3.90 ms)\nForm \u00b7 Move a slider \u00b7 React 4.50 ms (p95 8.60 ms) \u00b7 Ziran 1.95 ms (p95 3.00 ms)\nStartup \u00b7 Load list \u00b7 React 135.65 ms (p95 184.30 ms) \u00b7 Ziran 121.05 ms (p95 196.90 ms)\nList \u00b7 Rotate statuses \u00b7 React 17.10 ms (p95 26.00 ms) \u00b7 Ziran 8.20 ms (p95 15.90 ms)\nList \u00b7 Reverse a list \u00b7 React 10.85 ms (p95 17.80 ms) \u00b7 Ziran 6.60 ms (p95 8.20 ms)\nList \u00b7 Filter completed rows \u00b7 React 8.95 ms (p95 11.60 ms) \u00b7 Ziran 5.05 ms (p95 6.50 ms)\nList \u00b7 Restore the list \u00b7 React 9.10 ms (p95 17.50 ms) \u00b7 Ziran 5.40 ms (p95 7.00 ms)\nList \u00b7 Grow to 240 rows \u00b7 React 31.35 ms (p95 41.50 ms) \u00b7 Ziran 18.45 ms (p95 21.30 ms)\nList \u00b7 Grow to 480 rows \u00b7 React 60.05 ms (p95 83.40 ms) \u00b7 Ziran 31.50 ms (p95 43.10 ms)\nStartup \u00b7 Load shell \u00b7 React 152.35 ms (p95 265.20 ms) \u00b7 Ziran 129.60 ms (p95 165.80 ms)\nShell \u00b7 Change tabs \u00b7 React 13.65 ms (p95 19.80 ms) \u00b7 Ziran 4.20 ms (p95 6.40 ms)\nShell \u00b7 Expand the guide \u00b7 React 6.70 ms (p95 9.30 ms) \u00b7 Ziran 2.90 ms (p95 4.20 ms)\nShell \u00b7 Open a dialog \u00b7 React 23.20 ms (p95 31.80 ms) \u00b7 Ziran 9.45 ms (p95 16.30 ms)\nShell \u00b7 Dismiss a dialog \u00b7 React 205.65 ms (p95 210.60 ms) \u00b7 Ziran 4.05 ms (p95 6.40 ms)\nStartup \u00b7 Load showcase \u00b7 React 187.00 ms (p95 249.70 ms) \u00b7 Ziran 135.35 ms (p95 156.30 ms)\nShowcase \u00b7 Add to cart \u00b7 React 6.30 ms (p95 9.80 ms) \u00b7 Ziran 4.50 ms (p95 5.10 ms)\nShowcase \u00b7 Show the cart table \u00b7 React 13.70 ms (p95 20.80 ms) \u00b7 Ziran 5.85 ms (p95 7.80 ms)\nShowcase \u00b7 Show the cart alert \u00b7 React 8.45 ms (p95 13.00 ms) \u00b7 Ziran 3.20 ms (p95 4.90 ms)\nShowcase \u00b7 Play music \u00b7 React 4.35 ms (p95 6.90 ms) \u00b7 Ziran 3.10 ms (p95 7.00 ms)\nShowcase \u00b7 Adjust the volume \u00b7 React 5.70 ms (p95 10.10 ms) \u00b7 Ziran 3.25 ms (p95 4.70 ms)\nLower medians \u00b7 Ziran 30 \u00b7 React 0 \u00b7 Tied 0\n/mnt/storage/Projects/ziran/plans/zx04/suites/mui.json\n"
+      "report": "plans/zx04/suites/mui.json",
+      "sha256": "2580b3cae93f2f00c9f684e30e870aee219c55e3d91459822f84aefbf22e7a63",
+      "measured": "2026-12-16T13:31:10.729Z",
+      "workloads": 30
     },
     "three": {
-      "command": [
-        "node",
-        "tests/benchmarks/three/run.ts",
-        "--json",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/three.json"
-      ],
-      "exit_code": 1,
-      "elapsed_seconds": 47.77,
-      "log": "/home/wao/.cache/zx04-suites/three.log",
-      "tail": "cess out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memory access out of bounds,memor\n    at measure (file:///mnt/storage/Projects/ziran/tests/benchmarks/three/run.ts:282:11)\n    at async run (file:///mnt/storage/Projects/ziran/tests/benchmarks/three/run.ts:394:27)\n    at async file:///mnt/storage/Projects/ziran/tests/benchmarks/three/run.ts:497:3\n\nNode.js v22.23.5",
-      "error": "Animated ZX page click times out after 20s: memory access out of bounds; nil call; Three WebGL host expects Three WebGL surface. clicks0/frame90."
+      "report": "plans/zx04/suites/three.json",
+      "sha256": "4182557905310fdf7bda55e57311e728c75db4b2f78014e66139eba63b8d1c22",
+      "measured": "2026-12-16T13:50:25.989Z",
+      "workloads": 7,
+      "scenes_checked": 2
     },
     "wasm4": {
-      "command": [
-        "tests/benchmarks/wasm4/run",
-        "--output",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/wasm4.json"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 8.75,
-      "log": "/home/wao/.cache/zx04-suites/wasm4.log",
-      "tail": "npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.\nnpm warn deprecated rimraf@2.7.1: Rimraf versions prior to v4 are no longer supported\nnpm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\n\nadded 134 packages in 1s\n\u2714 Bundled stock.html\n/home/wao/.cache/zx04-suites/tmp/zx-wasm4-0vRu0r/bench.zx\nPair 1/4 wasm4\nPair 1/4 zx\nPair 2/4 zx\nPair 2/4 wasm4\nPair 3/4 wasm4\nPair 3/4 zx\nPair 4/4 zx\nPair 4/4 wasm4\n"
+      "report": "plans/zx04/suites/wasm4.json",
+      "sha256": "815b235f4e7da3d9a5b3ce62c40ed04bdee14e21578a228af95865ee5f4cdfaa",
+      "measured": "2026-12-16T13:35:15.510Z",
+      "workloads": 9
+    },
+    "kryon": {
+      "report": "plans/zx04/suites/kryon.json",
+      "sha256": "2fb50c596d0f2b4c65d09323d9761f5637ee5711d11333b11336fa332c1b43a3",
+      "measured": "2026-12-16T14:27:00+00:00",
+      "workloads": 6
     },
     "love": {
-      "command": [
-        "tests/benchmarks/love/run",
-        "--output",
-        "/mnt/storage/Projects/ziran/plans/zx04/suites/love.json"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 4.68,
-      "log": "/home/wao/.cache/zx04-suites/love.log",
-      "tail": "/home/wao/.cache/zx04-suites/tmp/ziran-love-bench-972g10s6/comparison.zx\nPair 1/4 .love\nPair 1/4 .zx\nPair 2/4 .zx\nPair 2/4 .love\nPair 3/4 .love\nPair 3/4 .zx\nPair 4/4 .zx\nPair 4/4 .love\nNumeric loop           .love 0.1158 ms  .zx 0.0008 ms\nEntity updates         .love 0.1125 ms  .zx 0.0669 ms\nDraw order             .love 1.0270 ms  .zx 0.5212 ms\nDialogue assembly      .love 0.0408 ms  .zx 0.0297 ms\nCamera transform       .love 0.3637 ms  .zx 0.0592 ms\nPath sampling          .love 0.3850 ms  .zx 0.0858 ms\nRigid bodies           .love 1.1699 ms  .zx 0.3019 ms\nContact detection      .love 0.3509 ms  .zx 0.2070 ms\nEvent dispatch         .love 0.4696 ms  .zx 0.2364 ms\nSHA-256                .love 4.4024 ms  .zx 0.4702 ms\nBase64                 .love 2.7142 ms  .zx 1.0012 ms\nzlib compression       .love 2.0633 ms  .zx 0.5342 ms\nlz4 compression        .love 0.0880 ms  .zx 0.0244 ms\nPacket encoding        .love 0.4569 ms  .zx 0.1182 ms\nSave and reload        .love 58.2145 ms  .zx 0.2376 ms\nPCM samples            .love 0.0290 ms  .zx 0.0203 ms\nPixel shading          .love 0.3196 ms  .zx 0.2263 ms\nImage copying          .love 0.4323 ms  .zx 0.3186 ms\nPNG round trip         .love 0.4798 ms  .zx 0.1004 ms\nPixel callbacks        .love 0.1056 ms  .zx 0.0459 ms\nTiled geometry         .love 1.1764 ms  .zx 0.5028 ms\nSprite draws           .love 1.5291 ms  .zx 0.4908 ms\nSprite batch           .love 1.4207 ms  .zx 0.4519 ms\nScrolling scene        .love 8.9944 ms  .zx 4.5708 ms\n"
+      "report": "plans/zx04/suites/love.json",
+      "sha256": "c0f9d9931b2e5aba044ecc89863e391033c23b761286fa8fd5490e13550ca713",
+      "measured": "2026-12-16T13:35:21+00:00",
+      "workloads": 24
+    },
+    "love-android": {
+      "report": "site/assets/love-benchmarks-android.json",
+      "sha256": "c0884e3c2f36a1db1fe69140e70c2adc10ab7fada0e21a7fa8c03b547ca20f8a",
+      "measured": "2026-12-16T13:39:11+00:00",
+      "workloads": 24
+    },
+    "love-web": {
+      "report": "site/assets/love-benchmarks-web.json",
+      "sha256": "9f406582610a085f232261b0cf9ae64e62154166ff4a0fc3d28bbd170d7bd3fb",
+      "measured": "2026-12-16T14:05:57+00:00",
+      "workloads": 24
+    },
+    "love-windows-wine": {
+      "report": "site/assets/love-benchmarks-windows-wine.json",
+      "sha256": "df39e31f52cea6bdef9e9ba83c75a2be750c81b20fbe1965b752feea85d580c1",
+      "measured": "2026-12-16T13:55:59+00:00",
+      "workloads": 24
+    },
+    "react-native": {
+      "report": "site/assets/react-native-benchmarks.json",
+      "sha256": "905fd93bb169425ec6b4738cdb437d82cad0801f300e5392c25d6afb9cd5da1a",
+      "measured": "2026-12-16T13:44:29+00:00",
+      "workloads": 8
+    },
+    "tk": {
+      "report": "plans/zx04/suites/tk.json",
+      "sha256": "a8cef965fc63db7630b43c116fc8eed6029bff365591f4722841fc0e5d9ef29b",
+      "measured": "2026-12-16T13:24:57.784768+00:00",
+      "runtimes": [
+        "CPython",
+        "Cython",
+        "ZX04",
+        "ZX04 AOT"
+      ]
+    },
+    "modules": {
+      "report": "plans/zx04/suites/modules.json",
+      "sha256": "91c8b89b0910cc1004ea00a5c449a0412e7ab5815ccb96ac816bb3486868bfaf",
+      "measured": "2026-12-16T13:29:51+00:00",
+      "modules": [
+        "marked",
+        "xterm"
+      ]
     },
     "backends-numeric": {
-      "command": [
-        "python3",
-        "-B",
-        "tests/benchmarks/backends/run.py",
-        "--arm",
-        "--originals",
-        "--out",
-        "/home/wao/.cache/zx04-suites/backends-numeric"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 101.28,
-      "log": "/home/wao/.cache/zx04-suites/backends-numeric.log",
-      "tail": "   Compiling cranelift-isle v0.116.1\n   Compiling equivalent v1.0.3\n   Compiling cranelift-codegen-shared v0.116.1\n   Compiling foldhash v0.1.5\n   Compiling hashbrown v0.17.2\n   Compiling indexmap v2.15.0\n   Compiling hashbrown v0.15.5\n   Compiling cranelift-codegen-meta v0.116.1\n   Compiling target-lexicon v0.13.2\n   Compiling allocator-api2 v0.2.22\n   Compiling cranelift-bitset v0.116.1\n   Compiling cranelift-entity v0.116.1\n   Compiling bumpalo v3.20.4\n   Compiling smallvec v1.16.6\n   Compiling arbitrary v1.5.0\n   Compiling cranelift-codegen v0.116.1\n   Compiling rustc-hash v2.1.5\n   Compiling log v0.4.35\n   Compiling regalloc2 v0.11.2\n   Compiling cranelift-control v0.116.1\n   Compiling cranelift-bforest v0.116.1\n   Compiling gimli v0.31.1\n   Compiling hashbrown v0.14.5\n   Compiling anyhow v1.0.105\n   Compiling cfg-if v1.0.5\n   Compiling libc v0.2.191\n   Compiling crc32fast v1.5.6\n   Compiling object v0.36.7\n   Compiling memchr v2.8.4\n   Compiling bitflags v1.3.2\n   Compiling region v3.0.2\n   Compiling wasmtime-jit-icache-coherence v29.0.1\n   Compiling cranelift-module v0.116.1\n   Compiling cranelift-native v0.116.1\n   Compiling cranelift-jit v0.116.1\n   Compiling cranelift-object v0.116.1\n   Compiling cranelift-frontend v0.116.1\n   Compiling zx-backend-probe v0.1.0 (/mnt/storage/Projects/ziran/tests/benchmarks/backends/clif)\n    Finished `release` profile [optimized] target(s) in 1m 17s\n/home/wao/.cache/zx04-suites/backends-numeric/probe.zx\n/home/wao/.cache/zx04-suites/backends-numeric/control\ntyped-c 33.9569205 ms {1: 1, 2: 200000, 3: 200000, 4: 200001, 5: 2003}\nllvm 34.901368000000005 ms {1: 1, 2: 200000, 3: 200000, 4: 200001, 5: 2003}\nclif 34.484061499999996 ms {1: 1, 2: 200000, 3: 200000, 4: 200001, 5: 2003}\njit 36.199932000000004 ms {1: 1, 2: 200000, 3: 200000, 4: 200001, 5: 2003}\nscan-only 52.898953500000005 ms {5: 2003}\ncontrol 75.681167 ms {}\n"
+      "report": "plans/zx04/suites/backends-numeric.json",
+      "sha256": "4a9751ac417904f63f998c8e3463b66f089364934406fb074737745c1633c6b3",
+      "total": 7,
+      "eligible": 5,
+      "rejected": 2
     },
     "backends-effects": {
-      "command": [
-        "python3",
-        "-B",
-        "tests/benchmarks/backends/run.py",
-        "--arm",
-        "--effects",
-        "--out",
-        "/home/wao/.cache/zx04-suites/backends-effects"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 109.61,
-      "log": "/home/wao/.cache/zx04-suites/backends-effects.log",
-      "tail": "   Compiling cranelift-isle v0.116.1\n   Compiling equivalent v1.0.3\n   Compiling foldhash v0.1.5\n   Compiling cranelift-codegen-shared v0.116.1\n   Compiling hashbrown v0.17.2\n   Compiling cranelift-codegen-meta v0.116.1\n   Compiling indexmap v2.15.0\n   Compiling hashbrown v0.15.5\n   Compiling cranelift-bitset v0.116.1\n   Compiling allocator-api2 v0.2.22\n   Compiling target-lexicon v0.13.2\n   Compiling cranelift-codegen v0.116.1\n   Compiling bumpalo v3.20.4\n   Compiling cranelift-entity v0.116.1\n   Compiling log v0.4.35\n   Compiling rustc-hash v2.1.5\n   Compiling arbitrary v1.5.0\n   Compiling smallvec v1.16.6\n   Compiling regalloc2 v0.11.2\n   Compiling cranelift-control v0.116.1\n   Compiling cranelift-bforest v0.116.1\n   Compiling gimli v0.31.1\n   Compiling hashbrown v0.14.5\n   Compiling anyhow v1.0.105\n   Compiling libc v0.2.191\n   Compiling cfg-if v1.0.5\n   Compiling crc32fast v1.5.6\n   Compiling object v0.36.7\n   Compiling bitflags v1.3.2\n   Compiling memchr v2.8.4\n   Compiling region v3.0.2\n   Compiling wasmtime-jit-icache-coherence v29.0.1\n   Compiling cranelift-module v0.116.1\n   Compiling cranelift-native v0.116.1\n   Compiling cranelift-jit v0.116.1\n   Compiling cranelift-object v0.116.1\n   Compiling cranelift-frontend v0.116.1\n   Compiling zx-backend-probe v0.1.0 (/mnt/storage/Projects/ziran/tests/benchmarks/backends/clif)\n    Finished `release` profile [optimized] target(s) in 1m 28s\n/home/wao/.cache/zx04-suites/backends-effects/probe.zx\n/home/wao/.cache/zx04-suites/backends-effects/control\ntyped-c 123.792745 ms {13: 20641}\nllvm 127.43384950000001 ms {13: 20641}\nclif 122.7554815 ms {13: 20641}\njit 123.78998999999999 ms {13: 20641}\nadaptive 124.9087925 ms {13: 20641}\ncontrol 132.5423755 ms {}\n"
+      "report": "plans/zx04/suites/backends-effects.json",
+      "sha256": "570bfa3f5d6c0499f6c9df7b01252a191118bec6f407389bd7423e84b19c0871",
+      "total": 19,
+      "eligible": 1,
+      "rejected": 18
+    },
+    "shovey": {
+      "report": "plans/zx04/suites/shovey.json",
+      "sha256": "8c19a2bbf7d199cc71e01411b4ca106eed71db35de28ef0ba636f56f5de54d4d",
+      "measured": "2026-12-16T14:16:35+00:00",
+      "metrics": 26,
+      "alternating_pairs": 7,
+      "levels": 176,
+      "speedup": 1.7045375173750443,
+      "verdict": "missed"
+    },
+    "shovey-phases": {
+      "report": "plans/zx04/suites/shovey-phases.json",
+      "sha256": "de3eead61880ff04fc10ab00b5cfb99ae48bcafa4b18e7ab65ea83262ae08cb1",
+      "measured": "2026-12-16T14:20:01+00:00",
+      "samples_per_runtime": 7
+    },
+    "typed-combined": {
+      "report": "plans/zx04/suites/typed-combined.json",
+      "sha256": "209cef13decee5f352a36e320941f2648e3fdc45e7c3cf7504bf0f8e66575325",
+      "comparisons": 9
+    },
+    "typed-flow": {
+      "report": "plans/zx04/suites/typed-flow.json",
+      "sha256": "9c917c812aefab462858bcdd1993b686ecb43c22e81cb6b05db2ec498c0aba11",
+      "comparisons": 9
+    },
+    "typed-frame": {
+      "report": "plans/zx04/suites/typed-frame.json",
+      "sha256": "809c5288d9c1a75a9108d48903b346e06f27d289e80ce2e461fc52dc3e769e19",
+      "comparisons": 9
+    },
+    "typed-guarded": {
+      "report": "plans/zx04/suites/typed-guarded.json",
+      "sha256": "f0dfe193fa8870df1be7678f7d6e5da8ddedb31dc2c433d63ec65d5165ef0697",
+      "comparisons": 9
     }
   },
-  "remaining": [
-    "core retry after revision changes",
-    "Kryon full run after fresh rebuild",
-    "cleverWASM build and 162case run",
-    "Three runtime fix and rerun by coordinator"
-  ],
-  "coordination": "Waiting for Android build/timing window completion; no heavy suites active."
+  "open": {
+    "cleverwasm": "The complete 162-case ZX04 comparison is pending. Two interrupted packaging outcomes remain unknown.",
+    "shovey": "The rendered 2x target was missed. Move processing remains slower than LÖVE."
+  },
+  "previous_attempts": {
+    "core": [
+      "Measurement rejected because the bytes revision changed.",
+      "Measurement rejected because http had uncommitted changes."
+    ],
+    "three": [
+      "Browser reported memory access out of bounds before the corrected run."
+    ]
+  }
 }

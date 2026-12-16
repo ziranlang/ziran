@@ -57,6 +57,13 @@ export function main() {
     throw new Error("m.formatTsv(unicode)");
   }
   const dialect = m.parse('"a\tb"\tc', "\t");
+  const sheet = m.parse('name,amount\r\n"café,😀",2', ",");
+  if (!(sheet[1][0] == "café,😀")) {
+    throw new Error("sheet[1][0]");
+  }
+  if (!(m.format(sheet, ",") == 'name,amount\n"café,😀",2')) {
+    throw new Error('m.format(sheet, ",")');
+  }
   if (!(dialect[0][0] == "a\tb")) {
     throw new Error("dialect[0][0]");
   }

@@ -7,7 +7,7 @@ EXAMPLES = {
     'color': ('rgb', 'Build a CSS accent color', 'Pass red, green and blue channels in that order. Each channel occupies two digits of the returned hex color.', '#ff0080'),
     'crypto': ('sha256', 'Hash a short message', 'Hash the three letters abc and compare the complete hexadecimal digest. Use digestSha256 for a byte array.', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'),
     'csv': ('csv', 'Change the delimiter without splitting a city name', 'The parser keeps the quoted comma inside one field. Formatting the rows with a pipe leaves that comma intact.', 'Lima, Peru\ncity|region\nLima, Peru|PE'),
-    'formula': ('reference', 'Move a spreadsheet formula', 'Move the formula two rows down and one column right. A1 moves to B3. The dollar signs keep the tax rate in B2 fixed.', '=B3*$B$2'),
+    'formula': ('reference', 'Move a spreadsheet formula', 'Copy the formula two rows down and one column right. The tax rate stays in B2. Inserting a row above the sheet then moves both references, including the fixed rate.', '=B4*$B$3'),
     'gltf': ('gltf', 'Count nodes in a glTF document', 'Encode the JSON as UTF-8 bytes before inspecting it. Check ok before reading the node count or the error message.', '1'),
     'http': ('text', 'Fetch the core directory over HTTPS', 'This command needs internet access. It polls every 10 milliseconds until the transfer ends, then prints the HTTP status. In a UI, poll once per frame to keep the interface responsive.', '200'),
     'i18n': ('i18n', 'Switch languages with one translation key', 'Each catalog holds one key and value per line, separated by a pipe. The language index selects the catalog at call time.', 'Hello\nHola'),
@@ -57,7 +57,7 @@ NOTES = {
     'csv/csv': 'Parse delimited text into rows, including quoted delimiters, line breaks and doubled quotes. Formatting joins rows with LF. Select parseRfc4180 and formatRfc4180 for the explicit ASCII grammar, equal record widths and CRLF output; invalid profile input throws.',
     'formula/integer': 'Evaluate a bounded integer expression with named values. Check ok before using the numeric result.',
     'formula/number': 'Format a spreadsheet cell number with fifteen significant digits.',
-    'formula/reference': 'Find references using UTF-16 offsets and zero-based row and column numbers. Relocation preserves absolute references and emits #REF! for cells outside the sheet.',
+    'formula/reference': 'Find references by UTF-16 offset with zero-based coordinates. relocate respects dollar signs during copy. shiftReferences takes a zero-based start and signed count to insert or remove rows or columns. local includes unqualified cells. rewriteSheet renames a sheet or removes references when the new name is null. Deleted and out-of-bounds references become #REF!.',
     'gltf/gltf': 'Inspect glTF 2.0 or VRM bytes for scene and resource counts. On success, vrm.version is −1 for plain glTF. On failure, read error.',
     'http/text': (
         'Set timeout in milliseconds and maxBytes in bytes. Call start, then poll the returned ID until done or error. '

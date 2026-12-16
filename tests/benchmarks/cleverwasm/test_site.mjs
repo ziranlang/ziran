@@ -7,7 +7,17 @@ import { chromium } from "playwright-core";
 const site = resolve(import.meta.dirname, "../../../site");
 const report = "assets/cleverwasm-benchmarks-linux.json";
 const data = JSON.parse(readFileSync(join(site, report), "utf8"));
+assert.equal(data.ziran.format, "ZX04");
 const { workloads } = data;
+for (const row of workloads) {
+  if (row.build.error) {
+    assert.deepEqual(row.zx, []);
+  } else {
+    assert.match(row.build.image_sha256, /^[0-9a-f]{64}$/);
+    assert.match(row.build.aot_sha256, /^[0-9a-f]{64}$/);
+    assert.ok(row.build.compiled_bodies > 0);
+  }
+}
 const groups = new Set(workloads.map((row) => row.group));
 
 function ratios(rows, metric) {
@@ -42,6 +52,10 @@ try {
   await page.goto("http://127.0.0.1/benchmarks?compare=cleverwasm&platform=linux");
   await page.locator("#group-results tr").first().waitFor();
   assert.equal(await page.getAttribute("#raw", "href"), report);
+  assert.equal(await page.textContent("#suite"), "ZX04 AOT · cleverWASM JIT");
+  assert.match(await page.textContent("#machine"), /ZX04 AOT/);
+  assert.match(await page.textContent("#intro"), /ZX04 wins/);
+  assert.match(await page.textContent("#clever-groups thead"), /ZX04 wins/);
   for (const metric of ["median", "p95"]) {
     await page.selectOption("#metric", metric);
     const table = await page
@@ -105,6 +119,10 @@ try {
   const first = page.locator("#rows > details").first();
   await first.locator(":scope > summary").click();
   assert.match(await first.innerText(), /Expected i32 result/);
+  assert.match(
+    await first.innerText(),
+    /ZX04 validation · [\d,]+ compiled entries in \d+ bodies · 0 interpreted/
+  );
   await page.selectOption("#platform", "android");
   await page.getByText(/Not supported on Android/).waitFor();
   assert.ok(await page.isHidden("#clever-groups"));
@@ -119,16 +137,52 @@ try {
 
   // A partial refresh or non-native run must never produce a speed claim.
   for (const [change, reason] of [
-    [(rows) => rows.pop(), "Incomplete cleverWASM corpus"],
-    [(rows) => (rows[1].id = rows[0].id), "Incomplete cleverWASM corpus"],
+    [({ ziran }) => delete ziran.format, "Expected a verified ZX04 cleverWASM report"],
     [
-      (rows) => (rows.find((row) => row.zx.length).build.interpreted = 1),
-      "Missing fully compiled ZX03 profile"
+      ({ ziran }) => (ziran.format = "ZX03"),
+      "Expected a verified ZX04 cleverWASM report"
     ],
-    [(rows) => rows.find((row) => row.zx.length).zx.pop(), "Missing pairs"]
+    [({ workloads: rows }) => rows.pop(), "Incomplete cleverWASM corpus"],
+    [
+      ({ workloads: rows }) => (rows[1].id = rows[0].id),
+      "Incomplete cleverWASM corpus"
+    ],
+    [
+      ({ workloads: rows }) =>
+        (rows.find((row) => row.build.error).zx = rows.find((row) => row.zx.length).zx),
+      "Unexpected ZX04 samples after failed validation"
+    ],
+    [
+      ({ workloads: rows }) =>
+        (rows.find((row) => row.zx.length).build.interpreted = 1),
+      "Missing fully compiled ZX04 profile"
+    ],
+    [
+      ({ workloads: rows }) =>
+        delete rows.find((row) => row.zx.length).build.compiled_bodies,
+      "Missing fully compiled ZX04 profile"
+    ],
+    [
+      ({ workloads: rows }) =>
+        delete rows.find((row) => row.zx.length).build.image_sha256,
+      "Missing ZX04 artifact digest"
+    ],
+    [
+      ({ workloads: rows }) =>
+        (rows.find((row) => row.zx.length).build.aot_sha256 = ""),
+      "Missing ZX04 artifact digest"
+    ],
+    [
+      ({ workloads: rows }) => rows.find((row) => row.zx.length).zx.pop(),
+      "Missing pairs"
+    ],
+    [
+      ({ workloads: rows }) => rows.find((row) => row.zx[0]?.ms).zx[0].ms.pop(),
+      "Invalid timing samples"
+    ]
   ]) {
     const invalid = structuredClone(data);
-    change(invalid.workloads);
+    change(invalid);
     await page.route(`**/${report}`, (route) => route.fulfill({ json: invalid }), {
       times: 1
     });

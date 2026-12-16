@@ -114,7 +114,7 @@
           >Compare<select id="framework">
             <option value="love">.zx / .love</option>
             <option value="react-native">.zx / React Native</option>
-            <option value="cleverwasm">ZX03 / cleverWASM</option>
+            <option value="cleverwasm">ZX04 / cleverWASM</option>
             <option value="wasm4">.zx / WASM-4</option>
             <option value="mui">.zx / React MUI</option>
             <option value="cui">.zx / Native CUI</option>
@@ -186,7 +186,7 @@
                   <tr>
                     <th scope="col">Group</th>
                     <th scope="col">Matched</th>
-                    <th scope="col" class="zx">ZX03 wins</th>
+                    <th scope="col" class="zx">ZX04 wins</th>
                     <th scope="col" class="clever">cleverWASM wins</th>
                     <th scope="col">Geometric mean</th>
                   </tr>
@@ -678,7 +678,7 @@
           </div>
           <div class="notes" data-suite="cleverwasm" hidden>
             <p>
-              cleverWASM runs the Wasm module with its x86-64 JIT. ZX03 runs the same
+              cleverWASM runs the Wasm module with its x86-64 JIT. ZX04 runs the same
               input translated through WABT and compiled ahead of time. The charts
               measure warm calls only.
             </p>
@@ -697,6 +697,11 @@
               <a
                 href="https://github.com/wasm-fyi/wasm.fyi/tree/3756a7903f2264a7c1895a33ae2d6ef412fa23b8/corpora"
                 >152 wasm.fyi modules</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/cleverwasm.md"
+                >Comparison with the original 60 workloads</a
               >
             </p>
           </div>

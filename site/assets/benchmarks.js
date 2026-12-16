@@ -13,7 +13,7 @@ const labels = {
 const suites = {
   cleverwasm: {
     key: "clever",
-    title: "ZX03 AOT · cleverWASM JIT",
+    title: "ZX04 AOT · cleverWASM JIT",
     intro: "Same modules · Verified return values"
   },
   cui: {
@@ -288,14 +288,14 @@ function compare(row, data, other, statistic) {
     if (platform === "zx" && other === "clever" && row.build.error) {
       if (batches.length) {
         throw new Error(
-          `Unexpected ZX03 samples after failed validation for ${row.id}`
+          `Unexpected ZX04 samples after failed validation for ${row.id}`
         );
       }
       const reason =
         row.build.error === "Process exit -6"
           ? "Aborted during validation"
           : row.build.error;
-      problems.push(`ZX03 — ${reason}`);
+      problems.push(`ZX04 — ${reason}`);
       continue;
     }
     if (
@@ -303,9 +303,20 @@ function compare(row, data, other, statistic) {
       other === "clever" &&
       (!Number.isSafeInteger(row.build.compiled) ||
         row.build.compiled <= 0 ||
+        !Number.isSafeInteger(row.build.compiled_bodies) ||
+        row.build.compiled_bodies <= 0 ||
         row.build.interpreted !== 0)
     ) {
-      throw new Error(`Missing fully compiled ZX03 profile for ${row.id}`);
+      throw new Error(`Missing fully compiled ZX04 profile for ${row.id}`);
+    }
+    if (
+      platform === "zx" &&
+      other === "clever" &&
+      ![row.build.image_sha256, row.build.aot_sha256].every((hash) =>
+        /^[a-f0-9]{64}$/.test(hash)
+      )
+    ) {
+      throw new Error(`Missing ZX04 artifact digest for ${row.id}`);
     }
     if (batches.length !== data.pairs) {
       throw new Error("Missing pairs");
@@ -423,7 +434,7 @@ function workload(row, other, tail) {
       breakdown.append(
         element(
           "p",
-          `ZX03 validation · ${row.build.compiled.toLocaleString("en")} compiled entries · ${row.build.interpreted} interpreted`
+          `ZX04 validation · ${row.build.compiled.toLocaleString("en")} compiled entries in ${row.build.compiled_bodies} bodies · ${row.build.interpreted} interpreted`
         )
       );
     }
@@ -696,7 +707,7 @@ function show(data, other) {
     other === "clever"
       ? [
           ["Host", `${data.cpu} · CPU ${data.affinity} · ${data.system}`],
-          ["ZX03 AOT", `${revision(data.ziran)} · wasm2c 1.0.39 → C99`],
+          ["ZX04 AOT", `${revision(data.ziran)} · wasm2c 1.0.39 → C99`],
           ["cleverWASM JIT", data.clever.slice(0, 12)],
           ["wasm.fyi", data.corpus.slice(0, 12)],
           ["Time limit", `${data.timeout} s per process`]
@@ -788,7 +799,7 @@ function show(data, other) {
       const matched = rows.filter((row) => !row.problems);
       const wins = (key) => matched.filter((row) => row.result === key).length;
       byId("intro").textContent =
-        `Warm calls · ${matched.length} of ${rows.length} workloads matched · ZX03 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
+        `Warm calls · ${matched.length} of ${rows.length} workloads matched · ZX04 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
       showCleverGroups(rows, tail, filter);
       rows.sort((a, b) => Number(!!a.problems) - Number(!!b.problems));
     }
@@ -1797,6 +1808,9 @@ async function select(id, platform, kind) {
     }
     if (!data.measured || !Number.isFinite(Date.parse(data.measured))) {
       throw new Error("Measurement date is missing");
+    }
+    if (key === "clever" && data.ziran?.format !== "ZX04") {
+      throw new Error("Expected a verified ZX04 cleverWASM report");
     }
     byId("raw").href = path;
     byId("raw").hidden = false;

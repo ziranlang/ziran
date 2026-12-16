@@ -899,7 +899,22 @@ static int services(Driver *d, const char *target, const char *output,
       driver_argument(d, "-iquote");
       driver_argument(d, text(d, includes.heap->items[i]));
     }
-    driver_argument(d, driver_path(d, d->root, "modules/host/services.c"));
+    /* The locked Host native descriptor can already supply the service
+       registry. Do not also link the SDK checkout's copy of that registry. */
+    const char *sdk_registry = driver_path(d, d->root, "modules/host/services.c");
+    const char *host_registry =
+        d->sdk_lock ? driver_path(d, package_snapshot_root(&d->arena, d->sdk_lock),
+                                  "ziran/host/services.c")
+                    : sdk_registry;
+    int registry_linked = 0;
+    for (size_t i = 0; i < d->count; i++) {
+      if (!strcmp(d->args[i], host_registry) || !strcmp(d->args[i], sdk_registry)) {
+        registry_linked = 1;
+      }
+    }
+    if (!registry_linked) {
+      driver_argument(d, sdk_registry);
+    }
     driver_argument(d, "-include");
     driver_argument(d, output);
     if (packages.heap->length) {

@@ -121,6 +121,10 @@ declare module "*.bin" {
   const data: import("ziran").Resource;
   export default data;
 }
+declare module "*.ttf" {
+  const font: import("ziran").Resource;
+  export default font;
+}
 declare module "*.png" {
   const image: import("ziran").Resource;
   export default image;

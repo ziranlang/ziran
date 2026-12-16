@@ -365,12 +365,17 @@ measure the six guarded Lua field reads and compare a mutable view with the
 existing representation. Keep ZX03 for these cases. No new wire obligations
 are necessary to preserve the tested semantics.
 
-- [ ] Measure the remaining generic reads in the scan. Verify an optimized
-      loop with callbacks that can change the storage or its contents.
+The [native backend comparison](native-probe.md) isolated byte-view access
+as the largest cost in the numeric fixture. Both executors now borrow a
+checked view for pure loops. Keep the per-read bound until the whole range
+is proven. Callback mutation and detachment checks passed.
+
+- [ ] Prove the complete index range for a nonempty byte scan and compare
+      against the existing checked read on a second consumer.
 - [ ] Measure the first presented frame and input in Inner Breeze with a
       verified guest, including interrupted downloads and offline reopening.
-- [ ] Compare the current native route with direct lowering from the same
-      reopened graph before selecting a backend or deleting code.
+- [ ] Extend the five-body comparison to allocating functions, exceptions,
+      callbacks and a real module before selecting a backend or deleting code.
 
 Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source

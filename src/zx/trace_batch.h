@@ -256,6 +256,7 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
                         const ZxScalarTrace *other, unsigned fork, size_t slot,
                         unsigned *initial) {
   const ZxScalarTrace *t = primary;
+  ZxTraceBytes bytes = {0};
   double v[ZX_TRACE_REGS + ZX_TRACE_STEPS], next[ZX_TRACE_REGS];
   const ZxValue *keys[ZX_TRACE_STEPS];
   ZxValue *regs = frame->registers;
@@ -298,6 +299,9 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
     if (t->type[i] == ZX_TRACE_INDEXABLE ? !zx_trace_indexable(*value)
         : t->type[i] == ZX_TRACE_SIZED   ? !zx_trace_sized(*value)
                                          : value->type != t->type[i]) {
+      if (t->byte_source == i + 1 && zx_trace_borrow_bytes(*value, &bytes)) {
+        continue;
+      }
       if (wide == ZX_TRACE_REGS && t->type[i] == ZX_NUMBER &&
           value->type == ZX_USERDATA &&
           (i < frame->nregisters + t->globals || t->cells) && frame == r->frame &&
@@ -585,9 +589,11 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
         }
         break;
       case ZX_TRACE_JS_ITEM:
-        if (v[s->right] < 0 ||
-            !zx_guard_numeric_element(zx_trace_container(frame, extra, s->left),
-                                      v[s->right], out)) {
+        if (bytes.data
+                ? !zx_trace_read_byte(&bytes, v[s->right], out)
+                : v[s->right] < 0 || !zx_guard_numeric_element(
+                                         zx_trace_container(frame, extra, s->left),
+                                         v[s->right], out)) {
           goto done;
         }
         break;
@@ -735,6 +741,7 @@ static int zx_trace_batch(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned t
       return 0;
     }
     unsigned fork = zx_trace_fork(&t, &other, &r->program, fn, top, tail, reverse);
+    t.byte_source = zx_trace_byte_source(&t, fork);
     t.commit = zx_trace_can_commit(&t, fn, top);
     unsigned initial = 0;
     int result = zx_trace_run(r, &t, frame, &other, fork, SIZE_MAX, &initial);

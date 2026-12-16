@@ -50,26 +50,44 @@ static void store64(u32 at, u64 value) {
 #else
 static u8 *memory;
 
-/* The ZX C99 heap stores little-endian integer words. Keep aligned accesses
- * on the word path and assemble unaligned values without pointer punning. */
-static u16 load16(u32 at) {
+/* The translator passes a local plus an optional constant offset. An
+ * aligned halfword fits in one ZX C99 slot. Odd addresses need two bytes. */
+static u16 split_load16(u32 at) {
   return (u16)(memory[at] | ((u16)memory[at + 1] << 8));
 }
 
-static void store16(u32 at, u16 value) {
+static void split_store16(u32 at, u16 value) {
   memory[at] = (u8)value;
   memory[at + 1] = (u8)(value >> 8);
 }
 
-/* The translator passes only a local plus an optional constant offset.
- * Keep the aligned word in the caller and split crossing accesses only. */
+#define load16(at) (((at) & 1u) ? split_load16(at) : ((u16 *)memory)[(at) >> 1])
+#define store16(at, value)                                                             \
+  do {                                                                                 \
+    if ((at) & 1u) {                                                                   \
+      split_store16(at, value);                                                        \
+    } else {                                                                           \
+      ((u16 *)memory)[(at) >> 1] = (value);                                            \
+    }                                                                                  \
+  } while (0)
+
+/* Memory grows by full pages. A valid unaligned word spans two complete
+ * slots. The low address bits select a shift of 8, 16 or 24 bits. */
 static u32 split_load32(u32 at) {
-  return (u32)load16(at) | ((u32)load16(at + 2) << 16);
+  u32 index = at >> 2;
+  u32 shift = (at & 3u) * 8u;
+  return (((u32 *)memory)[index] >> shift) |
+         (((u32 *)memory)[index + 1] << (32u - shift));
 }
 
 static void split_store32(u32 at, u32 value) {
-  store16(at, (u16)value);
-  store16(at + 2, (u16)(value >> 16));
+  u32 index = at >> 2;
+  u32 shift = (at & 3u) * 8u;
+  u32 mask = (1u << shift) - 1u;
+  u32 first = ((u32 *)memory)[index];
+  u32 second = ((u32 *)memory)[index + 1];
+  ((u32 *)memory)[index] = (first & mask) | (value << shift);
+  ((u32 *)memory)[index + 1] = (second & ~mask) | (value >> (32u - shift));
 }
 
 #define load32(at) (((at) & 3u) ? split_load32(at) : ((u32 *)memory)[(at) >> 2])

@@ -240,6 +240,14 @@
       "cases": 21,
       "matched": 21,
       "unpaired": 0
+    },
+    "wasm-integer": {
+      "report": "plans/zx04/suites/wasm-integer.json",
+      "sha256": "560c7fe65828333720e8120c93b249321d38ccec4725cce8c8e3455b4682f1ab",
+      "measured": "2026-12-16T16:41:45+00:00",
+      "cases": 10,
+      "matched": 10,
+      "unpaired": 0
     }
   },
   "open": {

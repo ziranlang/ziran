@@ -115,6 +115,41 @@ static const char *recursive_name(Text *out, Type *type, Node *decl) {
   return name;
 }
 
+/* Expanding an application can rebuild a union without its alias syntax.
+ * Match only the union spine; object/function branches keep their identities.
+ * Do not turn anonymous recursive structures into invented public types. */
+static int same_union(Type *a, Type *b, size_t depth) {
+  if (a == b) {
+    return 1;
+  }
+  if (!a || !b || a->kind != TYPE_UNION || b->kind != TYPE_UNION || depth == 128) {
+    return 0;
+  }
+  return same_union(a->element, b->element, depth + 1) &&
+         same_union(a->result, b->result, depth + 1);
+}
+
+static Node *exported_union(Text *out, Type *type) {
+  if (type->kind != TYPE_UNION) {
+    return NULL;
+  }
+  Scope *scopes[] = {out->module->scope, out->module->type_exports};
+  for (size_t i = 0; i < 2; i++) {
+    for (Symbol *s = scopes[i] ? scopes[i]->symbols : NULL; s; s = s->next) {
+      if (!s->is_type || (!i && !(s->declaration->flags & F_EXPORT))) {
+        continue;
+      }
+      Symbol *resolved = frontend_resolve(s);
+      Node *decl = resolved->declaration;
+      if (decl->kind == N_TYPE && !decl->type_parameters &&
+          same_union(type, resolved->type, 0)) {
+        return decl;
+      }
+    }
+  }
+  return NULL;
+}
+
 static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth) {
   if (!t) {
     append(out, "unknown");
@@ -168,6 +203,11 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
        * the value. Keep the outer definition structural for all consumers. */
       if (named) {
         append(out, recursive_name(out, t, decl));
+        return;
+      }
+      Node *alias = exported_union(out, t);
+      if (alias) {
+        append(out, recursive_name(out, t, alias));
         return;
       }
       source_error(node->source, node->start,

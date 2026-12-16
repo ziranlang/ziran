@@ -196,3 +196,38 @@ or failing feature in the pinned inventories. React and Material compare selecte
 behaviors with the reference libraries in Chromium. CSS uses native parsing,
 cascade and computed style probes. A green report establishes coverage of those
 cases. It cannot certify every prop, CSS combination or rendered pixel.
+
+### Portable pinch input
+
+`onPinch={(event: PinchEvent) => ...}` uses the shared C99 recognizer on native
+hosts and in the browser's Wasm provider. Import `PinchEvent` from `ziran`.
+The event contains `phase` (`start`, `move`, `end`, `cancel`), viewport focal
+`clientX`/`clientY`, cumulative `scale` relative to the start, and focal
+`deltaX`/`deltaY` since the previous sample. Scale is finite and bounded to
+0.01–100; the application applies its own camera limits. Use `touch-action:none`
+on the gesture surface so the browser delivers application pinch input.
+
+A second contact cancels the current one-finger pointer interaction. Pinch
+tracks the same two contact identities even if snapshot order changes. Lifting
+either tracked finger ends that pinch and starts a fresh `onPointerDown` at the
+remaining contact before further pan movement. System cancellation releases
+capture. A pinch suppresses its synthesized click. Mouse/pen pointer handlers
+retain their existing behavior. Returning `false` avoids a tree refresh, as
+with `onPointerMove`.
+
+Removing an active gesture surface or closing its host sends `cancel` to the
+retained callback before releasing recognition state, without another refresh.
+
+The implementation extends the existing bounded Android contact transport and
+portable pointer capture rather than introducing a platform gesture library.
+`src/ui/pinch.h` has no display dependency or allocation. Browser code forwards
+real pointer snapshots to that same C99 implementation; it owns no scale math.
+The focused fixture is `tests/ui/pinch.tsx`, with native and browser drivers
+alongside it. `tests/ui/frame_schedule.mjs` measures queued frame visibility
+probes and verifies hidden callbacks remain suppressed.
+
+Build the fixture with `./ziran build tests/ui/pinch.tsx --target web -o
+/tmp/ziran-pinch-web/index`, then run `node tests/ui/pinch_browser.mjs`.
+Build the native driver with `make -j1 -f tests/ui/pinch.mk
+/tmp/ziran-pinch-native`; it opens the same `index-web.zx` image. Run it on a
+private display, following the project's GUI test environment instructions.

@@ -92,6 +92,7 @@ export async function openImage(
     if (
       bindings.natives.size ||
       cExecutor ||
+      program.strings.includes("onPinch") ||
       nativeServices.some((name) => bindings.services.has(name))
     ) {
       if (!loadNative) {
@@ -104,6 +105,7 @@ export async function openImage(
       );
       Object.assign(runtime, {
         native: wasm.native,
+        pinch: wasm.pinch,
         nativeResource: wasm.resource,
         rgbaImage: wasm.rgbaImage,
         guestNative: wasm.guestNative

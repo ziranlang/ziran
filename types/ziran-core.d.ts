@@ -66,6 +66,15 @@ declare module "ziran" {
   export interface PointerEvent extends ClickEvent {
     pointerType: string;
   }
+  /** Cumulative scale from start; focal coordinates are viewport pixels. */
+  export interface PinchEvent {
+    phase: "start" | "move" | "end" | "cancel";
+    clientX: number;
+    clientY: number;
+    scale: number;
+    deltaX: number;
+    deltaY: number;
+  }
   export interface WheelEvent {
     clientX: number;
     clientY: number;
@@ -167,6 +176,7 @@ declare namespace JSX {
     onPointerCancel?: (event: import("ziran").PointerEvent) => void;
     onPointerEnter?: (event: import("ziran").PointerEvent) => boolean | void;
     onPointerLeave?: (event: import("ziran").PointerEvent) => boolean | void;
+    onPinch?: (event: import("ziran").PinchEvent) => boolean | void;
     onWheel?: (event: import("ziran").WheelEvent) => boolean | void;
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */

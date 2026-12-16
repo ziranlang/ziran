@@ -46,6 +46,7 @@ import { decodeBytes, encodeBytes } from "./byte-codecs.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
+import { pinchHost } from "./pinch.ts";
 import { frameHost, invokeHandler, type FrameBinding } from "./frames.ts";
 import { threeHost } from "./three.ts";
 import {
@@ -572,6 +573,10 @@ export class Runtime {
   ) => string | undefined | HostPause | Promise<string | undefined>;
   callValueService?: (name: string, request: unknown) => unknown;
   native?: (name: string, snapshot?: boolean) => (...args: unknown[]) => unknown;
+  pinch?: () => {
+    update(points: number[], changed: number, phase: number): any;
+    dispose(): void;
+  };
   nativeResource?: (
     index: number
   ) => NonNullable<ZxProgram["resources"]>[number] | undefined;
@@ -3893,6 +3898,7 @@ export function mount(runtime, container = document.body): MountedView {
   };
   runtime.viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
   type Box = ReturnType<NonNullable<Runtime["bounds"]>>;
+  const pinchElements = new Map<Element, () => void>();
   const measurements = new Map<string, Box>();
   const measuredLayout = new Map<string, Box>();
   let rendering = false;
@@ -4370,6 +4376,12 @@ export function mount(runtime, container = document.body): MountedView {
     }
     syncScrollports();
     syncRefs();
+    for (const [element, dispose] of pinchElements) {
+      if (!element.isConnected || !handlers.get(element)?.has("onPinch")) {
+        dispose();
+        pinchElements.delete(element);
+      }
+    }
     frames.update(wantedFrames);
     three.update(wantedThrees);
   };
@@ -4733,6 +4745,25 @@ export function mount(runtime, container = document.body): MountedView {
         if (!listeners) {
           listeners = new Map();
           handlers.set(element, listeners);
+        }
+        if (name === "onPinch" && !pinchElements.has(element)) {
+          const target = element;
+          pinchElements.set(
+            target,
+            pinchHost(
+              target,
+              runtime,
+              () => handlers.get(target)!.get("onPinch")!.current,
+              (name, packet) => {
+                const fn = handlers.get(target)?.get(name)?.current;
+                if (fn && invokeHandler(fn, packet) !== false) {
+                  refresh();
+                }
+              },
+              refresh,
+              signal
+            )
+          );
         }
         const existing = listeners.get(name);
         if (existing) {

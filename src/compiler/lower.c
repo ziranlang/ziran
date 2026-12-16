@@ -1686,11 +1686,13 @@ static uint32_t jsx(Function *f, Node *n) {
     const char *key = !preserve && !strcmp(p->text, "htmlFor") ? "for" : p->text;
     if (!preserve && intrinsic && frontend_jsx_event(p)) {
       static const char *const events[] = {
-          "onClick",        "onKeyDown",      "onInput",           "onChange",
-          "onCancel",       "onDismiss",      "onSelectionChange", "onBlur",
-          "onPointerDown",  "onPointerMove",  "onPointerUp",       "onPointerCancel",
-          "onPointerEnter", "onPointerLeave", "onFrame",           "onCloseRequest",
-          "onWheel",        "onContextMenu",  "onSubmit",          NULL};
+          "onClick",           "onKeyDown",      "onInput",
+          "onChange",          "onCancel",       "onDismiss",
+          "onSelectionChange", "onBlur",         "onPointerDown",
+          "onPointerMove",     "onPointerUp",    "onPointerCancel",
+          "onPointerEnter",    "onPointerLeave", "onFrame",
+          "onCloseRequest",    "onPinch",        "onWheel",
+          "onContextMenu",     "onSubmit",       NULL};
       int valid = 0;
       for (size_t i = 0; events[i]; i++) {
         if (!strcmp(events[i], key)) {

@@ -612,6 +612,7 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
       {"onPointerCancel", offsetof(Node, pointer_event[3])},
       {"onPointerEnter", offsetof(Node, pointer_event[4])},
       {"onPointerLeave", offsetof(Node, pointer_event[5])},
+      {"onPinch", offsetof(Node, pinch_event)},
       {"onWheel", offsetof(Node, wheel_event)},
       {"onScroll", offsetof(Node, scroll_event)},
       {"onScrollLayout", offsetof(Node, scroll_layout_event)},

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add portable two-finger pinch events with stable contact identities, focal
+  zoom, cancellation and a smooth return to one-finger panning on native and
+  web hosts. Avoid repeated visibility layout probes while a frame is queued.
+
 - Give Python generator catch bindings distinct names so nested handlers and
   context managers compile while preserving exception state and finalizers.
 

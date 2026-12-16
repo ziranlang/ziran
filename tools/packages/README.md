@@ -50,7 +50,9 @@ Each module repository root carries a `zx-package.json`:
 ## Building
 
 ```sh
-python3 tools/packages/zxpm.py build --root modules/text
+stage=$(mktemp -d /tmp/ziran-text.XXXXXXXX)
+python3 tools/packages/zxpm.py build --root modules/text --out "$stage"
+python3 tools/packages/zxpm.py verify --staged "$stage" --ziran ./ziran
 ```
 
 The compiler launcher resolves as `--ziran`, then `ZIRAN_BIN`, then the
@@ -61,11 +63,17 @@ its exact API record is stored. Peer dependencies resolve to exact
 commits: a sibling checkout that matches the pin wins, otherwise a
 `latest` dependency resolves through the registry's published manifest.
 
-The staging directory `build/packages/<commit>/` receives one
+By default, `build/packages/<commit>/` receives one
 `manifest.json`, one `<key>.zx` and `<key>.zx.d.ts` per entry, and a
 deterministic `bundle.tar` with the host and asset files. Every file is
 hashed with SHA-256. Builds record any uncommitted package or Ziran toolchain
 sources in the manifest. Publishing requires a build from committed sources.
+
+Use `verify --staged` on the directory printed by `build`. It checks image and
+interface hashes, compares the image API with the manifest and checks each host
+and asset file inside `bundle.tar`. It leaves the archive packed. A successful
+check of a local build does not establish that its sources are clean enough to
+publish.
 
 ## Registry credentials
 
@@ -161,8 +169,11 @@ When a package has `ziran.toml`, run `ziran install` before `zxpm build`. The
 staged manifest records the installed commits from `ziran.lock`. Remove local
 links before staging an artifact for publication.
 
+For an installed package, point `--directory` at the directory containing its
+`manifest.json`. This check also requires the extracted host and asset files.
+
 ```sh
-python3 tools/packages/zxpm.py verify --directory build/packages/<commit>
+python3 tools/packages/zxpm.py verify --directory "$installed_package" --ziran ./ziran
 ```
 
 ## CI workflow

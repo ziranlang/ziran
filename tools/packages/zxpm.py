@@ -23,6 +23,7 @@ See tools/packages/README.md for the full workflow.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -730,6 +731,12 @@ def validate_publication(reg, publication, name, ziran_path, workdir):
             handle.write(stored)
             fetched[filename] = handle.name
 
+    validate_artifacts(publication, name, ziran_path, fetched)
+    return fetched
+
+
+def validate_artifacts(publication, name, ziran_path, files):
+    """Check images, interfaces and packed host and asset files before extraction."""
     for key, record in sorted(publication.get("entries", {}).items()):
         if not pkg_manifest.ENTRY_RE.match(key):
             raise CommandError("%s: invalid entry name %s" % (name, key))
@@ -742,47 +749,51 @@ def validate_publication(reg, publication, name, ziran_path, workdir):
             raise CommandError("%s: entry %s kind must be library or app" % (name, key))
         if not isinstance(record.get("api"), dict):
             raise CommandError("%s: entry %s records no API" % (name, key))
-        digest = pkg_manifest.sha256_file(fetched[record["file"]])
+        digest = pkg_manifest.sha256_file(files[record["file"]])
         if digest != record["sha256"]:
             raise CommandError(
-                "%s: %s sha256 mismatch (manifest %s, downloaded %s);"
+                "%s: %s sha256 mismatch (manifest %s, actual %s);"
                 " the package file was truncated or tampered with"
                 % (name, record["file"], record["sha256"], digest)
             )
         if record.get("interface"):
-            digest = pkg_manifest.sha256_file(fetched[record["interface"]])
+            digest = pkg_manifest.sha256_file(files[record["interface"]])
             if digest != record["interface_sha256"]:
                 raise CommandError("%s: %s sha256 mismatch" % (name, record["interface"]))
 
     expected_files = {}
     expected_files.update(publication.get("hosts", {}).get("files", {}))
     expected_files.update(publication.get("assets", {}).get("files", {}))
+    if expected_files and not publication.get("bundle"):
+        raise CommandError("%s: missing bundle for host or asset files" % name)
     if publication.get("bundle"):
         bundle = publication["bundle"]
-        digest = pkg_manifest.sha256_file(fetched[bundle["file"]])
+        digest = pkg_manifest.sha256_file(files[bundle["file"]])
         if digest != bundle["sha256"]:
             raise CommandError("%s: %s sha256 mismatch" % (name, bundle["file"]))
         members = {}
-        with tarfile.open(fetched[bundle["file"]]) as archive:
+        with tarfile.open(files[bundle["file"]]) as archive:
             for member in archive.getmembers():
                 if not member.isfile():
                     raise CommandError("%s: bundle has non-file member %s" % (name, member.name))
                 if member.name.startswith("/") or ".." in member.name.split("/"):
                     raise CommandError("%s: bundle member escapes the package: %s" % (name, member.name))
-                members[member.name] = pkg_manifest.sha256_bytes(archive.extractfile(member).read())
+                if member.name in members:
+                    raise CommandError("%s: duplicate bundle member %s" % (name, member.name))
+                with archive.extractfile(member) as source:
+                    members[member.name] = hashlib.file_digest(source, "sha256").hexdigest()
         if members != expected_files:
             raise CommandError("%s: bundle contents do not match the manifest" % name)
 
     if ziran_path is not None:
         for key, record in sorted(publication.get("entries", {}).items()):
-            api = inspect_image(ziran_path, fetched[record["file"]])
+            api = inspect_image(ziran_path, files[record["file"]])
             if api != record["api"]:
                 raise CommandError(
-                    "%s: entry %s API differs from the manifest; refusing install" % (name, key)
+                    "%s: entry %s API differs from the manifest" % (name, key)
                 )
     else:
         raise CommandError("API validation needs the ./ziran launcher; pass --ziran")
-    return fetched
 
 
 def tree_matches(tree, publication):
@@ -798,7 +809,7 @@ def tree_matches(tree, publication):
             return False
         if record.get("interface"):
             path = os.path.join(tree, record["interface"])
-            if pkg_manifest.sha256_file(path) != record["interface_sha256"]:
+            if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != record["interface_sha256"]:
                 return False
     bundle = publication.get("bundle")
     if bundle:
@@ -993,12 +1004,24 @@ def command_update(options):
 
 
 def command_verify(options):
-    directory = os.path.abspath(options.directory)
+    directory = os.path.abspath(options.staged or options.directory)
     manifest_path = os.path.join(directory, MANIFEST_NAME)
     if not os.path.isfile(manifest_path):
         raise CommandError("no manifest.json in %s" % directory)
     with open(manifest_path, "rb") as handle:
         publication = pkg_registry.Registry.parse_manifest(handle.read())
+    if options.staged:
+        files = {}
+        for filename in entry_file_names(publication):
+            path = pkg_manifest.relative_path(directory, filename, "staged artifact")
+            pkg_manifest.require_file(directory, path, "staged artifact")
+            files[filename] = os.path.join(directory, path)
+        ziran_path = find_ziran(options.ziran, directory)
+        validate_artifacts(publication, publication["name"], ziran_path, files)
+        print("verified staged %s@%s in %s" % (
+            publication["name"], publication["commit"][:12], directory
+        ))
+        return 0
     if not tree_matches(directory, publication):
         raise CommandError("%s does not match its manifest" % directory)
     ziran_path = find_ziran(options.ziran, directory)
@@ -1079,9 +1102,11 @@ def parser():
     )
     update.add_argument("--latest", action="store_true", help="re-resolve latest even when locked")
 
-    verify = sub.add_parser("verify", help="verify an installed tree against its manifest")
+    verify = sub.add_parser("verify", help="verify a staged build or installed package")
     common(verify)
-    verify.add_argument("--directory", required=True, help="installed package tree")
+    source = verify.add_mutually_exclusive_group(required=True)
+    source.add_argument("--directory", help="installed package tree with extracted files")
+    source.add_argument("--staged", help="build directory with packed host and asset files")
 
     peers = sub.add_parser("peers", help="resolve peer dependencies to exact commits")
     common(peers)
@@ -1101,7 +1126,7 @@ def main(argv=None):
     }
     try:
         return handlers[options.command](options)
-    except (CommandError, pkg_manifest.PackageError, pkg_registry.RegistryError) as error:
+    except (CommandError, pkg_manifest.PackageError, pkg_registry.RegistryError, tarfile.TarError) as error:
         print("zxpm: %s" % error, file=sys.stderr)
         return 1
 

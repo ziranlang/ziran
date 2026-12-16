@@ -52,6 +52,7 @@ typedef struct {
   RegFact *facts;
   int has_debug_scope;
   int uses_dense_slot;
+  uint32_t byte_store;
   const ZxInstruction *line;
   uint32_t line_offset;
   uint32_t *operand_ops, operand_count, words;
@@ -75,6 +76,10 @@ static uint32_t operands(Emitter *e, const ZxInstruction *op) {
 }
 
 static void operation(Emitter *e, const ZxInstruction *op) {
+  if (e->byte_store) {
+    /* Arithmetic guard exits may coerce through user code or detach a view. */
+    fputs("  store ptr null, ptr %borrow\n", e->out);
+  }
   fprintf(e->out,
           "  call void @zx_op_%s(ptr %%ctx, ptr getelementptr (i32, ptr @args%u, i32 "
           "%u), i32 %u)\n",
@@ -1073,7 +1078,8 @@ static void test_value(Emitter *e, const ZxInstruction *op, uint32_t i) {
 /* Match the ZxHeap prefix through items. Its two size_t fields take a pointer
    slot each, so the target data layout determines their offsets and widths.
    Reject all special arrays, side records (including property descriptors),
-   absent elements and holes. Only ordinary existing slots bypass zx_get/set. */
+   absent elements and holes. For proven unsigned words only UINT32_MAX is
+   a property name instead of an array index. */
 static void dense_slot(FILE *out) {
   _Static_assert(sizeof(size_t) == sizeof(void *) &&
                      offsetof(ZxHeap, builtin) == sizeof(void *) + 2 &&
@@ -1083,7 +1089,8 @@ static void dense_slot(FILE *out) {
                      offsetof(ZxHeap, items) == 4 * sizeof(void *) + 8,
                  "update the LLVM array prefix for this heap layout");
   fputs("%Array = type {ptr, i16, i16, i32, ptr, ptr, ptr, ptr}\n"
-        "define internal ptr @zx_dense_slot(ptr %base, ptr %key) alwaysinline {\n"
+        "define internal ptr @zx_dense_slot(ptr %base, ptr %key, i1 %unsigned) "
+        "alwaysinline {\n"
         "entry:\n"
         "  %tag = load i32, ptr %base\n"
         "  %ktag = load i32, ptr %key\n",
@@ -1097,6 +1104,8 @@ static void dense_slot(FILE *out) {
         "index:\n"
         "  %kp = getelementptr %Value, ptr %key, i32 0, i32 1\n"
         "  %x = load double, ptr %kp\n"
+        "  br i1 %unsigned, label %shape, label %check\n"
+        "check:\n"
         "  %lo = fcmp oge double %x, 0.0\n"
         "  %hi = fcmp olt double %x, 0x41EFFFFFFFE00000\n"
         "  %range = and i1 %lo, %hi\n"
@@ -1118,7 +1127,9 @@ static void dense_slot(FILE *out) {
         "  %length = ptrtoint ptr %size to i64\n"
         "  %offset = zext i32 %i to i64\n"
         "  %inside = icmp ult i64 %offset, %length\n"
-        "  %valid = and i1 %exact, %inside\n"
+        "  %element_index = icmp ne i32 %i, -1\n"
+        "  %accepted = select i1 %unsigned, i1 %element_index, i1 %exact\n"
+        "  %valid = and i1 %accepted, %inside\n"
         "  %dense = and i1 %plain, %simple\n"
         "  %ok = and i1 %valid, %dense\n"
         "  br i1 %ok, label %element, label %miss\n"
@@ -1137,37 +1148,107 @@ static void dense_slot(FILE *out) {
         out);
 }
 
-/* Resolve each address against the live array. No cached storage or borrowed
-   pointer crosses a helper, callback, allocation or backedge. Copy the full
-   value before writing, even when the destination aliases a source. */
-static void indexed(Emitter *e, const ZxInstruction *op, uint32_t pc) {
+/* A borrowed slot is valid only on a straight-line edge where neither input
+   is replaced. Only direct numeric operations and register copies may intervene.
+   operation() clears the slot on the dynamic edge of each guarded operation. */
+static uint32_t paired_store(const ZxFunction *f, const unsigned char *label,
+                             uint32_t pc) {
+  const uint32_t *get = f->code[pc].args;
+  if (get[0] == get[1] || get[0] == get[2]) {
+    return 0;
+  }
+  for (uint32_t i = pc + 1; i < f->length && !label[i]; i++) {
+    const ZxInstruction *op = f->code + i;
+    const uint32_t *a = op->args;
+    if (op->op == ZX_OP_SET) {
+      return a[0] == get[1] && a[1] == get[2] ? i : 0;
+    }
+    if ((op->op != ZX_OP_MOVE && op->op != ZX_OP_NUMBER && op->op != ZX_OP_BINARY) ||
+        a[0] == get[1] || a[0] == get[2]) {
+      break;
+    }
+  }
+  return 0;
+}
+
+/* Use the low byte of a proven word. If the producer needed a dynamic
+   edge, its signed or unsigned result still fits in i64 at the join. */
+static void store_byte(Emitter *e, uint32_t pc, uint32_t src) {
+  FILE *out = e->out;
+  RegFact value = get_fact(e, src);
+  fprintf(out,
+          "  %%byte%u = load ptr, ptr %%borrow\n"
+          "  %%held%u = icmp ne ptr %%byte%u, null\n"
+          "  br i1 %%held%u, label %%write%u, label %%lookup%u\nwrite%u:\n",
+          pc, pc, pc, pc, pc, pc, pc);
+  if (value.has_i32) {
+    fprintf(out, "  %%low%u = trunc i32 %%res%u to i8\n", pc, value.i32_id);
+  } else {
+    address(out, pc, "src", src);
+    fprintf(out,
+            "  %%xp%u = getelementptr %%Value, ptr %%src%u, i32 0, i32 1\n"
+            "  %%x%u = load double, ptr %%xp%u\n"
+            "  %%word%u = fptosi double %%x%u to i64\n"
+            "  %%low%u = trunc i64 %%word%u to i8\n",
+            pc, pc, pc, pc, pc, pc, pc, pc);
+  }
+  fprintf(out,
+          "  store i8 %%low%u, ptr %%byte%u\n"
+          "  br label %%join%u\nlookup%u:\n",
+          pc, pc, pc, pc);
+}
+
+static void indexed(Emitter *e, const ZxInstruction *op, uint32_t pc,
+                    const unsigned char *label) {
   FILE *out = e->out;
   int read = op->op == ZX_OP_GET;
   const uint32_t *a = op->args;
   uint32_t key = a[read ? 2 : 1];
   RegFact fact = get_fact(e, key);
-  if (fact.known && fact.tag == ZX_NUMBER) {
+  int dense = fact.known && fact.tag == ZX_NUMBER;
+  uint32_t pair = read && !e->has_debug_scope ? paired_store(e->f, label, pc) : 0;
+  int reuse = !read && e->byte_store && e->byte_store == pc && get_fact(e, a[2]).word;
+  e->byte_store = 0;
+  if (reuse) {
+    store_byte(e, pc, a[2]);
+  }
+  if (dense) {
     e->uses_dense_slot = 1;
     address(out, pc, "base", a[read ? 1 : 0]);
     address(out, pc, "key", key);
     address(out, pc, "reg", a[read ? 0 : 2]);
     fprintf(out,
-            "  %%slot%u = call ptr @zx_dense_slot(ptr %%base%u, ptr %%key%u)\n"
+            "  %%slot%u = call ptr @zx_dense_slot(ptr %%base%u, ptr %%key%u, i1 %s)\n"
             "  %%ok%u = icmp ne ptr %%slot%u, null\n"
             "  br i1 %%ok%u, label %%hit%u, label %%dyn%u\nhit%u:\n"
             "  %%v%u = load %%Value, ptr %%%s%u\n"
-            "  store %%Value %%v%u, ptr %%%s%u\n"
-            "  br label %%join%u\ndyn%u:\n",
-            pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, read ? "slot" : "reg", pc, pc,
-            read ? "reg" : "slot", pc, pc, pc);
+            "  store %%Value %%v%u, ptr %%%s%u\n",
+            pc, pc, pc, fact.word & WORD_U32 ? "true" : "false", pc, pc, pc, pc, pc, pc,
+            pc, read ? "slot" : "reg", pc, pc, read ? "reg" : "slot", pc);
+    if (pair) {
+      fputs("  store ptr null, ptr %borrow\n", out);
+    }
+    fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
+  }
+  if (dense || reuse) {
     if (e->line) {
       emit_line_call(e);
     }
-    operation(e, op);
-    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   } else {
     flush_line(e);
+  }
+  if (pair) {
+    fprintf(out,
+            "  %%access%u = call ptr @zx_ir_byte_get(ptr %%ctx, ptr getelementptr "
+            "(i32, ptr @args%u, i32 %u))\n",
+            pc, e->id, operands(e, op));
+    fprintf(out, "  store ptr %%access%u, ptr %%borrow\n", pc);
+    e->byte_store = pair;
+  } else {
     operation(e, op);
+  }
+  if (dense || reuse) {
+    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
   if (e->has_debug_scope) {
     invalidate_all(e);
@@ -1184,12 +1265,13 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
   if (!label || !boxed || !facts || !operand_ops) {
     zx_error("out of memory");
   }
-  int has_debug_scope = 0;
+  int has_debug_scope = 0, has_set = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
     if (op->op >= sizeof names / sizeof *names || !names[op->op]) {
       zx_error("unknown native instruction");
     }
+    has_set |= op->op == ZX_OP_SET;
     if (op->op == ZX_OP_LUA_DEBUG_SCOPE) {
       has_debug_scope = 1;
     }
@@ -1219,6 +1301,11 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
           : heat > 0        ? "hot"
           : heat < 0        ? "cold"
                             : "");
+  if (has_set && !has_debug_scope) {
+    /* One local shared by disjoint pairs. LLVM promotes it to SSA across
+       arithmetic guards, with null on every exit that ran the runtime. */
+    fputs("  %borrow = alloca ptr\n", out);
+  }
   Emitter e = {.out = out,
                .f = f,
                .id = id,
@@ -1385,7 +1472,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       break;
     case ZX_OP_GET:
     case ZX_OP_SET:
-      indexed(&e, op, i);
+      indexed(&e, op, i, label);
       break;
     case ZX_OP_LOCAL_GET:
     case ZX_OP_LOCAL_SET:
@@ -1498,6 +1585,7 @@ static void declarations(FILE *out) {
       "declare void @llvm.memset.p0.i64(ptr nocapture writeonly, i8, i64, i1 immarg)\n"
       "declare double @llvm.trunc.f64(double)\n"
       "declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
+      "declare hidden ptr @zx_ir_byte_get(ptr,ptr)\n"
       "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
       "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
       "hidden void @zx_ir_missing_return()\n",

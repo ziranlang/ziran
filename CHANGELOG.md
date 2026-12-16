@@ -6,6 +6,9 @@
   for direct construction and invalid `json.loads` input. Share the C99 error
   helper with compatibility adapters.
 
+- Speed up paired `Uint8Array` reads and writes in LLVM-compiled applications
+  and embedded guests. Reuse proven unsigned indices for dense arrays.
+
 - Replace Modules with Core in the website navigation, linking to the shared
   core directory and marking its module pages as the current section.
 

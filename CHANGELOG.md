@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Add interactive benchmark charts with paired latency, ranked parity gaps,
+  searchable workloads and keyboard access to actual samples. Keep the current
+  65-workload comparison separate from historical experiments and show missing
+  measurements without speed claims. Reference IANA TSV and RFC 4180 directly;
+  keep quoted dialect and native workbook path evidence outside standard credit.
+
 - Add streaming Python `_sha3` SHA3-224/256/384/512 and SHAKE128/256 over
   the shared portable C99 crypto sponge, with independent copies and repeatable
   digests. Compare rate boundaries with CPython 3.13.5 and exercise six frontends.

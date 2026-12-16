@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Convert objects returned by JSON-marked C callbacks to Python dictionaries,
+  including nested objects and saved method calls. Preserve keys such as `$type`.
+
 - Align the file, ZIP and Python package dependencies used by NumPy and random.
   Document how to check shared dependency revisions before updating the SDK.
 

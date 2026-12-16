@@ -36,7 +36,7 @@ static const char extra_source[] =
     "  return x != null && x[name] !== undefined;\n"
     "}\n"
     "function $py_getattr(x, name, fallback) {\n"
-    "  if ($py_hasattr(x, name)) return x[name];\n"
+    "  if ($py_hasattr(x, name)) return $zxAttribute(x[name]);\n"
     "  if (fallback !== undefined) return fallback;\n"
     "  throw $py_AttributeError(name);\n"
     "}\n"

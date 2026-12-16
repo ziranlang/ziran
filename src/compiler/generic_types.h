@@ -1608,6 +1608,9 @@ static int common_call_shape(Type *candidate, Type *other) {
 static Type *combine_signatures(Frontend *f, Type *left, Type *right) {
   Type *fn = frontend_primitive(f, ZX_FUNCTION);
   fn->result = frontend_union(f, left->result, right->result);
+  fn->constructor = left->constructor && right->constructor;
+  fn->callable_constructor = left->callable_constructor && right->callable_constructor;
+  fn->abstract_constructor = left->abstract_constructor || right->abstract_constructor;
   fn->receiver = left->receiver && right->receiver
                      ? intersect_types(f, left->receiver, right->receiver, 0)
                  : left->receiver ? left->receiver
@@ -1658,7 +1661,7 @@ static int same_signature_inputs(Type *a, Type *b) {
 
 /* Prefer the overloads shared by both alternatives. If only one side has
  * overloads and none coincide, pair each with the other side's signature. */
-static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
+static Type *union_signature(Frontend *f, Type *type, int construct, unsigned depth) {
   if (!type || depth > 64) {
     return NULL;
   }
@@ -1671,15 +1674,18 @@ static Type *union_signature(Frontend *f, Type *type, unsigned depth) {
       type = type->next;
     }
     for (Type *part = type; part; part = part->next) {
-      if (!part->result || part->constructor || (part->rest && !part->arity) ||
+      if (!part->result ||
+          (construct ? !part->constructor
+                     : part->constructor && !part->callable_constructor) ||
+          (part->rest && !part->arity) ||
           (part->syntax && part->syntax->type_parameters)) {
         return NULL;
       }
     }
     return type;
   }
-  Type *left = union_signature(f, type->element, depth + 1);
-  Type *right = union_signature(f, type->result, depth + 1);
+  Type *left = union_signature(f, type->element, construct, depth + 1);
+  Type *right = union_signature(f, type->result, construct, depth + 1);
   if (!left || !right) {
     return NULL;
   }
@@ -1754,8 +1760,8 @@ Type *frontend_call_signatures(Frontend *f, Node *call, Type *target) {
       return signature;
     }
   }
-  if (target && target->kind == TYPE_UNION && !(call->flags & F_CONSTRUCT)) {
-    Type *combined = union_signature(f, target, 0);
+  if (target && target->kind == TYPE_UNION) {
+    Type *combined = union_signature(f, target, call->flags & F_CONSTRUCT, 0);
     if (combined) {
       return combined;
     }
@@ -2172,6 +2178,24 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                                CALL_ARGUMENTS);
 }
 
+/* An unresolved forward bound can itself have a bound. Follow only bare
+ * variables of this signature, stopping at an actual argument or a structured
+ * constraint. A chain cannot have more distinct links than there are binders. */
+static Type *inferred_bound(Frontend *f, Scope *local, Node *param) {
+  Node *bound = param->annotation;
+  for (Node *link = local->owner->type_parameters;
+       link && bound->kind == N_TYPE_NAME && !bound->items; link = link->next) {
+    Symbol *ref = frontend_find(local, bound->text, 1);
+    if (!ref || ref->scope != local || !ref->declaration ||
+        ref->declaration->kind != N_TYPE_PARAMETER || !ref->declaration->annotation ||
+        ref->type->kind != TYPE_UNKNOWN || ref->type->syntax) {
+      break;
+    }
+    bound = ref->declaration->annotation;
+  }
+  return frontend_type(f, local, copy_type_syntax(f, bound));
+}
+
 static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *fn,
                                    Type *context, Type *failure_result,
                                    ArgumentCheck mode) {
@@ -2349,7 +2373,7 @@ static Type *instantiate_signature(Frontend *f, Scope *scope, Node *call, Type *
     for (Node *param = decl->type_parameters; param; param = param->next) {
       if (param->annotation) {
         Symbol *binding = frontend_find(local, param->text, 1);
-        Type *bound = frontend_type(f, local, copy_type_syntax(f, param->annotation));
+        Type *bound = inferred_bound(f, local, param);
         if (primitive_constraint(bound, 0)) {
           Node *first = fn->receiver ? decl->items->next : decl->items;
           binding->type =

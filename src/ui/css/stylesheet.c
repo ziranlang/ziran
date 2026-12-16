@@ -2291,8 +2291,26 @@ void css_compute(const CssNode *node, Style *style) {
     style->color = parent->color;
     style->visibility = parent->visibility;
     style->text_transform = parent->text_transform;
+    style->list_type = parent->list_type;
+    style->list_position = parent->list_position;
     style->writing_mode = parent->writing_mode;
     style->text_direction = parent->text_direction;
+  }
+  /* HTML user-agent list defaults precede the author cascade. */
+  if (node->tag && !node->pseudo_element) {
+    if (!strcmp(node->tag, "ol")) {
+      style->list_type = LIST_DECIMAL;
+    } else if (!strcmp(node->tag, "ul")) {
+      int nesting = 0;
+      for (const CssNode *p = node->parent; p; p = p->parent) {
+        if (p->tag && (!strcmp(p->tag, "ul") || !strcmp(p->tag, "ol"))) {
+          nesting++;
+        }
+      }
+      style->list_type = nesting == 0   ? LIST_DISC
+                         : nesting == 1 ? LIST_CIRCLE
+                                        : LIST_SQUARE;
+    }
   }
   if (resolve_resource && node->tag && !node->pseudo_element &&
       (!strcmp(node->tag, "img") || !strcmp(node->tag, "svg"))) {

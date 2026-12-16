@@ -1466,7 +1466,8 @@ int css_property_inherits(const char *p) {
          !strcasecmp(p, "text-align") || !strcasecmp(p, "white-space") ||
          !strcasecmp(p, "text-overflow") || !strcasecmp(p, "cursor") ||
          !strcasecmp(p, "pointer-events") || !strcasecmp(p, "visibility") ||
-         !strcasecmp(p, "text-transform");
+         !strcasecmp(p, "text-transform") || !strcasecmp(p, "list-style") ||
+         !strcasecmp(p, "list-style-type") || !strcasecmp(p, "list-style-position");
 }
 
 static int inherit_property(const char *p, Style *style, const Style *parent) {
@@ -1568,6 +1569,13 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->visibility = from->visibility;
   } else if (!strcasecmp(p, "text-transform")) {
     style->text_transform = from->text_transform;
+  } else if (!strcasecmp(p, "list-style-type")) {
+    style->list_type = from->list_type;
+  } else if (!strcasecmp(p, "list-style-position")) {
+    style->list_position = from->list_position;
+  } else if (!strcasecmp(p, "list-style")) {
+    style->list_type = from->list_type;
+    style->list_position = from->list_position;
   } else if (!strcasecmp(p, "pointer-events")) {
     style->pointer_events = from->pointer_events;
   } else if (!strcasecmp(p, "opacity")) {
@@ -3847,6 +3855,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (strcasecmp(p, "display") == 0) {
     if (!strcasecmp(v, "block") || !strcasecmp(v, "inline-block")) {
       style->display = STYLE_DISPLAY_BLOCK;
+    } else if (!strcasecmp(v, "list-item")) {
+      style->display = STYLE_DISPLAY_LIST_ITEM;
     } else if (!strcasecmp(v, "flex") || !strcasecmp(v, "inline-flex")) {
       style->display = STYLE_DISPLAY_FLEX;
     } else if (strcasecmp(v, "none") == 0) {
@@ -4370,6 +4380,60 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->z_index = (short)n;
     style->z_index_set = 1;
+  } else if (!strcasecmp(p, "list-style") || !strcasecmp(p, "list-style-type") ||
+             !strcasecmp(p, "list-style-position")) {
+    static const char *types[] = {"disc",        "none",        "circle",
+                                  "square",      "decimal",     "decimal-leading-zero",
+                                  "lower-alpha", "upper-alpha", "lower-roman",
+                                  "upper-roman"};
+    char buf[sizeof vbuf];
+    CssToken tokens[4];
+    snprintf(buf, sizeof buf, "%s", v);
+    int count = split_value_tokens(buf, tokens, 4);
+    int shorthand = !strcasecmp(p, "list-style");
+    int seen_type = 0, seen_position = 0;
+    if (count < 1 || count > (shorthand ? 2 : 1)) {
+      goto bad;
+    }
+    if (shorthand) {
+      style->list_type = LIST_DISC;
+      style->list_position = LIST_OUTSIDE;
+    }
+    for (int i = 0; i < count; i++) {
+      char token[64];
+      if (!token_text(&tokens[i], token, sizeof token)) {
+        goto bad;
+      }
+      if (strcasecmp(p, "list-style-type") &&
+          (!strcasecmp(token, "inside") || !strcasecmp(token, "outside"))) {
+        if (seen_position++) {
+          goto bad;
+        }
+        style->list_position =
+            !strcasecmp(token, "inside") ? LIST_INSIDE : LIST_OUTSIDE;
+      } else {
+        if (!strcasecmp(p, "list-style-position") || seen_type++) {
+          goto bad;
+        }
+        int type = -1;
+        for (size_t j = 0; j < sizeof types / sizeof *types; j++) {
+          if (!strcasecmp(token, types[j])) {
+            type = (int)j;
+            break;
+          }
+        }
+        if (!strcasecmp(token, "lower-latin")) {
+          type = LIST_LOWER_ALPHA;
+        }
+        if (!strcasecmp(token, "upper-latin")) {
+          type = LIST_UPPER_ALPHA;
+        }
+        if (type < 0) {
+          goto bad;
+        }
+        style->list_type = (unsigned char)type;
+      }
+    }
   } else if (!strcasecmp(p, "text-transform")) {
     if (!strcasecmp(v, "none") || !strcasecmp(v, "initial") ||
         !strcasecmp(v, "unset")) {

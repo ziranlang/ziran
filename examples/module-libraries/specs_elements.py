@@ -1,4 +1,5 @@
 """Portable node construction; these assertions do not claim rendered interaction."""
+from pathlib import Path
 
 CASES = {
     'ui/dialog': [
@@ -32,6 +33,27 @@ CASES = {
         ('literal = m.MarkdownLineView({"line": {"kind": "heading", "level": 2, "marker": "##", "text": "**ZX**", "spans": []}, "literal": True})', None),
         ('literal.tag', 'p'),
         ('literal.children[0]', '**ZX**'),
+        ('document = m.MarkdownView({"source": "# café 😀"})', None),
+        ('document.props.className', 'ziran-markdown-document'),
+        ('document.children[0].tag', 'h1'),
+        ('document.children[0].children[0]', 'café 😀'),
+        ('links = m.MarkdownView({"source": "[Guide][id]\\n\\n[id]: ./docs/guide.md \\\"Guide title\\\""})', None),
+        ('links.children[0].children[0].tag', 'a'),
+        ('links.children[0].children[0].props.href', './docs/guide.md'),
+        ('links.children[0].children[0].props.title', 'Guide title'),
+        ('html = m.MarkdownView({"source": "<p align=\\\"center\\\">A &amp; <strong>B</strong></p>"})', None),
+        ('html.children[0].props.style', 'text-align:center;'),
+        ('html.children[0].children[0]', 'A & '),
+        ('html.children[0].children[1].tag', 'strong'),
+        ('html.children[0].children[1].children[0]', 'B'),
+        ('tasks = m.MarkdownView({"source": "- [x] done\\n- [ ] todo"})', None),
+        ('tasks.children[0].tag', 'ul'),
+        ('tasks.children[0].children[1].children[0].props.checked', True),
+        ('tasks.children[0].children[1].children[0].props.disabled', True),
+        ('parsed = m.MarkdownDocumentView({"document": {"children": [{"kind": "paragraph", "children": [{"kind": "strong", "children": [{"kind": "text", "text": "kept", "children": []}]}]}], "references": {}, "options": {}}})', None),
+        ('parsed.children[0].tag', 'p'),
+        ('parsed.children[0].children[0].tag', 'strong'),
+        ('parsed.children[0].children[0].children[0]', 'kept'),
     ],
     'mui/material': [
         ('card = m.Card({"id": "example-card", "variant": "outlined", "square": True, "children": "ZX card"})', None),
@@ -45,4 +67,17 @@ CASES = {
         ('divider.props.role', 'separator'),
         ('divider.props["aria-orientation"]', 'vertical'),
     ],
+}
+
+_root = Path(__file__).resolve().parents[2]
+FIXTURES = {
+    'ui/markdown': (
+        'modules/ui/markdown-view.c', 'modules/ui/markdown.types.d.ts',
+        'modules/ui/markdown.css', 'modules/ui/components.h', 'modules/ui/content.c',
+        'modules/text/markdown_format.c', 'modules/text/html_format.c',
+        'modules/text/value.h', 'modules/text/encoding.h', 'modules/text/uri.h',
+    ) + tuple(str(path.relative_to(_root)) for path in
+              sorted((_root / 'modules/text').glob('markdown*.h')))
+      + tuple(str(path.relative_to(_root)) for path in
+              sorted((_root / 'modules/text/html').glob('*')) if path.is_file())
 }

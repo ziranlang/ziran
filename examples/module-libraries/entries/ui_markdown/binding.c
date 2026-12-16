@@ -11,10 +11,18 @@ static void zx_module_init(void) {
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"),
              "(...pairs: any[]) => any");
+  Value v_MarkdownDocumentView =
+      zx_import("../../../../modules/ui/markdown.c", "MarkdownDocumentView");
+  zx_set(api, "MarkdownDocumentView", v_MarkdownDocumentView);
+  zxv_export("MarkdownDocumentView", v_MarkdownDocumentView, "any");
   Value v_MarkdownLineView =
-      zx_import("../../../../modules/ui/markdown.tsx", "MarkdownLineView");
+      zx_import("../../../../modules/ui/markdown.c", "MarkdownLineView");
   zx_set(api, "MarkdownLineView", v_MarkdownLineView);
   zxv_export("MarkdownLineView", v_MarkdownLineView, "any");
+  Value v_MarkdownView = zx_import("../../../../modules/ui/markdown.c", "MarkdownView");
+  zx_set(api, "MarkdownView", v_MarkdownView);
+  zxv_export("MarkdownView", v_MarkdownView, "any");
   zxv_export("Library", api,
-             "{ _isUndefined(value: any): boolean; MarkdownLineView: any }");
+             "{ _isUndefined(value: any): boolean; MarkdownDocumentView: any; "
+             "MarkdownLineView: any; MarkdownView: any }");
 }

@@ -1,0 +1,125 @@
+/* Generic HTML/CSS list markers. Included by box.c to share the layout core
+ * across every native host without a platform-specific painter. */
+#include <limits.h>
+#include <stdio.h>
+#include <string.h>
+
+static int list_item(const Bundle *b, const Node *n) {
+  const Style *s = &b->style[n->style_id];
+  return (s->flags & STYLE_DISPLAY) ? s->display == STYLE_DISPLAY_LIST_ITEM
+                                    : n->tag == UI_TAG_li;
+}
+
+long long layout_list_ordinal(const Bundle *b, int index) {
+  const Node *n = &b->node[index];
+  if (!list_item(b, n)) {
+    return 0;
+  }
+  if (n->parent < 0) {
+    return n->list_value_set ? n->list_value : 1;
+  }
+  const Node *parent = &b->node[n->parent];
+  int step = parent->tag == UI_TAG_ol && parent->list_reversed ? -1 : 1;
+  long long ordinal = 1;
+  if (parent->tag == UI_TAG_ol && parent->list_start_set) {
+    ordinal = parent->list_start;
+  } else if (step < 0) {
+    ordinal = 0;
+    for (int i = 0; i < parent->nkids; i++) {
+      if (list_item(b, &b->node[parent->kids[i]])) {
+        ordinal++;
+      }
+    }
+  }
+  for (int i = 0; i < parent->nkids; i++) {
+    int child = parent->kids[i];
+    const Node *item = &b->node[child];
+    if (!list_item(b, item)) {
+      continue;
+    }
+    if (item->list_value_set) {
+      ordinal = item->list_value;
+    }
+    if (child == index) {
+      return ordinal;
+    }
+    ordinal += step;
+  }
+  return ordinal;
+}
+
+static void list_marker_text(char *text, size_t capacity, int type, long long value) {
+  if (type == LIST_DISC || type == LIST_CIRCLE || type == LIST_SQUARE) {
+    snprintf(text, capacity, "%s",
+             type == LIST_DISC     ? "\xe2\x80\xa2"
+             : type == LIST_CIRCLE ? "\xe2\x97\xa6"
+                                   : "\xe2\x96\xaa");
+    return;
+  }
+  if ((type == LIST_LOWER_ALPHA || type == LIST_UPPER_ALPHA) && value > 0) {
+    char reverse[32];
+    int count = 0;
+    while (value && count < (int)sizeof reverse) {
+      value--;
+      reverse[count++] = (char)((type == LIST_LOWER_ALPHA ? 'a' : 'A') + value % 26);
+      value /= 26;
+    }
+    int at = 0;
+    while (count && (size_t)at + 2 < capacity) {
+      text[at++] = reverse[--count];
+    }
+    text[at++] = '.';
+    text[at] = 0;
+    return;
+  }
+  /* CSS predefined Roman styles use decimal outside their 1..3999 range. */
+  if ((type == LIST_LOWER_ROMAN || type == LIST_UPPER_ROMAN) && value > 0 &&
+      value < 4000) {
+    static const struct {
+      int value;
+      const char *text;
+    } roman[] = {{1000, "M"}, {900, "CM"}, {500, "D"}, {400, "CD"}, {100, "C"},
+                 {90, "XC"},  {50, "L"},   {40, "XL"}, {10, "X"},   {9, "IX"},
+                 {5, "V"},    {4, "IV"},   {1, "I"}};
+
+    size_t at = 0;
+    for (size_t i = 0; i < sizeof roman / sizeof *roman; i++) {
+      while (value >= roman[i].value) {
+        for (const char *p = roman[i].text; *p && at + 2 < capacity; p++) {
+          text[at++] = type == LIST_LOWER_ROMAN ? (char)(*p + 'a' - 'A') : *p;
+        }
+        value -= roman[i].value;
+      }
+    }
+    text[at++] = '.';
+    text[at] = 0;
+    return;
+  }
+  if (type == LIST_DECIMAL_LEADING_ZERO && value > -10 && value < 10) {
+    snprintf(text, capacity, "%s0%lld.", value < 0 ? "-" : "",
+             value < 0 ? -value : value);
+  } else {
+    snprintf(text, capacity, "%lld.", value);
+  }
+}
+
+int layout_list_marker(Bundle *b, int index, const LayoutBox *box) {
+  const Node *n = &b->node[index];
+  const Style *s = &b->style[n->style_id];
+  if (!list_item(b, n) || s->list_type == LIST_NONE) {
+    return 0;
+  }
+  char text[64];
+  list_marker_text(text, sizeof text, s->list_type, layout_list_ordinal(b, index));
+  int width =
+      platform_text_width(box->font, box->size, box->weight, box->italic, 0, text);
+  int gap = box->size / 3;
+  if (gap < 1) {
+    gap = 1;
+  }
+  int inside = s->list_position == LIST_INSIDE;
+  int x = inside ? box->content_x : box->content_x - gap - width;
+  layout_append_line(b, x, box->content_y, box->size, box->font, box->weight,
+                     box->italic, box->color, text, (int)strlen(text));
+  return inside ? width + gap : 0;
+}

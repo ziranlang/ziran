@@ -103,11 +103,11 @@
         <div class="source">
           <p class="eyebrow">Benchmark · Delimited text</p>
           <a
-            href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.c"
+            href="https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c"
             >csv.c ↗</a
           ><a
-            href="https://git.waozi.xyz/ziran/csv/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173"
-            >Revision be678ad1d</a
+            href="https://git.waozi.xyz/ziran/csv/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6"
+            >Revision b176ab3b7</a
           >
         </div>
       </header>
@@ -152,7 +152,10 @@ Lima, Peru|PE</code></pre>
         </p>
         <details class="entry" id="api-csv" open>
           <summary>
-            <code>csv/csv</code><span>parse, format, parseRfc4180, formatRfc4180</span>
+            <code>csv/csv</code
+            ><span
+              >parse, format, parseRfc4180, formatRfc4180, parseTsv, formatTsv</span
+            >
           </summary>
           <p>
             Parse delimited text into rows, including quoted delimiters, line breaks and
@@ -165,10 +168,12 @@ Lima, Peru|PE</code></pre>
           ><code class="language-typescript">parse: (text: string, delimiter: string) =&gt; string[][]
 format: (rows: string[][], delimiter: string) =&gt; string
 parseRfc4180: (text: string) =&gt; string[][]
-formatRfc4180: (rows: string[][]) =&gt; string</code></pre>
+formatRfc4180: (rows: string[][]) =&gt; string
+parseTsv: (text: string) =&gt; string[][]
+formatTsv: (rows: string[][]) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/csv/src/commit/be678ad1dd2ed3d30bb31ced19581996a8d90173/csv.ts"
+              href="https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.ts"
               >Source · csv.ts ↗</a
             >
           </p>

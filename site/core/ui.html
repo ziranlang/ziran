@@ -112,16 +112,20 @@
       </header>
       <section id="example">
         <p class="eyebrow">Worked example · TypeScript</p>
-        <h2>Lay out five choices in two columns</h2>
+        <h2>Build a grid and render a Markdown document</h2>
         <div class="walkthrough">
           <div>
             <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
 import { gridRows } from &quot;../../modules/ui/grid.ts&quot;;
+import { MarkdownView } from &quot;../../modules/ui/markdown.tsx&quot;;
 
 export function main() {
   const rows = gridRows([1, 2, 3, 4, 5], 2);
   print(rows.length);
   print(rows[2][0]);
+  const document: any = MarkdownView({ source: &quot;# café 😀\n\n[Guide](./guide.md)&quot; });
+  print(document.children[0].tag);
+  print(document.children[2].children[0].props.href);
 }</code></pre>
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/ui.ts"
@@ -134,10 +138,14 @@ export function main() {
             <pre><code class="language-bash">./ziran run examples/core/ui.ts</code></pre>
             <h3>Expected output</h3>
             <pre class="result"><code>3
-5</code></pre>
+5
+h1
+./guide.md</code></pre>
             <p>
-              The first two rows are full. The third row contains only choice 5, so a
-              renderer can iterate over the actual cells in each row.
+              Five choices form three rows. The shared Markdown view parses a Unicode
+              heading and a relative guide link into ordinary ZX elements; the
+              application supplies navigation and image resolution for its document
+              location.
             </p>
           </div>
         </div>
@@ -148,45 +156,86 @@ export function main() {
           TypeScript signatures for the shared SDK. Open an entry for its types, source
           and examples in six languages.
         </p>
-        <details class="entry" id="api-grid" open>
-          <summary><code>ui/grid</code><span>gridRows</span></summary>
+        <details class="entry" id="api-markdown" open>
+          <summary>
+            <code>ui/markdown</code
+            ><span>MarkdownLineView, MarkdownView, MarkdownDocumentView</span>
+          </summary>
           <p>
-            Group numbered choices into rows using a positive column count. The last row
-            may contain fewer items.
+            Render full CommonMark/GFM source or a parsed document as ordinary ZX
+            elements. Resolve README-relative links and supply real image handles for
+            dynamic native images. Raw HTML uses the shared fragment parser and inert
+            document policy. The editor line view remains available.
           </p>
           <pre
             class="signatures"
-          ><code class="language-typescript">gridRows: (items: number[], columns: number) =&gt; number[][]</code></pre>
+          ><code class="language-typescript">MarkdownLineView: (props: MarkdownLineViewProps) =&gt; Element
+MarkdownView: (props: MarkdownViewProps) =&gt; Element
+MarkdownDocumentView: (props: MarkdownDocumentViewProps) =&gt; Element</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">import type { Element, ImageHandle, Resource } from &quot;ziran&quot;;
+
+import type { MarkdownLine } from &quot;../text/markdown&quot;;
+
+import type { MarkdownDocument, MarkdownOptions } from &quot;../text/markdown_format&quot;;
+
+export interface MarkdownLineViewProps {
+  line: MarkdownLine;
+  literal?: boolean;
+}
+
+export interface MarkdownDocumentViewOptions {
+  id?: string;
+  className?: string;
+  /** Receives the resolved destination. Suppresses the host&#x27;s default action. */
+  onLink?: (href: string) =&gt; void;
+  /** Resolve README-relative destinations using the source document&#x27;s location. */
+  resolveUrl?: (href: string, kind: &quot;link&quot; | &quot;image&quot;) =&gt; string;
+  /** Supply a live or packed image for a resolved destination. */
+  resolveImage?: (src: string) =&gt; Resource | ImageHandle;
+}
+
+export interface MarkdownViewProps extends MarkdownDocumentViewOptions {
+  source: string;
+  /** GFM defaults to true for document views. Other format defaults are retained. */
+  options?: MarkdownOptions;
+}
+
+export interface MarkdownDocumentViewProps extends MarkdownDocumentViewOptions {
+  document: MarkdownDocument;
+}</code></pre>
+          </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/grid.ts"
-              >Source · grid.ts ↗</a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/markdown.c"
+              >Source · markdown.c ↗</a
             >
           </p>
           <div class="tags">
             Examples
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.c"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.c"
               >C99</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.ts"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.ts"
               >TypeScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.js"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.js"
               >JavaScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.lua"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.lua"
               >Lua</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.py"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.py"
               >Python</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/Main.java"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/Main.java"
               >Java</a
             >
           </div>
@@ -202,7 +251,7 @@ export function main() {
           ><code class="language-typescript">animationClock: () =&gt; { elapsed: () =&gt; number; frame: (time: number) =&gt; void; }</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/animation.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/animation.ts"
               >Source · animation.ts ↗</a
             >
           </p>
@@ -264,7 +313,7 @@ interface DialogProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/dialog.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/dialog.tsx"
               >Source · dialog.tsx ↗</a
             >
           </p>
@@ -340,7 +389,7 @@ interface DragGesture {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/drag.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/drag.ts"
               >Source · drag.ts ↗</a
             >
           </p>
@@ -403,7 +452,7 @@ interface PressGesture {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/press.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/press.ts"
               >Source · press.ts ↗</a
             >
           </p>
@@ -435,56 +484,45 @@ interface PressGesture {
             >
           </div>
         </details>
-        <details class="entry" id="api-markdown">
-          <summary><code>ui/markdown</code><span>MarkdownLineView</span></summary>
+        <details class="entry" id="api-grid">
+          <summary><code>ui/grid</code><span>gridRows</span></summary>
           <p>
-            Render a parsed Markdown line as a UI element with the supplied view
-            properties.
+            Group numbered choices into rows using a positive column count. The last row
+            may contain fewer items.
           </p>
           <pre
             class="signatures"
-          ><code class="language-typescript">MarkdownLineView: (props: MarkdownLineViewProps) =&gt; Element</code></pre>
-          <details>
-            <summary>Type definitions</summary>
-            <pre><code class="language-typescript">import type { Element } from &quot;ziran&quot;;
-
-import type { MarkdownLine, MarkdownSpan } from &quot;../text/markdown&quot;;
-
-interface MarkdownLineViewProps {
-  line: MarkdownLine;
-  literal?: boolean;
-}</code></pre>
-          </details>
+          ><code class="language-typescript">gridRows: (items: number[], columns: number) =&gt; number[][]</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/markdown.tsx"
-              >Source · markdown.tsx ↗</a
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/grid.ts"
+              >Source · grid.ts ↗</a
             >
           </p>
           <div class="tags">
             Examples
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.c"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.c"
               >C99</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.ts"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.ts"
               >TypeScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.js"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.js"
               >JavaScript</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.lua"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.lua"
               >Lua</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/main.py"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/main.py"
               >Python</a
             >
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_markdown/Main.java"
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/ui_grid/Main.java"
               >Java</a
             >
           </div>
@@ -518,7 +556,7 @@ export interface PopoverProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/popover.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/popover.tsx"
               >Source · popover.tsx ↗</a
             >
           </p>
@@ -584,7 +622,7 @@ scrollFrame: (state: ScrollMotion, time: number, maximum: number) =&gt; boolean<
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/scroll-motion.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/scroll-motion.ts"
               >Source · scroll-motion.ts ↗</a
             >
           </p>
@@ -639,7 +677,7 @@ interface FittedText {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/text-fit.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/text-fit.tsx"
               >Source · text-fit.tsx ↗</a
             >
           </p>
@@ -686,7 +724,7 @@ interface FittedText {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/text-width.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/text-width.tsx"
               >Source · text-width.tsx ↗</a
             >
           </p>
@@ -750,7 +788,7 @@ export interface TimePickerState {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/time-picker-state.ts"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/time-picker-state.ts"
               >Source · time-picker-state.ts ↗</a
             >
           </p>
@@ -814,7 +852,7 @@ interface TimePickerProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/time-picker.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/time-picker.tsx"
               >Source · time-picker.tsx ↗</a
             >
           </p>
@@ -871,7 +909,7 @@ interface TooltipProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/tooltip.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/tooltip.tsx"
               >Source · tooltip.tsx ↗</a
             >
           </p>
@@ -947,7 +985,7 @@ interface ListProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/virtual-list.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/virtual-list.tsx"
               >Source · virtual-list.tsx ↗</a
             >
           </p>
@@ -1029,7 +1067,7 @@ export interface RichEditorProps {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/ui/src/commit/0773b77e0b0bfa384facb859c97c23146499030e/rich-editor.tsx"
+              href="https://git.waozi.xyz/ziran/ui/src/commit/da541d74f31adb3c67593f6bca4f2bf75c31196f/rich-editor.tsx"
               >Source · rich-editor.tsx ↗</a
             >
           </p>

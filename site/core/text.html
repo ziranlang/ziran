@@ -106,11 +106,11 @@
         <div class="source">
           <p class="eyebrow">Benchmark · Text processing</p>
           <a
-            href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/markdown_format.c"
+            href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/markdown_format.c"
             >markdown_format.c ↗</a
           ><a
-            href="https://git.waozi.xyz/ziran/text/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276"
-            >Revision b6f77bdd9</a
+            href="https://git.waozi.xyz/ziran/text/commit/a1cb6e02531823ff030290934c80c97f9be887eb"
+            >Revision a1cb6e025</a
           >
         </div>
       </header>
@@ -173,6 +173,10 @@ renderHtml: (document: MarkdownDocument, options?: MarkdownOptions) =&gt; string
             <summary>Type definitions</summary>
             <pre><code class="language-typescript">export interface MarkdownOptions {
   gfm?: boolean;
+  /** Bare autolink extension; defaults to gfm. */
+  autolinks?: boolean;
+  /** Disallowed raw HTML extension; defaults to gfm. */
+  tagfilter?: boolean;
   breaks?: boolean;
   pedantic?: boolean;
 }
@@ -193,7 +197,7 @@ export interface MarkdownDocument {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/markdown_format.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/markdown_format.c"
               >Source · markdown_format.c ↗</a
             >
           </p>
@@ -237,7 +241,7 @@ equalIgnoringCase: (a: string, b: string) =&gt; boolean
 integer: (text: string) =&gt; number</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/ascii.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/ascii.c"
               >Source · ascii.c ↗</a
             >
           </p>
@@ -280,7 +284,7 @@ integer: (text: string) =&gt; number</code></pre>
           ><code class="language-typescript">concat: (parts: string[]) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/concat.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/concat.c"
               >Source · concat.c ↗</a
             >
           </p>
@@ -331,7 +335,7 @@ integer: (text: string) =&gt; number</code></pre>
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/fit.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/fit.c"
               >Source · fit.c ↗</a
             >
           </p>
@@ -371,7 +375,7 @@ integer: (text: string) =&gt; number</code></pre>
           ><code class="language-typescript">filled: (template: string, first: number, second?: number) =&gt; string</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/format.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/format.c"
               >Source · format.c ↗</a
             >
           </p>
@@ -496,7 +500,7 @@ export interface MarkedFunction {
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/marked.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/marked.c"
               >Source · marked.c ↗</a
             >
           </p>
@@ -582,7 +586,7 @@ type MarkdownStep = { line: MarkdownLine; next: MarkdownCursor | undefined };</c
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/markdown.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/markdown.c"
               >Source · markdown.c ↗</a
             >
           </p>
@@ -634,7 +638,7 @@ cellWidth: (codepoint: number, ambiguousWide?: boolean) =&gt; number
 displayWidth: (text: string, ambiguousWide?: boolean) =&gt; number</code></pre>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/text/src/commit/b6f77bdd9cc3c9879a99cdad6417774f581d0276/utf8.c"
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/utf8.c"
               >Source · utf8.c ↗</a
             >
           </p>
@@ -662,6 +666,65 @@ displayWidth: (text: string, ambiguousWide?: boolean) =&gt; number</code></pre>
             >
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_utf8/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-html_format">
+          <summary><code>text/html_format</code><span>parseFragment</span></summary>
+          <p>
+            Parse an HTML fragment into neutral element and text nodes with attributes
+            and children. The shared HTML tokenizer decodes character references.
+            Parsing is inert; the caller chooses which elements, attributes and URLs to
+            render or execute.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">parseFragment: (source: string) =&gt; HtmlFragment</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface HtmlNode {
+  kind: &quot;text&quot; | &quot;element&quot;;
+  text?: string;
+  tag?: string;
+  attributes?: Record&lt;string, string&gt;;
+  children?: HtmlNode[];
+}
+
+export interface HtmlFragment {
+  children: HtmlNode[];
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/html_format.c"
+              >Source · html_format.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/text_html_format/Main.java"
               >Java</a
             >
           </div>

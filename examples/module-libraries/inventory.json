@@ -379,6 +379,20 @@
     "example": true
   },
   {
+    "module": "gdx/vector3",
+    "source": "gdx/vector3.c",
+    "package": "ziran/gdx",
+    "entry": "vector3",
+    "example": true
+  },
+  {
+    "module": "gdx/arrays",
+    "source": "gdx/arrays.c",
+    "package": "ziran/gdx",
+    "entry": "arrays",
+    "example": true
+  },
+  {
     "module": "gdx/gdx",
     "source": "gdx/gdx.c",
     "package": "ziran/gdx",
@@ -397,6 +411,27 @@
     "source": "gdx/game.c",
     "package": "ziran/gdx",
     "entry": "game",
+    "example": true
+  },
+  {
+    "module": "gdx/gl",
+    "source": "gdx/gl.c",
+    "package": "ziran/gdx",
+    "entry": "gl",
+    "example": true
+  },
+  {
+    "module": "gdx/geometry",
+    "source": "gdx/geometry.c",
+    "package": "ziran/gdx",
+    "entry": "geometry",
+    "example": true
+  },
+  {
+    "module": "gdx/math",
+    "source": "gdx/math.c",
+    "package": "ziran/gdx",
+    "entry": "math",
     "example": true
   },
   {
@@ -1398,6 +1433,13 @@
     "example": true
   },
   {
+    "module": "text/html_format",
+    "source": "text/html_format.c",
+    "package": "ziran/text",
+    "entry": "html_format",
+    "example": true
+  },
+  {
     "module": "theme/system",
     "source": "theme/system.ts",
     "package": "ziran/theme",
@@ -1512,7 +1554,7 @@
   },
   {
     "module": "ui/markdown",
-    "source": "ui/markdown.tsx",
+    "source": "ui/markdown.c",
     "package": "ziran/ui",
     "entry": "markdown",
     "example": true

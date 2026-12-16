@@ -18,6 +18,12 @@
   corpora, extension protocols and licenses; distinguish Marked API regression,
   mixed-document reference differences and prose requirements not yet inventoried.
 
+- Render full CommonMark/GFM documents through the portable UI Markdown views,
+  with shared HTML parsing, document typography, relative destination callbacks
+  and a bounded cache that keeps current navigation and image handlers. Native
+  flow preserves inline controls and wrapped link hit regions; shared list
+  markers honor inherited CSS, explicit ordinals and reversed ordering.
+
 - Match NumPy 2.x removal diagnostics for ndarray itemset, newbyteorder and ptp.
   Verify 705 comparisons on seven paths and descriptor defaults on Linux,
   native and Chromium; retain the fixed 605-name inventory and remaining gaps.

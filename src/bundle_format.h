@@ -152,6 +152,7 @@ enum {
   STYLE_DISPLAY_FLEX = 2,
   STYLE_DISPLAY_NONE = 3,
   STYLE_DISPLAY_GRID = 4,
+  STYLE_DISPLAY_LIST_ITEM = 5,
 };
 
 struct CssGridTracks;
@@ -300,7 +301,24 @@ typedef struct {
   unsigned char clip_shape;
   unsigned char clip_radius_mode, clip_center_x_mode, clip_center_y_mode;
   float clip_radius, clip_center_x, clip_center_y;
+  /* Runtime list presentation; serialized legacy style fields stay unchanged. */
+  unsigned char list_type, list_position;
 } Style;
+
+enum {
+  LIST_DISC = 0,
+  LIST_NONE,
+  LIST_CIRCLE,
+  LIST_SQUARE,
+  LIST_DECIMAL,
+  LIST_DECIMAL_LEADING_ZERO,
+  LIST_LOWER_ALPHA,
+  LIST_UPPER_ALPHA,
+  LIST_LOWER_ROMAN,
+  LIST_UPPER_ROMAN
+};
+
+enum { LIST_OUTSIDE = 0, LIST_INSIDE };
 
 enum {
   TEXT_TRANSFORM_NONE = 0,

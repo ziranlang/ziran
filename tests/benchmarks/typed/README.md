@@ -23,6 +23,16 @@ compare the same source files and inspect the resulting image hashes and
 integer instructions. The report includes artifact hashes and call counts by
 module for each mode.
 
+To isolate a frontend change, prepare its images once. Then compile them with
+one fixed backend, borrowing the control's Linux providers only after verifying
+that the library names, entry points and flags still match. Use the same
+backend and helper sources for both sides.
+
+```sh
+python3 -B tests/benchmarks/typed/run.py prepare "$before" "$work/recompiled" \
+  --images "$work/candidate" --providers "$work/control"
+```
+
 - The C99 probe checks signed and unsigned conversions, shifts, wraparound,
   the first and last words and writes through overlapping byte and word
   pointers. Clang supplies the reference for the app and its Lua caller.

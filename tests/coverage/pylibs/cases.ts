@@ -745,8 +745,13 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   numpy: {
-    pyImports: ["import numpy as np"],
-    mods: { np: "numpy/numpy.c", st: "python-struct/struct.c" },
+    pyImports: ["import numpy as np", "import itertools", "import functools"],
+    mods: {
+      np: "numpy/numpy.c",
+      st: "python-struct/struct.c",
+      it: "python-itertools/itertools.c",
+      fn: "python-itertools/functools.c"
+    },
     probes: [
       ...numpyDatesCases,
       ...numpyIndexCases,

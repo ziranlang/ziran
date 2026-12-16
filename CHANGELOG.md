@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Make NumPy `ndindex`, `ndenumerate` and `nditer` stateful and preserve
+  bounded `fromiter` consumption. Compare 624 cases on all six frontends and
+  Python native, plus 68 same-image Linux/Chromium observations. Keep the
+  605-name inventory and remaining iterator/scalar gaps explicit.
+
 - Skip unused literal allocations in C99 method and service calls. Speed up
   numeric method dispatch and native byte order access in DataView. Record
   [21 paired ZX04 and cleverWASM measurements](plans/zx04/suites/wasm-core.md).

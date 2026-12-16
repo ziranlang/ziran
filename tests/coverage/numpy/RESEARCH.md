@@ -115,11 +115,9 @@ coordination with the owners.
 
 ## Observed upstream semantics (pinned NumPy 2.2.4, empirical)
 
-Upstream values below were confirmed by running the pinned interpreter;
-Ziran-side agreement was measured in the full 580-case run (command
-f37e7ea41b74aedc15ce0e8e8c8f13bc849e: both Python backends 580/580, five
-other frontends blocked on compile issues). The typed-ufunc metadata and
-emath fixes are in-tree pending the next measured run.
+Upstream values below were confirmed by running the pinned interpreter.
+The initial 580-case run had frontend compilation failures; the subsequent
+581-case run and the latest 624-case run below compare every required path.
 
 - `np.arange`: int inputs with no float dtype produce `int64` with exact
   integral counts (`arange(5,1,-2)` → `[5,3,1]`); float inputs produce
@@ -147,18 +145,114 @@ emath fixes are in-tree pending the next measured run.
 - ufunc metadata (`nin`, `nout`, `identity`), `vectorize`, `frompyfunc`
   (object arrays), `fromfunction`, `apply_along_axis`, `apply_over_axes`,
   `emath` branch cuts (`sqrt(-4)` → `2j`), complex `abs` (`hypot`):
-  upstream values confirmed locally; adapter agreement pending measurement.
-- Iterator protocol gap: upstream `np.ndindex`, `np.ndenumerate`, `np.nditer`
-  and `ndarray.flat` are lazy iterators (`__iter__` returns self; `next`
-  advances, with `nditer` yielding 0-d arrays), while the adapter currently
-  returns eager lists. Genuine lazy iterator support (protocol matching
-  `modules/python-itertools/itertools.c`: `next` returns `{done, value}` and
-  `__iter__` returns self, implemented inside NumPy-owned C99) is planned
-  work; the resulting 0-d-array-vs-scalar comparison mismatch in the `nditer`
-  probe stays visible until that lands, and value-only comparisons must be
-  labeled limited with separate type/shape/lazy/exhaustion checks. Generic
-  iterator consumption in the runtime belongs to the compiler owner
-  (coordinator SDK 1bb21ebfb5ad6ef318de78306dc1af4d516e23c2).
+  the 581-case run verifies the recorded observations on all seven paths.
+- At baseline `np.ndindex`, `np.ndenumerate`, `np.nditer` and `ndarray.flat`
+  returned eager lists. The first three now use genuine stateful iterators;
+  `nditer` yields zero-dimensional ndarray views. The measured contracts and
+  remaining options are recorded below. `ndarray.flat` still returns eager
+  storage and requires a real `flatiter` implementation. Generic iterator
+  consumption belongs to the compiler owner (coordinator SDK
+  1bb21ebfb5ad6ef318de78306dc1af4d516e23c2).
+
+Iterator implementation research (2026-12-16, before the stateful rewrite):
+
+- Rechecked pinned NumPy 2.2.4 `_index_tricks_impl.py` (`ndenumerate`,
+  `ndindex`), its BSD-3-Clause license, and the `nditer`/`fromiter` reference.
+  The upstream Python classes delegate to NumPy's C iterator engine; that
+  engine depends on CPython objects and NumPy's dtype machinery and is not
+  a standalone portable C99 kernel. No third-party code is imported.
+- Reuse `numpy_index.h`'s row-major coordinate calculation rather than
+  maintaining the duplicate in `numpy_callable.h`. Reuse dtype inference,
+  broadcasting offsets, ndarray methods and property-backed storage (already
+  used by `numpy_io_map.h`) for yielded zero-dimensional views.
+- Reuse the established `next` / `{done, value}` / self-returning `__iter__`
+  contract from Python/itertools. No frontend or runtime library special case
+  is needed. NumPy retains shape validation, advancement, dtype, readonly
+  policy and yielded-value semantics; `fromiter(count=...)` must pull only the
+  requested number of items, including from an unbounded existing iterator.
+- Managed `a889e2d492afc515bedf956f9c12abf30f2b` queries the installed pinned
+  2.2.4 reference: `nditer` yields readonly non-owning 0-d arrays whose values
+  reflect later parent writes; `base` is the iterator. Empty operand lists
+  error; list operands mean multiple operands. Zero-dimensional `ndindex`
+  yields one empty tuple and zero-width shapes yield nothing. Negative
+  `fromiter` counts below -1 return empty without consuming the iterator.
+  Full flag, buffering, casting, layout, nested iteration and flatiter
+  behavior remain required implementation/verification work.
+
+The first stateful run (`341653256cd0f1f0376cf62da36b9d4f0e14`) passed
+598/598 on six execution paths but Lua rejected a bare discarded property
+expression in the new fixture. After correcting that fixture, managed
+`8f32b81f03bc04b90bf17b5c3d9c5749fdc4` passed 598/598 on all seven paths,
+retaining all 581 previous case IDs and the fixed 605-name inventory
+(576 exercised, 29 untested).
+
+The first focused Linux comparison (`3d256141a459fc774eaf88b9d49408fec0ca`)
+verified the committed package but exposed a truncated `fromiter` error message
+from portable `snprintf` formatting, plus the existing scalar-wrapper gap:
+`ndenumerate` returns numeric values rather than dtype-specific NumPy scalar
+objects (for example `np.int16`). The message is fixed using shared value/text
+operations; the focused value observations now print coordinates and integer
+values explicitly. This does not establish NumPy scalar type or repr parity.
+The readonly zero-dimensional ndarray view checks remain type/shape/dtype,
+parent identity, mutation and error observations, not scalar normalization.
+
+After that correction, managed `7793d5fd1bf875855ffe77d953f70f3b9998`
+matches all 44 observations on Linux and Chromium using one Python image
+(`e2aae1484555ba213f4ac887b593207eb98f61e7c2ee15b44ba49f28892727b0`).
+NumPy `67edec3d3e98d9dd8f695a7e3b0ef2ba069d1016` is pushed, CI not
+checked yet; managed `135c77ef962505492d220eeb55f87d0a3acb` rebuilds and
+verifies its committed package. Dirty toolchain/Python peer warnings are
+retained. This is neither package publication nor deployment.
+
+For the next option wave, pinned `nditer_pywrap.c` was inspected directly:
+its Python.h, PyArrayObject and NpyIter dependencies confirm the fit decision
+above. Managed `c5fdf59b6f741e74ff18c10bc721c554e17a` records reference
+readwrite/writeonly parent writes, C/F/A/K traversal, zero-size rejection and
+opt-in, multi-index/C-index state, reset/close, C-style advancement and error
+messages. The first 610-case comparison (`0fb272a4c316a892023d5b68bebfeb1fb279`)
+passes all 610 on six paths, while Lua rejects the fixture's reserved local
+name `end`. That fixture is corrected before the next capture; it is not
+reported as a passing Lua run.
+
+The first 624-case capture (`00899285c586a09a6bf537b10c114f919945`) passes
+five paths but rejects manual tuple-marker writes in the TypeScript/Lua
+fixtures. The fixtures now obtain actual tuples from public ndarray shapes.
+Managed `437f1324cd175f6f5eb167fb9ccab8cdddcb` records 624/624 on all
+seven paths at `2026-12-16T16:32:35.086Z`, retaining every previous case ID
+and the 605-name inventory: 576 exercised, 29 untested. Evidence:
+`/tmp/ziran-numpy624-final.json`; base SDK
+`20b7c6eac39545dcf653f452a52f6c9b4ff6e399`; frozen imports SHA-256
+`08d4b157da4b2e57b645db967ce0e340c2d264662ff8760d8944a563068bd6ed`;
+capture SHA-256
+`c9a83ec61104c677fd7a675a51de355461b00f14037ec124dec5f46d8395f6fc`.
+Before/after artifacts and imports are stable. The capture retains its
+original dirty-source metadata; committing afterward does not make it a
+clean-source capture.
+
+The option cases exercise readonly/readwrite/writeonly access, parent
+mutation, C/F/A/K traversal of current contiguous storage, index metadata,
+reset/close/C-style advancement, zero-size opt-in, bounded `fromiter`
+consumption and selected error classes/messages. Partial `ndindex` reads
+from a shape with 10^18 positions verify no eager allocation for that shape.
+Managed `99d26fce5fc530c5651b307a12fa1b9feb54` also matches 68 focused
+observations on Linux and Chromium from one Python image, SHA-256
+`ea45c18cc25d29461a64a13460f3d1dae0d915adbfd4e4ff7f0e96c5ef1d55d0`.
+
+NumPy `78650046c0951ca7f8a7e076cf5f47ab0432ea2b` is pushed, CI not
+checked yet. Managed `fbf274d589c598b737702453db313df475fb` rebuilds and
+verifies that committed package, passes both affected imports from all six
+frontends (12 cells), and passes all six complete 68-entry Python-library
+aggregates. Toolchain/Python-peer dirty warnings remain; nothing is released,
+published or installed.
+
+Iterator compatibility remains incomplete: `flatiter`, NumPy scalar wrappers,
+general strided storage, buffering/external loops, nested iteration,
+`op_dtypes`/casting/axis mapping, the remaining iterator methods and full
+validation/error timing still need implementation and comparisons. Signatures
+accept optional parameters beyond the measured subset; that is not evidence
+of their behavior. Integer/index conversion edge cases and maximum dimensions
+also remain unverified.
+
 - Guards (non-finite `arange` bounds, maximum-size cap) were observed only as
   uncaught-traceback lines; exception message and args text is not observable
   through the frontend drivers, so guard message semantics stay unverified.

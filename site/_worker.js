@@ -25,9 +25,10 @@ export default {
         }
       });
     }
-    // Individual pages from the removed catalog stay retired.
+    // Retired pages must not resolve to the site home page.
     if (
       (url.pathname.startsWith("/modules/") && url.pathname !== "/modules/") ||
+      /^\/coverage\/workbook(?:\.html|\/)?$/.test(url.pathname) ||
       url.pathname === "/std" ||
       url.pathname === "/std.html" ||
       url.pathname.startsWith("/std/")

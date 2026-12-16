@@ -69,7 +69,6 @@ SUITES.update({
     'gfm': ('GFM', 'GFM 0.29-gfm published examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the shared Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
     'csv': ('CSV', 'RFC 4180 selected constraints', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. This is a strict selected profile of an Informational RFC, not full specification coverage; header semantics, MIME parameters and charset handling are unmeasured.'),
     'tsv': ('TSV', 'IANA TSV selected constraints', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. MIME parameters, encoding and a complete grammar inventory remain unmeasured.'),
-    'workbook': ('Workbook compatibility', 'Native import and save paths', 'Source-backed selected inventory of explicit libspreadsheet paths: CSV, ODS, XLSX import and Gnumeric XML. Registration earns no passing credit. XLSX output is absent. The portable document model does not establish portable ODS/XLSX support. Each row requires independent file semantics before passing; this is not a whole-specification inventory.'),
 })
 
 PY_LIB_SUITES = {
@@ -109,7 +108,6 @@ GROUPS = {
     'web': ('Web engines', ('html', 'css')),
     'formats': ('Data format conformance', ('json', 'xml', 'commonmark', 'gfm', 'csv', 'tsv')),
     'document-apis': ('Document API compatibility', ('marked',)),
-    'implementation-formats': ('Format implementation compatibility', ('workbook',)),
     'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
 }
 REPORTS = {name: SUITES[name][0] for _, names in GROUPS.values()
@@ -717,7 +715,7 @@ def card(name, suite, *, detail=False, heading=2):
     return scorecard(name, 'Inventory' if detail else label, counts,
                      reference=suite_reference(name, suite),
                      url=None if detail else f'/coverage/{name}', heading=heading,
-                     scope='' if detail else scope.get(name, SUITES[name][1] if name in {'commonmark', 'gfm', 'csv', 'tsv', 'workbook', 'marked'} else ''),
+                     scope='' if detail else scope.get(name, SUITES[name][1] if name in {'commonmark', 'gfm', 'csv', 'tsv', 'marked'} else ''),
                      link=lambda state, text: evidence_ui.link(name, text, state=state))
 
 
@@ -1113,7 +1111,7 @@ def section(name, suite, measured):
     examples_drilldown = python_library_examples(name) if name in PY_LIB_SUITES else ""
     timestamp = measured["generated_at"]
     format_execution = ''
-    if name in {'csv', 'tsv', 'commonmark', 'gfm', 'workbook'}:
+    if name in {'csv', 'tsv', 'commonmark', 'gfm'}:
         format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
                             + ''.join(f'<p class="digest">Frozen {escape(key)} SHA-256 <code>{escape(value)}</code></p>'
                                       for key, value in measured.get('artifacts', {}).items()))

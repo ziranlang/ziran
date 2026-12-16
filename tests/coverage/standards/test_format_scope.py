@@ -11,8 +11,21 @@ class FormatScope(unittest.TestCase):
     def test_group_boundary(self):
         groups = formats.site.GROUPS
         self.assertIn('tsv', groups['formats'][1])
-        self.assertNotIn('workbook', groups['formats'][1])
-        self.assertIn('workbook', groups['implementation-formats'][1])
+        self.assertIn('csv', groups['formats'][1])
+        self.assertNotIn('workbook', formats.site.SUITES)
+        self.assertNotIn('workbook', formats.site.REPORTS)
+        self.assertNotIn('implementation-formats', groups)
+        for _, names in groups.values():
+            self.assertNotIn('workbook', names)
+
+    def test_generated_navigation(self):
+        site = formats.site.SITE
+        self.assertFalse((site / 'coverage/workbook.html').exists())
+        for page in [site / 'coverage.html', site / 'sitemap.xml', *(site / 'coverage').glob('*.html')]:
+            with page.open() as stream:
+                for line in stream:
+                    if '/coverage/workbook' in line or 'implementation-formats' in line:
+                        self.fail(f'Stale Workbook target in {page.name}')
 
     def test_authoritative_format_references(self):
         for name, url in [('csv', formats.RFC), ('tsv', formats.TSV)]:

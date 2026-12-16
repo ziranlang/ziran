@@ -3,7 +3,7 @@
 REPORTS = {'gdx':'libgdx', 'love':'love', 'mui':'mui', 'numpy':'numpy', 'python':'python',
            'python-datetime':'datetime', 'python-random':'random', 'python-re':'re', 'python-struct':'struct',
            'python-urllib':'requests', 'raylib':'raylib', 'react':'react', 'requests':'requests', 'terminal':'xterm',
-           'json':'json', 'text':'commonmark', 'csv':'csv', 'gnumeric':'workbook'}
+           'json':'json', 'text':'commonmark', 'csv':'csv'}
 
 
 def consumer_links(suite):

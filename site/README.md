@@ -44,9 +44,8 @@ first paint. The site theme and exported Material UI theme are independent.
   Python libraries, Math/science/network, Web engines, Data format conformance,
   Document API compatibility and Platform APIs. HTML/CSS measure web engines;
   Marked retains its pinned API expectations separately from CommonMark/GFM
-  specification fixtures. CSV's explicit RFC profile and the configured TSV
-  dialect have separate selected inventories. Workbook paths describe native
-  libspreadsheet, not portable archive codecs. See the
+  specification fixtures. The explicit RFC 4180 CSV and IANA TSV
+  profiles have separate selected inventories. See the
   [format workflow](../tests/coverage/standards/README.md) for exact scope.
   The overview measures compatibility surfaces;
   the separate module inventory lists shared C99 implementations. Keep React,

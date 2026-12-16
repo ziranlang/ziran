@@ -7,6 +7,10 @@
   supports `--functions-only` and rejects output that aliases the input.
 - Use ZX function signatures for argument conversion and multiple results.
   Preserve the ZX03 encoding and leave untyped and extra arguments intact.
+- Share CRC32, Base64, MD5, SHA-1, SHA-256 and IEEE 754 conversions between
+  raylib and the core C99 modules. Hash inputs in blocks using fixed scratch space.
+- Create Python exception classes on first use and share their identities across
+  Python helpers and direct library imports.
 - Return actual Tk dialog choices in the shared message box module. Verify No
   and Cancel from all six languages and record build hashes for each run.
 - Inline small private numeric helpers in the shared compiler before writing

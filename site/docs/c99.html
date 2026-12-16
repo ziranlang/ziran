@@ -368,7 +368,13 @@ static Value button_props(Value state) {
 </code></pre>
           <p>
             <code>zx_call(fn, ...)</code> accepts any number of arguments.
-            <code>zx_method(receiver, "push", item)</code> calls a built-in method.
+            <code>zx_method(receiver, "push", item)</code> looks up and calls a method
+            on the receiver. The method name must be a string literal. The compiler
+            stores its image string index and evaluates the receiver and each argument
+            once. It skips allocating a C pointer for the name. Native and service names
+            use the same literal representation.
+          </p>
+          <p>
             <code>zx_props</code> pairs literal keys with values and
             <code>zx_list</code> creates a nonempty array. Use
             <code>zx_object()</code> and <code>zx_array()</code> for empty containers.
@@ -484,6 +490,15 @@ static Value button_props(Value state) {
           <p>
             <code>zxv_new_bytes(length)</code> creates a zeroed <code>Uint8Array</code>,
             and an array or another view as the argument copies its bytes.
+            <code>zxv_new_data_view(buffer)</code> shares an existing
+            <code>ArrayBuffer</code>. For example,
+            <code>zxv_new_data_view(zx_get(bytes, "buffer"))</code> creates a
+            <code>DataView</code> over the entire backing buffer. The offset is relative
+            to the buffer start, even when <code>bytes</code> is a subarray. Use
+            <code>zx_method(view, "getFloat32", offset, 1)</code> for a little-endian
+            read at any byte offset.
+          </p>
+          <p>
             <code>zxv_get_prototype(value)</code> and
             <code>zxv_set_prototype(value, object)</code> expose
             <code>Reflect.getPrototypeOf</code> and <code>Reflect.setPrototypeOf</code>.

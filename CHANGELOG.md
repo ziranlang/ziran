@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Document the [ZX04 system](https://ziran-lang.org/zx) and link its wire
+  reference and decoder example. Show the [cleverWASM comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm)
+  with the full Linux run and separately selectable, matched follow-ups.
+
 - Share clipped forward and reverse index ranges through `math/range`.
   Python buffers use the same C99 arithmetic and preserve nested view writes.
   Add a [worked example](examples/core/math.ts) and six frontend clients.

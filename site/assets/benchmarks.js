@@ -2,8 +2,8 @@
 
 const byId = (id) => document.getElementById(id);
 const labels = {
-  zx: ".zx",
-  love: ".love",
+  zx: "ZX04",
+  love: "LÖVE",
   react: "React Native",
   clever: "cleverWASM",
   wasm4: "WASM-4",
@@ -376,11 +376,11 @@ function displayTime(value) {
 
 function winner(ratio, other) {
   if (ratio === 1) {
-    return `ZX matches ${labels[other]}`;
+    return `ZX04 matches ${labels[other]}`;
   }
   const factor = Math.max(ratio, 1 / ratio);
   const difference = factor < 1.005 ? "<0.5%" : `${factor.toFixed(2)}×`;
-  return `${ratio < 1 ? "ZX" : labels[other]} ${difference} faster`;
+  return `${ratio < 1 ? "ZX04" : labels[other]} ${difference} faster`;
 }
 
 function workload(row, other, tail) {
@@ -430,6 +430,21 @@ function workload(row, other, tail) {
         `Export ${row.export}(${row.args.join(", ")}) · Expected i32 result ${row.expected}`
       )
     );
+    if (row.control) {
+      const before = compare(
+        row.control,
+        { pairs: 4, samples: 5 },
+        "clever",
+        tail ? p95 : median
+      );
+      const change = 100 * (row.times.zx / before.times.zx - 1);
+      breakdown.append(
+        element(
+          "p",
+          `ZX04 ${tail ? "p95" : "median"} · ${displayTime(before.times.zx)} → ${displayTime(row.times.zx)} (${change > 0 ? "+" : ""}${change.toFixed(1)}%) · Time ratio ${before.ratio.toFixed(2)}× → ${row.ratio.toFixed(2)}×`
+        )
+      );
+    }
     if (!row.build.error) {
       breakdown.append(
         element(
@@ -519,7 +534,7 @@ function showCleverGroups(rows, tail, filter) {
 
 function showScore(rows, other, tail, data) {
   byId("metric-title").textContent =
-    `ZX vs ${labels[other]} · ${tail ? "p95" : "median"}`;
+    `ZX04 vs ${labels[other]} · ${tail ? "p95" : "median"}`;
   byId("tie-label").textContent = tail ? "Equal p95 times" : "Equal medians";
   const valid = rows.filter(
     (row) => !row.problems && Number.isFinite(row.ratio) && row.ratio > 0
@@ -550,7 +565,7 @@ function showScore(rows, other, tail, data) {
         line.style.width = `${(100 * value) / Math.max(1, ratio)}%`;
         track.append(line);
         bar.append(
-          element("span", key === "zx" ? "ZX" : labels[key]),
+          element("span", key === "zx" ? "ZX04" : labels[key]),
           track,
           element("span", `${value.toFixed(3)}×`)
         );
@@ -608,7 +623,7 @@ function showScore(rows, other, tail, data) {
   charts.append(samples, checks);
   const distribution = byId("ratio-distribution");
   distribution.replaceChildren(
-    element("figcaption", "Workloads · log scale · ← ZX faster")
+    element("figcaption", "Workloads · log scale · ← ZX04 faster")
   );
   if (valid.length) {
     const low = Math.min(-1, Math.floor(Math.log2(Math.min(...ratios))));
@@ -638,7 +653,7 @@ function showScore(rows, other, tail, data) {
         svgNode(
           "title",
           {},
-          `${row.name}: ZX ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
+          `${row.name}: ZX04 ${Math.max(row.ratio, 1 / row.ratio).toFixed(2)}× ${row.ratio < 1 ? "faster" : row.ratio > 1 ? "slower" : "equal"} vs ${labels[other]}`
         )
       );
       plot.append(dot);
@@ -662,7 +677,144 @@ function showScore(rows, other, tail, data) {
   }
 }
 
-function show(data, other) {
+// Keep each experiment independent. Only join workloads with identical inputs.
+function cleverReports(full, runs, digest) {
+  if (full.ziran?.format !== "ZX04") {
+    throw new Error("Expected a verified ZX04 cleverWASM report");
+  }
+  const inputs = new Map(full.workloads.map((row) => [row.id, row]));
+  if (inputs.size !== 162 || full.workloads.length !== 162) {
+    throw new Error("Incomplete cleverWASM corpus");
+  }
+  for (const row of full.workloads) {
+    compare(row, full, "clever", median);
+  }
+  if (runs.full_sha256 !== digest) {
+    throw new Error("The follow-ups refer to a different Linux report");
+  }
+  const reports = { full };
+  for (const [key, count] of [
+    ["views", 16],
+    ["core", 21],
+    ["integer", 10]
+  ]) {
+    const run = runs[key];
+    const rows = key === "integer" ? run.cases : run.workloads;
+    if (
+      rows.length !== count ||
+      new Set(rows.map((r) => r.id)).size !== count ||
+      !Number.isFinite(Date.parse(run.measured)) ||
+      [
+        "corpus",
+        "clever",
+        "cpu",
+        "affinity",
+        "host_sha256",
+        "pairs",
+        "warmups",
+        "samples"
+      ].some((k) => run[k] !== full[k])
+    ) {
+      throw new Error(`Invalid ${key} measurement batch`);
+    }
+    const workloads = rows.map((row) => {
+      const source = inputs.get(row.id);
+      if (
+        !source ||
+        ["sha256", "export", "expected"].some((k) => source[k] !== row[k]) ||
+        JSON.stringify(row.args) !== JSON.stringify(source.args)
+      ) {
+        throw new Error(`Mismatched input for ${row.id}`);
+      }
+      const result = {
+        ...row,
+        group: source.group,
+        name: source.name,
+        work: source.work
+      };
+      if (key === "integer") {
+        const control = reports.core.workloads.find((r) => r.id === row.id);
+        if (
+          !control ||
+          ["image_sha256", "aot_sha256"].some(
+            (k) => row.before[k] !== control.build[k]
+          ) ||
+          run.runner !== runs.core.runner ||
+          run.image_compiler !== runs.core.image_compiler
+        ) {
+          throw new Error(`Mismatched control for ${row.id}`);
+        }
+        const batches = (name) => row.ms[name].map((ms) => ({ ms }));
+        result.zx = batches("after");
+        result.clever = batches("clever");
+        result.build = row.after;
+        result.control = { ...result, zx: batches("before"), build: row.before };
+        if (compare(result.control, run, "clever", median).problems) {
+          throw new Error("Incomplete control");
+        }
+      }
+      if (compare(result, run, "clever", median).problems) {
+        throw new Error(`Incomplete follow-up for ${row.id}`);
+      }
+      return result;
+    });
+    reports[key] = { ...run, workloads };
+  }
+  const core = reports.core.workloads.filter((row) => row.group === "core");
+  const shared = reports.views.workloads.map((row) =>
+    reports.core.workloads.find((r) => r.id === row.id)
+  );
+  if (core.length !== 10 || shared.some((row) => !row)) {
+    throw new Error("Missing shared workload");
+  }
+  reports["core-only"] = {
+    ...reports.core,
+    workloads: core.map((row) => ({ ...row, control: inputs.get(row.id) }))
+  };
+  reports.shared = {
+    ...reports.core,
+    workloads: shared.map((row, i) => ({ ...row, control: reports.views.workloads[i] }))
+  };
+  return reports;
+}
+
+function showProgress(reports, tail) {
+  const metric = tail ? p95 : median;
+  const links = byId("progress-runs");
+  links.replaceChildren();
+  for (const [label, report] of [
+    ["10 core workloads", "core-only"],
+    ["16 memory workloads", "shared"],
+    ["10 integer workloads", "integer"]
+  ]) {
+    const after = reports[report].workloads;
+    const summarize = (row) => compare(row, reports.full, "clever", metric);
+    const a = after.map((row) => summarize(row.control));
+    const b = after.map(summarize);
+    if ([...a, ...b].some((row) => row.problems)) {
+      throw new Error("Unpaired progress comparison");
+    }
+    const ratio = (group) =>
+      geometricMean(group.map((row) => row.ratio)).toFixed(2) + "×";
+    const faster = b.filter((r, i) => r.times.zx < a[i].times.zx).length;
+    const url = new URL(location.href);
+    url.searchParams.set("report", report);
+    url.hash = "comparison-title";
+    const link = element("a");
+    link.href = url.href;
+    link.append(
+      element("span", label + " ↘"),
+      element("strong", `${ratio(a)} → ${ratio(b)}`),
+      element("small", `ZX04 improved on ${faster} of ${b.length}`)
+    );
+    links.append(link);
+  }
+  byId("progress-note").textContent =
+    `ZX04 time ÷ cleverWASM time, geometric mean of ${tail ? "p95 times" : "medians"}. Lower is better. Core and memory compare earlier runs with the same inputs in the 21-case run. Integer access compares two adapters in one run. Select a comparison to see individual results.`;
+  byId("clever-progress").hidden = false;
+}
+
+function show(data, other, reports) {
   if (
     !data.workloads.length ||
     data.pairs !== 4 ||
@@ -687,13 +839,6 @@ function show(data, other) {
     byId("love-module").href =
       `https://git.waozi.xyz/ziran/love/src/commit/${data.module.base}`;
   }
-  if (
-    other === "clever" &&
-    (workloads.length !== 162 ||
-      new Set(workloads.map((row) => row.id)).size !== workloads.length)
-  ) {
-    throw new Error("Incomplete cleverWASM corpus");
-  }
   if (other === "mui") {
     showBundles(data.bundles);
     workloads.sort(
@@ -706,8 +851,11 @@ function show(data, other) {
   const machine =
     other === "clever"
       ? [
-          ["Host", `${data.cpu} · CPU ${data.affinity} · ${data.system}`],
-          ["ZX04 AOT", `${revision(data.ziran)} · wasm2c 1.0.39 → C99`],
+          ["Host", `${data.cpu} · CPU ${data.affinity} · Linux`],
+          [
+            "ZX04 AOT",
+            `${data.image_compiler ? `Compiler SHA-256 ${data.image_compiler.slice(0, 12)}` : revision(data.ziran)} · wasm2c 1.0.39 → C99`
+          ],
           ["cleverWASM JIT", data.clever.slice(0, 12)],
           ["wasm.fyi", data.corpus.slice(0, 12)],
           ["Time limit", `${data.timeout} s per process`]
@@ -759,7 +907,7 @@ function show(data, other) {
                     "Ziran",
                     `${revision(data.ziran)} · CUI module ${revision(data.module)}`
                   ],
-                  ["ZX SHA-256", data.sha256["scenes.zx"]]
+                  ["ZX04 SHA-256", data.sha256["scenes.zx"]]
                 ]
               : [
                   ["Host", `${data.cpu} · ${data.system}`],
@@ -800,6 +948,7 @@ function show(data, other) {
       const wins = (key) => matched.filter((row) => row.result === key).length;
       byId("intro").textContent =
         `Warm calls · ${matched.length} of ${rows.length} workloads matched · ZX04 wins ${wins("zx")} · cleverWASM wins ${wins(other)} · ${rows.length - matched.length} unpaired`;
+      showProgress(reports, tail);
       showCleverGroups(rows, tail, filter);
       rows.sort((a, b) => Number(!!a.problems) - Number(!!b.problems));
     }
@@ -1038,7 +1187,7 @@ function gameScore(data, metrics) {
   return times;
 }
 
-const gameNames = { zx: "Ziran", love: "LÖVE" };
+const gameNames = { zx: "ZX04", love: "LÖVE" };
 
 function raceBars(title, values, format, showWinner = true) {
   const chart = element("figure", "", "race");
@@ -1707,6 +1856,23 @@ async function fetchReport(path, signal, id) {
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
+  if (id === "cleverwasm") {
+    const [bytes, follow] = await Promise.all([
+      response.arrayBuffer(),
+      fetch("assets/cleverwasm-followups.json", { cache: "no-cache", signal })
+    ]);
+    if (!follow.ok) {
+      throw new Error(`Follow-up measurements HTTP ${follow.status}`);
+    }
+    const full = JSON.parse(new TextDecoder().decode(bytes));
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const reports = cleverReports(
+      full,
+      await follow.json(),
+      Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("")
+    );
+    return { data: full, reports };
+  }
   if (id !== "shovey") {
     return { data: await response.json() };
   }
@@ -1725,11 +1891,14 @@ async function fetchReport(path, signal, id) {
   };
 }
 
-async function select(id, platform, kind) {
+async function select(id, platform, kind, report) {
   request?.abort();
   request = new AbortController();
   const { signal } = request;
-  selection = `${kind}/${id}/${platform}`;
+  selection = `${kind}/${id}/${platform}/${report}`;
+  byId("clever-progress").hidden = true;
+  byId("report-label").hidden = id !== "cleverwasm" || platform !== "linux";
+  byId("report").value = report;
   byId("game-result").hidden = true;
   byId("game-details").open = false;
   byId("game-link").hidden = true;
@@ -1760,7 +1929,7 @@ async function select(id, platform, kind) {
   byId("other-faster").value = key;
   byId("other-faster").textContent = `${labels[key]} faster`;
   byId("raw").hidden = true;
-  document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `.zx vs ${labels[key]}`} benchmarks`;
+  document.title = `Ziran · ${kind === "applications" ? "Shovey full game" : `ZX04 vs ${labels[key]}`} benchmarks`;
   for (const name of ["score", "results", "application-results", "game-profile"]) {
     byId(name).hidden = true;
   }
@@ -1793,7 +1962,12 @@ async function select(id, platform, kind) {
       return;
     }
     const path = record.report;
-    const { data, phases, reportHash } = await fetchReport(path, signal, id);
+    const loaded = await fetchReport(path, signal, id);
+    const { phases, reportHash, reports } = loaded;
+    if (reports && !Object.hasOwn(reports, report)) {
+      throw new Error("Unknown measurement");
+    }
+    const data = reports ? reports[report] : loaded.data;
     if (signal.aborted) {
       return;
     }
@@ -1809,10 +1983,12 @@ async function select(id, platform, kind) {
     if (!data.measured || !Number.isFinite(Date.parse(data.measured))) {
       throw new Error("Measurement date is missing");
     }
-    if (key === "clever" && data.ziran?.format !== "ZX04") {
-      throw new Error("Expected a verified ZX04 cleverWASM report");
+    if (reports) {
+      byId("results-title").textContent = byId("report").selectedOptions[0].textContent;
+    } else {
+      byId("results-title").textContent = "Timings";
     }
-    byId("raw").href = path;
+    byId("raw").href = report === "full" ? path : "assets/cleverwasm-followups.json";
     byId("raw").hidden = false;
     byId("platform-note").textContent =
       `${platformTitle}${data.platform?.execution === "browser" ? " · Browser execution" : ""} · ${data.device || data.platform?.device || data.cpu || data.host?.cpu || "See run details below"}`;
@@ -1820,7 +1996,10 @@ async function select(id, platform, kind) {
       showCampaignPhases(data, phases, reportHash);
       showApplication(data);
     } else {
-      show(data, key);
+      show(data, key, reports);
+    }
+    if (location.hash === "#comparison-title" && reports) {
+      byId("comparison-title").scrollIntoView();
     }
     if (
       location.hash === "#method" ||
@@ -1866,8 +2045,12 @@ async function fromLocation() {
       throw new Error("Unknown benchmark platform");
     }
     const platform = requested || index.suites[id].defaultPlatform;
-    if (selection !== `${kind}/${id}/${platform}`) {
-      select(id, platform, kind);
+    const report =
+      id === "cleverwasm" && platform === "linux"
+        ? url.searchParams.get("report") || "full"
+        : "full";
+    if (selection !== `${kind}/${id}/${platform}/${report}`) {
+      select(id, platform, kind, report);
     }
   } catch (error) {
     byId("status").hidden = false;
@@ -1877,6 +2060,7 @@ async function fromLocation() {
 
 function navigate(change) {
   const url = new URL(location.href);
+  url.searchParams.delete("report");
   change(url.searchParams);
   url.searchParams.delete("tier");
   url.hash = "";
@@ -1884,6 +2068,8 @@ function navigate(change) {
   fromLocation();
 }
 
+byId("report").onchange = () =>
+  navigate((params) => params.set("report", byId("report").value));
 byId("platform").onchange = () =>
   navigate((params) => params.set("platform", byId("platform").value));
 byId("benchmark-kind").onchange = () =>

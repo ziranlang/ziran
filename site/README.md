@@ -196,8 +196,13 @@ first paint. The site theme and exported Material UI theme are independent.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
   An unavailable reference retains its real error and computes no gains.
-- `zx.html` explains the ZX03 header and shows how to inspect a saved image.
-  The docs generator renders `plans/zx03/image.md` as `docs/zx03.html`.
+- `zx.html` is the ZX04 system specification. The docs generator renders
+  `plans/zx04/image.md` as `docs/zx04.html` and retains `docs/zx03.html`
+  for the previous format and shared instruction definitions.
+- `scripts/site_cleverwasm.py` packages the follow-up reports from the ZX04
+  suite index and binds them to the complete Linux report by SHA-256. The
+  `report` parameter selects `full`, `views`, `core`, `core-only`, `shared` or `integer`. Each
+  selection uses a single measurement batch for its scores and charts.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Links to other rendered guides stay on the
   site; links to repository files retain their complete Gitea source paths.

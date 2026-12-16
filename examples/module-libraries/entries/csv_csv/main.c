@@ -85,6 +85,18 @@ int main(void) {
   };
   Value dialect = zx_call(zx_import("../../../../modules/csv/csv.ts", "parse"),
                           "\"a\tb\"\tc", "\t");
+  Value sheet = zx_call(zx_import("../../../../modules/csv/csv.ts", "parse"),
+                        "name,amount\r\n\"café,😀\",2", ",");
+  if (!zx_equal(zx_get(zx_get(sheet, 1), 0), "café,😀")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("../../../../modules/csv/csv.ts", "format"), sheet, ","),
+          "name,amount\n\"café,😀\",2")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_get(zx_get(dialect, 0), 0), "a\tb")) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;

@@ -373,7 +373,7 @@
   },
   {
     "module": "formula/reference",
-    "source": "formula/reference.ts",
+    "source": "formula/reference.c",
     "package": "ziran/formula",
     "entry": "reference",
     "example": true

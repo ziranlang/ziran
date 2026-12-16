@@ -58,7 +58,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/files:workspace` | [files/workspace.ts](../../modules/files/workspace.ts) | P | P | P | P | P | P |
 | `ziran/formula:integer` | [formula/integer.ts](../../modules/formula/integer.ts) | P | P | P | P | P | P |
 | `ziran/formula:number` | [formula/number.ts](../../modules/formula/number.ts) | P | P | P | P | P | P |
-| `ziran/formula:reference` | [formula/reference.ts](../../modules/formula/reference.ts) | P | P | P | P | P | P |
+| `ziran/formula:reference` | [formula/reference.c](../../modules/formula/reference.c) | P | P | P | P | P | P |
 | `ziran/gdx:vector3` | [gdx/vector3.c](../../modules/gdx/vector3.c) | P | P | P | P | P | P |
 | `ziran/gdx:arrays` | [gdx/arrays.c](../../modules/gdx/arrays.c) | P | P | P | P | P | P |
 | `ziran/gdx:gdx` | [gdx/gdx.c](../../modules/gdx/gdx.c) | P | P | P | P | P | P |

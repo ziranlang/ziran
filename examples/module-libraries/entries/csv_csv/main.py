@@ -23,5 +23,8 @@ assert unicode[1][0] == "café", "unicode[1][0]"
 assert unicode[1][1] == "é😀", "unicode[1][1]"
 assert m.formatTsv(unicode) == "Name\tText\ncafé\té😀\n", "m.formatTsv(unicode)"
 dialect = m.parse("\"a\tb\"\tc", "\t")
+sheet = m.parse("name,amount\r\n\"café,😀\",2", ",")
+assert sheet[1][0] == "café,😀", "sheet[1][0]"
+assert m.format(sheet, ",") == "name,amount\n\"café,😀\",2", "m.format(sheet, \",\")"
 assert dialect[0][0] == "a\tb", "dialect[0][0]"
 print("PASS csv/csv -> modules/csv/csv.ts")

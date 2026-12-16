@@ -54,6 +54,13 @@ public class Main {
             throw new RuntimeException("Library.formatTsv(unicode)");
         };
         var dialect = Library.parse("\"a\tb\"\tc", "\t");
+        var sheet = Library.parse("name,amount\r\n\"café,😀\",2", ",");
+        if (!(Values.equal(Values.get(Values.get(sheet, 1), 0), "café,😀"))) {
+            throw new RuntimeException("sheet[1][0]");
+        };
+        if (!(Values.equal(Library.format(sheet, ","), "name,amount\n\"café,😀\",2"))) {
+            throw new RuntimeException("Library.format(sheet, \",\")");
+        };
         if (!(Values.equal(Values.get(Values.get(dialect, 0), 0), "a\tb"))) {
             throw new RuntimeException("dialect[0][0]");
         };

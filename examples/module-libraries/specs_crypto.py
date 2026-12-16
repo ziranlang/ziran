@@ -184,3 +184,9 @@ CASES['oqs/keys'] += [(f'equal(recovered[{i}], encapsulated.shared_secret[{i}])'
 CASES['device-secret/device-secret'] = [
     ('m.request(\'{"op":"kind"}\')', '{"state":"done","value":"linux"}'),
 ]
+
+UNEXERCISED = {
+    'crypto/pbkdf2': 'Actual job creation, cancellation, retired IDs and validation are exercised. Completed PBKDF2 derivation output is not exercised.',
+    'argon2id/derive': 'Actual job creation, cancellation, retired IDs and validation are exercised. Completed Argon2 derivation output is not exercised.',
+    'device-secret/device-secret': 'Queries the actual Linux provider kind only. Secret creation, retrieval and removal are not exercised.',
+}

@@ -8,14 +8,17 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("../../../../modules/process/process.ts", "access"),
-                        "/mnt/storage/ziran-examples-scratch"),
-                zx_bool(1))) {
+  Value root = zx_call(zx_import("../../scratch-inputs.ts", "scratch"), "");
+  Value absent =
+      zx_call(zx_import("../../scratch-inputs.ts", "scratch"), "adapters-absent-file");
+  if (!zx_equal(
+          zx_call(zx_import("../../../../modules/process/process.ts", "access"), root),
+          zx_bool(1))) {
     zxv_print(zx("FAIL process/process: assertion"));
     return 1;
   };
   if (!zx_equal(zx_call(zx_import("../../../../modules/process/process.ts", "access"),
-                        "/mnt/storage/ziran-examples-scratch/adapters-absent-file"),
+                        absent),
                 zx_bool(0))) {
     zxv_print(zx("FAIL process/process: assertion"));
     return 1;

@@ -4,18 +4,13 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
-        if (!(Values.equal(
-                Library.access("/mnt/storage/ziran-examples-scratch"), true))) {
-            throw new RuntimeException(
-                "Library.access(\"/mnt/storage/ziran-examples-scratch\")");
+        var root = Library._fixture_scratch_inputs_ts_scratch("");
+        var absent = Library._fixture_scratch_inputs_ts_scratch("adapters-absent-file");
+        if (!(Values.equal(Library.access(root), true))) {
+            throw new RuntimeException("Library.access(root)");
         };
-        if (!(Values.equal(
-                Library.access(
-                    "/mnt/storage/ziran-examples-scratch/adapters-absent-file"),
-                false))) {
-            throw new RuntimeException(
-                "Library.access(\"/mnt/storage/ziran-examples-scratch/"
-                + "adapters-absent-file\")");
+        if (!(Values.equal(Library.access(absent), false))) {
+            throw new RuntimeException("Library.access(absent)");
         };
         System.out.println("PASS process/process -> modules/process/process.ts");
     }

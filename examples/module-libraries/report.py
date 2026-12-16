@@ -68,16 +68,23 @@ def main():
         row['package'] = entry['package']
         row['entry'] = entry['entry']
         row['module_source'] = 'modules/' + entry['source']
-        row['assertions'] = sum(expected is not None for _, expected in operations[row['module']])
+        row['assertions'] = sum(expected is not None or source.startswith('then_equal(')
+                                for source, expected in operations[row['module']])
         row['operations'] = [source for source, _ in operations[row['module']]]
         row.pop('log', None)
         rows.append(row)
     counts = {lang: dict(Counter(row['status'] for row in rows if row['language'] == lang)) for lang in examples.LANGS}
     reasons = unexercised()
+    limitations = {name: reason for module in examples.spec_modules() for name, reason in getattr(module, 'UNEXERCISED', {}).items() if name in module.CASES}
+    for row in rows:
+        if row['module'] in limitations:
+            row['limitations'] = limitations[row['module']]
     inventory = []
     for entry in entries:
         item = dict(entry)
         item['example'] = entry['module'] in operations
+        if item['example'] and entry['module'] in limitations:
+            item['limitations'] = limitations[entry['module']]
         if not item['example']:
             item['unexercised'] = reasons.get(entry['module'], 'No representative standalone example authored in this batch; behavior remains untested.')
         inventory.append(item)

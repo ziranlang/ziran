@@ -4,6 +4,8 @@ from binding import _record
 def add(a, b):
     return a + b
 
-assert m.access("/mnt/storage/ziran-examples-scratch") == True, "m.access(\"/mnt/storage/ziran-examples-scratch\")"
-assert m.access("/mnt/storage/ziran-examples-scratch/adapters-absent-file") == False, "m.access(\"/mnt/storage/ziran-examples-scratch/adapters-absent-file\")"
+root = m._fixture_scratch_inputs_ts_scratch("")
+absent = m._fixture_scratch_inputs_ts_scratch("adapters-absent-file")
+assert m.access(root) == True, "m.access(root)"
+assert m.access(absent) == False, "m.access(absent)"
 print("PASS process/process -> modules/process/process.ts")

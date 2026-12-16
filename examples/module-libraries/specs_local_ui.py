@@ -1,0 +1,87 @@
+"""Controlled UI bindings, editor history and private-display clipboard behavior."""
+
+HOSTED = {'counter/counter', 'ui/time-picker', 'ui/rich-editor', 'clipboard/clipboard', 'clipboard/timed'}
+
+CASES = {
+    'counter/counter': [
+        ('counter = m.Counter({"id": "sdk-count", "label": "Copies", "start": 3})', None),
+        ('counter.tag', 'button'), ('counter.props.id()', 'sdk-count'),
+        ('counter.children[0]()', 'Copies'), ('counter.children[2]()', 3),
+        ('counter.props.onClick()', None), ('counter.children[2]()', 6),
+        ('counter.props.onClick()', None), ('counter.children[2]()', 12),
+        ('restored = m.Counter({"id": "sdk-count", "label": "Restored", "start": 99})', None),
+        ('restored.children[2]()', 12),
+    ],
+    'ui/text-width': [
+        ('text = cell("First label")', None),
+        ('measure = m.measureTextWidth("sdk-label-width", text.read)', None),
+        ('measure.measurements.props["aria-hidden"]', True),
+        ('label = measure.measurements.children[0]', None),
+        ('label.tag', 'span'), ('label.props.id', 'sdk-label-width'),
+        ('label.props["data-ziran-measure"]', 'retain'),
+        ('label.children[0]()', 'First label'),
+        ('text.write("Second label")', None),
+        ('label.children[0]()', 'Second label'),
+    ],
+    'ui/text-fit': [
+        ('text = cell("Fitted text")', None),
+        ('width = cell(320)', None),
+        ('fit = m.fitText("sdk-fit", text.read, width.read, cell(120).read, 20, 18)', None),
+        ('fit.measurements.props["aria-hidden"]', True),
+        ('length(fit.measurements.children[0])', 3),
+        ('first = fit.measurements.children[0][0]', None),
+        ('first.props.id', 'sdk-fit-measure-20'),
+        ('first.props.style()', 'width:320px;font-size:20px'),
+        ('first.children[0]()', 'Fitted text'),
+        ('width.write(180)', None),
+        ('first.props.style()', 'width:180px;font-size:20px'),
+        ('text.write("Changed text")', None),
+        ('first.children[0]()', 'Changed text'),
+    ],
+    'ui/rich-editor': [
+        ('state = m.richEditorState()', None),
+        ('document = cell("Original text")', None),
+        ('editor = m.RichEditor({"id": "sdk-editor", "state": cell(state).read, "value": document.read, "onInput": document.write, "label": "Notes", "toolbar": False})', None),
+        ('view = editor()', None), ('view.tag', 'div'),
+        ('m.richEditorHistory(state).canUndo', False),
+        ('m.richEditorCommand(state, "replaceAll", "Updated **notes**")', True),
+        ('document.read()', 'Updated **notes**'),
+        ('m.richEditorHistory(state).canUndo', True),
+        ('m.richEditorCommand(state, "undo")', True),
+        ('document.read()', 'Original text'),
+        ('m.richEditorHistory(state).canRedo', True),
+        ('m.richEditorCommand(state, "redo")', True),
+        ('document.read()', 'Updated **notes**'),
+    ],
+    'ui/time-picker': [
+        ('state = fixture("ui-inputs.ts", "timePickerState")', None),
+        ('value = cell(570)', None),
+        ('picker = m.TimePicker({"id": "sdk-time", "label": cell("Time").read, "value": value.read, "onChange": value.write, "state": cell(state).read, "now": cell(600).read, "hourLabel": cell("Hour").read, "minuteLabel": cell("Minute").read})', None),
+        ('field = picker.children[0][0]', None),
+        ('field.props.role', 'combobox'),
+        ('field.props["aria-controls"]', 'sdk-time-popup'),
+        ('field.children[0]()', '09:30'),
+        ('field.props["aria-expanded"]()', False),
+        ('field.props.onClick()', None),
+        ('field.props["aria-expanded"]()', True),
+        ('picker.children[0][1].props.onDismiss()', None),
+        ('field.props["aria-expanded"]()', False),
+        ('value.write(605)', None), ('field.children[0]()', '10:05'),
+    ],
+    'clipboard/clipboard': [
+        ('m.write("ZX clipboard: café")', True),
+        ('m.hasText()', True), ('m.read()', 'ZX clipboard: café'),
+        ('m.beginText("Updated clipboard")', True),
+        ('m.beginText(None)', 'Updated clipboard'),
+        ('m.write("")', True), ('m.read()', ''),
+    ],
+    'clipboard/timed': [
+        (r'm.timedClipboard("{\"command\":\"write\",\"value\":\"ZX timed clipboard\",\"seconds\":1}")', '{"state":"done"}'),
+        (r'm.timedClipboard("{\"command\":\"tick\"}")', '{"state":"pending"}'),
+        (r'm.timedClipboard("{\"command\":\"write\",\"value\":\"\",\"seconds\":0}")', '{"state":"done"}'),
+        (r'm.timedClipboard("{\"command\":\"tick\"}")', '{"state":"done"}'),
+    ],
+}
+
+FIXTURES = {name: ['examples/module-libraries/state.c'] for name in CASES if name.startswith('ui/')}
+FIXTURES['ui/time-picker'].append('examples/module-libraries/ui-inputs.ts')

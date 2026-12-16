@@ -5,6 +5,9 @@ UNEXERCISED and do
 not produce PASS markers. Device-secret is owned by the crypto helper.
 """
 
+FIXTURES = {name: ['examples/module-libraries/scratch-inputs.ts']
+            for name in ('process/process', 'process/fs')}
+
 CASES = {
     'process/path': [
         ('m.basename("/var/log/ziran.txt")', 'ziran.txt'),
@@ -19,16 +22,19 @@ CASES = {
         ('m.isDeepStrictEqual(1, "1")', False),
     ],
     'process/process': [
-        ('m.access("/mnt/storage/ziran-examples-scratch")', True),
-        ('m.access("/mnt/storage/ziran-examples-scratch/adapters-absent-file")', False),
+        ('root = fixture("scratch-inputs.ts", "scratch", "")', None),
+        ('absent = fixture("scratch-inputs.ts", "scratch", "adapters-absent-file")', None),
+        ('m.access(root)', True),
+        ('m.access(absent)', False),
     ],
     'process/fs': [
-        ('m.writeFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", "ZX adapters", "utf8")', None),
-        ('m.appendFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", " verified", "utf8")', None),
-        ('m.readFileSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt", "utf8")', 'ZX adapters verified'),
-        ('m.statSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt").size', 20),
-        ('m.unlinkSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt")', None),
-        ('m.existsSync("/mnt/storage/ziran-examples-scratch/adapters-file.txt")', False),
+        ('path = fixture("scratch-inputs.ts", "scratch", "adapters-file.txt")', None),
+        ('m.writeFileSync(path, "ZX adapters", "utf8")', None),
+        ('m.appendFileSync(path, " verified", "utf8")', None),
+        ('m.readFileSync(path, "utf8")', 'ZX adapters verified'),
+        ('m.statSync(path).size', 20),
+        ('m.unlinkSync(path)', None),
+        ('m.existsSync(path)', False),
     ],
     'app/protocol': [
         ('app = {"identity": {"id": "sdk.adapters", "name": "SDK adapters", "icon": ""}}', None),

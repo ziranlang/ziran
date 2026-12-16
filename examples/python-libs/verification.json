@@ -1,9 +1,9 @@
 {
-  "verified_at": "2026-12-16T01:43:49.827311+00:00",
+  "verified_at": "2026-12-16T02:48:33.815678+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter",
-  "compiler_sha256": "48b6daac090e3492bbeee2005ec2b0c8fdba4de01d3b397d3d48e97f3e5254ac",
-  "runner_sha256": "9dd7033f8be8002a1c56f5ff7c987aedbdb325fad7a5ca14daefe8671033e3e0",
+  "compiler_sha256": "f3b8c5e2dc0b57fdf106298d53e447f579522f099f1591aa5e189fd5d8f4d048",
+  "runner_sha256": "be1011945206ee1dbc853952db2b55e2d1bc6286dd65df58f11bb4af3be2abf8",
   "modules": [
     {
       "module": "queue",
@@ -14,7 +14,7 @@
       "source": "examples/python-libs/entries/queue/main.py",
       "source_sha256": "83b3a199bf8742066be0371accd58f6695c4e906ba82e3cc4cb27790d1b7969f",
       "module_sha256": "ed16c89580f94e438068c749b86b3e62f0388b72382f278cc02087e4084ea53f",
-      "seconds": 0.568,
+      "seconds": 2.534,
       "diagnostic": ""
     },
     {
@@ -26,7 +26,7 @@
       "source": "examples/python-libs/entries/queue/main.ts",
       "source_sha256": "38cdb91ca1ee76c6b299890690d75d53070e03cb3913d2432c1a302dd8db9f01",
       "module_sha256": "ed16c89580f94e438068c749b86b3e62f0388b72382f278cc02087e4084ea53f",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -38,7 +38,7 @@
       "source": "examples/python-libs/entries/queue/main.js",
       "source_sha256": "c57dc5d04e7ce56818d2c3eb477e4df93bbc17492397766f77fc51c1910c9128",
       "module_sha256": "ed16c89580f94e438068c749b86b3e62f0388b72382f278cc02087e4084ea53f",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -50,7 +50,7 @@
       "source": "examples/python-libs/entries/queue/main.lua",
       "source_sha256": "725dda6e96a708d55da8f59d1af930180d5964646b6bfcf63a5f407067039fa8",
       "module_sha256": "ed16c89580f94e438068c749b86b3e62f0388b72382f278cc02087e4084ea53f",
-      "seconds": 0.115,
+      "seconds": 0.215,
       "diagnostic": ""
     },
     {
@@ -62,7 +62,7 @@
       "source": "examples/python-libs/entries/queue/main.c",
       "source_sha256": "6b32a7bd61bf89a3d8617d797a39aea9e81269b3c513cc49bd86de824c90ec54",
       "module_sha256": "ed16c89580f94e438068c749b86b3e62f0388b72382f278cc02087e4084ea53f",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -86,7 +86,7 @@
       "source": "examples/python-libs/entries/_queue/main.py",
       "source_sha256": "408ad3f9a0bc18a728e1c7eb778a279f7ee8918d7715fc6cbdb949b43981b3be",
       "module_sha256": "76ac46824348dedbe09cf9169eb013ab574763bc4b5a41c375ede70c77b80d96",
-      "seconds": 0.117,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -98,7 +98,7 @@
       "source": "examples/python-libs/entries/_queue/main.ts",
       "source_sha256": "486b0f1e1432e9b4df7d31ba8fb6f351bc8621e0cb6c396608f43a82048f11f6",
       "module_sha256": "76ac46824348dedbe09cf9169eb013ab574763bc4b5a41c375ede70c77b80d96",
-      "seconds": 0.068,
+      "seconds": 0.07,
       "diagnostic": ""
     },
     {
@@ -110,7 +110,7 @@
       "source": "examples/python-libs/entries/_queue/main.js",
       "source_sha256": "28c74d74c40cb0785effd97dddc64fd751936914d485d4f13c0e29dd200e2b54",
       "module_sha256": "76ac46824348dedbe09cf9169eb013ab574763bc4b5a41c375ede70c77b80d96",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -122,7 +122,7 @@
       "source": "examples/python-libs/entries/_queue/main.lua",
       "source_sha256": "35f32a2a6749e1a5a07375615b983a0d68586aa301d48a0a12ff484044c8747f",
       "module_sha256": "76ac46824348dedbe09cf9169eb013ab574763bc4b5a41c375ede70c77b80d96",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -134,7 +134,7 @@
       "source": "examples/python-libs/entries/_queue/main.c",
       "source_sha256": "8e9261b64567aa7aa60c8fc5c3cc7331e845e5b252e817bd8e43c57059f64bbb",
       "module_sha256": "76ac46824348dedbe09cf9169eb013ab574763bc4b5a41c375ede70c77b80d96",
-      "seconds": 0.121,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -146,7 +146,7 @@
       "source": "examples/python-libs/entries/_queue/Main.java",
       "source_sha256": "b4e024cf75136968b0aaf666d90c94af4e619a62f24e0a4332418041b8425d1a",
       "module_sha256": "76ac46824348dedbe09cf9169eb013ab574763bc4b5a41c375ede70c77b80d96",
-      "seconds": 0.117,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -158,7 +158,7 @@
       "source": "examples/python-libs/entries/codecs/main.py",
       "source_sha256": "2bf1078f909fbc5e1418db6314f814a5ef70023ff31b3e8266c7be98923fdef8",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -182,7 +182,7 @@
       "source": "examples/python-libs/entries/codecs/main.js",
       "source_sha256": "70762ae2782a208774925a813ccf1f5a49fd04c791d28b26936979e4e085dc48",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -194,7 +194,7 @@
       "source": "examples/python-libs/entries/codecs/main.lua",
       "source_sha256": "5af87aa24ebe1f0796ba0f50a30248d87e60d34cf08cc8806fb93a82927dfaf2",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -206,7 +206,7 @@
       "source": "examples/python-libs/entries/codecs/main.c",
       "source_sha256": "38e83ba3b48313cc6de3ea81b2526c3636cd359deb38ff60eea5314f106e6883",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -230,7 +230,7 @@
       "source": "examples/python-libs/entries/_codecs/main.py",
       "source_sha256": "d804fde2dbac954e94ab2d9eb64d8a3993ce8bc0b540a2d03e18aa5f134f2ccc",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.115,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -242,7 +242,7 @@
       "source": "examples/python-libs/entries/_codecs/main.ts",
       "source_sha256": "672dd06aa0680a2965199ab09d4b5649273944ee0c796428a7f96c0b976b0152",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.068,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -254,7 +254,7 @@
       "source": "examples/python-libs/entries/_codecs/main.js",
       "source_sha256": "e471dc75bc409f893094f821068a1733f1a6ca25be3b195c79092e8465896e49",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.068,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -266,7 +266,7 @@
       "source": "examples/python-libs/entries/_codecs/main.lua",
       "source_sha256": "347a0840ab92962ef8421c60935ae154b627aff25856c23aef6863c5c973a663",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.116,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -278,7 +278,7 @@
       "source": "examples/python-libs/entries/_codecs/main.c",
       "source_sha256": "e563c38c3838a89a4111f54d3d36736e6c15cc07e618d6dbc9603cd6c9f1dcc1",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.067,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -290,7 +290,7 @@
       "source": "examples/python-libs/entries/_codecs/Main.java",
       "source_sha256": "ec816379a63e37a213681a4adfc207069ab05486c25d2d207d2c38b6705abd18",
       "module_sha256": "49e665e8eafa60ee2896164ab1fe7032cbeaf34935f46c9310fd1a740ec80172",
-      "seconds": 0.065,
+      "seconds": 0.066,
       "diagnostic": ""
     },
     {
@@ -302,7 +302,7 @@
       "source": "examples/python-libs/entries/encodings/main.py",
       "source_sha256": "856225df4a1065822a59d399797c3fad8d38c760dce8e984bd134e7256838329",
       "module_sha256": "3e79757bec0f2e5771b047b29ed4c0b7940b8ef7c23ebe72029a93d9c895afd9",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -314,7 +314,7 @@
       "source": "examples/python-libs/entries/encodings/main.ts",
       "source_sha256": "4f60e53b5be6d23082fe956810ceebeb9254ef55dba6f368c2bf081a4fb0f28f",
       "module_sha256": "3e79757bec0f2e5771b047b29ed4c0b7940b8ef7c23ebe72029a93d9c895afd9",
-      "seconds": 0.033,
+      "seconds": 0.034,
       "diagnostic": ""
     },
     {
@@ -326,7 +326,7 @@
       "source": "examples/python-libs/entries/encodings/main.js",
       "source_sha256": "648fbdbde6328d5f0848a3572be9b603380786ed6bed015f32e0d28165a80189",
       "module_sha256": "3e79757bec0f2e5771b047b29ed4c0b7940b8ef7c23ebe72029a93d9c895afd9",
-      "seconds": 0.034,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -350,7 +350,7 @@
       "source": "examples/python-libs/entries/encodings/main.c",
       "source_sha256": "d0a2f5aca491615e43deaa7685995ef2bf27eaa90072ef4bb253269324e17d18",
       "module_sha256": "3e79757bec0f2e5771b047b29ed4c0b7940b8ef7c23ebe72029a93d9c895afd9",
-      "seconds": 0.066,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -362,7 +362,7 @@
       "source": "examples/python-libs/entries/encodings/Main.java",
       "source_sha256": "7d586a2ce9ad23e780e1cc2255d90b0dd664d0a2d3c5ecf018a6319da9243ca1",
       "module_sha256": "3e79757bec0f2e5771b047b29ed4c0b7940b8ef7c23ebe72029a93d9c895afd9",
-      "seconds": 0.034,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -374,7 +374,7 @@
       "source": "examples/python-libs/entries/contextvars/main.py",
       "source_sha256": "3dfc2b80cc8b93a0a0c2edde231c988d7576ba33c27f009beaf4b3bc37cf739b",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.079,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -386,7 +386,7 @@
       "source": "examples/python-libs/entries/contextvars/main.ts",
       "source_sha256": "c6165fb347a1ce60d57c968a0d7b5c8d7094aaac98296e4219f19078fc767c9e",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.069,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -398,7 +398,7 @@
       "source": "examples/python-libs/entries/contextvars/main.js",
       "source_sha256": "bc9c023676559f5469eca70ac3b5b357916b834531b60424663e95642a62831d",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.046,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -410,7 +410,7 @@
       "source": "examples/python-libs/entries/contextvars/main.lua",
       "source_sha256": "25af679884aeb7ecec7b9739d578c3b4918fa6c0e56788ae58ed408d6218cb47",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.067,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -422,7 +422,7 @@
       "source": "examples/python-libs/entries/contextvars/main.c",
       "source_sha256": "19f5ad683bc60861a84865945fe4727b8bccab662709448bd0c9846da1513b25",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.034,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -434,7 +434,7 @@
       "source": "examples/python-libs/entries/contextvars/Main.java",
       "source_sha256": "43a655a4a0978a251a1c134ef688b5426244960460b9682d6ffdf07528150021",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.069,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -446,7 +446,7 @@
       "source": "examples/python-libs/entries/_contextvars/main.py",
       "source_sha256": "4cd2c62aa927ce63f69467b8c3e48ea254508600b30cbee45fc35286b7750e85",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -458,7 +458,7 @@
       "source": "examples/python-libs/entries/_contextvars/main.ts",
       "source_sha256": "dd7b1a3e6f7aad0b19dbce6aad6169fd4ab84bd0b3c00a0d38ce66b8c90f55ce",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.065,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -470,7 +470,7 @@
       "source": "examples/python-libs/entries/_contextvars/main.js",
       "source_sha256": "b10a9f61fa9ebfb79cf93249570f2c12673405051b6eecf4a623f6c8ce58d391",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.035,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -482,7 +482,7 @@
       "source": "examples/python-libs/entries/_contextvars/main.lua",
       "source_sha256": "704a58d9ce1b10bb4c75e346dd7d46abe27592ad7f8134d03b954bfe2f56091e",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.068,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -494,7 +494,7 @@
       "source": "examples/python-libs/entries/_contextvars/main.c",
       "source_sha256": "c51c7e9c1594170faca77c7a65d4bbc342dab010cf381199e85b22539a8f30ea",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.036,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -506,7 +506,7 @@
       "source": "examples/python-libs/entries/_contextvars/Main.java",
       "source_sha256": "73c1279eacb2e324f3372e8f1e6b17f5b3d0a503fa7eea9aef1dc9b162b65af5",
       "module_sha256": "ff689c4e679d36f342c8af68189190d46a0c7b3b4c688da627a683cd2d79a6da",
-      "seconds": 0.066,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -518,7 +518,7 @@
       "source": "examples/python-libs/entries/io/main.py",
       "source_sha256": "4161619735e4401b012d47d251e15c458d871ac0b34b943552d719451cbe7e92",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.12,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -530,7 +530,7 @@
       "source": "examples/python-libs/entries/io/main.ts",
       "source_sha256": "33624f5f86fe04aac08ae3b29bf0e87417bbfbe9de5c22a33a4e9d336919cf70",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.12,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -542,7 +542,7 @@
       "source": "examples/python-libs/entries/io/main.js",
       "source_sha256": "d6faf0d11cfcfc24083b65cc9f68257368a2962abd4c3d3a6c929c661492d98f",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.117,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -554,7 +554,7 @@
       "source": "examples/python-libs/entries/io/main.lua",
       "source_sha256": "095000c4dc7171fbcd6f55fe31df1b65c04aef3cbff8e531f5022cb5bbf24e5d",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.136,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -566,7 +566,7 @@
       "source": "examples/python-libs/entries/io/main.c",
       "source_sha256": "3466265cc66ed01d6e12418597b2c6fae49313c1cd55feeefacfe5f28b2cdbd3",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.117,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -578,7 +578,7 @@
       "source": "examples/python-libs/entries/io/Main.java",
       "source_sha256": "5acbe57bf869a27adcd398211af528c2344e6c49f1f0320b0e060b6fd07114b3",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.121,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -590,7 +590,7 @@
       "source": "examples/python-libs/entries/_io/main.py",
       "source_sha256": "f16e80086b5a4122e4001c8d281a4c75f04badd4f68c4d9c7578688aabfb35bb",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.182,
+      "seconds": 0.116,
       "diagnostic": ""
     },
     {
@@ -602,7 +602,7 @@
       "source": "examples/python-libs/entries/_io/main.ts",
       "source_sha256": "b50808e79ce48856cf611d55768cbea145bf6133d1bf84c02ca498434cf09767",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -614,7 +614,7 @@
       "source": "examples/python-libs/entries/_io/main.js",
       "source_sha256": "6e415c3dfd180378513fd10b5af0c9fa7a14c53c4986944dd86595c124b6e3ba",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.116,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -626,7 +626,7 @@
       "source": "examples/python-libs/entries/_io/main.lua",
       "source_sha256": "650444afa9ca92b1de2eeac0d9d0eda949aee344cc201668234584b98c092364",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -638,7 +638,7 @@
       "source": "examples/python-libs/entries/_io/main.c",
       "source_sha256": "8c2cc30393858ebe5b72e63eaad60cdca943ede5592f05869e71806a672b20fb",
       "module_sha256": "b64d4145ae7b2cb571b1b8284025aabc32ab9793bc94db8630934ef7b904367d",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -662,7 +662,7 @@
       "source": "examples/python-libs/entries/_pyio/main.py",
       "source_sha256": "ce18ab84c943b8061e7c73b15dccc9778eaf85be6b4052d5eee9cf0cd8d17347",
       "module_sha256": "e1498dc31f4dc57402a559c1b7e460aaf5d3bc13c90f82da59c40b68dbd42712",
-      "seconds": 0.117,
+      "seconds": 0.116,
       "diagnostic": ""
     },
     {
@@ -686,7 +686,7 @@
       "source": "examples/python-libs/entries/_pyio/main.js",
       "source_sha256": "fd94d608f85bbcf2844b0cdf93cf102ac01a8a0a44222e66cb03497439bf9da8",
       "module_sha256": "e1498dc31f4dc57402a559c1b7e460aaf5d3bc13c90f82da59c40b68dbd42712",
-      "seconds": 0.115,
+      "seconds": 0.118,
       "diagnostic": ""
     },
     {
@@ -698,7 +698,7 @@
       "source": "examples/python-libs/entries/_pyio/main.lua",
       "source_sha256": "f58eb35a9ce15d89c91aea6c37beffaf2bac6f96788df1be8349a1643cb68176",
       "module_sha256": "e1498dc31f4dc57402a559c1b7e460aaf5d3bc13c90f82da59c40b68dbd42712",
-      "seconds": 0.114,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -710,7 +710,7 @@
       "source": "examples/python-libs/entries/_pyio/main.c",
       "source_sha256": "c38bfa4ad20838c9e92b4c1d2b335818a5d13ed724c5a6dd80ce0222c05c473c",
       "module_sha256": "e1498dc31f4dc57402a559c1b7e460aaf5d3bc13c90f82da59c40b68dbd42712",
-      "seconds": 0.115,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -746,7 +746,7 @@
       "source": "examples/python-libs/entries/_stat/main.ts",
       "source_sha256": "0d0f0be108ea62078aec2f43ed0b9e88482ceb4d99dd616485c280125604682a",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -770,7 +770,7 @@
       "source": "examples/python-libs/entries/_stat/main.lua",
       "source_sha256": "31b46e1649ed53f57765d25d81d5286e6fb053a5bc1ca2ef1fdeb38e04763dca",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.034,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -794,7 +794,7 @@
       "source": "examples/python-libs/entries/_stat/Main.java",
       "source_sha256": "ce7d37c673d5aac48276478c647f8e62f9ab4c68be1d17ac74eda228429e63c0",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.032,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -806,7 +806,7 @@
       "source": "examples/python-libs/entries/calendar/main.py",
       "source_sha256": "0ec7ee0ed8af540d7b35c8ee951f82964a8287a973a5bc49f2c1aa0c64896948",
       "module_sha256": "8c9bac84890f3cad1f2fb0ea3025ec8e77ef72a0323423586a2e7f48b26328be",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -818,7 +818,7 @@
       "source": "examples/python-libs/entries/calendar/main.ts",
       "source_sha256": "eb47aa94024ecc3befc4818c694bd581a507b4dc4f76776f88af27a336fcc0bd",
       "module_sha256": "8c9bac84890f3cad1f2fb0ea3025ec8e77ef72a0323423586a2e7f48b26328be",
-      "seconds": 0.033,
+      "seconds": 0.034,
       "diagnostic": ""
     },
     {
@@ -830,7 +830,7 @@
       "source": "examples/python-libs/entries/calendar/main.js",
       "source_sha256": "4636c11e0dd9a7dd66ed665c0540f7320919b89b070379a4157cb9220d2d2d10",
       "module_sha256": "8c9bac84890f3cad1f2fb0ea3025ec8e77ef72a0323423586a2e7f48b26328be",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -878,7 +878,7 @@
       "source": "examples/python-libs/entries/stat/main.py",
       "source_sha256": "54e1bbc62da365871d37531b9900f088e15c436a7e26d359f16a949ed1024c40",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -890,7 +890,7 @@
       "source": "examples/python-libs/entries/stat/main.ts",
       "source_sha256": "dda7fca05e81ea99a5689370e9448f2bae331c62745cacc4c366fd1d42f5d3a8",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.032,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -902,7 +902,7 @@
       "source": "examples/python-libs/entries/stat/main.js",
       "source_sha256": "c983d9033ca66dd148c3970601bd8d029375fac9670d16ce286b55b6a480e7ee",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.064,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -914,7 +914,7 @@
       "source": "examples/python-libs/entries/stat/main.lua",
       "source_sha256": "94a0c39b2aa7f573746c1e84c27458ad0675ecbd931346b92028f3f1661531c2",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.067,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -926,7 +926,7 @@
       "source": "examples/python-libs/entries/stat/main.c",
       "source_sha256": "213f0f6a609afee3868a7beec886d447c66b76c53d73fbef3b9e11f497bd18d1",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.068,
+      "seconds": 0.034,
       "diagnostic": ""
     },
     {
@@ -938,7 +938,7 @@
       "source": "examples/python-libs/entries/stat/Main.java",
       "source_sha256": "7cb708503f1141776d662deeb63ef0f92a67c98384c3b99ca0d3b8266e473a97",
       "module_sha256": "e35ee9c589e88e544ed2c090922236226676dc4ed4a4580059e7f55d348e1678",
-      "seconds": 0.034,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -950,7 +950,7 @@
       "source": "examples/python-libs/entries/html/main.py",
       "source_sha256": "35c5ecbc2274804c504dc119e2148b746bf6f697b8df7d8e8d397171d4b0f979",
       "module_sha256": "3a78705acb8efe76e8c86dce1f93958867c9341dc4ffb1176ebe5f732b62387d",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -974,7 +974,7 @@
       "source": "examples/python-libs/entries/html/main.js",
       "source_sha256": "7f76371a16e32e19452ac096fdeb0da8804a979ae7b6ab3c8262c39269a9ed28",
       "module_sha256": "3a78705acb8efe76e8c86dce1f93958867c9341dc4ffb1176ebe5f732b62387d",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -998,7 +998,7 @@
       "source": "examples/python-libs/entries/html/main.c",
       "source_sha256": "c1ec7214145af6180d79e28784d83e6d7d2ca563ce7957409ec1841eb7f2e4f1",
       "module_sha256": "3a78705acb8efe76e8c86dce1f93958867c9341dc4ffb1176ebe5f732b62387d",
-      "seconds": 0.066,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1010,7 +1010,7 @@
       "source": "examples/python-libs/entries/html/Main.java",
       "source_sha256": "e2e8a89e66033ff632126e52bc7c1ad4fd00502dff2642077489cb46ac176777",
       "module_sha256": "3a78705acb8efe76e8c86dce1f93958867c9341dc4ffb1176ebe5f732b62387d",
-      "seconds": 0.036,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1022,7 +1022,7 @@
       "source": "examples/python-libs/entries/keyword/main.py",
       "source_sha256": "92f421290740200364f069a789b86f2435f070c11972c8769df0e777ce26d8aa",
       "module_sha256": "5f7a501054c8dc913b3a3ecd95033f37e86567669da60785eb5a43bf9325eb6a",
-      "seconds": 0.068,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1046,7 +1046,7 @@
       "source": "examples/python-libs/entries/keyword/main.js",
       "source_sha256": "987e12ee886078cfaafd4b74fc82672c9923715b6be342c43d572e864da4c9aa",
       "module_sha256": "5f7a501054c8dc913b3a3ecd95033f37e86567669da60785eb5a43bf9325eb6a",
-      "seconds": 0.044,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1058,7 +1058,7 @@
       "source": "examples/python-libs/entries/keyword/main.lua",
       "source_sha256": "500792afaee97772adc7fee7afe57a5fdb62d45708960b31e1e57a17257102f5",
       "module_sha256": "5f7a501054c8dc913b3a3ecd95033f37e86567669da60785eb5a43bf9325eb6a",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1070,7 +1070,7 @@
       "source": "examples/python-libs/entries/keyword/main.c",
       "source_sha256": "264453ac888db9ce4370d56c530b7af8850349f5dd96f4245a4b7ce57906e245",
       "module_sha256": "5f7a501054c8dc913b3a3ecd95033f37e86567669da60785eb5a43bf9325eb6a",
-      "seconds": 0.032,
+      "seconds": 0.034,
       "diagnostic": ""
     },
     {
@@ -1082,7 +1082,7 @@
       "source": "examples/python-libs/entries/keyword/Main.java",
       "source_sha256": "80e3a65a0fdf95cb363b225ad068b81de952207d82de16e34a3f05abf47b0186",
       "module_sha256": "5f7a501054c8dc913b3a3ecd95033f37e86567669da60785eb5a43bf9325eb6a",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1094,7 +1094,7 @@
       "source": "examples/python-libs/entries/colorsys/main.py",
       "source_sha256": "8b9d48d1d83a3f23ef86c67946cadce70dd61c8088c72ab486d646d4024f27b6",
       "module_sha256": "0e22d577003abbf3bba4fabd64617f085c69fc1eafa1286db265c0812a0000b5",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1106,7 +1106,7 @@
       "source": "examples/python-libs/entries/colorsys/main.ts",
       "source_sha256": "7959e5829ed6e6c5d75f3c81f82a0613b606b9cdfb2584f351207ff55d633681",
       "module_sha256": "0e22d577003abbf3bba4fabd64617f085c69fc1eafa1286db265c0812a0000b5",
-      "seconds": 0.036,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1118,7 +1118,7 @@
       "source": "examples/python-libs/entries/colorsys/main.js",
       "source_sha256": "9a74f07e1a13d62c5ffe40d524f2c86e2aa7545420678d830373d8ff22671781",
       "module_sha256": "0e22d577003abbf3bba4fabd64617f085c69fc1eafa1286db265c0812a0000b5",
-      "seconds": 0.033,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1130,7 +1130,7 @@
       "source": "examples/python-libs/entries/colorsys/main.lua",
       "source_sha256": "2b15f9793194e7db589ee3210e1c1e898652354733389427554d2bb4bafb83a6",
       "module_sha256": "0e22d577003abbf3bba4fabd64617f085c69fc1eafa1286db265c0812a0000b5",
-      "seconds": 0.066,
+      "seconds": 0.068,
       "diagnostic": ""
     },
     {
@@ -1142,7 +1142,7 @@
       "source": "examples/python-libs/entries/colorsys/main.c",
       "source_sha256": "bb1f19df20b16c5b6f0e8987f6b83e67cac78e701f825a30d35f1cfbe057db85",
       "module_sha256": "0e22d577003abbf3bba4fabd64617f085c69fc1eafa1286db265c0812a0000b5",
-      "seconds": 0.266,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1154,7 +1154,7 @@
       "source": "examples/python-libs/entries/colorsys/Main.java",
       "source_sha256": "34af39dcbce1517b28fa5f520928800ad5cbb06d527414f9eb8a51a060de5106",
       "module_sha256": "0e22d577003abbf3bba4fabd64617f085c69fc1eafa1286db265c0812a0000b5",
-      "seconds": 0.033,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1166,7 +1166,7 @@
       "source": "examples/python-libs/entries/fnmatch/main.py",
       "source_sha256": "280f9af29de081a291d462824aae04859dbf91a4e9b18cadd14e3ab5f3d8c6a5",
       "module_sha256": "daee9296fa9a8482ef5040ae6766d3e74b49f977929efe577f835217d6090f8e",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1178,7 +1178,7 @@
       "source": "examples/python-libs/entries/fnmatch/main.ts",
       "source_sha256": "381a1cee8a7cc0832ef536a5e83f01b58de7cd8f34ef3785a3bbbbecf29f7c69",
       "module_sha256": "daee9296fa9a8482ef5040ae6766d3e74b49f977929efe577f835217d6090f8e",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1214,7 +1214,7 @@
       "source": "examples/python-libs/entries/fnmatch/main.c",
       "source_sha256": "6bf7a4e14d0e7e2da871ba20561d44c6d228e2ac8f1d85ffbe48ee002603d51f",
       "module_sha256": "daee9296fa9a8482ef5040ae6766d3e74b49f977929efe577f835217d6090f8e",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1226,7 +1226,7 @@
       "source": "examples/python-libs/entries/fnmatch/Main.java",
       "source_sha256": "c00084f94fa80c4fe952c891554806c11bb37b4973a7d7344c6b8fc8ae1a559c",
       "module_sha256": "daee9296fa9a8482ef5040ae6766d3e74b49f977929efe577f835217d6090f8e",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1238,7 +1238,7 @@
       "source": "examples/python-libs/entries/shlex/main.py",
       "source_sha256": "ffbac6126389d6bf10d4900a930f560be606c2d3a299ad411892a830345c769a",
       "module_sha256": "178275215761d1effac2345acaeba25052ed02ba9b76fc3c0d99f9293ca51088",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1250,7 +1250,7 @@
       "source": "examples/python-libs/entries/shlex/main.ts",
       "source_sha256": "6353783b6d1dc31a295011ffa23b09f61720274417562457e980bc862de162f8",
       "module_sha256": "178275215761d1effac2345acaeba25052ed02ba9b76fc3c0d99f9293ca51088",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1274,7 +1274,7 @@
       "source": "examples/python-libs/entries/shlex/main.lua",
       "source_sha256": "9601576ebeade324e5a271eedb69aba481ceab1eb08bdd5605661d0ffae87473",
       "module_sha256": "178275215761d1effac2345acaeba25052ed02ba9b76fc3c0d99f9293ca51088",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1322,7 +1322,7 @@
       "source": "examples/python-libs/entries/difflib/main.ts",
       "source_sha256": "996cd260aeb39460cc07026abf29737b7104c35abcf3cc684a5cb519511d26f7",
       "module_sha256": "1b7ade14a5057867c1fee6e2e60ce9143cb2ae42648ea8fc94184e8a4cf1a118",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1334,7 +1334,7 @@
       "source": "examples/python-libs/entries/difflib/main.js",
       "source_sha256": "22e785c0cce9f74bb611e9c3bc6204a65268f9d6329a23501ea68771dbd5a3ff",
       "module_sha256": "1b7ade14a5057867c1fee6e2e60ce9143cb2ae42648ea8fc94184e8a4cf1a118",
-      "seconds": 0.066,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1346,7 +1346,7 @@
       "source": "examples/python-libs/entries/difflib/main.lua",
       "source_sha256": "6b54ac804eda7c64b3ecab8884e89abd7850df9ae3001e4ea97d359130fa3a6e",
       "module_sha256": "1b7ade14a5057867c1fee6e2e60ce9143cb2ae42648ea8fc94184e8a4cf1a118",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1358,7 +1358,7 @@
       "source": "examples/python-libs/entries/difflib/main.c",
       "source_sha256": "e5a3a51142e405c080cfb062ab4cdcc777a9ec6416e5dc3f363480e3f50d37b6",
       "module_sha256": "1b7ade14a5057867c1fee6e2e60ce9143cb2ae42648ea8fc94184e8a4cf1a118",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1370,7 +1370,7 @@
       "source": "examples/python-libs/entries/difflib/Main.java",
       "source_sha256": "edc19d240d31232b08bacf68058ad475abafb0ff03b50ae73a977875df51d09f",
       "module_sha256": "1b7ade14a5057867c1fee6e2e60ce9143cb2ae42648ea8fc94184e8a4cf1a118",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1394,7 +1394,7 @@
       "source": "examples/python-libs/entries/_string/main.ts",
       "source_sha256": "7b179e69e72f183b49a641ed9eac2824a64070ade5bd1b5ef667e5108e6d5387",
       "module_sha256": "c26302b48742eae4958e1295e1f639c3cee2b6d0a22af4a9fc92b2e5b8c08812",
-      "seconds": 0.034,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1406,7 +1406,7 @@
       "source": "examples/python-libs/entries/_string/main.js",
       "source_sha256": "15e763b7bb69b3d7ae349463aa3a34bee2f946e34dce9540d4d72e17f29fe61b",
       "module_sha256": "c26302b48742eae4958e1295e1f639c3cee2b6d0a22af4a9fc92b2e5b8c08812",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1418,7 +1418,7 @@
       "source": "examples/python-libs/entries/_string/main.lua",
       "source_sha256": "0f0eef0e225592652b8ca2b1e2eabd7e16819631c24f9f519a9dee6f4bc57ec3",
       "module_sha256": "c26302b48742eae4958e1295e1f639c3cee2b6d0a22af4a9fc92b2e5b8c08812",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1442,7 +1442,7 @@
       "source": "examples/python-libs/entries/_string/Main.java",
       "source_sha256": "f3eb3cd9503e8f16e7563c0713328ed042959b725134e217f6d05dfa40b43eed",
       "module_sha256": "c26302b48742eae4958e1295e1f639c3cee2b6d0a22af4a9fc92b2e5b8c08812",
-      "seconds": 0.033,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1454,7 +1454,7 @@
       "source": "examples/python-libs/entries/_json/main.py",
       "source_sha256": "2b9586432fac6358b330b2568316be012ff32284a27bcc5bf9751c8d7f107649",
       "module_sha256": "8e40548a6e5f9f1ca61f0da16ee694377d98d38f169ac8e96c5ce6366020e973",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1466,7 +1466,7 @@
       "source": "examples/python-libs/entries/_json/main.ts",
       "source_sha256": "fab92c3ebdeaa1ce97f8724adb8fed7c65aea2139fcc092cb755b878c60d826b",
       "module_sha256": "8e40548a6e5f9f1ca61f0da16ee694377d98d38f169ac8e96c5ce6366020e973",
-      "seconds": 0.037,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1478,7 +1478,7 @@
       "source": "examples/python-libs/entries/_json/main.js",
       "source_sha256": "49bf691daaef1312f76f5aed24fee857c9e58ab9772564a59efcbaf47c12ad90",
       "module_sha256": "8e40548a6e5f9f1ca61f0da16ee694377d98d38f169ac8e96c5ce6366020e973",
-      "seconds": 0.034,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1490,7 +1490,7 @@
       "source": "examples/python-libs/entries/_json/main.lua",
       "source_sha256": "e17d2d9e80bb562c567822d9a149ad914f0cd9bd24e9b5f93226701885109869",
       "module_sha256": "8e40548a6e5f9f1ca61f0da16ee694377d98d38f169ac8e96c5ce6366020e973",
-      "seconds": 0.07,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1502,7 +1502,7 @@
       "source": "examples/python-libs/entries/_json/main.c",
       "source_sha256": "e51f0442236b8e6ad476fb9adfadca906d230728f1dfe5bee4d8526d4d6fcaa3",
       "module_sha256": "8e40548a6e5f9f1ca61f0da16ee694377d98d38f169ac8e96c5ce6366020e973",
-      "seconds": 0.068,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1514,7 +1514,7 @@
       "source": "examples/python-libs/entries/_json/Main.java",
       "source_sha256": "ff6878068bb56d4cbc60f9c4ac510a9327eb90050d1a3ece37f8f3ac41ad3828",
       "module_sha256": "8e40548a6e5f9f1ca61f0da16ee694377d98d38f169ac8e96c5ce6366020e973",
-      "seconds": 0.035,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1526,7 +1526,7 @@
       "source": "examples/python-libs/entries/textwrap/main.py",
       "source_sha256": "4680699100bf3a1e7f519f3ffd5b3423d181fcc5571e361c0d5312bff649f455",
       "module_sha256": "f188a2dbe9854a02668d1b8b085194ab33adf85a39450615f83795473b158fc9",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1538,7 +1538,7 @@
       "source": "examples/python-libs/entries/textwrap/main.ts",
       "source_sha256": "9b14b66de85297a21123a555e4a8103563e4013ae1a3c6ee1f3e215e67e41bf8",
       "module_sha256": "f188a2dbe9854a02668d1b8b085194ab33adf85a39450615f83795473b158fc9",
-      "seconds": 0.069,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1550,7 +1550,7 @@
       "source": "examples/python-libs/entries/textwrap/main.js",
       "source_sha256": "9273d5901e06b8fbb96244bfcdc535daca0d31736b6a496a6bdfea9bf09b4fb9",
       "module_sha256": "f188a2dbe9854a02668d1b8b085194ab33adf85a39450615f83795473b158fc9",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1574,7 +1574,7 @@
       "source": "examples/python-libs/entries/textwrap/main.c",
       "source_sha256": "1f05d3e89180a0361bc6f825ede083c9276ec60d93deb18770bde93e102c800d",
       "module_sha256": "f188a2dbe9854a02668d1b8b085194ab33adf85a39450615f83795473b158fc9",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1586,7 +1586,7 @@
       "source": "examples/python-libs/entries/textwrap/Main.java",
       "source_sha256": "085583e934f149dc1578e1a8dd8a5517d0ea01a3874db677e026ba65b2393f4c",
       "module_sha256": "f188a2dbe9854a02668d1b8b085194ab33adf85a39450615f83795473b158fc9",
-      "seconds": 0.067,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1598,7 +1598,7 @@
       "source": "examples/python-libs/entries/genericpath/main.py",
       "source_sha256": "c7750d5f54f2f00714a7b9b5dcef340c32fb005735cd9b224d37493c2d8b1f49",
       "module_sha256": "63c1397a631824873ebec881b57338531b321a84c66b1ead0b7d9a25fd996552",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1610,7 +1610,7 @@
       "source": "examples/python-libs/entries/genericpath/main.ts",
       "source_sha256": "c0d6954cd4c18a26335e9f34b42f3026d27681832f01103aa900a701df7aa8fa",
       "module_sha256": "63c1397a631824873ebec881b57338531b321a84c66b1ead0b7d9a25fd996552",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1622,7 +1622,7 @@
       "source": "examples/python-libs/entries/genericpath/main.js",
       "source_sha256": "355552d05012491d976b455e798d6bf3822aae13b4899c0085faccab9e82aa46",
       "module_sha256": "63c1397a631824873ebec881b57338531b321a84c66b1ead0b7d9a25fd996552",
-      "seconds": 0.032,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1634,7 +1634,7 @@
       "source": "examples/python-libs/entries/genericpath/main.lua",
       "source_sha256": "943ccc3c228416bf942a58f0e65d6b2eecf0870c421999d233dbbfe5e53ea90b",
       "module_sha256": "63c1397a631824873ebec881b57338531b321a84c66b1ead0b7d9a25fd996552",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1646,7 +1646,7 @@
       "source": "examples/python-libs/entries/genericpath/main.c",
       "source_sha256": "4b5124b0e89f9d347182dc7055a126b74b9f10ea6bf4976b381b0f0d0e555f78",
       "module_sha256": "63c1397a631824873ebec881b57338531b321a84c66b1ead0b7d9a25fd996552",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1670,7 +1670,7 @@
       "source": "examples/python-libs/entries/_bisect/main.py",
       "source_sha256": "dafe0fd306234d82dc57e2f25fadb6ed16fee9d70771cc1bd70e7e30f940f6a8",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.064,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1682,7 +1682,7 @@
       "source": "examples/python-libs/entries/_bisect/main.ts",
       "source_sha256": "9c72b49c1dcbdacd233a64bbe73fe62905d1ab72244dfca7c90482d18fc629e8",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1694,7 +1694,7 @@
       "source": "examples/python-libs/entries/_bisect/main.js",
       "source_sha256": "33c2d4f71ff7667d94a184efc282b1df7855c4e05ac2615090602b4bb3852586",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.032,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1706,7 +1706,7 @@
       "source": "examples/python-libs/entries/_bisect/main.lua",
       "source_sha256": "2b9aeec8601552b03dd350cabf5840835627da80cc61a8128df4e260358dadac",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1730,7 +1730,7 @@
       "source": "examples/python-libs/entries/_bisect/Main.java",
       "source_sha256": "80ec5d6ea4119144e1b91a5f298cfa0931a160314dd86b00b35c2ff627eb2276",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1742,7 +1742,7 @@
       "source": "examples/python-libs/entries/_collections/main.py",
       "source_sha256": "c95513a0743021af7b21e35c39c49dbefd7e6e1d948b66318a1d48bb57b63157",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.115,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1754,7 +1754,7 @@
       "source": "examples/python-libs/entries/_collections/main.ts",
       "source_sha256": "54152a8ee0650a014deb255549172e92b4f03e37a35c73b125a9899e2701b7e6",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1766,7 +1766,7 @@
       "source": "examples/python-libs/entries/_collections/main.js",
       "source_sha256": "7201815ae52641ddd38199e741e21e9bb6a23ddfd5884da53fb83a1bd9873255",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.065,
+      "seconds": 0.067,
       "diagnostic": ""
     },
     {
@@ -1778,7 +1778,7 @@
       "source": "examples/python-libs/entries/_collections/main.lua",
       "source_sha256": "f472993afdc6f6e413ff9209f2fc97056288b6a73a258af2a569939a2960b33b",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.064,
+      "seconds": 0.066,
       "diagnostic": ""
     },
     {
@@ -1814,7 +1814,7 @@
       "source": "examples/python-libs/entries/_csv/main.py",
       "source_sha256": "85963b9ee9da948211333a230fd71fa3d84d488369fab8a7cdf5a0a0b6012fb6",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1826,7 +1826,7 @@
       "source": "examples/python-libs/entries/_csv/main.ts",
       "source_sha256": "7baf2031ccde7acafbfb21b307b842aa1e288c7c312a16f32e3d0fb2dc81a6c9",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1838,7 +1838,7 @@
       "source": "examples/python-libs/entries/_csv/main.js",
       "source_sha256": "aecf9722e6ad04351ac27addf65d75b82225179bdcaad57b838d7c865674846b",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.032,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -1850,7 +1850,7 @@
       "source": "examples/python-libs/entries/_csv/main.lua",
       "source_sha256": "5e6e0eb8821642f43aa863d3a1b876e08bb43eb888552b4f8effa74f45892040",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1862,7 +1862,7 @@
       "source": "examples/python-libs/entries/_csv/main.c",
       "source_sha256": "73d434570c1daf07af9570e58619f8ab970f2e5d4bad1ee91232f7600767d6fc",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.064,
+      "seconds": 0.034,
       "diagnostic": ""
     },
     {
@@ -1874,7 +1874,7 @@
       "source": "examples/python-libs/entries/_csv/Main.java",
       "source_sha256": "3f3426e8c92f56035db55277d0e968564d27e894f3929878ebd098987b1a19b8",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.064,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1898,7 +1898,7 @@
       "source": "examples/python-libs/entries/_datetime/main.ts",
       "source_sha256": "f3ab8e720a6e7a471f5927207cf59a2f443d30fd274146e3297dd8315b506e10",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -1910,7 +1910,7 @@
       "source": "examples/python-libs/entries/_datetime/main.js",
       "source_sha256": "e710973889eb96d813c18854bd04e3397e770000f196c21537faff557633b53b",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.115,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -1922,7 +1922,7 @@
       "source": "examples/python-libs/entries/_datetime/main.lua",
       "source_sha256": "791d5b4fdbfcf7f77e968fb4e4734d65e7305eef399049710cd3f3fe5620e9b8",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.117,
+      "seconds": 0.116,
       "diagnostic": ""
     },
     {
@@ -1934,7 +1934,7 @@
       "source": "examples/python-libs/entries/_datetime/main.c",
       "source_sha256": "81a28c9ef92a591db99697bff86a9a13495d382e2bb4faf9fc7955fa66d61c9f",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.115,
+      "seconds": 0.066,
       "diagnostic": ""
     },
     {
@@ -1946,7 +1946,7 @@
       "source": "examples/python-libs/entries/_datetime/Main.java",
       "source_sha256": "c61f57e625d0890f6d4ed001aae88e3b5467a2cf40360d4a56e688a92d7b4710",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1958,7 +1958,7 @@
       "source": "examples/python-libs/entries/_functools/main.py",
       "source_sha256": "bd4d0090617eea4a4fd8d88f7ce236a74dbadfbecf0a97f7ecfdbb3d93c6f590",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -1970,7 +1970,7 @@
       "source": "examples/python-libs/entries/_functools/main.ts",
       "source_sha256": "86376ddb8fc7faf54cfc30ed3e84d3159a940510eb06346afb37af6f122774d0",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1982,7 +1982,7 @@
       "source": "examples/python-libs/entries/_functools/main.js",
       "source_sha256": "514373ad72a1dd34f605093717a5f9fa9bb3a0efa4346e56c01f99db9e606b52",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.064,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -1994,7 +1994,7 @@
       "source": "examples/python-libs/entries/_functools/main.lua",
       "source_sha256": "eeeffc901e13cec821693b56cba6e0712d573c6ae52a276a72a8e774693b5c0a",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2006,7 +2006,7 @@
       "source": "examples/python-libs/entries/_functools/main.c",
       "source_sha256": "587a3b9348f5991d86afbca39d1ad248b291ceaf6526180f0a7c7d51c28cd1c6",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2018,7 +2018,7 @@
       "source": "examples/python-libs/entries/_functools/Main.java",
       "source_sha256": "f01cf29715c8e8f80a62ed41c392d0278c2f07c4019e61c2d3bfa131077616d1",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2030,7 +2030,7 @@
       "source": "examples/python-libs/entries/_heapq/main.py",
       "source_sha256": "3374bb90a930dc80f1ffa03495aaf10bb187df7a9306543a576f940c9fc33006",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2042,7 +2042,7 @@
       "source": "examples/python-libs/entries/_heapq/main.ts",
       "source_sha256": "a41d5ea78e429953fe7fa39c98799b2561ddbb1d93da3695cb59f54ec00ee137",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.034,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2054,7 +2054,7 @@
       "source": "examples/python-libs/entries/_heapq/main.js",
       "source_sha256": "8f0986a839c4545daf44adc949d6f7ea98301399dfb5c9541788c467567a147d",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.034,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2078,7 +2078,7 @@
       "source": "examples/python-libs/entries/_heapq/main.c",
       "source_sha256": "39755cc4fc03a9cdeece7c2cebafae797a2c520ed36ab638e9e0d2dcc3087c44",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.064,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2090,7 +2090,7 @@
       "source": "examples/python-libs/entries/_heapq/Main.java",
       "source_sha256": "14575231b111653c8e2c07c04931be439904b97bfb066bdacc7971ddc527fb0e",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.032,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -2114,7 +2114,7 @@
       "source": "examples/python-libs/entries/_operator/main.ts",
       "source_sha256": "acb3650cb2dd61ce8e9addfdb4768ad4da350291deec83dcf04e614763978018",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2150,7 +2150,7 @@
       "source": "examples/python-libs/entries/_operator/main.c",
       "source_sha256": "488160174ddeddbc6d9ca3e2e035b2d0c43da6dbfb3571a23af0a5c2880c49cb",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2162,7 +2162,7 @@
       "source": "examples/python-libs/entries/_operator/Main.java",
       "source_sha256": "3c2624ed5ad8ad9ea191a48805557a3772fc7819c89f2eeadecf798d394b872c",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2186,7 +2186,7 @@
       "source": "examples/python-libs/entries/_pydatetime/main.ts",
       "source_sha256": "26d3ed7e7c0eb67048b1ea7d69552bbfc0f22afd2b164cff0b0e8d1e71edb0e8",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.116,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2198,7 +2198,7 @@
       "source": "examples/python-libs/entries/_pydatetime/main.js",
       "source_sha256": "3e2db2c0e783dc1277a03644d3167e773a6db8dcfe92aaccb8def0823347e204",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.068,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2210,7 +2210,7 @@
       "source": "examples/python-libs/entries/_pydatetime/main.lua",
       "source_sha256": "7db9361277fde8d6f15d884a469e1479036a74bc2e6bea911a93a1fb17922853",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.115,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -2222,7 +2222,7 @@
       "source": "examples/python-libs/entries/_pydatetime/main.c",
       "source_sha256": "0bd113d914ff09a76361f1d70d41d66ce8e280589e6f4b493b573f9093065462",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.115,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2234,7 +2234,7 @@
       "source": "examples/python-libs/entries/_pydatetime/Main.java",
       "source_sha256": "803395666d07b9bab9fcdff351ec8066c39201e989f6699ea0b0e5f7b1185893",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.116,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2246,7 +2246,7 @@
       "source": "examples/python-libs/entries/_random/main.py",
       "source_sha256": "11ea734e96b9361046d0d5be36ecbe729b808bb70e02ed404ccebfa48cc3b5d4",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2258,7 +2258,7 @@
       "source": "examples/python-libs/entries/_random/main.ts",
       "source_sha256": "68afd3d86d7ed12bff87f60e5fac241cb856a617e845ed6e782cec0adb988488",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2270,7 +2270,7 @@
       "source": "examples/python-libs/entries/_random/main.js",
       "source_sha256": "3e29c498070f872a6bc666bc799729d40f8cba9cfcbd4317773937f20eef1c0d",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2282,7 +2282,7 @@
       "source": "examples/python-libs/entries/_random/main.lua",
       "source_sha256": "727d4c52764f447002f5e97facb8cd7a878bc63f8daae24b65ef084e83e86e63",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2294,7 +2294,7 @@
       "source": "examples/python-libs/entries/_random/main.c",
       "source_sha256": "9b41246426f07b897360b83582ca08e1d7ff33c55499262202ec34e6d0ff4522",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2306,7 +2306,7 @@
       "source": "examples/python-libs/entries/_random/Main.java",
       "source_sha256": "f3efb89d5ecf0b0da5abb0a8aa4046b759b868f6323e3a14c669367df9850325",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2330,7 +2330,7 @@
       "source": "examples/python-libs/entries/_struct/main.ts",
       "source_sha256": "ea4567367a930d7ca3a9d5b8f09bbe426c62404f08a5e58246e504434f741eb5",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.065,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -2342,7 +2342,7 @@
       "source": "examples/python-libs/entries/_struct/main.js",
       "source_sha256": "e47abfc24b1082da4f77d231047a6c5d2dea8e7e208a304a023f48e15decc346",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.066,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -2354,7 +2354,7 @@
       "source": "examples/python-libs/entries/_struct/main.lua",
       "source_sha256": "80327f631102316de3f21cd01a521c3c7d902bcd05d3c657f564219916d8faaa",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2366,7 +2366,7 @@
       "source": "examples/python-libs/entries/_struct/main.c",
       "source_sha256": "7e0619342145a121b979392a2b9e35aa4498dfe1b7f5da7c9a1d4a9af7f99731",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.07,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2378,7 +2378,7 @@
       "source": "examples/python-libs/entries/_struct/Main.java",
       "source_sha256": "2e84663a164487a9d4e2f12a6e81aba356eb809c253c7a239e6a4849bff3e4b6",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.065,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -2390,7 +2390,7 @@
       "source": "examples/python-libs/entries/operator/main.py",
       "source_sha256": "0fe935a6f1306474a0e88860e0413eff0220f1ee1f846ab2076a24023e9fa5a0",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2414,7 +2414,7 @@
       "source": "examples/python-libs/entries/operator/main.js",
       "source_sha256": "0ac0ccf320f729c7367c5a7130efe6130cacd01dd0eeb0db7c010b81c3b740bb",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2426,7 +2426,7 @@
       "source": "examples/python-libs/entries/operator/main.lua",
       "source_sha256": "0c9873f3e645973183fa63a422c823f22474c51cdcb7bd6782735e8d96e70bc8",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2438,7 +2438,7 @@
       "source": "examples/python-libs/entries/operator/main.c",
       "source_sha256": "b801ff6333c888339227fbeba8bb430a52434bfa8916a528795f36bd0fb78314",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.034,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2450,7 +2450,7 @@
       "source": "examples/python-libs/entries/operator/Main.java",
       "source_sha256": "247cc7ecb48b4c36a38b3984f6495c71e5976b9f67ee866b3eaa46b6eb191c41",
       "module_sha256": "6d5d707b7ff60e69030e71d334349c3cd88b87ea88c54b783a583f4c7239c1d3",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2474,7 +2474,7 @@
       "source": "examples/python-libs/entries/csv/main.ts",
       "source_sha256": "eb83826ae1eebd21477ead593a421e860bd8cc99b3fe2e9bcc93e5d8574b41c4",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2486,7 +2486,7 @@
       "source": "examples/python-libs/entries/csv/main.js",
       "source_sha256": "f9a6fc69d8c103c1abdc8ba9cdd1be81db1a70de22b52a0f4d6b2d5bc70b1710",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2510,7 +2510,7 @@
       "source": "examples/python-libs/entries/csv/main.c",
       "source_sha256": "a821af4ea0689a3b9502c539b02cfd345156fbd435405979a5ef530ad7a64711",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.067,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2522,7 +2522,7 @@
       "source": "examples/python-libs/entries/csv/Main.java",
       "source_sha256": "a48ccf206bdd83b0c818e813614522de07bd40e86676c88d764314850d277266",
       "module_sha256": "c44415f269a123bf5b87549766413afd4d71d1e97296a47cd2d18d4885fd4d09",
-      "seconds": 0.033,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2534,7 +2534,7 @@
       "source": "examples/python-libs/entries/zlib/main.py",
       "source_sha256": "b8f4520cd226a4efd9f7beb274478c1dd3879bcfb90543b937e2443aa251736a",
       "module_sha256": "3aa5a0a3b461ddb43c891c8e0200369da6683c44df239686657d4a51a5363f3a",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2546,7 +2546,7 @@
       "source": "examples/python-libs/entries/zlib/main.ts",
       "source_sha256": "1e2259387ade4e93c07af5b417964ae796dfda33192550b9c2bafa41b9e6d26f",
       "module_sha256": "3aa5a0a3b461ddb43c891c8e0200369da6683c44df239686657d4a51a5363f3a",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2558,7 +2558,7 @@
       "source": "examples/python-libs/entries/zlib/main.js",
       "source_sha256": "930f4c5aba15d017ee40c3b17a8611ff46385cfe254067ac197b26f519735dda",
       "module_sha256": "3aa5a0a3b461ddb43c891c8e0200369da6683c44df239686657d4a51a5363f3a",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2582,7 +2582,7 @@
       "source": "examples/python-libs/entries/zlib/main.c",
       "source_sha256": "8c39928132c0e702ee910e4d3d39273180b43700761136f3f6336d512c6d04af",
       "module_sha256": "3aa5a0a3b461ddb43c891c8e0200369da6683c44df239686657d4a51a5363f3a",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2594,7 +2594,7 @@
       "source": "examples/python-libs/entries/zlib/Main.java",
       "source_sha256": "242d79003dfc7c11ee816deb5044fc3e33c841cf42786c9d0d5443dc7d11ae67",
       "module_sha256": "3aa5a0a3b461ddb43c891c8e0200369da6683c44df239686657d4a51a5363f3a",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2606,7 +2606,7 @@
       "source": "examples/python-libs/entries/gzip/main.py",
       "source_sha256": "d95161603e3fc8909efee14bc69fcd7a86cf4febb2ea46497087dd2d351b0a48",
       "module_sha256": "b62b97bf4039225e18b60ccace437efcfc8cf8c27e892b12614c903cf65ea5a7",
-      "seconds": 0.115,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -2630,7 +2630,7 @@
       "source": "examples/python-libs/entries/gzip/main.js",
       "source_sha256": "0dd66434f954f69157695dd5e0f04dd19c825aee32afeb4ebb3c8d966c57aa65",
       "module_sha256": "b62b97bf4039225e18b60ccace437efcfc8cf8c27e892b12614c903cf65ea5a7",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2642,7 +2642,7 @@
       "source": "examples/python-libs/entries/gzip/main.lua",
       "source_sha256": "f2a1778216705424e0c5a34170d7611a654a62babecea23bec8605b94ffe81b1",
       "module_sha256": "b62b97bf4039225e18b60ccace437efcfc8cf8c27e892b12614c903cf65ea5a7",
-      "seconds": 0.115,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2666,7 +2666,7 @@
       "source": "examples/python-libs/entries/gzip/Main.java",
       "source_sha256": "85e37290766941624f2299fe19e5706a049b6ad486d53f69cd08dbe0af40b82e",
       "module_sha256": "b62b97bf4039225e18b60ccace437efcfc8cf8c27e892b12614c903cf65ea5a7",
-      "seconds": 0.114,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2678,7 +2678,7 @@
       "source": "examples/python-libs/entries/binascii/main.py",
       "source_sha256": "4166e1e59d136f3849d55f251ad15de82ee79e802f7ae25c0aea2588f6f774cb",
       "module_sha256": "7732b0e77064e453fb169f6a69195ead193c7ebe2f56e25ac2f03172c15bf3d1",
-      "seconds": 0.114,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2702,7 +2702,7 @@
       "source": "examples/python-libs/entries/binascii/main.js",
       "source_sha256": "eedf265134eeb0157f9338b210fbbd05b12aa933e13ff75796b257e661162df9",
       "module_sha256": "7732b0e77064e453fb169f6a69195ead193c7ebe2f56e25ac2f03172c15bf3d1",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2738,7 +2738,7 @@
       "source": "examples/python-libs/entries/binascii/Main.java",
       "source_sha256": "8a33e3701ad3abebd52f1c8a9b7a832a469adb270e783cb888e3a194fe8529aa",
       "module_sha256": "7732b0e77064e453fb169f6a69195ead193c7ebe2f56e25ac2f03172c15bf3d1",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -2750,7 +2750,7 @@
       "source": "examples/python-libs/entries/PIL/main.py",
       "source_sha256": "a940e7ee82632a7796f75a3c6ca4c61635bf27b04736feaf5db21fd41035a674",
       "module_sha256": "9dd5d9b28fc9c87e3f55131fd89c270ca2e7d64140c27093ace58406e6be88ac",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2762,7 +2762,7 @@
       "source": "examples/python-libs/entries/PIL/main.ts",
       "source_sha256": "e1e6b5e00cb263ae065318cbf1dc3e7c74c658ef738b549421760a83928234d0",
       "module_sha256": "9dd5d9b28fc9c87e3f55131fd89c270ca2e7d64140c27093ace58406e6be88ac",
-      "seconds": 0.034,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -2774,7 +2774,7 @@
       "source": "examples/python-libs/entries/PIL/main.js",
       "source_sha256": "7d6dbfa6e5cf51a4551bf631b45f15c7542b5faa409d8932730b99b90e454d4b",
       "module_sha256": "9dd5d9b28fc9c87e3f55131fd89c270ca2e7d64140c27093ace58406e6be88ac",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2786,7 +2786,7 @@
       "source": "examples/python-libs/entries/PIL/main.lua",
       "source_sha256": "6b82f41cb6e4f39f4e5ed7a11567a2a25fdce82d97f1df4a676405bf507d1b93",
       "module_sha256": "9dd5d9b28fc9c87e3f55131fd89c270ca2e7d64140c27093ace58406e6be88ac",
-      "seconds": 0.064,
+      "seconds": 0.068,
       "diagnostic": ""
     },
     {
@@ -2798,7 +2798,7 @@
       "source": "examples/python-libs/entries/PIL/main.c",
       "source_sha256": "f49f74ce90e38324c0ab0878337b9106ce5aa98664db2b7870de11478d2b3019",
       "module_sha256": "9dd5d9b28fc9c87e3f55131fd89c270ca2e7d64140c27093ace58406e6be88ac",
-      "seconds": 0.032,
+      "seconds": 0.043,
       "diagnostic": ""
     },
     {
@@ -2810,7 +2810,7 @@
       "source": "examples/python-libs/entries/PIL/Main.java",
       "source_sha256": "26e770dac22c33d0fa6e636d30882733cf7639ae0d06e0d39e076ac25dec2edb",
       "module_sha256": "9dd5d9b28fc9c87e3f55131fd89c270ca2e7d64140c27093ace58406e6be88ac",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -2822,7 +2822,7 @@
       "source": "examples/python-libs/entries/yaml/main.py",
       "source_sha256": "7f3d699885084c68b82399d0e08167c2f261257e59d69ef214d18bf584b58997",
       "module_sha256": "5aa9b44a66dc8e9a60f5cd2ac898a63cf1a71c8aad7346409f8d66b95d236564",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2834,7 +2834,7 @@
       "source": "examples/python-libs/entries/yaml/main.ts",
       "source_sha256": "7d864efdd9e8b702bcd5d280c2f9a4bb90761d9d5fcfd8e14585fd54d3fc5fbe",
       "module_sha256": "5aa9b44a66dc8e9a60f5cd2ac898a63cf1a71c8aad7346409f8d66b95d236564",
-      "seconds": 0.066,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -2846,7 +2846,7 @@
       "source": "examples/python-libs/entries/yaml/main.js",
       "source_sha256": "b2a26910c5face13adb338cf3fb88e527668c959cc0ec4c5ff66e707636ebcfe",
       "module_sha256": "5aa9b44a66dc8e9a60f5cd2ac898a63cf1a71c8aad7346409f8d66b95d236564",
-      "seconds": 0.066,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -2858,7 +2858,7 @@
       "source": "examples/python-libs/entries/yaml/main.lua",
       "source_sha256": "bbfb0c1304ff0a56be4c05d4ee3abb83ae1e28fb76064a60ef92666de858299a",
       "module_sha256": "5aa9b44a66dc8e9a60f5cd2ac898a63cf1a71c8aad7346409f8d66b95d236564",
-      "seconds": 0.065,
+      "seconds": 0.069,
       "diagnostic": ""
     },
     {
@@ -2882,7 +2882,7 @@
       "source": "examples/python-libs/entries/yaml/Main.java",
       "source_sha256": "b86ad40a29fb0623b367675f145fc4c78b12397cb7610a6406a3d4b52b65dc3d",
       "module_sha256": "5aa9b44a66dc8e9a60f5cd2ac898a63cf1a71c8aad7346409f8d66b95d236564",
-      "seconds": 0.068,
+      "seconds": 0.034,
       "diagnostic": ""
     },
     {
@@ -2906,7 +2906,7 @@
       "source": "examples/python-libs/entries/re/main.ts",
       "source_sha256": "c9dd21eef37aa2d9b03860b17ba40480db4e542e4bc1ba090ff13227c429e288",
       "module_sha256": "e596c64e973deab834666f8b53dab40b81cd5958369dba65dcbaa65607ac788c",
-      "seconds": 0.115,
+      "seconds": 0.066,
       "diagnostic": ""
     },
     {
@@ -2918,7 +2918,7 @@
       "source": "examples/python-libs/entries/re/main.js",
       "source_sha256": "f82b017c84d4b13342fa688f733af6315bb335433ec707776b691a3474e81349",
       "module_sha256": "e596c64e973deab834666f8b53dab40b81cd5958369dba65dcbaa65607ac788c",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -2930,7 +2930,7 @@
       "source": "examples/python-libs/entries/re/main.lua",
       "source_sha256": "f4882aca69df36de777c2c90e44ab473addab383349a184beddea61c1489045e",
       "module_sha256": "e596c64e973deab834666f8b53dab40b81cd5958369dba65dcbaa65607ac788c",
-      "seconds": 0.117,
+      "seconds": 0.116,
       "diagnostic": ""
     },
     {
@@ -2942,7 +2942,7 @@
       "source": "examples/python-libs/entries/re/main.c",
       "source_sha256": "856be4b0970a1dae856d9af7149031c1418e32f440e644c7e1cdf9befeaf880a",
       "module_sha256": "e596c64e973deab834666f8b53dab40b81cd5958369dba65dcbaa65607ac788c",
-      "seconds": 0.115,
+      "seconds": 0.116,
       "diagnostic": ""
     },
     {
@@ -2966,7 +2966,7 @@
       "source": "examples/python-libs/entries/pathlib/main.py",
       "source_sha256": "52fe35fcb499756890bd03f5020be9257b1d29d327ece74fe999a424635a9763",
       "module_sha256": "166ce94465bcc3e01f4a950e52c76ac63591ad59803cfbafd437228e7e26b08a",
-      "seconds": 0.266,
+      "seconds": 0.265,
       "diagnostic": ""
     },
     {
@@ -2978,7 +2978,7 @@
       "source": "examples/python-libs/entries/pathlib/main.ts",
       "source_sha256": "0aa5a66e93ab40597787032cbe1326ece726bb0b79f9a967bc6dc3912cced446",
       "module_sha256": "166ce94465bcc3e01f4a950e52c76ac63591ad59803cfbafd437228e7e26b08a",
-      "seconds": 0.268,
+      "seconds": 0.266,
       "diagnostic": ""
     },
     {
@@ -2990,7 +2990,7 @@
       "source": "examples/python-libs/entries/pathlib/main.js",
       "source_sha256": "db5a8ea07c9ace4e9a2d28509619e993cab70a54cb1896e81531043030bb0938",
       "module_sha256": "166ce94465bcc3e01f4a950e52c76ac63591ad59803cfbafd437228e7e26b08a",
-      "seconds": 0.266,
+      "seconds": 0.268,
       "diagnostic": ""
     },
     {
@@ -3002,7 +3002,7 @@
       "source": "examples/python-libs/entries/pathlib/main.lua",
       "source_sha256": "e28ab588565c2bd3f71365272ee334104bd39a2dd334183c2a2061ac9272e9ba",
       "module_sha256": "166ce94465bcc3e01f4a950e52c76ac63591ad59803cfbafd437228e7e26b08a",
-      "seconds": 0.266,
+      "seconds": 0.265,
       "diagnostic": ""
     },
     {
@@ -3014,7 +3014,7 @@
       "source": "examples/python-libs/entries/pathlib/main.c",
       "source_sha256": "8d7529b232de14f0252bb5269c8c44d957ceb1734d2ec906bbb25f5ea6cfb126",
       "module_sha256": "166ce94465bcc3e01f4a950e52c76ac63591ad59803cfbafd437228e7e26b08a",
-      "seconds": 0.266,
+      "seconds": 0.215,
       "diagnostic": ""
     },
     {
@@ -3026,7 +3026,7 @@
       "source": "examples/python-libs/entries/pathlib/Main.java",
       "source_sha256": "be36ad6fa135171c68f5804b8fe98366daddeca506b3ba5d86ea772e7d4d49d8",
       "module_sha256": "166ce94465bcc3e01f4a950e52c76ac63591ad59803cfbafd437228e7e26b08a",
-      "seconds": 0.266,
+      "seconds": 0.271,
       "diagnostic": ""
     },
     {
@@ -3038,7 +3038,7 @@
       "source": "examples/python-libs/entries/os_path/main.py",
       "source_sha256": "5fd6ab00f006b2ecd8d1999ab089c2c61d9bdf38430a96096f148aee70755547",
       "module_sha256": "aedc359644aacc901a07ee4ec7f564eff403681afa2b7cbe77a79ee1dfdd8cc3",
-      "seconds": 0.117,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3050,7 +3050,7 @@
       "source": "examples/python-libs/entries/os_path/main.ts",
       "source_sha256": "16f49c1b0a84e8e07143a86c30706a4af84424d986494d63ca72de390c0236a2",
       "module_sha256": "aedc359644aacc901a07ee4ec7f564eff403681afa2b7cbe77a79ee1dfdd8cc3",
-      "seconds": 0.121,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3062,7 +3062,7 @@
       "source": "examples/python-libs/entries/os_path/main.js",
       "source_sha256": "073cbfd9292118076f790f388041923e3f6499c201f2c01874d1f79a1cb92bef",
       "module_sha256": "aedc359644aacc901a07ee4ec7f564eff403681afa2b7cbe77a79ee1dfdd8cc3",
-      "seconds": 0.119,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3074,7 +3074,7 @@
       "source": "examples/python-libs/entries/os_path/main.lua",
       "source_sha256": "c46db8e207dd4f962387ccf59cf4d34ac3d5f56bce25bf2a706d1bb2695a735d",
       "module_sha256": "aedc359644aacc901a07ee4ec7f564eff403681afa2b7cbe77a79ee1dfdd8cc3",
-      "seconds": 0.115,
+      "seconds": 0.116,
       "diagnostic": ""
     },
     {
@@ -3086,7 +3086,7 @@
       "source": "examples/python-libs/entries/os_path/main.c",
       "source_sha256": "261acc886376ced338052f93f46b477389e8065dd2b578ff9bed8c80811d5725",
       "module_sha256": "aedc359644aacc901a07ee4ec7f564eff403681afa2b7cbe77a79ee1dfdd8cc3",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3146,7 +3146,7 @@
       "source": "examples/python-libs/entries/posixpath/main.lua",
       "source_sha256": "de6a0bfc8687bcae5cd984c640a3f1a92b75783ac43f7c3eb0fbc2e5256122ff",
       "module_sha256": "aedc359644aacc901a07ee4ec7f564eff403681afa2b7cbe77a79ee1dfdd8cc3",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3158,7 +3158,7 @@
       "source": "examples/python-libs/entries/posixpath/main.c",
       "source_sha256": "74a63c3e4bbd596f3b2f91db685190ff1ba418faeff239771da47542f4d62aef",
       "module_sha256": "aedc359644aacc901a07ee4ec7f564eff403681afa2b7cbe77a79ee1dfdd8cc3",
-      "seconds": 0.114,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3182,7 +3182,7 @@
       "source": "examples/python-libs/entries/collections/main.py",
       "source_sha256": "94681a601200ba93f552bb924c190473ef779efd79e21e438caa8246640d9987",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.122,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3194,7 +3194,7 @@
       "source": "examples/python-libs/entries/collections/main.ts",
       "source_sha256": "f05ff6871c84476ec125825544f5274916b72d18117b2c012d1246b247a21467",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.067,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3206,7 +3206,7 @@
       "source": "examples/python-libs/entries/collections/main.js",
       "source_sha256": "01d9fa0489c8371c65f6e756a47b35fc2d76316892fa652fd1d7242a505b3ee9",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.07,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3218,7 +3218,7 @@
       "source": "examples/python-libs/entries/collections/main.lua",
       "source_sha256": "ebf74813a4aeb6d5bf11ec0aa64bce6e29c8648cd4c105e32c06ca44fa5feaf8",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.117,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3230,7 +3230,7 @@
       "source": "examples/python-libs/entries/collections/main.c",
       "source_sha256": "1e2486c9ae7974e70a93f0874731ed6b4dc3cfae67ed4827a3c649278e0f317a",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.065,
+      "seconds": 0.066,
       "diagnostic": ""
     },
     {
@@ -3242,7 +3242,7 @@
       "source": "examples/python-libs/entries/collections/Main.java",
       "source_sha256": "38b241a35fb610e4c56ce97c9d20c432a32b5b2212ed35907355c7e75e8ff5ac",
       "module_sha256": "06b4502313c85875c5df7975df3218af0ed31459d922550402e48ea220b6a945",
-      "seconds": 0.067,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3254,7 +3254,7 @@
       "source": "examples/python-libs/entries/heapq/main.py",
       "source_sha256": "7e763afb4d18146b56756f044d31cc6f6e2c8f911877785f532bbf605217e1f6",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.106,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3266,7 +3266,7 @@
       "source": "examples/python-libs/entries/heapq/main.ts",
       "source_sha256": "d8b3f232ff446abcba77a80aaa98f7d4a69030f3e23d83b47dd29c4e1b50fd2f",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.064,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3278,7 +3278,7 @@
       "source": "examples/python-libs/entries/heapq/main.js",
       "source_sha256": "5b4ead7c5da30e4a565706159942f5b1ddf7da9e4b33156473de0094e90b97c3",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.065,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3290,7 +3290,7 @@
       "source": "examples/python-libs/entries/heapq/main.lua",
       "source_sha256": "8e3b583f996d7fad22660cb225098220cf0502b13054b05f7dbacbc7b2f0812d",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3302,7 +3302,7 @@
       "source": "examples/python-libs/entries/heapq/main.c",
       "source_sha256": "97140720f4d22e81d72e6022b7f6b019143c0a27e01a7acb90013958051c6f39",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.065,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3314,7 +3314,7 @@
       "source": "examples/python-libs/entries/heapq/Main.java",
       "source_sha256": "e56b1eddefbac269ef2bcbb3aca864863a1fd8a86bc2511a811da400672ca0a8",
       "module_sha256": "66f0a823aa1f9a6ef6898c3668cd32be2ac606dc148ef4f36c52ee2cda0bf833",
-      "seconds": 0.067,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3338,7 +3338,7 @@
       "source": "examples/python-libs/entries/bisect/main.ts",
       "source_sha256": "3a042139142582d3125f8a1836f6210877aa82442c07db4854294380bdf8c3e1",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -3350,7 +3350,7 @@
       "source": "examples/python-libs/entries/bisect/main.js",
       "source_sha256": "7ab62122b081181b386adb4310d55ce4bc3ef5f978ae7347a55142075ae244f5",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.032,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3374,7 +3374,7 @@
       "source": "examples/python-libs/entries/bisect/main.c",
       "source_sha256": "f1492046e740f437b12336eb4aa4c382044eb82c9af0b8c7f1cefcdba7dbe477",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.035,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3386,7 +3386,7 @@
       "source": "examples/python-libs/entries/bisect/Main.java",
       "source_sha256": "dc984437828aa4ad755b7de0ab169195a0b751a3a0f5d0f2a142caf433eefd34",
       "module_sha256": "42fae6188d9236baa69cbc858f5ff9ae9fad298187ea4915f26f56e72ae5271b",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -3398,7 +3398,7 @@
       "source": "examples/python-libs/entries/datetime/main.py",
       "source_sha256": "d3f6cb6293a472dc41ff8dbf0831b5287dcbf80f37924ea00e66ac4becaf63ba",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3422,7 +3422,7 @@
       "source": "examples/python-libs/entries/datetime/main.js",
       "source_sha256": "6d8b4050692d749ee0810f1c98acc6c0a5c78ac2ebcdfb30572413a855e00f7a",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3446,7 +3446,7 @@
       "source": "examples/python-libs/entries/datetime/main.c",
       "source_sha256": "132e4fd9d6fbcc0c066dc063af7f94ae77aa30266da7be0f2f62f2824f143e2c",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 1.168,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3458,7 +3458,7 @@
       "source": "examples/python-libs/entries/datetime/Main.java",
       "source_sha256": "2b266194a66b0349ce172f47ecc2ecba31bdc23b8e862e64cd3d149fc25d4e69",
       "module_sha256": "dd14705f240dc3d761a9dabb73fece36f8229fecea31cbb639f7412b06370af0",
-      "seconds": 0.116,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -3470,7 +3470,7 @@
       "source": "examples/python-libs/entries/struct/main.py",
       "source_sha256": "991fcfecb1b85a8a9d01e9faa29cf689aa3c93e6d7dd4c90427439943095d2b6",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3482,7 +3482,7 @@
       "source": "examples/python-libs/entries/struct/main.ts",
       "source_sha256": "4f5e8d61f64afd1e5bfa3afa086832df1ac1b9d053ef288ea85349c4271ba3ec",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -3494,7 +3494,7 @@
       "source": "examples/python-libs/entries/struct/main.js",
       "source_sha256": "5c9a34b117efbb806dca679be149b6d036525bfc7115ea63c8f1f735ed9c1cfd",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.067,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3506,7 +3506,7 @@
       "source": "examples/python-libs/entries/struct/main.lua",
       "source_sha256": "d7c12bc6a4eebfdeaca589a2d0ffb9bf16f6dda3a53fd501d793e02c4a16d270",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.221,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3518,7 +3518,7 @@
       "source": "examples/python-libs/entries/struct/main.c",
       "source_sha256": "6842d7f1966f7f5b0704781a7e4d4fdf1bd2187c649d1b2ab53a995767508386",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.067,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3530,7 +3530,7 @@
       "source": "examples/python-libs/entries/struct/Main.java",
       "source_sha256": "d80da54b40faa11b935cbe7c0f9ec670087bc59bf38714b7f0e063e038474b88",
       "module_sha256": "d10c6d8ffa76b0486e222253745d2bac1a936f828375b44d056ae273e6374cf4",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3554,7 +3554,7 @@
       "source": "examples/python-libs/entries/base64/main.ts",
       "source_sha256": "ee462677d2b11fe33de8b5aede6615556f977da40d6ee579565592b3ca35fabe",
       "module_sha256": "e53047dd5d34093d6c3995a438bb62553b31d5d7787c1f9989cd2fd886d21ce0",
-      "seconds": 0.065,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -3566,7 +3566,7 @@
       "source": "examples/python-libs/entries/base64/main.js",
       "source_sha256": "58dfef9ccf6012451ca5de7124b9a1a59d39c0253a2a4596fe4863b91e595b70",
       "module_sha256": "e53047dd5d34093d6c3995a438bb62553b31d5d7787c1f9989cd2fd886d21ce0",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3590,7 +3590,7 @@
       "source": "examples/python-libs/entries/base64/main.c",
       "source_sha256": "85ad4876b16b8f1090f8f1709c0021b0979c489cbda2c1f6d6671a7a6e645cd9",
       "module_sha256": "e53047dd5d34093d6c3995a438bb62553b31d5d7787c1f9989cd2fd886d21ce0",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3602,7 +3602,7 @@
       "source": "examples/python-libs/entries/base64/Main.java",
       "source_sha256": "fbc403021d4912fb9e1abe945b926c1b1f59e073fa12c94e1f16cdea2ac256a8",
       "module_sha256": "e53047dd5d34093d6c3995a438bb62553b31d5d7787c1f9989cd2fd886d21ce0",
-      "seconds": 0.064,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3614,7 +3614,7 @@
       "source": "examples/python-libs/entries/random/main.py",
       "source_sha256": "770d7c98dacd941624507a50ca96389ddac286146007b392b0c3cc25325aee03",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.115,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3626,7 +3626,7 @@
       "source": "examples/python-libs/entries/random/main.ts",
       "source_sha256": "333cd3c8e0ddf5c1ed90b62772a2138c3a85eb474ba920a65d03d5656d52bbea",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3650,7 +3650,7 @@
       "source": "examples/python-libs/entries/random/main.lua",
       "source_sha256": "c20b6a0c2394a60d16948ee1c36d3f091c75ecdeaa257cc0f95028d16559c06c",
       "module_sha256": "8d5de2a0aa4df7e23bca3abf58a142bb21973ead6a8ab618a3b3d4d645d658e7",
-      "seconds": 0.065,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3698,7 +3698,7 @@
       "source": "examples/python-libs/entries/statistics/main.ts",
       "source_sha256": "bac55dcad1638c6218d09a9378ac1ef9b68b2c6f21120a1e9086587811d38d46",
       "module_sha256": "5b90280fbc7cb2783cb1e85ff4baa7ab46d5f79702a5fe9bbddc936e38c5057e",
-      "seconds": 0.115,
+      "seconds": 0.116,
       "diagnostic": ""
     },
     {
@@ -3710,7 +3710,7 @@
       "source": "examples/python-libs/entries/statistics/main.js",
       "source_sha256": "8846aa259b131bb9e3e7a30cef837db57b1795d57f104303e67c9d7c48ec4300",
       "module_sha256": "5b90280fbc7cb2783cb1e85ff4baa7ab46d5f79702a5fe9bbddc936e38c5057e",
-      "seconds": 0.167,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3722,7 +3722,7 @@
       "source": "examples/python-libs/entries/statistics/main.lua",
       "source_sha256": "d63a22ae069cc70cba9317ef0217e96a9c6d70847a7527764de40a02ab8ee697",
       "module_sha256": "5b90280fbc7cb2783cb1e85ff4baa7ab46d5f79702a5fe9bbddc936e38c5057e",
-      "seconds": 0.165,
+      "seconds": 0.166,
       "diagnostic": ""
     },
     {
@@ -3734,7 +3734,7 @@
       "source": "examples/python-libs/entries/statistics/main.c",
       "source_sha256": "843079a45ca6e190946ac3e598ac5c86c86d64f97226d728511b8856834cfebb",
       "module_sha256": "5b90280fbc7cb2783cb1e85ff4baa7ab46d5f79702a5fe9bbddc936e38c5057e",
-      "seconds": 0.166,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3746,7 +3746,7 @@
       "source": "examples/python-libs/entries/statistics/Main.java",
       "source_sha256": "c2fbbbde5b562fcff660c9be1ff9188810ca7c03a85f3712a0f6453dff29af23",
       "module_sha256": "5b90280fbc7cb2783cb1e85ff4baa7ab46d5f79702a5fe9bbddc936e38c5057e",
-      "seconds": 0.114,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3758,7 +3758,7 @@
       "source": "examples/python-libs/entries/requests/main.py",
       "source_sha256": "8ffb204bef89bc4f820a36798070862d7270919f004698e07b2a3d5f5667207c",
       "module_sha256": "abc332a47deba5ec67bc84afa3e9e714ddff7abb2a5c1124deecfcf3d2b69a9c",
-      "seconds": 0.416,
+      "seconds": 0.466,
       "diagnostic": ""
     },
     {
@@ -3818,7 +3818,7 @@
       "source": "examples/python-libs/entries/requests/Main.java",
       "source_sha256": "aeabadf1a3a50c80b54ef19d2b56591ed6ffa5f960a0fbdfe20581d4ae4c8a9b",
       "module_sha256": "abc332a47deba5ec67bc84afa3e9e714ddff7abb2a5c1124deecfcf3d2b69a9c",
-      "seconds": 0.267,
+      "seconds": 0.27,
       "diagnostic": ""
     },
     {
@@ -3830,7 +3830,7 @@
       "source": "examples/python-libs/entries/urllib_parse/main.py",
       "source_sha256": "17ff0e8f20d8c6b244c2864fe090a40a826b6e029945581bc351e360d4432c06",
       "module_sha256": "e750ef7ed9ebb9a6af17210d2e2d43a856b3bce4150ad9f59a48365155094098",
-      "seconds": 0.114,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -3842,7 +3842,7 @@
       "source": "examples/python-libs/entries/urllib_parse/main.ts",
       "source_sha256": "6ec1713a0f8d22df8e826b90cfd6adfcdc3ef6dc587148899b4c38b9210ee5db",
       "module_sha256": "e750ef7ed9ebb9a6af17210d2e2d43a856b3bce4150ad9f59a48365155094098",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3854,7 +3854,7 @@
       "source": "examples/python-libs/entries/urllib_parse/main.js",
       "source_sha256": "153cb389d7bfa7186428bf846d131da6e3985f4c8f0e0bea14d1e3f946878ecd",
       "module_sha256": "e750ef7ed9ebb9a6af17210d2e2d43a856b3bce4150ad9f59a48365155094098",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3866,7 +3866,7 @@
       "source": "examples/python-libs/entries/urllib_parse/main.lua",
       "source_sha256": "77cba2d5af5a0a3d11ead40fb7a466944a02aea66dca39b2edea5f1039cbd9af",
       "module_sha256": "e750ef7ed9ebb9a6af17210d2e2d43a856b3bce4150ad9f59a48365155094098",
-      "seconds": 0.064,
+      "seconds": 0.066,
       "diagnostic": ""
     },
     {
@@ -3890,7 +3890,7 @@
       "source": "examples/python-libs/entries/urllib_parse/Main.java",
       "source_sha256": "bab0d5b9c8d8d040720fd39f309f62717c8d49e4a45fc181e5d65a9eb328a2bf",
       "module_sha256": "e750ef7ed9ebb9a6af17210d2e2d43a856b3bce4150ad9f59a48365155094098",
-      "seconds": 0.067,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -3902,7 +3902,7 @@
       "source": "examples/python-libs/entries/numpy/main.py",
       "source_sha256": "659e3f8d2d77022be069fc3af16be83b4d6286b4c254c2cc172e59fd602f48b7",
       "module_sha256": "8a1e38f3f5da8ee94b4d7b65a28cb1515ada0cf73004ea663957fd4c2b55be75",
-      "seconds": 0.702,
+      "seconds": 0.566,
       "diagnostic": ""
     },
     {
@@ -3914,7 +3914,7 @@
       "source": "examples/python-libs/entries/numpy/main.ts",
       "source_sha256": "c5788217da0d45a48e3051570e5bfb8d87e6950a9d40a044a00703025fbe41a3",
       "module_sha256": "8a1e38f3f5da8ee94b4d7b65a28cb1515ada0cf73004ea663957fd4c2b55be75",
-      "seconds": 0.679,
+      "seconds": 0.516,
       "diagnostic": ""
     },
     {
@@ -3926,7 +3926,7 @@
       "source": "examples/python-libs/entries/numpy/main.js",
       "source_sha256": "60adb15f2c7947b9bac82c43fa07b9d06709be41f66fa92fc33d764afd85843c",
       "module_sha256": "8a1e38f3f5da8ee94b4d7b65a28cb1515ada0cf73004ea663957fd4c2b55be75",
-      "seconds": 0.621,
+      "seconds": 0.518,
       "diagnostic": ""
     },
     {
@@ -3938,7 +3938,7 @@
       "source": "examples/python-libs/entries/numpy/main.lua",
       "source_sha256": "adcacf3853a628c4a4a01e34dc77e5688c5b05285891bfcf13cfb3b99e7fac14",
       "module_sha256": "8a1e38f3f5da8ee94b4d7b65a28cb1515ada0cf73004ea663957fd4c2b55be75",
-      "seconds": 0.573,
+      "seconds": 0.517,
       "diagnostic": ""
     },
     {
@@ -3950,7 +3950,7 @@
       "source": "examples/python-libs/entries/numpy/main.c",
       "source_sha256": "46c277ca8d49c3b14c4a939ebce8e4848fda5aca36d4776e358f6eccdd46b80c",
       "module_sha256": "8a1e38f3f5da8ee94b4d7b65a28cb1515ada0cf73004ea663957fd4c2b55be75",
-      "seconds": 4.395,
+      "seconds": 0.515,
       "diagnostic": ""
     },
     {
@@ -3962,7 +3962,7 @@
       "source": "examples/python-libs/entries/numpy/Main.java",
       "source_sha256": "e3e56f746e27f677efdc6e392d354e2523ddfe8b619e1728bf9f2be8c1ebed10",
       "module_sha256": "8a1e38f3f5da8ee94b4d7b65a28cb1515ada0cf73004ea663957fd4c2b55be75",
-      "seconds": 0.569,
+      "seconds": 0.467,
       "diagnostic": ""
     },
     {
@@ -3974,7 +3974,7 @@
       "source": "examples/python-libs/entries/numpy_linalg/main.py",
       "source_sha256": "ec056f162f407a3b5d58eb5396cedaf9991cbc90e5aeb56c707b409f0f6ed241",
       "module_sha256": "8c1e8fb7d0e6b2d20eec5fb588080457bbf95b120d38427210fc19e42dd76120",
-      "seconds": 0.166,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -3998,7 +3998,7 @@
       "source": "examples/python-libs/entries/numpy_linalg/main.js",
       "source_sha256": "61037d71b41fa3e883a4d2095782d5401fe2a41f8059cf968c6d2060a8848f2d",
       "module_sha256": "8c1e8fb7d0e6b2d20eec5fb588080457bbf95b120d38427210fc19e42dd76120",
-      "seconds": 0.115,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4010,7 +4010,7 @@
       "source": "examples/python-libs/entries/numpy_linalg/main.lua",
       "source_sha256": "ef09b4191725f23d78ad0e886cc76ac633fb64647830f41c8df3ae92c56fe941",
       "module_sha256": "8c1e8fb7d0e6b2d20eec5fb588080457bbf95b120d38427210fc19e42dd76120",
-      "seconds": 0.174,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4022,7 +4022,7 @@
       "source": "examples/python-libs/entries/numpy_linalg/main.c",
       "source_sha256": "6203c610da519119059dd14f8670934a1c1f3917d0257ac33c354880141df34b",
       "module_sha256": "8c1e8fb7d0e6b2d20eec5fb588080457bbf95b120d38427210fc19e42dd76120",
-      "seconds": 0.166,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4034,7 +4034,7 @@
       "source": "examples/python-libs/entries/numpy_linalg/Main.java",
       "source_sha256": "ea073d4ccfe0d842300e005e4f3d0b050f77719aaabed73745d4c9b0d3eff6dd",
       "module_sha256": "8c1e8fb7d0e6b2d20eec5fb588080457bbf95b120d38427210fc19e42dd76120",
-      "seconds": 0.13,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -4046,7 +4046,7 @@
       "source": "examples/python-libs/entries/itertools/main.py",
       "source_sha256": "e6f3b30682ad32e6c02adff2619334b98b8b7df19512160b1deaa3512e38af21",
       "module_sha256": "030ba1aeca4a523e1aaf5aa6ff44b11f46682f2a1b8c80744864cfacf0f98591",
-      "seconds": 0.123,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -4058,7 +4058,7 @@
       "source": "examples/python-libs/entries/itertools/main.ts",
       "source_sha256": "8fbf5255b283e427e53f84014d442112f5d33b0ec0afca67fadc26e70e2be4c1",
       "module_sha256": "030ba1aeca4a523e1aaf5aa6ff44b11f46682f2a1b8c80744864cfacf0f98591",
-      "seconds": 0.065,
+      "seconds": 0.034,
       "diagnostic": ""
     },
     {
@@ -4070,7 +4070,7 @@
       "source": "examples/python-libs/entries/itertools/main.js",
       "source_sha256": "025e335a53f4ca4023e8c7574986f0ce6fd4923c8c81cf3fb162b73d5987b86c",
       "module_sha256": "030ba1aeca4a523e1aaf5aa6ff44b11f46682f2a1b8c80744864cfacf0f98591",
-      "seconds": 0.072,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4082,7 +4082,7 @@
       "source": "examples/python-libs/entries/itertools/main.lua",
       "source_sha256": "537489725a3fd52a020d4c7cef4d127a19141cd323d01eb0876e64978939bd27",
       "module_sha256": "030ba1aeca4a523e1aaf5aa6ff44b11f46682f2a1b8c80744864cfacf0f98591",
-      "seconds": 0.071,
+      "seconds": 0.066,
       "diagnostic": ""
     },
     {
@@ -4094,7 +4094,7 @@
       "source": "examples/python-libs/entries/itertools/main.c",
       "source_sha256": "bf2c15a4fc9c8956ff553dafbad7419c3178079114974cd140a4a6419ed8fb70",
       "module_sha256": "030ba1aeca4a523e1aaf5aa6ff44b11f46682f2a1b8c80744864cfacf0f98591",
-      "seconds": 0.072,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4106,7 +4106,7 @@
       "source": "examples/python-libs/entries/itertools/Main.java",
       "source_sha256": "282efea4763c640682de1973efcac15c8b5e3896432842268ca95d6ea4f37904",
       "module_sha256": "030ba1aeca4a523e1aaf5aa6ff44b11f46682f2a1b8c80744864cfacf0f98591",
-      "seconds": 0.07,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4118,7 +4118,7 @@
       "source": "examples/python-libs/entries/functools/main.py",
       "source_sha256": "7b3a4de69a544a75d1cf6ea8f5448d132321a21fc735ae5da37918843fddcff1",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.119,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4130,7 +4130,7 @@
       "source": "examples/python-libs/entries/functools/main.ts",
       "source_sha256": "050c68d14d69ae4c16a94c9777a12b9ca8db5db619d224ddc0eefcbdd0edda67",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.065,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -4142,7 +4142,7 @@
       "source": "examples/python-libs/entries/functools/main.js",
       "source_sha256": "a65c140961852fc18d2e36c4fa4251efe94cbc3d74935c4c7e51e021ee861b4a",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.073,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4154,7 +4154,7 @@
       "source": "examples/python-libs/entries/functools/main.lua",
       "source_sha256": "b01d94d0c7645d82b855cedcc6c3e2afb3e04a2590a6b783147f53b7b4f5bd99",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.071,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4166,7 +4166,7 @@
       "source": "examples/python-libs/entries/functools/main.c",
       "source_sha256": "9c0255293991c048d227644287ae9c8ec9a68b32b6200e5c159060886ace8592",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.066,
+      "seconds": 0.065,
       "diagnostic": ""
     },
     {
@@ -4178,7 +4178,7 @@
       "source": "examples/python-libs/entries/functools/Main.java",
       "source_sha256": "b8c5112422e94178b2520581eb8448713bcf64ea960bf5136b935619eb98217c",
       "module_sha256": "aff5c0eb7f27fed5e35b48d708545f20a6ee6966688b2f70e00d4f01e9ce1be2",
-      "seconds": 0.07,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4190,7 +4190,7 @@
       "source": "examples/python-libs/entries/argparse/main.py",
       "source_sha256": "e15e59195b7ce615a382aa71bb9500e4a81e98c6c220272c2baebeb0e85d7f6d",
       "module_sha256": "c3d92219d36f8313f11afc1239bbb5fbe0b48d91273830499a90d66a2bc093df",
-      "seconds": 0.167,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -4202,7 +4202,7 @@
       "source": "examples/python-libs/entries/argparse/main.ts",
       "source_sha256": "07a80129db8d4362bf63fc67617494e664b9a6fbc28d71e4cd5f3cab0921d5c8",
       "module_sha256": "c3d92219d36f8313f11afc1239bbb5fbe0b48d91273830499a90d66a2bc093df",
-      "seconds": 0.117,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -4214,7 +4214,7 @@
       "source": "examples/python-libs/entries/argparse/main.js",
       "source_sha256": "c3d9bccc528f974ca9580873afb3633b70cc76791137a37099a321b1ed62d004",
       "module_sha256": "c3d92219d36f8313f11afc1239bbb5fbe0b48d91273830499a90d66a2bc093df",
-      "seconds": 0.116,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -4226,7 +4226,7 @@
       "source": "examples/python-libs/entries/argparse/main.lua",
       "source_sha256": "1a6c279f25a174762815d34dedf195fc3b1f3df1891b852080cd8a9dc7417954",
       "module_sha256": "c3d92219d36f8313f11afc1239bbb5fbe0b48d91273830499a90d66a2bc093df",
-      "seconds": 0.116,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4238,7 +4238,7 @@
       "source": "examples/python-libs/entries/argparse/main.c",
       "source_sha256": "a53538a84a1de5db8ade217d631d290b74d45b6c25def5ccec4b9fc6837a5529",
       "module_sha256": "c3d92219d36f8313f11afc1239bbb5fbe0b48d91273830499a90d66a2bc093df",
-      "seconds": 0.168,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4250,7 +4250,7 @@
       "source": "examples/python-libs/entries/argparse/Main.java",
       "source_sha256": "69b186446977703f88038fc94664d4dd3947f097a839b86e5fd9ac260c1ef0f7",
       "module_sha256": "c3d92219d36f8313f11afc1239bbb5fbe0b48d91273830499a90d66a2bc093df",
-      "seconds": 0.168,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4262,7 +4262,7 @@
       "source": "examples/python-libs/entries/tkinter/main.py",
       "source_sha256": "ae9ac752a2112d2e1f323ae561cf5efe13371cb019f019fabe1ada3b3de0acc9",
       "module_sha256": "63786aed13dae72ea3cc6cdc442761e4c175d5d7a95a98cb7d758e208b8f4957",
-      "seconds": 0.268,
+      "seconds": 0.215,
       "diagnostic": ""
     },
     {
@@ -4274,7 +4274,7 @@
       "source": "examples/python-libs/entries/tkinter/main.ts",
       "source_sha256": "a45849874a510b49cfd4c872648f190013c3e7cec5fe9cc32424b6c291c658e4",
       "module_sha256": "63786aed13dae72ea3cc6cdc442761e4c175d5d7a95a98cb7d758e208b8f4957",
-      "seconds": 0.169,
+      "seconds": 0.165,
       "diagnostic": ""
     },
     {
@@ -4286,7 +4286,7 @@
       "source": "examples/python-libs/entries/tkinter/main.js",
       "source_sha256": "ba33adf1b9b7b3ecc0745117466ea03f464259b2f44aae619783c2df34193442",
       "module_sha256": "63786aed13dae72ea3cc6cdc442761e4c175d5d7a95a98cb7d758e208b8f4957",
-      "seconds": 0.169,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -4298,7 +4298,7 @@
       "source": "examples/python-libs/entries/tkinter/main.lua",
       "source_sha256": "c5bc0ab27e2a7c8c333bba89bfcece997f60962fcc74e2b526d6eb047f168f51",
       "module_sha256": "63786aed13dae72ea3cc6cdc442761e4c175d5d7a95a98cb7d758e208b8f4957",
-      "seconds": 0.219,
+      "seconds": 0.164,
       "diagnostic": ""
     },
     {
@@ -4310,7 +4310,7 @@
       "source": "examples/python-libs/entries/tkinter/main.c",
       "source_sha256": "1d7799c0f22748c76d7a54e8bd79ab5006dc22942db7215e02a85ced1602385e",
       "module_sha256": "63786aed13dae72ea3cc6cdc442761e4c175d5d7a95a98cb7d758e208b8f4957",
-      "seconds": 0.166,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4322,7 +4322,7 @@
       "source": "examples/python-libs/entries/tkinter/Main.java",
       "source_sha256": "925a467689da354fb5cf8d89646164a220230c57405857bc7ba9f896fb5f68bb",
       "module_sha256": "63786aed13dae72ea3cc6cdc442761e4c175d5d7a95a98cb7d758e208b8f4957",
-      "seconds": 0.298,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4334,7 +4334,7 @@
       "source": "examples/python-libs/entries/tkinter_ttk/main.py",
       "source_sha256": "3cdc34c6738eaaa8e17cc053bf513d31feda56419afd62decad512e008ddf077",
       "module_sha256": "f8297471958a22e5d0a0e133f56d27c58d79500b0ec3236bfb2a250926a61135",
-      "seconds": 0.231,
+      "seconds": 0.165,
       "diagnostic": ""
     },
     {
@@ -4346,7 +4346,7 @@
       "source": "examples/python-libs/entries/tkinter_ttk/main.ts",
       "source_sha256": "7b6ac4e5cc67b0a3ef905004a72cfef028b5dc4c7bc32488c886204d8923b08b",
       "module_sha256": "f8297471958a22e5d0a0e133f56d27c58d79500b0ec3236bfb2a250926a61135",
-      "seconds": 0.327,
+      "seconds": 0.164,
       "diagnostic": ""
     },
     {
@@ -4358,7 +4358,7 @@
       "source": "examples/python-libs/entries/tkinter_ttk/main.js",
       "source_sha256": "1616427ccc5c6fe9f33d990a50dfe04442136258e800bca631bfa62fde56639a",
       "module_sha256": "f8297471958a22e5d0a0e133f56d27c58d79500b0ec3236bfb2a250926a61135",
-      "seconds": 0.264,
+      "seconds": 0.164,
       "diagnostic": ""
     },
     {
@@ -4370,7 +4370,7 @@
       "source": "examples/python-libs/entries/tkinter_ttk/main.lua",
       "source_sha256": "3aa9737a424336586bf8e29ce05a2b956e3bba65a0920a36f388ceef49722cfd",
       "module_sha256": "f8297471958a22e5d0a0e133f56d27c58d79500b0ec3236bfb2a250926a61135",
-      "seconds": 0.312,
+      "seconds": 0.165,
       "diagnostic": ""
     },
     {
@@ -4382,7 +4382,7 @@
       "source": "examples/python-libs/entries/tkinter_ttk/main.c",
       "source_sha256": "40275dcc0db99154702a8488a73381894e241a63ff7a7c03cf480e1671218ac1",
       "module_sha256": "f8297471958a22e5d0a0e133f56d27c58d79500b0ec3236bfb2a250926a61135",
-      "seconds": 0.216,
+      "seconds": 0.165,
       "diagnostic": ""
     },
     {
@@ -4394,7 +4394,7 @@
       "source": "examples/python-libs/entries/tkinter_ttk/Main.java",
       "source_sha256": "1593c1a478171ccd83e28381a049b9a7aa6cacf18112a31a233407fd06d78ad5",
       "module_sha256": "f8297471958a22e5d0a0e133f56d27c58d79500b0ec3236bfb2a250926a61135",
-      "seconds": 0.279,
+      "seconds": 0.165,
       "diagnostic": ""
     },
     {
@@ -4406,7 +4406,7 @@
       "source": "examples/python-libs/entries/tkinter_messagebox/main.py",
       "source_sha256": "7aef680928678c86df1642649224d66c8914939dc67dcfdfa01ec271077df89e",
       "module_sha256": "f8c88789f98074952373fe8bc39030128dfa442c9895e4910107877aaf413d01",
-      "seconds": 0.066,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4418,7 +4418,7 @@
       "source": "examples/python-libs/entries/tkinter_messagebox/main.ts",
       "source_sha256": "a99ae555ad6ea244e81d02d387605670ce67c872dd2f3bf248d52dc6ce926e02",
       "module_sha256": "f8c88789f98074952373fe8bc39030128dfa442c9895e4910107877aaf413d01",
-      "seconds": 0.083,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4430,7 +4430,7 @@
       "source": "examples/python-libs/entries/tkinter_messagebox/main.js",
       "source_sha256": "11c82c388fb211409a9375e7e013de0cb4443a27ebafb08831df6282a495fd66",
       "module_sha256": "f8c88789f98074952373fe8bc39030128dfa442c9895e4910107877aaf413d01",
-      "seconds": 0.144,
+      "seconds": 0.033,
       "diagnostic": ""
     },
     {
@@ -4442,7 +4442,7 @@
       "source": "examples/python-libs/entries/tkinter_messagebox/main.lua",
       "source_sha256": "ce40cb8ced0dc88dd3968ecd5ecfaf17593c2c9ca1056016ead7e6709825d7c3",
       "module_sha256": "f8c88789f98074952373fe8bc39030128dfa442c9895e4910107877aaf413d01",
-      "seconds": 0.122,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4454,7 +4454,7 @@
       "source": "examples/python-libs/entries/tkinter_messagebox/main.c",
       "source_sha256": "215a3b39910ba437ec1295e5fbece1ebe017e1492aff04fbd1af4b98ed8d5e10",
       "module_sha256": "f8c88789f98074952373fe8bc39030128dfa442c9895e4910107877aaf413d01",
-      "seconds": 0.05,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4466,7 +4466,7 @@
       "source": "examples/python-libs/entries/tkinter_messagebox/Main.java",
       "source_sha256": "fc573b24c41cea8d94f219bdaf727ba6eb1666a8d440a1ffd189d0aa02f894e4",
       "module_sha256": "f8c88789f98074952373fe8bc39030128dfa442c9895e4910107877aaf413d01",
-      "seconds": 0.069,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4478,7 +4478,7 @@
       "source": "examples/python-libs/entries/builtins_buffers/main.py",
       "source_sha256": "ea94f78a06089d2cb572c1f272317219f19accf23ae55992e83a0034c4a1a332",
       "module_sha256": "18088e4d0ee177ec886a360386e689860f2b780d633ba3b523d60f1fa4ca63f1",
-      "seconds": 0.228,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -4490,7 +4490,7 @@
       "source": "examples/python-libs/entries/builtins_buffers/main.ts",
       "source_sha256": "27cbe23712d88d47187ed80bd0f69bc6d65f023332579f8a6ad6b3402ad4f2e0",
       "module_sha256": "18088e4d0ee177ec886a360386e689860f2b780d633ba3b523d60f1fa4ca63f1",
-      "seconds": 0.067,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4502,7 +4502,7 @@
       "source": "examples/python-libs/entries/builtins_buffers/main.js",
       "source_sha256": "3bcf5122e9ba9366f67f4a09e6bce483b8ec1a549eddb79168de006ceeabd5ae",
       "module_sha256": "18088e4d0ee177ec886a360386e689860f2b780d633ba3b523d60f1fa4ca63f1",
-      "seconds": 0.069,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4514,7 +4514,7 @@
       "source": "examples/python-libs/entries/builtins_buffers/main.lua",
       "source_sha256": "46855817b97de419ba7a620f884082ff17a648b7eab8c12311c3bb4721d82621",
       "module_sha256": "18088e4d0ee177ec886a360386e689860f2b780d633ba3b523d60f1fa4ca63f1",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4526,7 +4526,7 @@
       "source": "examples/python-libs/entries/builtins_buffers/main.c",
       "source_sha256": "bf607bea5c4ac680ea3a43773cc3413774da1d43d26824389384ecc94060b45e",
       "module_sha256": "18088e4d0ee177ec886a360386e689860f2b780d633ba3b523d60f1fa4ca63f1",
-      "seconds": 0.068,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4538,7 +4538,7 @@
       "source": "examples/python-libs/entries/builtins_buffers/Main.java",
       "source_sha256": "dc5e84589d3e437dec658b389a76d5defd966d04e59eb20a5dbdbadaa91d0b85",
       "module_sha256": "18088e4d0ee177ec886a360386e689860f2b780d633ba3b523d60f1fa4ca63f1",
-      "seconds": 1.443,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4550,7 +4550,7 @@
       "source": "examples/python-libs/entries/builtins_io/main.py",
       "source_sha256": "acc8f115eed398f14054140c6d0d9bd20d3f0fae42f4c5f6c854bfbce21423da",
       "module_sha256": "bf93535c5ce897fb13f2158cbaf31fe03dad87d962d2e413a9574d9b8ec5b764",
-      "seconds": 0.216,
+      "seconds": 0.115,
       "diagnostic": ""
     },
     {
@@ -4562,7 +4562,7 @@
       "source": "examples/python-libs/entries/builtins_io/main.ts",
       "source_sha256": "ab70076c71e247096e40780450065b4fba24137a5393c6866d53428490dd9732",
       "module_sha256": "bf93535c5ce897fb13f2158cbaf31fe03dad87d962d2e413a9574d9b8ec5b764",
-      "seconds": 0.069,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4574,7 +4574,7 @@
       "source": "examples/python-libs/entries/builtins_io/main.js",
       "source_sha256": "1fd496b1571e459b5f5ded1c17d9ab8cc27a540cf2db9dc719520ab8a2fce6f0",
       "module_sha256": "bf93535c5ce897fb13f2158cbaf31fe03dad87d962d2e413a9574d9b8ec5b764",
-      "seconds": 0.067,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4586,7 +4586,7 @@
       "source": "examples/python-libs/entries/builtins_io/main.lua",
       "source_sha256": "865186e96216445a84485b5f5b81644d94f3b0af3e32b6a8275540b653b41ecf",
       "module_sha256": "bf93535c5ce897fb13f2158cbaf31fe03dad87d962d2e413a9574d9b8ec5b764",
-      "seconds": 0.216,
+      "seconds": 0.07,
       "diagnostic": ""
     },
     {
@@ -4610,7 +4610,7 @@
       "source": "examples/python-libs/entries/builtins_io/Main.java",
       "source_sha256": "f06f63176180975b0b8ccb281325ca2b5cbf24ba597791dfa8aac3c5cc7bec10",
       "module_sha256": "bf93535c5ce897fb13f2158cbaf31fe03dad87d962d2e413a9574d9b8ec5b764",
-      "seconds": 0.065,
+      "seconds": 0.064,
       "diagnostic": ""
     },
     {
@@ -4622,7 +4622,7 @@
       "source": "examples/python-libs/entries/builtins_exceptions/main.py",
       "source_sha256": "e75e1e031ee4e536f0e397e4b7ae9f284c2d83648e826d836bc5b5b2a5f48949",
       "module_sha256": "a9dbec9a03e8969e8f72b14f3ea31fc31d0b184426c1cb5b930bc1b4dd883837",
-      "seconds": 0.167,
+      "seconds": 0.114,
       "diagnostic": ""
     },
     {
@@ -4634,7 +4634,7 @@
       "source": "examples/python-libs/entries/builtins_exceptions/main.ts",
       "source_sha256": "c25cfd7124b5a30ef15c017cab13939846c5413f3d529679881f686f22c9f45b",
       "module_sha256": "a9dbec9a03e8969e8f72b14f3ea31fc31d0b184426c1cb5b930bc1b4dd883837",
-      "seconds": 0.033,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4646,7 +4646,7 @@
       "source": "examples/python-libs/entries/builtins_exceptions/main.js",
       "source_sha256": "710eb68d81a66a85157583cecc6c92b3e37b9a4a978dbb24fad19ca9481a21bb",
       "module_sha256": "a9dbec9a03e8969e8f72b14f3ea31fc31d0b184426c1cb5b930bc1b4dd883837",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4670,7 +4670,7 @@
       "source": "examples/python-libs/entries/builtins_exceptions/main.c",
       "source_sha256": "0a79ddf3392762044a3f5997f5dd1144cf1afc032a0e08df1ad10886addde0ff",
       "module_sha256": "a9dbec9a03e8969e8f72b14f3ea31fc31d0b184426c1cb5b930bc1b4dd883837",
-      "seconds": 0.065,
+      "seconds": 0.032,
       "diagnostic": ""
     },
     {
@@ -4682,7 +4682,7 @@
       "source": "examples/python-libs/entries/builtins_exceptions/Main.java",
       "source_sha256": "db8b0e06a5909f0562a1a8aabb52756e2f1f4b6725de0ebcbc07f6a407cce653",
       "module_sha256": "a9dbec9a03e8969e8f72b14f3ea31fc31d0b184426c1cb5b930bc1b4dd883837",
-      "seconds": 0.067,
+      "seconds": 0.032,
       "diagnostic": ""
     }
   ],

@@ -56,6 +56,7 @@ void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);
 void check_record_exit(Check *, BreakTarget *);
 void check_join_writes(Check *, Narrow *, Check *, Check *);
 void check_join_flow(Check *, Check *, Check *);
+Type *check_flow_union(Frontend *, Type *, Type *);
 int check_statement(Check *, Node *);
 int check_disjoint_weak_type(Type *, Type *);
 int check_missing_properties(Node *, Type *, Type *);

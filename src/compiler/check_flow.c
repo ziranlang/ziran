@@ -273,6 +273,14 @@ static void prove_assigned(Check *c, Node *n, Type *t) {
 
 void check_assign(Check *c, Node *n, Type *t) {
   if (n && t) {
+    /* A write ends an unknown binding's guard. Only a binding without
+     * a declared type evolves to the assigned value. */
+    Symbol *s = n->kind == N_NAME ? n->symbol : NULL;
+    if (s && s->type && s->type->kind == TYPE_UNKNOWN && !s->type->syntax &&
+        s->declaration &&
+        (s->declaration->annotation || s->declaration->kind == N_TRY)) {
+      t = s->type;
+    }
     prove_assigned(c, n, t);
     c->flow->written = 1;
   }
@@ -305,6 +313,21 @@ Type *check_known(Check *c, Node *n) {
   return NULL;
 }
 
+/* Joining a guard with an unrestricted path restores the original top
+ * type. A type parameter with an unknown bound still has its own identity. */
+Type *check_flow_union(Frontend *f, Type *a, Type *b) {
+  if (a->kind == TYPE_ANY || b->kind == TYPE_ANY) {
+    return a->kind == TYPE_ANY ? a : b;
+  }
+  if (a->kind == TYPE_UNKNOWN && !a->syntax) {
+    return a;
+  }
+  if (b->kind == TYPE_UNKNOWN && !b->syntax) {
+    return b;
+  }
+  return check_union(f, a, b);
+}
+
 /* A conditional write may invalidate a property that was narrowed on entry
  * even when the other arm has no write to the receiver. Keep both outcomes. */
 void check_join_writes(Check *c, Narrow *base, Check *left, Check *right) {
@@ -334,12 +357,20 @@ void check_join_writes(Check *c, Narrow *base, Check *left, Check *right) {
         b = b ? b : original;
       }
       if (a && b) {
-        check_remember(c, name, check_union(c->frontend, a, b));
+        check_remember(c, name, check_flow_union(c->frontend, a, b));
         c->flow->written = 1;
         c->flow->assigned = check_assigned(left, name) && check_assigned(right, name);
       }
     }
   }
+}
+
+/* The non-nullish part of unknown is {}, which also accepts primitive
+ * values. A strict comparison with just one nullish value keeps the other. */
+static Type *non_nullish_unknown(Frontend *f, Node *value) {
+  Type *present = frontend_primitive(f, ZX_OBJECT);
+  present->syntax = source_node(value->source, N_TYPE_OBJECT, value->start);
+  return present;
 }
 
 static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
@@ -354,7 +385,18 @@ static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
   if (t->kind == TYPE_ANY) {
     return t;
   }
+  if (match && kind == ZX_OBJECT && t->kind == TYPE_UNKNOWN && !t->syntax) {
+    return check_union(f, frontend_primitive(f, TYPE_NON_PRIMITIVE),
+                       frontend_primitive(f, ZX_NULL));
+  }
+  if (frontend_empty_structure(t) && kind != ZX_NULL && kind != ZX_VOID) {
+    return match ? frontend_primitive(f, kind == ZX_OBJECT ? TYPE_NON_PRIMITIVE : kind)
+                 : t;
+  }
   if (t->kind == TYPE_UNKNOWN || t->kind == TYPE_INDEXED) {
+    if (match && kind == ZX_VOID) {
+      return frontend_undefined(f);
+    }
     return match ? frontend_primitive(f, kind) : t;
   }
   int fits = actual == kind || t->kind == kind;
@@ -505,7 +547,7 @@ void check_join_flow(Check *c, Check *left, Check *right) {
       }
       Narrow *value = source_alloc(&c->frontend->arena, sizeof *value);
       *value = (Narrow){v->expression,
-                        check_union(c->frontend, a, b),
+                        check_flow_union(c->frontend, a, b),
                         merged,
                         check_assigned(left, v->expression) &&
                             check_assigned(right, v->expression),
@@ -638,6 +680,61 @@ static Type *equal_parts(Frontend *f, Type *value, Type *other) {
                        equal_parts(f, value->result, other));
   }
   return check_equality_overlap(value, other) ? value : NULL;
+}
+
+/* A prior null check can leave {} alone or paired with null or undefined. */
+static int unknown_operand(Type *type, Type *other) {
+  if (type->kind == TYPE_UNKNOWN && !type->syntax) {
+    return 1;
+  }
+  if (other->kind == ZX_VOID || other->kind == ZX_NULL) {
+    return 0;
+  }
+  while (type->kind == TYPE_UNION) {
+    if (type->element->kind == ZX_VOID || type->element->kind == ZX_NULL) {
+      type = type->result;
+    } else if (type->result->kind == ZX_VOID || type->result->kind == ZX_NULL) {
+      type = type->element;
+    } else {
+      return 0;
+    }
+  }
+  return frontend_empty_structure(type);
+}
+
+/* Strict equality can identify a primitive value, including an enum
+ * member or unique symbol. Reference identity establishes only object
+ * because two views of the same value need not expose the same members. */
+static Type *unknown_equal(Frontend *f, Node *operand) {
+  Type *other = operand->type;
+  /* Reducing an intersection can return one of its constituents. */
+  Node *decl =
+      operand->kind == N_NAME && operand->symbol ? operand->symbol->declaration : NULL;
+  if ((decl && decl->annotation && decl->annotation->kind == N_TYPE_INTERSECTION) ||
+      (other->syntax && (other->syntax->kind == N_TYPE_INTERSECTION ||
+                         other->syntax->kind == N_TYPE_PARAMETER))) {
+    return NULL;
+  }
+  switch (other->kind) {
+  case TYPE_LITERAL:
+  case ZX_STRING:
+  case ZX_NUMBER:
+  case ZX_BOOLEAN:
+  case TYPE_BIGINT:
+  case TYPE_SYMBOL:
+  case ZX_VOID:
+  case ZX_NULL:
+    return other;
+  case ZX_OBJECT:
+  case ZX_FUNCTION:
+  case ZX_ARRAY:
+  case TYPE_ELEMENT:
+  case TYPE_PROMISE:
+  case TYPE_NON_PRIMITIVE:
+    return frontend_primitive(f, TYPE_NON_PRIMITIVE);
+  default:
+    return NULL;
+  }
 }
 
 void check_narrow(Check *c, Node *n, int truth) {
@@ -814,11 +911,16 @@ void check_narrow(Check *c, Node *n, int truth) {
       if (equal && !loose) {
         for (int side = 0; side < 2; side++) {
           Node *member = side ? n->a : n->b;
-          Type *other = (side ? n->b : n->a)->type;
-          if (other && member->kind == N_NAME && member->type &&
-              member->type->kind == TYPE_UNION &&
-              (side ? n->b : n->a)->kind == N_NAME && other->kind != TYPE_ANY &&
-              other->kind != TYPE_UNKNOWN) {
+          Node *operand = side ? n->b : n->a;
+          Type *other = operand->type;
+          if (other && member->type &&
+              (member->kind == N_NAME || member->kind == N_GET ||
+               member->kind == N_INDEX) &&
+              unknown_operand(member->type, other)) {
+            check_remember(c, member, unknown_equal(f, operand));
+          } else if (other && member->kind == N_NAME && member->type &&
+                     member->type->kind == TYPE_UNION && operand->kind == N_NAME &&
+                     other->kind != TYPE_ANY && other->kind != TYPE_UNKNOWN) {
             Type *selected = equal_parts(f, member->type, other);
             if (!selected) {
               selected = frontend_primitive(f, TYPE_NEVER);
@@ -902,6 +1004,16 @@ void check_narrow(Check *c, Node *n, int truth) {
           }
           type = frontend_symbol_type(f, value->symbol);
         }
+        if (!equal && type->kind == TYPE_UNKNOWN && !type->syntax) {
+          Type *present = non_nullish_unknown(f, value);
+          if (!loose) {
+            Type *other = literal->kind == N_NULL ? frontend_undefined(f)
+                                                  : frontend_primitive(f, ZX_NULL);
+            present = check_union(f, present, other);
+          }
+          check_remember(c, value, present);
+          return;
+        }
         if (loose) {
           Type *result =
               equal ? check_union(f, select_kind(f, type, ZX_NULL, 1),
@@ -976,7 +1088,9 @@ void check_narrow(Check *c, Node *n, int truth) {
       t = frontend_infer(f, c->scope, n);
     }
     Type *bound = union_bound(t) ? t->element : t;
-    Type *selected = check_without(f, check_without(f, bound, ZX_VOID), ZX_NULL);
+    Type *selected = t->kind == TYPE_UNKNOWN && !t->syntax
+                         ? non_nullish_unknown(f, n)
+                         : check_without(f, check_without(f, bound, ZX_VOID), ZX_NULL);
     prove_assigned(c, n, t == bound ? selected : refine_bound(f, t, selected));
   }
   if ((n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX) &&

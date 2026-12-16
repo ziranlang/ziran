@@ -18,6 +18,7 @@ typedef struct {
   uint32_t start, edges[2], count;
   int seen, signature;
   uint32_t params, *types;
+  uint32_t scratch, high, clear;
 } Block03;
 
 typedef struct {
@@ -541,6 +542,9 @@ static void transfer03(Decode03 *d, uint32_t *edge) {
   if (temp > d->fn->registers) {
     d->fn->registers = temp;
   }
+  if (temp > d->cfg[d->block].scratch) {
+    d->cfg[d->block].scratch = temp;
+  }
   for (unsigned i = 0; i < n; i++) {
     move03(d, base + i, src[i]);
   }
@@ -930,6 +934,7 @@ static void decode_op03(Decode03 *d, int last) {
     if (op == V3_SCOPE_EXIT) {
       require03(in, d->block != 0, "scope exit from entry");
       emit03(d, ZX_OP_CLEAR, 2)[0] = a[1];
+      d->cfg[d->block].clear = d->fn->length;
     }
     if (a[0] != d->block + 1) {
       emit03(d, ZX_OP_JUMP, 1)[0] = a[0];
@@ -1027,6 +1032,8 @@ static void blocks03(Decode03 *d) {
   for (d->block = 0; d->block < d->blocks; d->block++) {
     d->reg = base;
     d->cfg[d->block].start = fn->length;
+    d->cfg[d->block].scratch = base;
+    d->cfg[d->block].clear = 0;
     uint32_t params = vector03(in, 4);
     if (d->block) {
       signature03(d, &d->cfg[d->block], params);
@@ -1059,8 +1066,64 @@ static void blocks03(Decode03 *d) {
     for (uint32_t i = 0; i < ops; i++) {
       decode_op03(d, i + 1 == ops);
     }
+    if (d->reg > d->cfg[d->block].scratch) {
+      d->cfg[d->block].scratch = d->reg;
+    }
     if (!d->block) {
       d->base = base = d->reg;
+    }
+  }
+}
+
+/* A scratch slot can retain a value from an ordinary predecessor, including a
+ * longer loop iteration. Propagate the greatest possibly occupied end across
+ * the CFG. Scope exits kill the suffix after their transferred parameters;
+ * parallel-copy snapshots are included in each block's scratch high-water.
+ * Entry values, shared definitions and promoted cells are outside this range. */
+static void clear_ranges03(Decode03 *d, uint32_t *work) {
+  int any = 0;
+  for (uint32_t i = 0; i < d->blocks; i++) {
+    d->cfg[i].seen = 0;
+    d->cfg[i].high = 0;
+    any |= d->cfg[i].clear != 0;
+  }
+  if (!any) {
+    return;
+  }
+  /* seen bit 0 means reached, bit 1 means queued. A block with an empty
+   * incoming range still has to be visited to account for its own writes. */
+  uint32_t head = 0, tail = d->blocks == 1 ? 0 : 1, count = 1;
+  work[0] = 0;
+  d->cfg[0].seen = 3;
+  while (count) {
+    Block03 *b = &d->cfg[work[head]];
+    head = head + 1 == d->blocks ? 0 : head + 1;
+    count--;
+    b->seen &= ~2;
+    uint32_t high = b->high > b->scratch ? b->high : b->scratch;
+    if (b->clear) {
+      uint32_t keep = d->fn->code[b->clear - 1].args[0];
+      high = high < keep ? high : keep;
+    }
+    for (uint32_t k = 0; k < b->count; k++) {
+      Block03 *next = &d->cfg[b->edges[k]];
+      if (!(next->seen & 1) || high > next->high) {
+        next->high = high;
+        if (!(next->seen & 2)) {
+          work[tail] = b->edges[k];
+          tail = tail + 1 == d->blocks ? 0 : tail + 1;
+          count++;
+        }
+        next->seen |= 3;
+      }
+    }
+  }
+  for (uint32_t i = 0; i < d->blocks; i++) {
+    Block03 *b = &d->cfg[i];
+    if (b->clear) {
+      uint32_t *args = d->fn->code[b->clear - 1].args;
+      uint32_t high = b->high > b->scratch ? b->high : b->scratch;
+      args[1] = high > args[0] ? high - args[0] : 0;
     }
   }
 }
@@ -1138,6 +1201,7 @@ static void body03(Decode03 *d) {
       *dest = *dest < d->blocks ? d->cfg[*dest].start : *dest - d->blocks;
     }
   }
+  clear_ranges03(d, work);
   promote03(fn);
   free(work);
   for (uint32_t i = 1; i < d->blocks; i++) {

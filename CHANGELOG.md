@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Bound ZX04 scope-exit clearing to scratch slots that can retain values across
+  branches and loops, including parallel-copy snapshots. Preserve portable image
+  bytes and GC roots; the targeted native Base64 median fell by 15.0%.
+
 - Size native images from cached encoded dimensions and their natural aspect
   ratio, honoring authored dimensions, automatic sizing, CSS aspect ratio and
   maximum width. Resolve inline image percentages against their containing line

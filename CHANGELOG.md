@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Keep Markdown image resolver declarations consistent with pending image values
+  and refresh exact peer pins. Generate example helper declarations from their
+  C99 exports when checking source imports.
+
 - Preserve Tcl double widget option values and delete array slices with normalized
   bounds and strides. Verify both Python regressions against CPython, including
   invalid slices and numeric-looking strings that must remain strings.

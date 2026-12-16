@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Report all 162 [ZX04 and cleverWASM workloads](plans/zx04/suites/cleverwasm.md)
+  on Linux. Show 65 matched results and 97 unpaired cases, compare the original
+  60 separately and reject reports with missing ZX04 execution evidence.
+
 - Count Lua UTF-8 bytes and terminal cells correctly in the shared text module.
   Package HTTP browser providers with their `host-suspension` feature intact.
 

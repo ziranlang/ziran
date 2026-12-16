@@ -367,11 +367,11 @@ are necessary to preserve the tested semantics.
 
 The [native backend comparison](native-probe.md) isolated byte-view access
 as the largest cost in the numeric fixture. Both executors now borrow a
-checked view for pure loops. Keep the per-read bound until the whole range
-is proven. Callback mutation and detachment checks passed.
+checked view for pure loops. A shared proof moves bounds checks to batch
+entry for unit-stride scans. Packaged C improved on both the mixed fixture
+and Adler-32. Portable medians changed by less than 1% in the slower direction.
+Callback mutation, detachment and index boundary checks passed.
 
-- [ ] Prove the complete index range for a nonempty byte scan and compare
-      against the existing checked read on a second consumer.
 - [ ] Measure the first presented frame and input in Inner Breeze with a
       verified guest, including interrupted downloads and offline reopening.
 - [ ] Extend the five-body comparison to allocating functions, exceptions,

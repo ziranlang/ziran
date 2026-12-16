@@ -316,6 +316,10 @@ static int zx_trace_run(ZxRuntime *r, const ZxScalarTrace *primary, ZxFrame *fra
       v[i] = value->number;
     }
   }
+  if (bytes.data && wide == ZX_TRACE_REGS && zx_trace_byte_range(t)) {
+    const ZxTraceStep *test = t->steps + t->invariant;
+    zx_trace_check_range(&bytes, v[test->left], v[test->right]);
+  }
   /* The delayed append must never hide a new element from the iterator.
      The source and destination remain fixed until the batch retires. */
   ZxHeap *destination =

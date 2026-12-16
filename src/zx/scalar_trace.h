@@ -825,6 +825,38 @@ static inline int zx_trace_sample(const ZxScalarTrace *t, unsigned id,
   return 1;
 }
 
+/* Every read must follow the entry test i < end, use that same i and
+   advance it by exactly one on the backedge. Other carried values may
+   change freely, but the upper bound must stay invariant. */
+static inline int zx_trace_byte_range(const ZxScalarTrace *t) {
+  unsigned k = t->invariant;
+  if (!t->byte_source || t->unrolled || k + 2 >= t->count) {
+    return 0;
+  }
+  const ZxTraceStep *test = t->steps + k;
+  unsigned index = test->left, end = test->right;
+  if (test->op != ZX_GUARD_LT || test[1].op != ZX_TRACE_TRUE ||
+      test[1].left != ZX_TRACE_REGS + k || index >= ZX_TRACE_REGS ||
+      end >= ZX_TRACE_REGS || t->type[index] != ZX_NUMBER ||
+      t->type[end] != ZX_NUMBER || t->alias[end] != end) {
+    return 0;
+  }
+  for (unsigned i = 0; i < t->count; ++i) {
+    if (t->steps[i].op == ZX_TRACE_JS_ITEM &&
+        (i < k + 2 || t->steps[i].right != index)) {
+      return 0;
+    }
+  }
+  unsigned next = t->alias[index];
+  if (next < ZX_TRACE_REGS || next >= ZX_TRACE_REGS + t->count) {
+    return 0;
+  }
+  const ZxTraceStep *add = t->steps + (next - ZX_TRACE_REGS);
+  double stride;
+  return add->op == ZX_TRACE_PLAIN && add->left == index &&
+         zx_trace_sample(t, add->right, NULL, 0, &stride) && stride == 1;
+}
+
 static inline unsigned zx_trace_limit(const ZxScalarTrace *t) {
   return ZX_TRACE_BATCH / (1 + t->unrolled);
 }

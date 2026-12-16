@@ -132,6 +132,11 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Support single-inheritance Python abstract classes, class decorators and
+  virtual subclass registration. Invalidate cached subclass checks after
+  registration and apply updated abstract methods to new instances. Build
+  the `numbers` hierarchy with the same `ABCMeta` machinery.
+
 - Export Python `errno` constants from the compiler’s C library and preserve
   the CPython 3.13 alias order in `errorcode`. Keep exception argument tuples
   on failed dictionary lookups and format missing keys with their Python repr.

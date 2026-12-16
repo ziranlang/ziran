@@ -179,6 +179,27 @@ linux portable   bf21f4774a545d80833f24193637b1fc57c7074b64218bbb0381c031eebde90
 linux adaptive   42da0ceaa00bbb7019fd0a10a3e17d2fe39ca5f197ac30e8ce34c211b677364e
 ```
 
+### Shared emitter recheck
+
+After the [operand changes](https://git.waozi.xyz/ziran/ziran/commit/1fb17fb1281377b8741f3361a06eaaf38c5149f0)
+and [numeric lowering update](https://git.waozi.xyz/ziran/ziran/commit/cedef899e9c689d201d6c6199464d30173c23393),
+the direct guest check passed on both targets again. The emitter's Git blob
+was `49c69cf882d769fbac6651cdf6e7179ad77b1941`. The replacement and suspended
+return cases also passed. These single pairs are separate from the original
+three-pair comparison.
+
+| Target | Portable ms | Adaptive ms | Adaptive portable / native entries | Peak RSS KiB, portable / adaptive |
+| --- | ---: | ---: | ---: | ---: |
+| Moto e6 play | 4,702.424 | 957.210 | 1,064 / 757 | 3,652 / 51,412 |
+| Linux x86-64 | 213.136 | 57.915 | 673 / 1,148 | 3,216 / 63,600 |
+
+```text
+arm portable     1055647e7e469ec3c6eaa2cab8ce85acbc1a1116d8295a5d05f89e9940066303
+arm adaptive     fd503615a4010f8c62994c534d82b8edb9278fcbd7ee7d7f8d196090c455c180
+linux portable   fff61eb888090d7e8254ad129f7140739ce203d7f85afc967cda58ce73259a24
+linux adaptive   e1c193c659824c9df3e52e4dd519cf6b1b80f76b52521c613c19fbcfed97cdb3
+```
+
 ## Inner Breeze on the Moto e6 play
 
 The Android API 28 debug host downloaded the 4,752-byte Breeze Pacer
@@ -216,7 +237,7 @@ the pixels of every individual buffer.
 
 ### First series, debug builds 13 and 14
 
-The [120 observations](adaptive-guest-opens.csv) contain 30 cold and 30
+The [first 120 observations](adaptive-guest-opens.csv) contain 30 cold and 30
 warm opens in each configuration. Each `*_us` time is in microseconds from
 that tap, except `open_intervals_us`, which lists successive presentation
 intervals within 500 ms of tapping Open. The battery temperature, Android
@@ -311,7 +332,137 @@ build 15 APK     6359bbf6ec76c2c692834c98f6a40093abf4f617f5930c318d0ba5966692087
 build 15 app.zx  2ae38f949c3b8b6b19a2c90f778ea29e2225eac6d52a1a7a00fd30f51e8b0a70
 ```
 
-Keep this mode opt-in. The measured memory regression exceeds the 5% gate.
-The compute-heavy example benefits from compilation. These data establish
-no reliable speedup for Pacer. ARM64, channel approval and the production
-catalog remain unverified.
+### Repeat with identical host and guest images
+
+The repeat reversed the order, starting with adaptive build 17. Portable
+build 18 and the final adaptive build 19 contained the same `assets/app.zx`.
+The Android bytecode and every native library in builds 17 and 19 matched
+byte for byte, including the compiler plugin. Both carried all 12 files
+from the staged notices directory. The portable package omitted the plugin
+and its dependencies. Build times from the build script were 55, 49 and
+54 seconds respectively. Builds 17 and 19 were 105,364,634 bytes each.
+Build 18 was 63,620,413 bytes, a difference of 41,744,221 bytes.
+
+```text
+host app.zx      c9c7d827ac290f90fbb017d9141b9affb5e8b319450dce6c3ca7ba178d65d243
+build 17 APK     7c256ae3854f4d18cc6862623f057b89697c48fcfada0ee868b8d388ddd50c2e
+build 18 APK     142f96c415235f13b89a36cf3270f0e8bfd44c9cdda39d14fbadbaaaba796398
+build 19 APK     12a912dfcb9d1244cb0d790763bb812039356400e30031d500f3de2ba216eb71
+libzxguest.so    191d0a4aef867d2e50b3b4da894e0cf6a5c5a36aef3d91ea215b2434885999e3
+libLLVM.so       3ddcb7e1ca0395e08d6b0dfabfaf70b84a675f31f14b583106ee06a320c56983
+```
+
+The visual check ran before each series of 30 pairs. The adaptive guest
+showed 343 → 344 → 384, reopened at 384 and reached 385. The portable guest
+showed 486 → 487 → 527, reopened at 527 and reached 528. Each first action
+used 15 portable entries. Both hosts observed 83 broker calls, then 3 after
+reopening, without a decline. Both instances made 258 entries before close
+and 15 after reopening. Build 17 ran 100 of the first 258 natively, including
+35 calls to `hostedView`, 33 to `completeRound` and 32 to `save`. Compilation
+took 541.317 ms on the worker. The second open used only portable entries.
+
+### Presentation with identical images
+
+The [second 120 observations](adaptive-guest-opens.csv) use build numbers 18
+and 17. All 360 actions had a matching presentation. Maximum absolute skew
+between the matched Android frame completion and SurfaceFlinger submission
+was 3.533 ms portable and 1.002 ms adaptive. Each mode logged 990 portable
+entries, no native entries and no compilation attempts. All 60 one-action
+sessions in each mode closed before a worker was needed.
+
+| Event in ms | Portable median / p95 / max | Adaptive median / p95 / max |
+| --- | ---: | ---: |
+| Host launch | 1,808.5 / 1,888 / 2,058 | 1,798 / 1,858 / 1,988 |
+| Cold Open | 95.526 / 134.034 / 134.845 | 94.160 / 133.631 / 134.380 |
+| Cold first input | 69.827 / 75.466 / 80.052 | 70.315 / 80.508 / 81.971 |
+| Cold Close | 47.149 / 50.881 / 64.334 | 41.341 / 50.971 / 51.240 |
+| Warm Open | 68.459 / 85.956 / 95.894 | 63.839 / 93.687 / 95.331 |
+| Warm first input | 59.676 / 77.829 / 79.021 | 61.561 / 86.175 / 109.973 |
+| Warm Close | 39.315 / 45.286 / 45.698 | 39.766 / 49.962 / 67.757 |
+| Open frame interval, 90 per build | 34.638 / 52.048 / 104.291 | 34.636 / 51.967 / 52.059 |
+
+Input p95 rose 5.042 ms (6.68%) cold and 8.346 ms (10.72%) warm. Warm Open
+and Close p95 rose 7.731 ms (8.99%) and 4.676 ms (10.32%). Open frame
+interval p95 fell 0.081 ms (0.16%). Median PSS after closing both instances
+was 203,312.5 KiB portable and 205,092.5 KiB adaptive.
+
+The adaptive battery reading stayed at 32 °C. Portable pairs 1–19 recorded
+32 °C, then 33 °C. Comparing just pairs 1–19, cold input p95 rose from
+80.052 to 81.971 ms (2.40%) and warm input from 79.021 to 109.973 ms
+(39.17%). With 19 observations nearest-rank p95 is the maximum. In the
+slowest warm adaptive action, pair 16, the frame was submitted at 58.061 ms
+and waited 51.912 ms for presentation. The full-series warm input p95 in
+pair 5 spent 62.383 ms through touch up and 23.792 ms after it. Neither
+sample overlapped compilation. These runs show a latency regression under
+the measured conditions. They do not establish its cause.
+
+### Sustained interaction with identical images
+
+In a fresh process, the portable counter went from 588 to 628 in 40 taps,
+remained at 628 across Home and resume, then reached 629. Adaptive went
+from 445 to 485, resumed at 485 and reached 486. These starting values also
+confirm all 60 single-round increments in each preceding series. Both runs
+made 83 broker calls with no declines. The portable build ran all 258 guest
+entries portably. The adaptive build ran 157 portably and 101 natively,
+including 36 in `hostedView`, 33 in `completeRound` and 32 in `save`. The
+three compilations took 235.731, 35.453 and 33.631 ms on the worker.
+
+Each of the 40 actions per build had one matching presentation after touch
+up. The maximum frame completion to submission skew was 1.104 ms. The
+first tap was slowest in both runs. It took 64.140 ms portable and 92.367 ms
+adaptive through touch up. The battery read 33 °C before the first portable
+batch and 32 °C at all other samples in both runs.
+
+| Measurement | Portable | Adaptive | Change |
+| --- | ---: | ---: | ---: |
+| Tap to presentation median, ms | 47.214 | 47.096 | −0.25% |
+| Tap to presentation p95, ms | 66.658 | 65.733 | −1.39% |
+| Tap to presentation worst, ms | 85.302 | 129.905 | +52.29% |
+| Peak sampled PSS, bytes | 209,238,016 | 252,720,128 | +20.78% |
+| Peak process RSS, bytes | 243,539,968 | 274,915,328 | +12.88% |
+
+The adaptive PSS increase after ten taps was 46,617 KiB, of which shared
+library mappings accounted for 43,955 KiB. After close those mappings still
+occupied 43,833 KiB more than before input. The portable increase for the
+same mappings after close was 23 KiB. Process peak RSS includes launch.
+
+<details>
+<summary>Measured tap to presentation times in microseconds</summary>
+
+Each line corresponds to a batch of ten consecutive taps. The action after
+resume is excluded.
+
+```text
+portable 85302 49548 47958 36531 51443 41477 51971 38337 34278 47262
+portable 47581 56908 59683 46861 49782 36395 48232 39785 35118 65897
+portable 74448 34775 46360 66658 47418 38645 33292 45568 38893 47166
+portable 39166 48342 38286 34484 47671 52171 36739 49198 51499 41202
+adaptive 129905 65733 50330 44217 52012 45117 36716 47884 53388 64146
+adaptive 53887 44660 35210 46560 40893 52356 45187 51799 50549 45516
+adaptive 46938 39195 48761 51972 54797 47255 38489 48406 40674 36236
+adaptive 60173 39182 50091 38492 33174 46369 39026 68991 46491 50237
+```
+
+</details>
+
+### Installed development build and decision
+
+The installed APK for `xyz.waozi.inbe.debug` on the Moto matched the signed
+build 19 hash above. The package manager reported minimum API 28 and target
+36. With the catalog server disconnected, **Apps → Guests → Breeze Pacer →
+Open** displayed 629 rounds. The first action reached 630 with 15 portable
+entries and no native entries. Another 40 actions reached 670. Reopening
+showed 670 and the next action reached 671. The broker accepted 83 calls
+and then 3. Across the first instance, the guest ran 158 entries portably
+and 100 natively (35, 33 and 32 for the same three bodies). Compilation took
+434.041 ms in total. Reopening ran 15 portable entries and started no worker.
+
+Keep adaptive execution opt-in. The latency and memory regressions exceed
+the 5% investigation threshold. The compute-heavy example benefits from
+compilation. There is no reliable speedup for Pacer or comparison to Wasm.
+The largest memory cost is in shared library mappings. The next question is
+whether the same LLVM backend can reduce that cost enough to justify enabling
+it for other workloads. The Moto is ARMv7 only. Physical ARM64, rotation,
+interrupted download and signed revocation on the phone, production catalog
+availability and channel approval remain unverified. The download log confirms
+one successful request for the guest image but lacks a transfer end timestamp.

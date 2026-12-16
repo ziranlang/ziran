@@ -84,6 +84,18 @@ const collectFour = (op: string, asList = false) =>
       assign(`item${i}`, asList ? list(next(cursor)) : next(cursor))
     )
   ]);
+const outer = variable("outer"),
+  inner = variable("inner"),
+  middle = variable("middle"),
+  nested = variable("nested"),
+  cube = method(np("arange", 12), "reshape", 2, 3, 2);
+const nestedSetup = (axes: Expr, ...options: Arg[]) => [
+  assign("target", cube),
+  assign("nested", np("nested_iters", x, axes, ...options)),
+  assign("outer", index(nested, 0)),
+  assign("inner", index(nested, 1))
+];
+const nestedAxes = array(array(1), array(0, 2));
 export const numpyIndexCases = [
   run("take", a, array(2, 0), 1),
   run("take_along_axis", arr, np("array", idx), 1),
@@ -569,6 +581,307 @@ export const numpyIndexCases = [
       assign("exhausted", done(cursor))
     ],
     "nditer-context"
+  ),
+  probe(
+    "nested_iters",
+    array(
+      self(outer),
+      self(inner),
+      field(outer, "itersize"),
+      field(inner, "itersize"),
+      field(outer, "multi_index"),
+      field(inner, "multi_index"),
+      list(field(outer, "value")),
+      list(field(inner, "value"))
+    ),
+    nestedSetup(nestedAxes, array("multi_index")),
+    "nested-iters-initial-state"
+  ),
+  probe(
+    "nested_iters",
+    array(
+      variable("first"),
+      variable("second"),
+      variable("parent"),
+      list(field(inner, "value")),
+      field(inner, "multi_index")
+    ),
+    [
+      ...nestedSetup(nestedAxes, array("multi_index")),
+      assign("first", list(next(inner))),
+      assign("second", list(next(inner))),
+      assign("parent", list(next(outer)))
+    ],
+    "nested-iters-first-parent-preserves-child"
+  ),
+  probe(
+    "nested_iters",
+    array(list(field(inner, "value")), field(inner, "multi_index"), list(next(inner))),
+    [
+      ...nestedSetup(nestedAxes, array("multi_index")),
+      advance(inner),
+      advance(inner),
+      advance(outer),
+      advance(outer)
+    ],
+    "nested-iters-parent-next-resets-child"
+  ),
+  probe(
+    "nested_iters",
+    array(
+      variable("advanced"),
+      variable("before"),
+      list(field(inner, "value")),
+      field(inner, "multi_index"),
+      list(next(outer)),
+      list(next(inner))
+    ),
+    [
+      ...nestedSetup(nestedAxes, array("multi_index")),
+      assign("advanced", method(outer, "iternext")),
+      assign("before", list(next(inner))),
+      advance(inner),
+      step(method(outer, "reset"))
+    ],
+    "nested-iters-reset-descendants"
+  ),
+  probe(
+    "nested_iters",
+    array(
+      variable("exhausted"),
+      list(field(inner, "value")),
+      field(inner, "finished"),
+      done(outer)
+    ),
+    [
+      ...nestedSetup(nestedAxes),
+      step(method(outer, "iternext")),
+      step(method(outer, "iternext")),
+      advance(inner),
+      advance(inner),
+      assign("exhausted", method(outer, "iternext"))
+    ],
+    "nested-iters-exhaustion-preserves-child"
+  ),
+  probe(
+    "nested_iters",
+    array(
+      variable("before"),
+      variable("after"),
+      list(field(middle, "value")),
+      list(field(inner, "value"))
+    ),
+    [
+      assign("target", cube),
+      assign("nested", np("nested_iters", x, array(array(0), array(1), array(2)))),
+      assign("outer", index(nested, 0)),
+      assign("middle", index(nested, 1)),
+      assign("inner", index(nested, 2)),
+      advance(inner),
+      advance(inner),
+      step(method(middle, "iternext")),
+      assign("before", list(field(inner, "value"))),
+      step(method(outer, "iternext")),
+      assign("after", list(field(inner, "value"))),
+      step(method(outer, "reset"))
+    ],
+    "nested-iters-three-level-reset"
+  ),
+  probe(
+    "nested_iters",
+    array(
+      variable("retained"),
+      list(variable("view")),
+      list(x),
+      field(field(variable("view"), "flags"), "writeable"),
+      field(field(variable("view"), "flags"), "owndata")
+    ),
+    [
+      ...nestedSetup(nestedAxes, null, array("readwrite")),
+      assign("view", next(inner)),
+      step(method(variable("view"), "fill", 9)),
+      step(method(outer, "iternext")),
+      step(method(field(inner, "value"), "fill", 8)),
+      assign("retained", list(variable("view"))),
+      step(method(outer, "reset"))
+    ],
+    "nested-iters-writable-retained-view"
+  ),
+  ...["C", "F", "A", "K"].map((order) =>
+    probe(
+      "nested_iters",
+      array(
+        array(...[0, 1, 2, 3, 4, 5].map((i) => variable(`value${i}`))),
+        field(outer, "multi_index"),
+        list(field(inner, "value"))
+      ),
+      [
+        ...nestedSetup(
+          array(array(1, 0), array(2)),
+          array("multi_index"),
+          null,
+          null,
+          order
+        ),
+        ...[0, 1, 2, 3, 4, 5].map((i) => assign(`value${i}`, list(next(outer))))
+      ],
+      `nested-iters-order-${order}`
+    )
+  ),
+  ...["c_index", "f_index"].map((flag) =>
+    probe(
+      "nested_iters",
+      array(
+        field(outer, "index"),
+        field(outer, "iterindex"),
+        field(outer, "multi_index"),
+        field(inner, "index"),
+        field(inner, "iterindex")
+      ),
+      [
+        ...nestedSetup(
+          array(array(0, 1), array(2)),
+          array("multi_index", flag),
+          null,
+          null,
+          "F"
+        ),
+        advance(outer),
+        advance(outer),
+        advance(outer),
+        advance(inner),
+        advance(inner)
+      ],
+      `nested-iters-${flag}`
+    )
+  ),
+  probe(
+    "nested_iters",
+    array(
+      field(outer, "itersize"),
+      field(inner, "itersize"),
+      list(index(variable("before"), 0)),
+      list(index(variable("before"), 1)),
+      list(index(variable("after"), 0)),
+      list(index(variable("after"), 1))
+    ),
+    [
+      assign("target", method(np("arange", 6), "reshape", 2, 3)),
+      assign(
+        "nested",
+        np(
+          "nested_iters",
+          array(x, np("array", array(array(10, 20, 30)))),
+          array(array(0), array(1))
+        )
+      ),
+      assign("outer", index(nested, 0)),
+      assign("inner", index(nested, 1)),
+      advance(inner),
+      assign("before", next(inner)),
+      step(method(outer, "iternext")),
+      assign("after", next(inner))
+    ],
+    "nested-iters-broadcast-operands"
+  ),
+  ...[array(array(), array()), array(array(0), array()), array(array(), array(1))].map(
+    (axes, i) =>
+      probe(
+        "nested_iters",
+        array(
+          field(outer, "itersize"),
+          field(inner, "itersize"),
+          list(next(outer)),
+          list(next(inner))
+        ),
+        nestedSetup(axes),
+        `nested-iters-empty-group-${i}`
+      )
+  ),
+  ...[array(0, 3), array(2, 0), array(0, 0)].map((shape, i) =>
+    probe(
+      "nested_iters",
+      array(
+        field(outer, "itersize"),
+        field(inner, "itersize"),
+        field(outer, "finished"),
+        field(inner, "finished")
+      ),
+      [
+        assign(
+          "nested",
+          np(
+            "nested_iters",
+            np("empty", shape),
+            array(array(0), array(1)),
+            array("zerosize_ok")
+          )
+        ),
+        assign("outer", index(nested, 0)),
+        assign("inner", index(nested, 1))
+      ],
+      `nested-iters-zerosize-${i}`
+    )
+  ),
+  probe(
+    "nested_iters",
+    array(list(field(inner, "value")), field(inner, "finished")),
+    [...nestedSetup(nestedAxes), step(method(outer, "close"))],
+    "nested-iters-parent-close-keeps-child"
+  ),
+  ...[
+    null,
+    array(),
+    array(array(0)),
+    array(0, 1),
+    array(array(0), array(0)),
+    array(array(-1), array(0)),
+    array(array(64), array(0)),
+    array(array(null), array(1)),
+    array(array(0.5), array(1)),
+    array(array(3), array(0))
+  ].map((axes, i) =>
+    failure(
+      "nested_iters",
+      `nested-iters-axes-error-${i}`,
+      partial("partial", member("np", "nested_iters"), cube, axes, array())
+    )
+  ),
+  failure(
+    "nested_iters",
+    "nested-iters-remapped-broadcast-error",
+    partial(
+      "partial",
+      member("np", "nested_iters"),
+      array(quad, np("array", array(1, 2, 3))),
+      array(array(0), array(1))
+    )
+  ),
+  failure(
+    "nested_iters",
+    "nested-iters-operand-rank-error",
+    partial(
+      "partial",
+      member("np", "nested_iters"),
+      array(quad, np("array", array(1))),
+      array(array(0), array(1))
+    )
+  ),
+  failure(
+    "nested_iters",
+    "nested-iters-readonly-error",
+    partial("partial", field(variable("view"), "fill"), 9),
+    [...nestedSetup(nestedAxes), assign("view", next(inner))]
+  ),
+  failure(
+    "nested_iters",
+    "nested-iters-zero-size-error",
+    partial(
+      "partial",
+      member("np", "nested_iters"),
+      np("empty", array(0, 2)),
+      array(array(0), array(1))
+    )
   ),
   failure(
     "ndindex",

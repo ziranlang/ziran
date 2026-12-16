@@ -4,6 +4,49 @@ The inventory remains 118 public names, including the selected `urllib.parse`
 surface. Exercising a name is not proof that all its arguments, states, nested
 names or transport options work. No ABI compatibility is claimed.
 
+## Final Python helper and peer closure recheck
+
+The parent-owned Python argument/header separation and exception/iterator
+fixes are pinned at `3e8149422b0b62524bd59f37b3bca4bead43be1f`.
+The unchanged **307 Requests cases pass on all seven required paths** in
+managed `701554aabe9cd6b14f56072e0064d56d2307`: Python ZX/native,
+TypeScript, JavaScript, Java, Lua and C99. The inventory stays **118 names,
+118 exercised and zero untested**; argument/transport edge gaps below remain.
+`/tmp/ziran-requests307-header-final.json` records
+`2026-12-16T18:40:55.442Z`, SDK base
+`376de6d0df7fb7935245013e7a72c12544fec416`, capture
+`2e0909217b4ea6e302f6258d54b2cc3b18ac6dd821965eac22bfe4c302d92b31`
+and frozen imports
+`042f3755595a92aacee0a6be3f82e8e1bd002073dbb6394de2639825a164619b`.
+Capture, artifacts and imports are stable. Dirty-source provenance remains
+explicit; this is neither a clean publication nor a binary-compatibility claim.
+
+The 48 affected example cells in
+`31f4eb1f9a52844549cd562a5280f5fe5532` all pass. Staged urllib/re
+packages pass in `1c93726d59524478bee3c31626d5f10b0f7b`.
+The first Requests package attempt,
+`6e3976728c7bd9ac4cd2090df546418586ed`, correctly rejects its stale HTTP
+pin instead of selecting another peer. Coordination with the distribution
+owner produces forward manifest-only files/HTTP/Zip revisions for the current
+SDK byte/text peers; independent Breeze locks retain their own tested commits.
+The SDK pins are committed in parent checkpoint `376de6d0`.
+
+Corrected staged Requests and compression package builds and verification
+pass in `6c89d222ad96864c01b199787ab22b1b9429`, selecting forward HTTP
+`6f8dd554d954` and Zip `1054a8ed815c`. The Requests manifest is committed
+at `3b83a70e059e`, compression at `65f223f618ce`, urllib at
+`60a0d5bbc2bd` and regex at `7522b15ebc5e`; all four are pushed, CI not
+checked yet. These are dependency-only revisions of the tested bodies.
+Package/toolchain dirty-state warnings remain explicit; no publication,
+release or installation occurred. Complete Python example report generation
+`506e9472399ef9c6d7b23f3e41bffa10d303` accepts 408 frontend cells and
+six aggregate entry points, with the affected cells above refreshed.
+
+The saved parent core gate `8085dd880a8fd51a9a088089c73d6619a45a`
+was read and passes all nine workloads with unchanged output, work and timing
+budgets. This follows the earlier explicit failures below; no failed receipt
+is reclassified or budget widened.
+
 ## Research and reuse
 
 Examined the current C99 adapter (`modules/requests/{requests.c,models.h,

@@ -12,6 +12,107 @@ reads cited below. No upstream source text was imported for this milestone,
 and no clean-room provenance is claimed for pre-existing module code; this
 document records observed upstream behavior and this milestone's own edits only.
 
+## Linked nested iterator milestone
+
+Research for `nested_iters` checked the existing C99 cursor in
+`numpy_callable.h`, shared Python iterator/value protocols, NumPy coordinate,
+stride and broadcast helpers, and the pinned upstream
+[C wrapper](https://github.com/numpy/numpy/blob/v2.2.4/numpy/_core/src/multiarray/nditer_pywrap.c)
+and [API documentation](https://numpy.org/doc/2.2/reference/generated/numpy.nested_iters.html).
+The upstream wrapper requires `PyArrayObject`, Python's C API and NumPy's
+`NpyIter_AdvancedNew`; it is not an independently portable C99 primitive.
+Its BSD-3-Clause license permits reuse with notices, but importing it would
+also require the unported array/iterator runtime. No upstream source text is
+copied here. Reuse the existing Ziran C99 cursors, dtype/storage views and
+coordinate helpers, with axis groups, option defaults and linked state in
+the NumPy adapter. No neutral algorithm is duplicated into a frontend.
+
+Pinned reference jobs `551813619493226da828084875a187ba9c54`,
+`356b52d9c2c4064f6178c5c869d99c205dc4` and
+`d8d7cedb19022d3ab4090ceb85c9c1a0a0e2` establish absolute operand-axis
+mapping, empty groups, selected errors, contiguous traversal and state timing.
+The first parent `next()` preserves an already-started child; successful
+subsequent advances reset descendants. Exhausting a parent preserves its
+child's position. Parent close leaves children usable. Reference query
+`58b84968d598d0aa197150c674ccbbdd29d4` exited 139 while exploring a closed
+child; this supplies no passing observation and crash compatibility is not
+claimed.
+
+Initial implementation run `35ae14d736e50c0a885f919675a6a44a8627`
+matched 89 observations before an erroneous property access on a null axis.
+After fixing that boundary and the remapped-shape diagnostic, managed
+`b3fe9c66078699c326aee2d8160fc7a70a7b` matches all **99 observations** in
+`nested_iters.py` against NumPy 2.2.4 on Linux ZX and Chromium using the same
+image. This is separate from the frozen frontend comparison.
+
+The first focused seven-path run,
+`9212493cf5c60c23357ee5965faa0b2ab3ac`, records **34/35 all-path passes**,
+with stable capture/artifacts/imports. Only the explicit null-axes case fails
+on Lua: generic `functools.partial` trims a trailing nil before calling NumPy.
+The fixture now supplies an explicit empty flags list so that the axis slot
+reaches the adapter, and the adapter preserves a directly supplied nil slot
+before shared optional-argument parsing trims it. The partial helper's
+trailing-nil behavior remains a separate shared-library gap; this milestone
+does not claim it fixed. The failed receipt remains at
+`/tmp/ziran-nested-focused-v1/focused.json`.
+
+Corrected focused run `a8799d9925757ab95a57862fef1650aefee0` passes
+**35/35 on all seven paths**. Receipt
+`/tmp/ziran-nested-focused-v2/focused.json` records capture
+`1b78118d4be40ae672ac3075c54fe1d30f8284a0171a687e6c0453f975c2fe53`
+and frozen imports
+`1f4a250715adb2788b8abb9d7977a2fc43869736942dabb7d8b13becfde47053`,
+with stable capture/artifacts/imports. Managed
+`8203a6368e389af69c08b645bd21366b53b8` also passes a direct Lua nil-axes
+call and the new focused Python image in Chromium. The initial standalone Lua
+command `a4f2e7c5c3b860f163e0c39eca3da03aaf58` used an unsupported absolute
+Lua require path and never reached NumPy; the corrected command uses the
+supported relative import. No replacement runtime is involved.
+
+Full regression `701554aabe9cd6b14f56072e0064d56d2307` passes
+**696/696 on every required path**, including all 661 preceding cases:
+Python ZX/native, TypeScript, JavaScript, Java, Lua and C99. The fixed inventory
+is now **605 names, 577 exercised and 28 untested**. Raw report
+`/tmp/ziran-numpy696-nested-final.json` records
+`2026-12-16T18:40:26.980Z`, SDK base
+`73770b43d1a84ed3ba2ef9a94a83a9a7b58f5c9a`, capture
+`a0311cbd7180d76a2cb798531e1e055a49a8ef22608a2aea0ad84411613dafd4`
+and frozen imports
+`efc126c548396d872c057a64e50cef14e1cf843b5e8b03a906fee17f623f44c6`.
+All three stability flags are true; dirty-source provenance is retained.
+This verifies shared cursor regressions as well as the newly exercised member.
+
+Affected examples `_json`, Requests, urllib.parse, re, zlib, gzip, NumPy and
+NumPy.linalg pass all **48 frontend cells** in
+`31f4eb1f9a52844549cd562a5280f5fe5532`. These representative examples are
+separate from the upstream behavior comparison. The parent-owned core repair
+also passes the unchanged nine-workload `check:core` gate in saved job
+`8085dd880a8fd51a9a088089c73d6619a45a`; its actual terminal result was read.
+No budget or baseline was relaxed. This does not erase the earlier failed
+core gate recorded in the Requests research.
+
+Final dependency manifests select Python `3e8149422b0b`, regex
+`7522b15ebc5e` and compression `65f223f618ce`. Managed package build
+`afa92090ba5632ed02a0536b3ad7736633d8` builds both entries, then stops
+because staged verification needs an explicit launcher path. Corrected
+verification `506e9472399ef9c6d7b23f3e41bffa10d303` verifies those same
+artifacts with `--ziran ./ziran`; no build was substituted. Package and
+toolchain dirty-state warnings remain recorded. The same corrected command
+accepts the complete Python example report: 408 unique frontend cells and
+six aggregate entry points, merging the 48 affected cells above and the
+12 CSV cells from `315eb7a92c8cfa8f7f645d27a0e2f9f5269c` without
+changing other measured results. No package or site was published.
+
+All 661 previous case IDs and the independent **605-name denominator** are
+retained; the new cases attach to the existing `nested_iters` member. A focused
+receipt does not replace a full-suite measurement or update the published
+coverage counts. Remaining nested/nditer gaps include complete flags,
+buffering, requested dtypes, casting, allocation operands, general strided
+layouts, shape introspection/coalescing, all lifecycle methods and exact
+argument conversion/error timing. In particular the runtime's integer versus
+integral-float distinction is still incomplete. No eager coordinate/value
+materialization substitutes for the linked iterator implementation.
+
 ## Verified dependency closure recheck
 
 Managed `7353895339d9dc0d44afd5d1d54104878919` rechecks the unchanged

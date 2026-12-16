@@ -17,6 +17,27 @@ export function syntax(p: Probes) {
       diagnostic
     });
   }
+  run(
+    "ComparisonBeforeRegexpCallback",
+    String.raw`let n = 0;
+while (n < 1) {
+  const check = (text: string) => /[\x00\r\n\x1b]/.test(text);
+  print(check("clean"), check("\x00"), check("\r"), check("\n"), check("\x1b"));
+  n++;
+}`,
+    "false true true true true"
+  );
+  run(
+    "ComparisonBeforeRegexpArray",
+    String.raw`const values = [1 < 2].map(value => /[\r\n]/.test("\n")); print(values[0]);`,
+    "true"
+  );
+  run(
+    "NestedTypeArgumentDelimiters",
+    "print(identity<(n: number) => number>(n => n + 1)(4)); print(identity<[number, number]>([2, 3])[1]);",
+    "5\n3",
+    "function identity<T>(value: T): T { return value; }"
+  );
   run("ArrayLiteralExpression", "const a = [4, 2 + 3]; print(a.length, a[1]);", "2 5");
   run("ArrayType", 'const a: string[] = ["abc"]; print(a[0].length);', "3");
   run("AsExpression", 'const v: unknown = "abc"; print((v as string).length);', "3");

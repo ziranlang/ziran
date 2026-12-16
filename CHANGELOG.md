@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Stop TypeScript type-argument lookahead at enclosing expression delimiters,
+  so comparisons before callbacks with escaped regular expressions compile.
 - Replace `zx2c` and generated application C with LLVM IR. Native builds
   require Clang. `ziran emit-native` accepts saved images and standard input,
   supports `--functions-only` and rejects output that aliases the input.

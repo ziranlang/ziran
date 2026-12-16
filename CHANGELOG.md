@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Align Python, random and secrets with the same crypto and bytes revisions
+  used by the SDK.
+
 - Verify staged ZX packages with `zxpm verify --staged DIR` before installation.
   The verifier checks bundled files in place. `--directory` still checks the
   extracted files of an installed package.

@@ -131,6 +131,24 @@ static void record_write(Check *c, Node *target) {
   c->writes = write;
 }
 
+/* Function bodies are checked after their enclosing statements. Record
+ * the member declarations now so a returned function already exposes the
+ * properties assigned in its body. A merged namespace can declare the
+ * type of a property even after an earlier assignment to that property. */
+static void collect_function_member(Check *c, Node *owner, Node *target, Node *value) {
+  Symbol *symbol =
+      owner && owner->kind == N_NAME ? frontend_resolve(owner->symbol) : NULL;
+  Node *decl = symbol ? symbol->declaration : NULL;
+  Node *fn = decl && decl->kind == N_BIND && !decl->annotation ? decl->b : decl;
+  if (!fn || fn->kind != N_FUNCTION || (fn->flags & (F_CLASS | F_AMBIENT)) ||
+      decl->source != target->source) {
+    return;
+  }
+  FunctionMember *member = source_alloc(&c->frontend->arena, sizeof *member);
+  *member = (FunctionMember){fn, target, value, c->function_members};
+  c->function_members = member;
+}
+
 /* A write in a branch or loop cannot be treated as final until the whole
  * statement has completed. Statement nodes need not carry an end offset, so
  * compute the last enclosed source position during the same traversal. */
@@ -139,6 +157,23 @@ static size_t collect_writes(Check *c, Node *n) {
     return 0;
   }
   FlowWrite *base = c->writes;
+  if (n->kind == N_BINARY && !strcmp(n->text, "=") && n->a->kind == N_GET) {
+    collect_function_member(c, n->a->a, n->a, n->b);
+  } else if (n->kind == N_EXPR && (n->flags & F_NAMESPACE)) {
+    Node *owner = n->a->items;
+    Node *init = owner ? owner->next : NULL;
+    Node *fn = init && init->kind == N_CALL ? init->a : NULL;
+    Node *body = fn && fn->kind == N_FUNCTION ? fn->a : NULL;
+    for (Node *item = body ? body->items : NULL; item; item = item->next) {
+      if (item->kind == N_VARIABLES && (item->flags & F_EXPORT)) {
+        for (Node *b = item->items; b; b = b->next) {
+          if (b->a->kind == N_NAME) {
+            collect_function_member(c, owner, b->a, b);
+          }
+        }
+      }
+    }
+  }
   if ((n->kind == N_BINARY && parse_assignment_operator(n->text)) ||
       ((n->kind == N_UNARY || n->kind == N_POSTFIX) &&
        (!strcmp(n->text, "++") || !strcmp(n->text, "--")))) {

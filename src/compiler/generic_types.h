@@ -1319,7 +1319,8 @@ Type *frontend_call_receiver(Frontend *f, Scope *scope, Node *call) {
 
 /* Check arguments whose types are already known. An unannotated callback
  * or an array literal still needs the selected parameter's context. */
-static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signature) {
+static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signature,
+                            int *assignable_only) {
   /* An instantiated callable interface can retain its generic declaration
    * for identity without being a generic signature itself. */
   Node *syntax = signature->syntax;
@@ -1413,6 +1414,12 @@ static int overload_accepts(Frontend *f, Scope *scope, Node *call, Type *signatu
     if (value && !(infer ? overload_shape(value, parameter)
                          : check_assignable(value, parameter, 0))) {
       return 0;
+    }
+    /* An any argument is assignable to concrete parameters, but is only a
+     * subtype of any and unknown. Prefer the first subtype match. */
+    if (value && value->kind == TYPE_ANY && !infer && parameter->kind != TYPE_ANY &&
+        !(parameter->kind == TYPE_UNKNOWN && !parameter->syntax)) {
+      *assignable_only = 1;
     }
     /* An array literal also fits an object type such as ArrayLike. */
     int target = frontend_kind(parameter);
@@ -2048,7 +2055,7 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
                    : 1;
       spread |= !!(arg->flags & F_SPREAD);
     }
-    Type *by_arity = NULL, *selected = NULL, *invalid = NULL;
+    Type *by_arity = NULL, *selected = NULL, *invalid = NULL, *assignable = NULL;
     Node *explicit_args = call->a->annotation;
     size_t closest = 0;
     for (Type *signature = fn; signature && !selected; signature = signature->next) {
@@ -2075,9 +2082,18 @@ Type *frontend_instantiate_call(Frontend *f, Scope *scope, Node *call, Type *fn,
         by_arity = signature;
         closest = distance;
       }
-      if (!distance && (spread || overload_accepts(f, scope, call, candidate))) {
-        selected = candidate;
+      int assignable_only = 0;
+      if (!distance &&
+          (spread || overload_accepts(f, scope, call, candidate, &assignable_only))) {
+        if (!assignable_only) {
+          selected = candidate;
+        } else if (!assignable) {
+          assignable = candidate;
+        }
       }
+    }
+    if (!selected) {
+      selected = assignable;
     }
     if (!selected && invalid && (!by_arity || closest)) {
       by_arity = invalid;

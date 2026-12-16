@@ -35,7 +35,9 @@ median ratios went from 509.43× to [277.79×](suites/cleverwasm-recheck.md)
 and then to [238.06×](suites/cleverwasm-wide.md). All 65 still favored
 cleverWASM. The other 97 inputs have no new paired times. The [64-bit local
 integer experiment](suites/wide-locals.md) compares two ZX04 builds on three
-of those workloads separately.
+of those workloads separately. A follow-up on [small C99 helpers](suites/wide-returns.md)
+reduced xxHash64 allocations from 2,621,842 to 290 per eight-call process.
+The compiler kept the original code for the other three programs.
 
 ## Earlier batch at 13:21 UTC
 

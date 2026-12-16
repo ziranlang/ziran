@@ -302,7 +302,8 @@ struct CFn {
   int slot;
   int is_static;
   int defined;
-  int index; /* ZX function index */
+  int index;          /* ZX function index */
+  unsigned wide_cost; /* estimated growth from direct calls returning wide integers */
   CFn *next;
 };
 

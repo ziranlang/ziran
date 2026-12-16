@@ -162,6 +162,10 @@
   Add explicit RFC 4180 CSV operations and separate measured format, library API
   and native workbook coverage.
 
+- Keep the two words of a 64-bit C99 result in registers across small static
+  helper calls. In a [four-program comparison](plans/zx04/suites/wide-returns.md),
+  xxHash64's median time fell 15.4% and its image grew by 7,520 bytes.
+
 - Rebuild all 65 paired workloads after the C99 changes. The geometric mean
   of warm median ratios was [238.06×](plans/zx04/suites/cleverwasm-wide.md),
   compared with 277.79× previously. cleverWASM stayed faster on every pair.

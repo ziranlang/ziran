@@ -129,6 +129,7 @@ typedef struct {
   uint32_t shared_module;
   int nonlocal_jumps;
   CFn *exit_handlers;
+  CFn *scanning;
   CVar *deferred; /* static locals found while lowering bodies */
 } CModule;
 
@@ -166,6 +167,7 @@ struct Emit {
   uint32_t index, registers, reserved, peak;
   uint32_t *wide_defs;
   size_t wide_capacity;
+  int inlining;
   size_t line;
   CLoopCtx *loops;
   CLoopCtx *switch_ctx;
@@ -846,8 +848,12 @@ static int literal_initializer(CExpr *expr) {
   return 1;
 }
 
-/* Pre-scan expressions for string literals so offsets exist before bodies
- * are emitted. */
+enum { WIDE_PARAMS = 4, WIDE_NODES = 64, WIDE_GROWTH = 512 };
+
+static unsigned wide_call_cost(CFn *fn, CExpr *args);
+
+/* Pre-scan literals and the total cost of expanding small helpers. Decide for
+ * the entire caller so a large function cannot grow on just its first sites. */
 static void prescan_expr(CModule *m, CExpr *e);
 
 static void prescan_stmt(CModule *m, CStmt *s) {
@@ -907,6 +913,11 @@ static void prescan_stmt(CModule *m, CStmt *s) {
 static void prescan_expr(CModule *m, CExpr *e) {
   if (!e) {
     return;
+  }
+  if (m->scanning && m->scanning->wide_cost <= WIDE_GROWTH && e->kind == CX_CALL &&
+      e->a && e->a->kind == CX_NAME) {
+    CVar *var = (CVar *)e->a->cast;
+    m->scanning->wide_cost += wide_call_cost(var->function, e->args);
   }
   switch (e->kind) {
   case CX_STRING:
@@ -2708,6 +2719,111 @@ static uint32_t branch_condition(Emit *e, CExpr *expr) {
   return truth_of(e, value, expr->type);
 }
 
+/* Count expression nodes, not the declarations referenced by names or members.
+ * Bound both individual expansions and total growth in the calling function. */
+static int small_wide_result(CExpr *expr, CFn *fn, unsigned *budget) {
+  if (!expr) {
+    return 1;
+  }
+  if (!*budget) {
+    return 0;
+  }
+  --*budget;
+  switch (expr->kind) {
+  case CX_INT:
+  case CX_FLOAT:
+    return 1;
+  case CX_NAME:
+    return ((CVar *)expr->cast)->function != fn;
+  case CX_CAST:
+  case CX_MEMBER:
+  case CX_UNARY:
+    return small_wide_result(expr->a, fn, budget);
+  case CX_CALL:
+    if (expr->a->kind != CX_NAME || !((CVar *)expr->a->cast)->function) {
+      return 0;
+    }
+    for (CExpr *arg = expr->args; arg; arg = arg->next) {
+      if (!small_wide_result(arg, fn, budget)) {
+        return 0;
+      }
+    }
+    return small_wide_result(expr->a, fn, budget);
+  case CX_BINARY:
+    if (expr->op == '/' || expr->op == '%') {
+      return 0;
+    }
+    /* fall through */
+  case CX_LOGICAL:
+  case CX_CONDITIONAL:
+  case CX_INDEX:
+    return small_wide_result(expr->a, fn, budget) &&
+           small_wide_result(expr->b, fn, budget) &&
+           small_wide_result(expr->c, fn, budget);
+  default:
+    return 0;
+  }
+}
+
+static unsigned wide_call_cost(CFn *fn, CExpr *args) {
+  if (!fn || !fn->is_static || !c99_is_wide_integer(fn->type->base) ||
+      fn->type->variadic || fn->type->param_count > WIDE_PARAMS || !fn->body ||
+      fn->body->kind != CS_BLOCK) {
+    return 0;
+  }
+  CStmt *ret = fn->body->list;
+  if (!ret || ret->kind != CS_RETURN || !ret->expr || ret->next) {
+    return 0;
+  }
+  size_t n = 0;
+  for (CVar *v = fn->params; v; v = v->next) {
+    if (v->address_taken || !c99_is_integer(v->type) || c99_is_wide_integer(v->type)) {
+      return 0;
+    }
+    ++n;
+  }
+  unsigned left = WIDE_NODES;
+  if (n != fn->type->param_count || n != argument_count(args) ||
+      !small_wide_result(ret->expr, fn, &left)) {
+    return 0;
+  }
+  return WIDE_NODES - left + (unsigned)n;
+}
+
+/* A small static helper can build its integer pair in the caller. Word reads
+ * then use the original scalars, while a result that escapes still gets the
+ * ordinary ABI object. Leave the callable definition intact for indirect calls. */
+static int inline_wide_call(Emit *e, CFn *fn, CExpr *args, uint32_t *result) {
+  if (!e->fn || e->fn == fn || e->inlining || e->m->nonlocal_jumps ||
+      !e->fn->wide_cost || e->fn->wide_cost > WIDE_GROWTH ||
+      !wide_call_cost(fn, args)) {
+    return 0;
+  }
+  e->inlining = 1;
+  /* The parser has already converted arguments to their parameter types.
+   * Evaluate once into fresh registers before rebinding any formal. */
+  uint32_t saved[WIDE_PARAMS], inputs[WIDE_PARAMS];
+  size_t i = 0;
+  for (CExpr *arg = args; arg; arg = arg->next) {
+    uint32_t value = expression(e, arg);
+    inputs[i++] = TEMP(e, MOVE, value);
+  }
+  i = 0;
+  for (CVar *v = fn->params; v; v = v->next) {
+    saved[i] = v->reg;
+    v->reg = inputs[i++];
+  }
+  CStmt *ret = fn->body->list;
+  uint32_t value = expression(e, ret->expr);
+  *result = convert(e, value, ret->expr->type, fn->type->base);
+  i = 0;
+  for (CVar *v = fn->params; v; v = v->next) {
+    v->reg = saved[i++];
+  }
+  e->inlining = 0;
+  return 1;
+}
+
 static uint32_t expression(Emit *e, CExpr *expr) {
   switch (expr->kind) {
   case CX_INT:
@@ -2917,6 +3033,10 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     CExpr *callee = expr->a;
     if (callee->kind == CX_NAME) {
       CVar *var = (CVar *)callee->cast;
+      uint32_t result;
+      if (inline_wide_call(e, var->function, expr->args, &result)) {
+        return result;
+      }
       const char *name = var->name;
       CExpr *arg = expr->args;
       if (var->function && !strcmp(name, "__zxv_decode_utf8") && arg && !arg->next) {
@@ -4639,7 +4759,10 @@ void c99_lower(C99 *c) {
   }
   for (CFn *fn = c->functions; fn; fn = fn->next) {
     if (fn->body) {
+      mod->scanning = fn;
+      fn->wide_cost = 0;
       prescan_stmt(mod, fn->body);
+      mod->scanning = NULL;
     }
   }
   uint32_t function_base = c->function_base;

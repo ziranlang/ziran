@@ -214,6 +214,17 @@ static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) 
 #endif
 EOF
 fi
+# Services request the SDK registry, and Host's native descriptor can also
+# supply it. As in the native driver, keep the locked package's registry when
+# present. A live source link can instead name the SDK file twice.
+awk -v sdk="$ZIRAN_ROOT/modules/host/services.c" '
+    NR == FNR {
+        if (/\/ziran\/host\/services\.c$/) locked = 1
+        next
+    }
+    $0 != sdk || (!locked && !seen++)
+' "$BUILD/services.sources" "$BUILD/services.sources" >"$BUILD/services.unique"
+mv "$BUILD/services.unique" "$BUILD/services.sources"
 # The React document component uses the SDK's script-free HTML parser.
 ANDROID_HTML=
 if grep -q '/ReactPlatform.java$' "$BUILD/services.java"; then

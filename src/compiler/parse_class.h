@@ -1855,6 +1855,21 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
       shape->c->flags |= F_CONSTRUCT;
     }
     shape->c->items = base->annotation;
+    if (parent && base->annotation && !js_class) {
+      /* The heritage type retains all source arguments for diagnostics.
+       * Only forward a complete specialization to generated super calls. */
+      Node *param = parent->type_parameters, *arg = base->annotation;
+      while (param && arg) {
+        param = param->next;
+        arg = arg->next;
+      }
+      while (param && param->a) {
+        param = param->next;
+      }
+      if (param || arg) {
+        base->annotation = NULL;
+      }
+    }
   }
   int dynamic_base = (js_class || null_base) && base;
   if (dynamic_base && !inline_base && base->kind != N_NULL) {

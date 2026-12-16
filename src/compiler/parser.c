@@ -944,6 +944,61 @@ static void literal_field(Node *field, Node *value) {
   }
 }
 
+/* An arrow uses the surrounding method's receiver. An inner ordinary
+ * function instead owns its own this binding. */
+static int literal_uses_receiver(Node *n, unsigned depth) {
+  if (!n || depth > 512 || (n->kind == N_FUNCTION && !(n->flags & F_ARROW))) {
+    return 0;
+  }
+  if (n->kind == N_NAME && n->text && !strcmp(n->text, "this")) {
+    return 1;
+  }
+  for (Node *item = n->items; item; item = item->next) {
+    if (literal_uses_receiver(item, depth + 1)) {
+      return 1;
+    }
+  }
+  return literal_uses_receiver(n->a, depth + 1) ||
+         literal_uses_receiver(n->b, depth + 1) ||
+         literal_uses_receiver(n->c, depth + 1) ||
+         literal_uses_receiver(n->d, depth + 1);
+}
+
+/* Ordinary functions assigned to a property and concise methods both
+ * receive the object at invocation. Only a method that uses this needs
+ * the implicit parameter, except for computed and JavaScript methods. */
+static void literal_method_receiver(Node *object, Node *prop, Node *home,
+                                    Node **receiver) {
+  Node *method = prop->a;
+  if (!method || method->kind != N_FUNCTION || prop->c ||
+      (method->flags & (F_ARROW | F_NEW_TARGET)) ||
+      !(prop->flags & F_METHOD_NAME || method->flags & F_ORDINARY_FUNCTION)) {
+    return;
+  }
+  Node *first = method->items ? method->items->a : NULL;
+  if (first && first->kind == N_NAME && first->text && !strcmp(first->text, "this")) {
+    return;
+  }
+  int dynamic = frontend_javascript_source(object->source) || home->text;
+  if (!dynamic && !prop->b && !literal_uses_receiver(method->a, 0)) {
+    return;
+  }
+  Node *self = class_node(prop, N_PARAM, NULL);
+  self->a = class_node(prop, N_NAME, "this");
+  if (dynamic) {
+    self->annotation = class_node(prop, N_TYPE_NAME, "any");
+  } else {
+    /* Fill in the complete literal, including data fields declared later. */
+    if (!*receiver) {
+      *receiver = class_node(object, N_TYPE_OBJECT, NULL);
+    }
+    self->annotation = *receiver;
+    self->start = method->start;
+  }
+  self->next = method->items;
+  method->items = self;
+}
+
 static void literal_receiver_fields(Node *receiver, Node *object, Node *prototype) {
   Node *last_field = NULL;
   for (Node *prop = object->items; prop; prop = prop->next) {
@@ -1508,7 +1563,7 @@ static Node *primary(Parser *p) {
     Node *tail = NULL;
     Node *prototype = NULL, *duplicate = NULL, *home = class_node(n, N_NAME, NULL);
     home->flags |= F_METHOD_NAME;
-    Node *computed_receiver = NULL;
+    Node *literal_receiver = NULL;
     int accessors = 0, shorthand_default = 0;
     while (!token_take(l, "}")) {
       if (l->token.kind == TOK_END && !frontend_javascript_source(l->source)) {
@@ -1659,28 +1714,6 @@ static Node *primary(Parser *p) {
           generator_body(method);
         }
         prop->flags |= F_METHOD_NAME;
-        Node *first = method->items;
-        int explicit_this = first && first->a && first->a->kind == N_NAME &&
-                            !strcmp(first->a->text, "this");
-        if (!accessor && !explicit_this &&
-            (frontend_javascript_source(l->source) || prop->b || home->text)) {
-          /* Concise methods receive the invocation target separately from
-           * their arguments, including any arguments collected by rest. */
-          Node *self = class_node(prop, N_PARAM, NULL);
-          self->a = class_node(prop, N_NAME, "this");
-          if (frontend_javascript_source(l->source) || home->text) {
-            self->annotation = class_node(prop, N_TYPE_NAME, "any");
-          } else {
-            /* Computed methods, including Symbol.hasInstance, see the
-             * complete literal, including data fields declared later. */
-            if (!computed_receiver) {
-              computed_receiver = class_node(n, N_TYPE_OBJECT, NULL);
-            }
-            self->annotation = computed_receiver;
-          }
-          self->next = method->items;
-          method->items = self;
-        }
         if (accessor) {
           int setter = !strcmp(accessor, "set");
           parse_check_accessor(method, property_start, setter);
@@ -1745,6 +1778,7 @@ static Node *primary(Parser *p) {
           shorthand_default = 1;
         }
       }
+      literal_method_receiver(n, prop, home, &literal_receiver);
       parse_append(&n->items, &tail, prop);
       if (typed && (token_is(l, ".") || token_is(l, "{"))) {
         source_syntax_diagnostic(l->source, l->token.start, "TS1005: ',' expected.");
@@ -1853,8 +1887,8 @@ static Node *primary(Parser *p) {
         }
       }
     }
-    if (computed_receiver) {
-      literal_receiver_fields(computed_receiver, n, prototype);
+    if (literal_receiver) {
+      literal_receiver_fields(literal_receiver, n, prototype);
     }
     Node *result = accessors || prototype ? literal_accessors(n, prototype) : n;
     if (home->text) {

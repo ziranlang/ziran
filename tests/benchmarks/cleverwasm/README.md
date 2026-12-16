@@ -35,11 +35,13 @@ The report retains every workload. Missing builds, unsupported operations, timeo
 
 ## Check the 65-workload comparison
 
-The [latest report](../../../plans/zx04/suites/cleverwasm-recheck.md) uses the original ZX04 inputs in manifest order. For each selected index it calls `build.package`, `run.check` and `run.measure` with the same settings as the full suite. The package step uses two workers. Validation and timing use one pinned CPU. The order of the engines depends on the original index and pair number, even when a batch contains only some of the inputs.
+The [latest report](../../../plans/zx04/suites/cleverwasm-wide.md) and the
+[prior run](../../../plans/zx04/suites/cleverwasm-recheck.md) use the original ZX04 inputs in manifest order. For each selected index the harness calls `build.package`, `run.check` and `run.measure` with the same settings as the full suite. The package step uses two workers. Validation and timing use one pinned CPU. The order of the engines depends on the original index and pair number, even when a batch contains only some of the inputs.
 
 The schema 2 file records all 162 identities. Each attempt has a `measured` timestamp. An unattempted row has an empty build object and two empty sample arrays. `previous_error` records the original result, and `unavailable` is `unknown` for an unresolved interruption or `not_remeasured` otherwise. Neither status contributes a time. The original ZX04 report remains in `plans/zx04/suites/cleverwasm.json`.
 
 ```sh
+python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-recheck.json
 python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 site/assets/cleverwasm-benchmarks-linux.json
 ```
 

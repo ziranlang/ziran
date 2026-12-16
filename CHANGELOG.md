@@ -82,6 +82,10 @@
   Add explicit RFC 4180 CSV operations and separate measured format, library API
   and native workbook coverage.
 
+- Rebuild all 65 paired workloads after the C99 changes. The geometric mean
+  of warm median ratios was [238.06×](plans/zx04/suites/cleverwasm-wide.md),
+  compared with 277.79× previously. cleverWASM stayed faster on every pair.
+
 - Keep non-addressed 64-bit C99 locals in two registers and remove unused
   object allocations. Across [three allocation-heavy programs](plans/zx04/suites/wide-locals.md),
   the geometric mean of warm median times fell 67.3%.

@@ -1732,6 +1732,18 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePrepareIcons(JNIEnv *
   }
 }
 
+#ifdef ZIRAN_GUEST_LLVM
+#include "zx/guest.h"
+#endif
+JNIEXPORT void JNICALL
+Java_com_ziran_app_ZxActivity_nativeGuestMemoryPressure(JNIEnv *env, jobject self) {
+  (void)env;
+  (void)self;
+#ifdef ZIRAN_GUEST_LLVM
+  zx_guest_pressure();
+#endif
+}
+
 // Reclaim previews immediately under pressure. Request fresh hints only on
 // the next mount, never on an animation frame of the current carousel.
 JNIEXPORT void JNICALL

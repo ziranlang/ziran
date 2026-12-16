@@ -3,8 +3,8 @@
 **Status — ZX04 is the default SDK image.** Read the [wire contract](image.md)
 for rebuilding existing apps and packages. The [LLVM backend](llvm.md) replaces
 `zx2c`. The [measured migration](migration.md) tracks execution, image size
-and outstanding work. Android acceptance, performance parity and adaptive
-execution remain open.
+and outstanding work. [Adaptive guest execution](adaptive-guest.md) is an
+opt-in development mode. Android promotion and performance parity remain open.
 
 ## Recommendation
 
@@ -162,9 +162,10 @@ Keep the local native ABI separate from portable image framing.
 screen**. Download, verification, initialization and drawing still take time.
 The [portable guest experiment](portable-guest.md) verifies a host-supplied
 app ID and digest with `openPinnedEmbeddedFile` on Linux and Android. The
-protected child sets `interpreted = 1`. The Moto test covers loading, view
-construction and command acknowledgement. Inner Breeze integration and
-measurements of the presented frame and first input remain open.
+protected child sets `interpreted = 1`. The [adaptive mode](adaptive-guest.md)
+uses the same verified child. Its worker compiles hot functions only after
+input. The Moto tests distinguish direct provider calls from frames presented
+by Inner Breeze.
 
 Use Inner Breeze as the acceptance scenario. Keep host product work in its
 own repository and reusable loading work in the SDK and owning module.

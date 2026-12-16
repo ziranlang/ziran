@@ -221,6 +221,27 @@ if [ "$RUNNER" = 1 ]; then
 else
     SOURCES="$SOURCES src/zx/compiled.c"
 fi
+# Development only. A pinned guest starts in the portable executor in either
+# mode. Loading LLVM is deferred until after input and measured heat.
+GUEST_LLVM=${ZIRAN_ANDROID_GUEST_LLVM:-}
+GUEST_PROFILE=${ZIRAN_ANDROID_GUEST_PROFILE:-0}
+MIN_SDK=21
+if [ -n "$GUEST_LLVM" ] || [ "$GUEST_PROFILE" != 0 ]; then
+    if [ "$SIGNING:$EDITION:$RUNNER" != debug:standard:0 ] ||
+       ! grep -q '/embedded-app/embedded.c$' "$BUILD/services.sources"; then
+        echo 'Guest profiling requires a standard debug host with embedded-app' >&2
+        exit 1
+    fi
+    CFLAGS="$CFLAGS -DZIRAN_GUEST_PROFILE"
+    SOURCES="$SOURCES src/zx/guest.c"
+    if [ -n "$GUEST_LLVM" ]; then
+        GUEST_LLVM=$(realpath "$GUEST_LLVM")
+        CFLAGS="$CFLAGS -DZIRAN_GUEST_LLVM"
+        SOURCES="$SOURCES src/compiler/llvm.c"
+        LDFLAGS="$LDFLAGS -ldl"
+        MIN_SDK=28
+    fi
+fi
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
 if [ "$RUNNER" != 1 ] && grep -q '^; ZIRAN_UI_3D$' "$BUILD/app.ll"; then
     USES_THREE=1
@@ -358,9 +379,25 @@ for abi in $ABIS; do
         x86_64) cc=x86_64-linux-android21-clang ;;
         *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
     esac
+    if [ -n "$GUEST_LLVM" ]; then
+        case "$abi" in
+            armeabi-v7a) cc=armv7a-linux-androideabi28-clang ;;
+            *) echo "No on-device guest LLVM support for $abi" >&2; exit 1 ;;
+        esac
+    fi
     out=$BUILD/libs/$abi
     mkdir -p "$out"
     echo "building $abi"
+    if [ -n "$GUEST_LLVM" ]; then
+        guest_root=$GUEST_LLVM/$abi
+        mkdir -p "$BUILD/assets/guest-llvm/$abi"
+        cp -R "$guest_root/licenses/." "$BUILD/assets/guest-llvm/$abi/"
+        cp "$guest_root"/lib/*.so "$out/"
+        "$TOOLCHAIN/$cc" -O2 -std=gnu11 -shared -fPIC -fvisibility=hidden \
+            -DZIRAN_GUEST_LLVM -I"$guest_root/include" -Isrc -Wl,--no-undefined \
+            -Wl,-soname,libzxguest.so -Wl,-z,max-page-size=16384 -L"$out" \
+            src/zx/guest_llvm.c -lLLVM -o "$out/libzxguest.so"
+    fi
     size_flags=
     compile_flags=
     if [ "$COMPRESSION" = maximum ] && [ "$OPTIMIZATION" != -O2 ]; then
@@ -452,7 +489,7 @@ rm -f "$SYMBOLS"
 rm -rf "$BUILD/apk"
 for abi in $ABIS; do
     mkdir -p "$BUILD/apk/lib/$abi"
-    cp "$BUILD/libs/$abi/libziran.so" "$BUILD/apk/lib/$abi/"
+    cp "$BUILD/libs/$abi/"*.so "$BUILD/apk/lib/$abi/"
 done
 if [ "$EDITION" = gplay ]; then
     package=$(sh android/gplay.sh "$BUILD" "$SDK" "$MANIFEST" "$RES" \
@@ -479,7 +516,7 @@ fi
     --manifest "$MANIFEST" \
     "$@" \
     -A "$BUILD/assets" \
-    --min-sdk-version 21 --target-sdk-version "$TARGET_SDK" \
+    --min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" \
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     ${ZIRAN_ANDROID_PACKAGE:+--rename-manifest-package "$ZIRAN_ANDROID_PACKAGE"}
 
@@ -515,7 +552,9 @@ if [ "$COMPRESSION" = maximum ]; then
     # and changes the ZIP padding that F-Droid must reproduce. Pack only files.
     set -- classes.dex
     for abi in $ABIS; do
-        set -- "$@" "lib/$abi/libziran.so"
+        for shared in "$BUILD/apk/lib/$abi/"*.so; do
+            set -- "$@" "lib/$abi/${shared##*/}"
+        done
     done
     if [ "$RUNNER" != 1 ]; then
         set -- assets/app.zx "$@"

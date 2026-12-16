@@ -443,7 +443,7 @@ static const struct {
      "}\n"
      "$str.__name__='str';\n"},
     {"$repr",
-     "const $nonprinting = new RegExp(\"[\\\\p{C}\\\\p{Z}]\", \"u\");\n"
+     "let $nonprinting;\n"
      "function $repr(x) {\n"
      "  if (x != null && typeof x === \"object\" && x.__repr__) return x.__repr__();\n"
      "  if (x != null && x.kind && x.args && x.args.$tuple && x.message !== "
@@ -454,6 +454,9 @@ static const struct {
      "  let result = quote;\n"
      "  for (const c of x) {\n"
      "    const n = c.codePointAt(0);\n"
+     "    if (n >= 127 && (n < 0xd800 || n > 0xdfff) && !$nonprinting) {\n"
+     "      $nonprinting = new RegExp(\"[\\\\p{C}\\\\p{Z}]\", \"u\");\n"
+     "    }\n"
      "    if (c === quote || c === \"\\\\\") result += \"\\\\\" + c;\n"
      "    else if (c === \"\\n\") result += \"\\\\n\";\n"
      "    else if (c === \"\\r\") result += \"\\\\r\";\n"

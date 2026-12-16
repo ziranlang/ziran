@@ -102,6 +102,11 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Preserve optional and readonly members through generic TypeScript returns.
+  Check union declarations, nested assertions and indexed reads and writes
+  against each alternative. Keep explicit `any` assignments dynamic and
+  absorb numeric enum literals into `number` unions.
+
 - Expose Python 3.13 `token` constants, operator mappings and predicates.
   Convert Windows paths and file URLs with `nturl2path`, preserving drive
   letters, UNC paths, escaped separators and invalid path errors.

@@ -99,6 +99,18 @@ static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
     return frontend_union(f, utility_members(f, use, base->element, NULL),
                           utility_members(f, use, base->result, NULL));
   }
+  if ((partial || required || readonly) && base->syntax &&
+      base->syntax->kind == N_TYPE_PARAMETER) {
+    Type *view = frontend_primitive(f, base->kind);
+    *view = *base;
+    if (readonly) {
+      view->mapped_readonly = use;
+    } else {
+      view->mapped_presence = use;
+    }
+    view->element = utility_members(f, use, base->element, NULL);
+    return view;
+  }
   if ((partial || required || readonly) && base->kind != ZX_OBJECT &&
       base->kind != ZX_ARRAY) {
     return base;

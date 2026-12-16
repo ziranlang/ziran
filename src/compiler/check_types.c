@@ -42,10 +42,12 @@ Type *check_union(Frontend *f, Type *a, Type *b) {
     return result;
   }
   if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT) {
-    if (a->element && !b->element && !b->properties) {
+    if (a->element && !b->element && !b->properties && !b->number_index &&
+        !b->symbol_index) {
       return a;
     }
-    if (b->element && !a->element && !a->properties) {
+    if (b->element && !a->element && !a->properties && !a->number_index &&
+        !a->symbol_index) {
       return b;
     }
   }
@@ -393,6 +395,15 @@ int check_disjoint_weak_type(Type *from, Type *to) {
   return 1;
 }
 
+/* A required projection supplies all of T, which in turn supplies Partial<T>.
+ * Readonly changes writes, not the presence of these properties. */
+static int mapped_presence(Type *type) {
+  if (!type->mapped_presence) {
+    return 0;
+  }
+  return !strcmp(type->mapped_presence->text, "Partial") ? -1 : 1;
+}
+
 static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path) {
   if (!from || !to) {
     return 0;
@@ -415,7 +426,11 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       return 1;
     }
     if (from->syntax == to->syntax && depth < 64) {
-      return assignable(from->element, to->element, depth + 1, path);
+      return mapped_presence(from) >= mapped_presence(to) &&
+             assignable(from->element, to->element, depth + 1, path);
+    }
+    if (mapped_presence(to) < 0 && frontend_empty_structure(from)) {
+      return 1;
     }
     return depth < 64 && from->syntax && from->syntax->kind == N_TYPE_PARAMETER &&
            from->element && assignable(from->element, to, depth + 1, path);

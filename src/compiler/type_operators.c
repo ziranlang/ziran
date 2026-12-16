@@ -2,12 +2,33 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The primitive in a union subsumes its own literals, including every
+ * member of a numeric enum. Mixed enums still have a distinct string arm. */
+static int absorbs_literals(Type *primitive, Type *members) {
+  if (primitive->syntax || primitive->name || primitive->properties ||
+      (primitive->kind != ZX_NUMBER && primitive->kind != ZX_STRING &&
+       primitive->kind != ZX_BOOLEAN && primitive->kind != TYPE_BIGINT)) {
+    return 0;
+  }
+  if (members->kind == TYPE_UNION) {
+    return absorbs_literals(primitive, members->element) &&
+           absorbs_literals(primitive, members->result);
+  }
+  return members->kind == TYPE_LITERAL && members->element->kind == primitive->kind;
+}
+
 Type *frontend_union(Frontend *f, Type *a, Type *b) {
   if (!a || (b && a->kind == TYPE_NEVER)) {
     return b;
   }
   if (!b || b->kind == TYPE_NEVER || a == b) {
     return a;
+  }
+  if (absorbs_literals(a, b)) {
+    return a;
+  }
+  if (absorbs_literals(b, a)) {
+    return b;
   }
   if (a->kind == TYPE_LITERAL && b->kind == TYPE_LITERAL &&
       a->element->kind == ZX_BOOLEAN && b->element->kind == ZX_BOOLEAN &&

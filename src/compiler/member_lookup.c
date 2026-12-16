@@ -3,12 +3,56 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* A union has only the index signatures shared by all its alternatives.
+ * A string index accepts numeric keys, but it does not declare an additional
+ * number signature that can be combined with a number-only dictionary. */
+int check_index_signature(Type *type, int key) {
+  if (type->kind == TYPE_UNION) {
+    return check_index_signature(type->element, key) &&
+           check_index_signature(type->result, key);
+  }
+  if (type->kind == TYPE_LITERAL ||
+      (type->syntax && type->syntax->kind == N_TYPE_PARAMETER && type->element)) {
+    return check_index_signature(type->element, key);
+  }
+  if (type->kind == ZX_ARRAY || type->kind == ZX_STRING) {
+    return key == ZX_NUMBER;
+  }
+  if (type->kind != ZX_OBJECT && type->kind != ZX_FUNCTION) {
+    return 0;
+  }
+  return key == ZX_NUMBER   ? type->number_index != NULL
+         : key == ZX_STRING ? type->element != NULL
+                            : type->symbol_index != NULL;
+}
+
+int check_declared_member(Type *type, const char *name) {
+  if (type->kind == TYPE_UNION) {
+    return check_declared_member(type->element, name) ||
+           check_declared_member(type->result, name);
+  }
+  for (Symbol *p = type->properties; p; p = p->next) {
+    if (!strcmp(p->name, name)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int numeric_name(const char *name) {
+  return *name && (name[0] != '0' || !name[1]) && name[strspn(name, "0123456789")] == 0;
+}
+
 Type *check_property(Frontend *f, Type *t, const char *name) {
   if (!t) {
     return NULL;
   }
   t = frontend_expand_application(f, t);
   if (t->kind == TYPE_UNION) {
+    if (numeric_name(name) && !check_index_signature(t, ZX_NUMBER) &&
+        !check_index_signature(t, ZX_STRING) && !check_declared_member(t, name)) {
+      return NULL;
+    }
     Type *a = check_property(f, t->element, name),
          *b = check_property(f, t->result, name);
     return a && b ? check_union(f, a, b) : NULL;
@@ -63,7 +107,7 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   if ((t->kind == ZX_ARRAY || t->kind == ZX_STRING) && !strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
   }
-  if (*name && (name[0] != '0' || !name[1]) && name[strspn(name, "0123456789")] == 0) {
+  if (numeric_name(name)) {
     if (t->kind == ZX_STRING) {
       return frontend_primitive(f, ZX_STRING);
     }
@@ -130,6 +174,17 @@ Type *check_index(Frontend *f, Type *object, Type *key) {
     if (field || key->element->kind == ZX_STRING) {
       return field;
     }
+  }
+  if (object->kind == TYPE_UNION) {
+    int kind = key->kind == TYPE_SYMBOL ? TYPE_SYMBOL : frontend_kind(key);
+    if (kind == ZX_NUMBER && !check_index_signature(object, ZX_NUMBER)) {
+      kind = ZX_STRING;
+    }
+    if ((kind == ZX_NUMBER || kind == ZX_STRING || kind == TYPE_SYMBOL) &&
+        check_index_signature(object, kind)) {
+      return frontend_indexed(f, object, frontend_primitive(f, kind));
+    }
+    return NULL;
   }
   if (object->kind == TYPE_ANY) {
     return object;

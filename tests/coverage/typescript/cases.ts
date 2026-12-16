@@ -1,6 +1,30 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
   [
+    "mapped-generic-return",
+    "syntax/TypeReference",
+    "function fieldView<T extends {tag:string}>(source:T){const a:Readonly<T>=source;const b:Partial<T>=a;const c:Readonly<Partial<T>>=b;return c;} export function main(){const original={tag:'ok',value:3};const v=fieldView(original);original.value++;print(v.tag,v.value);}",
+    "ok 4"
+  ],
+  [
+    "annotated-any-assignment",
+    "syntax/VariableDeclaration",
+    "export function main(){let item:any;item=3;const text:string=item;item='ok';if(typeof item==='string'){item=4;const next:boolean=item;print(text,next);}}",
+    "3 4"
+  ],
+  [
+    "union-index-read-write",
+    "syntax/UnionType",
+    "function updateEntry(obj:{[n:number]:number}|{[n:number]:string},i:number){const old:string|number=obj[i];obj[i]='end';print(old,obj[i]);} export function main(){updateEntry({1:5},1);updateEntry({2:'abc'},2);}",
+    "5 end\nabc end"
+  ],
+  [
+    "enum-number-absorption",
+    "syntax/EnumDeclaration",
+    "enum Phase{Start,Next} enum StartOnly{Zero} function getPhase(n:Phase|number){const value:StartOnly=n;return value;} export function main(){print(getPhase(Phase.Start),getPhase(7));}",
+    "0 7"
+  ],
+  [
     "generic-spread-members",
     "syntax/ObjectLiteralExpression",
     "function cloneFields<T>(v:T){return {...v};} function copyFields<T extends {id:number}>(v:T){return {...v};} export function main(){const obj={id:1,label:'old'};const a=cloneFields(obj);const b=copyFields(obj);a.label='a';b.label='b';print(obj.label,a.label,b.label);}",
@@ -599,6 +623,72 @@ export const cases = [
 ] as const;
 
 export const errors = [
+  [
+    "optional-generic-return",
+    "syntax/TypeReference",
+    "function project<T>(x:T){const y:Partial<T>=x;return y;} const p=project({x:1});const n:number=p.x;",
+    "TS2322"
+  ],
+  [
+    "readonly-generic-return",
+    "syntax/TypeReference",
+    "function view<T>(x:T){const y:Readonly<Partial<T>>=x;return y;}const p=view({x:1});p.x=3;",
+    "TS2540"
+  ],
+  [
+    "generic-presence-required",
+    "syntax/TypeParameter",
+    "function convert<T>(a:Partial<Readonly<T>>){const b:Readonly<T>=a;return b;}",
+    "TS2322"
+  ],
+  [
+    "generic-required-member",
+    "syntax/TypeParameter",
+    "function requireAll<T>(source:T){const out:Required<T>=source;return out;}",
+    "TS2322"
+  ],
+  [
+    "evolving-binding-assignment",
+    "syntax/VariableDeclaration",
+    "function test(){let v;v=2;const s:string=v;}",
+    "TS2322"
+  ],
+  [
+    "redeclare-union-subtype",
+    "syntax/UnionType",
+    "interface Base{id:number}interface Child extends Base{tag:string}var data:Base;var data:Base|Child;",
+    "TS2403"
+  ],
+  [
+    "assert-nested-required-fields",
+    "syntax/AsExpression",
+    "declare const obj:{x:{z:number}};const y=obj as {x:{},id:number};",
+    "TS2352"
+  ],
+  [
+    "union-index-key",
+    "syntax/UnionType",
+    "declare const items:{[n:number]:string}|{[n:number]:number};const invalid=items['bad'];",
+    "TS7015"
+  ],
+  [
+    "union-index-key-domains",
+    "syntax/UnionType",
+    "declare const items:{[n:number]:string}|{[s:string]:number};const invalid=items[0];",
+    "TS7053"
+  ],
+  [
+    "union-index-result",
+    "syntax/UnionType",
+    "declare const items:{[n:number]:string}|{[n:number]:number};declare const i:number;const value:number=items[i];",
+    "TS2322"
+  ],
+  [
+    "union-readonly-index-member",
+    "syntax/UnionType",
+    "declare const obj:{x:number}|{readonly [s:string]:string};obj.x='value';",
+    "TS2540"
+  ],
   [
     "disjoint-weak-intersection",
     "syntax/IntersectionType",

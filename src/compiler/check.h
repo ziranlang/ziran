@@ -50,6 +50,8 @@ void require_type(Node *, Type *, Type *);
 Type *check_union(Frontend *, Type *, Type *);
 Type *check_property(Frontend *, Type *, const char *);
 Type *check_context_property(Frontend *, Type *, const char *);
+int check_index_signature(Type *, int);
+int check_declared_member(Type *, const char *);
 Type *check_index(Frontend *, Type *, Type *);
 int check_same_class(Node *, Node *);
 int check_derives_from(Node *, Node *);

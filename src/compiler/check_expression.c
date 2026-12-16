@@ -518,8 +518,56 @@ struct Comparison {
   const Comparison *parent;
 };
 
-/* Comparable object properties can vary in opposite directions. Requiring
- * one whole object to be assignable to the other misses that overlap. */
+static int operands_overlap(Type *, Type *, int, const Comparison *);
+
+/* Once the source and target shapes are chosen, every nested required
+ * property must be present in that direction. Literal values can still
+ * overlap in either direction, e.g. {x: 1, y: number} and {x: number, y: 2}. */
+static int comparable_members(Type *from, Type *to, const Comparison *parent) {
+  if (from == to) {
+    return 1;
+  }
+  for (const Comparison *p = parent; p; p = p->parent) {
+    if (p->a == from && p->b == to) {
+      return 1;
+    }
+  }
+  Comparison pair = {from, to, parent};
+  int common = 0;
+  for (Symbol *q = to->properties; q; q = q->next) {
+    Symbol *p = from->properties;
+    while (p && strcmp(p->name, q->name)) {
+      p = p->next;
+    }
+    if (!p) {
+      if (!q->optional) {
+        return 0;
+      }
+      continue;
+    }
+    common = 1;
+    if (p->declaration != q->declaration &&
+        ((p->declaration && (p->declaration->flags & F_PRIVATE)) ||
+         (q->declaration && (q->declaration->flags & F_PRIVATE)))) {
+      return 0;
+    }
+    if (p->optional && q->optional) {
+      continue;
+    }
+    Type *a = p->type, *b = q->type;
+    if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT && b->properties && !a->element &&
+        !b->element && !a->number_index && !b->number_index && !a->symbol_index &&
+        !b->symbol_index) {
+      if (!comparable_members(a, b, &pair)) {
+        return 0;
+      }
+    } else if (!operands_overlap(a, b, 1, &pair)) {
+      return 0;
+    }
+  }
+  return common;
+}
+
 static int operands_overlap(Type *a, Type *b, int equality, const Comparison *parent) {
   if (a == b || a->kind == TYPE_ANY || b->kind == TYPE_ANY) {
     return 1;
@@ -621,37 +669,7 @@ static int operands_overlap(Type *a, Type *b, int equality, const Comparison *pa
       b->element || a->symbol_index || b->symbol_index) {
     return 0;
   }
-  int common = 0, only_a = 0, only_b = 0;
-  for (Symbol *p = a->properties; p; p = p->next) {
-    int found = 0;
-    for (Symbol *q = b->properties; q; q = q->next) {
-      if (strcmp(p->name, q->name)) {
-        continue;
-      }
-      common = found = 1;
-      if (p->declaration != q->declaration &&
-          ((p->declaration && (p->declaration->flags & F_PRIVATE)) ||
-           (q->declaration && (q->declaration->flags & F_PRIVATE)))) {
-        return 0;
-      }
-      if (!(p->optional && q->optional) &&
-          !operands_overlap(p->type, q->type, 1, &pair)) {
-        return 0;
-      }
-      break;
-    }
-    only_a |= !found && !p->optional;
-  }
-  if (only_a) {
-    for (Symbol *q = b->properties; q; q = q->next) {
-      Symbol *p = a->properties;
-      while (p && strcmp(p->name, q->name)) {
-        p = p->next;
-      }
-      only_b |= !p && !q->optional;
-    }
-  }
-  return common && !(only_a && only_b);
+  return comparable_members(a, b, parent) || comparable_members(b, a, parent);
 }
 
 int check_equality_overlap(Type *a, Type *b) {
@@ -1026,7 +1044,8 @@ static Type *writable_member(Check *c, Node *member, Type *current) {
     /* The generated write installs this declaration, whose compatibility
      * with an index signature is checked once against the class shape. */
     return current;
-  } else if (object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION) {
+  } else if (object->kind == ZX_OBJECT || object->kind == ZX_FUNCTION ||
+             (object->kind == TYPE_UNION && frontend_kind(object) != ZX_ARRAY)) {
     Type *symbol = frontend_symbol_member(c->frontend, object,
                                           frontend_symbol_key(c->frontend, member->b));
     if (symbol) {
@@ -3904,6 +3923,9 @@ static int readonly_field(Frontend *f, Node *access, Type *object) {
   const char *key = access->kind == N_GET         ? access->text
                     : access->b->kind == N_STRING ? access->b->text
                                                   : NULL;
+  if (object->syntax && object->syntax->kind == N_TYPE_PARAMETER && object->element) {
+    return readonly_field(f, access, object->element);
+  }
   if (well_known_symbol_access(access)) {
     return 1;
   }
@@ -3926,6 +3948,11 @@ static int readonly_field(Frontend *f, Node *access, Type *object) {
      * Nullish receivers are diagnosed separately at the point of access. */
     if (!key || !check_property(f, strip_nullish(f, object), key)) {
       return 0;
+    }
+    /* A named member provided by an index on another alternative is
+     * readonly when that index prohibits writes. */
+    if (check_declared_member(object, key) && frontend_readonly_index(object, access)) {
+      return 1;
     }
     return readonly_field(f, access, object->element) ||
            readonly_field(f, access, object->result);
@@ -4864,7 +4891,8 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
       t = kind == ZX_STRING ? primitive(c, ZX_STRING)
                             : frontend_tuple_member(c->frontend, object, index);
     } else if (n->b->kind == N_STRING) {
-      if (object->number_index && !object->element &&
+      if (check_index_signature(object, ZX_NUMBER) &&
+          !check_index_signature(object, ZX_STRING) &&
           !check_property(c->frontend, object, n->b->text)) {
         source_diagnostic(n->source, n->b->start,
                           "TS7015: index expression is not of type number");
@@ -4917,7 +4945,11 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
          * was already validated against the class shape. */
         t = primitive(c, TYPE_ANY);
       }
-      if (!t && key->kind == TYPE_SYMBOL && (object->number_index || object->element)) {
+      if (!t && key->kind == TYPE_SYMBOL && check_index_signature(object, ZX_STRING)) {
+        source_diagnostic(n->source, n->b->start,
+                          "TS2538: This type cannot be used as an index type.");
+      } else if (!t && check_index_signature(object, ZX_NUMBER) &&
+                 !check_index_signature(object, ZX_STRING)) {
         source_diagnostic(n->source, n->b->start,
                           "TS7015: index expression is not of type number");
       } else if (!t) {
@@ -5142,6 +5174,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         a = writable_member(c, n->a, a);
         if (!a) {
           t = check_expression(c, n->b, NULL);
+          /* The readonly diagnostic concerns the write itself. The value
+           * still narrows a compatible optional member on subsequent reads. */
+          if (!strcmp(op, "=") && read->kind == TYPE_UNION &&
+              check_assignable(t, read, 0)) {
+            check_assign(c, n->a, assigned_union(c->frontend, read, t));
+          }
           break;
         }
       }
@@ -5242,6 +5280,12 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
         known = a;
       } else if (a && a->kind == TYPE_UNION) {
         known = assigned_union(c->frontend, a, t);
+      }
+      /* Only an unannotated binding evolves with each write. A write to
+       * an explicit any also invalidates an earlier typeof narrowing. */
+      if (a && a->kind == TYPE_ANY && n->a->kind == N_NAME && n->a->symbol &&
+          n->a->symbol->declaration && n->a->symbol->declaration->annotation) {
+        known = a;
       }
       if (empty && t->kind == ZX_ARRAY) {
         known = n->b->kind == N_ARRAY && !n->b->items ? array_flow(c, empty, NULL) : t;
@@ -5718,6 +5762,79 @@ static int circular_query(Node *type, Scope *scope, Symbol *root,
   return 0;
 }
 
+/* Repeated declarations compare the constituents of a union. Mutual
+ * assignability of the whole union would lose a subtype in Base | Derived.
+ * Numeric and string literals, on the other hand, are absorbed by their
+ * primitive, and boolean contributes both possible literals. */
+typedef struct DeclarationMember {
+  Type *type;
+  struct DeclarationMember *next;
+} DeclarationMember;
+
+static void declaration_members(Check *c, Type *type, DeclarationMember **members) {
+  if (type->kind == TYPE_UNION) {
+    declaration_members(c, type->element, members);
+    declaration_members(c, type->result, members);
+    return;
+  }
+  if (type->kind == ZX_BOOLEAN) {
+    for (int i = 0; i < 2; i++) {
+      Type *value = primitive(c, TYPE_LITERAL);
+      value->element = type;
+      value->name = i ? "true" : "false";
+      declaration_members(c, value, members);
+    }
+    return;
+  }
+  DeclarationMember **slot = members;
+  while (*slot) {
+    Type *prior = (*slot)->type;
+    if (prior == type || prior->kind == TYPE_ANY ||
+        (prior->kind == TYPE_UNKNOWN && !prior->syntax && type->kind != TYPE_ANY) ||
+        (prior->kind == type->kind && prior->kind <= ZX_STRING) ||
+        (type->kind == TYPE_LITERAL && type->element->kind == prior->kind) ||
+        (type->kind == TYPE_LITERAL && prior->kind == TYPE_LITERAL &&
+         type->element->kind == prior->element->kind && type->result == prior->result &&
+         !strcmp(type->name, prior->name))) {
+      return;
+    }
+    if (type->kind == TYPE_ANY || (type->kind == TYPE_UNKNOWN && !type->syntax) ||
+        (prior->kind == TYPE_LITERAL && prior->element->kind == type->kind)) {
+      *slot = (*slot)->next;
+    } else {
+      slot = &(*slot)->next;
+    }
+  }
+  DeclarationMember *member = source_alloc(&c->frontend->arena, sizeof *member);
+  *member = (DeclarationMember){type, *members};
+  *members = member;
+}
+
+static int same_declaration_type(Check *c, Type *left, Type *right) {
+  if (left->kind != TYPE_UNION && right->kind != TYPE_UNION) {
+    return check_assignable(left, right, 0) && check_assignable(right, left, 0);
+  }
+  DeclarationMember *a = NULL, *b = NULL;
+  declaration_members(c, left, &a);
+  declaration_members(c, right, &b);
+  for (; a; a = a->next) {
+    DeclarationMember **slot = &b;
+    while (*slot) {
+      Type *type = (*slot)->type;
+      if (type->kind == a->type->kind && check_assignable(a->type, type, 0) &&
+          check_assignable(type, a->type, 0)) {
+        break;
+      }
+      slot = &(*slot)->next;
+    }
+    if (!*slot) {
+      return 0;
+    }
+    *slot = (*slot)->next;
+  }
+  return !b;
+}
+
 void check_binding(Check *c, Node *n) {
   size_t before = c->frontend->arena.diagnostic_count;
   if (n->a->kind == N_NAME && n->a->symbol && n->a->symbol->declaration == n &&
@@ -5863,11 +5980,20 @@ void check_binding(Check *c, Node *n) {
       int declared_any = (previous->kind == TYPE_ANY && s->declaration &&
                           (s->declaration->annotation || !s->declaration->b)) ||
                          (declared && declared->kind == TYPE_ANY);
-      if ((declared_any && (next->kind == TYPE_ANY) != (previous->kind == TYPE_ANY)) ||
+      /* Only explicit declarations preserve every named union constituent.
+       * Inferred values use the widened common type, so repeated object
+       * literals and alternative paths can contribute the same shape. */
+      int explicit_pair = declared && s->declaration->annotation;
+      int identical = explicit_pair ? same_declaration_type(c, next, previous)
+                                    : check_assignable(next, previous, 0) &&
+                                          check_assignable(previous, next, 0);
+      if ((declared_any &&
+           (!explicit_pair ||
+            (next->kind != TYPE_UNION && previous->kind != TYPE_UNION)) &&
+           (next->kind == TYPE_ANY) != (previous->kind == TYPE_ANY)) ||
           (next->kind == ZX_FUNCTION && previous->kind == ZX_FUNCTION &&
            next->arity != previous->arity) ||
-          !check_assignable(next, previous, 0) ||
-          !check_assignable(previous, next, 0)) {
+          !identical) {
         source_diagnostic(
             n->source, n->start,
             "TS2403: subsequent variable declarations must have the same type");

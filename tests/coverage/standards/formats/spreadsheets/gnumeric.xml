@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gnm:Workbook xmlns:gnm="http://www.gnumeric.org/v10.dtd">
+  <gnm:Version Epoch="1" Major="12" Minor="57" Full="1.12.57"/>
+  <gnm:Attributes/>
+  <gnm:SheetNameIndex>
+    <gnm:SheetName>Costs &amp; Tax</gnm:SheetName>
+    <gnm:SheetName>Notes</gnm:SheetName>
+  </gnm:SheetNameIndex>
+  <gnm:Sheets>
+    <gnm:Sheet>
+      <gnm:Name>Costs &amp; Tax</gnm:Name>
+      <gnm:MaxCol>6</gnm:MaxCol><gnm:MaxRow>2</gnm:MaxRow>
+      <gnm:Zoom>1</gnm:Zoom><gnm:PrintInformation/>
+      <gnm:Styles>
+        <gnm:StyleRegion startCol="0" endCol="0" startRow="0" endRow="0">
+          <gnm:Style><gnm:Font Bold="1">Sans</gnm:Font></gnm:Style>
+        </gnm:StyleRegion>
+        <gnm:StyleRegion startCol="1" endCol="1" startRow="0" endRow="0">
+          <gnm:Style Format="0.00"/>
+        </gnm:StyleRegion>
+      </gnm:Styles>
+      <gnm:Cols DefaultSizePts="72"/>
+      <gnm:Rows DefaultSizePts="15"><gnm:RowInfo No="2" Unit="15" Hidden="1"/></gnm:Rows>
+      <gnm:Selections CursorCol="0" CursorRow="0"/>
+      <gnm:Cells>
+        <gnm:Cell Col="0" Row="0" ValueType="60">Café &amp; &lt;tea&gt; 😀</gnm:Cell>
+        <gnm:Cell Col="1" Row="0" ValueType="40">12</gnm:Cell>
+        <gnm:Cell Col="2" Row="0">=B1*2</gnm:Cell>
+        <gnm:Cell Col="3" Row="0" ValueType="20">TRUE</gnm:Cell>
+        <gnm:Cell Col="6" Row="0" ValueType="60">tail</gnm:Cell>
+        <gnm:Cell Col="0" Row="1" ValueType="60">joined</gnm:Cell>
+        <gnm:Cell Col="0" Row="2" ValueType="60">hidden</gnm:Cell>
+      </gnm:Cells>
+      <gnm:MergedRegions><gnm:Merge>A2:B2</gnm:Merge></gnm:MergedRegions>
+    </gnm:Sheet>
+    <gnm:Sheet>
+      <gnm:Name>Notes</gnm:Name><gnm:Zoom>1</gnm:Zoom><gnm:PrintInformation/>
+      <gnm:Styles/><gnm:Cols DefaultSizePts="72"/><gnm:Rows DefaultSizePts="15"/>
+      <gnm:Selections CursorCol="0" CursorRow="0"/>
+      <gnm:Cells><gnm:Cell Col="0" Row="0" ValueType="60">Other sheet</gnm:Cell></gnm:Cells>
+    </gnm:Sheet>
+  </gnm:Sheets>
+  <gnm:UIData SelectedTab="0"/>
+</gnm:Workbook>

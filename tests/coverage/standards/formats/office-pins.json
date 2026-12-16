@@ -1,0 +1,84 @@
+{
+  "rfc": {
+    "name": "RFC 4180, section 2 and ABNF",
+    "version": "October 2005",
+    "url": "https://www.rfc-editor.org/rfc/rfc4180.txt",
+    "sha256": "5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21",
+    "license": "Internet Society, RFC 4180 copyright statement",
+    "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2"
+  },
+  "iana": {
+    "name": "IANA text/tab-separated-values registration and BNF",
+    "version": "IANA TSV registration",
+    "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+    "sha256": "a7f4e7c51afe2c3cec71f3e327577368bf1a0835c46e5ae92b2834263641b5ff",
+    "license": "IANA media type registration, published by the University of Minnesota Internet Gopher Team"
+  },
+  "gnumeric.xsd": {
+    "name": "Gnumeric v10 XML schema (gnumeric.xsd)",
+    "version": "Gnumeric 1.12.57",
+    "url": "https://gitlab.gnome.org/GNOME/gnumeric/-/raw/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd",
+    "sha256": "a9165fb812110efc8cf32412fb743c41125a85757897e66dd872249fc38dda4a",
+    "license": "Gnumeric 1.12.57 distribution, GNU GPL (see COPYING)",
+    "definitions": "https://gitlab.gnome.org/GNOME/gnumeric/-/blob/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd"
+  },
+  "odf1.html": {
+    "name": "ODF 1.2 Part 1 · OpenDocument Schema",
+    "version": "OASIS Standard, 29 September 2011",
+    "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html",
+    "sha256": "c3968e6afcfed3618c99191d94c22641ba49d2c36aa3d5b63a343fea175eb161",
+    "license": "OASIS Open 2002–2011, specification copyright notice"
+  },
+  "odf2.html": {
+    "name": "ODF 1.2 Part 2 · OpenFormula",
+    "version": "OASIS Standard, 29 September 2011",
+    "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html",
+    "sha256": "976968b02f4a0aecfda5f975195c3e9cbf849672a93c14f5e32e2ae9b7e5f268",
+    "license": "OASIS Open 2002–2011, specification copyright notice"
+  },
+  "odf3.html": {
+    "name": "ODF 1.2 Part 3 · Packages",
+    "version": "OASIS Standard, 29 September 2011",
+    "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html",
+    "sha256": "621c08b8da799ec88e79aa445d83afad1af89c77afc59d78e78669eb2618e56d",
+    "license": "OASIS Open 2002–2011, specification copyright notice"
+  },
+  "schema.rng": {
+    "name": "OASIS OpenDocument 1.2 document schema",
+    "version": "ODF 1.2 Relax NG",
+    "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-schema.rng",
+    "sha256": "ca5d2510858c6f922b20cd27dc76d34959c1a976b9dfc6b5caeadbebfc83dbbb",
+    "license": "OASIS Open 2002–2011, schema copyright notice"
+  },
+  "manifest-schema.rng": {
+    "name": "OASIS OpenDocument 1.2 manifest schema",
+    "version": "ODF 1.2 Relax NG",
+    "url": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-manifest-schema.rng",
+    "sha256": "75f972902bc785c15e51fb4e112e2f1b24e2327829eb54786cf8687ee39c7631",
+    "license": "OASIS Open 2002–2011, schema copyright notice"
+  },
+  "ecma1.zip": {
+    "name": "ECMA-376 Part 1 · SpreadsheetML, clause 18 (ZIP)",
+    "version": "5th edition, December 2016",
+    "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-1_5th_edition_december_2016.zip",
+    "sha256": "9d0bcad9cf06054785b03762fcfadbf6bab7e54a5f9d69434e34b7fd464d4129",
+    "license": "Ecma International, standard copyright and licensing terms",
+    "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+  },
+  "ecma2.zip": {
+    "name": "ECMA-376 Part 2 · Open Packaging Conventions (ZIP)",
+    "version": "5th edition, December 2021",
+    "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-2_5th_edition_december_2021.zip",
+    "sha256": "1d489dc491168ea1f9e9a59063acc8dd5f02b4ad1d21aa7ec19ba9a58d020c70",
+    "license": "Ecma International, standard copyright and licensing terms",
+    "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+  },
+  "ecma4.zip": {
+    "name": "ECMA-376 Part 4 · Transitional schemas, Annex A.3 (ZIP)",
+    "version": "5th edition, December 2016",
+    "url": "https://ecma-international.org/wp-content/uploads/ECMA-376-4_5th_edition_december_2016.zip",
+    "sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd",
+    "license": "Ecma International, standard copyright and licensing terms",
+    "definitions": "https://ecma-international.org/publications-and-standards/standards/ecma-376/"
+  }
+}

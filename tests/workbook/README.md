@@ -19,8 +19,8 @@ fractional digits. XLSX is import-only. The reference client checks structural
 edits and copy behavior using both the C entry and its TypeScript reexport.
 
 These are development regressions. They do not generate coverage reports.
-The [format suites](../coverage/standards/README.md) measure selected CSV
-and TSV requirements independently.
+The [format suites](../coverage/standards/README.md) measure selected CSV,
+TSV, Gnumeric XML, ODS and XLSX properties independently.
 
 ## Reuse decision
 

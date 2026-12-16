@@ -85,8 +85,11 @@ static Type *intl_namespace(Frontend *f) {
     ctor->constructor = 1;
     property(f, ctor, "prototype", value, 0);
     if (!locale) {
+      int optional_locales = !strcmp(family, "DisplayNames") ||
+                             !strcmp(family, "RelativeTimeFormat") ||
+                             !strcmp(family, "DurationFormat");
       property(f, ctor, "supportedLocalesOf",
-               library_function(f, strings, 1, locales,
+               library_function(f, strings, !optional_locales, locales,
                                 frontend_primitive(f, ZX_OBJECT), NULL),
                0);
     }

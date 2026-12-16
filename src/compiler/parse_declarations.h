@@ -62,33 +62,36 @@ static Node *parse_namespace(Parser *p) {
   if (body->kind != N_BLOCK) {
     source_error(name->source, name->start, "expected namespace body");
   }
-  if (!p->ambient && !body->items) {
-    /* An empty namespace does not create a value or shadow an outer one. */
-    Node *empty = class_node(name, N_EMPTY, name->text);
-    empty->flags = F_NAMESPACE;
-    return empty;
-  }
+  int instantiated = p->ambient;
   Node *object = class_node(name, p->ambient ? N_TYPE_OBJECT : N_OBJECT, NULL),
        *tail = NULL;
   Node *types = NULL, *type_tail = NULL;
   for (Node *member = body->items; member; member = member->next) {
+    /* Private statements also execute. Interfaces and type aliases only
+     * introduce names, even when they are exported. */
+    if (member->kind != N_TYPE && member->kind != N_INTERFACE &&
+        member->kind != N_EMPTY &&
+        !(member->kind == N_BLOCK && (member->flags & F_NAMESPACE))) {
+      instantiated = 1;
+    }
     if (!p->ambient && !(member->flags & F_EXPORT)) {
       continue;
+    }
+    /* Exporting a nested namespace also exports the qualified type
+     * declarations following it, with or without a runtime binding. */
+    if ((member->kind == N_VARIABLES || member->kind == N_EMPTY) &&
+        (member->flags & F_NAMESPACE)) {
+      for (Node *nested = member->next;
+           nested && (nested->flags & F_NAMESPACE) &&
+           (nested->kind == N_TYPE || nested->kind == N_INTERFACE);
+           nested = nested->next) {
+        nested->flags |= F_EXPORT;
+      }
     }
     if (member->kind == N_EMPTY) {
       continue;
     }
     if (member->kind == N_VARIABLES) {
-      /* The parser attaches qualified type exports after their namespace
-       * binding. Exporting that binding also exports these nested names. */
-      if (member->flags & F_NAMESPACE) {
-        for (Node *nested = member->next;
-             nested && (nested->flags & F_NAMESPACE) &&
-             (nested->kind == N_TYPE || nested->kind == N_INTERFACE);
-             nested = nested->next) {
-          nested->flags |= F_EXPORT;
-        }
-      }
       for (Node *b = member->items; b; b = b->next) {
         if (b->a->kind != N_NAME) {
           namespace_pattern(object, &tail, b->a, b);
@@ -155,6 +158,21 @@ static Node *parse_namespace(Parser *p) {
     } else {
       source_error(member->source, member->start, "invalid namespace export");
     }
+  }
+  if (!p->ambient) {
+    body->flags |= F_NAMESPACE;
+    body->a = name;
+  } else {
+    object->flags |= F_NAMESPACE;
+  }
+  if (!instantiated) {
+    /* Retain the local type scope and the qualified exports without
+     * creating a runtime object or shadowing an existing value. */
+    Node *empty = class_node(name, N_EMPTY, name->text);
+    empty->flags = F_NAMESPACE;
+    empty->next = types;
+    (type_tail ? type_tail : empty)->next = body;
+    return empty;
   }
   Node *binding = p->ambient ? ambient_binding(name, object)
                              : namespace_binding(name, body, object);
@@ -226,6 +244,35 @@ static Node *enum_member_type(Node *name, Node *member, Node *value) {
   return alias;
 }
 
+/* References are resolved later. Reject operations that cannot be part of
+ * a constant enum expression even if all their operands are constants. */
+static int ambient_enum_expression(Node *value) {
+  switch (value->kind) {
+  case N_NUMBER:
+  case N_STRING:
+  case N_NAME:
+    return 1;
+  case N_INDEX:
+  case N_GET:
+    while (value->kind == N_GET ||
+           (value->kind == N_INDEX && value->b->kind == N_STRING)) {
+      value = value->a;
+    }
+    return value->kind == N_NAME;
+  case N_UNARY:
+    return (!strcmp(value->text, "+") || !strcmp(value->text, "-") ||
+            !strcmp(value->text, "~")) &&
+           ambient_enum_expression(value->a);
+  case N_BINARY: {
+    int op = binary_id(value->text);
+    return ((op >= 0 && op <= 5) || (op >= 12 && op <= 17)) &&
+           ambient_enum_expression(value->a) && ambient_enum_expression(value->b);
+  }
+  default:
+    return 0;
+  }
+}
+
 static Node *parse_enum(Parser *p, int exported, int constant) {
   Lexer *l = &p->lex;
   Node *name = make(p, N_NAME);
@@ -247,6 +294,27 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
     int numeric = 1;
     token_expect(l, "{");
     while (!token_take(l, "}")) {
+      if (l->token.kind == TOK_END) {
+        size_t at = l->token.start;
+        while (at > l->previous_end &&
+               isspace((unsigned char)l->source->text[at - 1])) {
+          at--;
+        }
+        source_syntax_error(l->source, at, "TS1005: '}' expected.");
+      }
+      if (token_is(l, "@")) {
+        /* Decorators terminate the enum member list. Recover at the next
+         * statement, preserving the diagnostic on the unmatched brace. */
+        source_syntax_diagnostic(l->source, l->token.start,
+                                 "TS1132: Enum member expected.");
+        while (token_take(l, "@")) {
+          decorator_expression(p);
+        }
+        source_syntax_diagnostic(l->source, l->previous_end,
+                                 "TS1146: Declaration expected.");
+        p->syntax_error = 1;
+        break;
+      }
       Node *member = make(p, N_NAME);
       if (token_is(l, ",")) {
         source_error(l->source, member->start, "TS1132: Enum member expected.");
@@ -287,6 +355,11 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
       if (token_take(l, "=")) {
         value = parse_expression(p, 2);
         numeric = value->kind != N_STRING;
+        if (p->ambient && !constant && !ambient_enum_expression(value)) {
+          source_diagnostic(value->source, value->start,
+                            "TS1066: In ambient enum declarations member initializer "
+                            "must be constant expression.");
+        }
       } else if (!numeric && !p->ambient) {
         source_error(l->source, member->start,
                      "TS1061: enum member must have initializer");

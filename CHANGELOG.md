@@ -195,6 +195,10 @@
 - Align the exact dependency revisions in 38 module manifests with the SDK’s
   pinned module commits.
 
+- Reuse caller storage for 64-bit results from eligible private C99 functions.
+  [Paired runs](plans/zx04/migration.md#private-c99-return-words) reduced warm
+  medians by 28.9% for 128-bit division and 19.1% for 256-bit arithmetic.
+
 - Pass 64-bit arguments to eligible private C99 functions as two words.
   In a [four-program check](plans/zx04/suites/wide-arguments.md), warm medians fell
   29.5% for 128-bit division and 14.6% for 256-bit arithmetic.

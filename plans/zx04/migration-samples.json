@@ -799,5 +799,374 @@
         ]
       }
     ]
+  },
+  "private_results": {
+    "unit": "ms",
+    "timed_build": {
+      "base": {
+        "head": "c3de7a789cedcbf4780f97deb7694037f30391f7",
+        "captured": "2026-12-16T21:55:07+00:00",
+        "compiler_input": "1433a4dcca1958898a4ea799e9256ea324141ac9d4aa4f6fcecf9c45d9e3a1da",
+        "archive": "f3009bad7a8715c53c252d9903395bb2c98378fa4380061edaaccd171d8bc571",
+        "sdk": "f5a227c052110d0fcab713260feb78c13253bc7c841444b29cf58dbc5587765d",
+        "lower": "ef2b2cd47801118b76d7563f51aae45f1e311ffc01d3ed42441c54e85de67547",
+        "ziran-compile": "0f4b214e930b722283040e482ee54046ccea3c73aae515df6e0045d8694fdd84",
+        "ziran-run": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474"
+      },
+      "lower": "8cf1a8eed019353ca4ac5edb5531f1ec60084d9665cd7b2b63c0ed512d98a33a",
+      "compiler": "3c6cbeac64f6f0062c1f6503c488447130eb0940f73d48ff477722149051a1c5",
+      "runner": "829c197b5d2c0800d0dcb3026d704c82ce38ad74e1f00738f6fe0ecb2cefb474",
+      "archive": "90d61f0e28003aa4349ebea5f12341e9243fce7eb442b30f099e3968e89ac0aa",
+      "sdk": "f5a227c052110d0fcab713260feb78c13253bc7c841444b29cf58dbc5587765d"
+    },
+    "verified_lower_sha256": "e71dda910d8cde385ddec6d73395b50f3977331b21df530f4b8feddeef1c817d",
+    "verified_build": {
+      "compiler": "b99c076a87d63ac860e05706a59b04d957e31453448ea902a9b7b0c7ea880316",
+      "runner": "36e6ca004c401854d8a86ac12bbd61cdd3ed701a6796bad76c2bf5456efdd9e0",
+      "images": {
+        "27": {
+          "image": "9b0b8e1ed3236d44cf2efb96bc90951cd75a807a0138dbfaa07574f49aeae579",
+          "same_as_timed": true,
+          "aot": "c0ccf1d7158c45a448b7c2c89cf1d35b2c0c4971da9474034ecd38e81259c831",
+          "heap": {
+            "schema": 1,
+            "allocated_objects": 636,
+            "accounted_bytes": 1073557542,
+            "peak_objects": 309,
+            "end_objects": 271,
+            "collections": 13,
+            "gc_ns": 151217821,
+            "longest_gc_ns": 77305829
+          },
+          "entries": "7c674f2797c36e907b7c1015a051f85a9713618dd6a72a27783928f2a2fb8088"
+        },
+        "28": {
+          "image": "1ddc0171b25c99db245c5012268c9e23303a43bf6c4cfda4cb03b72718a340e7",
+          "same_as_timed": true,
+          "aot": "d6558c745ab8d0f35d7255eb699f38b48297e3f2a94ebfcadfb70e4f76c74d47",
+          "heap": {
+            "schema": 1,
+            "allocated_objects": 480,
+            "accounted_bytes": 66904968,
+            "peak_objects": 293,
+            "end_objects": 293,
+            "collections": 9,
+            "gc_ns": 7060133,
+            "longest_gc_ns": 3741766
+          },
+          "entries": "082202726e8747bbd23dd454c98064e6ba479bc5d525032ef28ec3199ec1a72b"
+        },
+        "48": {
+          "image": "e73ef615d94553be69fc2acc14b44b40195300234ef6bdf85c3a3325c77d8c62",
+          "same_as_timed": true
+        },
+        "141": {
+          "image": "66b5bd15de523784cc5b959eb1554f5c3be41209c9cee08fe65e205a6d384b99",
+          "same_as_timed": true
+        }
+      }
+    },
+    "unchanged_images": {
+      "48": "crypto/xxhash-xxh64",
+      "141": "serialization/zig-base64-codec"
+    },
+    "workloads": [
+      {
+        "workload": "compute/as-bignum-u128-div",
+        "expected": 637363429,
+        "source_hash": "5bbaf83a36fb6fa09accc8a78f23125be06aa8b8a111a9bcff1ae68e4c19332a",
+        "index": 27,
+        "affinity": 31,
+        "warmups": 3,
+        "samples": 5,
+        "pairs": [
+          {
+            "slot": [
+              639.987621,
+              263.130072,
+              261.63707,
+              262.244911,
+              955.89357
+            ],
+            "control": [
+              689.954185,
+              373.487103,
+              368.450966,
+              366.000162,
+              1127.790644
+            ]
+          },
+          {
+            "control": [
+              704.373939,
+              359.724242,
+              359.02244,
+              364.709971,
+              1181.977726
+            ],
+            "slot": [
+              624.071339,
+              262.388262,
+              263.163183,
+              263.470134,
+              965.0792
+            ]
+          },
+          {
+            "slot": [
+              647.880388,
+              265.606368,
+              262.384393,
+              264.799236,
+              973.784587
+            ],
+            "control": [
+              684.71479,
+              359.818244,
+              355.944958,
+              355.755237,
+              1100.843009
+            ]
+          },
+          {
+            "control": [
+              691.333803,
+              374.202928,
+              365.631315,
+              369.08631,
+              1078.981283
+            ],
+            "slot": [
+              619.788966,
+              258.939958,
+              256.586025,
+              255.343312,
+              968.623204
+            ]
+          }
+        ],
+        "control": {
+          "validation": {
+            "image_bytes": 194568,
+            "source_sha256": "5bbaf83a36fb6fa09accc8a78f23125be06aa8b8a111a9bcff1ae68e4c19332a",
+            "image_sha256": "5935a612022c71069bfc9629f36358a4dbba83ed8ac42f28793f60270c92c173",
+            "aot_sha256": "fabaaf077d0c1cd6833eb58893c2523eb4cff85ab7117a54ec6395e12a49baa4",
+            "interpreted": 0,
+            "compiled": 10350755,
+            "compiled_bodies": 29
+          },
+          "heap": {
+            "schema": 1,
+            "allocated_objects": 5279524,
+            "accounted_bytes": 1749252382,
+            "peak_objects": 133492,
+            "end_objects": 79413,
+            "collections": 66,
+            "gc_ns": 527079686,
+            "longest_gc_ns": 50165056
+          },
+          "native_bytes": 581224,
+          "p95_ms": 1127.790644
+        },
+        "slot": {
+          "validation": {
+            "image_bytes": 192832,
+            "source_sha256": "5bbaf83a36fb6fa09accc8a78f23125be06aa8b8a111a9bcff1ae68e4c19332a",
+            "image_sha256": "9b0b8e1ed3236d44cf2efb96bc90951cd75a807a0138dbfaa07574f49aeae579",
+            "aot_sha256": "c0ccf1d7158c45a448b7c2c89cf1d35b2c0c4971da9474034ecd38e81259c831",
+            "interpreted": 0,
+            "compiled": 10350755,
+            "compiled_bodies": 29
+          },
+          "heap": {
+            "schema": 1,
+            "allocated_objects": 636,
+            "accounted_bytes": 1073557540,
+            "peak_objects": 309,
+            "end_objects": 271,
+            "collections": 13,
+            "gc_ns": 110824976,
+            "longest_gc_ns": 54084346
+          },
+          "native_bytes": 585320,
+          "p95_ms": 968.623204
+        },
+        "medians": [
+          371.28670650000004,
+          264.134685
+        ],
+        "delta_percent": -28.85964394203272,
+        "wins": 4,
+        "utc": "2026-12-16T23:19:03.748025+00:00",
+        "wasm_sha256": "f84f94cf7ee308729988060f4442f0cacd23d27a132119118a000b0159a92c48",
+        "order": [
+          [
+            "slot",
+            "control"
+          ],
+          [
+            "control",
+            "slot"
+          ],
+          [
+            "slot",
+            "control"
+          ],
+          [
+            "control",
+            "slot"
+          ]
+        ],
+        "entries_sha256": "7c674f2797c36e907b7c1015a051f85a9713618dd6a72a27783928f2a2fb8088"
+      },
+      {
+        "workload": "compute/as-bignum-u256",
+        "expected": 7644311,
+        "source_hash": "9be0b0a8b2f43c0a64e77db161a19e7e7ea64321ce645f356a8c486a4907ab4d",
+        "index": 28,
+        "affinity": 31,
+        "warmups": 3,
+        "samples": 5,
+        "pairs": [
+          {
+            "control": [
+              56.158744,
+              106.819947,
+              59.830689,
+              59.237458,
+              63.141264
+            ],
+            "slot": [
+              51.277835,
+              89.295458,
+              49.829832,
+              47.6154,
+              50.105842
+            ]
+          },
+          {
+            "slot": [
+              46.636357,
+              95.056957,
+              46.977939,
+              46.999707,
+              47.031408
+            ],
+            "control": [
+              56.447973,
+              96.497141,
+              58.563717,
+              57.140414,
+              56.257314
+            ]
+          },
+          {
+            "control": [
+              58.087766,
+              95.937879,
+              57.822106,
+              62.451323,
+              54.44292
+            ],
+            "slot": [
+              47.369558,
+              88.332626,
+              47.048828,
+              46.910018,
+              50.145993
+            ]
+          },
+          {
+            "slot": [
+              49.934632,
+              89.988089,
+              46.913299,
+              46.985147,
+              46.792817
+            ],
+            "control": [
+              56.690224,
+              96.92018,
+              63.824997,
+              58.872777,
+              55.796473
+            ]
+          }
+        ],
+        "control": {
+          "validation": {
+            "image_bytes": 218244,
+            "source_sha256": "9be0b0a8b2f43c0a64e77db161a19e7e7ea64321ce645f356a8c486a4907ab4d",
+            "image_sha256": "bfe8bf5b42f58a8673f023aac5957ae6c48710c23d44643507f4f693488daf68",
+            "aot_sha256": "9af7fb846484a6b3d05ca9c6996cfd827a222ee9a5447f38f37794004a2ce955",
+            "interpreted": 0,
+            "compiled": 1504283,
+            "compiled_bodies": 27
+          },
+          "heap": {
+            "schema": 1,
+            "allocated_objects": 864536,
+            "accounted_bytes": 177501312,
+            "peak_objects": 100730,
+            "end_objects": 50805,
+            "collections": 40,
+            "gc_ns": 24561143,
+            "longest_gc_ns": 2692241
+          },
+          "native_bytes": 708136,
+          "p95_ms": 96.92018
+        },
+        "slot": {
+          "validation": {
+            "image_bytes": 217192,
+            "source_sha256": "9be0b0a8b2f43c0a64e77db161a19e7e7ea64321ce645f356a8c486a4907ab4d",
+            "image_sha256": "1ddc0171b25c99db245c5012268c9e23303a43bf6c4cfda4cb03b72718a340e7",
+            "aot_sha256": "d6558c745ab8d0f35d7255eb699f38b48297e3f2a94ebfcadfb70e4f76c74d47",
+            "interpreted": 0,
+            "compiled": 1504283,
+            "compiled_bodies": 27
+          },
+          "heap": {
+            "schema": 1,
+            "allocated_objects": 480,
+            "accounted_bytes": 66904968,
+            "peak_objects": 293,
+            "end_objects": 293,
+            "collections": 9,
+            "gc_ns": 6635143,
+            "longest_gc_ns": 3469075
+          },
+          "native_bytes": 704040,
+          "p95_ms": 89.988089
+        },
+        "medians": [
+          58.718247,
+          47.492479
+        ],
+        "delta_percent": -19.11802305678505,
+        "wins": 4,
+        "utc": "2026-12-16T23:19:07.840403+00:00",
+        "wasm_sha256": "d959de67052d39906883f4e35b00bd5d32ac9187dc242c959b1681264a8ccd54",
+        "order": [
+          [
+            "control",
+            "slot"
+          ],
+          [
+            "slot",
+            "control"
+          ],
+          [
+            "control",
+            "slot"
+          ],
+          [
+            "slot",
+            "control"
+          ]
+        ],
+        "entries_sha256": "082202726e8747bbd23dd454c98064e6ba479bc5d525032ef28ec3199ec1a72b"
+      }
+    ]
   }
 }

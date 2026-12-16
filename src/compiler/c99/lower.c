@@ -117,6 +117,12 @@ struct CStatic {
 };
 
 typedef struct {
+  uint8_t args;     /* extra scalar arguments */
+  uint8_t result;   /* write the upper word into the caller's array */
+  uint8_t receives; /* reserve that array for calls in this function */
+} CWideCall;
+
+typedef struct {
   Frontend *frontend;
   SourceModule *module;
   C99 *c;
@@ -130,8 +136,8 @@ typedef struct {
   int nonlocal_jumps;
   CFn *exit_handlers;
   CFn *scanning;
-  uint8_t *wide_args; /* extra argument words per private closure slot */
-  CVar *deferred;     /* static locals found while lowering bodies */
+  CWideCall *wide;
+  CVar *deferred; /* static locals found while lowering bodies */
 } CModule;
 
 typedef struct CLoopCtx CLoopCtx;
@@ -169,6 +175,7 @@ struct Emit {
   uint32_t *wide_defs;
   size_t wide_capacity;
   int inlining;
+  uint32_t result_slot, return_slot;
   size_t line;
   CLoopCtx *loops;
   CLoopCtx *switch_ctx;
@@ -852,26 +859,36 @@ static int literal_initializer(CExpr *expr) {
 enum { WIDE_PARAMS = 4, WIDE_NODES = 64, WIDE_GROWTH = 512 };
 
 static unsigned wide_call_cost(CFn *fn, CExpr *args);
+static int small_wide_result(CExpr *expr, CFn *fn, unsigned *budget);
 
 /* Only direct callers in this unit can agree on a private word convention.
  * Keep short scalar signatures, with no addressable or variadic parameters.
  * The prescan cancels this for every function also used as a value. */
-static unsigned private_wide_args(CFn *fn) {
+static CWideCall private_wide_call(CFn *fn) {
   if (!fn->is_static || fn->type->variadic || fn->type->param_count > WIDE_PARAMS) {
-    return 0;
+    return (CWideCall){0};
   }
   unsigned wide = 0, count = 0;
   for (CVar *v = fn->params; v; v = v->next) {
     if (v->address_taken || !c99_is_integer(v->type) ||
         (v->type->qualifiers & C_QUAL_VOLATILE)) {
-      return 0;
+      return (CWideCall){0};
     }
     ++count;
     if (c99_is_wide_integer(v->type)) {
       ++wide;
     }
   }
-  return count == fn->type->param_count ? wide : 0;
+  if (count != fn->type->param_count) {
+    return (CWideCall){0};
+  }
+  /* A single return guarantees a write on every exit. Keep recursive and
+   * complex expressions on the ordinary result convention. */
+  CStmt *ret = fn->body && fn->body->kind == CS_BLOCK ? fn->body->list : NULL;
+  unsigned left = WIDE_NODES;
+  int result = c99_is_wide_integer(fn->type->base) && ret && ret->kind == CS_RETURN &&
+               ret->expr && !ret->next && small_wide_result(ret->expr, fn, &left);
+  return (CWideCall){.args = wide, .result = result};
 }
 
 /* Pre-scan literals and the total cost of expanding small helpers. Decide for
@@ -939,7 +956,12 @@ static void prescan_expr(CModule *m, CExpr *e) {
   if (e->kind == CX_CALL && e->a && e->a->kind == CX_NAME) {
     CVar *var = (CVar *)e->a->cast;
     if (m->scanning && m->scanning->wide_cost <= WIDE_GROWTH) {
-      m->scanning->wide_cost += wide_call_cost(var->function, e->args);
+      unsigned cost = wide_call_cost(var->function, e->args);
+      m->scanning->wide_cost += cost;
+      if (!cost && var->function && var->function->defined &&
+          m->wide[var->function->slot].result) {
+        m->wide[m->scanning->slot].receives = 1;
+      }
     }
     /* The name is the direct callee. Its arguments can still take addresses. */
     for (CExpr *arg = e->args; arg; arg = arg->next) {
@@ -950,7 +972,8 @@ static void prescan_expr(CModule *m, CExpr *e) {
   if (e->kind == CX_NAME) {
     CVar *var = (CVar *)e->cast;
     if (var->function && var->function->defined) {
-      m->wide_args[var->function->slot] = 0;
+      m->wide[var->function->slot].args = 0;
+      m->wide[var->function->slot].result = 0;
     }
     return;
   }
@@ -3167,11 +3190,12 @@ static uint32_t expression(Emit *e, CExpr *expr) {
     CWords args = {0};
     CExpr *item = expr->args;
     CFn *direct = callee->kind == CX_NAME ? ((CVar *)callee->cast)->function : NULL;
-    int split = direct && direct->defined && e->m->wide_args[direct->slot];
+    CWideCall wide =
+        direct && direct->defined ? e->m->wide[direct->slot] : (CWideCall){0};
     for (size_t i = 0; item && i < signature->param_count; ++i, item = item->next) {
       uint32_t v = expression(e, item);
       CType *parameter = signature->params[i];
-      if (split && c99_is_wide_integer(parameter)) {
+      if (wide.args && c99_is_wide_integer(parameter)) {
         Wide words = wide_words(e, v);
         words_push(&args, words.lo);
         words_push(&args, words.hi);
@@ -3200,8 +3224,21 @@ static uint32_t expression(Emit *e, CExpr *expr) {
       }
       words_push(&args, make_object(e, block, const32(e, 0.0)));
     }
+    uint32_t slot = e->result_slot;
+    if (wide.result) {
+      /* Initializers and calls introduced by expansion lack a caller slot. */
+      if (!slot) {
+        slot = TEMP(e, ARRAY, const32(e, 0));
+      }
+      words_push(&args, slot);
+    }
     uint32_t value = call_closure(e, fn, &args);
     words_free(&args);
+    if (wide.result) {
+      /* Read before any sibling call can reuse this frame's slot. */
+      uint32_t high = TEMP(e, GET, slot, const32(e, 0));
+      return wide_value(e, (Wide){value, high});
+    }
     if (e->m->nonlocal_jumps && e->fn->body) {
       uint32_t pending = TEMP(e, GLOBAL_GET, e->m->shared_module, SLOT_JUMP);
       uint32_t normal = EMIT(e, BRANCH, pending, 0);
@@ -3559,6 +3596,11 @@ static void statement(Emit *e, CStmt *stmt) {
       v = convert(e, v, stmt->expr->type, result);
     }
     normal_termination(e);
+    if (e->m->wide[e->fn->slot].result) {
+      Wide words = wide_words(e, v);
+      EMIT(e, SET, e->return_slot, const32(e, 0), words.hi);
+      v = words.lo;
+    }
     EMIT(e, RETURN, v);
     break;
   }
@@ -3654,14 +3696,14 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
                       .source_line = (uint32_t)fn->line,
                       .result = 255,
                       .captures = 0};
-  unsigned extra = m->wide_args[fn->slot];
-  size_t arity = fn->type->param_count + fn->type->variadic + extra;
+  CWideCall wide = m->wide[fn->slot];
+  size_t arity = fn->type->param_count + fn->type->variadic + wide.args + wide.result;
   out->arity = (uint32_t)arity;
   out->locals = (uint32_t)arity;
   out->parameters = resize_array(NULL, arity ? arity : 1, 1);
   uint32_t position = 0;
   for (CVar *v = fn->params; v; v = v->next, position++) {
-    if (extra && c99_is_wide_integer(v->type)) {
+    if (wide.args && c99_is_wide_integer(v->type)) {
       out->parameters[position] = ZX_NUMBER;
       v->reg = TEMP(&e, LOCAL_GET, position);
       ++position;
@@ -3684,6 +3726,15 @@ static void emit_function(CModule *m, CFn *fn, uint32_t index) {
     } else {
       move(&e, v->reg, incoming);
     }
+  }
+  if (wide.result) {
+    out->parameters[position] = ZX_ARRAY;
+    e.return_slot = TEMP(&e, LOCAL_GET, position);
+  }
+  /* Helpers above the growth budget stay out of line. Reuse one high
+   * word per activation, including calls inside loops and recursion. */
+  if (!m->nonlocal_jumps && (fn->wide_cost > WIDE_GROWTH || wide.receives)) {
+    e.result_slot = TEMP(&e, ARRAY, const32(&e, 0));
   }
   if (m->nonlocal_jumps) {
     e.frame = TEMP(&e, ARRAY);
@@ -4801,10 +4852,11 @@ void c99_lower(C99 *c) {
       }
     }
   }
-  mod->wide_args = source_alloc(&f->arena, SLOT_HELPERS + c->function_count);
+  mod->wide =
+      source_alloc(&f->arena, (SLOT_HELPERS + c->function_count) * sizeof *mod->wide);
   for (CFn *fn = c->functions; fn; fn = fn->next) {
-    if (fn->defined) {
-      mod->wide_args[fn->slot] = mod->nonlocal_jumps ? 0 : private_wide_args(fn);
+    if (fn->defined && !mod->nonlocal_jumps) {
+      mod->wide[fn->slot] = private_wide_call(fn);
     }
   }
   /* Statics first: file-scope storage and every string literal in bodies. */

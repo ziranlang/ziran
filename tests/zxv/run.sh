@@ -19,6 +19,8 @@ timeout 60 ./ziran run "$work/binary.zx"
 timeout 60 ./ziran run "$work/binary-call.zx"
 ./build/ziran-compile build tests/zxv/numeric-views.lua -o "$work/numeric-views.zx"
 timeout 60 ./ziran run "$work/numeric-views.zx"
+./build/ziran-compile build tests/zxv/function-fields.lua -o "$work/function-fields.zx"
+timeout 60 ./ziran run "$work/function-fields.zx"
 ./build/ziran-compile build tests/zxv/text-boundary.lua -o "$work/text-boundary.zx"
 if (cd "$work" && timeout 60 "$repo/ziran" run "$work/text-boundary.zx") >"$work/text-boundary.log" 2>&1; then
   cat "$work/text-boundary.log"

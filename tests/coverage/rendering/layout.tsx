@@ -15,6 +15,13 @@ export default (
         <div className="span" />
       </div>
       <div className="responsive" />
+      <div className="mixed-text">
+        {"A  \n"}
+        <span style="color:#a11848">B</span>
+        <div style="color:#194ba1">C</div>
+        {"\n  D "}
+        <span style="color:#177542">E</span>
+      </div>
       <div className="translate" />
       <div className="rotate" />
       <div className="scale" />

@@ -491,10 +491,24 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return by + n->h + mb;
   }
 
-  cy = layout_node_text(b, n, cw, &box);
+  size_t text_start = 0;
   for (int i = 0; i < n->nkids; i++) {
+    Node *child = &b->node[n->kids[i]];
+    if (layout_node_visible(b, n->kids[i]) &&
+        layout_node_kind(b, child) != ELEM_INLINE &&
+        layout_node_kind(b, child) != ELEM_NONE &&
+        !layout_out_of_flow(&b->style[child->style_id])) {
+      /* Direct text and inline descendants form line boxes between blocks,
+       * in document order. The builder records each child's byte boundary. */
+      box.content_y = cy;
+      cy =
+          layout_node_text_range(b, n, text_start, child->parent_text_offset, cw, &box);
+      text_start = child->parent_text_offset;
+    }
     cy = layout_node(b, n->kids[i], cx, cy, cw, color, size, font, weight, italic);
   }
+  box.content_y = cy;
+  cy = layout_node_text_range(b, n, text_start, n->text_length, cw, &box);
 
   n->x = bx;
   n->y = by;

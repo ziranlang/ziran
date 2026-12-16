@@ -152,6 +152,22 @@ class Cases:
         self.pixels(image, 'svg-triangle', [
             (136, 378, '#227744'), (158, 390, '#227744'), (158, 378, white), (136, 416, white)])
         self.typography(image)
+        # Direct text, a styled inline child, a block, and another styled run
+        # must retain their order. Normal whitespace adds no anonymous blank
+        # lines, and clipping each run must preserve its own color and offset.
+        colors = ('#5e2385', '#a11848', '#194ba1', '#177542')
+        boxes = [bounds(image, color)[0] for color in colors]
+        good = all(boxes)
+        if good:
+            a, b, c, e = boxes
+            good = (158 <= a[1] < 172 and 186 < a[3] <= 200
+                    and 158 <= b[1] < b[3] <= 172
+                    and 172 <= c[1] < c[3] <= 186
+                    and 186 <= e[1] < e[3] <= 200
+                    and a[0] == c[0] and b[0] > a[0] and e[0] > c[0])
+        self.record('mixed-text-block-order', good,
+                    f'Ink bounds A/D, B, C, E: {boxes}; expected inline A/B, '
+                    'block C one 14px line later, and inline D/E after C.')
 
     def typography(self, image):
         # Threshold only the dark interior to ignore antialiasing at glyph edges.

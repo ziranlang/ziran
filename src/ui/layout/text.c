@@ -331,22 +331,39 @@ static void paint_run(Bundle *b, int x, int y, int height, const char *text,
   }
 }
 
-int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
+int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int width,
+                           const LayoutBox *box) {
   int y = box->content_y;
-  if (!node->text || !*node->text) {
+  if (!node->text || start == end) {
     return y;
+  }
+  if (start > end || end > node->text_length) {
+    bundle_fatal("invalid flow text range");
   }
   const Style *style = &b->style[node->style_id];
   TextFont font = {box->font, box->size, box->weight, box->italic,
                    style->letter_spacing};
   /* Ordinary paragraphs can borrow node text until paint_run copies the lines. */
-  int normal = style->html && style->white_space == WHITE_SPACE_NORMAL;
-  char *text = node->text;
+  int normal = style->white_space == WHITE_SPACE_NORMAL;
+  char *source = node->text;
+  if (start || end != node->text_length) {
+    source = strndup(node->text + start, end - start);
+    if (!source) {
+      bundle_fatal("cannot allocate flow text");
+    }
+  }
+  char *text = source;
   if (style->text_transform != TEXT_TRANSFORM_NONE) {
-    text = transform_text(text, style->text_transform);
+    text = transform_text(source, style->text_transform);
   } else if (normal || style->white_space == WHITE_SPACE_PRE_LINE ||
              style->white_space == WHITE_SPACE_NOWRAP) {
-    text = layout_copy_text(node);
+    text = strdup(source);
+    if (!text) {
+      bundle_fatal("cannot allocate layout text");
+    }
+  }
+  if (source != node->text && text != source) {
+    free(source);
   }
   InlineRuns runs = {0};
   for (int i = 0; i < node->nkids; i++) {
@@ -356,6 +373,19 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
       break;
     }
   }
+  /* Inline runs use offsets in the full parent text. Clip them to this
+   * anonymous line box without changing the retained element tree. */
+  size_t used = 0, previous = 0;
+  for (size_t i = 0; i < runs.count; i++) {
+    size_t next = runs.items[i].end;
+    if (next > start && previous < end) {
+      runs.items[used] = runs.items[i];
+      runs.items[used].end = (next < end ? next : end) - start;
+      runs.backgrounds[used++] = runs.backgrounds[i];
+    }
+    previous = next;
+  }
+  runs.count = used;
   TextBreakMode mode = TEXT_WRAP;
   if (style->white_space == WHITE_SPACE_PRE) {
     mode = TEXT_HARD_BREAKS;
@@ -445,4 +475,8 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
     free(text);
   }
   return y;
+}
+
+int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
+  return layout_node_text_range(b, node, 0, node->text_length, width, box);
 }

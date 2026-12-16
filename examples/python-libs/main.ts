@@ -64,11 +64,12 @@ import * as m59 from "../../modules/tkinter/tkinter.c";
 import * as m60 from "../../modules/tkinter/tkinter_ttk.c";
 import * as m61 from "../../modules/tkinter/tkinter_messagebox.c";
 import * as m62 from "../../modules/python/hashlib.c";
-import * as m63 from "../../modules/python/hmac.c";
-import * as m64 from "../../modules/python-random/secrets.c";
-import * as m65 from "../../modules/python/buffers.c";
-import * as m66 from "../../modules/python/builtin_io.c";
-import * as m67 from "../../modules/python/exceptions.c";
+import * as m63 from "../../modules/python/sha3.c";
+import * as m64 from "../../modules/python/hmac.c";
+import * as m65 from "../../modules/python-random/secrets.c";
+import * as m66 from "../../modules/python/buffers.c";
+import * as m67 from "../../modules/python/builtin_io.c";
+import * as m68 from "../../modules/python/exceptions.c";
 
 const add = (a: number, b: number) => a + b;
 
@@ -710,50 +711,86 @@ export function main() {
   }
 
   {
-    const mac = m63.HMAC(
+    const s = m63.sha3_256(new Uint8Array([97]));
+    s.update(new Uint8Array([98, 99]));
+    if (
+      !(
+        s.hexdigest() ==
+        "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
+      )
+    ) {
+      throw new Error("s.hexdigest()");
+    }
+    const fork = s.copy();
+    fork.update(new Uint8Array([100]));
+    if (
+      !(
+        s.hexdigest() ==
+        "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
+      )
+    ) {
+      throw new Error("s.hexdigest()");
+    }
+    const x = m63.shake_128(new Uint8Array([97, 98, 99]));
+    if (
+      !(
+        x.hexdigest(32) ==
+        "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8"
+      )
+    ) {
+      throw new Error("x.hexdigest(32)");
+    }
+    if (!(x.digest(200)[0] == 88)) {
+      throw new Error("x.digest(200)[0]");
+    }
+    print("PASS _sha3 -> modules/python/sha3.c");
+  }
+
+  {
+    const mac = m64.HMAC(
       new Uint8Array([107, 101, 121]),
       new Uint8Array([97, 98, 99]),
       "sha256"
     );
     if (
       !(
-        m63.compare_digest(
+        m64.compare_digest(
           mac.hexdigest(),
           "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
         ) == true
       )
     ) {
       throw new Error(
-        'm63.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
+        'm64.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
       );
     }
     print("PASS hmac -> modules/python/hmac.c");
   }
 
   {
-    if (!(m64.randbelow(1) == 0)) {
-      throw new Error("m64.randbelow(1)");
+    if (!(m65.randbelow(1) == 0)) {
+      throw new Error("m65.randbelow(1)");
     }
-    if (!(m64.choice([7]) == 7)) {
-      throw new Error("m64.choice([7])");
+    if (!(m65.choice([7]) == 7)) {
+      throw new Error("m65.choice([7])");
     }
-    const token = m64.token_urlsafe(24);
-    if (!(m64.compare_digest(token, token) == true)) {
-      throw new Error("m64.compare_digest(token, token)");
+    const token = m65.token_urlsafe(24);
+    if (!(m65.compare_digest(token, token) == true)) {
+      throw new Error("m65.compare_digest(token, token)");
     }
-    if (!(m64.compare_digest(token, "") == false)) {
-      throw new Error('m64.compare_digest(token, "")');
+    if (!(m65.compare_digest(token, "") == false)) {
+      throw new Error('m65.compare_digest(token, "")');
     }
-    if (!(m64.token_hex(0) == "")) {
-      throw new Error("m64.token_hex(0)");
+    if (!(m65.token_hex(0) == "")) {
+      throw new Error("m65.token_hex(0)");
     }
     print("PASS secrets -> modules/python-random/secrets.c");
   }
 
   {
-    const buffer = m65.bytearray([65]);
+    const buffer = m66.bytearray([65]);
     buffer.append(66);
-    const view = m65.memoryview(buffer);
+    const view = m66.memoryview(buffer);
     if (!(view.__getitem__(1) == 66)) {
       throw new Error("view.__getitem__(1)");
     }
@@ -762,7 +799,7 @@ export function main() {
   }
 
   {
-    const stream = m66.open("sdk-example.txt", "w+");
+    const stream = m67.open("sdk-example.txt", "w+");
     if (!(stream.write("ZX shared file example\n") == 23)) {
       throw new Error('stream.write("ZX shared file example\\n")');
     }
@@ -777,8 +814,8 @@ export function main() {
   }
 
   {
-    if (!(m67.types.ValueError("example").args[0] == "example")) {
-      throw new Error('m67.types.ValueError("example").args[0]');
+    if (!(m68.types.ValueError("example").args[0] == "example")) {
+      throw new Error('m68.types.ValueError("example").args[0]');
     }
     print("PASS builtins.exceptions -> modules/python/exceptions.c");
   }

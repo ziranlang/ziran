@@ -709,6 +709,8 @@ static const char *const *library_exports(const char *module) {
                                               "file_digest",
                                               NULL};
   static const char *const sys_names[] = {"exception", "exit", NULL};
+  static const char *const sha3_names[] = {
+      "sha3_224", "sha3_256", "sha3_384", "sha3_512", "shake_128", "shake_256", NULL};
   static const char *const secrets_names[] = {
       "choice",        "randbelow",      "randbits",
       "SystemRandom",  "token_bytes",    "token_hex",
@@ -950,6 +952,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "hashlib")) {
     return hashlib_names;
+  }
+  if (!strcmp(module, "_sha3")) {
+    return sha3_names;
   }
   if (!strcmp(module, "sys")) {
     return sys_names;
@@ -2863,6 +2868,7 @@ static const char *stdlib_module(const char *module) {
       {"tkinter.ttk", "tkinter/tkinter_ttk.c"},
       {"tkinter.messagebox", "tkinter/tkinter_messagebox.c"},
       {"hashlib", "python/hashlib.c"},
+      {"_sha3", "python/sha3.c"},
       {"hmac", "python/hmac.c"},
       {"secrets", "python-random/secrets.c"},
   };
@@ -2980,16 +2986,16 @@ static void module_metadata(Python *p, const char *module, const char *const *na
   }
   if (!strcmp(module, "_elementtree") || !strcmp(module, "pyexpat") ||
       !strcmp(module, "_md5") || !strcmp(module, "_sha1") || !strcmp(module, "_sha2") ||
-      !strcmp(module, "_hashlib") || !strcmp(module, "hmac") ||
-      !strcmp(module, "uuid") || !strcmp(module, "_tokenize") ||
-      !strcmp(module, "_pickle") || !strcmp(module, "decimal") ||
-      !strcmp(module, "_decimal") || !strcmp(module, "time") ||
-      !strcmp(module, "_strptime") || !strcmp(module, "array") ||
-      !strcmp(module, "cmath") || !strcmp(module, "nturl2path") ||
-      !strcmp(module, "abc") || !strcmp(module, "ipaddress") ||
-      !strcmp(module, "_abc") || !strcmp(module, "_py_abc") ||
-      !strcmp(module, "_statistics") || !strcmp(module, "_typing") ||
-      !strcmp(module, "sys")) {
+      !strcmp(module, "_hashlib") || !strcmp(module, "_sha3") ||
+      !strcmp(module, "hmac") || !strcmp(module, "uuid") ||
+      !strcmp(module, "_tokenize") || !strcmp(module, "_pickle") ||
+      !strcmp(module, "decimal") || !strcmp(module, "_decimal") ||
+      !strcmp(module, "time") || !strcmp(module, "_strptime") ||
+      !strcmp(module, "array") || !strcmp(module, "cmath") ||
+      !strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
+      !strcmp(module, "ipaddress") || !strcmp(module, "_abc") ||
+      !strcmp(module, "_py_abc") || !strcmp(module, "_statistics") ||
+      !strcmp(module, "_typing") || !strcmp(module, "sys")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }

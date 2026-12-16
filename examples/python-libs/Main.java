@@ -64,6 +64,7 @@ import examples.Module64;
 import examples.Module65;
 import examples.Module66;
 import examples.Module67;
+import examples.Module68;
 import examples.Module7;
 import examples.Module8;
 import examples.Module9;
@@ -766,13 +767,40 @@ public class Main {
         }
 
         {
-            var mac = Module63.HMAC(Values.bytes(Values.array(107, 101, 121)),
+            var s = Module63.sha3_256(Values.bytes(Values.array(97)));
+            s.update(Values.bytes(Values.array(98, 99)));
+            if (!(Values.equal(s.hexdigest(),
+                    "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe2451143153"
+                        + "2"))) {
+                throw new RuntimeException("s.hexdigest()");
+            };
+            var fork = s.copy();
+            fork.update(Values.bytes(Values.array(100)));
+            if (!(Values.equal(s.hexdigest(),
+                    "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe2451143153"
+                        + "2"))) {
+                throw new RuntimeException("s.hexdigest()");
+            };
+            var x = Module63.shake_128(Values.bytes(Values.array(97, 98, 99)));
+            if (!(Values.equal(x.hexdigest(32),
+                    "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc"
+                        + "8"))) {
+                throw new RuntimeException("x.hexdigest(32)");
+            };
+            if (!(Values.equal(Values.get(x.digest(200), 0), 88))) {
+                throw new RuntimeException("x.digest(200)[0]");
+            };
+            System.out.println("PASS _sha3 -> modules/python/sha3.c");
+        }
+
+        {
+            var mac = Module64.HMAC(Values.bytes(Values.array(107, 101, 121)),
                 Values.bytes(Values.array(97, 98, 99)), "sha256");
-            if (!(Values.equal(Module63.compare_digest(mac.hexdigest(),
+            if (!(Values.equal(Module64.compare_digest(mac.hexdigest(),
                                    "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68"
                                        + "309ed97a1a6ab"),
                     true))) {
-                throw new RuntimeException("Module63.compare_digest(mac.hexdigest(), "
+                throw new RuntimeException("Module64.compare_digest(mac.hexdigest(), "
                     + "\"9c196e32dc0175f86f4b1cb89289d6619de6bee"
                     + "699e4c378e68309ed97a1a6ab\")");
             };
@@ -780,29 +808,29 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module64.randbelow(1), 0))) {
-                throw new RuntimeException("Module64.randbelow(1)");
+            if (!(Values.equal(Module65.randbelow(1), 0))) {
+                throw new RuntimeException("Module65.randbelow(1)");
             };
-            if (!(Values.equal(Module64.choice(Values.array(7)), 7))) {
-                throw new RuntimeException("Module64.choice([7])");
+            if (!(Values.equal(Module65.choice(Values.array(7)), 7))) {
+                throw new RuntimeException("Module65.choice([7])");
             };
-            var token = Module64.token_urlsafe(24);
-            if (!(Values.equal(Module64.compare_digest(token, token), true))) {
-                throw new RuntimeException("Module64.compare_digest(token, token)");
+            var token = Module65.token_urlsafe(24);
+            if (!(Values.equal(Module65.compare_digest(token, token), true))) {
+                throw new RuntimeException("Module65.compare_digest(token, token)");
             };
-            if (!(Values.equal(Module64.compare_digest(token, ""), false))) {
-                throw new RuntimeException("Module64.compare_digest(token, \"\")");
+            if (!(Values.equal(Module65.compare_digest(token, ""), false))) {
+                throw new RuntimeException("Module65.compare_digest(token, \"\")");
             };
-            if (!(Values.equal(Module64.token_hex(0), ""))) {
-                throw new RuntimeException("Module64.token_hex(0)");
+            if (!(Values.equal(Module65.token_hex(0), ""))) {
+                throw new RuntimeException("Module65.token_hex(0)");
             };
             System.out.println("PASS secrets -> modules/python-random/secrets.c");
         }
 
         {
-            var buffer = Module65.bytearray(Values.array(65));
+            var buffer = Module66.bytearray(Values.array(65));
             buffer.append(66);
-            var view = Module65.memoryview(buffer);
+            var view = Module66.memoryview(buffer);
             if (!(Values.equal(view.__getitem__(1), 66))) {
                 throw new RuntimeException("view.__getitem__(1)");
             };
@@ -811,7 +839,7 @@ public class Main {
         }
 
         {
-            var stream = Module66.open("sdk-example.txt", "w+");
+            var stream = Module67.open("sdk-example.txt", "w+");
             if (!(Values.equal(stream.write("ZX shared file example\n"), 23))) {
                 throw new RuntimeException(
                     "stream.write(\"ZX shared file example\\n\")");
@@ -827,10 +855,10 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Values.get(Module67.types.ValueError("example").args, 0),
+            if (!(Values.equal(Values.get(Module68.types.ValueError("example").args, 0),
                     "example"))) {
                 throw new RuntimeException(
-                    "Module67.types.ValueError(\"example\").args[0]");
+                    "Module68.types.ValueError(\"example\").args[0]");
             };
             System.out.println(
                 "PASS builtins.exceptions -> modules/python/exceptions.c");

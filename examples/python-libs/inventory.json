@@ -441,6 +441,13 @@
     "limit": null
   },
   {
+    "module": "_sha3",
+    "source": "python/sha3.c",
+    "package": "ziran/python",
+    "entry": "sha3",
+    "limit": null
+  },
+  {
     "module": "hmac",
     "source": "python/hmac.c",
     "package": "ziran/python",

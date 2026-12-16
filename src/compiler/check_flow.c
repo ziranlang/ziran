@@ -1,4 +1,5 @@
 #include "check.h"
+#include "parser.h"
 #include <string.h>
 
 /* Only source variable declarations can evolve. Synthetic temporaries for
@@ -44,8 +45,7 @@ static int same(Node *a, Node *b) {
     return !strcmp(a->text, b->text) && same(a->a, b->a);
   }
   if (a->kind == N_INDEX && a->b->kind == N_NUMBER && b->b->kind == N_NUMBER) {
-    return check_evolving_literal(a->a) && a->b->number == b->b->number &&
-           same(a->a, b->a);
+    return a->b->number == b->b->number && same(a->a, b->a);
   }
   if (a->kind == N_INDEX && a->b->kind == N_NAME && b->b->kind == N_NAME) {
     return a->b->symbol && same(a->b, b->b) && same(a->a, b->a);
@@ -87,45 +87,211 @@ void check_callable_condition(Node *branch, Type *test) {
   }
 }
 
+/* A closure can keep a local's narrowing after its last assignment. Track
+ * writes by bound symbol, including destructuring and compound updates. */
+typedef struct FlowWrite {
+  Symbol *symbol;
+  size_t last;
+  struct FlowWrite *next;
+} FlowWrite;
+
+static Scope *enclosing_function(Scope *scope) {
+  while (scope && (!scope->owner || scope->owner->kind != N_FUNCTION)) {
+    scope = scope->parent;
+  }
+  return scope;
+}
+
+static void record_write(Check *c, Node *target) {
+  target = frontend_reference(target);
+  if (!target) {
+    return;
+  }
+  if (target->kind == N_ARRAY || target->kind == N_OBJECT) {
+    for (Node *b = target->items; b; b = b->next) {
+      if (b->kind == N_BIND) {
+        record_write(c, b->a);
+      }
+    }
+    return;
+  }
+  Symbol *s = target->kind == N_NAME ? target->symbol : NULL;
+  Node *decl = s ? s->declaration : NULL;
+  if (!decl || (decl->kind != N_PARAM && decl->kind != N_TRY &&
+                (decl->kind != N_BIND || (decl->flags & (F_CONST | F_VAR))))) {
+    return;
+  }
+  /* A nested writer can run at any time after its creation. */
+  FlowWrite *write = source_alloc(&c->frontend->arena, sizeof *write);
+  *write = (FlowWrite){s,
+                       enclosing_function(s->scope) == enclosing_function(target->scope)
+                           ? target->start
+                           : SIZE_MAX,
+                       c->writes};
+  c->writes = write;
+}
+
+/* A write in a branch or loop cannot be treated as final until the whole
+ * statement has completed. Statement nodes need not carry an end offset, so
+ * compute the last enclosed source position during the same traversal. */
+static size_t collect_writes(Check *c, Node *n) {
+  if (!n || n->kind >= N_TYPE_NAME || n->kind == N_TYPE || n->kind == N_INTERFACE) {
+    return 0;
+  }
+  FlowWrite *base = c->writes;
+  if ((n->kind == N_BINARY && parse_assignment_operator(n->text)) ||
+      ((n->kind == N_UNARY || n->kind == N_POSTFIX) &&
+       (!strcmp(n->text, "++") || !strcmp(n->text, "--")))) {
+    record_write(c, n->a);
+  }
+  size_t last = n->start;
+  Node *children[] = {n->a, n->b, n->c, n->d};
+  for (size_t i = 0; i < 4; i++) {
+    size_t pos = collect_writes(c, children[i]);
+    if (pos > last) {
+      last = pos;
+    }
+  }
+  for (Node *item = n->items; item; item = item->next) {
+    size_t pos = collect_writes(c, item);
+    if (pos > last) {
+      last = pos;
+    }
+  }
+  if (n->kind == N_EXPR || n->kind == N_VARIABLES || n->kind == N_IF ||
+      n->kind == N_SWITCH || n->kind == N_TRY || n->kind == N_WHILE ||
+      n->kind == N_DO || n->kind == N_FOR || n->kind == N_FOR_IN ||
+      n->kind == N_FOR_OF) {
+    for (FlowWrite *w = c->writes; w != base; w = w->next) {
+      if (w->last < last && w->symbol->declaration->start < n->start) {
+        w->last = last;
+      }
+    }
+  }
+  return last;
+}
+
+void check_prepare_flow(Check *c, Node *tree) {
+  c->execution = c->scope;
+  collect_writes(c, tree);
+}
+
+/* The parser gives a named function expression a private self binding by
+ * wrapping its declaration and a return in a synthetic call. */
+static Node *named_expression(Node *wrapper) {
+  Node *body = wrapper && wrapper->kind == N_FUNCTION ? wrapper->a : NULL;
+  Node *fn = body && body->kind == N_BLOCK ? body->items : NULL;
+  return fn && fn->kind == N_FUNCTION && fn->start == wrapper->start && fn->next &&
+                 fn->next->kind == N_RETURN && fn->next->start == fn->start
+             ? fn
+             : NULL;
+}
+
+Node *check_invoked_function(Node *callee) {
+  Node *fn = callee->kind == N_CALL ? named_expression(callee->a) : callee;
+  return fn && fn->kind == N_FUNCTION &&
+                 (fn->flags & (F_ORDINARY_FUNCTION | F_ARROW)) &&
+                 !(fn->flags & (F_GENERATOR | F_ASYNC | F_CLASS))
+             ? fn
+             : NULL;
+}
+
+void check_enter_function(Check *child, Node *fn) {
+  child->scope = fn->scope;
+  if ((child->invocation && fn == child->invocation->function) ||
+      named_expression(fn)) {
+    return;
+  }
+  child->execution = fn->scope;
+  if (fn->symbol && fn->symbol->declaration == fn &&
+      named_expression(fn->symbol->scope->owner) != fn) {
+    /* A hoisted declaration can be called before any surrounding guard. */
+    child->flow = NULL;
+  }
+}
+
+static int stable_since(Check *c, Symbol *s, size_t position) {
+  Node *decl = s->declaration;
+  if (decl->kind != N_PARAM && decl->kind != N_TRY &&
+      (decl->kind != N_BIND || (decl->flags & (F_VAR | F_EXPORT)) ||
+       (!s->scope->owner && !s->scope->external_module))) {
+    return 0;
+  }
+  for (FlowWrite *w = c->writes; w; w = w->next) {
+    if (w->symbol == s && w->last >= position) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int check_unwritten_local(Check *c, Symbol *s) {
+  return stable_since(c, s, 0);
+}
+
+static int visible(Check *c, Narrow *v) {
+  if (v->execution == c->execution) {
+    return 1;
+  }
+  Node *name = v->expression;
+  Symbol *s = name->kind == N_NAME ? name->symbol : NULL;
+  Node *decl = s ? s->declaration : NULL;
+  if (!decl) {
+    return 0;
+  }
+  if (decl->kind == N_BIND && (decl->flags & F_CONST)) {
+    return 1;
+  }
+  Node *fn = c->execution ? c->execution->owner : NULL;
+  return fn && !(fn->flags & F_CLASS) && stable_since(c, s, fn->start);
+}
+
 void check_remember(Check *c, Node *n, Type *t) {
   if (!n || !t) {
     return;
   }
   Narrow *value = source_alloc(&c->frontend->arena, sizeof *value);
-  *value = (Narrow){n, t, c->flow, check_assigned(c, n)};
+  *value = (Narrow){n, t, c->flow, check_assigned(c, n), 0, c->execution};
   c->flow = value;
 }
 
 int check_assigned(Check *c, Node *n) {
   for (Narrow *v = c->flow; v; v = v->next) {
     if (same(v->expression, n)) {
-      return v->assigned;
+      return visible(c, v) && v->assigned;
     }
   }
   return 0;
 }
 
-void check_assign(Check *c, Node *n, Type *t) {
+static void prove_assigned(Check *c, Node *n, Type *t) {
   if (n && t) {
     check_remember(c, n, t);
     c->flow->assigned = 1;
   }
 }
 
+void check_assign(Check *c, Node *n, Type *t) {
+  if (n && t) {
+    prove_assigned(c, n, t);
+    c->flow->written = 1;
+  }
+}
+
 Type *check_known(Check *c, Node *n) {
   for (Narrow *v = c->flow; v; v = v->next) {
     if (same(v->expression, n)) {
-      return v->type;
+      return visible(c, v) ? v->type : NULL;
     }
-    // A newer binding for the key or receiver invalidates a previous read.
-    if (n->kind == N_INDEX && (n->b->kind == N_NAME || n->b->kind == N_NUMBER)) {
-      if (n->b->kind == N_NAME && same(v->expression, n->b)) {
-        return NULL;
-      }
-      for (Node *base = n->a; base; base = base->kind == N_GET ? base->a : NULL) {
-        if (same(v->expression, base)) {
-          /* Adding another element keeps a known slot. Replacing or
-           * resetting the array invalidates every slot. */
+    /* Replacing a receiver or key invalidates its descendants. A guard on
+     * the same receiver leaves the earlier property facts intact. */
+    if (v->written) {
+      for (Node *p = n; p && (p->kind == N_GET || p->kind == N_INDEX); p = p->a) {
+        if (p->kind == N_INDEX && p->b->kind == N_NAME && same(v->expression, p->b)) {
+          return NULL;
+        }
+        if (same(v->expression, p->a)) {
+          /* Extending an evolving array preserves previously known slots. */
           if (v->type->kind == ZX_ARRAY && v->type->syntax &&
               v->type->syntax->kind == N_ARRAY &&
               v->type->element->kind != TYPE_NEVER) {
@@ -137,6 +303,43 @@ Type *check_known(Check *c, Node *n) {
     }
   }
   return NULL;
+}
+
+/* A conditional write may invalidate a property that was narrowed on entry
+ * even when the other arm has no write to the receiver. Keep both outcomes. */
+void check_join_writes(Check *c, Narrow *base, Check *left, Check *right) {
+  for (int pass = 0; pass < 2; pass++) {
+    Check *branch = pass ? right : left;
+    for (Narrow *v = branch->flow; v && v != base; v = v->next) {
+      Node *name = v->expression;
+      if (!v->written) {
+        continue;
+      }
+      Narrow *seen = c->flow;
+      while (seen && seen != base && !same(seen->expression, name)) {
+        seen = seen->next;
+      }
+      if (seen && seen != base) {
+        seen->written = 1;
+        continue;
+      }
+      Type *a = check_known(left, name), *b = check_known(right, name);
+      if (name->kind == N_NAME && name->symbol && (!a || !b)) {
+        Node *decl = name->symbol->declaration;
+        if (!decl || (decl->kind != N_PARAM && (decl->kind != N_BIND || !decl->b))) {
+          continue;
+        }
+        Type *original = frontend_symbol_type(c->frontend, name->symbol);
+        a = a ? a : original;
+        b = b ? b : original;
+      }
+      if (a && b) {
+        check_remember(c, name, check_union(c->frontend, a, b));
+        c->flow->written = 1;
+        c->flow->assigned = check_assigned(left, name) && check_assigned(right, name);
+      }
+    }
+  }
 }
 
 static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
@@ -162,7 +365,35 @@ static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
   return fits == match ? t : NULL;
 }
 
-static void predicate(Check *c, Node *n, Type *type) {
+/* Keep the type parameter's identity while narrowing its constraint. */
+static Type *refine_bound(Frontend *f, Type *type, Type *bound) {
+  if (!bound || type->element == bound) {
+    return bound ? type : NULL;
+  }
+  Type *copy = frontend_primitive(f, type->kind);
+  *copy = *type;
+  copy->element = bound;
+  return copy;
+}
+
+static int union_bound(Type *type) {
+  return type->syntax && type->syntax->kind == N_TYPE_PARAMETER && type->element &&
+         type->element->kind == TYPE_UNION;
+}
+
+static Type *exclude_type(Frontend *f, Type *before, Type *excluded) {
+  if (union_bound(before)) {
+    return refine_bound(f, before, exclude_type(f, before->element, excluded));
+  }
+  if (before->kind == TYPE_UNION) {
+    return check_union(f, exclude_type(f, before->element, excluded),
+                       exclude_type(f, before->result, excluded));
+  }
+  return before->kind != TYPE_ANY && check_assignable(before, excluded, 0) ? NULL
+                                                                           : before;
+}
+
+static void predicate(Check *c, Node *n, Type *type, int truth) {
   Type *before = check_known(c, n);
   if (!before) {
     /* The error type for an unassigned argument is local to that read.
@@ -170,6 +401,16 @@ static void predicate(Check *c, Node *n, Type *type) {
     before = n->kind == N_NAME && n->symbol && (n->flags & F_UNASSIGNED_READ)
                  ? frontend_symbol_type(c->frontend, n->symbol)
                  : frontend_infer(c->frontend, c->scope, n);
+  }
+  if (!truth) {
+    if (n->kind == N_NAME && (n->flags & F_UNASSIGNED_READ)) {
+      return;
+    }
+    if (before->kind == TYPE_UNION || union_bound(before)) {
+      Type *rest = exclude_type(c->frontend, before, type);
+      check_remember(c, n, rest ? rest : frontend_primitive(c->frontend, TYPE_NEVER));
+    }
+    return;
   }
   /* The global Object and Function interfaces add no information to any.
    * More specific predicates, including an empty object type, still narrow. */
@@ -202,10 +443,10 @@ static void predicate(Check *c, Node *n, Type *type) {
     }
     type = combined;
   }
-  check_assign(c, n, type);
+  prove_assigned(c, n, type);
 }
 
-static void narrow_call(Check *c, Node *n, int assertion) {
+static void narrow_call(Check *c, Node *n, int assertion, int truth) {
   if (n->kind != N_CALL || !n->items) {
     return;
   }
@@ -222,14 +463,14 @@ static void narrow_call(Check *c, Node *n, int assertion) {
     argument = argument->next;
   }
   if (argument && type->predicate) {
-    predicate(c, argument, type->predicate);
+    predicate(c, argument, type->predicate, truth);
   } else if (argument) {
     check_narrow(c, argument, 1);
   }
 }
 
 void check_assertion(Check *c, Node *n) {
-  narrow_call(c, n, 1);
+  narrow_call(c, n, 1, 1);
 }
 
 // Short-circuit alternatives meet at the continuation of a compound guard.
@@ -263,21 +504,29 @@ void check_join_flow(Check *c, Check *left, Check *right) {
         b = frontend_infer(c->frontend, c->scope, v->expression);
       }
       Narrow *value = source_alloc(&c->frontend->arena, sizeof *value);
-      *value = (Narrow){v->expression, check_union(c->frontend, a, b), merged,
+      *value = (Narrow){v->expression,
+                        check_union(c->frontend, a, b),
+                        merged,
                         check_assigned(left, v->expression) &&
-                            check_assigned(right, v->expression)};
+                            check_assigned(right, v->expression),
+                        v->written,
+                        c->execution};
       merged = value;
     }
   }
   for (Narrow *v = merged; v; v = v->next) {
     check_remember(c, v->expression, v->type);
     c->flow->assigned = v->assigned;
+    c->flow->written = v->written;
   }
 }
 
 /* A declared optional member and an index signature can occur on either
  * side of an `in` guard. A required member excludes the absent branch. */
 static Type *select_member(Frontend *f, Type *t, const char *key, int present) {
+  if (union_bound(t)) {
+    return refine_bound(f, t, select_member(f, t->element, key, present));
+  }
   if (t->kind == TYPE_UNION) {
     return check_union(f, select_member(f, t->element, key, present),
                        select_member(f, t->result, key, present));
@@ -365,6 +614,22 @@ static Type *select_instance(Frontend *f, Type *t, Type *instance, Type *candida
   return NULL;
 }
 
+/* Keep a derived callable's extra properties when testing against its base
+ * prototype. Signature compatibility alone does not imply those properties. */
+static Type *prototype_members(Frontend *f, Type *before, Type *prototype, int truth) {
+  if (before->kind == TYPE_UNION) {
+    return check_union(f, prototype_members(f, before->element, prototype, truth),
+                       prototype_members(f, before->result, prototype, truth));
+  }
+  int derived = before->kind != TYPE_ANY && check_assignable(before, prototype, 0);
+  for (Symbol *p = prototype->properties; derived && p; p = p->next) {
+    if (!p->optional && !check_declared_member(before, p->name)) {
+      derived = 0;
+    }
+  }
+  return derived == truth ? before : NULL;
+}
+
 /* Strict equality keeps just the constituents which can occur on both
  * sides. Use each operand's original type for the opposite side. */
 static Type *equal_parts(Frontend *f, Type *value, Type *other) {
@@ -410,11 +675,16 @@ void check_narrow(Check *c, Node *n, int truth) {
       Symbol *ctor = frontend_resolve(n->b->symbol);
       if (ctor && ctor->builtin == FRONTEND_WINDOW_MEMBER &&
           !strcmp(ctor->name, "HTMLDetailsElement")) {
-        check_assign(c, n->a, frontend_dom_element(f, ctor->name));
+        prove_assigned(c, n->a, frontend_dom_element(f, ctor->name));
         return;
       }
     }
     if (!strcmp(op, "instanceof")) {
+      if (!truth && n->a->kind == N_NAME && (n->a->flags & F_UNASSIGNED_READ)) {
+        /* The uninitialized value can fail the test regardless of the
+         * declared union. No constituent has been ruled out on this path. */
+        return;
+      }
       int builtin = frontend_builtin(n->b);
       if (builtin == ZX_BUILTIN_ARRAY || builtin == ZX_BUILTIN_OBJECT) {
         Type *before = check_known(c, n->a);
@@ -429,7 +699,7 @@ void check_narrow(Check *c, Node *n, int truth) {
               f, before, builtin == ZX_BUILTIN_ARRAY ? ZX_ARRAY : TYPE_NON_PRIMITIVE,
               truth);
           if (truth) {
-            check_assign(c, n->a, after);
+            prove_assigned(c, n->a, after);
           } else {
             check_remember(c, n->a, after);
           }
@@ -437,7 +707,7 @@ void check_narrow(Check *c, Node *n, int truth) {
                    (before->kind == TYPE_ANY || before->kind == TYPE_UNKNOWN)) {
           Type *after = frontend_primitive(f, ZX_ARRAY);
           after->element = frontend_primitive(f, TYPE_ANY);
-          check_assign(c, n->a, after);
+          prove_assigned(c, n->a, after);
         }
         return;
       }
@@ -456,12 +726,32 @@ void check_narrow(Check *c, Node *n, int truth) {
                        .start = n->start};
           Type *instance = frontend_infer(f, c->scope, &call);
           if (instance->kind == ZX_OBJECT) {
-            check_assign(c, n->a, instance);
+            prove_assigned(c, n->a, instance);
           }
           return;
         }
       }
-      Type *ctor = frontend_infer(f, c->scope, n->b);
+      Type *ctor = n->b->kind == N_NAME && (n->b->flags & F_UNASSIGNED_READ)
+                       ? frontend_symbol_type(f, n->b->symbol)
+                       : frontend_infer(f, c->scope, n->b);
+      if (ctor && !ctor->constructor && check_declared_member(ctor, "prototype")) {
+        Type *prototype = check_property(f, ctor, "prototype");
+        if (prototype && prototype->kind != TYPE_ANY) {
+          Type *before = check_known(c, n->a);
+          if (!before) {
+            before = n->a->kind == N_NAME && (n->a->flags & F_UNASSIGNED_READ)
+                         ? frontend_symbol_type(f, n->a->symbol)
+                         : frontend_infer(f, c->scope, n->a);
+          }
+          Type *after = prototype_members(f, before, prototype, truth);
+          if (truth) {
+            prove_assigned(c, n->a, after ? after : prototype);
+          } else if (before->kind == TYPE_UNION) {
+            check_remember(c, n->a, after ? after : frontend_primitive(f, TYPE_NEVER));
+          }
+          return;
+        }
+      }
       Type *instance =
           ctor && ctor->kind == ZX_FUNCTION && ctor->constructor ? ctor->result : NULL;
       if (instance && instance->kind == ZX_OBJECT && instance->syntax &&
@@ -536,7 +826,7 @@ void check_narrow(Check *c, Node *n, int truth) {
             if (check_assignable(frontend_undefined(f), other, 0)) {
               check_remember(c, member, selected);
             } else {
-              check_assign(c, member, selected);
+              prove_assigned(c, member, selected);
             }
           }
           if (other && (member->kind == N_GET || member->kind == N_INDEX) &&
@@ -591,7 +881,8 @@ void check_narrow(Check *c, Node *n, int truth) {
             selected = primitive;
           }
         }
-        check_assign(c, value, selected ? selected : frontend_primitive(f, TYPE_NEVER));
+        prove_assigned(c, value,
+                       selected ? selected : frontend_primitive(f, TYPE_NEVER));
         return;
       }
       if (loose && literal->kind != N_NULL && literal->kind != N_UNDEFINED) {
@@ -603,21 +894,41 @@ void check_narrow(Check *c, Node *n, int truth) {
             (value->flags & F_OPTIONAL)) {
           check_narrow(c, value->a, 1);
         }
+        int defined = !equal ? loose || literal->kind == N_UNDEFINED
+                             : !loose && literal->kind == N_NULL;
+        if (value->kind == N_NAME && (value->flags & F_UNASSIGNED_READ)) {
+          if (!defined) {
+            return;
+          }
+          type = frontend_symbol_type(f, value->symbol);
+        }
         if (loose) {
           Type *result =
               equal ? check_union(f, select_kind(f, type, ZX_NULL, 1),
                                   select_kind(f, type, ZX_VOID, 1))
                     : check_without(f, check_without(f, type, ZX_NULL), ZX_VOID);
-          check_remember(c, value, result);
+          if (defined) {
+            prove_assigned(c, value, result);
+          } else {
+            check_remember(c, value, result);
+          }
           return;
         }
         int kind = literal->kind == N_NULL ? ZX_NULL : ZX_VOID;
         if (value->kind == N_GET || value->kind == N_INDEX) {
           check_discriminant(c, value, literal->type, equal);
         }
-        check_remember(c, value,
-                       equal ? select_kind(f, type, kind, 1)
-                             : check_without(f, type, kind));
+        Type *bound = union_bound(type) ? type->element : type;
+        Type *result =
+            equal ? select_kind(f, bound, kind, 1) : check_without(f, bound, kind);
+        if (!equal && bound != type) {
+          result = refine_bound(f, type, result);
+        }
+        if (defined) {
+          prove_assigned(c, value, result ? result : frontend_primitive(f, TYPE_NEVER));
+        } else {
+          check_remember(c, value, result);
+        }
         return;
       }
       /* A matching literal rules out undefined. Its complement (including
@@ -652,8 +963,8 @@ void check_narrow(Check *c, Node *n, int truth) {
       }
     }
   }
-  if (n->kind == N_CALL && truth) {
-    narrow_call(c, n, 0);
+  if (n->kind == N_CALL) {
+    narrow_call(c, n, 0, truth);
     return;
   }
   if (truth && (n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX)) {
@@ -664,7 +975,9 @@ void check_narrow(Check *c, Node *n, int truth) {
     if (!t) {
       t = frontend_infer(f, c->scope, n);
     }
-    check_assign(c, n, check_without(f, check_without(f, t, ZX_VOID), ZX_NULL));
+    Type *bound = union_bound(t) ? t->element : t;
+    Type *selected = check_without(f, check_without(f, bound, ZX_VOID), ZX_NULL);
+    prove_assigned(c, n, t == bound ? selected : refine_bound(f, t, selected));
   }
   if ((n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX) &&
       frontend_kind(n->type) == ZX_BOOLEAN) {
@@ -673,5 +986,7 @@ void check_narrow(Check *c, Node *n, int truth) {
     literal->element = base;
     literal->name = "true";
     check_discriminant(c, n, literal, truth);
+  } else if (n->kind == N_GET || n->kind == N_INDEX) {
+    check_truthy_tag(c, n, truth);
   }
 }

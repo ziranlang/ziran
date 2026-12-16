@@ -47,56 +47,6 @@
       "desktop_run": "3880cfb9bfe06471c3952d26e3d3cf4990d9 / e52936e617c8d71dff582eccdf948cf99c91"
     }
   ],
-  "scratch": "/home/wao/.cache/zx04-suites",
-  "historical_datasets": "unchanged; site reader uses the format recorded in each input",
-  "suites": {
-    "backends": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "cleverwasm": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "core": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "cui": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "kryon": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "love": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "modules": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "mui": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "python": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "react-native": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "three": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "wasm4": {
-      "status": "not run; waiting for coordinator timing window"
-    },
-    "tk": {
-      "status": "not run; waiting for coordinator timing window"
-    }
-  },
-  "gaps": [
-    "No timed benchmark suite has run. Coordinate with Shovey before starting.",
-    "React Native Android suite and Kryon external app builds remain unverified.",
-    "Compiler/runtime source edits by coordinator were in progress; this is not a clean-source performance measurement.",
-    "No CI, install, release, or site publication performed.",
-    "Physical-device installations excluded by coordinator; React Native Android suite remains unrun."
-  ],
-  "timing_gate": "/tmp/zx04-perf.aI5Mzl3l/timing-free",
-  "sequential_driver": "/home/wao/.cache/zx04-suites/run-sequential.py"
+  "timed_results": "run-status.json",
+  "scope": "The checks describe the preflight tools above. Later measurements used separate builds."
 }

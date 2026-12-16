@@ -24,6 +24,14 @@ def declarations():
     for source in ('gltf.c', 'json.c'):
         yield ROOT / 'modules/gltf' / source, 'export {};'
 
+    # Fixture helpers use the same typed C99 exports as public module entries.
+    for relative in ('examples/python-libs/values.c',
+                     'examples/module-libraries/callbacks.c'):
+        source = ROOT / relative
+        text = subprocess.check_output(
+            [ROOT / 'ziran', 'bindings', source], cwd=ROOT, text=True)
+        yield source, text
+
     # Foreign entry signatures from examples/module-libraries/generate.py.
     # Restrict them to the exact generated hosts, leaving other imports alone.
     hosts = {

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Keep popovers and their actions visible above focused Linux text editors while preserving the caret and selection.
+
 - Check direct C source imports in SDK examples against the generated package
   declarations. Validate the hosted examples with each frontend's entry type.
 

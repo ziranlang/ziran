@@ -205,6 +205,8 @@ typedef struct {
   size_t run_count;
   unsigned long bg, color, selection_bg, selection_color;
   unsigned char selection_style;
+  /* Number of scene commands below the active text and caret. */
+  int paint_after;
 } AppEditor;
 
 static inline int app_editor_align_offset(int align, int space, int width) {

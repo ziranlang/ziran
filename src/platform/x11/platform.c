@@ -1606,7 +1606,23 @@ static void paint_region(const App *a, const AppClip *damage) {
   GC opacity_copy = NULL;
   XRenderPictFormat *opacity_format = NULL;
   Picture opacity_destination = None;
-  for (int at = 0; at < a->npaint; at++) {
+  const AppEditor *editor = &a->editor;
+  for (int at = 0; at <= a->npaint; at++) {
+    if (editor->visible && at == editor->paint_after &&
+        (!editor->transformed || app_transform_determinant(editor->transform))) {
+      X11TextFont *font =
+          resolve_font(editor->font, editor->size, editor->weight, editor->italic);
+      XftColor selected = {.color = render_color(editor->selection_color)};
+      cairo_save(x11.text_painter);
+      text_clip_set(&clip);
+      cairo_surface_mark_dirty(text_surface);
+      x11_text_field_draw(x11.text_painter, font, &selected, editor, resolve_font);
+      cairo_surface_flush(text_surface);
+      cairo_restore(x11.text_painter);
+    }
+    if (at == a->npaint) {
+      break;
+    }
     if (!ui_paint_intersects(&x11.frame.damage, at, damage)) {
       continue;
     }
@@ -1808,15 +1824,6 @@ static void paint_region(const App *a, const AppClip *damage) {
   XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
   XftDrawSetClipRectangles(x11.draw, 0, 0, &clip, 1);
   text_clip_set(&clip);
-  if (a->editor.visible &&
-      (!a->editor.transformed || app_transform_determinant(a->editor.transform))) {
-    const AppEditor *editor = &a->editor;
-    X11TextFont *font =
-        resolve_font(editor->font, editor->size, editor->weight, editor->italic);
-    XftColor selected = {.color = render_color(editor->selection_color)};
-    cairo_surface_mark_dirty(text_surface);
-    x11_text_field_draw(x11.text_painter, font, &selected, editor, resolve_font);
-  }
   XftDrawSetClip(x11.draw, NULL);
   cairo_destroy(x11.text_painter);
   x11.text_painter = NULL;

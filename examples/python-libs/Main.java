@@ -61,6 +61,8 @@ import examples.Module61;
 import examples.Module62;
 import examples.Module63;
 import examples.Module64;
+import examples.Module65;
+import examples.Module66;
 import examples.Module7;
 import examples.Module8;
 import examples.Module9;
@@ -729,9 +731,34 @@ public class Main {
         }
 
         {
-            var buffer = Module62.bytearray(Values.array(65));
+            var s = Module62.sha256(Values.bytes(Values.array(97)));
+            s.update(Values.bytes(Values.array(98, 99)));
+            if (!(Values.equal(s.hexdigest(),
+                    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015a"
+                        + "d"))) {
+                throw new RuntimeException("s.hexdigest()");
+            };
+            System.out.println("PASS hashlib -> modules/python/hashlib.c");
+        }
+
+        {
+            var mac = Module63.HMAC(Values.bytes(Values.array(107, 101, 121)),
+                Values.bytes(Values.array(97, 98, 99)), "sha256");
+            if (!(Values.equal(Module63.compare_digest(mac.hexdigest(),
+                                   "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68"
+                                       + "309ed97a1a6ab"),
+                    true))) {
+                throw new RuntimeException("Module63.compare_digest(mac.hexdigest(), "
+                    + "\"9c196e32dc0175f86f4b1cb89289d6619de6bee"
+                    + "699e4c378e68309ed97a1a6ab\")");
+            };
+            System.out.println("PASS hmac -> modules/python/hmac.c");
+        }
+
+        {
+            var buffer = Module64.bytearray(Values.array(65));
             buffer.append(66);
-            var view = Module62.memoryview(buffer);
+            var view = Module64.memoryview(buffer);
             if (!(Values.equal(view.__getitem__(1), 66))) {
                 throw new RuntimeException("view.__getitem__(1)");
             };
@@ -740,7 +767,7 @@ public class Main {
         }
 
         {
-            var stream = Module63.open("sdk-example.txt", "w+");
+            var stream = Module65.open("sdk-example.txt", "w+");
             if (!(Values.equal(stream.write("ZX shared file example\n"), 23))) {
                 throw new RuntimeException(
                     "stream.write(\"ZX shared file example\\n\")");
@@ -756,10 +783,10 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Values.get(Module64.types.ValueError("example").args, 0),
+            if (!(Values.equal(Values.get(Module66.types.ValueError("example").args, 0),
                     "example"))) {
                 throw new RuntimeException(
-                    "Module64.types.ValueError(\"example\").args[0]");
+                    "Module66.types.ValueError(\"example\").args[0]");
             };
             System.out.println(
                 "PASS builtins.exceptions -> modules/python/exceptions.c");

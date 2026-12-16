@@ -1,8 +1,8 @@
 # Python-compatible SDK libraries in six languages
 
-These runnable examples exercise all **62 Python import-table rows**, including
+These runnable examples exercise all **64 Python import-table rows**, including
 aliases and submodules, plus the three builtin support entries. Together they
-reach **50 library entries in 28 SDK packages**. The inventory is extracted from
+reach **52 library entries in 28 SDK packages**. The inventory is extracted from
 `stdlib_module` in `src/compiler/python/parser.c` and checked against actual
 `zx-package.json` library entries. Compiler intrinsic modules without SDK library
 entries are outside this inventory.

@@ -931,6 +931,33 @@ int main(void) {
   }
 
   {
+    Value s = zx_call(zx_import("../../modules/python/hashlib.c", "sha256"),
+                      zxv_new_bytes(zx_list(97)));
+    zx_method(s, "update", zxv_new_bytes(zx_list(98, 99)));
+    if (!zx_equal(zx_method(s, "hexdigest"),
+                  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")) {
+      zxv_print(zx("FAIL hashlib: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS hashlib -> modules/python/hashlib.c"));
+  }
+
+  {
+    Value mac = zx_call(zx_import("../../modules/python/hmac.c", "HMAC"),
+                        zxv_new_bytes(zx_list(107, 101, 121)),
+                        zxv_new_bytes(zx_list(97, 98, 99)), "sha256");
+    if (!zx_equal(
+            zx_call(zx_import("../../modules/python/hmac.c", "compare_digest"),
+                    zx_method(mac, "hexdigest"),
+                    "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"),
+            zx_bool(1))) {
+      zxv_print(zx("FAIL hmac: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS hmac -> modules/python/hmac.c"));
+  }
+
+  {
     Value buffer =
         zx_call(zx_import("../../modules/python/buffers.c", "bytearray"), zx_list(65));
     zx_method(buffer, "append", 66);

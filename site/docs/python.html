@@ -415,8 +415,22 @@ print(Rows.__value__.__args__[0].__args__[0] is Key)  # True
             <code>uuid.UUID</code> converts hexadecimal strings, integers, six-field
             tuples and 16-byte values. Use <code>bytes_le</code> when the first three
             fields use little-endian byte order. The four namespace constants and
-            <code>SafeUUID</code> are available. UUID generation and hardware address
-            lookup remain unsupported.
+            <code>SafeUUID</code> are available. <code>uuid3</code> and
+            <code>uuid5</code> hash the namespace and a byte string or UTF-8 text name.
+            Time-based and random UUID generation and hardware address lookup remain
+            unsupported.
+          </p>
+          <p>
+            <code>hashlib</code> and <code>hmac</code> support MD5, SHA-1, SHA-224,
+            SHA-256, SHA-384 and SHA-512 through the shared C99 crypto routines. Hashes
+            accept incremental buffer updates, independent copies and repeated binary or
+            hexadecimal digests. <code>file_digest</code> accepts binary streams and
+            digest factories. <code>_hashlib</code>, <code>_md5</code>,
+            <code>_sha1</code> and <code>_sha2</code> expose the corresponding
+            constructors. <code>compare_digest</code> examines all bytes or ASCII
+            characters. Timing guarantees across runtimes are unverified.
+            <code>usedforsecurity</code> does not select a host cryptographic policy.
+            SHA-3, SHAKE, BLAKE2 and key derivation are outside this implementation.
           </p>
           <p>
             <code>zipfile.ZipFile</code> reads and writes stored and DEFLATE members on

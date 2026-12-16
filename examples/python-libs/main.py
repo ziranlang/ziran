@@ -61,9 +61,11 @@ import argparse as m58
 import tkinter as m59
 import tkinter.ttk as m60
 import tkinter.messagebox as m61
-import builtins as m62
-import builtins as m63
+import hashlib as m62
+import hmac as m63
 import builtins as m64
+import builtins as m65
+import builtins as m66
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -398,23 +400,34 @@ def example_61():
     print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")
 
 def example_62():
-    buffer = m62.bytearray([65])
+    s = m62.sha256(bytes([97]))
+    s.update(bytes([98, 99]))
+    assert s.hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "s.hexdigest()"
+    print("PASS hashlib -> modules/python/hashlib.c")
+
+def example_63():
+    mac = m63.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
+    assert m63.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m63.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
+    print("PASS hmac -> modules/python/hmac.c")
+
+def example_64():
+    buffer = m64.bytearray([65])
     buffer.append(66)
-    view = m62.memoryview(buffer)
+    view = m64.memoryview(buffer)
     assert view.__getitem__(1) == 66, "view.__getitem__(1)"
     view.release()
     print("PASS builtins.buffers -> modules/python/buffers.c")
 
-def example_63():
-    stream = m63.open("sdk-example.txt", "w+")
+def example_65():
+    stream = m65.open("sdk-example.txt", "w+")
     assert stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")"
     assert stream.seek(0) == 0, "stream.seek(0)"
     assert stream.read() == "ZX shared file example\n", "stream.read()"
     stream.close()
     print("PASS builtins.io -> modules/python/builtin_io.c")
 
-def example_64():
-    assert m64.ValueError("example").args[0] == "example", "m64.types.ValueError(\"example\").args[0]"
+def example_66():
+    assert m66.ValueError("example").args[0] == "example", "m66.types.ValueError(\"example\").args[0]"
     print("PASS builtins.exceptions -> modules/python/exceptions.c")
 
 example_0()
@@ -482,3 +495,5 @@ example_61()
 example_62()
 example_63()
 example_64()
+example_65()
+example_66()

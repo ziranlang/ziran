@@ -211,7 +211,17 @@ Property lists are buffered in memory.
 `uuid.UUID` converts hexadecimal strings, integers, six-field tuples and
 16-byte values. Use `bytes_le` when the first three fields use little-endian
 byte order. The four namespace constants and `SafeUUID` are available.
-UUID generation and hardware address lookup remain unsupported.
+`uuid3` and `uuid5` hash the namespace and a byte string or UTF-8 text name.
+Time-based and random UUID generation and hardware address lookup remain unsupported.
+
+`hashlib` and `hmac` support MD5, SHA-1, SHA-224, SHA-256, SHA-384 and SHA-512
+through the shared C99 crypto routines. Hashes accept incremental buffer updates,
+independent copies and repeated binary or hexadecimal digests. `file_digest`
+accepts binary streams and digest factories. `_hashlib`, `_md5`, `_sha1` and
+`_sha2` expose the corresponding constructors. `compare_digest` examines all
+bytes or ASCII characters. Timing guarantees across runtimes are unverified.
+`usedforsecurity` does not select a host cryptographic policy. SHA-3, SHAKE,
+BLAKE2 and key derivation are outside this implementation.
 
 `zipfile.ZipFile` reads and writes stored and DEFLATE members on seekable
 streams and file paths. `ZipInfo` exposes member metadata. `zipfile.Path`

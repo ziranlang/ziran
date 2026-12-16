@@ -68,10 +68,12 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `tkinter` | [tkinter/tkinter.c](../../modules/tkinter/tkinter.c) | P | P | P | P | P | P |
 | `tkinter.ttk` | [tkinter/tkinter_ttk.c](../../modules/tkinter/tkinter_ttk.c) | P | P | P | P | P | P |
 | `tkinter.messagebox` | [tkinter/tkinter_messagebox.c](../../modules/tkinter/tkinter_messagebox.c) | P | P | P | P | P | P |
+| `hashlib` | [python/hashlib.c](../../modules/python/hashlib.c) | P | P | P | P | P | P |
+| `hmac` | [python/hmac.c](../../modules/python/hmac.c) | P | P | P | P | P | P |
 | `builtins.buffers` | [python/buffers.c](../../modules/python/buffers.c) | P | P | P | P | P | P |
 | `builtins.io` | [python/builtin_io.c](../../modules/python/builtin_io.c) | P | P | P | P | P | P |
 | `builtins.exceptions` | [python/exceptions.c](../../modules/python/exceptions.c) | P | P | P | P | P | P |
 
-The six complete entry points: python passed (65 entries), ts passed (65 entries), js passed (65 entries), lua passed (65 entries), c99 passed (65 entries), java passed (65 entries).
+The six complete entry points: python passed (67 entries), ts passed (67 entries), js passed (67 entries), lua passed (67 entries), c99 passed (67 entries), java passed (67 entries).
 
 The Tk examples verify No and Cancel responses from real dialogs on a private display.

@@ -261,6 +261,9 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Stream and copy MD5, SHA-1 and SHA-2 hashes and keyed HMACs in Python.
+  Generate name-based UUIDs with `uuid3` and `uuid5`.
+
 - Match Python exceptions by class identity and follow secondary base classes
   in exception handlers, `isinstance` and `issubclass`.
 

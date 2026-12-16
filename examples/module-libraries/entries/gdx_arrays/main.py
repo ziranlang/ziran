@@ -17,4 +17,15 @@ assert numbers.get(1) == 5, "numbers.get(1)"
 snapshot = numbers.toArray()
 numbers.set(0, 42)
 assert snapshot[0] == 7, "snapshot[0]"
+flags = m.BooleanArray(False, 2)
+flags.add(True, False)
+assert flags.size == 2, "flags.size"
+assert flags.get(0) == True, "flags.get(0)"
+text = m.CharArray("á😀Z")
+assert text.length() == 4, "text.length()"
+assert text.charAt(1) == 55357, "text.charAt(1)"
+assert text.charAt(2) == 56832, "text.charAt(2)"
+assert text.substring(1, 3) == "😀", "text.substring(1, 3)"
+text.append("é")
+assert text.toString() == "á😀Zé", "text.toString()"
 print("PASS gdx/arrays -> modules/gdx/arrays.c")

@@ -32,5 +32,30 @@ export function main() {
   if (!((snapshot as any)[0] == 7)) {
     throw new Error("snapshot[0]");
   }
+  const flags: any = new m.BooleanArray(false, 2);
+  (flags as any).add(true, false);
+  if (!((flags as any).size == 2)) {
+    throw new Error("flags.size");
+  }
+  if (!((flags as any).get(0) == true)) {
+    throw new Error("flags.get(0)");
+  }
+  const text: any = new m.CharArray("á😀Z");
+  if (!((text as any).length() == 4)) {
+    throw new Error("text.length()");
+  }
+  if (!((text as any).charAt(1) == 55357)) {
+    throw new Error("text.charAt(1)");
+  }
+  if (!((text as any).charAt(2) == 56832)) {
+    throw new Error("text.charAt(2)");
+  }
+  if (!((text as any).substring(1, 3) == "😀")) {
+    throw new Error("text.substring(1, 3)");
+  }
+  (text as any).append("é");
+  if (!((text as any).toString() == "á😀Zé")) {
+    throw new Error("text.toString()");
+  }
   print("PASS gdx/arrays -> modules/gdx/arrays.c");
 }

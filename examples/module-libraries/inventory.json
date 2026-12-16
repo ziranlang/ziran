@@ -435,6 +435,34 @@
     "example": true
   },
   {
+    "module": "gdx/contracts",
+    "source": "gdx/contracts.c",
+    "package": "ziran/gdx",
+    "entry": "contracts",
+    "example": true
+  },
+  {
+    "module": "gdx/collections",
+    "source": "gdx/collections.c",
+    "package": "ziran/gdx",
+    "entry": "collections",
+    "example": true
+  },
+  {
+    "module": "gdx/color",
+    "source": "gdx/color.c",
+    "package": "ziran/gdx",
+    "entry": "color",
+    "example": true
+  },
+  {
+    "module": "gdx/records",
+    "source": "gdx/records.c",
+    "package": "ziran/gdx",
+    "entry": "records",
+    "example": true
+  },
+  {
     "module": "gltf/gltf",
     "source": "gltf/gltf.ts",
     "package": "ziran/gltf",

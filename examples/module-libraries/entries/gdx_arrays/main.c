@@ -43,6 +43,40 @@ int main(void) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
     return 1;
   };
+  Value flags = zx_call(zx_import("../../../../modules/gdx/arrays.c", "BooleanArray"),
+                        zx_bool(0), 2);
+  zx_method(flags, "add", zx_bool(1), zx_bool(0));
+  if (!zx_equal(zx_get(flags, "size"), 2)) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(flags, "get", 0), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  Value text =
+      zx_call(zx_import("../../../../modules/gdx/arrays.c", "CharArray"), "á😀Z");
+  if (!zx_equal(zx_method(text, "length"), 4)) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(text, "charAt", 1), 55357)) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(text, "charAt", 2), 56832)) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(text, "substring", 1, 3), "😀")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  zx_method(text, "append", "é");
+  if (!zx_equal(zx_method(text, "toString"), "á😀Zé")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/arrays -> modules/gdx/arrays.c"));
   return 0;
 }

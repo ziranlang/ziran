@@ -31,6 +31,31 @@ public class Main {
         if (!(Values.equal(Values.get(snapshot, 0), 7))) {
             throw new RuntimeException("snapshot[0]");
         };
+        var flags = Library.BooleanArray(false, 2);
+        flags.add(true, false);
+        if (!(Values.equal(flags.size, 2))) {
+            throw new RuntimeException("flags.size");
+        };
+        if (!(Values.equal(flags.get(0), true))) {
+            throw new RuntimeException("flags.get(0)");
+        };
+        var text = Library.CharArray("á😀Z");
+        if (!(Values.equal(text.length(), 4))) {
+            throw new RuntimeException("text.length()");
+        };
+        if (!(Values.equal(text.charAt(1), 55357))) {
+            throw new RuntimeException("text.charAt(1)");
+        };
+        if (!(Values.equal(text.charAt(2), 56832))) {
+            throw new RuntimeException("text.charAt(2)");
+        };
+        if (!(Values.equal(text.substring(1, 3), "😀"))) {
+            throw new RuntimeException("text.substring(1, 3)");
+        };
+        text.append("é");
+        if (!(Values.equal(text.toString(), "á😀Zé"))) {
+            throw new RuntimeException("text.toString()");
+        };
         System.out.println("PASS gdx/arrays -> modules/gdx/arrays.c");
     }
 }

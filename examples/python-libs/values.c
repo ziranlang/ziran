@@ -1,0 +1,48 @@
+#include <zx.h>
+
+static Value array(Value unused, Value args) {
+  (void)unused;
+  return args;
+}
+
+static Value record(Value unused, Value args) {
+  (void)unused;
+  Value out = zx_object();
+  for (int i = 0; i < zx_length(args); i += 2) {
+    zxv_set(out, zx_get(args, i), zx_get(args, i + 1));
+  }
+  return out;
+}
+
+static Value bytes(Value unused, Value args) {
+  (void)unused;
+  return zxv_new_bytes(zx_get(args, 0));
+}
+
+static Value get(Value unused, Value args) {
+  (void)unused;
+  return zxv_get(zx_get(args, 0), zx_get(args, 1));
+}
+
+static Value add(Value unused, Value args) {
+  (void)unused;
+  return zx(zx_number(zx_get(args, 0)) + zx_number(zx_get(args, 1)));
+}
+
+static Value equal(Value unused, Value args) {
+  (void)unused;
+  return zx_bool(zxv_equal(zx_get(args, 0), zx_get(args, 1)));
+}
+
+static void zx_module_init(void) {
+  zxv_export("get", zxv_bind(get, zx_null()), "(object: any, key: any) => any");
+  zxv_export("bytes", zxv_bind(bytes, zx_null()), "(data: any) => Uint8Array");
+  Value api = zx_props(
+      "equal", zxv_bind(equal, zx_null()), "array", zxv_bind(array, zx_null()),
+      "record", zxv_bind(record, zx_null()), "bytes", zxv_bind(bytes, zx_null()), "get",
+      zxv_bind(get, zx_null()), "add", zxv_bind(add, zx_null()));
+  zxv_export("Values", api,
+             "{ equal(a: any, b: any): boolean; array(...items: any[]): any; "
+             "record(...pairs: any[]): any; bytes(data: any): any; get(object: any, "
+             "key: any): any; add(a: number, b: number): number }");
+}

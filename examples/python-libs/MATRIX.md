@@ -1,0 +1,77 @@
+# Local example matrix
+
+Generated from local ZX executions by `report.py`. See `verification.json` for source hashes, target, timestamp and diagnostics.
+
+P = asserted behavior passed; C = constants passed, real dialog behavior blocked; F = failed.
+
+| Python import / builtin surface | SDK source | Python | TS | JS | Lua | C99 | Java |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `queue` | [python-collections/queue.c](../../modules/python-collections/queue.c) | P | P | P | P | P | P |
+| `_queue` | [python-collections/simple_queue.c](../../modules/python-collections/simple_queue.c) | P | P | P | P | P | P |
+| `codecs` | [python-codecs/codecs.c](../../modules/python-codecs/codecs.c) | P | P | P | P | P | P |
+| `_codecs` | [python-codecs/codecs.c](../../modules/python-codecs/codecs.c) | P | P | P | P | P | P |
+| `encodings` | [python-codecs/encodings.c](../../modules/python-codecs/encodings.c) | P | P | P | P | P | P |
+| `contextvars` | [python-contextvars/contextvars.c](../../modules/python-contextvars/contextvars.c) | P | P | P | P | P | P |
+| `_contextvars` | [python-contextvars/contextvars.c](../../modules/python-contextvars/contextvars.c) | P | P | P | P | P | P |
+| `io` | [python-io/io.c](../../modules/python-io/io.c) | P | P | P | P | P | P |
+| `_io` | [python-io/io.c](../../modules/python-io/io.c) | P | P | P | P | P | P |
+| `_pyio` | [python-io/pyio.c](../../modules/python-io/pyio.c) | P | P | P | P | P | P |
+| `_stat` | [python-pathlib/stat.c](../../modules/python-pathlib/stat.c) | P | P | P | P | P | P |
+| `calendar` | [python-datetime/calendar.c](../../modules/python-datetime/calendar.c) | P | P | P | P | P | P |
+| `stat` | [python-pathlib/stat.c](../../modules/python-pathlib/stat.c) | P | P | P | P | P | P |
+| `html` | [python-html/html.c](../../modules/python-html/html.c) | P | P | P | P | P | P |
+| `keyword` | [python-keyword/keyword.c](../../modules/python-keyword/keyword.c) | P | P | P | P | P | P |
+| `colorsys` | [python-colorsys/colorsys.c](../../modules/python-colorsys/colorsys.c) | P | P | P | P | P | P |
+| `fnmatch` | [python-pathlib/fnmatch.c](../../modules/python-pathlib/fnmatch.c) | P | P | P | P | P | P |
+| `shlex` | [python-shlex/shlex.c](../../modules/python-shlex/shlex.c) | P | P | P | P | P | P |
+| `difflib` | [python-difflib/difflib.c](../../modules/python-difflib/difflib.c) | P | P | P | P | P | P |
+| `_string` | [python-string/formatter.c](../../modules/python-string/formatter.c) | P | P | P | P | P | P |
+| `_json` | [python/json_strings.c](../../modules/python/json_strings.c) | P | P | P | P | P | P |
+| `textwrap` | [python-string/textwrap.c](../../modules/python-string/textwrap.c) | P | P | P | P | P | P |
+| `genericpath` | [python-pathlib/genericpath.c](../../modules/python-pathlib/genericpath.c) | P | P | P | P | P | P |
+| `_bisect` | [python-collections/bisect.c](../../modules/python-collections/bisect.c) | P | P | P | P | P | P |
+| `_collections` | [python-collections/collections.c](../../modules/python-collections/collections.c) | P | P | P | P | P | P |
+| `_csv` | [python-csv/csv.c](../../modules/python-csv/csv.c) | P | P | P | P | P | P |
+| `_datetime` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
+| `_functools` | [python-itertools/functools.c](../../modules/python-itertools/functools.c) | P | P | P | P | P | P |
+| `_heapq` | [python-collections/heapq.c](../../modules/python-collections/heapq.c) | P | P | P | P | P | P |
+| `_operator` | [python-itertools/operator.c](../../modules/python-itertools/operator.c) | P | P | P | P | P | P |
+| `_pydatetime` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
+| `_random` | [python-random/random.c](../../modules/python-random/random.c) | P | P | P | P | P | P |
+| `_struct` | [python-struct/struct.c](../../modules/python-struct/struct.c) | P | P | P | P | P | P |
+| `operator` | [python-itertools/operator.c](../../modules/python-itertools/operator.c) | P | P | P | P | P | P |
+| `csv` | [python-csv/csv.c](../../modules/python-csv/csv.c) | P | P | P | P | P | P |
+| `zlib` | [python-compression/zlib.c](../../modules/python-compression/zlib.c) | P | P | P | P | P | P |
+| `gzip` | [python-compression/gzip.c](../../modules/python-compression/gzip.c) | P | P | P | P | P | P |
+| `binascii` | [python-binascii/binascii.c](../../modules/python-binascii/binascii.c) | P | P | P | P | P | P |
+| `PIL` | [pillow/pil.c](../../modules/pillow/pil.c) | P | P | P | P | P | P |
+| `yaml` | [pyyaml/yaml.c](../../modules/pyyaml/yaml.c) | P | P | P | P | P | P |
+| `re` | [python-re/re.c](../../modules/python-re/re.c) | P | P | P | P | P | P |
+| `pathlib` | [python-pathlib/pathlib.c](../../modules/python-pathlib/pathlib.c) | P | P | P | P | P | P |
+| `os.path` | [python-pathlib/os_path.c](../../modules/python-pathlib/os_path.c) | P | P | P | P | P | P |
+| `posixpath` | [python-pathlib/os_path.c](../../modules/python-pathlib/os_path.c) | P | P | P | P | P | P |
+| `collections` | [python-collections/collections.c](../../modules/python-collections/collections.c) | P | P | P | P | P | P |
+| `heapq` | [python-collections/heapq.c](../../modules/python-collections/heapq.c) | P | P | P | P | P | P |
+| `bisect` | [python-collections/bisect.c](../../modules/python-collections/bisect.c) | P | P | P | P | P | P |
+| `datetime` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
+| `struct` | [python-struct/struct.c](../../modules/python-struct/struct.c) | P | P | P | P | P | P |
+| `base64` | [python-binascii/base64.c](../../modules/python-binascii/base64.c) | P | P | P | P | P | P |
+| `random` | [python-random/random.c](../../modules/python-random/random.c) | P | P | P | P | P | P |
+| `statistics` | [python-statistics/statistics.c](../../modules/python-statistics/statistics.c) | P | P | P | P | P | P |
+| `requests` | [requests/requests.c](../../modules/requests/requests.c) | P | P | P | P | P | P |
+| `urllib.parse` | [python-urllib/urllib_parse.c](../../modules/python-urllib/urllib_parse.c) | P | P | P | P | P | P |
+| `numpy` | [numpy/numpy.c](../../modules/numpy/numpy.c) | P | P | P | P | P | P |
+| `numpy.linalg` | [numpy/numpy_linalg.c](../../modules/numpy/numpy_linalg.c) | P | P | P | P | P | P |
+| `itertools` | [python-itertools/itertools.c](../../modules/python-itertools/itertools.c) | P | P | P | P | P | P |
+| `functools` | [python-itertools/functools.c](../../modules/python-itertools/functools.c) | P | P | P | P | P | P |
+| `argparse` | [python-argparse/argparse.c](../../modules/python-argparse/argparse.c) | P | P | P | P | P | P |
+| `tkinter` | [tkinter/tkinter.c](../../modules/tkinter/tkinter.c) | P | P | P | P | P | P |
+| `tkinter.ttk` | [tkinter/tkinter_ttk.c](../../modules/tkinter/tkinter_ttk.c) | P | P | P | P | P | P |
+| `tkinter.messagebox` | [tkinter/tkinter_messagebox.c](../../modules/tkinter/tkinter_messagebox.c) | C | C | C | C | C | C |
+| `builtins.buffers` | [python/buffers.c](../../modules/python/buffers.c) | P | P | P | P | P | P |
+| `builtins.io` | [python/builtin_io.c](../../modules/python/builtin_io.c) | P | P | P | P | P | P |
+| `builtins.exceptions` | [python/exceptions.c](../../modules/python/exceptions.c) | P | P | P | P | P | P |
+
+The six complete entry points: python passed (65 entries), ts passed (65 entries), js passed (65 entries), lua passed (65 entries), c99 passed (65 entries), java passed (65 entries).
+
+Real message dialogs remain unverified because `tkinter_messagebox.c` returns prebound replies without invoking Tk. Constant checks do not establish dialog behavior.

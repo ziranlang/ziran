@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Generate six ZX frontend examples from inspected module operations."""
+import ast
+import json
+from pathlib import Path
+import re
+from cases import CASES, LIMITS
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+LANGS = ('python', 'ts', 'js', 'lua', 'c99', 'java')
+PREFIX = '../../../../modules/'
+CURRENT = None
+
+
+def inventory():
+    parser = (ROOT / 'src/compiler/python/parser.c').read_text()
+    table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
+    entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
+    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c')])
+    result = []
+    for name, source in entries:
+        package = json.loads((ROOT / 'modules' / source.split('/')[0] / 'zx-package.json').read_text())
+        matches = [key for key, val in package['entries'].items() if val.get('source') == source.split('/', 1)[1] and val.get('kind') == 'library']
+        if len(matches) != 1:
+            raise ValueError(f'{name}: missing or ambiguous manifest entry {matches}')
+        if Path(source).name not in CASES:
+            raise ValueError(f'Add real operations for new import {name}: {source}')
+        result.append(dict(module=name, source=source, package=package['name'], entry=matches[0], limit=LIMITS.get(name)))
+    sources = {row['source'] for row in result}
+    for directory in {source.split('/')[0] for source in sources}:
+        package = json.loads((ROOT / 'modules' / directory / 'zx-package.json').read_text())
+        missing = [key for key, value in package['entries'].items()
+                   if value.get('kind') == 'library' and directory + '/' + value['source'] not in sources]
+        if missing:
+            raise ValueError(f'Uninventoried SDK entries in {directory}: {missing}')
+    return result
+
+
+def literal(x, lang):
+    if x is None:
+        return {'python': 'None', 'lua': 'nil', 'c99': 'zx_null()'}.get(lang, 'null')
+    if isinstance(x, bool):
+        return str(x) if lang == 'python' else ('zx_bool(%d)' % x if lang == 'c99' else str(x).lower())
+    return json.dumps(x, ensure_ascii=False)
+
+
+def render(node, lang):
+    if isinstance(node, ast.Constant):
+        return literal(node.value, lang)
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.List):
+        items = ', '.join(render(x, lang) for x in node.elts)
+        return {'c99': f'zx_list({items})', 'lua': f'table.array({items})', 'java': f'Values.array({items})'}.get(lang, '[' + items + ']')
+    if isinstance(node, ast.Dict):
+        pairs = [(render(k, lang), render(v, lang)) for k, v in zip(node.keys, node.values)]
+        if lang == 'c99':
+            return 'zx_props(' + ', '.join(x for p in pairs for x in p) + ')'
+        if lang == 'java':
+            return 'Values.record(' + ', '.join(x for p in pairs for x in p) + ')'
+        if lang == 'lua':
+            return 'table.torecord({' + ', '.join('[' + k + '] = ' + v for k, v in pairs) + '})'
+        return '{' + ', '.join(k + ': ' + v for k, v in pairs) + '}'
+    if isinstance(node, ast.Attribute):
+        obj = render(node.value, lang)
+        if lang == 'python' and CURRENT['module'] == 'builtins.exceptions' and obj == 'm' and node.attr == 'types':
+            return 'm'
+        if lang == 'c99':
+            if isinstance(node.value, ast.Name) and obj in ('m', 'tk'):
+                source = CURRENT['source'] if obj == 'm' else 'tkinter/tkinter.c'
+                return f'zx_import("{PREFIX}{source}", "{node.attr}")'
+            return f'zx_get({obj}, "{node.attr}")'
+        if lang == 'java' and node.attr == 'new':
+            return obj + '.create'
+        return obj + '.' + node.attr
+    if isinstance(node, ast.Subscript):
+        obj, key = render(node.value, lang), render(node.slice, lang)
+        if lang == 'c99':
+            return f'zx_get({obj}, {key})'
+        if lang == 'java':
+            return f'Values.get({obj}, {key})'
+        if lang == 'lua':
+            return f'values.get({obj}, {key})'
+        return f'{obj}[{key}]'
+    if isinstance(node, ast.Call):
+        args = [render(x, lang) for x in node.args]
+        if isinstance(node.func, ast.Name) and node.func.id == 'raw':
+            return {'python': 'bytes', 'c99': 'zxv_new_bytes', 'java': 'Values.bytes', 'lua': 'values.bytes'}.get(lang, 'new Uint8Array') + '(' + ', '.join(args) + ')'
+        if isinstance(node.func, ast.Name) and node.func.id == 'next_item':
+            if lang == 'python':
+                return 'next(' + args[0] + ')'
+            if lang == 'c99':
+                return 'zx_get(zx_method(' + args[0] + ', "next"), "value")'
+            if lang == 'java':
+                return 'Values.get(' + args[0] + '.next(), "value")'
+            return '(' + args[0] + '.next().value as any)' if lang == 'ts' else args[0] + '.next().value'
+        if lang == 'c99':
+            if isinstance(node.func, ast.Attribute) and not (isinstance(node.func.value, ast.Name) and node.func.value.id in ('m', 'tk')):
+                return 'zx_method(' + ', '.join([render(node.func.value, lang), literal(node.func.attr, lang)] + args) + ')'
+            func = render(node.func, lang)
+            return 'zx_call(' + ', '.join([func] + args) + ')'
+        return render(node.func, lang) + '(' + ', '.join(args) + ')'
+    raise ValueError(ast.dump(node))
+
+
+def body(entry, lang):
+    global CURRENT
+    CURRENT = entry
+    out = []
+    for source, expected in CASES[Path(entry['source']).name]:
+        node = ast.parse(source).body[0]
+        if isinstance(node, ast.Assign):
+            decl = {'python': '', 'lua': 'local ', 'c99': 'Value ', 'java': 'var '}.get(lang, 'const ')
+            line = decl + node.targets[0].id + ' = ' + render(node.value, lang)
+        elif expected is None:
+            line = render(node.value, lang)
+        else:
+            actual, want = render(node.value, lang), literal(expected, lang)
+            if lang == 'python':
+                line = f'assert {actual} == {want}, {literal(source, lang)}'
+            elif lang == 'lua':
+                line = f'assert({actual} == {want}, {literal(source, lang)})'
+            elif lang == 'c99':
+                line = f'if (!zx_equal({actual}, {want})) {{ zxv_print(zx("FAIL {entry["module"]}: assertion")); return 1; }}'
+            else:
+                condition = f'Values.equal({actual}, {want})' if lang == 'java' else f'{actual} == {want}'
+                line = f'if (!({condition})) {{ throw new ' + ('RuntimeException' if lang == 'java' else 'Error') + '(' + literal(source, lang) + '); }'
+        if expected is not None and Path(entry['source']).name == 'numpy_linalg.c':
+            condition = {
+                'python': f'abs({actual} - ({want})) < 1e-9',
+                'lua': f'math.abs({actual} - ({want})) < 1e-9',
+                'c99': f'fabs(zx_number({actual}) - ({want})) < 1e-9',
+            }.get(lang, f'Math.abs({actual} - ({want})) < 1e-9')
+            if lang == 'python':
+                line = f'assert {condition}'
+            elif lang == 'lua':
+                line = f'assert({condition})'
+            elif lang == 'c99':
+                line = f'if (!({condition})) {{ return 1; }}'
+            else:
+                line = 'if (!(' + condition + ')) { throw new ' + ('RuntimeException' if lang == 'java' else 'Error') + '("determinant"); }'
+        out.append(line + ('' if lang in ('python', 'lua') else ';'))
+    label = 'PASS ' + entry['module'] + ' -> modules/' + entry['source']
+    out.append({'python': f'print({literal(label, lang)})', 'lua': f'print({literal(label, lang)})', 'c99': f'zxv_print(zx({literal(label, lang)}));', 'java': f'System.out.println({literal(label, lang)});'}.get(lang, f'print({literal(label, lang)});'))
+    return '\n'.join(out)
+
+
+def generate():
+    entries = inventory()
+    generated = HERE / 'entries'
+    generated.mkdir(exist_ok=True)
+    for entry in entries:
+        folder = generated / entry['module'].replace('.', '_')
+        folder.mkdir(exist_ok=True)
+        trees = [ast.parse(src) for src, _ in CASES[Path(entry['source']).name]]
+        exports = sorted({n.attr for tree in trees for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == 'm'})
+        bridge = ['#include <zx.h>', 'static void zx_module_init(void) {', 'Value api = zx_object();']
+        for export in exports:
+            bridge.append(f'zx_set(api, "{export}", zx_import("{PREFIX}{entry["source"]}", "{export}"));')
+        signature = '{ ' + '; '.join(e + ': any' for e in exports) + ' }'
+        bridge.extend([f'zxv_export("Library", api, {json.dumps(signature)});', '}'])
+        if Path(entry['source']).name == 'pil.c':
+            bridge = ['#include <zx.h>', 'static void zx_module_init(void) {', f'Value image = zx_import("{PREFIX}{entry["source"]}", "Image");', 'Value api = zx_props("create", zx_get(image, "new"));', 'zxv_export("Library", zx_props("Image", api), "{ Image: { create(...args: any[]): any } }");', '}']
+        (folder / 'binding.c').write_text('\n'.join(bridge) + '\n')
+        (folder / 'java.bindings').write_text('examples.Library ./binding.c\nexamples.Values ../../values.c\nexamples.Tk ../../tk.c\n')
+        for lang in LANGS:
+            code = body(entry, lang)
+            kind = 'Python builtin surface' if entry['module'].startswith('builtins.') else 'Python import'
+            provenance = f'Generated by examples/python-libs/generate.py. {kind} {entry["module"]}; {entry["package"]}:{entry["entry"]}; modules/{entry["source"]}.'
+            path = PREFIX + entry['source']
+            if lang == 'python':
+                text = '# ' + provenance + '\nimport ' + ('builtins' if entry['module'].startswith('builtins.') else entry['module']) + ' as m\nimport tkinter as tk\n\ndef add(a, b):\n    return a + b\n\n' + code + '\n'
+                filename = 'main.py'
+            elif lang in ('ts', 'js'):
+                text = '// ' + provenance + f'\nimport {{ print }} from "ziran";\nimport * as m from "{path}";\nimport * as tk from "{PREFIX}tkinter/tkinter.c";\nconst add = (a, b) => a + b;\nexport function main() {{\n' + code + '\n}\n'
+                if lang == 'ts':
+                    text = text.replace('const add = (a, b)', 'const add = (a: number, b: number)')
+                filename = 'main.' + lang
+            elif lang == 'lua':
+                text = '-- ' + provenance + f'\nlocal m = require("{path}")\nlocal tk = require("{PREFIX}tkinter/tkinter.c")\nlocal values = require("../../values.c")\nlocal function add(a, b) return a + b end\n' + code + '\n'
+                filename = 'main.lua'
+            elif lang == 'c99':
+                code = code.replace('zx_call(zx_import("' + path + '", "partial"), add,', 'zx_call(zx_import("' + path + '", "partial"), zxv_callback(add),')
+                text = '// ' + provenance + '\n#include <zx.h>\n#include <math.h>\nstatic Value add(double a, double b) { return zx(a + b); }\nint main(void) {\n' + code + '\nreturn 0;\n}\n'
+                filename = 'main.c'
+            else:
+                code = re.sub(r'\bm\.', 'Library.', code)
+                code = re.sub(r'\btk\.', 'Tk.', code)
+                code = code.replace('Library.partial(add,', 'Library.partial(Values.add,')
+                text = '// ' + provenance + '\nimport examples.Library;\nimport examples.Values;\nimport examples.Tk;\npublic class Main { public static void main(String[] args) {\n' + code + '\n} }\n'
+                filename = 'Main.java'
+            (folder / filename).write_text(text)
+    (HERE / 'inventory.json').write_text(json.dumps(entries, indent=2) + '\n')
+    from aggregate import write
+    write(entries)
+    print(f'Generated {len(entries)} imports × {len(LANGS)} frontends')
+
+
+if __name__ == '__main__':
+    generate()

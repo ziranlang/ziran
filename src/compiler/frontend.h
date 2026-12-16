@@ -76,6 +76,7 @@ static inline Node *frontend_reference(Node *n) {
 
 Type *frontend_call_receiver(Frontend *, Scope *, Node *);
 Type *frontend_call_signatures(Frontend *, Node *, Type *);
+Type *frontend_explicit_candidate(Frontend *, Scope *, Node *, Type *);
 Type *frontend_instantiate_call(Frontend *, Scope *, Node *, Type *, Type *);
 Type *frontend_literal(Frontend *, Node *, int);
 char *frontend_map_string(const char *mapping, const char *text);

@@ -256,6 +256,11 @@ int check_statement(Check *c, Node *n) {
     Type *value = !n->a && expected && expected->kind != ZX_VOID
                       ? frontend_undefined(c->frontend)
                       : check_expression(c, n->a, expected);
+    /* Recovery at a use site must not erase the inferred return signature. */
+    if (n->a && (n->a->flags & F_UNASSIGNED_READ) && n->a->symbol &&
+        value->kind == TYPE_ANY) {
+      value = frontend_symbol_type(c->frontend, n->a->symbol);
+    }
     Type *returned =
         c->in_async && value->kind == TYPE_PROMISE ? value->element : value;
     Node *fn = c->scope ? c->scope->owner : NULL;

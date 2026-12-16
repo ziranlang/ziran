@@ -934,6 +934,12 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
              (from->kind == ZX_OBJECT && from->name && !strcmp(from->name, to->name));
     }
   }
+  /* An array supplies a numeric index even when the structural target
+   * has no named members. */
+  if (from->kind == ZX_ARRAY && to->kind == ZX_OBJECT && to->number_index &&
+      !to->element && !to->properties && !to->symbol_index && !to->library_name) {
+    return assignable(from->element, to->number_index, depth + 1, path);
+  }
   /* A tuple supplies individual properties in addition to its numeric
    * index. Do not let the index imply that an absent position exists. */
   if (from->kind == ZX_ARRAY && from->syntax && from->syntax->kind == N_TYPE_TUPLE &&
@@ -1093,6 +1099,10 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (from->kind == ZX_FUNCTION) {
     if (to->name && !strcmp(to->name, "Function")) {
       return 1;
+    }
+    if (from->name && !strcmp(from->name, "Function")) {
+      /* The broad Function interface has no concrete call signature. */
+      return 0;
     }
     /* The implementation is private to an overload set, including when
      * the overloaded function is supplied as an argument. */

@@ -642,6 +642,22 @@ static const char *const *library_exports(const char *module) {
                                               "ROUND_HALF_EVEN",
                                               "ROUND_05UP",
                                               NULL};
+  static const char *const pickle_names[] = {
+      "PickleError", "PicklingError", "UnpicklingError", "Pickler", "Unpickler", "dump",
+      "dumps",       "load",          "loads",           NULL};
+  static const char *const pickle_published[] = {"PickleError",
+                                                 "PicklingError",
+                                                 "UnpicklingError",
+                                                 "Pickler",
+                                                 "Unpickler",
+                                                 "dump",
+                                                 "dumps",
+                                                 "load",
+                                                 "loads",
+                                                 "HIGHEST_PROTOCOL",
+                                                 "DEFAULT_PROTOCOL",
+                                                 NULL};
+  static const char *const pickletools_names[] = {"genops", NULL};
   static const char *const fractions_names[] = {"Fraction", NULL};
   static const char *const numbers_names[] = {"Number",   "Complex",  "Real",
                                               "Rational", "Integral", NULL};
@@ -817,6 +833,15 @@ static const char *const *library_exports(const char *module) {
   if (!strcmp(module, "decimal") || !strcmp(module, "_decimal") ||
       !strcmp(module, "_pydecimal")) {
     return decimal_names;
+  }
+  if (!strcmp(module, "pickle")) {
+    return pickle_published;
+  }
+  if (!strcmp(module, "_pickle")) {
+    return pickle_names;
+  }
+  if (!strcmp(module, "pickletools")) {
+    return pickletools_names;
   }
   if (!strcmp(module, "fractions")) {
     return fractions_names;
@@ -2715,13 +2740,13 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "decimal") || !strcmp(module, "_decimal") ||
-      !strcmp(module, "time") || !strcmp(module, "_strptime") ||
-      !strcmp(module, "array") || !strcmp(module, "cmath") ||
-      !strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
-      !strcmp(module, "ipaddress") || !strcmp(module, "_abc") ||
-      !strcmp(module, "_py_abc") || !strcmp(module, "_statistics") ||
-      !strcmp(module, "_typing")) {
+  if (!strcmp(module, "_pickle") || !strcmp(module, "decimal") ||
+      !strcmp(module, "_decimal") || !strcmp(module, "time") ||
+      !strcmp(module, "_strptime") || !strcmp(module, "array") ||
+      !strcmp(module, "cmath") || !strcmp(module, "nturl2path") ||
+      !strcmp(module, "abc") || !strcmp(module, "ipaddress") ||
+      !strcmp(module, "_abc") || !strcmp(module, "_py_abc") ||
+      !strcmp(module, "_statistics") || !strcmp(module, "_typing")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
@@ -3154,6 +3179,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$json_strings", "python/json_strings.c"},
                       {"$pathOps", "python-pathlib/os_path.c"},
                       {"$patterns", "python-pathlib/fnmatch.c"},
+                      {"$pickleStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},
                       {"$urlparse", "python-urllib/urllib_parse.c"}};
 

@@ -160,6 +160,18 @@ and monotonic clocks remain unsupported.
 `float()` accepts signed infinity and NaN spellings, Unicode decimal digits
 and underscores between digits. Invalid numeric strings raise `ValueError`.
 
+Use `pickle.dumps()` and `pickle.loads()` for binary data or `dump()` and
+`load()` with a binary stream. `pickle` and `_pickle` share the same readers
+and writers. Protocols 3 through 5 support numbers, strings, bytes, lists,
+tuples and dictionaries. Sets require protocol 4 or later and byte arrays
+require protocol 5. Shared containers and cycles retain their identity.
+`pickletools.genops()` yields the opcode, argument and byte position.
+
+Use only trusted pickle input. Custom classes, global lookups, reduction
+callbacks and out-of-band buffers are unsupported. Whole-valued floats
+can serialize as integers because ZX uses a common number representation.
+Equal strings can share a memo entry even when CPython stores them separately.
+
 `decimal.Decimal` keeps an integer coefficient, a sign and a decimal exponent.
 Use strings when trailing zeros matter. `Decimal.from_float()` preserves
 the exact binary value. `Fraction(value)` and `Fraction.from_decimal(value)`

@@ -1,4 +1,4 @@
-"""Measure checked ZX03 AOT and cleverWASM JIT export calls on one Linux CPU."""
+"""Measure checked ZX04 AOT and cleverWASM JIT export calls on one Linux CPU."""
 import argparse
 import csv
 from concurrent.futures import ThreadPoolExecutor

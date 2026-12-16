@@ -1,4 +1,4 @@
-"""Build each trusted wasm.fyi and cleverWASM fixture as an independent ZX03 package."""
+"""Build each trusted wasm.fyi and cleverWASM fixture as an independent ZX04 package."""
 import hashlib
 import json
 import os
@@ -6,6 +6,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import runpy
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -56,9 +57,11 @@ def package(work, case, directory):
         stage = 'adapter'
         source = directory / 'bench.c'
         source.write_text(adapt(c, case))
-        stage = 'ZX03 build'
+        stage = 'ZX04 build'
         compile_zx([compiler, 'build', source, '--target', 'zx', '-o', image], 45)
-        if image.read_bytes()[:4] != b'ZX03':
+        with image.open('rb') as stream:
+            header = stream.read(16)
+        if header != struct.pack('<4sIII', b'ZX04', 4, image.stat().st_size, 0):
             raise ValueError('Unexpected image format')
         stage = 'AOT package'
         compile_zx([compiler, 'package', image, '-o', directory / 'app'], 300)

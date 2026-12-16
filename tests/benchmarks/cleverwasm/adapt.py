@@ -1,4 +1,4 @@
-"""Lower pinned wasm2c output into the portable C99 subset consumed by ZX03."""
+"""Lower pinned wasm2c output into the portable C99 subset consumed by ZX04."""
 from pathlib import Path
 import re
 

@@ -93,6 +93,10 @@ def validate_package(root, package):
     entries = package.get("entries", {})
     if not isinstance(entries, dict):
         raise PackageError("entries must be an object")
+    if "imageFormat" in package:
+        required = package["imageFormat"]
+        if not entries or not isinstance(required, str) or not re.fullmatch(r"ZX[0-9]{2}", required):
+            raise PackageError("imageFormat requires public entries and a ZX image tag such as ZX04")
     for key, spec in sorted(entries.items()):
         if not ENTRY_RE.match(key):
             raise PackageError("entry names use letters, digits, hyphen, underscore: %s" % key)

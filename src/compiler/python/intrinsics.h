@@ -169,9 +169,63 @@ static const struct {
     {"$ExceptionGroup", "function $ExceptionGroup(message, exceptions) {\n"
                         "  return { kind: \"ExceptionGroup\", message, exceptions };\n"
                         "}\n"},
-    {"$exception", "function $exception(e) {\n"
-                   "  return typeof e === \"function\" ? e() : e;\n"
-                   "}\n"},
+    {"$chain",
+     "function $chain(e, explicit = false) {\n"
+     "  if (e == null || typeof e !== 'object') return e;\n"
+     "  if (e.__cause__ === undefined) e.__cause__ = null;\n"
+     "  if (e.__suppress_context__ === undefined) e.__suppress_context__ = false;\n"
+     "  if (e.__context__ === undefined) e.__context__ = null;\n"
+     "  const active = $errors.handled;\n"
+     "  if (active == null || e === active || (!explicit && e.__context__ != null)) "
+     "return e;\n"
+     "  // Reusing an exception must not introduce a cycle in the implicit chain.\n"
+     "  const seen = new Set();\n"
+     "  for (let cur = active; cur != null && !seen.has(cur); cur = cur.__context__) "
+     "{\n"
+     "    seen.add(cur);\n"
+     "    if (cur.__context__ === e) {\n"
+     "      cur.__context__ = null;\n"
+     "      break;\n"
+     "    }\n"
+     "  }\n"
+     "  e.__context__ = active;\n"
+     "  return e;\n"
+     "}\n"},
+    {"$exception",
+     "function $exception(value, cause = undefined) {\n"
+     "  function instance(x, message) {\n"
+     "    if (x == null || !x.kind || !$matches(x, $errors.types.BaseException))\n"
+     "      throw $TypeError(message);\n"
+     "    return typeof x === 'function' ? x() : x;\n"
+     "  }\n"
+     "  const e = instance(value, 'exceptions must derive from BaseException');\n"
+     "  if (cause !== undefined) {\n"
+     "    e.__cause__ = cause === null ? null : instance(cause,\n"
+     "      'exception causes must derive from BaseException');\n"
+     "    e.__suppress_context__ = true;\n"
+     "  }\n"
+     "  return $chain(e, true);\n"
+     "}\n"},
+    {"$reraise", "function $reraise() {\n"
+                 "  if ($errors.handled == null) throw $RuntimeError('No active "
+                 "exception to reraise');\n"
+                 "  return $errors.handled;\n"
+                 "}\n"},
+    {"$lib_sys",
+     "const $lib_sys = {\n"
+     "  exception: (...args) => {\n"
+     "    if (args.length) throw $TypeError('sys.exception() takes no arguments');\n"
+     "    return $errors.handled ?? null;\n"
+     "  },\n"
+     "  exit: (...args) => {\n"
+     "    if (args.length > 1 || args[0]?.$keywords)\n"
+     "      throw $TypeError('sys.exit() takes at most one positional argument');\n"
+     "    const code = args[0];\n"
+     "    throw $chain(code == null ? $errors.types.SystemExit() :\n"
+     "      code.$tuple ? $errors.types.SystemExit(...code) : "
+     "$errors.types.SystemExit(code), true);\n"
+     "  }\n"
+     "};\n"},
     {"$matches",
      "function $matches(e, t) {\n"
      "  if (Array.isArray(t)) return t.some((x) => $matches(e, x));\n"
@@ -247,7 +301,8 @@ static const struct {
               "}\n"},
     {"$iterator",
      "function $iterator(x) {\n"
-     "  const bytearray = x?.$type === $bytearray;\n"
+     "  const constructor = $generatorTypes.bytearray;\n"
+     "  const bytearray = constructor !== undefined && x?.$type === constructor;\n"
      "  if (x != null && x.__iter__) {\n"
      "    const it = x.__iter__();\n"
      "    if (it != null && (it.__next__ || it.next)) return it;\n"
@@ -315,7 +370,8 @@ static const struct {
      "  return new Uint8Array(result);\n"
      "}\n"},
     {"$bytearray", "function $bytearray(...args) { const "
-                   "a=$buffers.bytearray(...args); a.$type=$bytearray; return a; }\n"
+                   "a=$buffers.bytearray(...args); a.$type=$bytearray; "
+                   "$generatorTypes.bytearray=$bytearray; return a; }\n"
                    "$bytearray.__name__='bytearray';\n"
                    "$bytearray.fromhex = (...args) => $bytearray($fromHex(args));\n"},
     {"$memoryview", "function $memoryview(...args) { const "

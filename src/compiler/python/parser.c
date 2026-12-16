@@ -708,6 +708,7 @@ static const char *const *library_exports(const char *module) {
                                               "algorithms_available",
                                               "file_digest",
                                               NULL};
+  static const char *const sys_names[] = {"exception", "exit", NULL};
   static const char *const secrets_names[] = {
       "choice",        "randbelow",      "randbits",
       "SystemRandom",  "token_bytes",    "token_hex",
@@ -949,6 +950,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "hashlib")) {
     return hashlib_names;
+  }
+  if (!strcmp(module, "sys")) {
+    return sys_names;
   }
   if (!strcmp(module, "secrets")) {
     return secrets_names;
@@ -2628,24 +2632,31 @@ static void with_statement(Python *p, Tree *n, Tree *item) {
   }
   with_statement(p, n, more(item));
   emit(p,
-       "}catch($err){$normal%u=false;if(!$bool(%s$ctx%u.exit($pythonType($err),$err,$"
-       "err.__traceback__??null)"
-       "))throw $err;}finally{if($normal%u)%s$ctx%u.exit(null,null,null);}}",
-       id, wait, id, id, wait, id);
+       "}catch($err){$normal%u=false;const $saved%u=$errors.handled;"
+       "$errors.handled=$chain($err);try{if(!$bool(%s$ctx%u.exit($pythonType($err),"
+       "$err,$err.__traceback__??null)))throw $err;}catch($exitError){"
+       "throw $chain($exitError);}finally{$errors.handled=$saved%u;}}"
+       "finally{if($normal%u)%s$ctx%u.exit(null,null,null);}}",
+       id, id, wait, id, id, id, wait, id);
 }
 
+/* The linked exception registry is shared by Python modules. Save its dynamic
+ * handler state across nested calls and restore it on every control transfer. */
 static void try_statement(Python *p, Tree *n, unsigned id) {
   Tree *handlers = field(n, "handlers"), *final = field(n, "finalbody");
   int star = is(n, "TryStar");
   if (final) {
-    emit(p, "try{");
+    emit(p, "{const $before%u=$errors.handled;try{", id);
   }
   if (handlers) {
     emit(p, "let $ok%u=false;try{", id);
   }
   block(p, field(n, "body"));
   if (handlers) {
-    emit(p, "$ok%u=true;}catch($err){", id);
+    emit(p,
+         "$ok%u=true;}catch($err){const $saved%u=$errors.handled;"
+         "$errors.handled=$chain($err);try{",
+         id, id);
     if (star) {
       emit(p, "let $pending=$err.exceptions||[$err];");
     }
@@ -2657,20 +2668,22 @@ static void try_statement(Python *p, Tree *n, unsigned id) {
       }
       expr(p, field(h, "type"));
       if (star) {
-        emit(p,
-             "));$pending=$pending.filter($e=>!$part.includes($e));if($part.length){");
+        emit(p, "));$pending=$pending.filter($e=>!$part.includes($e));if($part.length){"
+                "$errors.handled=$ExceptionGroup($err.message,$part);");
       } else {
         emit(p, ")){");
       }
       if (field(h, "name")) {
-        emit(p, "$v_%s=%s;", text(h, "name"),
-             star ? "$ExceptionGroup($err.message,$part)" : "$err");
+        emit(p, "$v_%s=$errors.handled;", text(h, "name"));
       }
       block(p, field(h, "body"));
       emit(p, star ? "}}" : "}else ");
     }
-    emit(p, star ? "if($pending.length)throw $ExceptionGroup($err.message,$pending);}"
-                 : "throw $err;}");
+    emit(p, star ? "if($pending.length)throw $ExceptionGroup($err.message,$pending);"
+                 : "throw $err;");
+    emit(p,
+         "}catch($raised){throw $chain($raised);}finally{$errors.handled=$saved%u;}}",
+         id);
     if (field(n, "orelse")) {
       emit(p, "if($ok%u){", id);
       block(p, field(n, "orelse"));
@@ -2678,9 +2691,12 @@ static void try_statement(Python *p, Tree *n, unsigned id) {
     }
   }
   if (final) {
-    emit(p, "}finally{");
+    emit(p, "}catch($escaping){$errors.handled=$chain($escaping);throw $escaping;}"
+            "finally{try{");
     block(p, final);
-    emit(p, "}");
+    emit(p,
+         "}catch($raised){throw $chain($raised);}finally{$errors.handled=$before%u;}}}",
+         id);
   }
 }
 
@@ -2972,7 +2988,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
       !strcmp(module, "cmath") || !strcmp(module, "nturl2path") ||
       !strcmp(module, "abc") || !strcmp(module, "ipaddress") ||
       !strcmp(module, "_abc") || !strcmp(module, "_py_abc") ||
-      !strcmp(module, "_statistics") || !strcmp(module, "_typing")) {
+      !strcmp(module, "_statistics") || !strcmp(module, "_typing") ||
+      !strcmp(module, "sys")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
@@ -3293,14 +3310,15 @@ static void block(Python *p, Tree *body) {
       expr(p, field(n, "msg"));
       emit(p, ");");
     } else if (is(n, "Raise")) {
-      if (field(n, "cause")) {
-        unsupported(p, n, "exception chaining");
-      }
       if (!field(n, "exc")) {
-        emit(p, "throw $err;");
+        emit(p, "throw $reraise();");
       } else {
         emit(p, "throw $exception(");
         expr(p, field(n, "exc"));
+        if (field(n, "cause")) {
+          emit(p, ",");
+          expr(p, field(n, "cause"));
+        }
         emit(p, ");");
       }
     } else if (is(n, "Try") || is(n, "TryStar")) {

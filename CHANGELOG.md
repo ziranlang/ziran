@@ -344,7 +344,9 @@
   to opt into [adaptive execution](plans/zx04/adaptive-guest.md). After input,
   compile hot bodies with the shared LLVM backend, publish between calls and
   cancel outstanding work on close or memory pressure. Verify execution and
-  signed updates on ARMv7 and cross-link the compiler for ARM64.
+  signed updates on ARMv7 and cross-link the compiler for ARM64. Keep the
+  first input portable and require concentrated work within a host call
+  before loading LLVM. Repeated lightweight taps stay portable.
 
 - Resolve six window imports in Linux and browser UI images. Unsupported
   requests return false and unavailable state or configuration calls raise

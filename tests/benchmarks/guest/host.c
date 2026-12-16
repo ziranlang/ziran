@@ -100,16 +100,23 @@ static void replace(ZxRuntime *r, ZxValue *held, char **argv) {
     assert(open_guest(r, argv[3], argv[2]).type == ZX_VOID);
     zx_call(r, held[1], NULL, 0);
     assert(host->saves == 1);
+    /* The first click only opens the gate. The next click exercises a hot
+       backward edge immediately before replacing the guest. */
+    zx_call(r, held[1], NULL, 0);
+    assert(host->saves == 2);
     close_guest(r, host->app);
     held[0] = host->app = open_guest(r, argv[3], argv[4]);
     held[2] = button_callback(r, host->app);
     zx_collect(r);
-    for (unsigned i = 0; i < 32; ++i) {
+    /* The first replacement outlasts the cold call threshold many times.
+       Each host dispatch is still just one lightweight operation. */
+    unsigned actions = round == 0 ? 4096 : 32;
+    for (unsigned i = 0; i < actions; ++i) {
       zx_call(r, held[1], NULL, 0);
       char expected[40];
       snprintf(expected, sizeof expected, "replacement/%u", i);
       char *reply = zx_to_utf8(r, command(r, host->app));
-      assert(!strcmp(reply, expected) && host->saves == 1);
+      assert(!strcmp(reply, expected) && host->saves == 2);
       free(reply);
       zx_call(r, held[2], NULL, 0);
     }

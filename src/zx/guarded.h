@@ -8,6 +8,10 @@
 #include <math.h>
 #include <string.h>
 
+/* Nonzero batch results either replay the last iteration in the caller or
+   commit all completed iterations. Both native and portable loops use this. */
+enum { ZX_TRACE_REPLAY = 1, ZX_TRACE_COMMITTED = 2 };
+
 #define ZX_TRACE_INLINE static inline
 
 static inline double zx_scalar_constant(uint64_t bits) {

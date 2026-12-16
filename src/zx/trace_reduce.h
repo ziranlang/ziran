@@ -519,6 +519,6 @@ done:
   if (state) {
     state[1].number = cursor + completed - 1;
   }
-  return primary->commit ? ZX_TRACE_COMMITTED : 1;
+  return primary->commit ? ZX_TRACE_COMMITTED : ZX_TRACE_REPLAY;
 }
 #endif

@@ -12,7 +12,7 @@ typedef struct {
   ZxFrame activation;
   const ZxValue *arguments;
   size_t length;
-  uint64_t declined;
+  uint64_t declined, final_iterations;
   uint8_t misses;
 } Invocation;
 
@@ -86,12 +86,21 @@ void zx_ir_poll(Invocation *ctx) {
 void zx_ir_backedge(Invocation *ctx, uint32_t top, uint32_t tail) {
   uint64_t bit = UINT64_C(1) << (tail & 63);
   zx_ir_poll(ctx);
-  if (ctx->declined & bit) {
+  /* A batch that leaves its final iteration to the body needs no new plan
+     on the following jump. A collision just skips one optimization. */
+  if (ctx->final_iterations & bit) {
+    ctx->final_iterations &= ~bit;
+  } else if (ctx->declined & bit) {
     if (++ctx->misses == 0) {
       ctx->declined = 0;
     }
-  } else if (!zx_native_trace(ctx->runtime, &ctx->activation, top, tail, NULL, NULL)) {
-    ctx->declined |= bit;
+  } else {
+    int batch = zx_native_trace(ctx->runtime, &ctx->activation, top, tail, NULL, NULL);
+    if (!batch) {
+      ctx->declined |= bit;
+    } else if (batch == ZX_TRACE_REPLAY) {
+      ctx->final_iterations |= bit;
+    }
   }
 }
 

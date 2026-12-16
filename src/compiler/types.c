@@ -500,12 +500,29 @@ Type *frontend_bound_function(Frontend *f, Type *fn, size_t bound) {
   return result;
 }
 
+static Type *instantiate_inferred_result(Frontend *, Scope *, Type *);
+
 Type *frontend_function_member(Frontend *f, Type *fn, const char *name) {
   if (!strcmp(name, "name")) {
     return frontend_primitive(f, ZX_STRING);
   }
   if (!strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
+  }
+  /* A class prototype exposes the instance members, including their
+   * parameter and return types when a method is replaced. */
+  if (!strcmp(name, "prototype") && fn->constructor && fn->result && fn->syntax &&
+      fn->syntax->kind == N_FUNCTION && (fn->syntax->flags & F_CLASS)) {
+    if (fn->syntax->type_parameters) {
+      /* The prototype is shared by every instantiation of a generic class. */
+      Scope *local = frontend_scope(f, fn->syntax->scope, fn->syntax);
+      for (Node *p = fn->syntax->type_parameters; p; p = p->next) {
+        frontend_declare(f, local, p->text, p, 1)->type =
+            frontend_primitive(f, TYPE_ANY);
+      }
+      return instantiate_inferred_result(f, local, fn->result);
+    }
+    return fn->result;
   }
   if (!strcmp(name, "prototype") || !strcmp(name, "arguments")) {
     return frontend_primitive(f, TYPE_ANY);
@@ -1344,6 +1361,15 @@ static void mapped_member(Frontend *f, Type *object, Node *prop, Type *key, Type
 
 static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
                           Type *key, Type *keys) {
+  if (key->syntax && key->syntax->kind == N_TYPE_PARAMETER && key->element &&
+      (key->element->kind == ZX_STRING || key->element->kind == ZX_NUMBER ||
+       key->element->kind == TYPE_SYMBOL)) {
+    prop->type = mapped_value(f, scope, prop, key);
+    object->syntax = prop;
+    mapped_member(f, object, prop, key->element, prop->type,
+                  !!(prop->flags & F_OPTIONAL));
+    return;
+  }
   if (key->kind == TYPE_UNION && key->syntax && key->syntax->kind == N_TYPE_KEYOF) {
     /* Open mappings have no enumerable set of members yet. Check the
      * expression with the dependent key, then expand on instantiation. */
@@ -1565,7 +1591,15 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
       q = q->next;
     }
     if (q) {
+      /* Mutually exclusive discriminants make the whole intersection
+       * impossible. Other conflicts only make that field unwritable. */
+      int discriminant =
+          !p->optional && !q->optional &&
+          (p->type->kind == TYPE_LITERAL || q->type->kind == TYPE_LITERAL);
       q->type = intersect_types(f, p->type, q->type, depth + 1);
+      if (discriminant && q->type->kind == TYPE_NEVER) {
+        return q->type;
+      }
       q->optional &= p->optional;
       if (!p->declaration || !(p->declaration->flags & F_READONLY)) {
         q->declaration = p->declaration;
@@ -1577,14 +1611,51 @@ static Type *intersect_types(Frontend *f, Type *a, Type *b, unsigned depth) {
   return out;
 }
 
+/* A read can return any selected property. A write must work for every
+ * possible selection, so it uses their intersection. */
+Type *frontend_write_index(Frontend *f, Type *object, Type *key) {
+  if (key->kind == TYPE_UNION && !(key->syntax && key->syntax->kind == N_TYPE_KEYOF)) {
+    Type *left = frontend_write_index(f, object, key->element);
+    Type *right = frontend_write_index(f, object, key->result);
+    return left && right ? intersect_types(f, left, right, 0) : NULL;
+  }
+  return check_index(f, object, key);
+}
+
 static Type *property_key_union(Frontend *f) {
   Type *keys = frontend_union(f, frontend_primitive(f, ZX_STRING),
                               frontend_primitive(f, ZX_NUMBER));
   return frontend_union(f, keys, frontend_primitive(f, TYPE_SYMBOL));
 }
 
-/* keyof a union contains only keys shared by all its constituents. Index
- * signatures participate in that intersection just like named members. */
+static void augment_wrapper(Frontend *, Type *, const char *);
+
+/* Represent a symbolic set of keys by its operand. The keys shared by a
+ * union form an intersection, and the keys of an intersection form a union.
+ * Keep both spellings equivalent without expanding PropertyKey itself. */
+static Type *combined_keys(Frontend *f, Node *n, Type *left, Type *right) {
+  if (left->kind != TYPE_UNION || right->kind != TYPE_UNION || !left->syntax ||
+      left->syntax->kind != N_TYPE_KEYOF || !right->syntax ||
+      right->syntax->kind != N_TYPE_KEYOF) {
+    return NULL;
+  }
+  Node *operand = source_node(
+      n->source, n->kind == N_TYPE_UNION ? N_TYPE_INTERSECTION : N_TYPE_UNION,
+      n->start);
+  operand->a = left->syntax->a;
+  operand->b = right->syntax->a;
+  Type *domain =
+      frontend_primitive(f, operand->kind == N_TYPE_UNION ? TYPE_UNION : TYPE_UNKNOWN);
+  domain->syntax = operand;
+  domain->element = operand->a->type;
+  domain->result = operand->b->type;
+  operand->type = domain;
+  Type *keys = property_key_union(f);
+  keys->syntax = source_node(n->source, N_TYPE_KEYOF, n->start);
+  keys->syntax->a = operand;
+  return keys;
+}
+
 static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) {
   if (!object || depth > 64) {
     return frontend_primitive(f, TYPE_NEVER);
@@ -1592,18 +1663,29 @@ static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) 
   if (object->kind == TYPE_UNION) {
     Type *left = type_keys(f, object->element, syntax, depth + 1);
     Type *right = type_keys(f, object->result, syntax, depth + 1);
+    if (left->syntax == syntax && right->syntax == syntax) {
+      return left;
+    }
     return intersect_types(f, left, right, 0);
   }
+  if (object->kind == TYPE_UNKNOWN && object->syntax &&
+      object->syntax->kind == N_TYPE_INTERSECTION) {
+    Type *keys = property_key_union(f);
+    keys->syntax = syntax;
+    return keys;
+  }
   int generic = object->syntax && object->syntax->kind == N_TYPE_PARAMETER;
-  if (generic && object->element && object->element->kind != TYPE_UNKNOWN &&
-      object->element->kind != TYPE_NON_PRIMITIVE) {
+  if (generic && object->element &&
+      (object->element->kind == ZX_OBJECT || object->element->kind == ZX_ARRAY ||
+       object->element->kind == ZX_FUNCTION)) {
     return type_keys(f, object->element, syntax, depth + 1);
   }
-  if (generic || object->kind == TYPE_ANY || object->kind == TYPE_NEVER) {
+  if (generic || object->kind == TYPE_INDEXED || object->kind == TYPE_ANY ||
+      object->kind == TYPE_NEVER) {
     Type *keys = property_key_union(f);
     /* The upper bound of an unresolved key is PropertyKey. Preserve the
      * operand so an arbitrary key cannot be assigned to keyof T. */
-    if (generic) {
+    if (generic || object->kind == TYPE_INDEXED) {
       keys->syntax = syntax;
     }
     return keys;
@@ -1626,8 +1708,23 @@ static Type *type_keys(Frontend *f, Type *object, Node *syntax, unsigned depth) 
     if (object->symbol_index) {
       keys = frontend_union(f, keys, frontend_primitive(f, TYPE_SYMBOL));
     }
+  } else if (object->kind == TYPE_LITERAL) {
+    return type_keys(f, object->element, syntax, depth + 1);
   } else {
-    source_error(syntax->source, syntax->start, "keyof requires an object type");
+    /* Use the same public members for a primitive as for its wrapper. */
+    const char *wrapper = object->kind == ZX_STRING   ? "String"
+                          : object->kind == ZX_NUMBER ? "Number"
+                                                      : NULL;
+    if (wrapper) {
+      Type *shape = frontend_primitive(f, ZX_OBJECT);
+      augment_wrapper(f, shape, wrapper);
+      return type_keys(f, shape, syntax, depth + 1);
+    }
+    keys = frontend_literal(f, &(Node){.text = "valueOf"}, ZX_STRING);
+    if (object->kind != ZX_BOOLEAN) {
+      keys = frontend_union(
+          f, keys, frontend_literal(f, &(Node){.text = "toString"}, ZX_STRING));
+    }
   }
   Type *indexes = keys;
   for (Symbol *member = object->properties; member; member = member->next) {
@@ -1684,6 +1781,25 @@ static void record_keys(Frontend *f, Type *object, Type *key, Type *value) {
   } else if (key->kind != TYPE_NEVER) {
     set_index_type(object, key, value, 0);
   }
+}
+
+/* A class field being initialized has no completed property symbol yet.
+ * Use the declaring receiver to distinguish a self-read from a read of
+ * the same key on another instance. The parser reports the cycle. */
+static Type *infer_field(Frontend *f, Scope *scope, Node *owner, Node *field,
+                         Node *init) {
+  if ((owner->flags & F_CLASS) && init && init->kind == N_GET &&
+      init->a->kind == N_NAME && init->a->symbol && field->text &&
+      !strcmp(init->text, field->text)) {
+    Node *decl = init->a->symbol->declaration;
+    Node *receiver = decl && decl->kind == N_BIND ? decl->b : NULL;
+    if (receiver && (receiver == owner ||
+                     (receiver->kind == N_CAST && receiver->annotation == owner &&
+                      !strcmp(init->a->text, "this")))) {
+      return frontend_primitive(f, TYPE_ANY);
+    }
+  }
+  return frontend_infer(f, scope, init);
 }
 
 /* Follow declaration identities before instantiating a generic base. A
@@ -1832,6 +1948,161 @@ static int signature_type_name(Scope *scope, const char *name) {
     }
   }
   return 0;
+}
+
+/* A class and its polymorphic this have the same shape. Track which
+ * declarations depend on the receiver, including aliases of this. */
+static int this_annotation(Node *type) {
+  return type && type->kind == N_TYPE_NAME && !strcmp(type->text, "this");
+}
+
+static int receiver_value(Node *, unsigned *);
+
+/* An inferred return follows the receiver only if every return does. */
+static int receiver_returns(Node *n, unsigned *budget) {
+  if (!n || n->kind == N_FUNCTION) {
+    return 0;
+  }
+  if (!*budget) {
+    return -1;
+  }
+  --*budget;
+  if (n->kind == N_RETURN) {
+    return receiver_value(n->a, budget) ? 1 : -1;
+  }
+  int found = 0;
+  Node *child[] = {n->a, n->b, n->c, n->d};
+  for (size_t i = 0; i < 4; i++) {
+    int result = receiver_returns(child[i], budget);
+    if (result < 0) {
+      return -1;
+    }
+    found |= result;
+  }
+  for (Node *item = n->items; item; item = item->next) {
+    int result = receiver_returns(item, budget);
+    if (result < 0) {
+      return -1;
+    }
+    found |= result;
+  }
+  return found;
+}
+
+static int receiver_member(Node *field, int call, unsigned *budget) {
+  if (!field || field->kind != N_PROPERTY) {
+    return 0;
+  }
+  if (!call) {
+    return field->annotation ? this_annotation(field->annotation)
+                             : receiver_value(field->b, budget);
+  }
+  Node *fn = field->b;
+  if (!fn || fn->kind != N_FUNCTION) {
+    return field->annotation && field->annotation->kind == N_TYPE_FUNCTION &&
+           this_annotation(field->annotation->a);
+  }
+  if (fn->annotation) {
+    return this_annotation(fn->annotation);
+  }
+  return receiver_returns(fn->a, budget) > 0;
+}
+
+static int receiver_value(Node *expr, unsigned *budget) {
+  if (!expr || !*budget) {
+    return 0;
+  }
+  --*budget;
+  if (expr->kind == N_CAST) {
+    return this_annotation(expr->annotation);
+  }
+  if (expr->kind == N_CONDITIONAL) {
+    return receiver_value(expr->b, budget) && receiver_value(expr->c, budget);
+  }
+  if (expr->kind == N_NAME) {
+    if (expr->text && !strcmp(expr->text, "this")) {
+      return 1;
+    }
+    Node *decl = expr->symbol ? expr->symbol->declaration : NULL;
+    if (!decl || (decl->kind != N_BIND && decl->kind != N_PARAM)) {
+      return 0;
+    }
+    return decl->annotation ? this_annotation(decl->annotation)
+                            : decl->kind == N_BIND && receiver_value(decl->b, budget);
+  }
+  int call = expr->kind == N_CALL && !(expr->flags & F_CONSTRUCT);
+  Node *access = call ? expr->a : expr;
+  const char *name = access->kind == N_GET ? access->text
+                     : access->kind == N_INDEX && access->b->kind == N_STRING
+                         ? access->b->text
+                         : NULL;
+  if (!name || !access->a->type || !receiver_value(access->a, budget)) {
+    return 0;
+  }
+  for (Symbol *p = access->a->type->properties; p; p = p->next) {
+    if (!strcmp(name, p->name)) {
+      return receiver_member(p->declaration, call, budget);
+    }
+  }
+  return 0;
+}
+
+int check_receiver_value(Node *expr) {
+  unsigned budget = 512;
+  return receiver_value(expr, &budget);
+}
+
+/* A class-like value can have several construct signatures. Heritage selects
+ * by the number of type arguments before any super call supplies values.
+ * Keep the whole selected overload set for a forwarding constructor. */
+static Type *heritage_signatures(Frontend *f, Scope *scope, Node *query, Type *value) {
+  Node name = {.kind = N_NAME,
+               .source = query->source,
+               .start = query->start,
+               .text = query->text,
+               .annotation = query->items};
+  Node call = {.kind = N_CALL,
+               .flags = F_CONSTRUCT,
+               .source = query->source,
+               .start = query->start,
+               .a = &name};
+  Type *first = NULL, **tail = &first;
+  for (Type *sig = value; sig; sig = sig->next) {
+    if (!sig->constructor) {
+      continue;
+    }
+    int generic = sig->syntax && sig->syntax->type_parameters;
+    if (generic ? !explicit_arity(sig, query->items) : query->items != NULL) {
+      continue;
+    }
+    Type *match = generic ? instantiate_signature(f, scope, &call, sig, NULL, NULL,
+                                                  CALL_ARGUMENTS)
+                          : sig;
+    if (match->kind != ZX_FUNCTION) {
+      return match;
+    }
+    if (first && (!check_assignable(match->result, first->result, 0) ||
+                  !check_assignable(first->result, match->result, 0))) {
+      source_diagnostic(
+          query->source, query->start,
+          "TS2510: Base constructors must all have the same return type.");
+    }
+    Type *copy = frontend_primitive(f, ZX_FUNCTION);
+    *copy = *match;
+    copy->next = NULL;
+    *tail = copy;
+    tail = &copy->next;
+  }
+  if (!first) {
+    source_diagnostic(
+        query->source, query->start,
+        "TS2508: No base constructor has the specified number of type arguments.");
+    for (Node *arg = query->items; arg; arg = arg->next) {
+      frontend_type(f, scope, arg);
+    }
+    return frontend_primitive(f, TYPE_ANY);
+  }
+  return first;
 }
 
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
@@ -2003,6 +2274,16 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray")) {
       t = array(f, frontend_type(f, scope, n->items));
       t->readonly_array = !strcmp(name, "ReadonlyArray");
+      return n->type = t;
+    }
+    if (!strcmp(name, "ThisType") &&
+        (!s || s->scope == f->library || s->scope == f->builtins)) {
+      if (!n->items || n->items->next) {
+        source_error(n->source, n->start,
+                     "TS2314: ThisType requires one type argument.");
+      }
+      t = frontend_primitive(f, ZX_OBJECT);
+      t->receiver = frontend_type(f, scope, n->items);
       return n->type = t;
     }
     if (!strcmp(name, "PropertyKey") &&
@@ -2341,6 +2622,16 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     t = match_constraint(f, match, n->b, value) ? frontend_type(f, match, n->c)
                                                 : frontend_type(f, scope, n->d);
+    /* Even a parameter constrained to the true branch can be instantiated
+     * with never. Defer object assignments until the conditional resolves. */
+    if (value->syntax && value->syntax->kind == N_TYPE_PARAMETER &&
+        t->kind == ZX_OBJECT && n->c->kind == N_TYPE_OBJECT &&
+        n->d->kind == N_TYPE_OBJECT) {
+      Type *deferred = frontend_primitive(f, ZX_OBJECT);
+      *deferred = *t;
+      deferred->conditional = n;
+      t = deferred;
+    }
     break;
   }
   case N_TYPE_INFER:
@@ -2381,7 +2672,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         t = frontend_undefined(f);
       }
     }
-    if (t && n->items) {
+    if (t && (n->flags & F_CONSTRUCT) && t->constructor && !array_constructor &&
+        (!t->syntax || t->syntax->kind != N_FUNCTION) &&
+        (t->next || n->items || (t->syntax && t->syntax->type_parameters))) {
+      t = heritage_signatures(f, scope, n, t);
+    } else if (t && n->items) {
       /* Specialize a type query using the same explicit arguments as a call. */
       Node target = {.kind = N_NAME,
                      .source = n->source,
@@ -2441,6 +2736,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_INTERSECTION: {
     Type *left = frontend_type(f, scope, n->a);
     Type *right = frontend_type(f, scope, n->b);
+    t = combined_keys(f, n, left, right);
+    if (t) {
+      break;
+    }
     if (left->syntax && right->syntax && left->syntax->kind == N_TYPE_TEMPLATE &&
         right->syntax->kind == N_TYPE_TEMPLATE && !check_assignable(left, right, 0) &&
         !check_assignable(right, left, 0)) {
@@ -2451,6 +2750,21 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       break;
     }
     t = intersect_types(f, left, right, 0);
+    if (t->kind == TYPE_NEVER && left->syntax &&
+        left->syntax->kind == N_TYPE_PARAMETER && right->syntax &&
+        right->syntax->kind == N_TYPE_PARAMETER && left->element && right->element &&
+        left->element->kind == TYPE_UNKNOWN && right->element->kind == TYPE_UNKNOWN) {
+      t = frontend_primitive(f, TYPE_UNKNOWN);
+      t->syntax = n;
+    }
+    if (t->kind == ZX_OBJECT && (left->conditional || right->conditional ||
+                                 left->receiver || right->receiver)) {
+      Type *shape = frontend_primitive(f, ZX_OBJECT);
+      *shape = *t;
+      shape->conditional = left->conditional ? left->conditional : right->conditional;
+      shape->receiver = left->receiver ? left->receiver : right->receiver;
+      t = shape;
+    }
     if (left->syntax && left->syntax->kind == N_TYPE_PARAMETER && right->syntax &&
         right->syntax->kind == N_TYPE_PARAMETER && t != left && t != right &&
         t->kind != TYPE_NEVER && !t->syntax) {
@@ -2500,6 +2814,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_INDEX:
     t = frontend_indexed(f, frontend_type(f, scope, n->a),
                          frontend_type(f, scope, n->b));
+    /* The intersection explicitly restricts the key to this operand. */
+    if (!t && n->b->kind == N_TYPE_INTERSECTION) {
+      Node *key = n->b->a->kind == N_TYPE_KEYOF ? n->b->a : n->b->b;
+      if (key->kind == N_TYPE_KEYOF && key->a->type == n->a->type) {
+        t = frontend_primitive(f, TYPE_INDEXED);
+        t->element = n->a->type;
+        t->result = n->b->type;
+      }
+    }
     if (!t) {
       Type *object = frontend_type(f, scope, n->a);
       if (object->syntax && object->syntax->kind == N_TYPE_TUPLE &&
@@ -2523,10 +2846,53 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         t = frontend_primitive(f, TYPE_ANY);
         break;
       }
-      source_error(n->source, n->start,
-                   n->b->kind == N_TYPE_LITERAL
-                       ? "TS2339: indexed property does not exist"
-                       : "TS2536: type cannot be used to index this object");
+      Type *key = n->b->type;
+      if (key->kind == TYPE_UNION && n->b->kind == N_TYPE_UNION) {
+        for (int i = 0; i < 2; i++) {
+          Type *part = i ? key->result : key->element;
+          if (frontend_indexed(f, object, part)) {
+            continue;
+          }
+          if (part->kind == TYPE_LITERAL) {
+            source_diagnostic(n->source, n->b->start,
+                              "TS2339: Property '%s' does not exist on this type.",
+                              part->name);
+          } else if (part->kind == ZX_STRING || part->kind == ZX_NUMBER ||
+                     part->kind == TYPE_SYMBOL) {
+            source_diagnostic(
+                n->source, n->b->start,
+                "TS2537: Type has no matching index signature for type '%s'.",
+                part->kind == ZX_STRING   ? "string"
+                : part->kind == ZX_NUMBER ? "number"
+                                          : "symbol");
+          } else if (part->kind == ZX_BOOLEAN) {
+            source_diagnostic(n->source, n->b->start,
+                              "TS2538: Type 'false' cannot be used as an index type.");
+            source_diagnostic(n->source, n->b->start,
+                              "TS2538: Type 'true' cannot be used as an index type.");
+          } else {
+            source_diagnostic(n->source, n->b->start,
+                              "TS2538: Type cannot be used as an index type.");
+          }
+        }
+        t = frontend_primitive(f, TYPE_ANY);
+        break;
+      }
+      int dependent =
+          key && key->syntax &&
+          (key->syntax->kind == N_TYPE_PARAMETER || key->syntax->kind == N_TYPE_KEYOF);
+      if (dependent) {
+        source_diagnostic(n->source, n->start,
+                          "TS2536: Type cannot be used to index this object.");
+      } else if (key && (key->kind == ZX_STRING || key->kind == ZX_NUMBER ||
+                         key->kind == TYPE_SYMBOL)) {
+        source_diagnostic(n->source, n->b->start,
+                          "TS2537: Type has no matching index signature.");
+      } else {
+        source_diagnostic(n->source, n->b->start,
+                          "TS2538: Type cannot be used as an index type.");
+      }
+      t = frontend_primitive(f, TYPE_ANY);
     }
     break;
   case N_TYPE_ARRAY:
@@ -2536,6 +2902,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_UNION: {
     Type *left = frontend_type(f, scope, n->a);
     Type *right = frontend_type(f, scope, n->b);
+    t = combined_keys(f, n, left, right);
+    if (t) {
+      break;
+    }
     if (left->kind == TYPE_LITERAL && right->syntax &&
         right->syntax->kind == N_TYPE_TEMPLATE && check_assignable(left, right, 0)) {
       t = right;
@@ -2743,11 +3113,31 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
             missing++;
           }
           Type *member = p->type;
-          if (member->kind == ZX_FUNCTION && member->result == base) {
-            /* A polymorphic this result follows the derived receiver. */
-            member = frontend_primitive(f, ZX_FUNCTION);
-            *member = *p->type;
-            member->result = t;
+          unsigned budget = 512;
+          if (member == base && receiver_member(p->declaration, 0, &budget)) {
+            member = t;
+          }
+          if (member->kind == ZX_FUNCTION) {
+            /* Only an explicit this type tracks the derived receiver. A
+             * parameter annotated with the base class keeps that class. */
+            Node *body = p->declaration ? p->declaration->b : NULL;
+            Node *signature = body && body->kind == N_FUNCTION ? body : member->syntax;
+            Node *first = signature ? signature->items : NULL;
+            int polymorphic = member->receiver && first && first->annotation &&
+                              first->annotation->kind == N_TYPE_NAME &&
+                              !strcmp(first->annotation->text, "this");
+            int returns_this =
+                member->result == base && receiver_member(p->declaration, 1, &budget);
+            if (returns_this || polymorphic) {
+              member = frontend_primitive(f, ZX_FUNCTION);
+              *member = *p->type;
+              if (returns_this) {
+                member->result = t;
+              }
+              if (polymorphic) {
+                member->receiver = t;
+              }
+            }
           }
           property(f, t, p->name, member, p->optional)->declaration = p->declaration;
         }
@@ -2820,7 +3210,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       Scope *annotation_scope =
           (prop->flags & F_PARAMETER_PROPERTY) ? scope : field_scope;
       Type *pt = prop->b && !prop->annotation
-                     ? frontend_infer(f, scope, prop->b)
+                     ? infer_field(f, scope, n, prop, prop->b)
                      : frontend_type(f, annotation_scope, prop->annotation);
       if ((prop->flags & F_PRIVATE_RECEIVER) && !(prop->flags & F_READONLY) &&
           pt->kind == TYPE_LITERAL && prop->b && prop->b->kind != N_CAST) {
@@ -3270,14 +3660,18 @@ static Node *return_callee(Node *target) {
   }
   Node *fn = decl->kind == N_BIND ? decl->b : decl;
   if (target != base) {
-    if (!fn || fn->kind != N_OBJECT) {
+    /* A class receiver is lowered to a binding cast to its instance shape.
+     * Its methods can be in the middle of return type inference. */
+    int instance = fn && fn->kind == N_CAST && fn->annotation &&
+                   (fn->annotation->flags & F_CLASS) && !strcmp(base->text, "this");
+    if (!instance && (!fn || fn->kind != N_OBJECT)) {
       return NULL;
     }
-    Node *member = fn->items;
+    Node *member = instance ? fn->annotation->items : fn->items;
     while (member && (!member->text || strcmp(member->text, target->text))) {
       member = member->next;
     }
-    fn = member ? member->a : NULL;
+    fn = !member ? NULL : instance ? member->b : member->a;
   }
   if (fn && fn->kind == N_CALL) {
     fn = named_function_expression(fn);
@@ -3315,7 +3709,14 @@ static void check_return_calls(ReturnInference *frame, Node *n, Node *expression
 
 static Type *infer_return_value(Frontend *f, Scope *scope, Node *value) {
   if (f->checking && value && !frontend_javascript_source(value->source)) {
-    check_return_calls(f->inferring_returns, value, value);
+    ReturnInference *frame = f->inferring_returns;
+    check_return_calls(frame, value, value);
+    /* A direct recursive return adds no candidate. With no other returns,
+     * a named declaration therefore has the result type never. */
+    if (frame && frame->function->text && value->kind == N_CALL &&
+        value->a->kind == N_NAME && return_callee(value->a) == frame->function) {
+      return frontend_primitive(f, TYPE_NEVER);
+    }
   }
   return frontend_infer(f, scope, value);
 }
@@ -3521,7 +3922,7 @@ static Type *function_type(Frontend *f, Node *n) {
     for (Node *field = n->b->items; field; field = field->next) {
       Type *value = field->annotation
                         ? frontend_type(f, static_scope, field->annotation)
-                        : frontend_infer(f, static_scope, field->a);
+                        : infer_field(f, static_scope, n, field, field->a);
       if (!strcmp(field->text, "[]")) {
         set_index_type(t, frontend_type(f, static_scope, field->a), value,
                        !!(field->flags & F_READONLY));
@@ -3567,14 +3968,16 @@ static Type *function_type(Frontend *f, Node *n) {
        ((n->flags & F_NEW_TARGET) &&
         (!(n->flags & F_CLASS) || frontend_javascript_source(n->source)) &&
         !strcmp(first->a->text, "[[NewTarget]]")))) {
-    if (!first->annotation || (n->flags & F_ARROW)) {
+    if (n->flags & F_ARROW) {
       source_error(first->source, first->start, "TS2730: invalid this parameter");
     }
     /* Class lowering inserts a receiver at the method token. Only a source
      * this parameter constrains the caller's receiver. */
     t->implicit_receiver =
         first->start == n->start || !strcmp(first->a->text, "[[NewTarget]]");
-    first->type = t->receiver = frontend_type(f, n->scope, first->annotation);
+    first->type = t->receiver = first->annotation
+                                    ? frontend_type(f, n->scope, first->annotation)
+                                    : frontend_primitive(f, TYPE_ANY);
     first = first->next;
   }
   for (Node *p = first; p; p = p->next) {
@@ -3677,7 +4080,7 @@ static Type *function_type(Frontend *f, Node *n) {
     f->inferring_returns = parent;
     if (frame.circular) {
       source_diagnostic(
-          n->source, n->name_start,
+          n->source, n->name_start ? n->name_start : n->start,
           "TS7023: Function implicitly has return type 'any' because it is "
           "referenced in one of its return expressions.");
       result = frontend_primitive(f, TYPE_ANY);
@@ -4021,6 +4424,14 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
       /* Fill the shared cell when the outer annotation has been resolved. */
       return s->type = frontend_primitive(f, TYPE_UNKNOWN);
     }
+    /* The function identity is available even when its result is not.
+     * A parameter default cycle is diagnosed by the binder. */
+    if (decl->kind == N_FUNCTION && decl->type && decl->type->result) {
+      return decl->type;
+    }
+    if (decl->kind == N_PARAM && !decl->annotation && decl->b) {
+      return frontend_primitive(f, TYPE_ANY);
+    }
     Node *owner = decl->scope ? decl->scope->owner : NULL;
     if (((decl->flags & F_VAR) && !decl->annotation && decl->b) ||
         (owner && (owner->kind == N_FOR_OF || owner->kind == N_FOR_IN) &&
@@ -4031,7 +4442,12 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
       report(decl->source, binding ? binding->start : decl->start,
              "TS7022: %s is referenced in its own initializer and needs a type",
              s->name);
-      return frontend_primitive(f, TYPE_ANY);
+      Type *cycle = frontend_primitive(f, TYPE_ANY);
+      if (decl->kind == N_BIND && decl->b && decl->a->kind == N_NAME) {
+        cycle->syntax = decl;
+        s->type = cycle;
+      }
+      return cycle;
     }
     return frontend_primitive(f, TYPE_UNKNOWN);
   }
@@ -4130,7 +4546,11 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         tail = tail->next;
       }
     }
-    t = n->a ? pattern_type(f, n->a, s->name, whole) : whole;
+    /* A circular initializer can have a concrete expression result, e.g.
+     * the last operand of a comma expression. The binding still has any. */
+    t = s->type && s->type->syntax == n ? s->type
+        : n->a                          ? pattern_type(f, n->a, s->name, whole)
+                                        : whole;
   } else if (n->kind == N_EXPORT) {
     t = frontend_infer(f, s->scope, n->a);
   } else if (n->annotation) {
@@ -4627,6 +5047,13 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     }
     if (source && source->kind == ZX_OBJECT) {
       for (Symbol *p = source->properties; p; p = p->next) {
+        /* Object.values and entries enumerate only string-named properties. */
+        Node *key = p->declaration && p->declaration->kind == N_PROPERTY
+                        ? p->declaration->d
+                        : NULL;
+        if (key && key->type && key->type->kind == TYPE_SYMBOL) {
+          continue;
+        }
         item = item ? frontend_union(f, item, p->type) : p->type;
       }
     }
@@ -5387,9 +5814,9 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
                "TS2592: Cannot find name '%s'. Install the jQuery type definitions.",
                n->text);
       } else if (!strcmp(n->text, "this")) {
-        /* The namespace expression checker reports this once, including
-         * when namespace shape inference visits its initializer first. */
-        if (!(n->flags & F_NAMESPACE)) {
+        /* Return inference precedes contextual typing of a function. Leave
+         * the unbound receiver diagnostic to the subsequent body check. */
+        if (!(n->flags & F_NAMESPACE) && !f->inferring_returns) {
           report(n->source, n->start,
                  "TS2683: this implicitly has type any without an annotation");
         }

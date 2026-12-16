@@ -309,6 +309,7 @@ struct Type {
   Type *receiver;
   Type *disposal[2];
   Node *syntax;
+  Node *conditional; /* Unresolved conditional contributing to this shape. */
   Symbol *properties;
   Type **parameters;
   Type **collection_arguments; // Key and optional value of a built-in collection.

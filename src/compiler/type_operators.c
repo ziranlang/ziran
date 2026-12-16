@@ -119,9 +119,83 @@ Type *frontend_logical(Frontend *f, Type *left, Type *right, Node *expression) {
   return frontend_union(f, keep, right);
 }
 
+/* Is every key of source also a key of target? For generic operands,
+ * follow bounds and distribute the key set in the opposite direction
+ * to the operand's union or intersection. */
+static int key_subset(Type *source, Type *target, unsigned depth) {
+  if (!source || !target || depth > 48) {
+    return 0;
+  }
+  if (source == target || (source->syntax && source->syntax == target->syntax &&
+                           source->syntax->kind == N_TYPE_PARAMETER)) {
+    return 1;
+  }
+  Node *a = source->syntax, *b = target->syntax;
+  if (target->kind == TYPE_UNION) {
+    return key_subset(source, target->element, depth + 1) &&
+           key_subset(source, target->result, depth + 1);
+  }
+  if (a && a->kind == N_TYPE_INTERSECTION) {
+    return key_subset(a->a->type, target, depth + 1) &&
+           key_subset(a->b->type, target, depth + 1);
+  }
+  if (source->kind == TYPE_UNION) {
+    return key_subset(source->element, target, depth + 1) ||
+           key_subset(source->result, target, depth + 1);
+  }
+  if (b && b->kind == N_TYPE_INTERSECTION) {
+    return key_subset(source, b->a->type, depth + 1) ||
+           key_subset(source, b->b->type, depth + 1);
+  }
+  return b && b->kind == N_TYPE_PARAMETER &&
+         key_subset(source, target->element, depth + 1);
+}
+
+int frontend_key_subset(Type *source, Type *target) {
+  return key_subset(source, target, 0);
+}
+
 Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
+  if (object->kind == TYPE_NEVER) {
+    return object;
+  }
+  if (key->kind == TYPE_ANY &&
+      (object->element || object->number_index || object->symbol_index) &&
+      (object->kind == ZX_ARRAY || object->kind == ZX_OBJECT)) {
+    return frontend_union(f, frontend_union(f, object->element, object->number_index),
+                          object->symbol_index);
+  }
+  if (key->kind == TYPE_LITERAL && key->element->kind == ZX_STRING &&
+      !strcmp(key->name, "toString")) {
+    Type *method = check_property(f, object, key->name);
+    return method ? method : frontend_object_member(f, object, key->name);
+  }
   if (key->kind == TYPE_NEVER) {
     return key;
+  }
+  if (object->syntax && object->syntax->kind == N_PROPERTY &&
+      (object->syntax->flags & F_MAPPED) && object->syntax->type && object->syntax->a &&
+      object->syntax->a->type && check_assignable(key, object->syntax->a->type, 0)) {
+    return object->syntax->type;
+  }
+  /* A dependent key remains tied to the object selected by the caller.
+   * A constraint alone cannot establish the value for every such key. */
+  Type *bound = key;
+  for (int i = 0;
+       i < 64 && bound && bound->syntax && bound->syntax->kind == N_TYPE_PARAMETER;
+       i++) {
+    Node *constraint = bound->syntax->annotation;
+    if (constraint && constraint->kind == N_TYPE_KEYOF && constraint->a->type &&
+        bound->element &&
+        (bound->element->kind == TYPE_UNION ||
+         (object->syntax && object->syntax->kind == N_TYPE_PARAMETER)) &&
+        frontend_key_subset(constraint->a->type, object)) {
+      Type *read = frontend_primitive(f, TYPE_INDEXED);
+      read->element = object;
+      read->result = key;
+      return read;
+    }
+    bound = bound->element;
   }
   /* A deferred Pick<T, K> retains the indexed access T[K] in a generic
    * body. Other keys must still be checked against the projected set. */
@@ -133,11 +207,9 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
       check_assignable(key, projection->items->next->type, 0)) {
     return frontend_indexed(f, projection->items->type, key);
   }
-  Type *bound =
-      key->syntax && key->syntax->kind == N_TYPE_PARAMETER ? key->element : key;
-  if (bound && bound->kind == TYPE_UNION && bound->syntax &&
-      bound->syntax->kind == N_TYPE_KEYOF && bound->syntax->a->type == object &&
-      object->syntax && object->syntax->kind == N_TYPE_PARAMETER) {
+  if (bound && bound->kind != TYPE_LITERAL && bound->syntax &&
+      bound->syntax->kind == N_TYPE_KEYOF &&
+      frontend_key_subset(bound->syntax->a->type, object)) {
     /* Keep the key's identity until instantiation. Two different keys of T
      * need not refer to properties with the same type. */
     Type *read = frontend_primitive(f, TYPE_INDEXED);
@@ -166,7 +238,7 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
     return a && b ? frontend_union(f, a, b) : NULL;
   }
   if (object->kind == TYPE_ANY) {
-    return object;
+    return key->kind == TYPE_ANY || frontend_property_key(key) ? object : NULL;
   }
   if (key->kind == TYPE_SYMBOL) {
     return object->symbol_index;

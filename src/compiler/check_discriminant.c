@@ -117,7 +117,12 @@ static void narrow_tag(Check *c, Node *value, Type *literal, int equal) {
   if (literal && !selected && !equal) {
     /* Intersecting a union with a single tag can leave only one viable
      * alternative. Its tag is constant, so it no longer discriminates. */
-    if (name && before->kind == TYPE_UNION) {
+    Node *decl =
+        object->kind == N_NAME && object->symbol ? object->symbol->declaration : NULL;
+    if (name &&
+        (before->kind == TYPE_UNION ||
+         (decl && decl->annotation && decl->annotation->kind == N_TYPE_INTERSECTION &&
+          before->kind == ZX_OBJECT))) {
       Type *tag = check_property(c->frontend, before, name);
       if (tag && tag->kind == TYPE_LITERAL) {
         return;

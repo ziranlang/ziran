@@ -837,6 +837,24 @@ static Type *infer_argument_path(Frontend *f, Scope *scope, Node *pattern,
     /* The identity mapping { [K in keyof T]: T[K] } supplies the same
      * inference candidate as a direct T parameter. */
     Node *item = pattern->items;
+    /* Reverse a homomorphic mapping of callback results. A non-callable
+     * member contributes an unknown result, preserving its key so the
+     * instantiated callback requirement is checked at that member. */
+    if (item && !item->next && (item->flags & F_MAPPED) && !item->d &&
+        item->a->kind == N_TYPE_KEYOF && bare_parameter(item->a->a, param) &&
+        item->annotation && item->annotation->kind == N_TYPE_FUNCTION &&
+        item->annotation->a && item->annotation->a->kind == N_TYPE_INDEX &&
+        bare_parameter(item->annotation->a->a, param) &&
+        bare_parameter(item->annotation->a->b, item->text) && value->properties) {
+      Type *results = frontend_primitive(f, ZX_OBJECT);
+      for (Symbol *p = value->properties; p; p = p->next) {
+        Type *result = p->type->kind == ZX_FUNCTION && p->type->result
+                           ? p->type->result
+                           : frontend_primitive(f, TYPE_UNKNOWN);
+        property(f, results, p->name, result, p->optional);
+      }
+      return results;
+    }
     if (item && !item->next && (item->flags & F_MAPPED) &&
         !(item->flags & (F_OPTIONAL | F_READONLY)) && item->a->kind == N_TYPE_KEYOF &&
         item->a->a->kind == N_TYPE_NAME && !strcmp(item->a->a->text, param) &&

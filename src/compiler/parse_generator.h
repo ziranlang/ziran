@@ -1141,6 +1141,7 @@ static void generator_body(Node *fn) {
   if (!fn->annotation) {
     fn->annotation =
         gen_node(&g, N_TYPE_NAME, g.async ? "AsyncGenerator" : "Generator");
+    fn->annotation->flags |= F_GENERATOR; /* Inferred, not a source annotation. */
     fn->annotation->items = gen_node(&g, N_TYPE_NAME, "any");
   }
 }

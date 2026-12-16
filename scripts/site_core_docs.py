@@ -49,7 +49,14 @@ NOTES = {
     'formula/number': 'Format a spreadsheet cell number with fifteen significant digits.',
     'formula/reference': 'Find references using UTF-16 offsets and zero-based row and column numbers. Relocation preserves absolute references and emits #REF! for cells outside the sheet.',
     'gltf/gltf': 'Inspect glTF 2.0 or VRM bytes for scene and resource counts. On success, vrm.version is −1 for plain glTF. On failure, read error.',
-    'http/text': 'Start a text transfer with a timeout in milliseconds and a response limit in bytes. Poll the ID until done or error. Check the HTTP status even on done. For binary GETs, pollBytes reports the length, then readBytes returns chunks until last. Cancel releases an outstanding ID. executeBinary sends an array of integer bytes and returns status, headers and raw response bytes synchronously. Native binary echo is verified; the browser provider returns synchronous_io_unavailable, and Android is compile-checked only. The shared multipart.h writer preserves opaque payload bytes; callers choose boundaries and normalize their fields. Request methods, headers, timeouts and body sizes remain bounded by validation.h.',
+    'http/text': (
+        'Set timeout in milliseconds and maxBytes in bytes. Call start, then poll the returned ID until done or error. '
+        'Check status even on done, since an HTTP 404 completes the transfer. Call cancel to release an outstanding ID. '
+        'For binary GETs, call startBytes, wait for pollBytes to report the length, then call readBytes until last is true. '
+        'Use executeBinary to send integer bytes from 0 to 255 and receive status, headers and raw bytes in one call. '
+        'GET and HEAD require an empty body. On Linux this call blocks the calling thread. In Chromium, the program pauses '
+        'while Fetch runs and resumes once, leaving the browser event loop free. Android device behavior remains unverified.'
+    ),
     'i18n/i18n': 'Build a translation function from ordered catalogs. The function reads the array on each call, so replacing a catalog updates later translations.',
     'i18n/languages': 'Use matching indices to pair language codes with names and writing directions. Query systemLanguage for the host selection.',
     'json/json': 'Test an unknown value before copying or merging object fields. Fields absent from a patch remain in the merged object.',

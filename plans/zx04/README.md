@@ -333,10 +333,11 @@ Report absolute milliseconds and bytes alongside percentages.
 
 ## Implementation handoff
 
-The [latest Linux Shovey batch](shovey.md) reached 2.030× for launch to
-exit with the production ZX03 AOT path. Stock LÖVE with LuaJIT still finished
-the unrendered campaign faster. Keep the game logic and repeatability targets
-open. The phase measurements are separate from both timing comparisons.
+The [latest Linux Shovey batch](suites/shovey.md) measured a 1.705× rendered
+launch-to-exit speedup with ZX04 AOT. The medians were 1,729.492 ms for ZX04
+and 2,947.984 ms for stock LÖVE with LuaJIT. The 2× target remains open.
+LÖVE still finished the unrendered campaign faster. Keep the game logic and
+repeatability targets open and report the phases separately.
 A [separate replay](move-checks.md) reduced median action CPU time by 8.05%
 with guarded Lua modulo and numeric result reuse. All 176 boards matched.
 
@@ -367,9 +368,10 @@ Cranelift modes are isolated experiments.
 
 - [ ] Measure the first presented frame and input in Inner Breeze with a
       verified guest, including interrupted downloads and offline reopening.
-- [ ] Trace calls in a real multi-module app. Compare its saved graph with the
-      [two numeric callers](inline.md) before broadening binding analysis to
-      modules with executable initialization or replaceable exports.
+- [x] Trace calls in a real multi-module app. The [saved Shovey image](suites/shovey.md#calls-in-the-saved-image)
+      accounts for all 703 entered functions across a graph of 207 modules.
+      Compare it with the [two numeric callers](inline.md) before broadening
+      binding analysis to executable initializers or replaceable exports.
 - [ ] Verify suspended frames, host reentry and guest shutdown before any
       production use of adaptive entries. [Synchronous retirement](reentry.md#retiring-a-live-entry)
       covers one runtime thread and process shutdown.

@@ -16,6 +16,9 @@
   against independent outputs. Compare native lowering on fixed images and
   record per-module execution counts in the [typed report](plans/zx04/suites/typed.md).
 
+- Consume lazy C99 iterators in Python lists and loops when `__iter__` returns
+  the iterator itself. Preserve the current position after `next()`.
+
 - Show which input files changed when a coverage run stops while preparing
   the compiler and runtimes.
 

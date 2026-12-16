@@ -114,6 +114,30 @@ an output stream, line width, depth limit and indentation. Formatting handles
 recursive containers, dataclass fields and simple namespaces. Custom display
 hooks and specialized container layouts remain incomplete.
 
+`configparser.ConfigParser` reads INI text, dictionaries, streams and files.
+Section views share edits with the parser. Default values, basic and extended
+interpolation, custom converters and multiline values also work through those
+views. Use `RawConfigParser` to read literal values. Custom dictionary classes
+and user-defined interpolation hooks remain unsupported.
+
+`tomllib.loads()` accepts TOML text and `tomllib.load()` reads UTF-8 from a
+binary stream. Dotted keys, inline tables and arrays of tables produce nested
+dictionaries and lists. Dates and times use the same `datetime` module as a
+direct Python import. Pass `parse_float` to control decimal conversion.
+
+`ipaddress` parses IPv4 and IPv6 addresses, interfaces and networks from
+text, integers and packed bytes. Network iteration, `hosts()` and `subnets()`
+produce addresses or networks on demand. `summarize_address_range()` and
+`collapse_addresses()` work on integer bounds, including IPv6 ranges larger
+than the machine word size. Use `strict=False` to clear host bits when
+constructing a network. Address objects as dictionary keys and custom
+subclasses remain incomplete.
+
+`_statistics._normal_dist_inv_cdf` uses the same inverse normal calculation
+as `statistics.NormalDist`. `_py_abc.ABCMeta` uses the same abstract method
+checks as `abc.ABCMeta` and keeps separate virtual subclass registrations
+and cache tokens.
+
 `fractions.Fraction` stores normalized ratios of integers. Pass a string to
 preserve a decimal value exactly. Passing a float instead captures its binary
 value. `cmath` accepts numeric objects and respects signed zero when choosing
@@ -132,6 +156,10 @@ byte order on every target. Use `tobytes()` and `frombytes()` to exchange raw
 bytes. `byteswap()` reverses the bytes within each element. Native buffer
 addresses and typed `memoryview` exports from arrays remain unsupported.
 
+Bytes, lists and tuples compare element by element. `sorted()` and `list.sort()`
+call `key` once for each input and preserve the order of equal keys, including
+when `reverse=True`.
+
 `bytearray` accepts an integer length or an iterable of bytes. `memoryview`
 shares byte storage, including for reversed and strided slices. Use `release()`
 or a `with` statement for each live view before resizing a bytearray. Codecs
@@ -140,6 +168,13 @@ unsupported. Class definitions support `@staticmethod`, `@classmethod`,
 `@property` and matching property setters.
 
 These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
+
+`ntpath` handles drive letters, UNC shares, reserved names and Windows path
+normalization for strings and bytes. It uses the portable filesystem for file
+queries. `glob.glob()` and `glob.iglob()` search this filesystem with `root_dir`,
+recursive `**` patterns and optional hidden files. `glob.translate()` converts
+a pathname pattern into a regular expression. Directory descriptors (`dir_fd`)
+are unsupported.
 
 Pass an explicit list of arguments to [`argparse`](https://ziran-lang.org/coverage/argparse).
 [`Path` and `os.path`](https://ziran-lang.org/coverage/pathlib) share the in-memory
@@ -195,13 +230,30 @@ use UTF-8 and universal newline conversion, count characters for reads and
 writes, and use byte positions for seeking. Use `with` or `close()` to release
 a stream. Only the default buffering and newline policies are supported.
 
+`linecache` retrieves source lines from the portable filesystem or a module
+loader. `getlines()` retains the first read. Use `checkcache()` to discard
+changed files or `updatecache()` to reload a particular file. Source encoding
+comments use the encodings supported by `codecs`.
+
+`filecmp.cmp()` checks file type, size and modification time. Pass
+`shallow=False` to compare contents even when the signatures match.
+`filecmp.dircmp()` lists differences and visits subdirectories on demand.
+
+`fileinput.FileInput` reads a sequence of explicit file paths. It tracks line
+numbers across file boundaries, supports custom open hooks and reads gzip
+streams through `hook_compressed`. Standard input and bzip2 streams remain
+unsupported. With `inplace=True`, `print()` writes into the current file.
+Use an explicit backup suffix such as `backup=".orig"` to keep the original
+file, including if opening the replacement fails.
+
 On command-line hosts, `input()` writes an optional prompt and reads a UTF-8
 line from standard input. It raises `EOFError` when no more data is available.
 Browser pages have no standard input. A comparison program can supply input
 with a JSON string on its second line, as in the
 [`input()` fixture](../tests/coverage/python/programs/builtin_input.py).
 
-`codecs` and `_codecs` convert UTF-8, ASCII and Latin-1 data. The UTF-8 decoder
+`codecs` and `_codecs` convert UTF-8, ASCII and Latin-1 data. `str.encode()`,
+`bytes.decode()` and `bytearray.decode()` use the same codecs. The UTF-8 decoder
 accepts incomplete trailing sequences when `final` is false. Strict and replacement
 error handling are available. Ignoring errors during UTF-8 decoding is unsupported.
 `encodings.normalize_encoding` normalizes ASCII names.

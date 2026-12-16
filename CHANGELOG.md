@@ -238,6 +238,13 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Read TOML and INI files with Python `tomllib` and `configparser`. Parse
+  IPv4 and IPv6 addresses and networks with `ipaddress`. Add Windows path
+  operations, recursive globbing, file comparisons, multi-file input and
+  source line caching. Preserve equal-key order when sorting sequences.
+  Share abstract class checks and normal quantiles with `_py_abc` and
+  `_statistics`.
+
 - Compile Python dataclasses and class patterns, including keyword-only fields,
   frozen instances and positional matching. Support generic classes and functions,
   lazy type aliases, and runtime inspection through `typing` and `types`.

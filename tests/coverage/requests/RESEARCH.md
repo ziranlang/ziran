@@ -113,6 +113,22 @@ exception choice and response state remain in their adapters.
   It asserts that compiled functions actually ran and checks the unchanged
   immediate string ABI with a synchronous UTF-16/NUL provider. A production
   CLI web build also succeeds (`858fc5e5b29b0c30c8bed2894df4226e2d8d`).
+- Real Requests adapter command `1f971a864b8ca3c1591ea19f77e50b2d9058`
+  passes six observations against pinned CPython in Linux ZX and Chromium
+  interpreted JavaScript, compiled JavaScript and C/Wasm. All Ziran hosts use
+  the same Python image, SHA-256
+  `52bd261dfac374648bd3c5b73f3b08fe48b68e71f7d3601d202f65828ed10d9f`.
+  `adapter.mjs` and `adapter.py` compare binary POST, live Latin-1/ASCII/UTF-8
+  response decoding, nested JSON from direct and saved methods, multipart wire
+  bytes (only the randomly chosen boundary is normalized), HTTPError and Timeout
+  catches. Fetch and server counts prove one request per runner for each route.
+  The harness also verifies retained native error messages in all browser modes.
+  Earlier C/Wasm attempts failed before any request because Python initialized
+  an unused RegExp eagerly. Generic lazy initialization in SDK `aca16529d`
+  closes that startup failure; this does not add portable RegExp support.
+  A production CLI web package of the actual Requests image succeeds, and web
+  TypeScript checks pass (`14b7649af25006130df52777eb4b3e3ab8a0`). This is
+  local evidence, separate from the 219-case inventory result and CI.
 - `python-urllib` staged package build, `zxpm verify --staged` and actual peer
   resolution pass with Python `4e97c41054cd1bac60a0ae6c532487d8d32d8455`.
   Module revision `ab67c5bd0dc62fb8bf48aabb9ebf2bbeb23d03a2` and SDK pin
@@ -122,10 +138,9 @@ exception choice and response state remain in their adapters.
 
 The following remain implementation or verification work, not exclusions:
 
-- Complete Requests adapter byte request/response transport and multipart wire
-  comparisons on browser and Android runners. The shared browser HTTP primitive
-  now passes the loopback checks above; a provider check alone does not prove
-  every Requests adapter behavior on that host.
+- Extend Requests adapter browser transport comparisons beyond the six observed
+  cases above and verify Android device behavior. The browser tests cover one
+  Python image; the six-frontend 219-case result covers Linux hosts.
 - TLS verification options, client certificates, proxies, environment settings,
   custom HTTP verbs, GET bodies and transport-owned request headers. The shared
   HTTP contract currently has explicit restrictions and size/time limits.

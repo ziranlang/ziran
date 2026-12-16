@@ -430,7 +430,11 @@ export async function prepareNatives(
           const value = closed
             ? "native module runtime is closed"
             : scope((current) => current.read(wasm._zx_web_retained(error)));
-          completion?.reject(Error(String(value)));
+          const message =
+            value && typeof value === "object" && "message" in value
+              ? String((value as { message: unknown }).message)
+              : String(value);
+          completion?.reject(Error(message));
         }
       } finally {
         if (error) {

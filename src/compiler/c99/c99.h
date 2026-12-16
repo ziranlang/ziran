@@ -272,6 +272,7 @@ struct CVar {
   int address_taken;
   uint32_t pointer_slot; /* private global block and offset, zero for memory */
   uint32_t reg;          /* register or pointer register for automatic storage */
+  uint32_t wide_hi;      /* high word of a split automatic integer, or zero */
   struct CFn *function;  /* set when the declaration names a defined function */
   CVar *next;
 };

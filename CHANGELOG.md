@@ -70,6 +70,14 @@
   Add explicit RFC 4180 CSV operations and separate measured format, library API
   and native workbook coverage.
 
+- Keep non-addressed 64-bit C99 locals in two registers and remove unused
+  object allocations. Across [three allocation-heavy programs](plans/zx04/suites/wide-locals.md),
+  the geometric mean of warm median times fell 67.3%.
+
+- Remeasure the same 65 valid workloads against cleverWASM. The geometric mean
+  of ZX04 to cleverWASM median ratios fell from 509.43× to 277.79×. Keep all
+  97 unpaired cases visible in the [report](plans/zx04/suites/cleverwasm-recheck.md).
+
 - Reuse primitive Number values in shared numeric-view conversions. Six frozen
   numerical workloads improve 6.4% in warm calls; linked TSX/C99 improves
   10.4% from launch to exit, and adaptive guest warm actions improve 3.8%.

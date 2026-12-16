@@ -30,6 +30,12 @@ The [21-case run](suites/wasm-core.md) brought the ratio on the ten core
 workloads from 254.56× in the full run to 92.25×. All 21 results matched,
 including eleven former misses. cleverWASM remained faster on each one.
 
+The [later run on all 65 paired inputs](suites/cleverwasm-recheck.md) reduced
+the geometric mean of the ZX04 to cleverWASM median ratios from 509.43× to
+277.79×. All 65 still favored cleverWASM. The other 97 inputs have no new
+paired times. The [64-bit local integer experiment](suites/wide-locals.md)
+compares two ZX04 builds on three of those workloads separately.
+
 ## Earlier batch at 13:21 UTC
 
 On 16 December 2026, Shovey 0.6.180 finished the rendered Linux test in

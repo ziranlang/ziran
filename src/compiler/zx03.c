@@ -356,8 +356,25 @@ enum { FLOW_ARGUMENT = 1, FLOW_SHARED };
 
 #include "word_flow.h"
 
-/* Mark reads preceding a definition in a basic block. */
-static void analyze(Lower *l) {
+/* Row zero is the empty set for an absent successor. */
+static void live_successors(const Lower *l, uint32_t last, const uint32_t **first,
+                            const uint32_t **second) {
+  const ZxInstruction *op = &l->fn->code[last];
+  uint32_t next = 0, other = 0;
+  if (op->op == ZX_OP_JUMP) {
+    next = l->blocks[op->args[0]];
+  } else if (op->op == ZX_OP_BRANCH) {
+    next = l->blocks[last + 1];
+    other = l->blocks[op->args[1]];
+  } else if (!ends_block(op->op)) {
+    next = l->blocks[last + 1];
+  }
+  *first = l->live + next * l->width;
+  *second = l->live + other * l->width;
+}
+
+/* Mark reads preceding a definition and return the final PC of each block. */
+static uint32_t *analyze(Lower *l) {
   const ZxFunction *f = l->fn;
   uint32_t *seen = slots(f->registers), *queue = slots(f->length);
   /* Count reads of each definition separately within a block. The frontend
@@ -554,22 +571,11 @@ static void analyze(Lower *l) {
   do {
     changed = 0;
     for (uint32_t b = count; b > 0; b--) {
-      uint32_t i = end[b];
-      const ZxInstruction *op = &f->code[i];
-      uint32_t next = 0, other = 0;
-      if (op->op == ZX_OP_JUMP) {
-        next = l->blocks[op->args[0]];
-      } else if (op->op == ZX_OP_BRANCH) {
-        next = l->blocks[i + 1];
-        other = l->blocks[op->args[1]];
-      } else if (!ends_block(op->op)) {
-        next = l->blocks[i + 1];
-      }
+      const uint32_t *first, *second;
+      live_successors(l, end[b], &first, &second);
       for (size_t w = 0; w < l->width; w++) {
         size_t at = b * l->width + w;
-        uint32_t incoming =
-            (l->live[next * l->width + w] | l->live[other * l->width + w]) &
-            ~defined[at];
+        uint32_t incoming = (first[w] | second[w]) & ~defined[at];
         if (incoming & ~l->live[at]) {
           l->live[at] |= incoming;
           changed = 1;
@@ -613,9 +619,9 @@ static void analyze(Lower *l) {
   }
   free(defined);
   word_flow(l, count, end);
-  free(end);
   free(seen);
   push(l->out, count + 1);
+  return end;
 }
 
 static uint32_t parameter(const ZxFunction *fn, uint32_t k) {
@@ -824,7 +830,8 @@ static void lower_function(Lower *l, const uint32_t *literals) {
   for (uint32_t i = 0; i < f->registers; i++) {
     l->spill[i] = NONE;
   }
-  analyze(l);
+  uint32_t *end = analyze(l);
+  const uint32_t *first = l->live, *second = l->live;
   l->next = l->pack && !l->init ? 1 : f->arity;
   start_block(l, l->next);
   if (f->code[0].op == ZX_OP_LUA_DEBUG_INFO) {
@@ -865,10 +872,18 @@ static void lower_function(Lower *l, const uint32_t *literals) {
         }
       }
       flow_block(l, l->blocks[i]);
+      live_successors(l, end[l->blocks[i]], &first, &second);
     }
     const ZxInstruction *op = &f->code[i];
     const uint32_t *a = op->args;
     uint32_t v = 0, raw = 0, code = op->op, number = 0;
+    /* Literal fields have already been evaluated. A recycled register may
+     * escape in another block. Check this definition and both outgoing edges
+     * before dropping the allocation, and keep debugger-visible bindings. */
+    if (code == ZX_OP_OBJECT && !l->reads[i] && !l->named[a[0]] &&
+        !word_bit(first, a[0]) && !word_bit(second, a[0])) {
+      continue;
+    }
     if ((code == ZX_OP_BINARY && a[1] <= 1 && normalized_sum(l, i)) ||
         (code == ZX_OP_CALL && op->count == 4 && !l->named[a[1]] &&
          (word_fact(&l->ranges, l->value[a[1]]).flags & WORD_IMUL))) {
@@ -1190,6 +1205,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->numbers[a[0]] = number;
     write_value(l, a[0], v);
   }
+  free(end);
   free(l->expressions);
   free(l->reads);
   free(l->unsigned_inputs);

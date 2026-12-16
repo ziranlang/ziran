@@ -32,6 +32,30 @@ The inventory denominator and 162 untested IDs are unchanged. The two regression
 add associations for already covered IDs. Remaining Tcl result kinds, full Tk
 object typing and the untested inventory are not established by these checks.
 
+The descriptor prerequisite milestone binds class-assigned Python functions,
+including inherited `__hash__` methods, while leaving assigned builtin functions
+unbound. Constructor values for `property`, `staticmethod` and `classmethod`
+share the portable `python/descriptors.c` entry; no separate runtime was added.
+The reuse decision and checked CPython 3.13.5 sources are recorded in
+`modules/python/DESCRIPTORS.md`.
+
+Focused command `82680e60afc359c5319b77fffebe9f22b7c4` passed six independent
+frontend constructor programs. New `class_callable_assignment` and existing
+`class_methods` each matched real CPython on ZX, native and portable execution:
+six program/backend comparisons. Bindings, formatting and all nine `check:core`
+workloads and work budgets passed. Statistics used 944 interpreted calls.
+An earlier gate (`1907108740f9db64c400eab19e275679c1eb`) failed that budget at
+965 calls because an internal `$property` marker incorrectly linked the new
+builtin. The internal marker is now `$isProperty`; the builtin remains distinct.
+The failed receipt was retained. Evidence, source hashes and successful package
+verification receipts are outside Git in
+`/var/tmp/harmony/python-descriptor-milestone-20261216/`.
+Only the six new descriptor example rows were added to the library evidence;
+previous module and aggregate results retain their original hashes and scope.
+These fixtures cover existing feature IDs. The 686-ID denominator and 162
+untested IDs remain unchanged; custom descriptors and metaclasses are not
+established by this milestone.
+
 The initial checked-in `site/coverage/python.html` snapshot contains **686
 feature IDs**, of which **469 passed and 217 were untested**. It records 588
 passing cases, not 931. The reference remains CPython 3.13.5; neither the

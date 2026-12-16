@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Bind class-assigned Python functions while preserving unbound builtin values.
+  Share portable property, staticmethod and classmethod constructors across six
+  frontends and verify class behavior against CPython on three execution paths.
+
 - Let portable UI wheel handlers consume input without rebuilding through
   `{handled:true,changed:false}`. Add absolute `{scrollY:number}` frame results
   with retained native scroll painting, clipping and input geometry, plus web

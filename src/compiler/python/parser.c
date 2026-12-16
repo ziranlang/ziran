@@ -2216,6 +2216,7 @@ static void define(Python *p, Tree *n, int method) {
     expr(p, dec);
     emit(p, "(");
   }
+  emit(p, "(($fn)=>{$fn.$pythonFunction=true;return $fn;})(");
   Tree *params = field(n, "type_params");
   ScopePy parameters = {0};
   if (params) {
@@ -2309,6 +2310,7 @@ static void define(Python *p, Tree *n, int method) {
   } else if (p->uses_type_params) {
     emit(p, ")");
   }
+  emit(p, ")");
   for (Tree *dec = decorators; dec; dec = more(dec)) {
     emit(p, ")");
   }
@@ -2510,7 +2512,8 @@ static void class_def(Python *p, Tree *n) {
         }
         emit(p,
              "if($self.$type.%s && "
-             "$self.$type.%s.$property){Object.defineProperty($self,'%s',{configurable:"
+             "$self.$type.%s.$isProperty){Object.defineProperty($self,'%s',{"
+             "configurable:"
              "true,get:$bindMethod($"
              "method%zu,$self),set:",
              key, key, key, v->offset);
@@ -2531,12 +2534,14 @@ static void class_def(Python *p, Tree *n) {
     } else if (is(v, "AnnAssign") && is(field(v, "target"), "Name")) {
       if (field(v, "value")) {
         const char *key = text(field(v, "target"), "id");
-        emit(p, "$self.%s=$self.$type.%s;", key, key);
+        emit(p, "$bindInstance($cls%zu.$members.%s.value,$self,'%s',true);", n->offset,
+             key, key);
       }
     } else if (is(v, "Assign") && is(field(v, "targets"), "Name") &&
                !more(field(v, "targets"))) {
       const char *key = text(field(v, "targets"), "id");
-      emit(p, "$self.%s=$self.$type.%s;", key, key);
+      emit(p, "$bindInstance($cls%zu.$members.%s.value,$self,'%s',true);", n->offset,
+           key, key);
     } else if (!is(v, "Pass") &&
                !(is(v, "Expr") && is(field(v, "value"), "Constant"))) {
       unsupported(p, v, "class member");
@@ -2581,10 +2586,11 @@ static void class_def(Python *p, Tree *n) {
           emit(p, "$v_%s.$members.%s={bind:false,value:$method%zu};", name, key,
                v->offset);
         } else if (binding == PROPERTY_GET) {
-          emit(p,
-               "$v_%s.$members.%s={bind:false,value:{$property:true,fget:$method%zu,__"
-               "isabstractmethod__:!!$method%zu.__isabstractmethod__}};",
-               name, key, v->offset, v->offset);
+          emit(
+              p,
+              "$v_%s.$members.%s={bind:false,value:{$isProperty:true,fget:$method%zu,__"
+              "isabstractmethod__:!!$method%zu.__isabstractmethod__}};",
+              name, key, v->offset, v->offset);
         } else {
           emit(p,
                "$v_%s.$members.%s.value.fset=$method%zu;if($method%zu.__"
@@ -3485,6 +3491,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$builtin_io", "python/builtin_io.c"},
                       {"$codecs", "python-codecs/codecs.c"},
                       {"$dates", "python-datetime/datetime.c"},
+                      {"$descriptors", "python/descriptors.c"},
                       {"$errors", "python/exception_registry.c"},
                       {"$fiGzip", "python-compression/gzip.c"},
                       {"$fiIo", "python-io/io.c"},

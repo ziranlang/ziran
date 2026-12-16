@@ -1,16 +1,16 @@
 #include "library.h"
 
 static const char *const builtins[] = {
-    "print",     "len",        "str",        "bool",       "complex",
-    "frozenset", "int",        "float",      "range",      "list",
-    "bytes",     "set",        "bytearray",  "memoryview", "dict",
-    "tuple",     "sum",        "min",        "max",        "abs",
-    "round",     "sorted",     "reversed",   "enumerate",  "zip",
-    "any",       "all",        "map",        "filter",     "repr",
-    "next",      "iter",       "chr",        "ord",        "pow",
-    "divmod",    "isinstance", "issubclass", "Ellipsis",   "NotImplemented",
-    "aiter",     "anext",      "id",         "hash",       "input",
-    "open"};
+    "print",     "len",        "str",          "bool",       "complex",
+    "frozenset", "int",        "float",        "range",      "list",
+    "bytes",     "set",        "bytearray",    "memoryview", "dict",
+    "tuple",     "sum",        "min",          "max",        "abs",
+    "round",     "sorted",     "reversed",     "enumerate",  "zip",
+    "any",       "all",        "map",          "filter",     "repr",
+    "next",      "iter",       "chr",          "ord",        "pow",
+    "divmod",    "isinstance", "issubclass",   "Ellipsis",   "NotImplemented",
+    "aiter",     "anext",      "id",           "hash",       "input",
+    "open",      "property",   "staticmethod", "classmethod"};
 
 /* These compiler templates use the same intermediate syntax as Java.
  * Each selected body is lowered into ordinary ZX functions. */
@@ -1438,6 +1438,14 @@ static const struct {
                "    throw error;\n"
                "  }\n"
                "}\n"},
+    {"$property",
+     "const $property=$descriptors.property;\n$property.__name__=\"property\";\n"},
+    {"$staticmethod", "const "
+                      "$staticmethod=$descriptors.staticmethod;\n$staticmethod.__name__"
+                      "=\"staticmethod\";\n"},
+    {"$classmethod", "const "
+                     "$classmethod=$descriptors.classmethod;\n$classmethod.__name__="
+                     "\"classmethod\";\n"},
     {"$bindMethod",
      "function $bindMethod(fn, receiver) {\n"
      "  const bound = (...args) => fn(receiver, ...args);\n"
@@ -1459,14 +1467,16 @@ static const struct {
                      "  }\n"
                      "}\n"},
     {"$bindInstance",
-     "function $bindInstance(fn, self, key) {\n"
+     "function $bindInstance(fn, self, key, assigned=false) {\n"
      "  if (fn && fn.$descriptor === 'property') {\n"
      "    if (self.$type[key] === fn) Object.defineProperty(self, key, "
-     "{configurable:true, get:$bindMethod(fn, self)});\n"
+     "{configurable:true, get:$bindMethod(fn.fget ?? fn, self), set:fn.fset ? "
+     "$bindMethod(fn.fset,self) : undefined});\n"
      "  } else if (fn && (fn.$descriptor === 'static' || fn.$descriptor === 'class')) "
      "{\n"
      "    self[key] = self.$type[key];\n"
-     "  } else self[key] = typeof fn === 'function' ? $bindMethod(fn, self) : fn;\n"
+     "  } else self[key] = typeof fn === 'function' && (!assigned || "
+     "fn.$pythonFunction) ? $bindMethod(fn, self) : fn;\n"
      "}\n"},
     {"$writeAttr",
      "function $writeAttr(x,key,v) {\n"
@@ -1487,7 +1497,7 @@ static const struct {
     {"$objectDeleteAttr",
      "function $objectDeleteAttr(x,key) {\n"
      "  const member = x.$type && x.$type[key];\n"
-     "  if (member && (member.$property || member.$descriptor === 'property')) throw "
+     "  if (member && (member.$isProperty || member.$descriptor === 'property')) throw "
      "$attributeMutationError(x,key,'deleter');\n"
      "  if (!Object.hasOwn(x,key)) throw $errors.types.AttributeError(key);\n"
      "  if (!Reflect.deleteProperty(x,key)) throw "
@@ -1498,7 +1508,7 @@ static const struct {
      "function $attributeMutationError(x,key,action) {\n"
      "  const member = x.$type && x.$type[key];\n"
      "  const type = $pythonType(x);\n"
-     "  const message = member && (member.$property || member.$descriptor === "
+     "  const message = member && (member.$isProperty || member.$descriptor === "
      "'property')\n"
      "    ? 'property ' + $repr(key) + ' of ' + $repr(type.__name__) + "
      "' object has no ' + action\n"

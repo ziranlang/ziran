@@ -1325,5 +1325,39 @@ int main(void) {
     };
     zxv_print(zx("PASS builtins.slices -> modules/python/slices.c"));
   }
+
+  {
+    Value p = zx_call(zx_import("../../modules/python/descriptors.c", "property"), add);
+    if (!zx_equal(zx_method(p, "fget", 6, 7), 13)) {
+      zxv_print(zx("FAIL builtins.descriptors: assertion"));
+      return 1;
+    };
+    Value q = zx_method(p, "setter", add);
+    if (!zx_equal(zx_method(q, "fset", 7, 8), 15)) {
+      zxv_print(zx("FAIL builtins.descriptors: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_bool(zx_equal(zx_get(p, "fset"), zx_null())), zx_bool(1))) {
+      zxv_print(zx("FAIL builtins.descriptors: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_call(zx_import("../../modules/python/descriptors.c",
+                                              "staticmethod"),
+                                    add),
+                            "__func__", 3, 4),
+                  7)) {
+      zxv_print(zx("FAIL builtins.descriptors: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(zx_call(zx_import("../../modules/python/descriptors.c",
+                                              "classmethod"),
+                                    add),
+                            "__func__", 4, 5),
+                  9)) {
+      zxv_print(zx("FAIL builtins.descriptors: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS builtins.descriptors -> modules/python/descriptors.c"));
+  }
   return 0;
 }

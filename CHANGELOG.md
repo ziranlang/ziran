@@ -30,6 +30,12 @@
 
 - Support full-page illustrations with positioned image layers and soft caption boxes in native print previews and PDF exports.
 
+- Move Workbook file checks out of public coverage and keep CSV and TSV
+  conformance separate. Share formula edits, decimal patterns and CSV document
+  import between the spreadsheet providers and direct module callers.
+  Decode Lua UTF-8 input before handling CSV fields and sheet names. Align
+  CSV and Process package pins with Text and Bytes for Workbook.
+
 - Decode authenticated SVG image records through the shared Graphics API on
   native and web hosts. Verify the canonical architecture diagram with real
   platform decoding and painted pixel checks in the same portable application.

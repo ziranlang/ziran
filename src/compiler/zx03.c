@@ -52,7 +52,7 @@ static uint32_t *slots(uint32_t n) {
  * function address. Access it through a direct call into its owner. */
 typedef struct {
   const ZxProgram *program;
-  uint32_t **accessors[2], count[2], next;
+  uint32_t **accessors[2], **bindings, count[2], next;
   Graph operands, scratch;
 } Linkage;
 
@@ -607,7 +607,15 @@ static uint32_t direct_call(Lower *l, uint32_t id, const ZxInstruction *call) {
   return instruction(l, V3_CALL, V3_DYN, target->arity + 1, args);
 }
 
+static uint32_t numeric_binary(Lower *l, uint32_t op, uint32_t x, uint32_t y) {
+  const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV, V3_FREM};
+  return instruction(l, ops[op], V3_F64, 2, (uint32_t[]){x - 1, y - 1});
+}
+
+#include "inline_number.h"
+
 static void lower_function(Lower *l, const uint32_t *literals) {
+  uint32_t inline_budget = INLINE_BUDGET;
   const ZxFunction *f = l->fn;
   if (f->locals < f->arity) {
     zx_error("ZX03 invalid local count");
@@ -692,9 +700,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
          (code == ZX_OP_LUA_ARITH && a[1] <= ZX_LUA_DIV)) &&
         l->numbers[a[2]] && l->numbers[a[3]]) {
       /* Lua modulo rounds down. Only the truncating remainder maps to frem. */
-      const uint32_t ops[] = {V3_ADD, V3_SUB, V3_MUL, V3_DIV, V3_FREM};
-      uint32_t inputs[] = {l->numbers[a[2]] - 1, l->numbers[a[3]] - 1};
-      raw = instruction(l, ops[a[1]], V3_F64, 2, inputs);
+      raw = numeric_binary(l, a[1], l->numbers[a[2]], l->numbers[a[3]]);
       l->numbers[a[0]] = raw + 1;
       write_value(l, a[0], NONE);
       continue;
@@ -802,6 +808,12 @@ static void lower_function(Lower *l, const uint32_t *literals) {
       number = l->numbers[a[1]];
       break;
     case ZX_OP_GLOBAL_GET: {
+      number = inline_number(l, &i, &inline_budget);
+      if (number) {
+        a = f->code[i].args;
+        v = NONE;
+        break;
+      }
       uint32_t id = accessor(l->link, f->module, a[1], a[2], 0);
       v = id == NONE ? EMIT(GLOBAL_GET, DYN, a[1], a[2]) : EMIT(CALL, DYN, id);
       break;
@@ -1011,6 +1023,13 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     }
   }
   uint32_t bytes = 0;
+  link.bindings = calloc(p->module_count, sizeof *link.bindings);
+  if (!link.bindings) {
+    zx_error("out of memory");
+  }
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    link.bindings[i] = private_bindings(p, i);
+  }
   uint32_t *packs = slots(p->function_count);
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *fn = &p->functions[i];
@@ -1025,6 +1044,7 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
         packs[i] = 2;
       }
       const ZxInstruction *op = &fn->code[j];
+      check_binding(&link, i, op);
       if (op->op == ZX_OP_GLOBAL_SET) {
         accessor(&link, fn->module, op->args[0], op->args[1], 1);
       }
@@ -1287,6 +1307,10 @@ CompilerImage zx_encode_graph(const ZxProgram *p, ZxRuntime *runtime, ZxValue an
     }
     free(link.accessors[set]);
   }
+  for (uint32_t i = 0; i < p->module_count; i++) {
+    free(link.bindings[i]);
+  }
+  free(link.bindings);
   free(link.operands.words);
   free(link.scratch.words);
   free(packs);

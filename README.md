@@ -15,6 +15,12 @@ ZX runtime. See [architecture](docs/architecture.md) and
 [packaging](docs/packaging.md). The [ZX03 specification](plans/zx03/README.md)
 describes the portable image and its execution tiers.
 
+Source builds apply the shared [ZX04 optimizations](plans/zx04/README.md)
+before writing that image. These include repeated expression reuse, integer
+range analysis and [private numeric call inlining](plans/zx04/inline.md).
+They run by default. Rebuild from source to pick them up. Opening an existing
+`.zx` preserves its saved instructions.
+
 ## Build and run
 
 Needs a C11 compiler, Make, Python 3 and `ar`.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Omit unused LLVM helper operands in packaged and in-app ZX04 code. The
+  [Shovey rules library](plans/zx04/llvm.md#zx04-helper-operands) shrank by 80 KiB.
+
 - Preserve the supplied argument count when TypeScript calls a bound C99
   export with optional parameters. The callback can distinguish an omitted
   argument from an explicit `undefined`.

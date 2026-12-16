@@ -169,6 +169,12 @@
       "sha256": "ce73dae67432768498b023c2fdef0e8643a4c9a9630158587b8e5b010af6022f",
       "measured": "2026-12-16T15:22:41+00:00",
       "samples_per_runtime": 7
+    },
+    "llvm-operands": {
+      "report": "plans/zx04/suites/llvm-operands.json",
+      "sha256": "4d7608c3db5c2f451e25a8b46b1a9e6111cd0877cc035a29495b22182174c280",
+      "images": 20,
+      "helper_calls": 19225
     }
   },
   "open": {

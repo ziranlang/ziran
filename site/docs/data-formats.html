@@ -126,54 +126,34 @@
             <tbody>
               <tr>
                 <td>Markdown</td>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/text/README.md"
-                    >Text module</a
-                  >
-                </td>
+                <td><a href="https://git.waozi.xyz/ziran/text">Text module</a></td>
                 <td>Marked API compatibility, Markdown display and editor views</td>
               </tr>
               <tr>
                 <td>CSV, TSV and delimited text</td>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/csv/README.md"
-                    >CSV module</a
-                  >
-                </td>
+                <td><a href="https://git.waozi.xyz/ziran/csv">CSV module</a></td>
                 <td>
                   Python <code>csv.reader</code> and direct delimited-text callers
                 </td>
               </tr>
               <tr>
-                <td>Workbook files</td>
+                <td>Spreadsheet references and number formats</td>
                 <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/gnumeric/README.md"
-                    >Gnumeric bindings</a
-                  >
+                  <a href="https://ziran-lang.org/core/formula">Formula module</a>
                 </td>
-                <td>Native workbook import and export, including CSV</td>
+                <td>
+                  Formula editing, range moves and decimal precision in spreadsheet
+                  documents
+                </td>
               </tr>
               <tr>
                 <td>JSON</td>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/json/README.md"
-                    >JSON module</a
-                  >
-                </td>
+                <td><a href="https://git.waozi.xyz/ziran/json">JSON module</a></td>
                 <td>Language and library adapters that parse or serialize JSON</td>
               </tr>
               <tr>
                 <td>Compressed data</td>
-                <td>
-                  <a
-                    href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/zip/README.md"
-                    >ZIP module</a
-                  >
-                </td>
+                <td><a href="https://git.waozi.xyz/ziran/zip">ZIP module</a></td>
                 <td>Callers using its compression and checksum operations</td>
               </tr>
             </tbody>
@@ -254,21 +234,45 @@ formatTsv([[&quot;Name&quot;, &quot;Age&quot;], [&quot;Paul&quot;, &quot;23&quot
             coverage report measures nine selected checks, not a complete inventory of
             the registration's requirements.
           </p>
+          <h3 id="spreadsheet-documents">Spreadsheet documents</h3>
           <p>
+            The
+            <a href="https://ziran-lang.org/core/formula">Formula module</a>
+            distinguishes copying a formula from editing the sheet. Copying respects
+            absolute coordinates. Inserting rows moves the referenced cells, including
+            fixed coordinates.
+          </p>
+          <pre><code class="language-ts">import { relocate, shiftReferences } from &quot;ziran/formula/reference&quot;;
+
+const copy = relocate(&quot;=A1*$B$2&quot;, 2, 1); // =B3*$B$2
+shiftReferences(copy, &quot;Sales&quot;, { local: true, rows: true, start: 0, count: 1 });
+// =B4*$B$3
+</code></pre>
+          <p>
+            The
+            <a href="https://git.waozi.xyz/ziran/gnumeric">Gnumeric document service</a>
+            uses these operations for the portable editor.
+            <code>createCsvDocument(source, services)</code> parses the CSV module's
+            comma-delimited dialect, then evaluates one populated sheet.
+            <code>createDocument(sheets, services)</code> accepts existing sheet data.
+            The host provides calculation, display formatting and file saving.
+          </p>
+          <p>
+            On Linux, the native service uses libspreadsheet to import CSV, ODS, XLSX
+            and Gnumeric XML. It saves CSV from the first sheet and writes ODS and
+            Gnumeric XML. XLSX is import-only. The
             <a
-              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/modules/gnumeric/README.md"
-              >Gnumeric bindings</a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/workbook/README.md"
+              >Workbook regression tests</a
             >
-            use the native Gnumeric library for document operations. Support provided by
-            that host library does not establish a portable implementation of ODS or
-            XLSX. Measure those formats through the actual importer or exporter and
-            identify the host used.
+            check these paths against independently read files. They run outside public
+            coverage and award no format conformance credit.
           </p>
           <h2 id="reading-coverage">Reading coverage</h2>
           <p>
             The
-            <a href="https://ziran-lang.org/coverage">coverage directory</a> separates
-            three questions.
+            <a href="https://ziran-lang.org/coverage">coverage directory</a>
+            distinguishes format and library reports.
           </p>
           <ul>
             <li>
@@ -280,10 +284,6 @@ formatTsv([[&quot;Name&quot;, &quot;Age&quot;], [&quot;Paul&quot;, &quot;23&quot
               <strong>Library API compatibility</strong> compares calls, values, types,
               state and errors with a pinned upstream library. Marked and Python CSV
               belong here.
-            </li>
-            <li>
-              <strong>Application behavior</strong> checks what a user can open, edit,
-              save and reopen, including information the application preserves or loses.
             </li>
           </ul>
           <p>

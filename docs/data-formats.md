@@ -9,11 +9,11 @@ operations into document editing, import and export.
 
 | Format | Shared implementation | Related callers |
 | --- | --- | --- |
-| Markdown | [Text module](../modules/text/README.md) | Marked API compatibility, Markdown display and editor views |
-| CSV, TSV and delimited text | [CSV module](../modules/csv/README.md) | Python `csv.reader` and direct delimited-text callers |
-| Workbook files | [Gnumeric bindings](../modules/gnumeric/README.md) | Native workbook import and export, including CSV |
-| JSON | [JSON module](../modules/json/README.md) | Language and library adapters that parse or serialize JSON |
-| Compressed data | [ZIP module](../modules/zip/README.md) | Callers using its compression and checksum operations |
+| Markdown | [Text module](https://git.waozi.xyz/ziran/text) | Marked API compatibility, Markdown display and editor views |
+| CSV, TSV and delimited text | [CSV module](https://git.waozi.xyz/ziran/csv) | Python `csv.reader` and direct delimited-text callers |
+| Spreadsheet references and number formats | [Formula module](https://ziran-lang.org/core/formula) | Formula editing, range moves and decimal precision in spreadsheet documents |
+| JSON | [JSON module](https://git.waozi.xyz/ziran/json) | Language and library adapters that parse or serialize JSON |
+| Compressed data | [ZIP module](https://git.waozi.xyz/ziran/zip) | Callers using its compression and checksum operations |
 
 The [core directory](https://ziran-lang.org/core) shows reusable modules and their
 direct consumers. A package can expose several entries. Check its public
@@ -81,21 +81,40 @@ the writer's final LF. Use the named TSV profile for the selected IANA grammar.
 The TSV coverage report measures nine selected checks, not a complete inventory
 of the registration's requirements.
 
-[Gnumeric bindings](../modules/gnumeric/README.md) use the native Gnumeric library
-for document operations. Support provided by that host library does not establish
-a portable implementation of ODS or XLSX. Measure those formats through the
-actual importer or exporter and identify the host used.
+### Spreadsheet documents
+
+The [Formula module](https://ziran-lang.org/core/formula) distinguishes copying
+a formula from editing the sheet. Copying respects absolute coordinates.
+Inserting rows moves the referenced cells, including fixed coordinates.
+
+```ts
+import { relocate, shiftReferences } from "ziran/formula/reference";
+
+const copy = relocate("=A1*$B$2", 2, 1); // =B3*$B$2
+shiftReferences(copy, "Sales", { local: true, rows: true, start: 0, count: 1 });
+// =B4*$B$3
+```
+
+The [Gnumeric document service](https://git.waozi.xyz/ziran/gnumeric) uses
+these operations for the portable editor. `createCsvDocument(source, services)`
+parses the CSV module's comma-delimited dialect, then evaluates one populated
+sheet. `createDocument(sheets, services)` accepts existing sheet data.
+The host provides calculation, display formatting and file saving.
+
+On Linux, the native service uses libspreadsheet to import CSV, ODS, XLSX and
+Gnumeric XML. It saves CSV from the first sheet and writes ODS and Gnumeric XML.
+XLSX is import-only. The [Workbook regression tests](../tests/workbook/README.md)
+check these paths against independently read files. They run outside public
+coverage and award no format conformance credit.
 
 ## Reading coverage
 
-The [coverage directory](https://ziran-lang.org/coverage) separates three questions.
+The [coverage directory](https://ziran-lang.org/coverage) distinguishes format and library reports.
 
 - **Data format conformance** compares input bytes, parsed content and output
   bytes against the selected format specification and its fixtures.
 - **Library API compatibility** compares calls, values, types, state and errors
   with a pinned upstream library. Marked and Python CSV belong here.
-- **Application behavior** checks what a user can open, edit, save and reopen,
-  including information the application preserves or loses.
 
 Each report names its tested profile, implementation, execution target and
 reference version. Import and export are separate capabilities. Passing a CSV

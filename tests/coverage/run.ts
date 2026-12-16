@@ -106,7 +106,7 @@ const pyLibSuites = [
   "argparse",
   "tkinter"
 ] as const;
-const formatSuites = ["commonmark", "gfm", "csv", "tsv", "workbook"];
+const formatSuites = ["commonmark", "gfm", "csv", "tsv"];
 const suiteNames = [
   "html",
   "css",
@@ -138,7 +138,6 @@ if (![...suiteNames, "formats", "ui", "all", "publish"].includes(selected)) {
 }
 let output: string | undefined;
 let formatInventoryOnly = false;
-let workbookSupportPrefix: string | undefined;
 let javascriptLimit = 256;
 let javascriptSeed = 262;
 for (let i = 0; i < args.length; i++) {
@@ -149,12 +148,6 @@ for (let i = 0; i < args.length; i++) {
     (formatSuites.includes(selected) || selected === "formats")
   ) {
     formatInventoryOnly = true;
-  } else if (
-    args[i] === "--support-prefix" &&
-    args[i + 1] &&
-    ["workbook", "formats"].includes(selected)
-  ) {
-    workbookSupportPrefix = path.resolve(args[++i]);
   } else if (
     selected === "javascript" &&
     ["--limit", "--seed"].includes(args[i]) &&
@@ -1183,16 +1176,13 @@ try {
   for (const name of requested) {
     if (formatSuites.includes(name)) {
       const reportPath = path.join(scratch, `${name}.json`);
-      const nativeWorkbook = name === "workbook" && !formatInventoryOnly;
       requireCommand(
         "python3",
         [
-          path.join(here, "standards", nativeWorkbook ? "workbook.py" : "formats.py"),
-          ...(!nativeWorkbook ? ["--suites", name] : []),
+          path.join(here, "standards", "formats.py"),
+          "--suites",
+          name,
           ...(formatInventoryOnly ? ["--inventory-only"] : []),
-          ...(nativeWorkbook && workbookSupportPrefix
-            ? ["--support-prefix", workbookSupportPrefix]
-            : []),
           "--output",
           reportPath
         ],
@@ -1200,7 +1190,7 @@ try {
         1200000
       );
       const generated = JSON.parse(fs.readFileSync(reportPath, "utf8"));
-      const entry = nativeWorkbook ? generated : generated[name];
+      const entry = generated[name];
       suites.push({ ...entry.suite, measurement: entry.measurement });
       continue;
     }

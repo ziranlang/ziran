@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent format fixtures; selected dialect/path inventories are explicit.
+"""Independent format fixtures; selected profile inventories are explicit.
 
 Run with --output outside the checkout. --inventory-only never executes a parser.
 The saved reports use the same searchable matrix as the existing API suites.
@@ -79,8 +79,6 @@ def fixtures(name):
 
 
 def execute(name, rows, scratch, tools, markdown_backends=False):
-    if name == 'workbook':
-        raise ValueError('Use workbook.py for native workbook measurements')
     delimiter = ',' if name == 'csv' else '\t'
     markdown = name in {'commonmark', 'gfm'}
     entry = ROOT / ('modules/text/markdown_format.c' if markdown else 'modules/csv/csv.ts')
@@ -136,8 +134,7 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
 
 def report(name, rows, results):
     reference = {'csv': RFC, 'tsv': TSV,
-                 'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM,
-                 'workbook': 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/workbook.py'}[name]
+                 'commonmark': 'https://spec.commonmark.org/0.31.2/', 'gfm': GFM}[name]
     states = {r['feature']: r['status'] for r in results}
     features = [dict(id=r['id'], name=r['id'], category=r['category'], url=reference,
                      status=states.get(r['id'], 'untested'),
@@ -157,7 +154,7 @@ def report(name, rows, results):
     paths = [Path(__file__)]
     if name != 'csv' and name != 'commonmark':
         paths += [HERE / f'{name}.json']
-    module = ROOT / 'modules' / ('csv' if name in {'csv', 'tsv'} else 'text' if name in {'gfm', 'commonmark'} else 'gnumeric')
+    module = ROOT / 'modules' / ('csv' if name in {'csv', 'tsv'} else 'text')
     paths += [p for p in module.iterdir() if p.is_file() and p.suffix in {'.c', '.h', '.ts', '.json'}]
     paths += [ROOT / 'src/compiler/c99/include/ziran_value.h']
     if name in {'csv', 'tsv'}:
@@ -203,8 +200,7 @@ def report(name, rows, results):
                   license='See referenced specification and repository licenses')
     suite = dict(name=name, inventory_version=source['version'], sources=[source],
                  excluded=([dict(name='API conventions', url=RFC, count=4, reason='Empty input as zero records, zero-field array rejection and roundtrip identity are API choices; no RFC 4180 credit.')] if name == 'csv' else
-                           [dict(name='Quoted tab-delimited dialect', url=TSV, count=6, reason='Preserved in formats/tsv-dialect.json; not IANA TSV conformance.')] if name == 'tsv' else
-                           [dict(name='Format standard conformance', url=reference, reason='Seven native implementation paths with four values each; no ODF, OOXML, CSV or Gnumeric specification coverage established.')] if name == 'workbook' else []), features=features, results=results, categories=categories,
+                           [dict(name='Quoted tab-delimited dialect', url=TSV, count=6, reason='Preserved in formats/tsv-dialect.json; not IANA TSV conformance.')] if name == 'tsv' else []), features=features, results=results, categories=categories,
                  summary=dict(features=len(rows), tested_features=len(results),
                               untested_features=len(rows)-len(results),
                               tested_feature_percent=round(100*len(results)/len(rows), 2),
@@ -234,13 +230,11 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--site', action='store_true')
     parser.add_argument('--markdown-backends', action='store_true', help='Also execute Markdown on native, portable JS and Chromium')
-    parser.add_argument('--suites', nargs='+', choices=('csv', 'tsv', 'commonmark', 'gfm', 'workbook'),
+    parser.add_argument('--suites', nargs='+', choices=('csv', 'tsv', 'commonmark', 'gfm'),
                         default=['csv', 'tsv', 'commonmark', 'gfm'])
     args = parser.parse_args()
     if args.output.resolve().is_relative_to(ROOT):
         parser.error('--output must be outside the checkout')
-    if 'workbook' in args.suites and not args.inventory_only:
-        parser.error('Use workbook.py for native workbook measurements; workbook inventory requires --inventory-only')
     reports = {}
     with tempfile.TemporaryDirectory(prefix='ziran-formats-') as directory:
         scratch = Path(directory)

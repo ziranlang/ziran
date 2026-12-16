@@ -24,7 +24,7 @@
     "coverage:gfm": "node tests/coverage/run.ts gfm",
     "coverage:csv": "node tests/coverage/run.ts csv",
     "coverage:tsv": "node tests/coverage/run.ts tsv",
-    "coverage:workbook": "node tests/coverage/run.ts workbook",
+    "check:workbook": "python3 tests/workbook/run.py",
     "coverage:typescript": "node tests/coverage/run.ts typescript",
     "coverage:ui": "node --experimental-transform-types tests/coverage/run.ts ui --require-complete",
     "coverage:compatibility": "python3 tests/coverage/compatibility/run.py",

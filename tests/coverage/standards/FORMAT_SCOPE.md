@@ -1,4 +1,4 @@
-# TSV, CSV and workbook evidence scope
+# TSV and CSV evidence scope
 
 TSV references the upstream [IANA text/tab-separated-values registration](https://www.iana.org/assignments/media-types/text/tab-separated-values).
 The selected fixtures exercise tab separators, a name line followed by records,
@@ -29,11 +29,7 @@ from the standard score. The ABNF can encode an empty record; it does not
 require an empty document to mean zero records. Header interpretation, MIME
 parameters, other charsets and a complete requirement inventory remain open.
 
-Workbook's seven native import/save probes remain in **Format implementation
-compatibility**, outside **Data format conformance**. Four matching cell values
-per path establish only that fixture's interoperability. These paths do not
-establish ODF, OOXML, Gnumeric or CSV standard coverage. The reference points to
-the implementation probe; no Ziran implementation is presented as a standard.
+The [native spreadsheet checks](../../workbook/README.md) run separately as application regressions.
 
 `evidence/format-scope-before-20261216.json` preserves all three original saved
 suite/measurement objects, including the six dialect and seven workbook path
@@ -43,6 +39,5 @@ Run focused checks without refreshing other saved reports:
 
 ```sh
 flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv --output /tmp/ziran-format-scope.json --site
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/workbook.py --support-prefix /home/wao/.cache/ziran/coverage/workbook-support --output /tmp/ziran-workbook-scope.json --site
 python3 tests/coverage/standards/test_format_scope.py
 ```

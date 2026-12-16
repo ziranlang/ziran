@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Measure actual native workbook paths with authored inputs and independent XML/CSV reads."""
+"""Check native spreadsheet imports and saves with authored inputs and independent XML/CSV reads."""
 import argparse
 import csv
 import gzip
-import hashlib
 import io
 import json
 import os
@@ -16,9 +15,7 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 import zipfile
 
-import formats
-
-ROOT = formats.ROOT
+ROOT = Path(__file__).resolve().parents[2]
 VALUES = [['alpha', '2'], ['comma,quote"', '3']]
 MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 OFFICE = 'urn:oasis:names:tc:opendocument:xmlns:office:1.0'
@@ -78,65 +75,97 @@ def independent_read(path):
     return result
 
 
+def styled_ods(path):
+    """Add a number style that needs both mandatory and optional decimal places."""
+    target = path.with_name('precision.ods')
+    style = 'urn:oasis:names:tc:opendocument:xmlns:style:1.0'
+    number = 'urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0'
+    definitions = '''<office:automatic-styles>
+      <number:number-style style:name="Decimals"><number:number number:min-integer-digits="1"
+        number:decimal-places="4" number:min-decimal-places="2" number:grouping="true"/></number:number-style>
+      <style:style style:name="Amount" style:family="table-cell" style:data-style-name="Decimals"/>
+    </office:automatic-styles>'''
+    with zipfile.ZipFile(path) as source, zipfile.ZipFile(target, 'w') as archive:
+        for name in source.namelist():
+            data = source.read(name)
+            if name == 'content.xml':
+                data = data.decode().replace('<office:document-content ',
+                                             f'<office:document-content xmlns:style="{style}" xmlns:number="{number}" ')
+                data = data.replace('<office:body>', definitions + '<office:body>')
+                data = data.replace('office:value-type="float"', 'table:style-name="Amount" office:value-type="float"')
+            archive.writestr(name, data)
+    return target
+
+
+def check_native(binary, directory, env):
+    paths = fixtures(directory)
+
+    def invoke(*args):
+        return subprocess.run([binary, *args], check=True, env=env, timeout=30,
+                              stdout=subprocess.PIPE).stdout
+
+    def read(path):
+        return list(csv.reader(io.StringIO(invoke(path).decode(), newline='')))
+
+    for kind, path in paths.items():
+        actual = read(path)
+        if actual != VALUES:
+            raise ValueError(f'{kind} import: {actual!r}')
+        print(f'{kind} import OK')
+    for kind in ('csv', 'ods', 'gnumeric'):
+        output = directory / ('output.' + kind)
+        invoke(paths['csv'], output)
+        actual = independent_read(output)
+        if actual != VALUES or read(output) != VALUES:
+            raise ValueError(f'{kind} save/reopen: {actual!r}')
+        if kind == 'csv' and output.read_bytes() != invoke(paths['csv']):
+            raise ValueError('First-sheet save differs from csvText()')
+        print(f'{kind} independent save and reopen OK')
+    source = styled_ods(paths['ods'])
+    saved = directory / 'saved.ods'
+    invoke(source, saved)
+    # Cell styles may reference number definitions in either XML part.
+    with zipfile.ZipFile(saved) as archive:
+        content, styles = (ET.fromstring(archive.read(part)) for part in ('content.xml', 'styles.xml'))
+    number = '{urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0}'
+    style = '{urn:oasis:names:tc:opendocument:xmlns:style:1.0}'
+    definitions = {node.get(style + 'name'): node for part in (styles, content)
+                   for node in part.iter(number + 'number-style')}
+    cell_styles = {node.get(style + 'name'): node for part in (styles, content)
+                   for node in part.iter(style + 'style') if node.get(style + 'family') == 'table-cell'}
+    values = [node for node in content.iter(f'{{{TABLE}}}table-cell') if node.get(f'{{{OFFICE}}}value')]
+    if len(values) != 2 or independent_read(saved) != VALUES or read(saved) != read(source):
+        raise ValueError('ODS styled cell values lost')
+    for cell in values:
+        key = cell.attrib[f'{{{TABLE}}}style-name']
+        pattern = definitions[cell_styles[key].attrib[style + 'data-style-name']]
+        places = pattern.find(number + 'number').attrib
+        if (places.get(number + 'min-decimal-places'), places.get(number + 'decimal-places')) != ('2', '4'):
+            raise ValueError(f'ODS decimal precision lost: {places!r}')
+    print('ODS required and optional decimal places OK')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--support-prefix', type=Path)
-    parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--site', action='store_true')
     args = parser.parse_args()
-    if args.output.resolve().is_relative_to(ROOT):
-        parser.error('output must be outside checkout')
     env = dict(os.environ)
     if args.support_prefix:
-        env['PKG_CONFIG_PATH'] = ':'.join([*(str(p) for p in args.support_prefix.rglob('pkgconfig')), env.get('PKG_CONFIG_PATH', '')])
-    packages = json.loads((ROOT / 'modules/gnumeric/native.json').read_text())['native']['packages']
-    flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs', *packages], env=env, text=True))
+        paths = [str(p) for p in args.support_prefix.rglob('pkgconfig')]
+        env['PKG_CONFIG_PATH'] = os.pathsep.join([*paths, env.get('PKG_CONFIG_PATH', '')])
+    provider = json.loads((ROOT / 'modules/gnumeric/native.json').read_text())['native']
+    flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs', *provider['packages']], env=env, text=True))
     makefile = (ROOT / 'Makefile').read_text()
     sources = [p for match in re.finditer(r'^ZX_(?:CORE|POSIX_HOST)\s*(?::=|\+=)\s*(.+)$', makefile, re.M) for p in match[1].split()]
-    sources += ['src/zx/execute.c', 'modules/gnumeric/gnumeric.c', 'modules/gnumeric/dialogs.c', 'tests/coverage/standards/workbook.c']
-    rows = formats.fixtures('workbook')
-    suite, measured = formats.report('workbook', rows, [])
-    before = {item['path']: item['sha256'] for item in measured['inputs']}
-    extra = [ROOT / p for p in sources] + list((ROOT / 'src/zx').rglob('*.h')) + [Path(__file__)]
-    hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in extra}
-    results = []
+    sources += ['src/zx/execute.c', *('modules/gnumeric/' + p for p in provider['sources']), 'tests/workbook/probe.c']
     with tempfile.TemporaryDirectory(prefix='ziran-workbook-') as temporary:
-        scratch = Path(temporary)
-        binary = scratch / 'probe'
-        subprocess.run(['cc', '-std=gnu11', '-O1', '-Isrc', *sources, *flags, '-lm', '-ldl', '-o', str(binary)], cwd=ROOT, env=env, check=True)
-        paths = fixtures(scratch)
-        for row in rows:
-            try:
-                if row['operation'] == 'import':
-                    output = subprocess.check_output([str(binary), str(paths[row['format']])], env=env, text=True, timeout=30)
-                    actual = list(csv.reader(io.StringIO(output, newline='')))
-                else:
-                    output = scratch / ('output.' + row['format'])
-                    subprocess.run([str(binary), str(paths['csv']), str(output)], env=env, check=True, timeout=30)
-                    actual = independent_read(output)
-                assert actual == VALUES, f'Expected {VALUES!r}; observed {actual!r}'
-                result = dict(id=row['id'], feature=row['id'], status='pass', backends={'c/native-libspreadsheet': 'pass'})
-            except (subprocess.SubprocessError, AssertionError, ET.ParseError, OSError, ValueError) as error:
-                result = dict(id=row['id'], feature=row['id'], status='fail', detail=str(error), backends={'c/native-libspreadsheet': 'fail'})
-            results.append(result)
-        suite, measured = formats.report('workbook', rows, results)
-        if before != {item['path']: item['sha256'] for item in measured['inputs']}:
-            raise ValueError('Workbook provider/fixture inputs changed during execution')
-        if hashes != {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in extra}:
-            raise ValueError('Workbook input sources changed during execution')
-        measured['artifacts'] = {'native_probe': hashlib.sha256(binary.read_bytes()).hexdigest()}
-        measured['execution'] = 'C host consumer of current native provider; one sheet / four cell values per path; authored import files and independent CSV/XML save readers. No ZX image or portable workbook codec measured.'
-        tracked = set(formats.site.git('ls-files').splitlines())
-        modified = set(formats.site.git('diff', 'HEAD', '--name-only').splitlines())
-        measured['inputs'] += [dict(path=p, sha256=digest, modified=p in modified or p not in tracked,
-                                   tracked=p in tracked) for p, digest in hashes.items()
-                              if p not in {r['path'] for r in measured['inputs']}]
-        measured['dependencies'] = subprocess.check_output(['pkg-config', '--modversion', *packages], env=env, text=True).splitlines()
-        measured['fixtures'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths.values()}
-    args.output.write_text(json.dumps(dict(suite=suite, measurement=measured), indent=2) + '\n')
-    if args.site:
-        formats.site.write_suite('workbook', suite, measured)
-    print(json.dumps(suite['summary']))
+        directory = Path(temporary)
+        core, binary = directory / 'core', directory / 'probe'
+        subprocess.run(['cc', '-std=c99', '-pedantic-errors', '-Wall', '-Wextra', '-Werror',
+                        'tests/workbook/core.c', '-o', core], cwd=ROOT, env=env, check=True)
+        subprocess.run([core], check=True)
+        subprocess.run(['cc', '-std=gnu11', '-O1', '-Isrc', *sources, *flags, '-lm', '-ldl', '-o', binary], cwd=ROOT, env=env, check=True)
+        check_native(binary, directory, env)
 
 
 if __name__ == '__main__':

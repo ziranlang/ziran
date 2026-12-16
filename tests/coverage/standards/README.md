@@ -43,10 +43,8 @@ their existing grammar inventories and saved measurements.
   checks through explicit `parseTsv` / `formatTsv` operations. Quotes remain
   literal; the separate generic quoted dialect receives no conformance credit.
   Original dialect fixtures remain separately saved.
-- Workbook: seven native implementation compatibility probes, outside the
-  Data format conformance group. They do not establish full file-format coverage.
 
-See [precise CSV/TSV/workbook scope](FORMAT_SCOPE.md) for exclusions and retained
+See [precise CSV/TSV scope](FORMAT_SCOPE.md) for exclusions and retained
 historical evidence.
 
 Run via `desktop_run(project=ziran)` under the shared build lock:
@@ -56,10 +54,9 @@ flock /tmp/zx04-perf.aI5Mzl3l/bench.lock npm run coverage:formats -- --output /t
 ```
 
 The registry includes `coverage:commonmark`, `coverage:gfm`, `coverage:csv`,
-`coverage:tsv` and `coverage:workbook`. `coverage:formats` runs all five serially,
-including the native workbook probe. Add `--inventory-only` to enumerate these
-selected scopes without behavior measurements. Native workbook runs accept
-`--support-prefix` when needed. Standalone reports can update the saved site:
+and `coverage:tsv`. `coverage:formats` runs all four serially. Add
+`--inventory-only` to enumerate the selected scopes without behavior measurements.
+Standalone reports can update the saved site:
 
 ```sh
 flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/formats.py --suites csv tsv commonmark gfm --output /tmp/ziran-format-site.json --site
@@ -77,32 +74,11 @@ Completed comparisons may contain failing cases. TypeScript callers compile the 
 JavaScript and headless Chromium as well as the C ZX interpreter. This flag
 does not extend measurements of non-Markdown suites.
 Selected inventories do not enumerate every requirement of a format standard.
-Its default runs the four portable format suites. Workbook selection requires
-`--inventory-only`; actual native measurements use `workbook.py` below.
 Source entries identify the canonical fixture digest separately from the
 specification link; that digest is not a downloaded specification hash.
 
-`workbook.py` separately compiles a C host consumer against the current
-`gnumeric` provider and ZX runtime, invoking public registered native methods.
-Authored CSV, ODS, XLSX and Gnumeric files must import the expected four cell
-values. Saves to CSV, ODS and Gnumeric XML are decoded independently using
-Python CSV, ZIP and XML readers, including Gnumeric's gzip envelope. This is
-one sheet with string and number cells, commas and a literal quote. It does
-not measure formulas, styles, charts, macros, archive limits or full format
-specifications. No portable workbook codec or ZX image receives credit.
-
-```sh
-flock /tmp/zx04-perf.aI5Mzl3l/bench.lock python3 tests/coverage/standards/workbook.py --output /tmp/ziran-workbook.json --site
-```
-
-The installed libspreadsheet runtime and importers need their matching
-development headers to build this consumer. Where `libgsf-1` and
-`libgoffice-0.10` development metadata are absent, use the extracted `.deb`
-support-prefix workflow documented in `modules/gnumeric/README.md`, then pass
-`--support-prefix /absolute/path/to/prefix`. This changes header/library search
-paths for the same native provider; it never substitutes another importer.
-The native probe hash, provider/runtime source hashes, exact generated input
-file hashes and dependency versions are retained in the saved measurement.
+[Native spreadsheet import and save tests](../../workbook/README.md) run separately.
+They do not contribute to these inventories.
 
 ## JSON and XML
 

@@ -13,13 +13,13 @@ static void zx_module_init(void) {
              "(...pairs: any[]) => any");
   zx_set(api, "_cell", zx_import("../../state.c", "cell"));
   zxv_export("_cell", zx_get(api, "_cell"), "(initial: any) => any");
-  Value v_create = zx_import("../../../../modules/cui/cui.ts", "create");
+  Value v_create = zx_import("../../../../modules/cui/cui.c", "create");
   zx_set(api, "create", v_create);
   zxv_export("create", v_create, "any");
-  Value v_slider = zx_import("../../../../modules/cui/cui.ts", "slider");
+  Value v_slider = zx_import("../../../../modules/cui/cui.c", "slider");
   zx_set(api, "slider", v_slider);
   zxv_export("slider", v_slider, "any");
-  Value v_view = zx_import("../../../../modules/cui/cui.ts", "view");
+  Value v_view = zx_import("../../../../modules/cui/cui.c", "view");
   zx_set(api, "view", v_view);
   zxv_export("view", v_view, "any");
   zxv_export("Library", api,

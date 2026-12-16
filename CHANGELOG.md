@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Export CUI operations from a portable C99 entry with generated declarations.
+  Verify all six frontend consumers and the 20 browser interaction checks.
+
 - Serialize recursive public type names in their own module, independently of
   the compilation entry. Preserve public types from C declaration sources and
   private, imported, mutual and generic type closures across binary imports.

@@ -69,8 +69,8 @@ export default (
 def build():
     inventory = json.loads((ROOT / 'tests/coverage/cui/inventory.json').read_text())
     functions = {item['id']: item for item in inventory['features']}
-    bindings = (ROOT / 'modules/cui/cui.ts').read_text()
-    signatures = dict(re.findall(r'^export const (\w+): (.*?) =\s*native\(', bindings, re.M | re.S))
+    bindings = (ROOT / 'modules/cui/cui.d.ts').read_text()
+    signatures = dict(re.findall(r'^export declare const (\w+): (.*?);', bindings, re.M | re.S))
     notes = json.loads((TEMPLATES / 'functions.json').read_text())
     if functions.keys() != notes.keys() or functions.keys() != signatures.keys():
         raise ValueError('CUI pages, coverage inventory and public bindings must agree')

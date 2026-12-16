@@ -1,0 +1,12 @@
+local st = require("../../modules/python-struct/struct.c")
+local b = st.pack("BBB", 0, 128, 255)
+assert(#b == 3 and b[1] == 0 and b[2] == 128 and b[3] == 255)
+assert(b[0] == nil and b[4] == nil and b[1.5] == nil)
+b[2] = 17
+assert(st.unpack("BBB", b)[2] == 17)
+local tail = b.subarray(1)
+assert(#tail == 2 and tail[1] == 17 and tail[2] == 255)
+local empty = b.subarray(3)
+assert(#empty == 0 and empty[1] == nil)
+assert(b.byteLength == 3 and tail.byteOffset == 1)
+print("PASS Lua byte view indexing, mutation, subviews and bounds")

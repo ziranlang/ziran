@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Preserve Lua numeric byte-view access through shared modules. Share ASCII and
+  Latin-1 decoding between Requests and Python codecs through the bytes core.
+
 - Render full 480 by 120 styled terminal scenes without exhausting native scene
   storage. Keep large paint indices intact and allocate render scratch by use.
 

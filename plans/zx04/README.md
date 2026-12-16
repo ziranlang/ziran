@@ -334,11 +334,13 @@ Report absolute milliseconds and bytes alongside percentages.
 
 ## Implementation handoff
 
-The [latest Linux Shovey batch](suites/shovey.md) measured a 1.705× rendered
-launch-to-exit speedup with ZX04 AOT. The medians were 1,729.492 ms for ZX04
-and 2,947.984 ms for stock LÖVE with LuaJIT. The 2× target remains open.
-LÖVE still finished the unrendered campaign faster. Keep the game logic and
-repeatability targets open and report the phases separately.
+The [15:22 UTC Linux Shovey batch](suites/shovey-scalar.md) measured a
+1.976× rendered speedup. ZX04 AOT took 688.601 ms and LÖVE with LuaJIT
+1,360.766 ms. Only one pair reached 2×. The unrendered 176-level replay
+still favors LÖVE, with the largest gap in move processing. The
+[controlled classifier comparison](suites/scalar-calls.md) reduced median
+move CPU time by 9.5% across ten pairs. Both runtimes produced the same boards.
+
 A [separate replay](move-checks.md) reduced median action CPU time by 8.05%
 with guarded Lua modulo and numeric result reuse. All 176 boards matched.
 

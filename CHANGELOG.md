@@ -2,14 +2,8 @@
 
 ## [Unreleased]
 
-- Add a shared C99 JSON reader with raw-number and ordered-member callbacks,
-  neutral grammar diagnostics, configurable literals and bounded nesting.
-  Preserve reserved object keys as data. Include clients in all six frontends.
-
-- Bind distribution and optional Walt capability to portable application images.
-  Select excluded package entries before loading connector code, retain policy
-  through source/binary locks, and reject mismatched Android image reuse.
-- Allow owner-signed purchase-intent routes with bounded ASCII provider names.
+- Record the correctness-only recheck of 40 formerly incorrect cleverWASM cases:
+  34 validated outputs and six packaging timeouts. Keep the full corpus open.
 
 - Preserve Python built-in iterator type names and stable class identity across
   list, tuple, string, byte, dictionary, set and range iterators. Keep generator

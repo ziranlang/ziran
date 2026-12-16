@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Align the built-in Time, JSON, Files and HTTP package peers with the verified
+  shared Text core, and pin the shared 3D math extraction in the SDK.
+
 - Add explicit IANA TSV parsing and formatting with literal quotes, equal
   record widths, nonempty fields and terminated lines. Keep the existing quoted
   tab-delimited API and RFC 4180 profile behavior separately verified.

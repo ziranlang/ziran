@@ -1,0 +1,79 @@
+{
+  "scope": "Exact public shared-core peer alignment; package validation only; no registry release",
+  "generated_at": "2026-12-16T19:48:57.010734+00:00",
+  "sdk_base": "ac70300cc55d12e2aa83d2d670dd19c805fc78f2",
+  "sdk_pins": {
+    "time": "d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9",
+    "json": "5bc4e9fa72192e856b294677035b1f18ed32f784",
+    "files": "657080f3701982d15b972c641fa8db36c644b375",
+    "http": "0dc5d87cd51ba4b236b2480051e38099c4c13eba",
+    "math": "6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8",
+    "text": "a1cb6e02531823ff030290934c80c97f9be887eb"
+  },
+  "package_validation_job": "668759cf72d442fe8d3925aa3da10267733f",
+  "module_push_job": "797c13f49b25e03872314f3a0cf246c4e635",
+  "math_validation_job": "371aec4b262c93e54b6da948f40e14637ca8",
+  "text_and_ui_six_frontend_job": "7a5ef328e40dd54efeeef9ac8ca31272a0b3",
+  "packages": {
+    "time": {
+      "before": "1857f28d2210ec5a9ae3301a88c0e726acdfa16f",
+      "commit": "d921beb02bdbb6c57f8092a7e1be1ee8b2b041c9",
+      "dependencies": {
+        "ziran/text": "a1cb6e02531823ff030290934c80c97f9be887eb"
+      },
+      "build_exit": 0,
+      "verify_exit": 0,
+      "manifest_sha256": "983aa19f631ba124c1ba54b863bdd7b3dad0953fdb62a74941d160a09e260268",
+      "warnings": [
+        "warning: Ziran toolchain sources are dirty; publish refuses this build"
+      ]
+    },
+    "json": {
+      "before": "47061932003c4c738975a19b07af4163e0b97e26",
+      "commit": "5bc4e9fa72192e856b294677035b1f18ed32f784",
+      "dependencies": {
+        "ziran/text": "a1cb6e02531823ff030290934c80c97f9be887eb"
+      },
+      "build_exit": 0,
+      "verify_exit": 0,
+      "manifest_sha256": "f6acea689e5f801cd169181bea70ffffe0640bf8423c6e2e0ccf5f4ceea23374",
+      "warnings": [
+        "warning: Ziran toolchain sources are dirty; publish refuses this build"
+      ]
+    },
+    "files": {
+      "before": "ef8fc3f277ff823eda4622f0d8a34aee6629d1b5",
+      "commit": "657080f3701982d15b972c641fa8db36c644b375",
+      "dependencies": {
+        "ziran/host": "6df31c46032d38407e44581234b0d97946993532",
+        "ziran/text": "a1cb6e02531823ff030290934c80c97f9be887eb"
+      },
+      "build_exit": 0,
+      "verify_exit": 0,
+      "manifest_sha256": "62f2ed1ce364b584ccf854153930af3300db14a345beab4671543d1e220df287",
+      "warnings": [
+        "warning: Ziran toolchain sources are dirty; publish refuses this build"
+      ]
+    },
+    "http": {
+      "before": "6f8dd554d954984613f20c11cd12de26951be47a",
+      "commit": "0dc5d87cd51ba4b236b2480051e38099c4c13eba",
+      "dependencies": {
+        "ziran/bytes": "dc01e6cc8c3a9432ac8c7681643b097240e977b7",
+        "ziran/host": "6df31c46032d38407e44581234b0d97946993532",
+        "ziran/text": "a1cb6e02531823ff030290934c80c97f9be887eb"
+      },
+      "build_exit": 0,
+      "verify_exit": 0,
+      "manifest_sha256": "ac93623c194133cae95697b6dca06a712679acef35b807f3a96bf4d4140de46b",
+      "warnings": [
+        "warning: Ziran toolchain sources are dirty; publish refuses this build"
+      ]
+    }
+  },
+  "remaining": [
+    "ZIP peer alignment is committed locally and has a separate package check pending.",
+    "Full shared core gate and app/device validation remain separate.",
+    "Dirty toolchain warnings are retained; these artifacts were not published to the package registry."
+  ]
+}

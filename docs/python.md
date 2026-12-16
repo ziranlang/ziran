@@ -52,6 +52,68 @@ print(list(rows))
 print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
 ```
 
+`dataclasses.dataclass` builds an initializer from annotated fields. It supports
+single inheritance, keyword-only fields, default factories, `InitVar`,
+`__post_init__`, comparisons, frozen fields and generated `__match_args__`.
+`fields()`, `replace()`, `asdict()` and `astuple()` use the same field records.
+`ClassVar` entries stay out of the constructor and field list.
+
+```python
+from dataclasses import dataclass, field, replace
+from typing import ClassVar
+
+@dataclass
+class Order:
+    currency: ClassVar[str] = 'USD'
+    number: int
+    items: list[str] = field(default_factory=list)
+
+order = Order(4, ['tea'])
+match replace(order, number=5):
+    case Order(number, [item]):
+        print(number, item)  # 5 tea
+```
+
+`types.MappingProxyType` exposes a live, read-only view of a dictionary.
+`types.SimpleNamespace` shares its attributes with `__dict__`. `typing.get_args`
+and `typing.get_origin` inspect built-in generics, unions and selected typing
+forms. `get_type_hints` supports evaluated annotations and simple names in
+explicit namespaces. It cannot evaluate arbitrary strings. These runtime
+operations do not enforce annotations. Slots restrict assignments on supported
+dataclasses. Native slot layout and weak references remain unsupported.
+
+Type parameters in `class Entry[K, V = str]` and `def first[T](items: list[T])`
+are local to the definition. Function argument defaults use the enclosing
+scope. A `type` statement creates a `TypeAliasType`. Reading `__value__`
+evaluates its expression and caches a successful result. Bounds and type
+parameter defaults are also lazy. For example, the class below can be defined
+after the alias.
+
+```python
+type Rows[T] = list[tuple[Key, T]]
+
+class Key:
+    pass
+
+print(Rows.__value__.__args__[0].__args__[0] is Key)  # True
+```
+
+Generic classes accept positional type arguments and defaults. Nested aliases
+substitute type variables in order of first appearance. Variadic specialization
+and arbitrary forward-reference expressions in strings remain incomplete.
+
+`enum.Enum` supports class definitions and the functional API. Name and
+value lookup return the same member for aliases. Iteration omits aliases,
+while `__members__` includes them. Members support `auto()`, `@unique`,
+`_missing_`, `_add_alias_` and `_add_value_alias_`. Integer and string mixins,
+flag combinations and custom member allocation remain unsupported.
+
+`pprint.pformat()` returns formatted text. `pprint.pp()` preserves dictionary
+order by default, while `pprint.pprint()` sorts keys. `PrettyPrinter` accepts
+an output stream, line width, depth limit and indentation. Formatting handles
+recursive containers, dataclass fields and simple namespaces. Custom display
+hooks and specialized container layouts remain incomplete.
+
 `fractions.Fraction` stores normalized ratios of integers. Pass a string to
 preserve a decimal value exactly. Passing a float instead captures its binary
 value. `cmath` accepts numeric objects and respects signed zero when choosing
@@ -219,6 +281,6 @@ The [coverage report](https://ziran-lang.org/coverage/python) includes all 92 sy
 - The import system resolves sibling modules, explicit Ziran package entries and selected library operations. A local CPython installation does not make arbitrary Python packages or extension modules available in ZX. Dynamic imports remain unsupported.
 - Classes support bound methods, single inheritance, class decorators and zero-argument `super()` in derived methods. `abc.ABCMeta` supports abstract methods and virtual subclass registration. Multiple inheritance, user-defined metaclasses and the complete descriptor protocol remain unsupported.
 - Numbers use ZX numbers and large integers use BigInt operations. Integer and floating-point type distinctions, identity, formatting and conversions can differ from CPython. Complex literals and basic arithmetic are available. Complex powers, some string conversions and exact floating-point output remain incomplete.
-- List slice assignment supports resizing and extended slices. Container methods, exceptions and pattern matching still have gaps, including exception chaining, positional class patterns and mapping rest captures. Annotations do not enforce types.
+- List slice assignment supports resizing and extended slices. Class patterns use positional and named fields. Mapping patterns can capture remaining dictionary entries with `**rest`. General mapping protocols and exception chaining remain unsupported.
 
 Run `npm run coverage:python` to reproduce the comparison. The [coverage workflow](../tests/coverage/README.md#python) lists its dependencies.

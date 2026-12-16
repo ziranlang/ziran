@@ -26,6 +26,7 @@ typedef struct Binding {
 
 typedef struct ScopePy {
   Binding *bindings;
+  const char *class_name;
   struct ScopePy *parent;
 } ScopePy;
 
@@ -40,7 +41,7 @@ typedef struct Python {
   const char *asyncio, *run_async;
   int async_entry, uses_tk, uses_namespace, uses_builtins;
   Tree *derived_method;
-  int module_annotations, uses_annotations;
+  int module_annotations, uses_annotations, uses_type_params, lazy_type;
   size_t capacity;
   char *buffer;
 } Python;
@@ -443,6 +444,66 @@ static const char *const *library_exports(const char *module) {
       "e",    "exp",   "inf",  "infj",  "isclose", "isfinite", "isinf", "isnan",
       "log",  "log10", "nan",  "nanj",  "phase",   "pi",       "polar", "rect",
       "sin",  "sinh",  "sqrt", "tan",   "tanh",    "tau",      NULL};
+  static const char *const enum_names[] = {"Enum",   "EnumType", "EnumMeta",  "auto",
+                                           "unique", "member",   "nonmember", NULL};
+  static const char *const pprint_names[] = {"pprint",      "pformat",  "isreadable",
+                                             "isrecursive", "saferepr", "PrettyPrinter",
+                                             "pp",          NULL};
+  static const char *const core_typing_names[] = {
+      "Generic",       "NoDefault",       "ParamSpec",
+      "ParamSpecArgs", "ParamSpecKwargs", "TypeAliasType",
+      "TypeVar",       "TypeVarTuple",    NULL};
+  static const char *const typing_names[] = {"Generic",
+                                             "ParamSpec",
+                                             "ParamSpecArgs",
+                                             "ParamSpecKwargs",
+                                             "TypeAliasType",
+                                             "TypeVarTuple",
+                                             "Any",
+                                             "Never",
+                                             "NoReturn",
+                                             "Self",
+                                             "LiteralString",
+                                             "TypeAlias",
+                                             "NoDefault",
+                                             "ClassVar",
+                                             "Final",
+                                             "Required",
+                                             "NotRequired",
+                                             "ReadOnly",
+                                             "TypeGuard",
+                                             "TypeIs",
+                                             "Unpack",
+                                             "List",
+                                             "Dict",
+                                             "Tuple",
+                                             "Set",
+                                             "FrozenSet",
+                                             "Type",
+                                             "Union",
+                                             "Optional",
+                                             "Literal",
+                                             "Annotated",
+                                             "get_origin",
+                                             "get_args",
+                                             "get_type_hints",
+                                             "NewType",
+                                             "TypeVar",
+                                             "TYPE_CHECKING",
+                                             "cast",
+                                             "assert_type",
+                                             "final",
+                                             "override",
+                                             "no_type_check",
+                                             NULL};
+  static const char *const types_names[] = {
+      "SimpleNamespace", "MappingProxyType", "GenericAlias",       "UnionType",
+      "NoneType",        "EllipsisType",     "NotImplementedType", NULL};
+  static const char *const dataclasses_names[] = {
+      "dataclass",    "field",   "Field",          "FrozenInstanceError",
+      "InitVar",      "KW_ONLY", "MISSING",        "fields",
+      "asdict",       "astuple", "make_dataclass", "replace",
+      "is_dataclass", NULL};
   static const char *const array_names[] = {"array", "ArrayType", "typecodes", NULL};
   static const char *const fractions_names[] = {"Fraction", NULL};
   static const char *const numbers_names[] = {"Number",   "Complex",  "Real",
@@ -549,6 +610,24 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "_abc")) {
     return abc_core_names;
+  }
+  if (!strcmp(module, "enum")) {
+    return enum_names;
+  }
+  if (!strcmp(module, "pprint")) {
+    return pprint_names;
+  }
+  if (!strcmp(module, "_typing")) {
+    return core_typing_names;
+  }
+  if (!strcmp(module, "typing")) {
+    return typing_names;
+  }
+  if (!strcmp(module, "types")) {
+    return types_names;
+  }
+  if (!strcmp(module, "dataclasses")) {
+    return dataclasses_names;
   }
   if (!strcmp(module, "array")) {
     return array_names;
@@ -662,6 +741,9 @@ static void collect(Python *p, Tree *n) {
   if (is(n, "Name") && !is(field(n, "ctx"), "Load")) {
     bind_name(p, text(n, "id"), 0);
   }
+  if (is(n, "MatchMapping") && field(n, "rest")) {
+    bind_name(p, text(n, "rest"), 0);
+  }
   if (is(n, "MatchAs") || is(n, "MatchStar") || is(n, "ExceptHandler")) {
     bind_name(p, text(n, "name"), 0);
   }
@@ -681,6 +763,11 @@ static void collect(Python *p, Tree *n) {
 /* A global declaration can create a binding even if the only assignment is
  * inside a function. Reserve its module slot before lowering nested scopes. */
 static void collect_globals(Python *p, Tree *n) {
+  if ((is(n, "Attribute") && !strcmp(text(n, "attr"), "__type_params__")) ||
+      (is(n, "Constant") && is(field(n, "value"), "str") &&
+       !strcmp(field(n, "value")->text, "\"__type_params__\""))) {
+    p->uses_type_params = 1;
+  }
   if (is(n, "Attribute") && !strcmp(text(n, "attr"), "__annotations__")) {
     p->uses_annotations = 1;
   }
@@ -730,7 +817,7 @@ static void define(Python *, Tree *, int);
 
 static int name_bound(Python *p, const char *id) {
   for (ScopePy *s = p->scope; s; s = s->parent) {
-    if (lookup(s, id)) {
+    if ((!s->class_name || s == p->scope) && lookup(s, id)) {
       return 1;
     }
   }
@@ -832,8 +919,16 @@ static void builtins_module(Python *p) {
 
 static void name_ref(Python *p, Tree *n) {
   const char *id = text(n, "id");
+  if (p->scope->class_name && lookup(p->scope, id)) {
+    emit(p, "$v_%s.$members.%s.value", p->scope->class_name, id);
+    return;
+  }
   if (name_bound(p, id)) {
-    emit(p, "$v_%s", id);
+    if (p->lazy_type) {
+      emit(p, "$lib__typing.$resolve('%s',$v_%s)", id, id);
+    } else {
+      emit(p, "$v_%s", id);
+    }
     return;
   }
   if (!strcmp(id, "object") || !strcmp(id, "type")) {
@@ -865,6 +960,10 @@ static void name_ref(Python *p, Tree *n) {
       emit(p, "$py_%s", id);
       return;
     }
+  }
+  if (p->lazy_type) {
+    emit(p, "$lib__typing.$resolve('%s',undefined)", id);
+    return;
   }
   source_error(p->source, n->offset, "Python: unknown name '%s'", id);
 }
@@ -1569,6 +1668,68 @@ static void function_annotations(Python *p, Tree *n) {
   emit(p, "])");
 }
 
+static void lazy_type_expression(Python *p, Tree *value) {
+  int outer = p->lazy_type;
+  p->lazy_type = 1;
+  expr(p, value);
+  p->lazy_type = outer;
+}
+
+/* Type parameters have a lexical annotation scope. Bounds and defaults are
+ * closures over that scope, including later definitions in the module. */
+static void type_parameters(Python *p, Tree *params, ScopePy *scope) {
+  scope->parent = p->scope;
+  p->scope = scope;
+  for (Tree *a = params; a; a = more(a)) {
+    bind_name(p, text(a, "name"), 0);
+  }
+  for (Tree *a = params; a; a = more(a)) {
+    const char *name = text(a, "name");
+    Tree *bound = field(a, "bound"), *value = field(a, "default_value");
+    emit(p, "const $v_%s=$lib__typing.$parameter($lib__typing.%s,'%s',", name, a->kind,
+         name);
+    if (bound) {
+      emit(p, is(bound, "Tuple") ? "null,()=>" : "()=>");
+      lazy_type_expression(p, bound);
+      emit(p, is(bound, "Tuple") ? "," : ",null,");
+    } else {
+      emit(p, "null,null,");
+    }
+    if (value) {
+      emit(p, "()=>");
+      lazy_type_expression(p, value);
+    } else {
+      emit(p, "null");
+    }
+    emit(p, ",'infer');");
+  }
+  emit(p, "const $params=$tuple([");
+  for (Tree *a = params; a; a = more(a)) {
+    emit(p, "$v_%s,", text(a, "name"));
+  }
+  emit(p, "]);");
+}
+
+static void function_defaults(Python *p, int positional, Tree *defaults, Tree *kw) {
+  emit(p, "[");
+  for (int i = 0; i < positional - count(defaults); i++) {
+    emit(p, "undefined,");
+  }
+  list(p, defaults);
+  if (defaults && kw) {
+    emit(p, ",");
+  }
+  for (; kw; kw = more(kw)) {
+    if (is(kw, "NoneType")) {
+      emit(p, "undefined");
+    } else {
+      expr(p, kw);
+    }
+    emit(p, ",");
+  }
+  emit(p, "]");
+}
+
 static void define(Python *p, Tree *n, int method) {
   Tree *args = field(n, "args"), *body = field(n, "body");
   int lambda = is(n, "Lambda"), generator = yields(body),
@@ -1584,6 +1745,17 @@ static void define(Python *p, Tree *n, int method) {
   for (Tree *dec = decorators; dec; dec = more(dec)) {
     expr(p, dec);
     emit(p, "(");
+  }
+  Tree *params = field(n, "type_params");
+  ScopePy parameters = {0};
+  if (params) {
+    /* Default arguments evaluate in the surrounding scope, before the
+     * annotation scope introduces names that may shadow outer bindings. */
+    emit(p, "(($outerDefaults)=>{");
+    type_parameters(p, params, &parameters);
+    emit(p, "const $generic=");
+  } else if (p->uses_type_params) {
+    emit(p, "(($fn)=>{$fn.__type_params__=$tuple([]);return $fn;})(");
   }
   int annotated = has_annotations(p, n);
   if (annotated) {
@@ -1644,26 +1816,24 @@ static void define(Python *p, Tree *n, int method) {
   }
   p->scope = local.parent;
   p->loop = loop;
-  emit(p, "})([");
-  for (int i = 0; i < positional - count(defaults); i++) {
-    emit(p, "undefined,");
+  emit(p, "})(");
+  if (params) {
+    emit(p, "$outerDefaults");
+  } else {
+    function_defaults(p, positional, defaults, kw);
   }
-  list(p, defaults);
-  if (defaults && kw) {
-    emit(p, ",");
-  }
-  for (; kw; kw = more(kw)) {
-    if (is(kw, "NoneType")) {
-      emit(p, "undefined");
-    } else {
-      expr(p, kw);
-    }
-    emit(p, ",");
-  }
-  emit(p, "])");
+  emit(p, ")");
   if (annotated) {
     emit(p, ",");
     function_annotations(p, n);
+    emit(p, ")");
+  }
+  if (params) {
+    p->scope = parameters.parent;
+    emit(p, ";$generic.__type_params__=$params;return $generic;})(");
+    function_defaults(p, positional, defaults, kw);
+    emit(p, ")");
+  } else if (p->uses_type_params) {
     emit(p, ")");
   }
   for (Tree *dec = decorators; dec; dec = more(dec)) {
@@ -1703,6 +1873,10 @@ static void assign(Python *p, Tree *t, unsigned id) {
       expr(p, index);
     }
     emit(p, ",$tmp%u);", id);
+  } else if (is(t, "Attribute")) {
+    emit(p, "$writeAttr(");
+    expr(p, field(t, "value"));
+    emit(p, ",'%s',$tmp%u);", text(t, "attr"), id);
   } else {
     emit(p, "(");
     target(p, t);
@@ -1822,15 +1996,24 @@ static void class_def(Python *p, Tree *n) {
     expr(p, dec);
     emit(p, ";");
   }
+  Tree *params = field(n, "type_params");
+  ScopePy parameters = {0};
+  if (params) {
+    emit(p, "{");
+    type_parameters(p, params, &parameters);
+  }
   emit(p,
        "const "
-       "$cls%zu=$v_%s=function(...$args){if($cls%zu.$checkAbstract)$cls%zu.$"
+       "$cls%zu=$v_%s=function(...$args){if($cls%zu.$construct)return "
+       "$cls%zu.$construct(...$args);"
+       "if($cls%zu.$checkAbstract)$cls%zu.$"
        "checkAbstract();const "
        "$self={$type:$cls%zu};$cls%zu.$setup($self);if($self.__init__)$self.__init__(.."
        ".$"
        "args);return "
        "$self;};$v_%s.$setup=function($self){",
-       n->offset, name, n->offset, n->offset, n->offset, n->offset, name);
+       n->offset, name, n->offset, n->offset, n->offset, n->offset, n->offset,
+       n->offset, name);
   if (base) {
     emit(p, "$cls%zu.__base__.$setup($self);$self.$super%zu={...$self};", n->offset,
          n->offset);
@@ -1888,12 +2071,22 @@ static void class_def(Python *p, Tree *n) {
   }
   emit(p, "};$v_%s.__name__='%s';$v_%s.__module__=$moduleName;$v_%s.__base__=", name,
        name, name, name);
-  if (base) {
+  if (params || is(base, "Subscript")) {
+    emit(p, "$lib__typing.$generic($v_%s,", name);
+    expr(p, base);
+    emit(p, params ? ",$params)" : ",$tuple([]))");
+  } else if (base) {
     expr(p, base);
   } else {
     emit(p, "$baseObject");
   }
   emit(p, ";$v_%s.$members={...$v_%s.__base__.$members};", name, name);
+  if (!params && p->uses_type_params) {
+    emit(p, "$v_%s.__type_params__=$tuple([]);", name);
+  }
+  /* A class assignment can read earlier entries of its own namespace.
+   * Methods retain their enclosing lexical scope instead. */
+  ScopePy members = {.parent = p->scope, .class_name = name};
   int annotations = p->uses_annotations;
   if (annotations) {
     emit(p, "$v_%s.__annotations__=new Map();", name);
@@ -1935,7 +2128,10 @@ static void class_def(Python *p, Tree *n) {
       const char *key = text(field(v, is(v, "Assign") ? "targets" : "target"), "id");
       if (field(v, "value")) {
         emit(p, "$v_%s.$members.%s={bind:false,value:", name, key);
+        p->scope = &members;
         expr(p, field(v, "value"));
+        bind_name(p, key, 0);
+        p->scope = members.parent;
         emit(p, "};");
       }
       if (is(v, "AnnAssign") && atoi(text(v, "simple"))) {
@@ -1962,6 +2158,10 @@ static void class_def(Python *p, Tree *n) {
          "if($v_%s.__base__.$type && "
          "$v_%s.__base__.$type.$initialize)$v_%s.__base__.$type.$initialize($v_%s);",
          name, name, name, name);
+  }
+  if (params) {
+    p->scope = parameters.parent;
+    emit(p, "}");
   }
   if (decorators) {
     emit(p, "$v_%s=", name);
@@ -2077,9 +2277,27 @@ static void pattern(Python *p, Tree *n, const char *subject) {
       }
     }
     emit(p, ")");
-  } else if (is(n, "MatchSequence") || is(n, "MatchMapping") || is(n, "MatchClass")) {
+  } else if (is(n, "MatchClass")) {
+    Tree *parts = field(n, "patterns"), *keywords = field(n, "kwd_patterns");
+    emit(p, "(($s)=>{const $values=$classPattern($s,");
+    expr(p, field(n, "cls"));
+    emit(p, ",%d,[", count(parts));
+    for (Tree *attr = field(n, "kwd_attrs"); attr; attr = more(attr)) {
+      emit(p, "'%s',", attr->text);
+    }
+    emit(p, "]);if(!$values)return false;");
+    int index = 0;
+    for (int group = 0; group < 2; group++) {
+      for (Tree *v = group ? keywords : parts; v; v = more(v)) {
+        emit(p, "{const $part=$values[%d];if(!", index++);
+        pattern(p, v, "$part");
+        emit(p, ")return false;}");
+      }
+    }
+    emit(p, "return true;})(%s)", subject);
+  } else if (is(n, "MatchSequence") || is(n, "MatchMapping")) {
     Tree *parts = field(n, "patterns"), *keys = field(n, "keys"),
-         *attrs = field(n, "kwd_attrs");
+         *rest = field(n, "rest");
     int total = count(parts), star = 0;
     for (Tree *v = parts; v; v = more(v)) {
       if (is(v, "MatchStar")) {
@@ -2092,19 +2310,10 @@ static void pattern(Python *p, Tree *n, const char *subject) {
            star ? "<" : "!==", total - star);
     }
     if (is(n, "MatchMapping")) {
-      if (field(n, "rest")) {
-        unsupported(p, n, "mapping rest");
-      }
       emit(p, "if(!($s instanceof Map))return false;");
-    }
-    if (is(n, "MatchClass")) {
-      emit(p, "if(!$s||$s.$type!==");
-      expr(p, field(n, "cls"));
-      emit(p, ")return false;");
-      if (parts) {
-        unsupported(p, n, "positional class pattern");
+      if (rest) {
+        emit(p, "const $rest=new Map($s);");
       }
-      parts = field(n, "kwd_patterns");
     }
     int index = 0, after = 0;
     for (Tree *v = parts; v; v = more(v), index++) {
@@ -2113,10 +2322,10 @@ static void pattern(Python *p, Tree *n, const char *subject) {
         emit(p, "const $k=");
         expr(p, keys);
         emit(p, ";if(!$s.has($k))return false;const $part=$s.get($k);");
+        if (rest) {
+          emit(p, "$rest.delete($k);");
+        }
         keys = more(keys);
-      } else if (attrs) {
-        emit(p, "const $part=$s.%s;", attrs->text);
-        attrs = more(attrs);
       } else if (is(v, "MatchStar")) {
         emit(p, "const $part=$s.slice(%d,$s.length-%d);", index, total - index - 1);
         after = 1;
@@ -2128,6 +2337,9 @@ static void pattern(Python *p, Tree *n, const char *subject) {
       emit(p, "if(!");
       pattern(p, v, "$part");
       emit(p, ")return false;}");
+    }
+    if (rest) {
+      emit(p, "$v_%s=$rest;", text(n, "rest"));
     }
     emit(p, "return true;})(%s)", subject);
   } else {
@@ -2316,7 +2528,7 @@ static void module_metadata(Python *p, const char *module, const char *const *na
   }
   if (!strcmp(module, "array") || !strcmp(module, "cmath") ||
       !strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
-      !strcmp(module, "_abc")) {
+      !strcmp(module, "_abc") || !strcmp(module, "_typing")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
@@ -2380,6 +2592,9 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       continue;
     }
     const char *const *exports = library_exports(module);
+    if (!strcmp(module, "dataclasses")) {
+      link_library(p, "keyword", stdlib_module("keyword"), library_exports("keyword"));
+    }
     const char *library = exports ? stdlib_module(module) : NULL;
     if (library) {
       link_library(p, module, library, exports);
@@ -2534,10 +2749,10 @@ static void block(Python *p, Tree *body) {
       } else if (is(t, "Attribute")) {
         emit(p, "{const $obj=");
         expr(p, field(t, "value"));
-        emit(p, ";$obj.%s=%s('%s',$obj.%s,", text(t, "attr"), apply, op,
+        emit(p, ";$writeAttr($obj,'%s',%s('%s',$obj.%s,", text(t, "attr"), apply, op,
              text(t, "attr"));
         expr(p, v);
-        emit(p, ");}");
+        emit(p, "));}");
       } else {
         target(p, t);
         emit(p, "=%s('%s',", apply, op);
@@ -2568,9 +2783,9 @@ static void block(Python *p, Tree *body) {
           emit(p, "=undefined;");
           publish_name(p, text(a, "id"));
         } else {
-          emit(p, "delete ");
-          target(p, a);
-          emit(p, ";");
+          emit(p, "$deleteAttr(");
+          expr(p, field(a, "value"));
+          emit(p, ",'%s');", text(a, "attr"));
         }
       }
     } else if (is(n, "If")) {
@@ -2627,10 +2842,16 @@ static void block(Python *p, Tree *body) {
       }
     } else if (is(n, "TypeAlias")) {
       Tree *alias = field(n, "name");
+      Tree *params = field(n, "type_params");
+      ScopePy parameters = {0};
       target(p, alias);
-      emit(p, "={__name__:'%s',get __value__(){return ", text(alias, "id"));
-      expr(p, v);
-      emit(p, ";}};");
+      emit(p, "=(()=>{");
+      type_parameters(p, params, &parameters);
+      emit(p, "return $lib__typing.$alias('%s',$params,()=>", text(alias, "id"));
+      lazy_type_expression(p, v);
+      emit(p, ");})();");
+      p->scope = parameters.parent;
+      publish_name(p, text(alias, "id"));
     } else if (is(n, "Match")) {
       emit(p, "{const $subject=");
       expr(p, field(n, "subject"));
@@ -2684,6 +2905,7 @@ static size_t link_intrinsics(Python *p) {
   }
   int slice = strstr(body, "$assignSlice(") || strstr(body, "$deleteSlice(");
   int extra = slice || strstr(body, "$py_") != NULL;
+  int class_pattern = strstr(body, "$classPattern(") != NULL;
   if (extra) {
     require_intrinsics(extra_source, used);
   }
@@ -2725,6 +2947,19 @@ static size_t link_intrinsics(Python *p) {
     if (used[i]) {
       emit(p, "%s", intrinsics[i].body);
       const char *name = intrinsics[i].name;
+      /* Only tag linked builtins. A class pattern must not pull in the
+         buffer module merely to check whether a subject is a bytearray. */
+      if (class_pattern) {
+        static const char *const self_patterns[] = {
+            "$bool", "$bytearray", "$bytes", "$dict", "$float", "$frozenset",
+            "$int",  "$list",      "$set",   "$str",  "$tuple", NULL};
+        for (int k = 0; self_patterns[k]; k++) {
+          if (!strcmp(name, self_patterns[k])) {
+            emit(p, "%s.$matchSelf=true;\n", name);
+            break;
+          }
+        }
+      }
       if (!strncmp(name, "$lib_", 5)) {
         const char *const *exports = library_exports(name + 5);
         if (exports) {

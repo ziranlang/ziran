@@ -45,12 +45,282 @@
       },
       "started": 1797451285.5113142,
       "finished": 1797451287.8731766
+    },
+    {
+      "index": 18,
+      "id": "compression/lz4-decompress-text",
+      "upstream": {
+        "name": "lz4",
+        "version": "1.10.0",
+        "repository": "https://github.com/lz4/lz4",
+        "license": "BSD-2-Clause"
+      },
+      "wasm_sha256": "7c2833277b3a14c44e014afa1c9c85a9f54de7ef632db51c7489009b0e3e6c00",
+      "previous_error": "Expected 218800709, received 4294967294",
+      "expected_i32": 218800709,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 334116,
+      "source_sha256": "404d8530ba35fbb30cb6d6c189269adf1c5f4617a61f35fb01499f7f121f4e46",
+      "image_sha256": "0b1461a61e341a9407d7007b9178c6b2ff8e700f1b4baf72bbb3dd485800b1d7",
+      "aot_sha256": "0a5b98a4ecc8e2cd8dbcb30e76462fa64419ee7c9487a190cd3abbba382776d8",
+      "execution_profile_sha256": "7c81ba9c0b7ecfd948b7a4861894988d6931f0dc1998edb30a7a5557d5f5d6a3",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 7535872,
+        "compiled_bodies": 27
+      },
+      "started": 1797453917.9606361,
+      "finished": 1797453922.3410187
+    },
+    {
+      "index": 19,
+      "id": "compression/lz4-flex-block-codec",
+      "upstream": {
+        "name": "lz4_flex",
+        "version": "0.11",
+        "repository": "https://github.com/PSeitz/lz4_flex",
+        "license": "MIT"
+      },
+      "wasm_sha256": "ef1626ffe24cda38beda2f5ff1e5ef17e6631d15d2f45d60d05011c3beaeefc4",
+      "previous_error": "Expected 871573185, received 899491941",
+      "expected_i32": 871573185,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 1442488,
+      "source_sha256": "3fd953e9e8023616bd11832a4cd59ffc5d1e748059fb380e1f29fec1ee541626",
+      "image_sha256": "dadcf8c04cd7f552d4857dcda0ee812b586a5dc52f1c3765c8a190235e566b0b",
+      "aot_sha256": "ab10794547fe6f7f14391a447dada282fdc2df4fa597323c31a34cd9bbc09c41",
+      "execution_profile_sha256": "688532c28d972423e9c09e109a3b6e0b162485b486641befcfbe4c124df6c586",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 6501157,
+        "compiled_bodies": 38
+      },
+      "started": 1797453922.3420024,
+      "finished": 1797453935.7028613
+    },
+    {
+      "index": 20,
+      "id": "compression/lz4-hc-compress",
+      "upstream": {
+        "name": "lz4",
+        "version": "1.10.0",
+        "repository": "https://github.com/lz4/lz4",
+        "license": "BSD-2-Clause"
+      },
+      "wasm_sha256": "0ab14d294f0e77e7bf48444319b295b107e2b22eef13b4336cccd20a4c2b09ff",
+      "previous_error": "Expected 630071228, received 1342088453",
+      "expected_i32": 630071228,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 2751652,
+      "source_sha256": "315a7dc595b66d58c14867fe5abf18b5094d9f21571fcef4e6532388b795f88f",
+      "image_sha256": "fba2016b3d7d45f1dddec9f311f400f29d3232c3e35a3b9173379ccfc5c2a152",
+      "aot_sha256": "9f11339713360b8d14a116d9a610380924b9e5fa954ffead9d2babfe141517a9",
+      "execution_profile_sha256": "c108e39acbeb8e805ccdb2d72828822aa5b2964fb19a85c2bcc84ed2a40636da",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 934236,
+        "compiled_bodies": 36
+      },
+      "started": 1797453935.703832,
+      "finished": 1797453957.248388
+    },
+    {
+      "index": 21,
+      "id": "compression/miniz-deflate",
+      "upstream": {
+        "name": "miniz",
+        "version": "3.0.2",
+        "repository": "https://github.com/richgel999/miniz",
+        "license": "MIT"
+      },
+      "wasm_sha256": "bc369becb6497729667fe2910c99207b2edca9dbba8f26ad890a0b3a2165f042",
+      "previous_error": "Expected 954734789, received 1083737147",
+      "expected_i32": 954734789,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 1511684,
+      "source_sha256": "4998205737e83b0894417950b95bbc20b9ae6058013cb0136e905d54efae27e3",
+      "image_sha256": "6b6926d208b07187204450112d4d8758f5df575142726889d41a44bcc6f6cd4e",
+      "aot_sha256": "44431f47d654741d5efb9b57b08b7028aeeacbceb32091f33ac63857b5a3d309",
+      "execution_profile_sha256": "ded6d63cbd48e86e379d10e4761cb8e32a9fdb6c2db8efc31706305aa5d28397",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 75846,
+        "compiled_bodies": 36
+      },
+      "started": 1797453957.249362,
+      "finished": 1797453967.9220433
+    },
+    {
+      "index": 22,
+      "id": "compression/miniz-inflate",
+      "upstream": {
+        "name": "miniz",
+        "version": "3.0.2",
+        "repository": "https://github.com/richgel999/miniz",
+        "license": "MIT"
+      },
+      "wasm_sha256": "7733aa68d5d8a37f487e50ff5286fff7905edcb4c0488ae64727ecd4357ed8ab",
+      "previous_error": "Expected 1649781905, received 4294967294",
+      "expected_i32": 1649781905,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 2131216,
+      "source_sha256": "1eaf9cbc5d28247a555479954664c71473f367b3d3d00989e61ec2123de309bc",
+      "image_sha256": "0aecb3d3d5073afd86be6edab0b4f87a419e8d00d4dfec2bbcc8dd07130033fb",
+      "aot_sha256": "7c1b83507b6d1c3b1be75842faec98a71fb72626aeaaefee3002edf7f5dd1bfd",
+      "execution_profile_sha256": "997399ea0ef1a43e0176e342d5325528d42305c74fb029a7956a4b24a0123d31",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 171231,
+        "compiled_bodies": 39
+      },
+      "started": 1797453967.9230375,
+      "finished": 1797453983.8092809
+    },
+    {
+      "index": 25,
+      "id": "compression/zig-huffman-codec",
+      "upstream": {
+        "name": "Zig std",
+        "version": "0.17.1",
+        "repository": "https://github.com/ziglang/zig",
+        "license": "MIT"
+      },
+      "wasm_sha256": "3fb0001c2bd6c801043cdb96ea2700d39808cc3708126f8accdb76191158543a",
+      "previous_error": "Expected 1334386413, received 1700436203",
+      "expected_i32": 1334386413,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 177084,
+      "source_sha256": "91863f1230ca548c9735f2306abff17baf8534a2e4428f8546bc8eff1d520a58",
+      "image_sha256": "67b6e389480c564acd41f92072fb519955bf94c07acf5d70a711a3d1cdec790e",
+      "aot_sha256": "534c366bca4ea0d70c869ef2bc8244504aa78d2fb955f6fb002b5aeb2325825a",
+      "execution_profile_sha256": "9f46a88a645c5a6ebe95a8774b7b29a32f8dc176fcfaf0986c63d3806db2a000",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 1986326,
+        "compiled_bodies": 24
+      },
+      "started": 1797453983.8109827,
+      "finished": 1797453990.8244038
+    },
+    {
+      "index": 34,
+      "id": "compute/zig-sparse-cg",
+      "upstream": {
+        "name": "Zig std",
+        "version": "0.17.1",
+        "repository": "https://github.com/ziglang/zig",
+        "license": "MIT"
+      },
+      "wasm_sha256": "d4f3ef1fe627b81a748b0aeaab4540839ea8f83cf65940c30e2b6424f0179acc",
+      "previous_error": "Expected 459669694, received 0",
+      "expected_i32": 459669694,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 115492,
+      "source_sha256": "81c2bec34eb89adc21eb6ac5abbfce0e8f0cea3a55c0ec3dce0e39e75cd2d8a5",
+      "image_sha256": "eb2ba05805c2cde39199963b95300d7420dd92f2c88d20fe0f772dd136b35a0f",
+      "aot_sha256": "c4c34d17e5fcae132b4405db0ec05ab74b5642b501a99fd8f4cf3edb5140c16f",
+      "execution_profile_sha256": "6b28d911d5836ad91898434eead96f8cfad3de3026c532f5d5fa8b874e1490bf",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 164389,
+        "compiled_bodies": 13
+      },
+      "started": 1797453990.8266978,
+      "finished": 1797453994.6749852
+    },
+    {
+      "index": 37,
+      "id": "crypto/blake3-merkle-hash",
+      "upstream": {
+        "name": "blake3",
+        "version": "1.5",
+        "repository": "https://github.com/BLAKE3-team/BLAKE3",
+        "license": "CC0-1.0 OR Apache-2.0"
+      },
+      "wasm_sha256": "e4c59c39e4e5af2fb4a6bb20b621414341fcba6fba8325884de1e48e7792a676",
+      "previous_error": "Expected 243905693, received 850643461",
+      "expected_i32": 243905693,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 1706108,
+      "source_sha256": "e0cd0e77d8e2f263d3d967d4c524bc35884441ca61021f1d53f3d74a8d675a7e",
+      "image_sha256": "072a933a66898c73c290d7bd65c6c59af620401eb2b853948d89cc60fd95133b",
+      "aot_sha256": "4a4f9f69bd11450c940b533745083bd2926d0d7320c06eaf58f63aa73230c3b6",
+      "execution_profile_sha256": "c0881a1f1bcf5f61444431dc0bca9c57f8375202318a7cb82d80096ce053f276",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 150101,
+        "compiled_bodies": 39
+      },
+      "started": 1797453994.6763806,
+      "finished": 1797454010.191451
+    },
+    {
+      "index": 38,
+      "id": "crypto/chacha20poly1305-aead",
+      "upstream": {
+        "name": "chacha20poly1305",
+        "version": "0.10",
+        "repository": "https://github.com/RustCrypto/AEADs",
+        "license": "MIT OR Apache-2.0"
+      },
+      "wasm_sha256": "5bab9745027dceebea5df597e8bdf7f0c437a1340ec8202957f3df4599b20d57",
+      "previous_error": "Expected 2132291968, received 1506223118",
+      "expected_i32": 2132291968,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 1657372,
+      "source_sha256": "2a76045f1760c209c1741f03ad2836036e635571f138789d2dbd88dda9d7b7b4",
+      "image_sha256": "49d1c52c9c6b2eb99191748726b9ea5892073b7dc4b615a065774db674070f2a",
+      "aot_sha256": "766c9926a76b561f43c461afb26e60b7a2a847d9cb60fafc0d393bd4613767d3",
+      "execution_profile_sha256": "fbe86b52b363e3ddd24e61ee8f05f5befbccc7d3f5c09ea963008651d48ea16c",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 1297754,
+        "compiled_bodies": 35
+      },
+      "started": 1797454010.1924088,
+      "finished": 1797454025.3440368
+    },
+    {
+      "index": 45,
+      "id": "crypto/sha2-hmac-verify",
+      "upstream": {
+        "name": "sha2",
+        "version": "0.10",
+        "repository": "https://github.com/RustCrypto/hashes",
+        "license": "MIT OR Apache-2.0"
+      },
+      "wasm_sha256": "6735833b538411c7abd9df62a5e12f162557827b0c29a5695a6c3bcc11656654",
+      "previous_error": "Expected 1534489712, received 828659086",
+      "expected_i32": 1534489712,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 1637592,
+      "source_sha256": "da0ba4b057a29f288106e68b1b753d51827af642742d6b67d091d12f66f6d843",
+      "image_sha256": "2f878ea45b0888e8677825b1406fa21c5c3977962df53624f6d238f2a5e28b34",
+      "aot_sha256": "b9ea8dc83331dd72e20288e546148c9842e3e5b6010267b21304384310424eb1",
+      "execution_profile_sha256": "b3a22225da156d63d37f16c1cd2af36afe0b1ec28450e8a01772c9fa806eb5df",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 21672,
+        "compiled_bodies": 31
+      },
+      "started": 1797454025.344848,
+      "finished": 1797454038.5640547
     }
   ],
   "limitations": [
     "Single correctness process, not a timing comparison.",
     "No precise change attribution: this uses the frozen shared C99/compiler improvements from the 65-input wide comparison.",
-    "The other original unpaired inputs have no result in this checkpoint.",
+    "The other original unpaired inputs have no new correctness result in this checkpoint.",
     "Interrupted original builds 72 and 74 retain their unknown outcomes and were not replayed."
   ]
 }

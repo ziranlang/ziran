@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep pending Markdown image resolvers out of host image elements and render
+  their actual resources when ready, including cached documents. Let multiple
+  original images share the existing seven-handle, 96 MiB Graphics pool; verify
+  pending and ready native pixels, authentication, pool bounds and slot reuse.
+
 - Support manual cover/front/back print passes with explicit single-sided
   settings and cover typography independent of the first interior page.
 

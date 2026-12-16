@@ -83,6 +83,7 @@ function runCommand(cmd: string, args: string[], cwd: string, env: NodeJS.Proces
 function buildPythonDriver(imports: string[], probes: Probe[]): string {
   const lines = [
     ...imports,
+    "from _json import encode_basestring as _quote_json",
     "def _to_json(v):",
     "    if v is None or v is True or v is False or isinstance(v, int) or isinstance(v, float) or isinstance(v, str):",
     "        return v",
@@ -108,8 +109,7 @@ function buildPythonDriver(imports: string[], probes: Probe[]): string {
     "    if v is False: return 'false'",
     "    if isinstance(v, int) or isinstance(v, float): return str(v)",
     "    if isinstance(v, str):",
-    "        s = v.replace('\\\\', '\\\\\\\\').replace('\"', '\\\\\"').replace('\\n', '\\\\n')",
-    "        return '\"' + s + '\"'",
+    "        return _quote_json(v)",
     "    if isinstance(v, list):",
     "        parts = []",
     "        for x in v:",
@@ -183,10 +183,11 @@ function buildLuaDriver(
   lines.push("  if type(v) == 'boolean' then return v and 'true' or 'false' end");
   lines.push("  if type(v) == 'number' then return tostring(v) end");
   lines.push("  if type(v) == 'string' then");
+  lines.push(String.raw`    local s = v:gsub('\\', '\\\\'):gsub('"', '\\"')`);
   lines.push(
-    "    local s = v:gsub('\\\\', '\\\\\\\\'):gsub('\"', '\\\\\"'):gsub('\\n', '\\\\n')"
+    String.raw`    s = s:gsub('%c', function(c) return string.format('\\u%04x', string.byte(c)) end)`
   );
-  lines.push("    return '\"' .. s .. '\"'");
+  lines.push(`    return '"' .. s .. '"'`);
   lines.push("  end");
   lines.push("  if type(v) == 'table' then");
   lines.push("    local out = {}");

@@ -101,13 +101,43 @@ and saved outputs across modes. It prints SHA-256 digests, elapsed time and
 process peak RSS from `VmHWM`. This test directly invokes projected callbacks.
 Presentation and input latency require the separate Inner Breeze device run.
 
+## Replacement and suspended native calls
+
+`--replacement` alternates two verified images under the same installation
+ID 12 times per mode. It tries a different image with the old pin first,
+checks that the original still answers, triggers hot work and closes it.
+After reopening with the new pin, the driver keeps the old button alive
+through collection and invokes it before each of 32 new actions. Every
+response must reflect only the replacement's own counter.
+
+A separate process in each mode exercises two suspended calls. Test-only
+linker wrappers observe the child and its real entry address. A projected
+click opens the gate after 12 calls to `checkpoint`. The next invocation
+runs on a guest task and suspends inside a callback, leaving the caller's
+object and return address live during collection. In adaptive mode the test
+requires a published native body and uses `mincore` to check the mapping.
+
+- On pressure the owner removes the entry, retaining its code. Resolving
+  the promise resumes the suspended call exactly once and returns 48.
+- Closing with a pending promise discards the task without resuming it.
+
+Both closes unmapped the native entry before the process exited. Calling
+the retained button after closure had no effect. These checks passed in
+both modes on Linux x86-64 and the Moto e6 play on 16 December 2026. Each
+adaptive case entered `checkpoint` natively once. On the Moto its sealed
+text was 260 bytes. The replacement image has SHA-256
+`276d7ed6b1a95b3c6f0bfcbbf76abdd4989fabf73c8991c0e4b52c48c84ef3e0`.
+
 ## Direct guest measurements on 16 December 2026
 
 Three alternating pairs ran on each target. Each timed pass made 240 clicks
 with 12,000 iterations per click. Every save matched, including the callback
 that closes the app. The final state was `240/90009`. The portable pass made
 1,821 guest entries. The two adaptive counts sum to 1,821 in each pair.
-Four bodies from guest module 0 were published. The test host is native C.
+The test host is native C. Reopening the measured image with `inspect --graph`
+identified the four compiled guest bodies in module 0. In pair order, their
+entry counts on the Moto were `update` (228, 233, 232), `visit` (246, 312,
+258), `advance` (120, 137, 121) and `hostedCommand` (186, 195, 189).
 
 | Target and pair | Portable ms | Adaptive ms | Portable / compiled entries in adaptive mode | Worker ms | Peak RSS KiB, portable / adaptive |
 | --- | ---: | ---: | ---: | ---: | ---: |

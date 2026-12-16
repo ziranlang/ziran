@@ -1,0 +1,40 @@
+{
+  "core": {
+    "bytes": "ieee754.h",
+    "color": "ziran_color.h",
+    "crypto": "sha512.h",
+    "csv": "csv.c",
+    "formula": "reference.c",
+    "gltf": "gltf.c",
+    "http": "validation.h",
+    "i18n": "i18n.c",
+    "json": "json.c",
+    "math": "ziran_linalg.h",
+    "namespace": "path-codec.h",
+    "qr": "encode.c",
+    "records": "records.c",
+    "rpc": "reply.c",
+    "statistics": "moments.h",
+    "text": "uri.h",
+    "time": "gregorian.h",
+    "ui": "components.h",
+    "zip": "deflate.c"
+  },
+  "service": [
+    "argon2id", "assets", "audio", "avif", "camera", "clipboard", "desktop",
+    "device-secret", "ed25519", "embedded-app", "files", "graphics", "host",
+    "image-folders", "migrate", "mldsa44", "oqs", "place", "print", "private-storage",
+    "process", "raster", "scroll", "server", "sqlite", "storage", "tasks", "theme",
+    "tray", "websocket", "x25519"
+  ],
+  "compatibility": [
+    "cui", "direct2d", "gdx", "gnumeric", "love", "mui", "numpy", "pillow", "python",
+    "python-argparse", "python-binascii", "python-codecs", "python-collections",
+    "python-colorsys", "python-compression", "python-contextvars", "python-csv",
+    "python-datetime", "python-difflib", "python-html", "python-io", "python-itertools",
+    "python-keyword", "python-pathlib", "python-random", "python-re", "python-shlex",
+    "python-statistics", "python-string", "python-struct", "python-urllib", "pyyaml",
+    "raylib", "react", "requests", "terminal", "three", "tkinter", "wasm4"
+  ],
+  "component": ["app", "charts", "counter", "icons", "kanban", "mesh", "paint", "sync"]
+}

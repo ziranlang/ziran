@@ -87,9 +87,16 @@ Examples that use packages ship `ziran.toml` + `ziran.lock`; run
 `ziran install` there before `npm run check`, `ziran update` to refresh the
 lock. Module repositories are pinned under `modules/` — see
 [module boundaries](modules/repositories.md) and
-[application ownership](docs/vision.md). For API ports, see the
-[C99 module and coverage guide](modules/compatibility.md) for design decisions,
-verification steps and example agent prompts.
+[application ownership](docs/vision.md).
+
+### Adding a module
+
+Start with [the contributor guide](modules/compatibility.md). Search the
+[core directory](https://ziran-lang.org/core) for an existing implementation
+and compare upstream C99 code before writing your own. Keep one shared
+implementation for C99, TypeScript, JavaScript, Lua, Python and Java.
+Register the package in [the SDK catalog](modules/catalog.json), add examples
+for all six languages and verify both the core and its callers.
 
 ## Serve a project locally
 

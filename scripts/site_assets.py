@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
+import site_cleverwasm
 import site_cui
 import site_frameworks
 import site_mui
@@ -54,6 +55,7 @@ def version_assets(pages=None):
 
 
 if __name__ == "__main__":
+    site_cleverwasm.build()
     site_mui.build()
     site_cui.build()
     site_frameworks.build()

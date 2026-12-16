@@ -282,10 +282,21 @@
       "total": 40,
       "passed": 34,
       "unvalidated": 6
+    },
+    "cleverwasm-recheck": {
+      "report": "site/assets/cleverwasm-benchmarks-linux.json",
+      "summary": "plans/zx04/suites/cleverwasm-recheck.md",
+      "sha256": "a566aea4a549f5c0e260f0fedd627d702632fa8949c4a41e5611b0b1753f8755",
+      "measured": "2026-12-16T18:57:57+00:00",
+      "cases": 162,
+      "attempted": 65,
+      "matched": 65,
+      "unpaired": 97,
+      "unknown": 2
     }
   },
   "open": {
-    "cleverwasm": "97 unpaired in the 162-case run, including two interrupted builds with unknown outcomes. The later 21-case run covers all ten core workloads and eleven former misses. cleverWASM won all 21. Three more former misses passed in the separate PolyBench run. cleverWASM won all three.",
+    "cleverwasm": "The fixed 65 took 277.79 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score.",
     "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than L\u00d6VE."
   },
   "previous_attempts": {

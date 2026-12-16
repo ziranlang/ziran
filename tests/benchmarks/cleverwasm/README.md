@@ -1,6 +1,6 @@
 # ZX04 AOT and cleverWASM JIT
 
-The [Linux comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm&platform=linux) reads the [complete report](../../../site/assets/cleverwasm-benchmarks-linux.json). Choose a workload group to see individual timings, expected values and unpaired results. The commands below replace the website report at the end of the run. Keep the intermediate `progress.json` and per-case `validation.json` checkpoints out of the website.
+The [Linux comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm&platform=linux) reads the [latest measurements](../../../site/assets/cleverwasm-benchmarks-linux.json). Choose a workload group to see individual timings, expected values and unpaired results. The commands below run the whole suite into a new working directory. Keep intermediate checkpoints out of the website.
 
 Run from the Ziran root on x86-64 Linux with the Ziran build dependencies, Python 3.11+, npm, curl, clang-19, Bash, GNU coreutils and util-linux. Use an empty scratch directory on an executable volume. Building the verified Clever compiler output and packaging the larger guests can take several minutes. `JOBS` controls parallel builds and untimed validation. Timed runs are always serial.
 
@@ -8,7 +8,7 @@ Run from the Ziran root on x86-64 Linux with the Ziran build dependencies, Pytho
 work="${XDG_CACHE_HOME:-$HOME/.cache}/ziran/cleverwasm/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$work"
 sh tests/benchmarks/cleverwasm/prepare.sh "$work"
-python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output site/assets/cleverwasm-benchmarks-linux.json
+python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output "$work/report.json"
 ```
 
 `prepare.sh` verifies the downloaded archives. The [ten core fixtures](https://github.com/cleverlang/clever-wasm/tree/cbfb4f91e87743de56dfb0b502912af7e0beee0c/bench_latest) come from the upstream workload generator. [wasm.fyi](https://github.com/wasm-fyi/wasm.fyi/tree/3756a7903f2264a7c1895a33ae2d6ef412fa23b8/corpora) supplies 152 more fixtures with hashes, arguments and expected results.
@@ -32,6 +32,18 @@ and the [integer access comparison](../../../plans/zx04/suites/wasm-integer.md).
 The harness verifies the compiler and runner hashes, compares the packaged image to the compiler output and checks its ZX04 header and byte length. Each package gets a separate execution profile. The report records the image and native library hashes even when a completed build fails validation. A translated case needs at least one compiled body and zero interpreted entries. The body count covers distinct image functions entered during validation, including the C99 adapter. It excludes the native runner and the aggregate counter for dynamically loaded code. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
 
 The report retains every workload. Missing builds, unsupported operations, timeouts, non-native execution and wrong results remain unpaired. No time is imputed. Compare the median of each side's 20 measured calls and aggregate only complete pairs. A ratio above one for ZX04 time divided by cleverWASM time means cleverWASM was faster. These results describe this translation path on this machine. They do not rank the engines on other applications.
+
+## Check the 65-workload comparison
+
+The [latest report](../../../plans/zx04/suites/cleverwasm-recheck.md) uses the original ZX04 inputs in manifest order. For each selected index it calls `build.package`, `run.check` and `run.measure` with the same settings as the full suite. The package step uses two workers. Validation and timing use one pinned CPU. The order of the engines depends on the original index and pair number, even when a batch contains only some of the inputs.
+
+The schema 2 file records all 162 identities. Each attempt has a `measured` timestamp. An unattempted row has an empty build object and two empty sample arrays. `previous_error` records the original result, and `unavailable` is `unknown` for an unresolved interruption or `not_remeasured` otherwise. Neither status contributes a time. The original ZX04 report remains in `plans/zx04/suites/cleverwasm.json`.
+
+```sh
+python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 site/assets/cleverwasm-benchmarks-linux.json
+```
+
+The validator checks the baseline digest, workload order, experiment settings, profiles and coverage totals. `common_before` and `common_after` describe the matched intersection. `lost` and `gained` identify changes in coverage. The site generator checks the report pins in `plans/zx04/suites/run-status.json` before combining the baseline and earlier follow-ups.
 
 ## Compare with the original 60
 

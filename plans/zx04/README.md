@@ -1,10 +1,10 @@
 # ZX04 implementation and migration plan
 
-**Status — implementation in progress.** ZX03 remains the shipping format.
-The [integer and view experiments](word-ranges.md) support keeping its
-encoding. The shared compiler now [inlines private numeric calls](inline.md) by default.
-The [LLVM backend](llvm.md) replaces the C generator. Performance parity,
-Android acceptance and adaptive execution remain open.
+**Status — ZX04 is the default SDK image.** Read the [wire contract](image.md)
+for rebuilding existing apps and packages. The [LLVM backend](llvm.md) replaces
+`zx2c`. The [measured migration](migration.md) tracks execution, image size
+and outstanding work. Android acceptance, performance parity and adaptive
+execution remain open.
 
 ## Recommendation
 
@@ -144,42 +144,17 @@ integer behavior and C99 signedness. Check overflow, NaNs, aliasing, exceptions,
 reflection, async resumption and debug locations against the existing semantics
 of each frontend. Use the same portable operations for equivalent work.
 
-### 2. Decide whether ZX04 needs a new wire format
+### 2. Migrate the portable image
 
-For each proposed change, record a minimal program, what ZX03 can express,
-what a fresh reader can prove, the extra work measured and the exact new
-semantics required. Distinguish an implementation gap from a missing guarantee.
+ZX04 keeps the typed graph and packs each common instruction header into one
+word. This saves eight bytes per instruction and requires a new reader. The
+[specification](image.md) defines extended counts, invalid encodings and the
+reader contract. The [word and view experiments](word-ranges.md) use existing
+operation IDs. They require no extra image features.
 
-- **Keep ZX03** when existing instructions encode the optimized program and
-  readers can reconstruct all required facts safely. Deliver the optimizer,
-  native backend and runtime improvements independently. Close the version
-  proposal with the evidence.
-- **Specify ZX04** when a necessary change to types, instructions, calls or
-  verification would make an old reader reject or misinterpret a required
-  program. Show the cost of expressing it with the old operations and why the
-  new contract is worth rebuilding every supported image.
-
-A candidate is a homogeneous mutable view with an element type, extent,
-owner and explicit access rules across a call. Compare it with the current
-array, byte and pointer operations. Specify slicing, aliasing, lifetime,
-resizing, overflow, alignment, failure order and what a host callback can
-invalidate. A producer's assertion that a buffer is safe never authorizes an
-unchecked access. Require a verifier proof or a runtime check.
-
-If the change qualifies, write the byte specification and migration examples
-before assigning opcodes. Define magic and revision, required features,
-canonical encoding, bounds on counts and sizes, signatures, control flow,
-effects, imports, source maps and diagnostics. Generate shared definitions
-from `src/zx/instructions.def` where applicable. Update `src/zx/encode.h`,
-`src/zx/read03.h` and `src/zx/load.c` or their named successors together with
-the web host in `src/zx/reader.ts`. Its Wasm module uses the shared C verifier.
-
-Require deterministic builds, encode/decode round trips and the same accept
-or reject decision on both readers. Exercise truncated sections, overflowing
-lengths, invalid edges, use before definition, forged types, feature and ABI
-mismatches and missing providers. Rejection must precede guest side effects.
-Keep alternate readers confined to explicit migration tests. Change the
-local native ABI version separately when only local layouts change.
+Rebuild apps and providers from source. Keep the native and browser readers
+in agreement on valid images, malformed inputs and unsupported revisions.
+Keep the local native ABI separate from portable image framing.
 
 ### 3. Start downloaded apps immediately on Android
 
@@ -304,7 +279,7 @@ supported players, module registry, update flows, examples and cached images.
 | Handwritten x86 loop generation and scalar traces | Chosen backend covers the same operations, exit states, latency and target CPUs |
 | Image translator and C generator | Replaced by `emit-native` and [LLVM lowering](llvm.md). Keep the image-only, stdin and embedding checks. |
 | Redundant native emitters and cache formats | Selected build route supports all required targets, debugging, native modules and repeat builds |
-| ZX03 writer, readers and version switches, only if the format changes | Rebuilt and verified consumers, matching loaders, explicit unsupported-version diagnostics and migration documentation |
+| ZX03 writer, readers and version switches | Rebuilt and verified consumers, matching loaders, explicit unsupported-version diagnostics and migration documentation |
 
 1. Inventory before deleting. Map each proposed deletion to the exact files,
    callers and replacement tests. Keep the portable executor, common runtime
@@ -318,8 +293,8 @@ supported players, module registry, update flows, examples and cached images.
    and report which component failed. Never silently launch an older image.
 4. Remove superseded code, flags, build dependencies, packaging branches and
    stale documentation in reviewable changes. Search the tree for remaining
-   callers. Repeat verification from a clean build and empty caches. If ZX03
-   stays, remove only redundant implementation paths.
+   callers. Repeat verification from a clean build and empty caches.
+   Confirm that earlier images produce a rebuild diagnostic.
 
 ## Acceptance and reporting
 
@@ -375,8 +350,7 @@ Keep this optimization in the shared compiler with no backend switch.
 
 The [integer and view experiments](word-ranges.md) trace the C99 conversions,
 measure the six guarded Lua field reads and compare a mutable view with the
-existing representation. Keep ZX03 for these cases. No new wire obligations
-are necessary to preserve the tested semantics.
+existing representation. The existing operation IDs preserve the tested semantics in ZX04.
 
 The [native backend comparison](native-probe.md) isolated byte-view access
 as the largest cost in the numeric fixture. Both executors now borrow a

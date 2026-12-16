@@ -1,0 +1,85 @@
+# ZX04 migration measurements
+
+On 16 December 2026, Shovey 0.6.180 finished the rendered Linux test in
+**1.312 s on ZX04 and 2.483 s on stock LÖVE 11.5 with LuaJIT**. The 1.89×
+ratio misses the 2× target by 70.683 ms. One of seven pairs reached 2×.
+The 176-level test still favors LÖVE. These results come from a development
+checkout with local SDK changes. The [full report](../../site/assets/shovey-benchmarks-linux.json)
+records the input hashes, revisions, build, environment and all 26 metrics.
+
+## Separate the workloads
+
+All figures below are medians in milliseconds. A smaller value is better.
+
+| Workload | ZX04 LLVM AOT | LÖVE with LuaJIT |
+| --- | ---: | ---: |
+| Launch to exit, rendered | 1,312.062 | 2,482.758 |
+| First completed draw | 514.904 | 709.290 |
+| Game load | 207.332 | 175.050 |
+| Save writes summed per run | 13.041 | 582.569 |
+| Launch to exit minus each run's writes | 1,301.681 | 1,900.189 |
+| All 176 levels, no rendering or saves | 765.794 | 438.061 |
+
+Subtracting each run's measured writes gives a 1.46× ratio. Loading, drawing
+and save timings overlap with the process measurement. Comparing scores
+across days also mixes changes in disk latency, host load and builds.
+
+The [separate timed replay](../../site/assets/shovey-phases-linux.json) references
+the full report by SHA-256. All 14 replays matched all 176 final boards.
+
+| Phase | ZX04 | LÖVE with LuaJIT |
+| --- | ---: | ---: |
+| Board setup | 92.956 | 19.780 |
+| 25,792 actions | 314.413 | 57.400 |
+| Encode final boards | 108.183 | 15.299 |
+| Print | 1.583 | 0.955 |
+| Remaining work including launch and exit | 259.353 | 386.976 |
+| Total with probes | 775.357 | 481.325 |
+
+Move processing has the largest gap at 257 ms. The next candidates are
+repeated rule lookups, short loops and the board reads shared by setup and
+encoding. The rendered diagnostic collected 200 launch-thread CPU samples
+with 616 overruns. That sample is too sparse to assign precise costs to
+individual helpers.
+
+### What executed
+
+The separate execution profile counts root-runtime closure entries. Matching
+function IDs to the instrumented image's module table gives the following
+breakdown. `package://` identifies dependencies and `bench/` identifies the
+harness. No interpreted entries were observed. Unentered bodies, host work
+and native provider calls are outside this proof of execution.
+
+| Source | Linked bodies | Distinct compiled bodies entered | Compiled entries |
+| --- | ---: | ---: | ---: |
+| Shovey | 1,095 | 427 | 446,825 |
+| Dependencies | 1,778 | 246 | 12,424 |
+| Harness | 28 | 28 | 4,499 |
+
+## Isolated migration comparison
+
+[Raw samples and artifact hashes](migration-samples.json) cover the same Lua
+rules replay on CPU 31. One warm-up round preceded seven measured rounds in
+alternating order. Each process verified the digest of all 176 output rows.
+Wall time includes launch and exit. Phase timers use `os.clock` and exclude
+rendering, audio and saves. Both AOT builds use LLVM. This measures combined
+runtime, compiler and image changes. It cannot isolate the effect of packing
+instruction headers on execution time.
+
+| Build | Wall ms | Setup CPU ms | Actions CPU ms | Encode CPU ms |
+| --- | ---: | ---: | ---: | ---: |
+| ZX03 portable | 1,173.276 | 190.881 | 691.159 | 215.864 |
+| ZX04 portable | 911.091 | 189.422 | 435.167 | 212.265 |
+| ZX03 LLVM AOT | 937.262 | 131.393 | 598.194 | 147.199 |
+| ZX04 LLVM AOT | 553.770 | 94.393 | 297.211 | 103.902 |
+
+The replay image fell from 557,948 to 380,708 bytes (31.8%). The decoded
+graph retained 7 modules, 128 functions, 2,174 blocks and 22,155 instructions.
+Both readers accepted the [reference library](image.md#reference-vector) and
+operand counts 65,534 through 65,536. Both rejected the same 20 negative
+cases including the previous format. Rebuild older images from source.
+
+For reproduction, use the [Shovey harness](../../tests/benchmarks/applications/shovey/README.md)
+with `--zx04-aot --campaign --cpu-profile --runs 7 --keep`, then run `phases.py`
+with the report and retained scratch directory. Keep both players on the same
+filesystem. Measure the rendered target independently of the rules replay.

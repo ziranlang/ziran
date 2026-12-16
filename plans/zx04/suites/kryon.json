@@ -1,0 +1,373 @@
+{
+  "measured": "2026-12-16T14:27:00+00:00",
+  "suite": "kryon",
+  "command": [
+    "tests/benchmarks/kryon/run"
+  ],
+  "desktop_run": "3b74fe79266b3020fa2fe565c661b08a7412",
+  "lock": "/tmp/zx04-perf.aI5Mzl3l/bench.lock",
+  "ziran": {
+    "base": "27bcb8bfec39ddd318e3bb22d78dfc111e2c593a",
+    "modified": true
+  },
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "system": "Linux 7.2.12+deb13-amd64",
+  "fix": "Updated c_element_features in src/compiler/native_features.c to inspect ZX_OP_OBJECT keys and merge features from C helper functions referenced via ZX_OP_CLOSURE/ZX_OP_DIRECT after linker deduplication (restoring COMPILER_UI_IMAGES / x11_images_prepare for native Kryon Terminal).",
+  "images": {
+    "terminal.zx": {
+      "format": "ZX04",
+      "version": 4,
+      "functions": 702,
+      "size_bytes": 3885848,
+      "sha256": "39dd6e3397aa3b352c0714fb6a09f0e080bbafda4db0f21ba3a4ff44dde40692"
+    },
+    "explorer.zx": {
+      "format": "ZX04",
+      "version": 4,
+      "functions": 753,
+      "size_bytes": 1319604,
+      "sha256": "28b180bb2b9399de04f93e3857398efcd07a4c4efcc28895dcd30adf89a50ca1"
+    },
+    "workbook.zx": {
+      "format": "ZX04",
+      "version": 4,
+      "functions": 978,
+      "size_bytes": 2335408,
+      "sha256": "a658a0be94a0532b55bbef243bea777f8782ef00450b36f13c545cf18ff3a481"
+    },
+    "kanban.zx": {
+      "format": "ZX04",
+      "version": 4,
+      "functions": 721,
+      "size_bytes": 1474740,
+      "sha256": "4fc75e0563722687c3d9da2747cf08a4aa02ce9453a24b806c599f683fcd5144"
+    },
+    "modules/index-web.zx": {
+      "format": "ZX04",
+      "version": 4,
+      "functions": 299,
+      "size_bytes": 868592,
+      "sha256": "6db1ffe65c33ca953c24d67cbd93997d3c89e2366525e4bff38e4795a37730e6"
+    },
+    "taiji/rill.zx": {
+      "format": "ZX04",
+      "version": 4,
+      "functions": 38,
+      "size_bytes": 51440,
+      "sha256": "70d0f637668d8d98e371a427584bce49fe7eae36f8ac62c1823d76c7a3e23809"
+    }
+  },
+  "binaries": {
+    "terminal": {
+      "size_bytes": 14935472,
+      "sha256": "5f3a28a0b64c45ed43df1b741df2db713dbdae11bc860d393d90da1af2204d17"
+    },
+    "explorer": {
+      "size_bytes": 5625040,
+      "sha256": "e1806e49583b586703f55322c3f78665abfbf143f6135c4674b4692917be358f"
+    },
+    "workbook": {
+      "size_bytes": 6636896,
+      "sha256": "a165f128a78b36fd773e85db6924e7d5c2512c00f006a6810cad23c9acd431ca"
+    },
+    "kanban": {
+      "size_bytes": 6143560,
+      "sha256": "f5b35a139d8ac8f0ef20b62a419039098a6fe22fb8a12f8e5c9a9e1e437d0dbf"
+    },
+    "taiji-x11": {
+      "size_bytes": 3736488,
+      "sha256": "1ee465cf8d51ae9d5db9e5add19bdbc32bc2608630c8a5da8b9f4a9cb98d4627"
+    },
+    "run": {
+      "size_bytes": 2072,
+      "sha256": "22811f241ff27a284a26d3a1b6275d7ec0585367edc5224a81efdac0dffb7c47"
+    },
+    "desktop.py": {
+      "size_bytes": 10179,
+      "sha256": "75c5e25c97224e989887b5d52fc39ad54e5e7e461e5d910f28d5aa4bd028f347"
+    },
+    "catalog.mjs": {
+      "size_bytes": 2531,
+      "sha256": "37c416e0a650224fa742f68e04d4320d57c112bb3e92b1d189581a6ca2d88bc7"
+    }
+  },
+  "workloads": {
+    "terminal": {
+      "kryon": {
+        "one-line selection": {
+          "median_ms": 15.82,
+          "samples_ms": [
+            11.31,
+            16.35,
+            15.75,
+            14.3,
+            18.16,
+            16.52,
+            17.27,
+            15.83,
+            15.69,
+            15.68,
+            16.11,
+            20.27,
+            13.12,
+            15.82
+          ]
+        },
+        "multiline selection": {
+          "median_ms": 16.46,
+          "samples_ms": [
+            17.23,
+            14.79,
+            18.64,
+            15.12,
+            17.72,
+            14.6,
+            19.08,
+            15.69
+          ]
+        }
+      },
+      "reference": {
+        "name": "xfce4-terminal",
+        "one-line selection": {
+          "median_ms": 16.59,
+          "samples_ms": [
+            1.85,
+            11.27,
+            16.94,
+            18.24,
+            15.58,
+            13.9,
+            17.82,
+            16.69,
+            15.33,
+            16.49,
+            17.03,
+            17.15,
+            14.11,
+            17.87
+          ]
+        },
+        "multiline selection": {
+          "median_ms": 16.38,
+          "samples_ms": [
+            15.36,
+            17.62,
+            15.33,
+            16.73,
+            16.38,
+            16.32,
+            17.07,
+            16.37
+          ]
+        }
+      }
+    },
+    "explorer": {
+      "kryon": {
+        "window mapped": {
+          "median_ms": 87.0,
+          "samples_ms": [
+            167,
+            82,
+            87
+          ]
+        },
+        "first varied sample": {
+          "median_ms": 230.0,
+          "samples_ms": [
+            305,
+            223,
+            230
+          ]
+        },
+        "last visual change": {
+          "median_ms": 298.0,
+          "samples_ms": [
+            480,
+            294,
+            298
+          ]
+        }
+      },
+      "reference": {
+        "name": "thunar",
+        "window mapped": {
+          "median_ms": 218.0,
+          "samples_ms": [
+            472,
+            189,
+            218
+          ]
+        },
+        "first varied sample": {
+          "median_ms": 239.0,
+          "samples_ms": [
+            477,
+            195,
+            239
+          ]
+        },
+        "last visual change": {
+          "median_ms": 256.0,
+          "samples_ms": [
+            511,
+            229,
+            256
+          ]
+        }
+      }
+    },
+    "rill": {
+      "kryon": {
+        "map to focus": {
+          "median_ms": 4.85,
+          "samples_ms": [
+            4.58,
+            4.51,
+            5.16,
+            4.48,
+            3.05,
+            2.91,
+            5.16,
+            4.77,
+            4.93,
+            5.7,
+            6.23,
+            5.34,
+            7.82,
+            5.94,
+            3.93,
+            3.13
+          ]
+        }
+      },
+      "reference": {
+        "name": "xfwm4",
+        "map to focus": {
+          "median_ms": 8.7,
+          "samples_ms": [
+            44.38,
+            7.61,
+            5.9,
+            5.77,
+            10.67,
+            9.54,
+            8.92,
+            4.87,
+            12.41,
+            17.09,
+            4.83,
+            13.66,
+            7.94,
+            6.42,
+            8.47,
+            10.07
+          ]
+        }
+      }
+    },
+    "workbook": {
+      "kryon": {
+        "window mapped": {
+          "median_ms": 150.0,
+          "samples_ms": [
+            176,
+            139,
+            150
+          ]
+        },
+        "first varied sample": {
+          "median_ms": 483.0,
+          "samples_ms": [
+            514,
+            428,
+            483
+          ]
+        },
+        "last visual change": {
+          "median_ms": 483.0,
+          "samples_ms": [
+            514,
+            428,
+            483
+          ]
+        }
+      },
+      "reference": {
+        "name": "gnumeric",
+        "window mapped": {
+          "median_ms": 266.0,
+          "samples_ms": [
+            350,
+            266,
+            258
+          ]
+        },
+        "first varied sample": {
+          "median_ms": 282.0,
+          "samples_ms": [
+            358,
+            273,
+            282
+          ]
+        },
+        "last visual change": {
+          "median_ms": 385.0,
+          "samples_ms": [
+            447,
+            382,
+            385
+          ]
+        }
+      }
+    },
+    "kanban": {
+      "kryon": {
+        "window mapped": {
+          "median_ms": 119.0,
+          "samples_ms": [
+            207,
+            93,
+            119
+          ]
+        },
+        "first varied sample": {
+          "median_ms": 213.0,
+          "samples_ms": [
+            279,
+            148,
+            213
+          ]
+        },
+        "last visual change": {
+          "median_ms": 337.0,
+          "samples_ms": [
+            401,
+            264,
+            337
+          ]
+        }
+      }
+    },
+    "modules": {
+      "ui_ms": 457,
+      "entries": 97,
+      "notice": "Live Gitea data · registry generation 24",
+      "filter_two_frames": {
+        "median_ms": 121,
+        "samples_ms": [
+          124,
+          117,
+          111,
+          111,
+          121,
+          121,
+          124,
+          123,
+          122
+        ]
+      }
+    }
+  }
+}

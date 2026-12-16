@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Refresh raygui measurement provenance after all 61 existing comparisons
+  pass again on ZX, portable JavaScript, packaged Chromium and optimized
+  native execution. Preserve every prior result and the pinned inventory.
+
 - Refresh raylib coverage to 612 passing comparisons on ZX, optimized native
   and packaged Chromium, with 513 portable JavaScript comparisons. Add real
   clipboard text/image transfer and event-waiting checks; preserve all 608

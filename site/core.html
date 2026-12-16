@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Explore shared C99 algorithms, their consumers and measured performance."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/core" />
+    <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
+    <title>Core modules · Ziran</title>
+    <script src="/assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
+    <link rel="stylesheet" href="/assets/core.css?v=04300e5d0608" />
+    <script defer src="/assets/core.js?v=8d06b945e0bf"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="index.html" aria-label="Ziran home">
+          <img src="assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="get-started.html">Get started</a>
+          <a href="examples.html">Examples</a>
+          <a href="ui.html">UI</a>
+          <a href="docs.html">Docs</a>
+          <a href="coverage.html">Coverage</a>
+          <a href="modules.html" aria-current="page">Modules</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="intro-band">
+        <div>
+          <p class="eyebrow">Ziran SDK · C99</p>
+          <h1>Core modules</h1>
+          <p>
+            Explore the algorithms behind Ziran’s compatibility libraries. Each report
+            shows direct checks, measured client performance and the packages that reuse
+            the code.
+          </p>
+        </div>
+        <div class="route">
+          <p class="eyebrow">One shared implementation</p>
+          <div>
+            <a href="/coverage/struct">struct</a><a href="/coverage/numpy">NumPy</a>
+          </div>
+          <svg viewBox="0 0 240 30" width="240" height="30" aria-hidden="true">
+            <path
+              d="M60 0v6q0 8 8 8h104q8 0 8-8V0M120 14v15m-5-5 5 5 5-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+          </svg>
+          <a href="/core/bytes">bytes · IEEE 754</a>
+        </div>
+      </header>
+      <div class="controls">
+        <div>
+          <h2>Shared implementations</h2>
+          <p class="muted">Each filled segment represents one direct consumer.</p>
+        </div>
+        <div class="selection" hidden>
+          <label for="consumer">Used by</label
+          ><select id="consumer">
+            <option value="">All packages</option>
+            <option>argon2id</option>
+            <option>charts</option>
+            <option>crypto</option>
+            <option>csv</option>
+            <option>files</option>
+            <option>gdx</option>
+            <option>graphics</option>
+            <option>http</option>
+            <option>i18n</option>
+            <option>json</option>
+            <option>love</option>
+            <option>mesh</option>
+            <option>mui</option>
+            <option>numpy</option>
+            <option>process</option>
+            <option>python</option>
+            <option>python-binascii</option>
+            <option>python-codecs</option>
+            <option>python-colorsys</option>
+            <option>python-compression</option>
+            <option>python-csv</option>
+            <option>python-datetime</option>
+            <option>python-random</option>
+            <option>python-re</option>
+            <option>python-statistics</option>
+            <option>python-string</option>
+            <option>python-struct</option>
+            <option>python-urllib</option>
+            <option>raylib</option>
+            <option>react</option>
+            <option>requests</option>
+            <option>server</option>
+            <option>storage</option>
+            <option>terminal</option>
+            <option>time</option>
+            <option>ui</option>
+            <option>wasm4</option>
+            <option>websocket</option>
+            <option>x25519</option>
+            <option>zip</option>
+          </select>
+          <output id="count" aria-live="polite">9 modules</output>
+        </div>
+      </div>
+      <div class="directory">
+        <a
+          class="module"
+          href="/core/bytes"
+          data-consumers="crypto graphics http love mesh numpy process python python-binascii python-codecs python-struct python-urllib react requests server wasm4 websocket x25519 zip"
+        >
+          <div class="module-name">
+            <h2>bytes</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>IEEE 754 floats, byte order and percent encoding</p>
+          <div class="usage">
+            <span>19 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i>
+            </div>
+          </div>
+          <div class="probe"><code>struct.pack</code><span>✓ 2 targets</span></div></a
+        ><a class="module" href="/core/color" data-consumers="mui python-colorsys">
+          <div class="module-name">
+            <h2>color</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>RGB, HSV, HLS and YIQ conversion</p>
+          <div class="usage">
+            <span>2 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe">
+            <code>colorsys.rgb_to_hsv</code><span>✓ 2 targets</span>
+          </div></a
+        ><a
+          class="module"
+          href="/core/crypto"
+          data-consumers="argon2id love mesh python-random"
+        >
+          <div class="module-name">
+            <h2>crypto</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>SHA-512 and shared cryptographic primitives</p>
+          <div class="usage">
+            <span>4 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe"><code>random.seed</code><span>✓ 2 targets</span></div></a
+        ><a class="module" href="/core/csv" data-consumers="python-csv">
+          <div class="module-name">
+            <h2>csv</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>CSV and TSV parsing, quoting and formatting</p>
+          <div class="usage">
+            <span>1 direct consumer</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe"><code>csv.reader</code><span>✓ 2 targets</span></div></a
+        ><a class="module" href="/core/math" data-consumers="gdx love numpy">
+          <div class="module-name">
+            <h2>math</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>Matrix products, LU factorization, QR and SVD</p>
+          <div class="usage">
+            <span>3 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe">
+            <code>numpy.linalg.det</code><span>✓ 2 targets</span>
+          </div></a
+        ><a
+          class="module"
+          href="/core/statistics"
+          data-consumers="numpy python-random python-statistics"
+        >
+          <div class="module-name">
+            <h2>statistics</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>Covariance, density kernels and MT19937</p>
+          <div class="usage">
+            <span>3 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe">
+            <code>statistics.covariance</code><span>✓ 2 targets</span>
+          </div></a
+        ><a
+          class="module"
+          href="/core/text"
+          data-consumers="csv files http i18n json mesh mui python-re python-string python-urllib storage terminal time ui zip"
+        >
+          <div class="module-name">
+            <h2>text</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>URI resolution, UTF-8, regular expressions and string building</p>
+          <div class="usage">
+            <span>15 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe">
+            <code>urllib.parse.urljoin</code><span>✓ 2 targets</span>
+          </div></a
+        ><a
+          class="module"
+          href="/core/time"
+          data-consumers="charts mesh numpy python-datetime ui"
+        >
+          <div class="module-name">
+            <h2>time</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>Gregorian dates, weekdays and ordinal conversion</p>
+          <div class="usage">
+            <span>5 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class="used"></i><i class="used"></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe"><code>datetime.date</code><span>✓ 2 targets</span></div></a
+        ><a
+          class="module"
+          href="/core/zip"
+          data-consumers="love python-compression raylib"
+        >
+          <div class="module-name">
+            <h2>zip</h2>
+            <span aria-hidden="true">↗</span>
+          </div>
+          <p>DEFLATE, gzip and CRC-32 checksums</p>
+          <div class="usage">
+            <span>3 direct consumers</span>
+            <div class="strips" aria-hidden="true">
+              <i class="used"></i><i class="used"></i><i class="used"></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+              ><i class=""></i><i class=""></i><i class=""></i><i class=""></i>
+            </div>
+          </div>
+          <div class="probe"><code>zlib.crc32</code><span>✓ 2 targets</span></div></a
+        >
+      </div>
+      <section class="notes">
+        <h2>How to read the reports</h2>
+        <p>
+          Package manifests and source imports identify direct dependencies. Each
+          workload runs on Linux and in Chromium using the same ZX image. Check the
+          <a href="/coverage">compatibility inventories</a> for API pass rates.
+        </p>
+        <p>
+          Snapshot from 2026-12-16 UTC ·
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+            >Measurement method and source</a
+          >
+        </p>
+      </section>
+    </main>
+    <footer>
+      <a href="/coverage">Compatibility coverage</a
+      ><a href="/modules">Module inventory</a>
+      <a href="/assets/core-results.json" download>Download measurements</a
+      ><a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

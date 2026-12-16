@@ -15,7 +15,7 @@ from site_header import sync_header
 SITE = Path(__file__).resolve().parent.parent / "site"
 
 
-def version_assets():
+def version_assets(pages=None):
     # Bundle only the site's grammars, served from the same origin as the examples.
     root = SITE.parent
     license_text = (root / 'node_modules/prismjs/LICENSE').read_text()
@@ -24,7 +24,9 @@ def version_assets():
                     f'--banner:js=/*! PrismJS\n{license_text}*/'], cwd=root, check=True)
     pattern = re.compile(r'((?:href|src|data-runtime)=")([^"?#]+\.(?:css|js))(?:\?[^"#]*)?(#[^"]*)?"')
     count = 0
-    for page in sorted(SITE.rglob("*.html")):
+    if pages is None:
+        pages = sorted(SITE.rglob("*.html"))
+    for page in pages:
         def replace(match):
             path = match[2]
             if path.startswith(("https://", "http://", "//")):

@@ -207,6 +207,16 @@
   <url><loc>https://ziran-lang.org/coverage/conformance</loc></url>
   <url><loc>https://ziran-lang.org/coverage/method</loc></url>
   <url><loc>https://ziran-lang.org/modules</loc></url>
+  <url><loc>https://ziran-lang.org/core</loc></url>
+  <url><loc>https://ziran-lang.org/core/bytes</loc></url>
+  <url><loc>https://ziran-lang.org/core/color</loc></url>
+  <url><loc>https://ziran-lang.org/core/crypto</loc></url>
+  <url><loc>https://ziran-lang.org/core/csv</loc></url>
+  <url><loc>https://ziran-lang.org/core/math</loc></url>
+  <url><loc>https://ziran-lang.org/core/statistics</loc></url>
+  <url><loc>https://ziran-lang.org/core/text</loc></url>
+  <url><loc>https://ziran-lang.org/core/time</loc></url>
+  <url><loc>https://ziran-lang.org/core/zip</loc></url>
   <url><loc>https://ziran-lang.org/benchmarks</loc></url>
   <url><loc>https://ziran-lang.org/zx</loc></url>
   <url><loc>https://ziran-lang.org/docs</loc></url>

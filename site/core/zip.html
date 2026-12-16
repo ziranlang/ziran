@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="DEFLATE, gzip and CRC-32 checksums" />
+    <link rel="canonical" href="https://ziran-lang.org/core/zip" />
+    <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
+    <title>zip · Core modules · Ziran</title>
+    <script src="/assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
+    <link rel="stylesheet" href="/assets/core.css?v=04300e5d0608" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../modules.html" aria-current="page">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="intro-band">
+        <div>
+          <a href="/core">← Core modules</a>
+          <h1>zip</h1>
+          <p>DEFLATE, gzip and CRC-32 checksums</p>
+        </div>
+        <div class="source">
+          <p class="eyebrow">Compression</p>
+          <a
+            href="https://git.waozi.xyz/ziran/zip/src/commit/a2bb6da55d123f3cb62ba148e64088cb50854481/deflate.c"
+            >deflate.c ↗</a
+          ><a
+            href="https://git.waozi.xyz/ziran/zip/commit/a2bb6da55d123f3cb62ba148e64088cb50854481"
+            >Revision a2bb6da55</a
+          >
+        </div>
+      </header>
+      <div class="panels">
+        <section>
+          <h2>Correctness</h2>
+          <h3><span class="check">✓</span> Direct native C99 check</h3>
+          <p>
+            Verified the CRC-32 check value for “123456789” in one pass and in two
+            successive chunks.
+          </p>
+          <h3><span class="check">✓</span> <code>zlib.crc32</code></h3>
+          <p>
+            Compute the CRC-32 checksum of a nine-byte message with different starting
+            values.
+          </p>
+          <p>
+            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+            156.0.8078.114 using the same image.
+          </p>
+          <details>
+            <summary>Show the 16 matching outputs</summary>
+            <pre>
+3421780262
+3700370789
+3842118048
+4068017635
+2518181930
+2170780777
+3102621868
+2945799407
+1881971518
+1733791613
+1591391160
+1235331067
+767609394
+985390705
+53928628
+340653815
+</pre>
+          </details>
+          <p class="sources">
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+              >Direct check</a
+            >
+            ·
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/zip.py"
+              >Python workload</a
+            >
+          </p>
+        </section>
+        <section>
+          <h2>Client performance</h2>
+          <p class="muted">Median launch to exit · lower is faster</p>
+          <div class="bars">
+            <div class="bar">
+              <span>ZX interpreter</span>
+              <div><i style="width: 65.249%"></i></div>
+              <b>8.42 ms</b>
+            </div>
+            <div class="bar">
+              <span>CPython</span>
+              <div><i style="width: 100%"></i></div>
+              <b>12.91 ms</b>
+            </div>
+          </div>
+          <p>
+            Nine fresh Linux processes per runtime, including startup, imports and the
+            full workload. Compilation is excluded.
+          </p>
+          <dl>
+            <div>
+              <dt>ZX peak RSS</dt>
+              <dd>8.90 MiB</dd>
+            </div>
+            <div>
+              <dt>CPython peak RSS</dt>
+              <dd>12.95 MiB</dd>
+            </div>
+            <div>
+              <dt>ZX object allocations</dt>
+              <dd>2,332</dd>
+            </div>
+            <div>
+              <dt>ZX peak objects</dt>
+              <dd>2,152</dd>
+            </div>
+          </dl>
+          <small
+            >Memory covers the whole client process. ZX object counts come from a
+            separate profiling run.</small
+          >
+        </section>
+      </div>
+      <section class="connections">
+        <div>
+          <h2>Used by 3 packages</h2>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/love">love</a>
+            <a href="https://git.waozi.xyz/ziran/python-compression"
+              >python-compression</a
+            >
+            <a href="https://git.waozi.xyz/ziran/raylib">raylib</a>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">
+            <a href="/core/bytes">bytes</a>
+            <a href="https://git.waozi.xyz/ziran/files">files</a>
+            <a href="/core/text">text</a>
+          </div>
+        </div>
+      </section>
+      <section class="notes">
+        <h2>Related compatibility reports</h2>
+        <div class="tags">
+          <a href="/coverage/love">love</a> <a href="/coverage/raylib">raylib</a>
+        </div>
+        <p>
+          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+            >Method</a
+          >
+        </p>
+        <details>
+          <summary>ZX image SHA-256</summary>
+          <code>043260216166255815c6ce57704b9eec9c003cd1e959bff1bb913a5dbb899498</code>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <a href="/coverage">Compatibility coverage</a
+      ><a href="/modules">Module inventory</a>
+      <a href="/assets/core-results.json" download>Download measurements</a
+      ><a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

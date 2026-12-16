@@ -1,0 +1,30 @@
+name: Core module checks
+on:
+  push:
+    branches: [master]
+    paths:
+      - .gitea/workflows/core.yml
+      - .gitmodules
+      - modules/**
+      - src/**
+      - tests/benchmarks/core/**
+      - tests/benchmarks/modules/peak.c
+      - tests/benchmarks/tk/run.py
+      - site/assets/core-results.json
+      - tools/core_modules.py
+      - Makefile
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: build-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the pinned SDK modules
+        run: git submodule update --init -- modules
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Check dependencies, shared algorithms, output and performance budgets
+        run: npm run check:core

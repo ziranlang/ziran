@@ -1,0 +1,64 @@
+import { chromium } from "playwright-core";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { join, extname } from "node:path";
+import assert from "node:assert/strict";
+
+const [, , directory, ...names] = process.argv;
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".zx": "application/octet-stream"
+};
+const server = createServer((req, res) => {
+  if (req.url === "/favicon.ico") {
+    res.writeHead(204).end();
+    return;
+  }
+  const file = req.url.slice(1);
+  if (!/^[a-z]+\/client(-web)?\.(html|js|zx)$/.test(file)) {
+    res.writeHead(404).end();
+    return;
+  }
+  res.setHeader("Content-Type", types[extname(file)]);
+  res.end(readFileSync(join(directory, file)));
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+try {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || "/usr/bin/chromium"
+  });
+  try {
+    for (const name of names) {
+      const page = await browser.newPage();
+      const expected = readFileSync(join(directory, name + ".txt"), "utf8").trimEnd();
+      const errors = [],
+        lines = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error") {
+          errors.push(m.text());
+        }
+        if (m.type() === "log") {
+          lines.push(m.text());
+        }
+      });
+      await page.goto(`http://127.0.0.1:${server.address().port}/${name}/client.html`);
+      for (
+        let i = 0;
+        i < 300 && !errors.length && lines.join("\n").length < expected.length;
+        i++
+      ) {
+        await page.waitForTimeout(50);
+      }
+      assert.deepEqual(errors, [], name);
+      assert.equal(lines.join("\n").trimEnd(), expected, name);
+      await page.close();
+    }
+    console.log(browser.version());
+  } finally {
+    await browser.close();
+  }
+} finally {
+  server.close();
+}

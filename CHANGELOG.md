@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Add a [core directory](site/core.html) with direct C99 checks and Linux
+  and browser client results for nine shared modules. Link their consumers
+  to compatibility reports and check cycles, adapter dependencies, copied
+  functions and performance regressions. Share string building between CSV
+  and JSON and diagnostic formatting between time and i18n through `text`.
+
 - Add `openPinnedEmbeddedFile` on Linux and Android. Check the guest image
   digest before initialization and its app ID before enabling broker calls.
   Record the [Android guest measurements](plans/zx04/portable-guest.md).

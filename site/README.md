@@ -22,6 +22,11 @@ first paint. The site theme and exported Material UI theme are independent.
   in HTML or `c` after the opening Markdown fence. Keep the source as plain text.
   The asset build bundles the Prism grammars in `scripts/site-syntax.js` into
   `assets/syntax.js` and loads them on pages with code samples.
+- `/core` lists measured shared C99 modules. Filter by a direct consumer with
+  `/core?consumer=numpy` or inspect a report such as `/core/math`. Run
+  `npm run site:core` to render the index and detail pages from
+  `assets/core-results.json`. Follow the [measurement guide](../tests/benchmarks/core/README.md)
+  before refreshing that file.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,
   `javascript`, `typescript`, `java`, `python`, `lua`, `love`, `libgdx`, `three`, `html`, `css`, `react`, `mui`,
@@ -32,7 +37,7 @@ first paint. The site theme and exported Material UI theme are independent.
   its own measurement time, chart, searchable matrix and pinned evidence.
   A feature counts as exercised whether its cases pass or fail.
 - Group one grid of standard ring cards into Languages, Frameworks, UI/graphics/documents,
-  Core/text libraries, Math/science/network, Standards/data formats and Platform APIs.
+  Python libraries, Math/science/network, Standards/data formats and Platform APIs.
   The overview measures compatibility surfaces;
   the separate module inventory lists shared C99 implementations. Keep React,
   React Native and React DOM together. Show the pass rate and Passed, Failing and Untested counts. The

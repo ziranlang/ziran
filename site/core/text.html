@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="URI resolution, UTF-8, regular expressions and string building"
+    />
+    <link rel="canonical" href="https://ziran-lang.org/core/text" />
+    <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
+    <title>text · Core modules · Ziran</title>
+    <script src="/assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
+    <link rel="stylesheet" href="/assets/core.css?v=04300e5d0608" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../modules.html" aria-current="page">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="intro-band">
+        <div>
+          <a href="/core">← Core modules</a>
+          <h1>text</h1>
+          <p>URI resolution, UTF-8, regular expressions and string building</p>
+        </div>
+        <div class="source">
+          <p class="eyebrow">Text processing</p>
+          <a
+            href="https://git.waozi.xyz/ziran/text/src/commit/ad2bdac38d257953978297380171943163a2c418/uri.h"
+            >uri.h ↗</a
+          ><a
+            href="https://git.waozi.xyz/ziran/text/commit/ad2bdac38d257953978297380171943163a2c418"
+            >Revision ad2bdac38</a
+          >
+        </div>
+      </header>
+      <div class="panels">
+        <section>
+          <h2>Correctness</h2>
+          <h3><span class="check">✓</span> Direct native C99 check</h3>
+          <p>
+            Checked URI component boundaries and resolved a path containing both parent
+            and current directory segments.
+          </p>
+          <h3><span class="check">✓</span> <code>urllib.parse.urljoin</code></h3>
+          <p>
+            Resolve relative references with a query and fragment against an HTTPS base.
+          </p>
+          <p>
+            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+            156.0.8078.114 using the same image.
+          </p>
+          <details>
+            <summary>Show the 16 matching outputs</summary>
+            <pre>
+https://example.org/a/p/0?q=a#b
+https://example.org/a/p/1?q=a#b
+https://example.org/a/p/2?q=a#b
+https://example.org/a/p/3?q=a#b
+https://example.org/a/p/4?q=a#b
+https://example.org/a/p/5?q=a#b
+https://example.org/a/p/6?q=a#b
+https://example.org/a/p/7?q=a#b
+https://example.org/a/p/8?q=a#b
+https://example.org/a/p/9?q=a#b
+https://example.org/a/p/10?q=a#b
+https://example.org/a/p/11?q=a#b
+https://example.org/a/p/12?q=a#b
+https://example.org/a/p/13?q=a#b
+https://example.org/a/p/14?q=a#b
+https://example.org/a/p/15?q=a#b
+</pre>
+          </details>
+          <p class="sources">
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct.c"
+              >Direct check</a
+            >
+            ·
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/text.py"
+              >Python workload</a
+            >
+          </p>
+        </section>
+        <section>
+          <h2>Client performance</h2>
+          <p class="muted">Median launch to exit · lower is faster</p>
+          <div class="bars">
+            <div class="bar">
+              <span>ZX interpreter</span>
+              <div><i style="width: 72.073%"></i></div>
+              <b>14.16 ms</b>
+            </div>
+            <div class="bar">
+              <span>CPython</span>
+              <div><i style="width: 100%"></i></div>
+              <b>19.64 ms</b>
+            </div>
+          </div>
+          <p>
+            Nine fresh Linux processes per runtime, including startup, imports and the
+            full workload. Compilation is excluded.
+          </p>
+          <dl>
+            <div>
+              <dt>ZX peak RSS</dt>
+              <dd>9.45 MiB</dd>
+            </div>
+            <div>
+              <dt>CPython peak RSS</dt>
+              <dd>14.93 MiB</dd>
+            </div>
+            <div>
+              <dt>ZX object allocations</dt>
+              <dd>10,376</dd>
+            </div>
+            <div>
+              <dt>ZX peak objects</dt>
+              <dd>4,568</dd>
+            </div>
+          </dl>
+          <small
+            >Memory covers the whole client process. ZX object counts come from a
+            separate profiling run.</small
+          >
+        </section>
+      </div>
+      <section class="connections">
+        <div>
+          <h2>Used by 15 packages</h2>
+          <div class="tags">
+            <a href="/core/csv">csv</a>
+            <a href="https://git.waozi.xyz/ziran/files">files</a>
+            <a href="https://git.waozi.xyz/ziran/http">http</a>
+            <a href="https://git.waozi.xyz/ziran/i18n">i18n</a>
+            <a href="https://git.waozi.xyz/ziran/json">json</a>
+            <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
+            <a href="https://git.waozi.xyz/ziran/mui">mui</a>
+            <a href="https://git.waozi.xyz/ziran/python-re">python-re</a>
+            <a href="https://git.waozi.xyz/ziran/python-string">python-string</a>
+            <a href="https://git.waozi.xyz/ziran/python-urllib">python-urllib</a>
+            <a href="https://git.waozi.xyz/ziran/storage">storage</a>
+            <a href="https://git.waozi.xyz/ziran/terminal">terminal</a>
+            <a href="/core/time">time</a>
+            <a href="https://git.waozi.xyz/ziran/ui">ui</a> <a href="/core/zip">zip</a>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">No other SDK module required.</div>
+        </div>
+      </section>
+      <section class="notes">
+        <h2>Related compatibility reports</h2>
+        <div class="tags">
+          <a href="/coverage/json">json</a> <a href="/coverage/mui">mui</a>
+          <a href="/coverage/re">re</a> <a href="/coverage/requests">requests</a>
+          <a href="/coverage/xterm">xterm</a>
+        </div>
+        <p>
+          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+            >Method</a
+          >
+        </p>
+        <details>
+          <summary>ZX image SHA-256</summary>
+          <code>c47d6d427e37c59396b0a000d1d4f827cd7ed02f671382da0166d50ad53a917f</code>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <a href="/coverage">Compatibility coverage</a
+      ><a href="/modules">Module inventory</a>
+      <a href="/assets/core-results.json" download>Download measurements</a
+      ><a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

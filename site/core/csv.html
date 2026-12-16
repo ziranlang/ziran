@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="CSV and TSV parsing, quoting and formatting" />
+    <link rel="canonical" href="https://ziran-lang.org/core/csv" />
+    <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
+    <title>csv · Core modules · Ziran</title>
+    <script src="/assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
+    <link rel="stylesheet" href="/assets/core.css?v=04300e5d0608" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../modules.html" aria-current="page">Modules</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="intro-band">
+        <div>
+          <a href="/core">← Core modules</a>
+          <h1>csv</h1>
+          <p>CSV and TSV parsing, quoting and formatting</p>
+        </div>
+        <div class="source">
+          <p class="eyebrow">Delimited text</p>
+          <a
+            href="https://git.waozi.xyz/ziran/csv/src/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b/csv.c"
+            >csv.c ↗</a
+          ><a
+            href="https://git.waozi.xyz/ziran/csv/commit/0f05b6d6e735982ed8a0e1c4acd56759d1974c7b"
+            >Revision 0f05b6d6e</a
+          >
+        </div>
+      </header>
+      <div class="panels">
+        <section>
+          <h2>Correctness</h2>
+          <h3><span class="check">✓</span> Direct C99 on ZX check</h3>
+          <p>
+            Called the C parser directly in ZX and verified quoted commas, doubled
+            quotes, CRLF and a trailing empty field.
+          </p>
+          <h3><span class="check">✓</span> <code>csv.reader</code></h3>
+          <p>
+            Read four fields per record, including embedded commas and doubled quotes.
+          </p>
+          <p>
+            All 16 outputs matched CPython 3.13.5 on Linux ZX and in Chromium
+            156.0.8078.114 using the same image.
+          </p>
+          <details>
+            <summary>Show the 16 matching outputs</summary>
+            <pre>
+4 0 apple,pear two &quot;quotes&quot; 0
+4 1 apple,pear two &quot;quotes&quot; 0
+4 2 apple,pear two &quot;quotes&quot; 0
+4 3 apple,pear two &quot;quotes&quot; 0
+4 4 apple,pear two &quot;quotes&quot; 0
+4 5 apple,pear two &quot;quotes&quot; 0
+4 6 apple,pear two &quot;quotes&quot; 0
+4 7 apple,pear two &quot;quotes&quot; 0
+4 8 apple,pear two &quot;quotes&quot; 0
+4 9 apple,pear two &quot;quotes&quot; 0
+4 10 apple,pear two &quot;quotes&quot; 0
+4 11 apple,pear two &quot;quotes&quot; 0
+4 12 apple,pear two &quot;quotes&quot; 0
+4 13 apple,pear two &quot;quotes&quot; 0
+4 14 apple,pear two &quot;quotes&quot; 0
+4 15 apple,pear two &quot;quotes&quot; 0
+</pre>
+          </details>
+          <p class="sources">
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/direct-csv.c"
+              >Direct check</a
+            >
+            ·
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/clients/csv.py"
+              >Python workload</a
+            >
+          </p>
+        </section>
+        <section>
+          <h2>Client performance</h2>
+          <p class="muted">Median launch to exit · lower is faster</p>
+          <div class="bars">
+            <div class="bar">
+              <span>ZX interpreter</span>
+              <div><i style="width: 53.394%"></i></div>
+              <b>9.97 ms</b>
+            </div>
+            <div class="bar">
+              <span>CPython</span>
+              <div><i style="width: 100%"></i></div>
+              <b>18.67 ms</b>
+            </div>
+          </div>
+          <p>
+            Nine fresh Linux processes per runtime, including startup, imports and the
+            full workload. Compilation is excluded.
+          </p>
+          <dl>
+            <div>
+              <dt>ZX peak RSS</dt>
+              <dd>8.79 MiB</dd>
+            </div>
+            <div>
+              <dt>CPython peak RSS</dt>
+              <dd>14.29 MiB</dd>
+            </div>
+            <div>
+              <dt>ZX object allocations</dt>
+              <dd>3,847</dd>
+            </div>
+            <div>
+              <dt>ZX peak objects</dt>
+              <dd>3,498</dd>
+            </div>
+          </dl>
+          <small
+            >Memory covers the whole client process. ZX object counts come from a
+            separate profiling run.</small
+          >
+        </section>
+      </div>
+      <section class="connections">
+        <div>
+          <h2>Used by 1 package</h2>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/python-csv">python-csv</a>
+          </div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags"><a href="/core/text">text</a></div>
+        </div>
+      </section>
+      <section class="notes">
+        <h2>Related compatibility reports</h2>
+        <div class="tags"><a href="/coverage">All compatibility reports</a></div>
+        <p>
+          2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/benchmarks/core/"
+            >Method</a
+          >
+        </p>
+        <details>
+          <summary>ZX image SHA-256</summary>
+          <code>847e9e127904b0b5574bc764a91cc77c8b5cce56ddc2fa9f0928b16efe10e516</code>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <a href="/coverage">Compatibility coverage</a
+      ><a href="/modules">Module inventory</a>
+      <a href="/assets/core-results.json" download>Download measurements</a
+      ><a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

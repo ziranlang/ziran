@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Exercise JIT code retirement across exceptions, recursive calls and shutdown
+  in the [optional backend experiment](plans/zx04/reentry.md#retiring-a-live-entry).
+
 - Use the same ZX entry and export rules when linking and running images.
   Scripts with an unused default export slot no longer pull in unrelated
   host services. Preserve Buffer method overrides, typed array access in

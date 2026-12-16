@@ -62,6 +62,28 @@ typedef struct {
 
 static size_t allocations, callbacks, reads, exceptions, collections;
 
+#ifdef PROBE_ADAPTIVE
+static size_t retire_at, deferred, released, subsequent;
+static int retiring;
+
+/* This experiment admits one synchronous visitor on a single runtime thread.
+ * Exceptions skip normal C returns, so check the runtime's live frame chain
+ * at the next dispatch instead of decrementing a counter on normal return. */
+static void drain_visitor(ZxRuntime *r, Kernel *k) {
+  for (ZxFrame *f = r->frame; f; f = f->parent) {
+    ZxValue fn = f->closure;
+    if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_CLOSURE &&
+        fn.heap->function == k->id) {
+      ++deferred;
+      return;
+    }
+  }
+  probe_release(k->handle);
+  k->handle = NULL;
+  ++released;
+}
+#endif
+
 static double make_pair(void *opaque, double x, double y) {
   Activation *a = opaque;
   ZxValue items[] = {zx_number(x), zx_number(y)};
@@ -88,6 +110,11 @@ static double callback(void *opaque, double y, double unused) {
     ++callbacks;
   }
 #ifdef PROBE_ADAPTIVE
+  if (retire_at && callbacks == retire_at) {
+    /* Unpublish now. The native return address still belongs to the visitor. */
+    kernels[0].entry = NULL;
+    retiring = 1;
+  }
   return number(zx_call_sync_closure(a->runtime, a->frame->locals[0], args, 2));
 #else
   return number(zx_call(a->runtime, a->frame->locals[0], args, 2));
@@ -129,6 +156,13 @@ static size_t now_ns(void) {
 }
 
 static int specialized(ZxRuntime *r, Kernel *k, ZxValue fn) {
+  if (retiring) {
+    if (k->handle) {
+      drain_visitor(r, k);
+    }
+    ++subsequent;
+    return 0;
+  }
   if (cold < 128) {
     ++cold;
     return 0;
@@ -213,6 +247,14 @@ zx_bind_aot_v2(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t 
   }
   profile = getenv("ZX_PROBE_PROFILE") != NULL;
 #ifdef PROBE_ADAPTIVE
+  const char *request = getenv("ZX_PROBE_RETIRE");
+  if (profile && request) {
+    char *end;
+    retire_at = strtoul(request, &end, 10);
+    if (!retire_at || *end) {
+      return 0;
+    }
+  }
   if (COUNT != 1 || kernels[0].kind != 3 || !r->program.functions[kernels[0].id].code ||
       kernels[0].count > 128) {
     return 0;
@@ -236,7 +278,8 @@ zx_bind_aot_v2(ZxRuntime *r, const char *digest, const uint32_t *layout, size_t 
 
 __attribute__((destructor)) static void close_probe(void) {
 #ifdef PROBE_ADAPTIVE
-  if (profile && kernels[0].handle) {
+  int at_shutdown = kernels[0].handle != NULL;
+  if (!retire_at && profile && at_shutdown) {
     fprintf(stderr, "tier\t%zu\t%zu\t%zu\t%zu\t%zu\n", cold, misses, promoted,
             compile_ns, probe_bytes(kernels[0].handle));
   }
@@ -251,7 +294,16 @@ __attribute__((destructor)) static void close_probe(void) {
       fprintf(stderr, "probe\t%u\t%zu\n", k->id, k->calls);
     }
 #ifdef PROBE_JIT
-    probe_release(k->handle);
+    if (k->handle) {
+      probe_release(k->handle);
+      k->handle = NULL;
+    }
 #endif
   }
+#ifdef PROBE_ADAPTIVE
+  if (retire_at) {
+    fprintf(stderr, "retire\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%zu\t%d\n", cold, misses,
+            promoted, callbacks, deferred, subsequent, released, at_shutdown);
+  }
+#endif
 }

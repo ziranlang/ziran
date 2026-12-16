@@ -1,0 +1,878 @@
+{
+  "numeric": {
+    "image": "cc96771d4d5b7f20f5154fdbd78273af83ed1de2ee4e95abb5cb29eaebfa9b09",
+    "runner": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
+    "total": 7,
+    "eligible": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "rejected": {
+      "0": "captures, convention or return",
+      "6": "parameter types"
+    },
+    "jit_library_bytes": 4515576,
+    "control_package_ms": 366.349553,
+    "modes": {
+      "typed-c": {
+        "object_ms": 67.429996,
+        "bytes": 34640,
+        "sha256": "522cc9159d02d127fa2f9d905e7d853c3aa4a67a10e5f904b1292bf380bc3139",
+        "wrappers": {
+          "1": 1,
+          "2": 200000,
+          "3": 200000,
+          "4": 200001,
+          "5": 2003
+        },
+        "profile": [
+          "0\t0\t1",
+          "1\t0\t1",
+          "2\t0\t200000",
+          "3\t0\t200000",
+          "4\t0\t200001",
+          "5\t0\t2003",
+          "6\t0\t1",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          30.345996,
+          30.033605,
+          31.210018,
+          29.619295,
+          26.909269,
+          30.623747
+        ],
+        "median_ms": 30.1898005,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 43,
+          "accounted_bytes": 4580,
+          "peak_objects": 43,
+          "end_objects": 43,
+          "collections": 1,
+          "gc_ns": 2580,
+          "longest_gc_ns": 2580
+        }
+      },
+      "llvm": {
+        "object_ms": 64.53203,
+        "arm_qemu_sha256": "bc295f8d86a45f1a3bb25cb5ff8c6dcfc96bd21f5b15ce79c0d5a0b0dc548548",
+        "bytes": 34640,
+        "sha256": "20ff1b7be37a7344db973b3ea1fbfeef02ca971eeb0652a5924295e77375663b",
+        "wrappers": {
+          "1": 1,
+          "2": 200000,
+          "3": 200000,
+          "4": 200001,
+          "5": 2003
+        },
+        "profile": [
+          "0\t0\t1",
+          "1\t0\t1",
+          "2\t0\t200000",
+          "3\t0\t200000",
+          "4\t0\t200001",
+          "5\t0\t2003",
+          "6\t0\t1",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          30.506317,
+          33.292152,
+          30.572195,
+          31.392877,
+          29.171433,
+          32.932521
+        ],
+        "median_ms": 30.982536,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 43,
+          "accounted_bytes": 4580,
+          "peak_objects": 43,
+          "end_objects": 43,
+          "collections": 1,
+          "gc_ns": 2600,
+          "longest_gc_ns": 2600
+        }
+      },
+      "clif": {
+        "object_ms": 1.327803,
+        "arm_qemu_sha256": "e7811766be549d141648bf68157cc9c674ece403be236b28ee129854ffa86789",
+        "bytes": 34712,
+        "sha256": "76b9045752acf20e44fd4772d5163f05994189855c47a83d2c8c134af658d954",
+        "wrappers": {
+          "1": 1,
+          "2": 200000,
+          "3": 200000,
+          "4": 200001,
+          "5": 2003
+        },
+        "profile": [
+          "0\t0\t1",
+          "1\t0\t1",
+          "2\t0\t200000",
+          "3\t0\t200000",
+          "4\t0\t200001",
+          "5\t0\t2003",
+          "6\t0\t1",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          31.432348,
+          31.477788,
+          34.071644,
+          34.276764,
+          28.489642,
+          29.419355
+        ],
+        "median_ms": 31.455068,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 43,
+          "accounted_bytes": 4580,
+          "peak_objects": 43,
+          "end_objects": 43,
+          "collections": 1,
+          "gc_ns": 7160,
+          "longest_gc_ns": 7160
+        }
+      },
+      "jit": {
+        "object_ms": null,
+        "bytes": 34672,
+        "sha256": "e506e50306d1135e0d5494720bd9947525c893bcf16f14798f664281e7081fc8",
+        "wrappers": {
+          "1": 1,
+          "2": 200000,
+          "3": 200000,
+          "4": 200001,
+          "5": 2003
+        },
+        "profile": [
+          "0\t0\t1",
+          "1\t0\t1",
+          "2\t0\t200000",
+          "3\t0\t200000",
+          "4\t0\t200001",
+          "5\t0\t2003",
+          "6\t0\t1",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          32.679211,
+          30.483437,
+          34.666976,
+          41.750711,
+          30.781478,
+          35.880527
+        ],
+        "median_ms": 33.6730935,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 43,
+          "accounted_bytes": 4580,
+          "peak_objects": 43,
+          "end_objects": 43,
+          "collections": 1,
+          "gc_ns": 4850,
+          "longest_gc_ns": 4850
+        }
+      },
+      "scan-only": {
+        "object_ms": 65.01696,
+        "bytes": 29512,
+        "sha256": "5a3b04ec7f10e302bb4edd5c3d184fb2ec3c8be1acfbea0e5369b3f89f452112",
+        "wrappers": {
+          "5": 2003
+        },
+        "profile": [
+          "0\t0\t1",
+          "1\t0\t600001",
+          "2\t0\t200001",
+          "3\t0\t200000",
+          "4\t0\t200001",
+          "5\t0\t2003",
+          "6\t0\t1",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          41.56295,
+          44.993417,
+          42.210082,
+          39.784486,
+          42.092842,
+          45.709719
+        ],
+        "median_ms": 42.151461999999995,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 43,
+          "accounted_bytes": 4580,
+          "peak_objects": 43,
+          "end_objects": 43,
+          "collections": 1,
+          "gc_ns": 3230,
+          "longest_gc_ns": 3230
+        }
+      },
+      "control": {
+        "bytes": 29048,
+        "sha256": "303e42e9c72fd641d39cd0b9bdae1a169b93fc0ea32f18a362b604766671f31b",
+        "wrappers": {},
+        "profile": [
+          "0\t0\t1",
+          "1\t0\t600001",
+          "2\t0\t200001",
+          "3\t0\t200000",
+          "4\t0\t200001",
+          "5\t0\t2003",
+          "6\t0\t1",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          39.140924,
+          40.036108,
+          43.235084,
+          46.462001,
+          40.475237,
+          39.955537
+        ],
+        "median_ms": 40.2556725,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 43,
+          "accounted_bytes": 4580,
+          "peak_objects": 43,
+          "end_objects": 43,
+          "collections": 1,
+          "gc_ns": 2850,
+          "longest_gc_ns": 2850
+        }
+      }
+    },
+    "functions": [
+      {
+        "name": "<init>",
+        "module": "fixture.ts"
+      },
+      {
+        "name": "poly",
+        "module": "fixture.ts"
+      },
+      {
+        "name": "delta",
+        "module": "fixture.ts"
+      },
+      {
+        "name": "difference",
+        "module": "fixture.ts"
+      },
+      {
+        "name": "apply",
+        "module": "fixture.ts"
+      },
+      {
+        "name": "sum",
+        "module": "fixture.ts"
+      },
+      {
+        "name": "main",
+        "module": "fixture.ts"
+      }
+    ],
+    "output": [
+      "0",
+      "125710",
+      "125945",
+      "1356206305",
+      "252137028",
+      "90",
+      "5"
+    ],
+    "source_controls": {
+      "native": {
+        "sha256": "8525b059d4f058549ca0444b669a7bbdd673c5a2eb4647a816c2251867cbad7a",
+        "bytes": 16296,
+        "samples_ms": [
+          3.145087,
+          3.759669,
+          2.976606,
+          4.34029,
+          3.300176,
+          4.297569
+        ],
+        "warm_ms": [
+          2.307565,
+          2.340715,
+          2.381825,
+          2.342615,
+          2.362265,
+          2.273415
+        ],
+        "median_ms": 3.5299225,
+        "warm_median_ms": 2.341665
+      },
+      "wasm": {
+        "sha256": "48b0df3fb5f60c560a366dd259611d919c7640dc38fe46dc47f227043e230cec",
+        "bytes": 991,
+        "samples_ms": [
+          40.941109,
+          38.263013,
+          40.527858,
+          38.422904,
+          35.349687,
+          37.219401
+        ],
+        "warm_ms": [
+          2.297375,
+          2.057514,
+          2.152575,
+          2.218415,
+          2.288795,
+          2.243285
+        ],
+        "median_ms": 38.3429585,
+        "warm_median_ms": 2.23085
+      }
+    }
+  },
+  "effects": {
+    "image": "9973b23b9029f758d2552419984bbb94dd36022bcc4574338df2fbe780c7a912",
+    "runner": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
+    "total": 19,
+    "eligible": [
+      13
+    ],
+    "rejected": {
+      "0": "parameter types",
+      "1": "parameter types",
+      "2": "parameter types",
+      "3": "parameter types",
+      "4": "parameter types",
+      "5": "parameter types",
+      "6": "parameter types",
+      "7": "parameter types",
+      "8": "parameter types",
+      "9": "parameter types",
+      "10": "captures, convention or return",
+      "11": "captures, convention or return",
+      "12": "captures, convention or return",
+      "14": "parameter types",
+      "15": "captures, convention or return",
+      "16": "captures, convention or return",
+      "17": "captures, convention or return",
+      "18": "captures, convention or return"
+    },
+    "jit_library_bytes": 4515576,
+    "control_package_ms": 766.846991,
+    "modes": {
+      "typed-c": {
+        "object_ms": 64.134364,
+        "effects": {
+          "allocations": 20641,
+          "callbacks": 20641,
+          "reads": 19349,
+          "throws": 646,
+          "collections": 81
+        },
+        "bytes": 88040,
+        "sha256": "33bc062d5d3d9ac00bc64f432b76fe139aaefb7ca68bb3ead2d8c26d579e04f8",
+        "wrappers": {
+          "13": 20641
+        },
+        "profile": [
+          "0\t0\t41284",
+          "1\t0\t3",
+          "2\t0\t20642",
+          "3\t0\t20642",
+          "4\t0\t20642",
+          "5\t0\t41284",
+          "6\t0\t20642",
+          "7\t0\t20642",
+          "9\t0\t41284",
+          "10\t0\t1",
+          "11\t0\t1",
+          "12\t0\t1",
+          "13\t0\t20641",
+          "14\t0\t1",
+          "15\t0\t20641",
+          "16\t0\t484",
+          "17\t0\t20000",
+          "18\t0\t1292",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          104.375608,
+          107.346096,
+          100.941252,
+          106.538064,
+          103.113626,
+          104.137139
+        ],
+        "median_ms": 104.2563735,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 412215,
+          "accounted_bytes": 38714972,
+          "peak_objects": 1221,
+          "end_objects": 790,
+          "collections": 367,
+          "gc_ns": 2530205,
+          "longest_gc_ns": 31280
+        }
+      },
+      "llvm": {
+        "object_ms": 67.110701,
+        "arm_qemu_sha256": "268fce7dec477e845ec6e36a6f0e24259bd1b2d320315f1f559ff9b5b79d373f",
+        "effects": {
+          "allocations": 20641,
+          "callbacks": 20641,
+          "reads": 19349,
+          "throws": 646,
+          "collections": 81
+        },
+        "bytes": 88040,
+        "sha256": "adb084f4243f7cf0fc2084218f39a17365f8db92379ff212aa69813098423bcd",
+        "wrappers": {
+          "13": 20641
+        },
+        "profile": [
+          "0\t0\t41284",
+          "1\t0\t3",
+          "2\t0\t20642",
+          "3\t0\t20642",
+          "4\t0\t20642",
+          "5\t0\t41284",
+          "6\t0\t20642",
+          "7\t0\t20642",
+          "9\t0\t41284",
+          "10\t0\t1",
+          "11\t0\t1",
+          "12\t0\t1",
+          "13\t0\t20641",
+          "14\t0\t1",
+          "15\t0\t20641",
+          "16\t0\t484",
+          "17\t0\t20000",
+          "18\t0\t1292",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          98.015966,
+          100.37606,
+          93.836417,
+          100.749911,
+          95.356191,
+          103.005157
+        ],
+        "median_ms": 99.196013,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 412215,
+          "accounted_bytes": 38714972,
+          "peak_objects": 1221,
+          "end_objects": 790,
+          "collections": 367,
+          "gc_ns": 2769535,
+          "longest_gc_ns": 79500
+        }
+      },
+      "clif": {
+        "object_ms": 0.766591,
+        "arm_qemu_sha256": "281a189be464fa843ea4510c34bf33f5f5c44ea0b2a4a56c12f5ef640b237da7",
+        "effects": {
+          "allocations": 20641,
+          "callbacks": 20641,
+          "reads": 19349,
+          "throws": 646,
+          "collections": 81
+        },
+        "bytes": 88016,
+        "sha256": "6fbd7367d9001a497b614e4e43203552c947ebdbf63c20fe01ac26999eed590d",
+        "wrappers": {
+          "13": 20641
+        },
+        "profile": [
+          "0\t0\t41284",
+          "1\t0\t3",
+          "2\t0\t20642",
+          "3\t0\t20642",
+          "4\t0\t20642",
+          "5\t0\t41284",
+          "6\t0\t20642",
+          "7\t0\t20642",
+          "9\t0\t41284",
+          "10\t0\t1",
+          "11\t0\t1",
+          "12\t0\t1",
+          "13\t0\t20641",
+          "14\t0\t1",
+          "15\t0\t20641",
+          "16\t0\t484",
+          "17\t0\t20000",
+          "18\t0\t1292",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          104.68205,
+          101.815624,
+          101.055312,
+          105.917973,
+          101.111482,
+          110.344561
+        ],
+        "median_ms": 103.24883700000001,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 412215,
+          "accounted_bytes": 38714972,
+          "peak_objects": 1221,
+          "end_objects": 790,
+          "collections": 367,
+          "gc_ns": 2809017,
+          "longest_gc_ns": 36750
+        }
+      },
+      "jit": {
+        "object_ms": null,
+        "effects": {
+          "allocations": 20641,
+          "callbacks": 20641,
+          "reads": 19349,
+          "throws": 646,
+          "collections": 81
+        },
+        "bytes": 88288,
+        "sha256": "abdfa980015796af8e5356ed3cd70b1abea4a417b95307364f0caee57feaf9c8",
+        "wrappers": {
+          "13": 20641
+        },
+        "profile": [
+          "0\t0\t41284",
+          "1\t0\t3",
+          "2\t0\t20642",
+          "3\t0\t20642",
+          "4\t0\t20642",
+          "5\t0\t41284",
+          "6\t0\t20642",
+          "7\t0\t20642",
+          "9\t0\t41284",
+          "10\t0\t1",
+          "11\t0\t1",
+          "12\t0\t1",
+          "13\t0\t20641",
+          "14\t0\t1",
+          "15\t0\t20641",
+          "16\t0\t484",
+          "17\t0\t20000",
+          "18\t0\t1292",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          102.399654,
+          101.202632,
+          85.82786,
+          112.039205,
+          106.253633,
+          102.692056
+        ],
+        "median_ms": 102.54585499999999,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 412215,
+          "accounted_bytes": 38714972,
+          "peak_objects": 1221,
+          "end_objects": 790,
+          "collections": 367,
+          "gc_ns": 2938238,
+          "longest_gc_ns": 15530
+        }
+      },
+      "adaptive": {
+        "object_ms": null,
+        "tier": {
+          "cold": 128,
+          "misses": 484,
+          "promoted": 20029,
+          "compile_ns": 517441,
+          "code_bytes": 188
+        },
+        "effects": {
+          "allocations": 20029,
+          "callbacks": 20029,
+          "reads": 18777,
+          "throws": 626,
+          "collections": 78
+        },
+        "bytes": 93000,
+        "sha256": "7692a1b64939010af8bda35e6dbe0d29a85fe4d69fbb92d710887597c99db308",
+        "wrappers": {
+          "13": 20641
+        },
+        "profile": [
+          "0\t0\t41284",
+          "1\t0\t3",
+          "2\t0\t20642",
+          "3\t0\t20642",
+          "4\t0\t20642",
+          "5\t0\t41284",
+          "6\t0\t20642",
+          "7\t0\t20642",
+          "9\t0\t41284",
+          "10\t0\t1",
+          "11\t0\t1",
+          "12\t0\t1",
+          "13\t0\t20641",
+          "14\t0\t1",
+          "15\t0\t20641",
+          "16\t0\t484",
+          "17\t0\t20000",
+          "18\t0\t1292",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          101.661753,
+          101.350663,
+          105.893942,
+          101.768244,
+          114.75187,
+          105.212781
+        ],
+        "median_ms": 103.4905125,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 412215,
+          "accounted_bytes": 38714972,
+          "peak_objects": 1221,
+          "end_objects": 790,
+          "collections": 367,
+          "gc_ns": 2749776,
+          "longest_gc_ns": 11890
+        },
+        "compile_samples_ns": [
+          509621,
+          590612,
+          599331,
+          447710,
+          459961,
+          618161,
+          551551,
+          663031,
+          459561,
+          471311,
+          480581,
+          492711,
+          488952,
+          503201,
+          480901,
+          633891,
+          725921,
+          539891,
+          485981,
+          449211,
+          529071,
+          707201,
+          520991,
+          710852,
+          491841,
+          418970,
+          455530,
+          420571,
+          432891,
+          462571
+        ],
+        "retirement": {
+          "callback_throw": {
+            "cold": 128,
+            "misses": 0,
+            "promoted": 28,
+            "callbacks": 28,
+            "deferred": 0,
+            "subsequent": 20485,
+            "released_before_exit": 1,
+            "live_at_shutdown": 0
+          },
+          "visitor_throw": {
+            "cold": 128,
+            "misses": 0,
+            "promoted": 29,
+            "callbacks": 29,
+            "deferred": 0,
+            "subsequent": 20484,
+            "released_before_exit": 1,
+            "live_at_shutdown": 0
+          },
+          "before_reentry": {
+            "cold": 128,
+            "misses": 0,
+            "promoted": 30,
+            "callbacks": 30,
+            "deferred": 1,
+            "subsequent": 20483,
+            "released_before_exit": 1,
+            "live_at_shutdown": 0
+          },
+          "inside_reentry": {
+            "cold": 128,
+            "misses": 0,
+            "promoted": 31,
+            "callbacks": 31,
+            "deferred": 0,
+            "subsequent": 20482,
+            "released_before_exit": 1,
+            "live_at_shutdown": 0
+          },
+          "shutdown": {
+            "cold": 128,
+            "misses": 484,
+            "promoted": 20029,
+            "callbacks": 20029,
+            "deferred": 0,
+            "subsequent": 0,
+            "released_before_exit": 0,
+            "live_at_shutdown": 1
+          }
+        }
+      },
+      "control": {
+        "bytes": 87232,
+        "sha256": "9dc4984cb68b35116a37a8daab8806a7f8f83c48be2e193e3ebc7cb6d55096f4",
+        "wrappers": {},
+        "profile": [
+          "0\t0\t41284",
+          "1\t0\t3",
+          "2\t0\t20642",
+          "3\t0\t20642",
+          "4\t0\t20642",
+          "5\t0\t41284",
+          "6\t0\t20642",
+          "7\t0\t20642",
+          "9\t0\t41284",
+          "10\t0\t1",
+          "11\t0\t1",
+          "12\t0\t1",
+          "13\t0\t20641",
+          "14\t0\t1",
+          "15\t0\t20641",
+          "16\t0\t484",
+          "17\t0\t20000",
+          "18\t0\t1292",
+          "loaded\t0\t0"
+        ],
+        "samples_ms": [
+          103.018086,
+          113.494728,
+          96.884233,
+          100.783531,
+          102.808356,
+          107.212845
+        ],
+        "median_ms": 102.913221,
+        "heap": {
+          "schema": 1,
+          "allocated_objects": 412215,
+          "accounted_bytes": 38714972,
+          "peak_objects": 1221,
+          "end_objects": 790,
+          "collections": 367,
+          "gc_ns": 2901853,
+          "longest_gc_ns": 21160
+        }
+      }
+    },
+    "functions": [
+      {
+        "name": "__c_block_new",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "__c_string_copy",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "zx_bytes_encode_hex",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "encode",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "hex_chunk",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "read_byte",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "valid_bytes",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "require_array",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "__zxv_decode_utf8",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "zx_hex_encode_byte",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "__c_init",
+        "module": "../../../modules/bytes/bytes.c"
+      },
+      {
+        "name": "<init>",
+        "module": "../../../modules/bytes/hex.ts"
+      },
+      {
+        "name": "<init>",
+        "module": "effects.ts"
+      },
+      {
+        "name": "visit",
+        "module": "effects.ts"
+      },
+      {
+        "name": "main",
+        "module": "effects.ts"
+      },
+      {
+        "name": "<lambda>",
+        "module": "effects.ts"
+      },
+      {
+        "name": "<lambda>",
+        "module": "effects.ts"
+      },
+      {
+        "name": "<try>",
+        "module": "effects.ts"
+      },
+      {
+        "name": "<catch>",
+        "module": "effects.ts"
+      }
+    ],
+    "output": [
+      "20641",
+      "18708",
+      "646",
+      "646",
+      "484",
+      "641",
+      "2760231",
+      "4b04",
+      "4b04"
+    ]
+  }
+}

@@ -384,8 +384,9 @@ Cranelift modes are isolated experiments.
       on another consumer with original native C and Wasm controls. Lowering
       the two leaf functions alone slowed the numeric fixture. Test the
       caller and its callees together.
-- [ ] Verify suspension, host reentry and retirement during shutdown before
-      any production use of adaptive entries.
+- [ ] Verify suspended frames, host reentry and guest shutdown before any
+      production use of adaptive entries. [Synchronous retirement](reentry.md#retiring-a-live-entry)
+      covers one runtime thread and process shutdown.
 
 Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source

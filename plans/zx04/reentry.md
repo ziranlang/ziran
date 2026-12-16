@@ -146,3 +146,40 @@ Portable web, portable C and packaged C agreed. With undefined behavior and
 float-cast overflow sanitizers enabled, 1.2 million comparisons matched `fmod`
 bit for bit or returned NaN on both sides. No Shovey timing follows from
 these Number workloads.
+
+## Retiring a live entry
+
+The [retirement runs](retirement-samples.json) request removal inside a
+callback while the caller still needs its generated return address. The
+adapter immediately unpublishes the entry. It frees the code on a later
+dispatch only when no visitor remains on the runtime frame chain. Checking
+live frames also handles an exception that bypasses a normal C return.
+The last-call case releases the handle in the library destructor.
+
+| Request during | Compiled visits | Later portable visits | Deferrals | Released by |
+| --- | ---: | ---: | ---: | --- |
+| Throwing callback | 28 | 20,485 | 0 | Next dispatch |
+| Callback that makes the visitor throw | 29 | 20,484 | 0 | Next dispatch |
+| Callback about to reenter | 30 | 20,483 | 1 | Next outer dispatch |
+| Nested callback | 31 | 20,482 | 0 | Next outer dispatch |
+| Last callback | 20,029 | 0 | 0 | Process shutdown |
+
+Each process began with 128 portable visits. The last process also had 484
+portable visits for changed targets before removal. All five processes
+matched the Node reference, including 20,641 visits, both sets of 646
+exceptions, 641 nested calls, checksum and retained object data. The
+recursive dispatch in the third row took the portable path while its
+compiled caller was still live. No new compiled call entered after removal.
+
+In a separate six-round timing run without removal, adaptive execution took
+103.491 ms against 102.913 ms for the SDK and won three pairs. The ordinary
+profiles again covered seven application and 11 of 12 imported bodies. Only
+the visitor used the experimental backend. The numeric check covered all
+seven bodies with five eligible for direct lowering. Native C, original Wasm
+and both ARM64 object checks under QEMU agreed with their references.
+
+These checks cover one synchronous runtime on Linux x86-64. A suspended
+frame may be absent from the active chain. A production design must account
+for suspended tasks and host-held references before reclaiming code, and
+verify guest shutdown while the embedding process stays alive. Production
+execution defaults remain unchanged.

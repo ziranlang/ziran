@@ -4,13 +4,23 @@ import re
 import sys
 from xml.etree import ElementTree as ET
 
-source, permissions, output, edition = sys.argv[1:]
+source, permissions, output, edition = sys.argv[1:5]
+minimum = int(sys.argv[5]) if len(sys.argv) > 5 else 21
 android = 'http://schemas.android.com/apk/res/android'
 tools = 'http://schemas.android.com/tools'
 ET.register_namespace('android', android)
 ET.register_namespace('tools', tools)
 manifest = ET.parse(source)
 root = manifest.getroot()
+# aapt2's --min-sdk-version only supplies a missing value. A host manifest
+# can already declare API 21 even when the selected native code needs 28.
+if minimum > 21:
+    sdk = root.find('uses-sdk')
+    if sdk is None:
+        sdk = ET.SubElement(root, 'uses-sdk')
+    key = f'{{{android}}}minSdkVersion'
+    sdk.set(key, str(max(minimum, int(sdk.get(key, '1')))))
+
 name = f'{{{android}}}name'
 declared = set()
 for entry in root.findall('uses-permission'):

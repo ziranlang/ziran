@@ -312,8 +312,8 @@ if [ "$NEEDS_SQLITE" = 1 ]; then
     fi
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
-if [ -s "$BUILD/services.permissions" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
-    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION"
+if [ -n "$GUEST_LLVM" ] || [ -s "$BUILD/services.permissions" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
+    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION" "$MIN_SDK"
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 
@@ -537,7 +537,7 @@ if [ "$RUNNER" = 1 ]; then
 fi
 sed '/^$/d' "$BUILD/services.java" >>"$BUILD/java-sources"
 javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
-"$BT/d8" --release --min-api 21 --lib "$JAR" \
+"$BT/d8" --release --min-api "$MIN_SDK" --lib "$JAR" \
     --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
 
 if [ "$EDITION" = fdroid ]; then

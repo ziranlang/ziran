@@ -179,13 +179,17 @@ def is_external_service(service, descriptor, link_service):
     return True
 
 
-def validate_web_packages(value, label, service_path):
+def validate_web_options(value, label, service_path):
     packages = value.get("packages", [])
     if not isinstance(packages, list) or any(
         not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_]+", name)
         for name in packages
     ):
         raise PackageError("invalid %s.packages in %s" % (label, service_path))
+    # Match the portable browser service contract in tools/web/services.ts.
+    features = value.get("features", [])
+    if not isinstance(features, list) or any(name != "host-suspension" for name in features):
+        raise PackageError("invalid %s.features in %s" % (label, service_path))
 
 
 def service_referenced_files(root, service_path, link_service, module_name):
@@ -273,21 +277,21 @@ def service_referenced_files(root, service_path, link_service, module_name):
         elif key == "webExecutor":
             if (
                 not isinstance(value, dict)
-                or set(value) - {"sources", "register", "packages"}
+                or set(value) - {"sources", "register", "packages", "features"}
                 or not {"sources", "register"} <= set(value)
                 or not isinstance(value["register"], str)
                 or not SYMBOL_RE.fullmatch(value["register"])
                 or not isinstance(value["sources"], list)
             ):
                 raise PackageError("invalid browser executor descriptor: %s" % service_path)
-            validate_web_packages(value, "webExecutor", service_path)
+            validate_web_options(value, "webExecutor", service_path)
             for item in value["sources"]:
                 if not isinstance(item, str) or not item.endswith(".c"):
                     raise PackageError("browser executor source must end in .c: %r" % item)
                 add(item, "webExecutor.sources")
         elif key == "web" and isinstance(value, dict):
             if (
-                set(value) - {"sources", "adapter", "register", "packages", "files"}
+                set(value) - {"sources", "adapter", "register", "packages", "features", "files"}
                 or not {"sources", "adapter", "register"} <= set(value)
                 or not isinstance(value["sources"], list)
                 or not value["sources"]
@@ -297,7 +301,7 @@ def service_referenced_files(root, service_path, link_service, module_name):
                 or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value["register"])
             ):
                 raise PackageError("invalid browser C service descriptor: %s" % service_path)
-            validate_web_packages(value, "web", service_path)
+            validate_web_options(value, "web", service_path)
             add_native_files(root, service_path, module_name, value.get("files", []), files)
             for item in value["sources"]:
                 if not isinstance(item, str) or not item.endswith(".c"):

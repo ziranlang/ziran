@@ -92,7 +92,7 @@ NOTES = {
     'text/format': 'Fill one or two %d placeholders with numbers in argument order.',
     'text/marked': 'Parse Markdown or inline text. Use the lexer and parser separately to inspect tokens, or configure an instance with extensions.',
     'text/markdown': 'Produce display or editable lines. For incremental processing, pass the cursor to the next step.',
-    'text/utf8': 'Convert between strings and UTF-8 byte arrays. Decoding can return undefined. For cell widths, choose whether ambiguous characters count as wide.',
+    'text/utf8': 'byteLength counts the bytes written by encodeUtf8. For example, café takes five bytes and four display cells. Lua strings are read as UTF-8. decodeUtf8 returns undefined for malformed sequences or invalid byte values. Set ambiguousWide to count ambiguous characters as two cells.',
     'time/calendar': 'Convert between Gregorian YYYYMMDD integers and day ordinals. Use ordinals for arithmetic and lastDayOfMonth for calendar boundaries.',
     'time/duration': 'Format elapsed seconds as whole hours or minutes with a two-digit remainder.',
     'time/month': 'Offset a month across year boundaries and build a calendar grid with a chosen first weekday.',

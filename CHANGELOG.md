@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Count Lua UTF-8 bytes and terminal cells correctly in the shared text module.
+  Package HTTP browser providers with their `host-suspension` feature intact.
+
 - Omit unused LLVM helper operands in packaged and in-app ZX04 code. The
   [Shovey rules library](plans/zx04/llvm.md#zx04-helper-operands) shrank by 80 KiB.
 

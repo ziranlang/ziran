@@ -7,6 +7,60 @@
 
 #include "../../modules/crypto/sha256.h"
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <cpuid.h>
+#include <immintrin.h>
+
+static inline int zx_has_sha_ni(void) {
+  unsigned a, b, c, d;
+  return __get_cpuid(1, &a, &b, &c, &d) && (c & bit_SSSE3) &&
+         __get_cpuid_count(7, 0, &a, &b, &c, &d) && (b & (1u << 29));
+}
+
+/* SHA256RNDS2 takes the working state in ABEF and CDGH order. Keep it in
+   registers across blocks. Only the first 16 words need a byte swap. */
+__attribute__((target("sha,ssse3"))) static void
+zx_sha256_blocks_ni(uint32_t state[8], const unsigned char *bytes, size_t blocks) {
+  const __m128i reverse =
+      _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12);
+  __m128i abcd = _mm_shuffle_epi32(_mm_loadu_si128((const __m128i *)state), 0x1b);
+  __m128i efgh = _mm_shuffle_epi32(_mm_loadu_si128((const __m128i *)(state + 4)), 0x1b);
+  __m128i abef = _mm_unpackhi_epi64(efgh, abcd);
+  __m128i cdgh = _mm_unpacklo_epi64(efgh, abcd);
+  for (; blocks; blocks--, bytes += 64) {
+    __m128i first = abef, second = cdgh;
+    __m128i w[4];
+#if defined(__clang__)
+#pragma clang loop unroll(full)
+#elif __GNUC__ >= 8
+#pragma GCC unroll 16
+#endif
+    for (unsigned i = 0; i < 16; i++) {
+      unsigned j = i & 3;
+      if (i < 4) {
+        w[j] = _mm_shuffle_epi8(_mm_loadu_si128((const __m128i *)(bytes + 16 * j)),
+                                reverse);
+      } else {
+        __m128i next = _mm_sha256msg1_epu32(w[j], w[(j + 1) & 3]);
+        __m128i last = w[(j + 3) & 3];
+        next = _mm_add_epi32(next, _mm_alignr_epi8(last, w[(j + 2) & 3], 4));
+        w[j] = _mm_sha256msg2_epu32(next, last);
+      }
+      __m128i rounds =
+          _mm_add_epi32(w[j], _mm_loadu_si128((const __m128i *)(zx_sha256_k + 4 * i)));
+      cdgh = _mm_sha256rnds2_epu32(cdgh, abef, rounds);
+      abef = _mm_sha256rnds2_epu32(abef, cdgh, _mm_shuffle_epi32(rounds, 0x0e));
+    }
+    abef = _mm_add_epi32(abef, first);
+    cdgh = _mm_add_epi32(cdgh, second);
+  }
+  abcd = _mm_unpackhi_epi64(cdgh, abef);
+  efgh = _mm_unpacklo_epi64(cdgh, abef);
+  _mm_storeu_si128((__m128i *)state, _mm_shuffle_epi32(abcd, 0x1b));
+  _mm_storeu_si128((__m128i *)(state + 4), _mm_shuffle_epi32(efgh, 0x1b));
+}
+#endif
+
 typedef struct {
   uint32_t state[8];
   uint64_t length;
@@ -32,6 +86,14 @@ static inline void zx_sha256_update(ZxSha256 *hash, const void *data, size_t len
       zx_sha256_compress(hash->state, hash->block);
     }
   }
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+  /* Avoid the CPU feature query for short names, headers and partial blocks. */
+  if (length >= 1024 && zx_has_sha_ni()) {
+    zx_sha256_blocks_ni(hash->state, bytes, length / 64);
+    bytes += length - length % 64;
+    length %= 64;
+  }
+#endif
   while (length >= 64) {
     zx_sha256_compress(hash->state, bytes);
     bytes += 64;

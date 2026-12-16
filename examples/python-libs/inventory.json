@@ -448,6 +448,13 @@
     "limit": null
   },
   {
+    "module": "_blake2",
+    "source": "python/blake2.c",
+    "package": "ziran/python",
+    "entry": "blake2",
+    "limit": null
+  },
+  {
     "module": "hmac",
     "source": "python/hmac.c",
     "package": "ziran/python",

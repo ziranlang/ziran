@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add streaming Python `_blake2` over one portable C99 BLAKE2b/BLAKE2s core,
+  preserving keyed, salted, personalized and tree parameters, independent copies
+  and repeatable digests. Compare CPython 3.13.5 across six frontends and hosts.
+
 - Align the built-in Time, JSON, Files and HTTP package peers with the verified
   shared Text core, and pin the shared 3D math extraction in the SDK.
 

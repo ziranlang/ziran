@@ -483,36 +483,55 @@ print("PASS _sha3 -> modules/python/sha3.c")
 end
 
 do
-local m64 = require("../../modules/python/hmac.c")
-local mac = m64.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
-assert(m64.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m64.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
+local m64 = require("../../modules/python/blake2.c")
+assert(m64.BLAKE2B_MAX_DIGEST_SIZE == 64, "m64.BLAKE2B_MAX_DIGEST_SIZE")
+assert(m64.BLAKE2S_SALT_SIZE == 8, "m64.BLAKE2S_SALT_SIZE")
+local s = m64.blake2b(values.bytes(table.array(97)))
+s.update(values.bytes(table.array(98, 99)))
+assert(s.hexdigest() == "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923", "s.hexdigest()")
+local fork = s.copy()
+fork.update(values.bytes(table.array(100)))
+assert(values.get(s.digest(), 0) == 186, "s.digest()[0]")
+assert(fork.digest_size == 64, "fork.digest_size")
+local x = m64.blake2s(values.bytes(table.array(97, 98, 99)))
+assert(x.hexdigest() == "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982", "x.hexdigest()")
+assert(x.block_size == 64, "x.block_size")
+assert(x.digest_size == 32, "x.digest_size")
+assert(m64.blake2s(values.bytes(table.array(99, 97, 102, 195, 169, 32, 240, 159, 152, 128))).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m64.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()")
+print("PASS _blake2 -> modules/python/blake2.c")
+end
+
+do
+local m65 = require("../../modules/python/hmac.c")
+local mac = m65.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
+assert(m65.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m65.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
 print("PASS hmac -> modules/python/hmac.c")
 end
 
 do
-local m65 = require("../../modules/python-random/secrets.c")
-assert(m65.randbelow(1) == 0, "m65.randbelow(1)")
-assert(m65.choice(table.array(7)) == 7, "m65.choice([7])")
-local token = m65.token_urlsafe(24)
-assert(m65.compare_digest(token, token) == true, "m65.compare_digest(token, token)")
-assert(m65.compare_digest(token, "") == false, "m65.compare_digest(token, \"\")")
-assert(m65.token_hex(0) == "", "m65.token_hex(0)")
+local m66 = require("../../modules/python-random/secrets.c")
+assert(m66.randbelow(1) == 0, "m66.randbelow(1)")
+assert(m66.choice(table.array(7)) == 7, "m66.choice([7])")
+local token = m66.token_urlsafe(24)
+assert(m66.compare_digest(token, token) == true, "m66.compare_digest(token, token)")
+assert(m66.compare_digest(token, "") == false, "m66.compare_digest(token, \"\")")
+assert(m66.token_hex(0) == "", "m66.token_hex(0)")
 print("PASS secrets -> modules/python-random/secrets.c")
 end
 
 do
-local m66 = require("../../modules/python/buffers.c")
-local buffer = m66.bytearray(table.array(65))
+local m67 = require("../../modules/python/buffers.c")
+local buffer = m67.bytearray(table.array(65))
 buffer.append(66)
-local view = m66.memoryview(buffer)
+local view = m67.memoryview(buffer)
 assert(view.__getitem__(1) == 66, "view.__getitem__(1)")
 view.release()
 print("PASS builtins.buffers -> modules/python/buffers.c")
 end
 
 do
-local m67 = require("../../modules/python/builtin_io.c")
-local stream = m67.open("sdk-example.txt", "w+")
+local m68 = require("../../modules/python/builtin_io.c")
+local stream = m68.open("sdk-example.txt", "w+")
 assert(stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")")
 assert(stream.seek(0) == 0, "stream.seek(0)")
 assert(stream.read() == "ZX shared file example\n", "stream.read()")
@@ -521,7 +540,7 @@ print("PASS builtins.io -> modules/python/builtin_io.c")
 end
 
 do
-local m68 = require("../../modules/python/exceptions.c")
-assert(values.get(m68.types.ValueError("example").args, 0) == "example", "m68.types.ValueError(\"example\").args[0]")
+local m69 = require("../../modules/python/exceptions.c")
+assert(values.get(m69.types.ValueError("example").args, 0) == "example", "m69.types.ValueError(\"example\").args[0]")
 print("PASS builtins.exceptions -> modules/python/exceptions.c")
 end

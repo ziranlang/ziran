@@ -184,10 +184,11 @@ local native ABI version separately when only local layouts change.
 
 “Immediate” means **no whole-app compilation on the path to the first usable
 screen**. Download, verification, initialization and drawing still take time.
-The SDK already has `openEmbeddedFile` on Linux and Android, `openEmbeddedBytes`
-and a protected child runtime in `modules/embedded-app/embedded.c`. It sets
-`interpreted = 1`. The host can load a portable guest today. This does not
-establish a working download flow or on-device AOT in Inner Breeze.
+The [portable guest experiment](portable-guest.md) verifies a host-supplied
+app ID and digest with `openPinnedEmbeddedFile` on Linux and Android. The
+protected child sets `interpreted = 1`. The Moto test covers loading, view
+construction and command acknowledgement. Inner Breeze integration and
+measurements of the presented frame and first input remain open.
 
 Use Inner Breeze as the acceptance scenario. Keep host product work in its
 own repository and reusable loading work in the SDK and owning module.
@@ -366,8 +367,8 @@ are necessary to preserve the tested semantics.
 
 - [ ] Measure the remaining generic reads in the scan. Verify an optimized
       loop with callbacks that can change the storage or its contents.
-- [ ] Exercise verified portable startup and the first acknowledged input
-      on Android with no compiler or native artifact available.
+- [ ] Measure the first presented frame and input in Inner Breeze with a
+      verified guest, including interrupted downloads and offline reopening.
 - [ ] Compare the current native route with direct lowering from the same
       reopened graph before selecting a backend or deleting code.
 

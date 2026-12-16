@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add `openPinnedEmbeddedFile` on Linux and Android. Check the guest image
+  digest before initialization and its app ID before enabling broker calls.
+  Record the [Android guest measurements](plans/zx04/portable-guest.md).
+
 - Eliminate redundant 32-bit masks and shifts before writing ZX images
   when signedness and possible bits prove the result unchanged. Preserve
   observable conversions and mixed BigInt errors. Record the C99, TypeScript

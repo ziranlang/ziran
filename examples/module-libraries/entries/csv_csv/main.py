@@ -7,4 +7,12 @@ def add(a, b):
 rows = m.parse("a,\"b,c\"\n1,2", ",")
 assert rows[0][1] == "b,c", "rows[0][1]"
 assert m.format([["a", "b,c"]], ",") == "a,\"b,c\"", "m.format([[\"a\", \"b,c\"]], \",\")"
+strict = m.parseRfc4180("a,\"b,c\"\r\nd,e")
+assert strict[0][1] == "b,c", "strict[0][1]"
+assert strict[1][0] == "d", "strict[1][0]"
+assert m.formatRfc4180([["a", "b"], ["c", "d"]]) == "a,b\r\nc,d", "m.formatRfc4180([[\"a\", \"b\"], [\"c\", \"d\"]])"
+empty = m.parseRfc4180(m.formatRfc4180([[""]]))
+assert empty.length == 1, "empty.length"
+assert empty[0][0] == "", "empty[0][0]"
+assert m.parseRfc4180("").length == 0, "m.parseRfc4180(\"\").length"
 print("PASS csv/csv -> modules/csv/csv.ts")

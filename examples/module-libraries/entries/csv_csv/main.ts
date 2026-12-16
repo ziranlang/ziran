@@ -12,5 +12,32 @@ export function main() {
   if (!(m.format([["a", "b,c"]], ",") == 'a,"b,c"')) {
     throw new Error('m.format([["a", "b,c"]], ",")');
   }
+  const strict: any = m.parseRfc4180('a,"b,c"\r\nd,e');
+  if (!(((strict as any)[0] as any)[1] == "b,c")) {
+    throw new Error("strict[0][1]");
+  }
+  if (!(((strict as any)[1] as any)[0] == "d")) {
+    throw new Error("strict[1][0]");
+  }
+  if (
+    !(
+      m.formatRfc4180([
+        ["a", "b"],
+        ["c", "d"]
+      ]) == "a,b\r\nc,d"
+    )
+  ) {
+    throw new Error('m.formatRfc4180([["a", "b"], ["c", "d"]])');
+  }
+  const empty: any = m.parseRfc4180(m.formatRfc4180([[""]]));
+  if (!((empty as any).length == 1)) {
+    throw new Error("empty.length");
+  }
+  if (!(((empty as any)[0] as any)[0] == "")) {
+    throw new Error("empty[0][0]");
+  }
+  if (!((m.parseRfc4180("") as any).length == 0)) {
+    throw new Error('m.parseRfc4180("").length');
+  }
   print("PASS csv/csv -> modules/csv/csv.ts");
 }

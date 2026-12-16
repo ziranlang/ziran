@@ -20,6 +20,42 @@ int main(void) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
+  Value strict = zx_call(zx_import("../../../../modules/csv/csv.ts", "parseRfc4180"),
+                         "a,\"b,c\"\r\nd,e");
+  if (!zx_equal(zx_get(zx_get(strict, 0), 1), "b,c")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(strict, 1), 0), "d")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("../../../../modules/csv/csv.ts", "formatRfc4180"),
+                        zx_list(zx_list("a", "b"), zx_list("c", "d"))),
+                "a,b\r\nc,d")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  Value empty =
+      zx_call(zx_import("../../../../modules/csv/csv.ts", "parseRfc4180"),
+              zx_call(zx_import("../../../../modules/csv/csv.ts", "formatRfc4180"),
+                      zx_list(zx_list(""))));
+  if (!zx_equal(zx_get(empty, "length"), 1)) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(empty, 0), 0), "")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(
+              zx_call(zx_import("../../../../modules/csv/csv.ts", "parseRfc4180"), ""),
+              "length"),
+          0)) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS csv/csv -> modules/csv/csv.ts"));
   return 0;
 }

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep Python JSON errors independent of unrelated buffer and iteration helpers.
+  Preserve diagnostic and hook results across portable, native and browser runs.
+  The time workload allocation budget remains open: 7,751 objects against a
+  6,117-object baseline and unchanged 20% allowance.
+
 - Preserve Python exception causes, implicit context, reraising and the active
   exception across handlers, context managers and finally blocks. Verify against
   CPython, including `sys.exception()` and `sys.exit()`. Keep iterator class

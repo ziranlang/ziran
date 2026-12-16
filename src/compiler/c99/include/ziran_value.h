@@ -105,6 +105,16 @@ zx_value __zxv_get_prototype(zx_value object);
 zx_value __zxv_set_prototype(zx_value object, zx_value prototype);
 void __zxv_throw(zx_value value);
 void __zxv_print(zx_value value);
+
+/* Mark a bound callback that returns only JSON data. Keep the marker off
+ * the payload so keys such as "$type" remain ordinary dictionary entries. */
+static zx_value __zxv_mark_json_function(zx_value function) {
+  __zxv_define_property(function, __zxv_literal_string("$zx_json"),
+                        __zxv_record("value", __zxv_boolean(1)));
+  return function;
+}
+
+#define zxv_mark_json_function __zxv_mark_json_function
 zx_value __zxv_call0(zx_value function);
 zx_value __zxv_call(zx_value function, zx_value arguments);
 zx_value __zxv_call1(zx_value function, zx_value a);

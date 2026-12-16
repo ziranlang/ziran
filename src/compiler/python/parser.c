@@ -1928,6 +1928,9 @@ static void expr(Python *p, Tree *n) {
   } else if (is(n, "Call")) {
     call(p, n);
   } else if (is(n, "Attribute")) {
+    /* A saved C callback can reach this scope through a parameter, even when
+       the calling module is the only one that imports its provider. */
+    emit(p, "$zxAttribute(");
     const char *attr = text(n, "attr"), *types = method_receivers(attr);
     if (types) {
       int codec = !strcmp(attr, "encode") || !strcmp(attr, "decode");
@@ -1940,6 +1943,7 @@ static void expr(Python *p, Tree *n) {
       expr(p, value);
       emit(p, p->uses_tk ? ",\"%s\")" : ").%s", attr);
     }
+    emit(p, ")");
   } else if (is(n, "Subscript")) {
     Tree *index = field(n, "slice");
     const char *id = is(value, "Name") ? text(value, "id") : "";

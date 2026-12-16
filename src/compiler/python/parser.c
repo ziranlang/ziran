@@ -2651,16 +2651,20 @@ static void with_statement(Python *p, Tree *n, Tree *item) {
   }
   with_statement(p, n, more(item));
   emit(p,
-       "}catch($err){$normal%u=false;const $saved%u=$errors.handled;"
-       "$errors.handled=$chain($err);try{if(!$bool(%s$ctx%u.exit($pythonType($err),"
-       "$err,$err.__traceback__??null)))throw $err;}catch($exitError){"
-       "throw $chain($exitError);}finally{$errors.handled=$saved%u;}}"
+       "}catch($withError%u){$normal%u=false;const $saved%u=$errors.handled;"
+       "$errors.handled=$chain($withError%u);try{if(!$bool(%s$ctx%u.exit($pythonType($"
+       "withError%u),"
+       "$withError%u,$withError%u.__traceback__??null)))throw "
+       "$withError%u;}catch($exitError%u){"
+       "throw $chain($exitError%u);}finally{$errors.handled=$saved%u;}}"
        "finally{if($normal%u)%s$ctx%u.exit(null,null,null);}}",
-       id, id, wait, id, id, id, wait, id);
+       id, id, id, id, wait, id, id, id, id, id, id, id, id, id, wait, id);
 }
 
 /* The linked exception registry is shared by Python modules. Save its dynamic
- * handler state across nested calls and restore it on every control transfer. */
+ * handler state across nested calls and restore it on every control transfer.
+ * Generator lowering lifts catch bindings into its frame, so each synthetic
+ * binding needs a distinct name even when its source scopes do not overlap. */
 static void try_statement(Python *p, Tree *n, unsigned id) {
   Tree *handlers = field(n, "handlers"), *final = field(n, "finalbody");
   int star = is(n, "TryStar");
@@ -2673,22 +2677,24 @@ static void try_statement(Python *p, Tree *n, unsigned id) {
   block(p, field(n, "body"));
   if (handlers) {
     emit(p,
-         "$ok%u=true;}catch($err){const $saved%u=$errors.handled;"
-         "$errors.handled=$chain($err);try{",
-         id, id);
+         "$ok%u=true;}catch($error%u){const $saved%u=$errors.handled;"
+         "$errors.handled=$chain($error%u);try{",
+         id, id, id, id);
     if (star) {
-      emit(p, "let $pending=$err.exceptions||[$err];");
+      emit(p, "let $pending=$error%u.exceptions||[$error%u];", id, id);
     }
     for (Tree *h = handlers; h; h = more(h)) {
       if (star) {
         emit(p, "{const $part=$pending.filter($e=>$matches($e,");
       } else {
-        emit(p, "if($matches($err,");
+        emit(p, "if($matches($error%u,", id);
       }
       expr(p, field(h, "type"));
       if (star) {
-        emit(p, "));$pending=$pending.filter($e=>!$part.includes($e));if($part.length){"
-                "$errors.handled=$ExceptionGroup($err.message,$part);");
+        emit(p,
+             "));$pending=$pending.filter($e=>!$part.includes($e));if($part.length){"
+             "$errors.handled=$ExceptionGroup($error%u.message,$part);",
+             id);
       } else {
         emit(p, ")){");
       }
@@ -2698,11 +2704,14 @@ static void try_statement(Python *p, Tree *n, unsigned id) {
       block(p, field(h, "body"));
       emit(p, star ? "}}" : "}else ");
     }
-    emit(p, star ? "if($pending.length)throw $ExceptionGroup($err.message,$pending);"
-                 : "throw $err;");
     emit(p,
-         "}catch($raised){throw $chain($raised);}finally{$errors.handled=$saved%u;}}",
+         star ? "if($pending.length)throw $ExceptionGroup($error%u.message,$pending);"
+              : "throw $error%u;",
          id);
+    emit(p,
+         "}catch($handlerRaised%u){throw "
+         "$chain($handlerRaised%u);}finally{$errors.handled=$saved%u;}}",
+         id, id, id);
     if (field(n, "orelse")) {
       emit(p, "if($ok%u){", id);
       block(p, field(n, "orelse"));
@@ -2710,12 +2719,15 @@ static void try_statement(Python *p, Tree *n, unsigned id) {
     }
   }
   if (final) {
-    emit(p, "}catch($escaping){$errors.handled=$chain($escaping);throw $escaping;}"
-            "finally{try{");
+    emit(p,
+         "}catch($escaping%u){$errors.handled=$chain($escaping%u);throw $escaping%u;}"
+         "finally{try{",
+         id, id, id);
     block(p, final);
     emit(p,
-         "}catch($raised){throw $chain($raised);}finally{$errors.handled=$before%u;}}}",
-         id);
+         "}catch($finalRaised%u){throw "
+         "$chain($finalRaised%u);}finally{$errors.handled=$before%u;}}}",
+         id, id, id);
   }
 }
 

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Give Python generator catch bindings distinct names so nested handlers and
+  context managers compile while preserving exception state and finalizers.
+
 - Keep pending Markdown image resolvers out of host image elements and render
   their actual resources when ready, including cached documents. Let multiple
   original images share the existing seven-handle, 96 MiB Graphics pool; verify

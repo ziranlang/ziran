@@ -1,0 +1,62 @@
+{
+  "commonmark_examples": 652,
+  "gfm_examples": 677,
+  "files": [
+    {
+      "path": "tests/coverage/standards/formats/upstream/gfm-0.29-gfm.html",
+      "url": "https://github.github.com/gfm/",
+      "version": "0.29-gfm (2019-04-06)",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "b153d814fdfc8624bb6da7449162c1cd707a637f7d1c1b636eb44b9cf63fa220"
+    },
+    {
+      "path": "tests/coverage/marked/commonmark.json",
+      "url": "https://spec.commonmark.org/0.31.2/spec.json",
+      "version": "0.31.2",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "d431b29d97b6f73e69d547109cf5081578fac931e72afe95639ebe766c1b2a20"
+    },
+    {
+      "path": "tests/coverage/standards/formats/upstream/gfm-0.29-gfm.txt",
+      "url": "https://raw.githubusercontent.com/github/cmark-gfm/b8eb2e00de094999f978e9cb02b1a78d810812d3/test/spec.txt",
+      "version": "0.29.0.gfm.0 / b8eb2e00de094999f978e9cb02b1a78d810812d3",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "7cea1221ffba48559d8748c8510d3c5bda40487a13667b80e77c14a1505b9821"
+    },
+    {
+      "path": "tests/coverage/standards/formats/upstream/gfm-spec-tests.py",
+      "url": "https://raw.githubusercontent.com/github/cmark-gfm/b8eb2e00de094999f978e9cb02b1a78d810812d3/test/spec_tests.py",
+      "version": "0.29.0.gfm.0",
+      "license": "BSD-2-Clause",
+      "sha256": "8f2c8ad3f819922b2cf95557b9af91a3c8513b6e7e8a8461a6fb632d59be616e"
+    },
+    {
+      "path": "tests/coverage/standards/formats/gfm.json",
+      "url": "https://github.github.com/gfm/",
+      "version": "0.29-gfm / 677 published examples",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "6569cc0031d720f5a4675f720b36d0ed286cf916c3dd35d6a0ed0b11cbefa00f"
+    },
+    {
+      "path": "tests/coverage/standards/formats/gfm-authored-extensions.json",
+      "url": "https://git.waozi.xyz/ziran/ziran",
+      "version": "Historical five authored extension fixtures",
+      "license": "Repository license",
+      "sha256": "76b2d88f195a3f7c0a81c7b197c654c9d4f286f1caf6f82d3aa8c0f0b3fb6301"
+    },
+    {
+      "path": "tests/coverage/standards/formats/upstream/GFM-COPYING",
+      "url": "https://raw.githubusercontent.com/github/cmark-gfm/b8eb2e00de094999f978e9cb02b1a78d810812d3/COPYING",
+      "version": "Pinned license text",
+      "license": "BSD-2-Clause and MIT",
+      "sha256": "c22e885f33b821bddb24cf007145e5540655b6c0f403e49e6c76a93c28e6d9a9"
+    },
+    {
+      "path": "tests/coverage/standards/formats/upstream/CC-BY-SA-4.0.txt",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "version": "Pinned license text",
+      "license": "CC-BY-SA-4.0",
+      "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    }
+  ]
+}

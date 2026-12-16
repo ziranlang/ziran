@@ -29,10 +29,16 @@ GFM = 'https://github.github.com/gfm/'
 
 
 def fixtures(name):
-    if name == 'commonmark':
+    if name in {'commonmark', 'gfm'}:
+        from markdown_fixtures import verify_pins
+        verify_pins()
+        path = HERE.parent.parent / 'marked/commonmark.json' if name == 'commonmark' else HERE / 'gfm.json'
         return [dict(id=f'example-{r["example"]}', category=r['section'],
-                     input=r['markdown'], expected=r['html'])
-                for r in json.loads((HERE.parent.parent / 'marked/commonmark.json').read_text())]
+                     input=r['markdown'], expected=r['html'],
+                     options=dict(gfm=name == 'gfm',
+                                  autolinks='autolink' in r.get('extensions', []),
+                                  tagfilter='tagfilter' in r.get('extensions', [])))
+                for r in json.loads(path.read_text())]
     if name == 'csv':
         entries = [('records', 'a,b\r\nc,d\r\n'), ('final-record', 'a,b'),
                    ('spaces', ' a , b '), ('empty-fields', 'a,,\r\n'),
@@ -72,7 +78,7 @@ def fixtures(name):
     return json.loads((HERE / f'{name}.json').read_text())
 
 
-def execute(name, rows, scratch, tools):
+def execute(name, rows, scratch, tools, markdown_backends=False):
     if name == 'workbook':
         raise ValueError('Use workbook.py for native workbook measurements')
     delimiter = ',' if name == 'csv' else '\t'
@@ -83,7 +89,7 @@ def execute(name, rows, scratch, tools):
     lines = [f'import {{ {exports} }} from {json.dumps(str(entry))};']
     for r in rows:
         operation = 'format' if r.get('operation', '').startswith('format') else 'parse'
-        call = (f'renderHtml(parseDocument({json.dumps(r["input"])}, {{gfm: {str(name == "gfm").lower()}}}))' if markdown else
+        call = (f'renderHtml(parseDocument({json.dumps(r["input"])}, {json.dumps(r["options"])}))' if markdown else
                 f'{operation}Rfc4180({json.dumps(r["input"])})' if name == 'csv' else
                 f'{operation}({json.dumps(r["input"])}, {json.dumps(delimiter)})')
         if r.get('operation') == 'roundtrip':
@@ -103,10 +109,26 @@ def execute(name, rows, scratch, tools):
     actual = [json.loads(line) for line in completed.stdout.rstrip('\n').split('\n')]
     if len(actual) != len(rows):
         raise ValueError(f'{name}: expected {len(rows)} observations, got {len(actual)}')
-    return [dict(id=r['id'], feature=r['id'], status='pass' if value == r['expected'] else 'fail',
+    results = [dict(id=r['id'], feature=r['id'], status='pass' if value == r['expected'] else 'fail',
                  backends={'typescript/zx': 'pass' if value == r['expected'] else 'fail'},
                  **({} if value == r['expected'] else {'detail': f'Expected {r["expected"]!r}; observed {value!r}'}))
             for r, value in zip(rows, actual)]
+    if markdown and markdown_backends:
+        output = scratch / f'{name}-paths.json'
+        subprocess.run(['node', '--experimental-transform-types', str(Path(__file__).with_name('markdown_paths.ts')),
+                        str(image), str(output), str(tools['compiler'])], cwd=ROOT, env=env, check=True, timeout=1200)
+        observations = json.loads(output.read_text())
+        for backend in ('native', 'portable', 'browser'):
+            values = [json.loads(line) for line in observations[backend].rstrip('\n').split('\n')]
+            if len(values) != len(rows):
+                raise ValueError(f'{name}/{backend}: missing observations')
+            for r, value, result in zip(rows, values, results):
+                passed = value == r['expected']
+                result['backends'][f'typescript/{backend}'] = 'pass' if passed else 'fail'
+                if not passed:
+                    result['status'] = 'fail'
+                    result['detail'] = result.get('detail', '') + f'\n{backend}: expected {r["expected"]!r}; observed {value!r}'
+    return results
 
 
 def report(name, rows, results):
@@ -139,6 +161,10 @@ def report(name, rows, results):
         paths += [ROOT / 'modules/text/rope.h']
     if name == 'commonmark':
         paths += [HERE.parent.parent / 'marked/commonmark.json', HERE.parent.parent / 'marked/inventory.json']
+    if name in {'commonmark', 'gfm'}:
+        paths = [p for p in paths if not (p.parent == module and p.name.startswith('html')) and p.name != 'zx-package.json']
+        paths += [HERE / 'markdown-pins.json', Path(__file__).with_name('markdown_fixtures.py'), Path(__file__).with_name('markdown_paths.ts')]
+        paths += list((HERE / 'upstream').iterdir())
     tracked = set(site.git('ls-files').splitlines())
     modified = set(site.git('diff', 'HEAD', '--name-only').splitlines())
     inputs = []
@@ -183,6 +209,14 @@ def report(name, rows, results):
     if name == 'commonmark':
         upstream = json.loads((HERE.parent.parent / 'marked/inventory.json').read_text())
         suite['sources'] += [item for item in upstream['sources'] if item['url'] == 'https://spec.commonmark.org/0.31.2/spec.json']
+    if name in {'commonmark', 'gfm'}:
+        suite['summary']['example_corpus_complete'] = True
+        suite['summary']['requirement_inventory_complete'] = False
+        suite['summary']['example_protocol'] = 'CommonMark 0.31.2 official HTML' if name == 'commonmark' else 'GFM 0.29-gfm published HTML with explicit upstream example extension flags'
+        if name == 'gfm':
+            pins = json.loads((HERE / 'markdown-pins.json').read_text())
+            suite['sources'] += [dict(name='Published GFM specification', version='0.29-gfm (2019-04-06)',
+                                      url=GFM, sha256=pins['files'][0]['sha256'], license='CC-BY-SA-4.0')]
     measured = dict(commit=site.git('rev-parse', 'HEAD'), inputs=inputs,
                     generated_at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
     return suite, measured
@@ -193,6 +227,7 @@ def main():
     parser.add_argument('--inventory-only', action='store_true')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--site', action='store_true')
+    parser.add_argument('--markdown-backends', action='store_true', help='Also execute Markdown on native, portable JS and Chromium')
     parser.add_argument('--suites', nargs='+', choices=('csv', 'tsv', 'commonmark', 'gfm', 'workbook'),
                         default=['csv', 'tsv', 'commonmark', 'gfm'])
     args = parser.parse_args()
@@ -212,12 +247,17 @@ def main():
         for name in args.suites:
             rows = fixtures(name)
             before = report(name, rows, [])[1]['inputs']
-            results = [] if args.inventory_only else execute(name, rows, scratch, tools)
+            results = [] if args.inventory_only else execute(name, rows, scratch, tools, args.markdown_backends)
             suite, measured = report(name, rows, results)
             if before != measured['inputs']:
                 raise ValueError(f'{name}: source inputs changed during execution; rerun')
             measured['artifacts'] = {key: hashlib.sha256(value.read_bytes()).hexdigest() for key, value in tools.items()} if results else {}
             measured['execution'] = 'TypeScript frontend / frozen C ZX interpreter' if results else 'Inventory only; no behavior executed'
+            if results and name in {'commonmark', 'gfm'} and args.markdown_backends:
+                backend = json.loads((scratch / f'{name}-paths.json').read_text())
+                measured['execution'] = 'TypeScript frontend / shared C99 bodies compiled to ZX; C interpreter, emitted native, portable JavaScript and Chromium'
+                measured['browser_version'] = backend['browserVersion']
+                measured['backend_artifacts'] = backend['artifacts']
             reports[name] = dict(suite=suite, measurement=measured)
             if args.site:
                 site.write_suite(name, suite, measured)

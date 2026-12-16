@@ -11,16 +11,23 @@ their existing grammar inventories and saved measurements.
 `formats.py` supplies independent fixtures and inventories:
 
 - CommonMark: all 652 official 0.31.2 examples in
-  `../marked/commonmark.json`, using specification HTML directly. Original
-  attribution, CC-BY-SA-4.0 license and digest remain in the Marked inventory.
-  Exact HTML comparison includes serialization differences such as void-tag
-  spelling and whitespace. A mismatch does not always imply different document
-  semantics; the report retains expected and actual output for inspection.
-- GFM: five authored extension fixtures in `formats/gfm.json`, based on
-  [GFM 0.29-gfm](https://github.github.com/gfm/): tables, task lists,
-  strikethrough, extended autolinks and disallowed raw HTML. These are selected
-  examples, not the complete upstream corpus or GitHub sanitization. Exact
-  serialization differences remain failures; the runner does not erase them.
+  `../marked/commonmark.json`, compared with the original specification HTML.
+- GFM: all 677 examples in the published **0.29-gfm (2019-04-06)** page,
+  including base rules and extensions, extracted into `formats/gfm.json`.
+  The raw published page, older release source and upstream test harness are
+  pinned under `formats/upstream/`; digests and licenses are in `markdown-pins.json`.
+  The upstream harness passes each example's explicit extension list to its
+  converter. Base autolink and raw HTML examples therefore disable those
+  extensions; extension examples enable them. Fixture metadata records the
+  fence flags for exact matches and published section provenance for newer
+  examples. No example is skipped, including upstream `disabled` task examples.
+  This is the official example protocol, not a claim that all expected HTML
+  describes one uniform all-extensions configuration. Separate mixed documents
+  exercise the default GFM configuration against cmark-gfm. The original five
+  authored fixtures remain in `formats/gfm-authored-extensions.json`.
+  Exact byte comparisons retain all whitespace and void-tag differences.
+  Passing the examples does not prove every prose requirement or GitHub's
+  additional sanitization and post-processing.
 - CSV: selected [RFC 4180 section 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2)
   constraints against explicit `parseRfc4180` / `formatRfc4180` entrypoints.
   Python's CSV parser independently supplies expected fields for valid inputs.
@@ -65,9 +72,10 @@ untested reports without running a parser. The runner serially builds the
 current compiler and interpreter, copies them to scratch, records their
 SHA-256 hashes, and checks source/fixture hashes before and after execution.
 Compiler errors or missing observations are runner errors, never passes.
-Completed comparisons may contain failing cases. Only TypeScript callers of
-shared C99 on the C ZX interpreter are measured here. Native executables,
-portable JS/Wasm and other frontends remain unmeasured by this runner.
+Completed comparisons may contain failing cases. TypeScript callers compile the shared C99 bodies into ZX. Add
+`--markdown-backends` to execute every Markdown example on native, portable
+JavaScript and headless Chromium as well as the C ZX interpreter. This flag
+does not extend measurements of non-Markdown suites.
 Selected inventories do not enumerate every requirement of a format standard.
 Its default runs the four portable format suites. Workbook selection requires
 `--inventory-only`; actual native measurements use `workbook.py` below.

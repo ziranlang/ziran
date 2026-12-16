@@ -18,21 +18,11 @@ with tempfile.TemporaryDirectory(prefix="markdown-format-") as directory:
     run(str(out / "ranges"))
     for entry, name in (("markdown_format", "markdown-format"), ("markdown", "markdown-ui")):
         run("./ziran", "build", f"modules/text/{entry}.c", "--target", "zx", "-o", str(out / (name + ".zx")))
-    fixtures = [
-        "- first\n  - nested\n\n- second\n\n  paragraph\n",
-        "- [x] done\n- [ ] todo\n",
-        "| A | B |\n| :--- | ---: |\n| **x** | ` y ` |\n",
-        "[a\\]b][id]\n\n[id]: <https://example.org> \"title\"\n",
-        "<div>\nraw &amp;\n</div>\n\ninline <i>html</i>\n",
-        "> quoted\n>\n> - nested\n",
-        '![**alt**](image.png "title")\n',
-    ]
-    reference = subprocess.check_output([
-        "node", "--input-type=module", "-e",
-        "import {marked} from 'marked'; const inputs=JSON.parse(process.argv[1]);"
-        "console.log(JSON.stringify(inputs.map(s=>[s,marked.parse(s)])));",
-        json.dumps(fixtures),
-    ], cwd=ROOT, text=True)
+    # Reviewed specification HTML for mixed extension documents. Independent
+    # cmark output and its three disagreements remain in format_reference.json.
+    # Marked remains the separate adapter oracle, not a format oracle.
+    fixture_document = json.loads((HERE / "format_cases.json").read_text())
+    reference = json.dumps([[row["input"], row["expected"]] for row in fixture_document["cases"]])
     consumer = (HERE / "format_consumer.ts").read_text().replace(
         "const roundTrips: string[][] = [];", "const roundTrips: string[][] = " + reference.strip() + ";"
     )
@@ -56,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix="markdown-format-") as directory:
     package = ROOT / "modules/text"
     manifest = json.loads((package / "zx-package.json").read_text())
     for name in manifest["hosts"]["include"]:
+        (headers / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(package / name, headers / name)
     c_source = '#include "include/markdown_document.h"\n' + r'''
 int main(void) {
@@ -63,6 +54,10 @@ int main(void) {
   ZxMarkdownDocument document = zx_markdown_parse(zxv_string("**café 😀**"), dialect);
   if (!zxv_equal(zx_markdown_html(document), zxv_string("<p><strong>café 😀</strong></p>\n"))) {
     zxv_throw(zxv_string("C99 document API mismatch"));
+  }
+  document = zx_markdown_parse(zxv_string("---\n\n&ouml; &#x1F600;  \n![a](b)"), dialect);
+  if (!zxv_equal(zx_markdown_html(document), zxv_string("<hr />\n<p>ö 😀<br />\n<img src=\"b\" alt=\"a\" /></p>\n"))) {
+    zxv_throw(zxv_string("C99 specification HTML policy mismatch"));
   }
   zxv_print(zxv_string("Markdown C99 document API: passed"));
   return 0;

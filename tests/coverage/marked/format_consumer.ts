@@ -41,7 +41,7 @@ export function main() {
   );
   check(
     renderHtml(parseDocument("| a |\n| - |\n| b |\n", { gfm: true })),
-    "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>b</td>\n</tr>\n</tbody></table>\n",
+    "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n",
     "table tree"
   );
   check(parseInline("**x**")[0].kind, "strong", "neutral inline");

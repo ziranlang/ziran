@@ -1,0 +1,247 @@
+{
+  "reference": {
+    "commit": "7fe8904ee31fa24b772ae565c4908b1394850de6",
+    "url": "https://github.com/github/cmark-gfm",
+    "binary_sha256": "cc2ee2472f682f0fd09fdf15df1561716021e97516257b1bede1f7773b93c7f8",
+    "arguments": [
+      "--unsafe",
+      "-e",
+      "table",
+      "-e",
+      "strikethrough",
+      "-e",
+      "autolink",
+      "-e",
+      "tagfilter",
+      "-e",
+      "tasklist"
+    ]
+  },
+  "cases": [
+    {
+      "id": "mixed-1",
+      "category": "All GFM extensions together",
+      "input": "- first\n  - nested\n\n- second\n\n  paragraph\n",
+      "expected": "<ul>\n<li>\n<p>first</p>\n<ul>\n<li>nested</li>\n</ul>\n</li>\n<li>\n<p>second</p>\n<p>paragraph</p>\n</li>\n</ul>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-2",
+      "category": "All GFM extensions together",
+      "input": "- [x] done\n- [ ] todo\n",
+      "expected": "<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\n</ul>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-3",
+      "category": "All GFM extensions together",
+      "input": "| A | B |\n| :--- | ---: |\n| **x** | ` y ` |\n",
+      "expected": "<table>\n<thead>\n<tr>\n<th align=\"left\">A</th>\n<th align=\"right\">B</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td align=\"left\"><strong>x</strong></td>\n<td align=\"right\"><code>y</code></td>\n</tr>\n</tbody>\n</table>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-4",
+      "category": "All GFM extensions together",
+      "input": "[a\\]b][id]\n\n[id]: <https://example.org> \"title\"\n",
+      "expected": "<p><a href=\"https://example.org\" title=\"title\">a]b</a></p>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-5",
+      "category": "All GFM extensions together",
+      "input": "<div>\nraw &amp;\n</div>\n\ninline <i>html</i>\n",
+      "expected": "<div>\nraw &amp;\n</div>\n<p>inline <i>html</i></p>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-6",
+      "category": "All GFM extensions together",
+      "input": "> quoted\n>\n> - nested\n",
+      "expected": "<blockquote>\n<p>quoted</p>\n<ul>\n<li>nested</li>\n</ul>\n</blockquote>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-7",
+      "category": "All GFM extensions together",
+      "input": "![**alt**](image.png \"title\")\n",
+      "expected": "<p><img src=\"image.png\" alt=\"alt\" title=\"title\" /></p>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-8",
+      "category": "All GFM extensions together",
+      "input": "# Mix &ouml;\n\n- [x] ~~done~~ https://example.com\n- [ ] www.example.org\n\n| A | B |\n| - | - |\n| &copy; | **bold** |\n\n<script>x</script>\n",
+      "expected": "<h1>Mix \u00f6</h1>\n<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\n<li><input type=\"checkbox\" disabled=\"\" /> <a href=\"http://www.example.org\">www.example.org</a></li>\n</ul>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>\u00a9</td>\n<td><strong>bold</strong></td>\n</tr>\n</tbody>\n</table>\n&lt;script>x&lt;/script>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-9",
+      "category": "All GFM extensions together",
+      "input": "> - [x] [a](https://example.org)\n> - [ ] ~~b~~ www.example.org\n\n![a &amp; b](image.png)\n\n---\n",
+      "expected": "<blockquote>\n<ul>\n<li>[x] <a href=\"https://example.org\">a</a></li>\n<li>[ ] <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\n</ul>\n</blockquote>\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\n<hr />\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-10",
+      "category": "All GFM extensions together",
+      "input": "foo@bar.example.com\n\n<style>x</style>\n\n[ref]\n\n[ref]: /f&ouml;&ouml; \"T&ouml;\"\n",
+      "expected": "<p><a href=\"mailto:foo@bar.example.com\">foo@bar.example.com</a></p>\n&lt;style>x&lt;/style>\n<p><a href=\"/f%C3%B6%C3%B6\" title=\"T\u00f6\">ref</a></p>\n",
+      "options": {
+        "gfm": true
+      }
+    },
+    {
+      "id": "mixed-11",
+      "category": "All GFM extensions together",
+      "input": "~~~ html\n<script>raw code</script>\n~~~\n\n~~strike~~ and https://example.com/a_(b).\n",
+      "expected": "<pre><code class=\"language-html\">&lt;script&gt;raw code&lt;/script&gt;\n</code></pre>\n<p><del>strike</del> and <a href=\"https://example.com/a_(b)\">https://example.com/a_(b)</a>.</p>\n",
+      "options": {
+        "gfm": true
+      }
+    }
+  ],
+  "results": [
+    {
+      "id": "mixed-1",
+      "feature": "mixed-1",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    },
+    {
+      "id": "mixed-2",
+      "feature": "mixed-2",
+      "status": "fail",
+      "backends": {
+        "typescript/zx": "fail",
+        "typescript/native": "fail",
+        "typescript/portable": "fail",
+        "typescript/browser": "fail"
+      },
+      "detail": "Expected '<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\\n</ul>\\n'; observed '<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\\n<li><input disabled=\"\" type=\"checkbox\"> todo</li>\\n</ul>\\n'\nnative: expected '<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\\n</ul>\\n'; observed '<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\\n<li><input disabled=\"\" type=\"checkbox\"> todo</li>\\n</ul>\\n'\nportable: expected '<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\\n</ul>\\n'; observed '<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\\n<li><input disabled=\"\" type=\"checkbox\"> todo</li>\\n</ul>\\n'\nbrowser: expected '<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> done</li>\\n<li><input type=\"checkbox\" disabled=\"\" /> todo</li>\\n</ul>\\n'; observed '<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> done</li>\\n<li><input disabled=\"\" type=\"checkbox\"> todo</li>\\n</ul>\\n'"
+    },
+    {
+      "id": "mixed-3",
+      "feature": "mixed-3",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    },
+    {
+      "id": "mixed-4",
+      "feature": "mixed-4",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    },
+    {
+      "id": "mixed-5",
+      "feature": "mixed-5",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    },
+    {
+      "id": "mixed-6",
+      "feature": "mixed-6",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    },
+    {
+      "id": "mixed-7",
+      "feature": "mixed-7",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    },
+    {
+      "id": "mixed-8",
+      "feature": "mixed-8",
+      "status": "fail",
+      "backends": {
+        "typescript/zx": "fail",
+        "typescript/native": "fail",
+        "typescript/portable": "fail",
+        "typescript/browser": "fail"
+      },
+      "detail": "Expected '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input type=\"checkbox\" disabled=\"\" /> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'; observed '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'\nnative: expected '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input type=\"checkbox\" disabled=\"\" /> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'; observed '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'\nportable: expected '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input type=\"checkbox\" disabled=\"\" /> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'; observed '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'\nbrowser: expected '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input type=\"checkbox\" disabled=\"\" /> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'; observed '<h1>Mix \u00f6</h1>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <del>done</del> <a href=\"https://example.com\">https://example.com</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n<table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>\u00a9</td>\\n<td><strong>bold</strong></td>\\n</tr>\\n</tbody>\\n</table>\\n&lt;script>x&lt;/script>\\n'"
+    },
+    {
+      "id": "mixed-9",
+      "feature": "mixed-9",
+      "status": "fail",
+      "backends": {
+        "typescript/zx": "fail",
+        "typescript/native": "fail",
+        "typescript/portable": "fail",
+        "typescript/browser": "fail"
+      },
+      "detail": "Expected '<blockquote>\\n<ul>\\n<li>[x] <a href=\"https://example.org\">a</a></li>\\n<li>[ ] <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'; observed '<blockquote>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <a href=\"https://example.org\">a</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'\nnative: expected '<blockquote>\\n<ul>\\n<li>[x] <a href=\"https://example.org\">a</a></li>\\n<li>[ ] <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'; observed '<blockquote>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <a href=\"https://example.org\">a</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'\nportable: expected '<blockquote>\\n<ul>\\n<li>[x] <a href=\"https://example.org\">a</a></li>\\n<li>[ ] <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'; observed '<blockquote>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <a href=\"https://example.org\">a</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'\nbrowser: expected '<blockquote>\\n<ul>\\n<li>[x] <a href=\"https://example.org\">a</a></li>\\n<li>[ ] <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'; observed '<blockquote>\\n<ul>\\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> <a href=\"https://example.org\">a</a></li>\\n<li><input disabled=\"\" type=\"checkbox\"> <del>b</del> <a href=\"http://www.example.org\">www.example.org</a></li>\\n</ul>\\n</blockquote>\\n<p><img src=\"image.png\" alt=\"a &amp; b\" /></p>\\n<hr />\\n'"
+    },
+    {
+      "id": "mixed-10",
+      "feature": "mixed-10",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    },
+    {
+      "id": "mixed-11",
+      "feature": "mixed-11",
+      "status": "pass",
+      "backends": {
+        "typescript/zx": "pass",
+        "typescript/native": "pass",
+        "typescript/portable": "pass",
+        "typescript/browser": "pass"
+      }
+    }
+  ]
+}

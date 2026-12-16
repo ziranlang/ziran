@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Pass all 652 official CommonMark 0.31.2 and 677 published GFM 0.29-gfm examples
+  through the shared Markdown C99 core with exact spec HTML. Pin complete
+  corpora, extension protocols and licenses; distinguish Marked API regression,
+  mixed-document reference differences and prose requirements not yet inventoried.
+
 - Add interactive benchmark charts with paired latency, ranked parity gaps,
   searchable workloads and keyboard access to actual samples. Keep the current
   65-workload comparison separate from historical experiments and show missing

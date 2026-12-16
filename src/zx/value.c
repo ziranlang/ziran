@@ -2852,15 +2852,12 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                               exponential ? (omitted ? -1 : 1) : 0);
     }
   }
-  if (as_view(v) && named(name, "toLocaleString")) {
-    return array_locale_string(r, v, args, n);
-  }
-  if (!n && as_view(v) &&
-      (named(name, "entries") || named(name, "keys") || named(name, "values"))) {
-    return array_iterator(r, v, name);
-  }
   if (as_view(v)) {
-    return typed_method(r, v, name, args, n);
+    ZxValue member;
+    if (view_member(r, v, name, &member)) {
+      return invoke_with_receiver(r, member, v, args, n);
+    }
+    return view_intrinsic(r, v, name, args, n);
   }
   if (v.type == ZX_ARRAY) {
     if (v.heap->data || v.heap->array_prototype || r->prototypes.type == ZX_OBJECT ||

@@ -271,6 +271,22 @@ static ZxValue buffer_get_as(ZxRuntime *r, ZxValue target, ZxValue key,
   return zx_call(r, zx_builtin(r, ZX_BUILTIN_REFLECT_GET), params, 3);
 }
 
+/* Both GET followed by CALL and a direct METHOD must respect derived views.
+ * Keep absence distinct from an explicit undefined or non-callable override. */
+static int view_member(ZxRuntime *r, ZxValue value, ZxValue key, ZxValue *out) {
+  ZxValue fields = property_storage(r, value, 0);
+  if (own_field(r, fields, key)) {
+    *out = read_record_as(r, fields, key, value);
+    return 1;
+  }
+  ZxValue proto = value.heap->items[1];
+  if (proto.type == ZX_OBJECT && zx_has(r, proto, key)) {
+    *out = read_record_as(r, proto, key, value);
+    return 1;
+  }
+  return 0;
+}
+
 static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   (void)fn;
@@ -284,18 +300,10 @@ static ZxValue view_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (signbit(numeric)) {
       key = zx_number(NAN);
     }
-  } else {
-    ZxValue fields = property_storage(r, args[0], 0);
-    if (count == 2 && own_field(r, fields, key)) {
-      return read_record_as(r, fields, key, args[0]);
-    }
-  }
-  /* Named properties can be supplied by a derived prototype, including
-   * Buffer's bound methods. Integer indices always belong to the view. */
-  if (count == 2 && key.type != ZX_NUMBER) {
-    ZxValue proto = args[0].heap->items[1];
-    if (proto.type == ZX_OBJECT && zx_has(r, proto, key)) {
-      return read_record_as(r, proto, key, args[0]);
+  } else if (count == 2) {
+    ZxValue member;
+    if (view_member(r, args[0], key, &member)) {
+      return member;
     }
   }
   if (count == 2 && named(key, "constructor")) {

@@ -1314,6 +1314,17 @@ static ZxValue typed_method(ZxRuntime *r, ZxValue value, ZxValue name,
   zx_error("unsupported typed array method");
 }
 
+static ZxValue view_intrinsic(ZxRuntime *r, ZxValue value, ZxValue name,
+                              const ZxValue *args, size_t n) {
+  if (named(name, "toLocaleString")) {
+    return array_locale_string(r, value, args, n);
+  }
+  if (!n && (named(name, "entries") || named(name, "keys") || named(name, "values"))) {
+    return array_iterator(r, value, name);
+  }
+  return typed_method(r, value, name, args, n);
+}
+
 static ZxValue generic_array_method(ZxRuntime *r, ZxValue receiver, ZxValue name,
                                     const ZxValue *args, size_t n) {
   if (named(name, "flat")) {
@@ -1357,6 +1368,9 @@ static ZxValue call_sequence_method(ZxRuntime *r, ZxValue fn, ZxValue receiver,
     property_error(r, "missing method receiver");
   }
   /* A borrowed method must not look up its name again on the receiver. */
+  if (kind == ZX_USERDATA && as_view(receiver)) {
+    return view_intrinsic(r, receiver, name, args, n);
+  }
   if (kind == ZX_ARRAY && receiver.type == ZX_ARRAY) {
     return array_method(r, receiver, name, args, n);
   }

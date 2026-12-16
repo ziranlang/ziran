@@ -14073,7 +14073,7 @@ static const char json_source[] =
     "    try {\n"
     "      return convert(JSON.parse(text));\n"
     "    } catch (error) {\n"
-    "      throw JSONDecodeError(String(error));\n"
+    "      throw $errors.json_error(text);\n"
     "    }\n"
     "  }\n"
     "  function dumps(obj, options) {\n"

@@ -652,6 +652,20 @@ print(file.name, os.path.getsize(file), file.read_text().strip())
             scanner factories are unsupported.
           </p>
           <p>
+            <code>json.JSONDecodeError(msg, doc, pos)</code> preserves <code>msg</code>,
+            <code>doc</code>, <code>pos</code>, <code>lineno</code>,
+            <code>colno</code> and a single formatted message in <code>args</code>.
+            Positions count Unicode characters, so an emoji before the error counts as
+            one character. The constructor also accepts named arguments. Invalid
+            <code>json.loads</code> input uses the shared C99 JSON scanner for its
+            location.
+          </p>
+          <pre><code class="language-python">import json
+error = json.JSONDecodeError(&quot;bad value&quot;, &quot;😀\nx&quot;, 2)
+print(error.lineno, error.colno)  # 2 1
+print(error.msg, error.doc == &quot;😀\nx&quot;, error.pos)  # bad value True 2
+</code></pre>
+          <p>
             <code>io</code> and <code>_io</code> provide <code>StringIO</code> and
             <code>BytesIO</code> for in-memory reads, writes, seeking, truncation and
             context management. Text streams count Unicode characters and use the

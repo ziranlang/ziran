@@ -356,6 +356,11 @@ Report absolute milliseconds and bytes alongside percentages.
 
 ## Implementation handoff
 
+The [latest Linux Shovey batch](shovey.md) reached 2.030× for launch to
+exit with the production ZX03 AOT path. Stock LÖVE with LuaJIT still finished
+the unrendered campaign faster. Keep the game logic and repeatability targets
+open. The phase measurements are separate from both timing comparisons.
+
 The [first shared optimization](first-pass.md) reuses identical typed
 expressions within a basic block. The reopened ZX03 graph preserves the
 change. This experiment needs no format revision.

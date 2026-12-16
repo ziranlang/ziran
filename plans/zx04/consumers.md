@@ -75,7 +75,7 @@ identifies a temporary test app whose source and lock were not retained.
 | Inspector | All six | Native and web metadata agree. Preserve offsets, diagnostics and graph output. |
 | Standalone `zx2c` | Numeric, Effects | Full and functions-only output match the driver. Standard input passed. Check cross-compilation and the Windows CLI. |
 | Package builder | Numeric, Effects | Packaged Linux runner and direct controls agree on output. Verify provider ABI, stale bindings and cache invalidation on every packaging target. |
-| Linux `ziran-run` | Numeric, Effects | Portable and packaged outputs agree. Keep X11 rendering, input, audio and durable saves in the [Shovey gate](../zx03/acceptance.md#linux-shovey-performance-contract). |
+| Linux `ziran-run` | Numeric, Effects, [Shovey](shovey.md) `8a44dce5a7bf` | Both fixtures agree across portable and packaged runs. The compiled game passed one seven-pair [Shovey gate](../zx03/acceptance.md#linux-shovey-performance-contract). Repeatability and core execution remain open. |
 | POSIX `zx-core` | | Exercise console, exported calls and errors with no display dependencies. |
 | Portable `libzx.a` | | Check embedding, disposal, cancellation, callbacks and per-host capabilities. |
 | Embedded guest provider | `6c3337f6aab6` | [Pinned opens](portable-guest.md) passed on Linux and Android. Verify real publisher identity, offline staging, revocation and shutdown. |

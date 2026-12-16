@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Format C99 `size_t` integers with `%z` in the shared narrow and wide output
+  engine, preserving Python slice argument counts and normal width and precision.
+
 - Support full-page illustrations with positioned image layers and soft caption boxes in native print previews and PDF exports.
 
 - Decode authenticated SVG image records through the shared Graphics API on

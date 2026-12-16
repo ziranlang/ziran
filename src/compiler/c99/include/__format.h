@@ -187,8 +187,16 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
     if (extended) {
       fmt++;
     }
+    int size_arg = !long_arg && !extended && *fmt == 'z';
+    if (size_arg) {
+      fmt++;
+    }
     ch = *fmt++;
     int fixed = ch == 'f' || ch == 'F';
+    if (size_arg && ch != 'd' && ch != 'i' && ch != 'u' && ch != 'o' && ch != 'x' &&
+        ch != 'X') {
+      return -1;
+    }
     if ((alternate || extended) && !fixed) {
       return -1;
     }
@@ -229,12 +237,14 @@ static inline int __fmt(__print)(FILE *file, __unit *dst, size_t size,
       unsigned base = ch == 'o' ? 8 : ch == 'x' || ch == 'X' ? 16 : 10;
       unsigned long value;
       if (ch == 'd' || ch == 'i') {
+        /* size_t is unsigned int in the portable ABI, so %zd/%zi use int. */
         long number = long_arg ? va_arg(ap, long) : (long)va_arg(ap, int);
         sign = number < 0 ? '-' : plus;
         value = number < 0 ? 0UL - (unsigned long)number : (unsigned long)number;
       } else {
-        value =
-            long_arg ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned);
+        value = size_arg   ? (unsigned long)va_arg(ap, size_t)
+                : long_arg ? va_arg(ap, unsigned long)
+                           : (unsigned long)va_arg(ap, unsigned);
       }
       int empty = !value && precision == 0;
       do {

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Extend the [ZX backend comparison](plans/zx04/reentry.md) with original
+  Wasm and native C controls, recursive callbacks, exceptions, garbage
+  collection and an experimental switch from portable to compiled calls.
+  Production execution defaults are unchanged.
+
 - Fit multilingual captions and cover titles beneath booklet illustrations.
   Keep chapter headings distinct and support unnumbered back covers in both
   native previews and PDF exports.

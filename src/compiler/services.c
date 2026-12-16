@@ -667,7 +667,10 @@ static int services(Driver *d, const char *target, const char *output,
     }
     int app_registry = !strcmp(name, "apps");
     ZxValue entry = package_field(d->runtime, android_entries, name);
-    if ((app_registry || entry.type != ZX_VOID) && strcmp(target, "android")) {
+    /* Android entries are optional on Linux. Only link the same descriptor's
+       native provider when the package explicitly supplies one. */
+    if (strcmp(target, "android") &&
+        (app_registry || (entry.type != ZX_VOID && strcmp(target, "native")))) {
       continue;
     }
     const char *identity = NULL;
@@ -766,7 +769,9 @@ static int services(Driver *d, const char *target, const char *output,
       zx_method(d->runtime, initializers, zx_utf8(d->runtime, "push"), &function, 1);
       continue;
     }
-    if (provider.type == ZX_NULL && !strcmp(target, "native")) {
+    if (!strcmp(target, "native") &&
+        (provider.type == ZX_NULL ||
+         (entry.type != ZX_VOID && provider.type == ZX_VOID))) {
       continue;
     }
     if (zx_truth(get(d, descriptor, "ui")) && p->view < 0 &&

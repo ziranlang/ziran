@@ -810,7 +810,18 @@ static void binary_module(Frontend *f, SourceModule *m) {
           old->captures != value.captures || old->locals != value.locals ||
           old->registers != value.registers || old->length != value.length ||
           memcmp(old->parameters, value.parameters, value.arity)) {
-        binary_conflict(f, m, value.module, "function metadata");
+        char detail[512];
+        char *before_name = zx_to_utf8(f->runtime, p->strings[old->name]);
+        char *incoming_name = zx_to_utf8(f->runtime, p->strings[value.name]);
+        snprintf(detail, sizeof detail,
+                 "function metadata %s/%s: arity %u/%u, result %u/%u, captures %u/%u, "
+                 "locals %u/%u, registers %u/%u, length %u/%u",
+                 before_name, incoming_name, old->arity, value.arity, old->result,
+                 value.result, old->captures, value.captures, old->locals, value.locals,
+                 old->registers, value.registers, old->length, value.length);
+        free(before_name);
+        free(incoming_name);
+        binary_conflict(f, m, value.module, detail);
       }
       for (uint32_t j = 0; j < value.length; j++) {
         ZxInstruction *a = &old->code[j], *b = &value.code[j];

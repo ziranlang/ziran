@@ -282,8 +282,13 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_ui.scroll_y = zx_ui.scroll_max;
     }
     ui_dialog_layout(&zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y, reveal_dialog);
+    /* Keep an active field below popovers without blurring it or losing selection.
+     * An editor inside a popover belongs above that popover's own background. */
+    int below_popovers = zx_ui.bundle->scene.npaint;
     ui_popover_layout(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle, zx_ui.scroll_y,
                       reveal_popover);
+    zx_ui.bundle->scene.editor.paint_after =
+        in_popover ? zx_ui.bundle->scene.npaint : below_popovers;
     ui_scroll_commit(&zx_ui.scrolling);
     int bounds_changed =
         ui_bounds_commit(&zx_ui.measurements, zx_ui.bundle, zx_ui.scroll_y);

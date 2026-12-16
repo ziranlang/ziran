@@ -28,12 +28,12 @@ def digest(path):
 
 
 def build_image(compiler, source, work):
-    image = work / 'ZX03.zx'
+    image = work / 'ZX04.zx'
     subprocess.run([compiler, 'build', source, '--target', 'zx', '-o', image],
                    stdout=subprocess.DEVNULL, check=True)
     with image.open('rb') as stream:
-        if stream.read(16) != struct.pack('<4sIII', b'ZX03', 3, image.stat().st_size, 0):
-            raise RuntimeError(f'Invalid ZX03 header for {source}')
+        if stream.read(16) != struct.pack('<4sIII', b'ZX04', 4, image.stat().st_size, 0):
+            raise RuntimeError(f'Invalid ZX04 header for {source}')
     return image
 
 
@@ -119,15 +119,15 @@ def run(work, runs):
     subprocess.run(['cc', generated, '-o', cython, *shlex.split(flags)], check=True)
     commands['Cython'] = [str(cython)]
     image = build_image(compiler, SOURCE, work)
-    commands['ZX03'] = [str(runner), str(image)]
+    commands['ZX04'] = [str(runner), str(image)]
     artifacts = [SOURCE, runner, compiler, cython, image]
     package = work / 'native'
     subprocess.run([compiler, 'package', image, '-o', package],
                    check=True, stdout=subprocess.DEVNULL)
     if (digest(package / image.name) != digest(image) or
             digest(package / 'ziran-run') != digest(runner)):
-        raise RuntimeError('ZX03 package changed the image or runner')
-    commands['ZX03 AOT'] = [str(package / 'ziran-run'), '--config', str(package / 'launch.json')]
+        raise RuntimeError('ZX04 package changed the image or runner')
+    commands['ZX04 AOT'] = [str(package / 'ziran-run'), '--config', str(package / 'launch.json')]
     artifacts.extend(p for p in package.rglob('*') if p.is_file())
 
     def hashes():
@@ -139,7 +139,7 @@ def run(work, runs):
         profile = work / (name + '.tsv') if name.startswith('ZX') else None
         frames[name] = measure(cmd, True, profile)
         if profile:
-            execution[name] = execution_counts(profile, name == 'ZX03 AOT')
+            execution[name] = execution_counts(profile, name == 'ZX04 AOT')
             execution[name]['heap'] = json.loads(profile.with_suffix('.heap.json').read_text())
     if len(set(frames.values())) != 1:
         raise RuntimeError(f'Rendered pixels differ: {frames}')
@@ -173,7 +173,7 @@ if __name__ == '__main__':
     os.chdir(ROOT)
     # Always create a new private display, including when invoked inside another X session.
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
-                'ZIRAN_ZX03_JIT', 'ZIRAN_ZX03_TRAIN', 'ZIRAN_ZX03_PROFILE'):
+                'ZIRAN_ZX04_JIT', 'ZIRAN_ZX04_TRAIN', 'ZIRAN_ZX04_PROFILE'):
         os.environ.pop(key, None)
     os.environ['HARMONY_DESKTOP_RECOVERY'] = '0'
     os.environ['ZIRAN_ROOT'] = str(ROOT)

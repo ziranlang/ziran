@@ -140,7 +140,7 @@ def main():
                 if line.startswith('model name')), '')
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
                 'ZIRAN_HEAP_PROFILE', 'ZIRAN_EXECUTION_PROFILE', 'ZIRAN_CPU_PROFILE',
-                'ZIRAN_MODULE_PROFILE', 'ZIRAN_ZX03_JIT', 'ZIRAN_ZX03_TRAIN', 'ZIRAN_ZX03_PROFILE'):
+                'ZIRAN_MODULE_PROFILE', 'ZIRAN_ZX04_JIT', 'ZIRAN_ZX04_TRAIN', 'ZIRAN_ZX04_PROFILE'):
         os.environ.pop(key, None)
     os.environ.update(HARMONY_DESKTOP_RECOVERY='0', ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'),
                       OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1')

@@ -1,9 +1,10 @@
-"""Exercise wasm2c table lowering through the Linux ZX03 runner."""
+"""Exercise wasm2c table lowering through the Linux ZX04 runner."""
 import json
 import os
 from pathlib import Path
 import signal
 import subprocess
+import struct
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -51,7 +52,7 @@ class IndirectTest(unittest.TestCase):
         source.write_text(self.source(index))
         compile_zx([tools / 'ziran-compile', 'build', source, '--target', 'zx', '-o', image], 45)
         with image.open('rb') as stream:
-            self.assertEqual(stream.read(4), b'ZX03')
+            self.assertEqual(stream.read(16), struct.pack('<4sIII', b'ZX04', 4, image.stat().st_size, 0))
         return subprocess.run(['prlimit', '--core=0', '--', tools / 'ziran-run', image],
                               timeout=10, capture_output=True)
 

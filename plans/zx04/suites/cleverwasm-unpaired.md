@@ -15,5 +15,30 @@ reproduction.
 
 This is a correctness result. It has no new paired performance measurement
 and does not change the published 65 paired or 97 unpaired timing rows. The
-other previously unpaired inputs remain outside this checkpoint. The two
+remaining previously unpaired inputs remain outside this checkpoint. The two
 interrupted builds retain their unknown outcomes.
+
+## Ten more recovered inputs
+
+The next ten original checksum failures also returned their expected i32 on
+all eight calls, with compiled guest execution and zero interpreted entries.
+Each package uses the same frozen compiler, runner, SDK and harness as the
+LZ4 compression check. All saved image and native-library digests were
+verified after the run. These checks add correctness evidence only.
+
+| Input | Compiled entries | Entered compiled bodies |
+| --- | ---: | ---: |
+| `compression/lz4-decompress-text` | 7,535,872 | 27 |
+| `compression/lz4-flex-block-codec` | 6,501,157 | 38 |
+| `compression/lz4-hc-compress` | 934,236 | 36 |
+| `compression/miniz-deflate` | 75,846 | 36 |
+| `compression/miniz-inflate` | 171,231 | 39 |
+| `compression/zig-huffman-codec` | 1,986,326 | 24 |
+| `compute/zig-sparse-cg` | 164,389 | 13 |
+| `crypto/blake3-merkle-hash` | 150,101 | 39 |
+| `crypto/chacha20poly1305-aead` | 1,297,754 | 35 |
+| `crypto/sha2-hmac-verify` | 21,672 | 31 |
+
+There are now 11 recovered inputs in this receipt. Their timings were
+discarded; the published timing cohort remains unchanged. No interrupted
+original build was repeated.

@@ -69,6 +69,12 @@ SUITES.update({
     'gfm': ('GFM', 'GFM 0.29-gfm published examples', 'All 677 examples from the published GFM 0.29-gfm specification compare exact HTML through the shared Markdown core, using the upstream per-example extension protocol. This covers the complete published example corpus, not every prose requirement, one uniform all-extensions configuration or GitHub sanitization. Default-profile and mixed-document reference differences remain <a href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/MARKDOWN.md">separate evidence with recorded limits</a>.'),
     'csv': ('CSV', 'RFC 4180 selected constraints', 'Selected RFC 4180 section 2 ASCII ABNF and equal-width validation checks use independent fields and legal output bytes. API-only empty-input and roundtrip conventions earn no conformance credit. This is a strict selected profile of an Informational RFC, not full specification coverage; header semantics, MIME parameters and charset handling are unmeasured.'),
     'tsv': ('TSV', 'IANA TSV selected constraints', 'Selected record and field checks against the IANA text/tab-separated-values registration: header plus records, literal text, tabs as separators and equal field counts. Quoted CSV dialect behavior earns no standard credit. MIME parameters, encoding and a complete grammar inventory remain unmeasured.'),
+    'gnumeric': ('Gnumeric XML', 'Gnumeric XML · selected checks',
+                 'The project schema defines sheet names, typed cells, styles, merged ranges and row visibility. Import checks read an independently authored v10 document. Export checks inspect the compressed XML and sheet index of a new document. Charts, objects and full schema coverage remain unmeasured.'),
+    'ods': ('ODS', 'ODS · selected checks',
+            'OpenDocument 1.2 Parts 1–3 define the spreadsheet, formula and package checks. Import uses an independently authored document. Export checks inspect a new document’s content, styles, MIME stream and manifest. This profile omits charts, encryption and most OpenFormula functions.'),
+    'xlsx': ('XLSX', 'XLSX · selected checks',
+             'Import uses a Transitional SpreadsheetML package. Feature links identify clauses in ECMA-376 Part 1. Parts 2 and 4 supply the packaging and Transitional schemas. Strict OOXML, drawings and most formulas remain unmeasured.'),
 })
 
 PY_LIB_SUITES = {
@@ -99,6 +105,9 @@ def python_library_examples(name):
             + ''.join(examples) + '</details>')
 
 
+SPREADSHEET_FORMATS = ('gnumeric', 'ods', 'xlsx')
+
+
 GROUPS = {
     'languages': ('Languages', ('c', 'java', 'typescript', 'javascript', 'lua', 'python')),
     'frameworks': ('Frameworks', ('react', 'react-native', 'react-dom', 'mui', 'love', 'libgdx')),
@@ -106,7 +115,7 @@ GROUPS = {
     'core': ('Python libraries', ('re', 'pathlib', 'collections', 'datetime', 'struct', 'itertools', 'argparse')),
     'science': ('Math, science & network', ('numpy', 'random', 'requests')),
     'web': ('Web engines', ('html', 'css')),
-    'formats': ('Data format conformance', ('json', 'xml', 'commonmark', 'gfm', 'csv', 'tsv')),
+    'formats': ('Data format conformance', ('json', 'xml', 'commonmark', 'gfm', 'csv', 'tsv', *SPREADSHEET_FORMATS)),
     'document-apis': ('Document API compatibility', ('marked',)),
     'platforms': ('Platform APIs', ('android', 'android-ndk', 'linux', 'windows')),
 }
@@ -304,6 +313,11 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
+    if name in SPREADSHEET_FORMATS:
+        directories += ["tests/coverage/standards", "modules/gnumeric"]
+        paths.update({"modules/formula/decimal.h", "tools/native-env", "tools/compiler-cache.py"})
+        paths.update(f"modules/process/{file}" for file in
+                     ("native.json", "process.ts", "process.c", "arguments.h", "zx-package.json"))
     if name in {"json", "xml"}:
         directories += ["tests/coverage/standards", "tests/coverage/json"]
     if name in {"json", "xml"}:
@@ -714,6 +728,8 @@ def card(name, suite, *, detail=False, heading=2):
     if sum(counts) != suite['summary']['features']:
         raise ValueError(f'Incomplete inventory for {name}')
     scope = {'c': 'TC3 · Clauses 5–7', 'python': 'Syntax & APIs', 'javascript': 'Test262 files'}
+    if name in SPREADSHEET_FORMATS:
+        scope[name] = 'Selected import checks' if name == 'xlsx' else 'Selected import and export checks'
     return scorecard(name, 'Inventory' if detail else label, counts,
                      reference=suite_reference(name, suite),
                      url=None if detail else f'/coverage/{name}', heading=heading,
@@ -742,6 +758,8 @@ def explorer(name, suite, measured, *, label=None, units=None):
         units = "public functions"
     if name in {"json", "xml"}:
         units = "grammar productions"
+    if name in SPREADSHEET_FORMATS:
+        units = "selected format checks"
     if name in PY_LIB_SUITES:
         units = "public names"
     if name == "direct2d":
@@ -982,6 +1000,10 @@ def section(name, suite, measured):
     backends = suite["summary"].get("backends", {})
     backend_names = {}
     backend_label = "Backend"
+    if name in SPREADSHEET_FORMATS:
+        backend_names["typescript/zx-libspreadsheet"] = "TypeScript · ZX · Linux libspreadsheet"
+    if name in {"csv", "tsv"}:
+        backend_names["typescript/zx"] = "TypeScript · ZX"
     if name in {"java", "python", "raylib", "raygui", "direct2d"}:
         backend_label = "Stage"
         backend_names = {"compile": f"{label} to ZX", "zx": "ZX interpreter",
@@ -1076,6 +1098,8 @@ def section(name, suite, measured):
         units = "public functions"
     if name in {"json", "xml"}:
         units = "grammar productions"
+    if name in SPREADSHEET_FORMATS:
+        units = "selected format checks"
     if name in PY_LIB_SUITES:
         units = "public names"
     if name == "direct2d":
@@ -1113,7 +1137,14 @@ def section(name, suite, measured):
     examples_drilldown = python_library_examples(name) if name in PY_LIB_SUITES else ""
     timestamp = measured["generated_at"]
     format_execution = ''
-    if name in {'csv', 'tsv', 'commonmark', 'gfm'}:
+    format_scope = ''
+    if name in SPREADSHEET_FORMATS:
+        direction = ('Import only. The service has no XLSX writer. Export checks remain untested.'
+                     if name == 'xlsx' else 'Import and export are measured separately.')
+        version, url = inventory_reference(name, suite)
+        format_scope = (f'<p>These checks cover selected properties from <a href="{escape(url)}">{escape(version)}</a> '
+                        f'on the Linux libspreadsheet service. {direction}</p>')
+    if name in {'csv', 'tsv', 'commonmark', 'gfm', *SPREADSHEET_FORMATS}:
         format_execution = ('<p>' + escape(measured.get('execution', 'Inventory only; no behavior executed')) + '</p>'
                             + ''.join(f'<p class="digest">Frozen {escape(key)} SHA-256 <code>{escape(value)}</code></p>'
                                       for key, value in measured.get('artifacts', {}).items()))
@@ -1123,7 +1154,7 @@ def section(name, suite, measured):
         <div>
           <h1 id="{name}-title">{title}</h1>
           <p><strong>{s['tested_features']:,} / {s['features']:,} {units} exercised.</strong> {s['passed']:,} / {s['cases']:,} cases passed, {s['failed']:,} failed{unresolved}.</p>
-          <nav class="report-links" aria-label="{label} evidence">
+          {format_scope}<nav class="report-links" aria-label="{label} evidence">
             <a href="#{name}-features">Search inventory</a>
             <a href="#{name}-failures">Inventory failures ({s['failed']:,})</a>
             {consumer_links(name)}

@@ -11,6 +11,7 @@ operations into document editing, import and export.
 | --- | --- | --- |
 | Markdown | [Text module](https://git.waozi.xyz/ziran/text) | Marked API compatibility, Markdown display and editor views |
 | CSV, TSV and delimited text | [CSV module](https://git.waozi.xyz/ziran/csv) | Python `csv.reader` and direct delimited-text callers |
+| Gnumeric XML, ODS and XLSX | [Gnumeric document service](https://git.waozi.xyz/ziran/gnumeric) | Native spreadsheet import and editing on Linux, with Gnumeric XML and ODS export |
 | Spreadsheet references and number formats | [Formula module](https://ziran-lang.org/core/formula) | Formula editing, range moves and decimal precision in spreadsheet documents |
 | JSON | [JSON module](https://git.waozi.xyz/ziran/json) | Language and library adapters that parse or serialize JSON |
 | Compressed data | [ZIP module](https://git.waozi.xyz/ziran/zip) | Callers using its compression and checksum operations |
@@ -104,8 +105,19 @@ The host provides calculation, display formatting and file saving.
 On Linux, the native service uses libspreadsheet to import CSV, ODS, XLSX and
 Gnumeric XML. It saves CSV from the first sheet and writes ODS and Gnumeric XML.
 XLSX is import-only. The [Workbook regression tests](../tests/workbook/README.md)
-check these paths against independently read files. They run outside public
-coverage and award no format conformance credit.
+check application behavior separately from the format inventories.
+
+The following reports group selected properties by import and export. For
+spreadsheet files, a ZX client reads independently authored documents. The
+export checks inspect the XML and package entries of newly created files.
+
+| Report | Reference | Tested operations |
+| --- | --- | --- |
+| [CSV](https://ziran-lang.org/coverage/csv) | [RFC 4180 §2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2) | Parse and write the selected ASCII profile |
+| [TSV](https://ziran-lang.org/coverage/tsv) | [IANA TSV registration](https://www.iana.org/assignments/media-types/text/tab-separated-values) | Parse and write records with literal quotes |
+| [Gnumeric XML](https://ziran-lang.org/coverage/gnumeric) | [Gnumeric 1.12.57 v10 schema](https://gitlab.gnome.org/GNOME/gnumeric/-/blob/a6dc0c3845d8d698b98c710361cd59c487285378/gnumeric.xsd) | Import and export compressed XML |
+| [ODS](https://ziran-lang.org/coverage/ods) | OpenDocument 1.2 [schema](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html), [formulas](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part2.html) and [packages](https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html) | Import and export spreadsheets |
+| [XLSX](https://ziran-lang.org/coverage/xlsx) | [ECMA-376 fifth edition](https://ecma-international.org/publications-and-standards/standards/ecma-376/) | Import Transitional SpreadsheetML. Export remains untested |
 
 ## Reading coverage
 

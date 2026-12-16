@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add separate Gnumeric XML, ODS and XLSX format reports alongside CSV and TSV.
+  Link checks to schema fields and specification clauses, separate import from
+  export and keep unsupported XLSX export visible as untested.
+
 - Preserve Requests lazy chunk state, join raw content through shared Bytes,
   and close or release raw connections without changing cached consumption state.
   Add cached decoding and connection lifetime comparisons across frontends.

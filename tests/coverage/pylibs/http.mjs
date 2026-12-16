@@ -16,6 +16,45 @@ const server = createServer((req, res) => {
   const chunks = [];
   req.on("data", (chunk) => chunks.push(chunk));
   req.on("end", () => {
+    if (url.pathname === "/json-shape") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          $type: "data",
+          kind: "sample",
+          items: [{ $type: "inner", kind: 7, items: { value: 9 } }],
+          nested: { answer: 42 }
+        })
+      );
+      return;
+    }
+    if (url.pathname === "/binary") {
+      res.writeHead(200, { "Content-Type": "application/octet-stream" });
+      res.end(Buffer.concat(chunks));
+      return;
+    }
+    if (url.pathname === "/multipart") {
+      const boundary = /boundary=([^;]+)/.exec(req.headers["content-type"] ?? "")?.[1];
+      const parts = [];
+      if (boundary) {
+        for (const section of Buffer.concat(chunks)
+          .toString("latin1")
+          .split(`--${boundary}`)
+          .slice(1, -1)) {
+          const at = section.indexOf("\r\n\r\n");
+          const headers = Buffer.from(section.slice(2, at), "latin1")
+            .toString("utf8")
+            .split("\r\n");
+          parts.push([
+            headers,
+            Buffer.from(section.slice(at + 4, -2), "latin1").toString("hex")
+          ]);
+        }
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ parts }));
+      return;
+    }
     if (url.pathname === "/redirect" || url.pathname === "/permanent") {
       res.writeHead(url.pathname === "/redirect" ? 302 : 301, {
         Location: "/echo?redirected=yes"

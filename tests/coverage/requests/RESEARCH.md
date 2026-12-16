@@ -1,0 +1,153 @@
+# Requests 2.32.3 compatibility work
+
+The inventory remains 118 public names, including the selected `urllib.parse`
+surface. Exercising a name is not proof that all its arguments, states, nested
+names or transport options work. No ABI compatibility is claimed.
+
+## Research and reuse
+
+Examined the current C99 adapter (`modules/requests/{requests.c,models.h,
+session.h,response.h}`), `http/{client.c,request.h,protocol.c,validation.h}`,
+`bytes/{ziran_bytes.h,binary.h,percent.h,utf8.h}`, `text/{uri.h,encoding.h}` and
+the `python-urllib` adapter before implementing.
+
+| Source | License and portability | Decision |
+| --- | --- | --- |
+| [Requests v2.32.3](https://github.com/psf/requests/tree/v2.32.3/src/requests) | Apache-2.0; Python implementation, not standalone C99 | Semantic reference for preparation, response properties, session merging, errors and redirects. Match the upstream positional argument layout across frontends. |
+| [urllib3 2.3.0 fields](https://github.com/urllib3/urllib3/blob/2.3.0/src/urllib3/fields.py) and [filepost](https://github.com/urllib3/urllib3/blob/2.3.0/src/urllib3/filepost.py) | MIT; Python implementation | Reference bytes for multipart formatting, CR/LF/quote escaping, field order and opaque binary payloads. No Python code copied into the C implementation. |
+| [curl MIME](https://github.com/curl/curl/blob/master/lib/mime.c) | [curl license](https://curl.se/docs/copyright.html), permissive with retained notice; C tied to curl internals, allocation, callbacks and platform configuration | Keep libcurl as the native transport. Its MIME implementation cannot run as a portable ZX primitive without extracting curl internals. Implement the small generic byte writer in the HTTP module, with Requests normalization in the adapter. |
+| Existing Ziran URI, byte, text and HTTP modules | BSD-3-Clause; C99/ZX implementations with explicit transport providers | Reuse URI splitting/joining/quoting, UTF-8, base64 groups and transport validation. Do not duplicate these in Requests or in a frontend. |
+| [Emscripten Asyncify](https://emscripten.org/docs/porting/asyncify.html) and [runtime API](https://emscripten.org/docs/api_reference/preamble.js.html) | MIT/NCSA; browser Wasm toolchain API, not a portable HTTP implementation | Use the documented suspension API only in the selected web C provider bridge. Reuse the existing host suspension frames in JavaScript. No upstream source copied, no call replay. |
+
+No new third-party C source has been imported. `modules/http/multipart.h` has no
+Requests, Python, UI or platform dependency. The adapter chooses filenames,
+normalizes tuples and file objects, omits `None` fields and maps errors.
+
+The status alias table is API data captured from pinned Requests 2.32.3:
+68 status entries and 126 source aliases, with uppercase forms except aliases
+starting with `\\` or `/`, and the upstream collision order. Its Apache-2.0 license is retained as
+`modules/requests/REQUESTS-LICENSE.txt`; the package declares both licenses.
+
+The existing `bytes/utf8.h` owns streaming UTF-8 replacement. ASCII and Latin-1
+decoding has been extracted from `python-codecs/codecs.c` into neutral
+`bytes/encoding.h`. Both Python codecs and Requests use it; encoding aliases,
+exception choice and response state remain in their adapters.
+
+## Measured milestones
+
+- Baseline command: `npm run coverage:requests -- --output /tmp/ziran-requests-baseline.json`.
+  120/121 cases passed, one failed, zero unresolved; all 118 names exercised.
+  Six frontends ran on the Linux ZX interpreter and Python also ran as a native
+  executable. The failed comparison was Lua `Response.content` indexing: expected
+  112, observed null. This run did not execute a browser or Android target.
+- `cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined
+  tests/coverage/requests/multipart.c -o /tmp/ziran-requests-work/multipart`, then
+  `python3 tests/coverage/requests/multipart.py /tmp/ziran-requests-work/multipart`:
+  172 bytes exactly match pinned urllib3, including binary content, UTF-8 filename,
+  custom part header and escaped field name. This is a primitive comparison,
+  separate from public compatibility totals.
+- The runtime bug was an accessor dispatch branch taking precedence over numeric
+  sequence dispatch. A fresh managed `make -s -j1 build/ziran-run build/ziran-compile`
+  and `tests/zxv/numeric-views.lua` verify byte indexing, mutation, slices and bounds
+  through the independent `struct.pack` consumer. The later 219-case Requests
+  measurement below also verifies the original case.
+- The same freshly compiled ZX04 Lua byte-view image passes in headless Chromium
+  using the production C/Wasm provider. A generic JavaScript Runtime harness
+  initially failed because it omitted this provider; no runtime patch was needed.
+- `tests/coverage/requests/exceptions.py` passes pinned CPython and native ZX:
+  secondary bases, class identity, tuple args, `isinstance`, raised `Timeout`,
+  preparation errors caught as `ValueError`, and `HTTPError` caught through
+  `RequestException`. The Python owner also verified its portable runner.
+- `tests/coverage/requests/portable.py` produces the same 14 observations on
+  pinned CPython, native ZX and Chromium for multipart preparation, URL userinfo,
+  session header removal, empty-data JSON, binary response content, live text
+  encoding, shared codec policies and live redirect/status properties.
+- All 12 generated examples for Requests and codecs pass: Python, TypeScript,
+  JavaScript, Lua, C99 and Java. Generated binding checks for Requests, bytes and
+  Python codecs pass. These examples establish their listed calls only.
+- The expanded 213-case measurement at `2026-12-16T13:38:11.995Z`, saved in
+  `/tmp/ziran-requests-expanded.json`, exposed both implementation defects and
+  errors in newly added probes. Python ZX and native each matched 209/213;
+  TypeScript and JavaScript each matched 212/213. C99 and Java could not compile
+  the new text probe's unsupported helper, and Lua stopped on exported function
+  metadata indexing. The aggregate was therefore 0 passed, 213 failing, zero
+  unresolved; all 118 inventory names remained exercised. These results are
+  retained even though fixes are now in progress.
+- Follow-up fixes cover the `data={"unused": None}` preparation branch, the
+  text probe's UTF-16 comparisons and Lua constructor field access. Managed
+  `tests/zxv/run.sh` passes an independent Python exception consumer plus byte,
+  codec, Unicode and metatable checks. This runtime fix is committed as
+  `38a5617f1`; the later full Requests remeasurement verifies the affected cases.
+- Managed HTTP C99 syntax checks pass with the checkout's `tools/native-env`
+  dependency paths. Android Java compilation against `android-37/android.jar`
+  passes with a deprecation note. Neither establishes Android device behavior.
+- Full 219-case measurement at `2026-12-16T14:49:53.102Z`:
+  `CC=clang-19 MAKEFLAGS=-j1 npm run coverage:requests -- --output /tmp/ziran-requests219-final.json`,
+  managed command `3672522ae3b93a6fa6dd3252a5dc8882aa15`, passes 219/219 cases,
+  zero failing and unresolved. All 118 inventory names remain exercised and
+  zero are untested. All six frontends ran on Linux ZX, with Python also on
+  Linux native. Frozen import digest:
+  `186ebe528a6fd8187c952a5331a482e6f9c200e2ea5bb5404ee3e4905e32e014`.
+  The preceding 219-case run passed 214 with five failures; corrected Lua null
+  overlay inputs and the explicit generic Python JSON function boundary close
+  those measured failures. These totals do not establish full conformance.
+- Postcommit measurement at `2026-12-16T14:57:14.007Z`, managed command
+  `ae1c50f8dc66ab562b2414bdd4cb399728af`, again passes 219/219 cases on
+  every required backend, with 118/118 names exercised and zero untested.
+  The report is `/tmp/ziran-requests219-committed.json`, captured from SDK base
+  `1dd434b4a656b87b9a4bb56c3fba40d1057096ad` with Requests revision
+  `eaab49f1ad80d446442694e4a60ad57f7e22fc85`. Frozen import digest:
+  `4b7b8a2c3728c028c48b32bcbe4c43fccc502abb787599ca38a351713dac9d59`.
+  A fresh staged package build and verification also pass. Local peer/toolchain
+  edits remain identified in the capture; package publication was not requested.
+  This local result supplies the saved Requests coverage report, not a CI result.
+- Real Fetch loopback command `698021df8595081a970dfd8673b52e6fa50a`
+  passes on Linux ZX and Chromium interpreted JavaScript, compiled JavaScript
+  and C/Wasm, using the same ZX image (SHA-256
+  `bab63b2efa6c030146838eef0fdc39ba8955e84afeeb07d8162c67345bfc5821`).
+  `tests/coverage/requests/transport.mjs` compares binary POST/GET, Unicode
+  response bytes, headers, 404, size/timeout/network errors, cancellation and
+  disposal during an actual suspended image call. It records Fetch invocation
+  and server request counts to detect replay. This measures the shared HTTP
+  primitive, separately from Requests adapter compatibility totals.
+  It asserts that compiled functions actually ran and checks the unchanged
+  immediate string ABI with a synchronous UTF-16/NUL provider. A production
+  CLI web build also succeeds (`858fc5e5b29b0c30c8bed2894df4226e2d8d`).
+- `python-urllib` staged package build, `zxpm verify --staged` and actual peer
+  resolution pass with Python `4e97c41054cd1bac60a0ae6c532487d8d32d8455`.
+  Module revision `ab67c5bd0dc62fb8bf48aabb9ebf2bbeb23d03a2` and SDK pin
+  `531786bf1` are pushed; CI was not checked.
+
+## Open behavior
+
+The following remain implementation or verification work, not exclusions:
+
+- Complete Requests adapter byte request/response transport and multipart wire
+  comparisons on browser and Android runners. The shared browser HTTP primitive
+  now passes the loopback checks above; a provider check alone does not prove
+  every Requests adapter behavior on that host.
+- TLS verification options, client certificates, proxies, environment settings,
+  custom HTTP verbs, GET bodies and transport-owned request headers. The shared
+  HTTP contract currently has explicit restrictions and size/time limits.
+- Cookie domain/path/expiry policy, persistence, response extraction and redirects.
+- Streamed response lifetime, lazy content consumption, encoding detection and
+  arbitrary codecs; response JSON decoding attributes and error timing.
+- Complete JSON error attributes, encoding choices and malformed-input timing.
+  Direct and saved `Response.json()` calls now pass nested dictionary/array,
+  reserved-key, scalar and null comparisons through an explicit generic Python
+  function marker. Unmarked SDK objects retain their existing semantics.
+- HTTP digest/proxy authentication, connection pools/retries and request rewind.
+- Complete nested namespaces (`utils`, `cookies`, `auth`, `adapters`, `urllib3`,
+  `logging`, `ssl`, `warnings`); a passing namespace probe measures its listed
+  operation only.
+- The former portable 4–6 positional argument overload conflicted with upstream
+  `files`/`data`/`params`. It has been removed, and the existing suite caller now
+  uses the upstream ten-argument layout on every frontend. The 219-case run
+  verifies the retained prepared-call cases with that layout.
+- Additional multiple-base exception paths beyond the measured constructor,
+  catch and preparation/HTTP error cases.
+- The inventory labels `urllib.parse` Apache-2.0 through Requests' suite metadata;
+  CPython source has PSF licensing. Correcting source metadata needs a separately
+  coordinated refresh; the denominator must not change.
+
+No release, deployment or installation was requested or performed.

@@ -675,19 +675,19 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
         id: "request-prepare",
         feature: "Request",
         pySetup: [
-          "p = requests.Request('POST', 'https://ziran-lang.org/api', params={'q': 'c99 rocks'}, json={'n': 2}).prepare()"
+          "p = requests.Request('POST', 'https://ziran-lang.org/api', {}, None, None, {'q': 'c99 rocks'}, None, None, None, {'n': 2}).prepare()"
         ],
         py: "[p.method, p.url, p.headers['Content-Type']]",
         tsSetup: [
-          "const p = req.Request('POST', 'https://ziran-lang.org/api', {}, null, { q: 'c99 rocks' }, { n: 2 }).prepare();"
+          "const p = req.Request('POST', 'https://ziran-lang.org/api', {}, null, null, { q: 'c99 rocks' }, null, null, null, { n: 2 }).prepare();"
         ],
         ts: "[p.method, p.url, p.headers['Content-Type']]",
         luaSetup: [
-          "local p = req.Request('POST', 'https://ziran-lang.org/api', table.torecord({}), nil, table.torecord({ q = 'c99 rocks' }), table.torecord({ n = 2 })).prepare()"
+          "local p = req.Request('POST', 'https://ziran-lang.org/api', table.torecord({}), nil, nil, table.torecord({ q = 'c99 rocks' }), nil, nil, nil, table.torecord({ n = 2 })).prepare()"
         ],
         lua: "table.array(p.method, p.url, p.headers['Content-Type'])",
         cSetup: [
-          'Value p = zx_method(zx_call(req(Request), "POST", "https://ziran-lang.org/api", zx_object(), zx_null(), zx_props("q", "c99 rocks"), zx_props("n", 2)), "prepare");'
+          'Value p = zx_method(zx_call(req(Request), "POST", "https://ziran-lang.org/api", zx_object(), zx_null(), zx_null(), zx_props("q", "c99 rocks"), zx_null(), zx_null(), zx_null(), zx_props("n", 2)), "prepare");'
         ],
         c: 'zx_list(zx_get(p, "method"), zx_get(p, "url"), zx_get(zx_get(p, "headers"), "Content-Type"))'
       },

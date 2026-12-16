@@ -15,6 +15,7 @@ import {
   type Arg,
   type Expr
 } from "./expressions.ts";
+import { statusAliases } from "./requests_status.ts";
 
 const req = (name: string) => ({ ...member("req", name), py: `requests.${name}` });
 const call = (name: string, ...args: Arg[]) => invoke(req(name), ...args);
@@ -32,7 +33,9 @@ const entry = (key: string, x: Arg) => {
   return expr(
     `{"${key}": ${a.py}}`,
     `{ "${key}": ${a.ts} }`,
-    `table.torecord({["${key}"] = ${a.lua}})`,
+    x === null
+      ? `(function() local record=table.torecord({}); record["${key}"]=nil; return record end)()`
+      : `table.torecord({["${key}"] = ${a.lua}})`,
     `zx_props("${key}", ${a.c})`
   );
 };
@@ -40,6 +43,28 @@ const item = (obj: Expr, key: string) => ({
   ...field(obj, key),
   py: `${obj.py}["${key}"]`,
   ts: `${obj.ts}["${key}"]`
+});
+const keywords = (name: string, x: Arg) => {
+  const a = value(x);
+  return expr(
+    `${name}=${a.py}`,
+    `{$keywords:{${name}:${a.ts}}}`,
+    `{["$keywords"]=table.torecord({${name}=${a.lua}})}`,
+    `zx_props("$keywords",zx_props("${name}",${a.c}))`
+  );
+};
+// Keep a JSON conversion exception as a failed observation so later probes
+// still run. The reference executes the same guarded expression.
+const pythonErrorObservation = (test: ReturnType<typeof probe>) => ({
+  ...test,
+  pySetup: [
+    "try:",
+    ...(test.pySetup ?? []).map((line) => `    ${line}`),
+    `    observation = ${test.py}`,
+    "except Exception as error:",
+    '    observation = ["raised", type(error).__name__]'
+  ],
+  py: "observation"
 });
 const url = "https://example.org/foo/bar?x=2#top",
   q = entry("term", "one + two"),
@@ -109,6 +134,30 @@ const hook = (ctor: string, add: boolean) => {
   );
 };
 export const requestCases = [
+  ...statusAliases.map(([code, names]) =>
+    probe(
+      "codes",
+      array(
+        ...names
+          .flatMap((name) =>
+            name.startsWith("\\") || name.startsWith("/")
+              ? [name]
+              : [name, name.toUpperCase()]
+          )
+          .map((name) => {
+            const key = JSON.stringify(name);
+            return expr(
+              `getattr(requests.codes, ${key})`,
+              `req.codes[${key}]`,
+              `req.codes[${key}]`,
+              `zx_get(req(codes), ${key})`
+            );
+          })
+      ),
+      [],
+      `codes-aliases-${code}`
+    )
+  ),
   ...exceptionNames.map((name) =>
     probe(name, index(field(call(name, `failed ${name}`), "args"), 0))
   ),
@@ -142,6 +191,15 @@ export const requestCases = [
   probe(
     "exceptions",
     index(field(sub("exceptions", "InvalidURL", "bad URL"), "args"), 0)
+  ),
+  ...["ConnectTimeout", "JSONDecodeError", "MissingSchema", "FileModeWarning"].map(
+    (name) =>
+      probe(
+        "exceptions",
+        field(index(field(field(req("exceptions"), name), "__bases__"), 1), "__name__"),
+        [],
+        `exception-secondary-base-${name}`
+      )
   ),
   probe("hooks", item(sub("hooks", "default_hooks"), "response")),
   probe("logging", sub("logging", "getLevelName", 30)),
@@ -350,5 +408,233 @@ export const requestCases = [
       )
     ],
     "response-http-error"
+  ),
+  ...["", false, 0, array(), entry("unused", null)].map((data, i) =>
+    probe(
+      "PreparedRequest.prepare_body",
+      array(header(p, "Content-Length"), header(p, "Content-Type")),
+      [init, step(method(p, "prepare_body", data, null, entry("x", 1)))],
+      `prepare-body-json-empty-${i}`
+    )
+  ),
+  probe(
+    "PreparedRequest.prepare_url",
+    field(p, "url"),
+    [init, step(method(p, "prepare_url", "https://User:Pass@EXAMPLE.org/a", null))],
+    "prepare-url-userinfo-case"
+  ),
+  probe(
+    "PreparedRequest.prepare_url",
+    field(p, "url"),
+    [init, step(method(p, "prepare_url", url, entry("x", array(1, null, 2))))],
+    "prepare-url-none-sequence"
+  ),
+  probe(
+    "Session.prepare_request",
+    method(field(p, "headers"), "get", "Accept", "missing"),
+    [
+      open,
+      assign(
+        "p",
+        method(
+          s,
+          "prepare_request",
+          call("Request", "GET", url, keywords("headers", entry("aCcEpT", null)))
+        )
+      )
+    ],
+    "prepare-request-remove-header"
+  ),
+  probe(
+    "Session.prepare_request",
+    field(p, "url"),
+    [
+      open,
+      expr(
+        's.params = {"keep":"yes","drop":"no"}',
+        's.params = {keep:"yes",drop:"no"};',
+        's.params = table.torecord({keep="yes",drop="no"})',
+        'zx_set(s,"params",zx_props("keep","yes","drop","no"));'
+      ),
+      assign(
+        "p",
+        method(
+          s,
+          "prepare_request",
+          call(
+            "Request",
+            "GET",
+            "https://example.org",
+            keywords("params", entry("drop", null))
+          )
+        )
+      )
+    ],
+    "prepare-request-remove-param"
+  ),
+  ...[
+    entry(
+      "upload",
+      array(
+        "café.bin",
+        invoke(member("st", "pack"), "BBB", 97, 0, 122),
+        "application/octet-stream",
+        entry("X-Part", "yes")
+      )
+    ),
+    entry("caption", array(null, "café")),
+    array(array('field\n"', array('line\r\n".txt', "hello")), array("omitted", null))
+  ].flatMap((files, i) =>
+    [false, true].map((bound) =>
+      probe(
+        bound ? "Session.post" : "post",
+        json(r, "parts"),
+        [
+          assign(
+            "r",
+            invoke(
+              bound ? field(session(), "post") : req("post"),
+              endpoint("/multipart"),
+              expr(
+                `data={"tag":["one",None,"two"]}, files=${files.py}`,
+                `{$keywords:{data:{tag:["one",null,"two"]},files:${files.ts}}}`,
+                `{["$keywords"]=table.torecord({data=table.torecord({tag=table.array("one",nil,"two")}),files=${files.lua}})}`,
+                `zx_props("$keywords",zx_props("data",zx_props("tag",zx_list("one",zx_null(),"two")),"files",${files.c}))`
+              )
+            )
+          )
+        ],
+        `${bound ? "session-" : ""}multipart-wire-${i}`
+      )
+    )
+  ),
+  probe(
+    "Response.ok",
+    field(r, "ok"),
+    [
+      assign("r", call("Response")),
+      expr(
+        "r.status_code = 503",
+        "r.status_code = 503;",
+        "r.status_code = 503",
+        'zx_set(r,"status_code",503);'
+      )
+    ],
+    "response-ok-live-status"
+  ),
+  probe(
+    "Response.json",
+    expr(
+      "isinstance(r.json(), dict)",
+      'r.json().path === "/echo"',
+      'r.json().path == "/echo"',
+      'zx_bool(zx_equal(zx_get(zx_method(r,"json"),"path"),"/echo"))'
+    ),
+    [assign("r", call("get", echo))],
+    "response-json-dictionary"
+  ),
+  ...[false, true].map((saved) =>
+    pythonErrorObservation(
+      probe(
+        "Response.json",
+        array(
+          expr(
+            "isinstance(j, dict)",
+            'j["$type"] === "data"',
+            'j["$type"] == "data"',
+            'zx_bool(zx_equal(zx_get(j,"$type"),"data"))'
+          ),
+          expr(
+            'isinstance(j["items"][0], dict)',
+            'j.items[0]["$type"] === "inner"',
+            'j.items[1]["$type"] == "inner"',
+            'zx_bool(zx_equal(zx_get(zx_get(zx_get(j,"items"),0),"$type"),"inner"))'
+          ),
+          expr(
+            'isinstance(j["items"][0]["items"], dict)',
+            "j.items[0].items.value === 9",
+            "j.items[1].items.value == 9",
+            'zx_bool(zx_equal(zx_get(zx_get(zx_get(zx_get(j,"items"),0),"items"),"value"),9))'
+          ),
+          item(variable("j"), "$type"),
+          item(variable("j"), "kind"),
+          item(index(item(variable("j"), "items"), 0), "$type"),
+          item(item(index(item(variable("j"), "items"), 0), "items"), "value"),
+          item(item(variable("j"), "nested"), "answer")
+        ),
+        [
+          assign("r", call("get", endpoint("/json-shape"))),
+          ...(saved ? [assign("f", field(r, "json"))] : []),
+          assign("j", saved ? invoke(variable("f")) : method(r, "json"))
+        ],
+        `response-json-nested-${saved ? "saved" : "direct"}`
+      )
+    )
+  ),
+  ...["ISO-8859-1", "ascii", "utf-8"].map((encoding) =>
+    probe(
+      "Response.text",
+      expr(
+        `r.text == ${JSON.stringify(encoding === "ISO-8859-1" ? "café\0ÿ" : "caf\ufffd\0\ufffd")}`,
+        `r.text === ${JSON.stringify(encoding === "ISO-8859-1" ? "café\0ÿ" : "caf\ufffd\0\ufffd")}`,
+        `r.text == ${JSON.stringify(encoding === "ISO-8859-1" ? "café\0ÿ" : "caf\ufffd\0\ufffd").replaceAll("\\u0000", "\\000")}`,
+        `zx_bool(zx_length(zx_get(r,"text")) == 6 && ${[99, 97, 102, encoding === "ISO-8859-1" ? 233 : 65533, 0, encoding === "ISO-8859-1" ? 255 : 65533].map((code, i) => `zx_number(zx_method(zx_get(r,"text"),"charCodeAt",${i})) == ${code}`).join(" && ")})`
+      ),
+      [
+        assign("r", call("Response")),
+        expr(
+          `r._content = struct.pack("BBBBBB",99,97,102,233,0,255)\n    r.encoding = ${JSON.stringify(encoding)}`,
+          `r._content = st.pack("BBBBBB",99,97,102,233,0,255); r.encoding = ${JSON.stringify(encoding)};`,
+          `r._content = st.pack("BBBBBB",99,97,102,233,0,255); r.encoding = ${JSON.stringify(encoding)}`,
+          `zx_set(r,"_content",zx_call(st(pack),"BBBBBB",99,97,102,233,0,255)); zx_set(r,"encoding",${JSON.stringify(encoding)});`
+        )
+      ],
+      `response-text-${encoding}`
+    )
+  ),
+  probe(
+    "Response.content",
+    array(...[0, 1, 2, 3, 4, 5].map((i) => index(field(r, "content"), i))),
+    [
+      assign(
+        "r",
+        call(
+          "post",
+          endpoint("/binary"),
+          invoke(member("st", "pack"), "BBBBBB", 0, 128, 255, 13, 10, 233)
+        )
+      )
+    ],
+    "response-content-binary-roundtrip"
+  ),
+  ...["is_redirect", "is_permanent_redirect"].map((name) =>
+    probe(
+      `Response.${name}`,
+      field(r, name),
+      [
+        assign("r", call("Response")),
+        expr(
+          'r.status_code = 308\n    r.headers["Location"] = "/next"',
+          'r.status_code = 308; r.headers.Location = "/next";',
+          'r.status_code = 308; r.headers.Location = "/next"',
+          'zx_set(r,"status_code",308); zx_set(zx_get(r,"headers"),"Location","/next");'
+        )
+      ],
+      `response-${name}-live-state`
+    )
+  ),
+  probe(
+    "Response.links",
+    item(item(field(r, "links"), "next"), "url"),
+    [
+      assign("r", call("Response")),
+      expr(
+        'r.headers["Link"] = \'</next>; rel="next"\'',
+        "r.headers.Link = '</next>; rel=\"next\"';",
+        "r.headers.Link = '</next>; rel=\"next\"'",
+        'zx_set(zx_get(r,"headers"),"Link","</next>; rel=\\"next\\"");'
+      )
+    ],
+    "response-links-live-headers"
   )
 ];

@@ -1,11 +1,12 @@
 #include "internal.h"
+#include "../choice.h"
 #include <limits.h>
 #include <string.h>
 #include "../css/border.h"
 #include <math.h>
 #include <stdlib.h>
 
-static int preferred_width(Bundle *b, int idx, int available, int size, int font,
+int layout_preferred_width(Bundle *b, int idx, int available, int size, int font,
                            int weight, int italic, int in_auto_button) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
@@ -35,7 +36,7 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
   italic = (st->flags & STYLE_ITALIC) ? st->italic : italic;
   int kind = layout_node_kind(b, n);
   if (kind == ELEM_INPUT) {
-    return layout_limit_width(st, 140, available) + margins;
+    return layout_limit_width(st, choice_kind(n) ? 20 : 140, available) + margins;
   }
   if (kind == ELEM_IMG) {
     return layout_limit_width(st, n->child ? n->child->scene.w : 100, available) +
@@ -68,8 +69,8 @@ int layout_content_width(Bundle *b, const Node *n, int available, int size, int 
     }
     /* The button has no definite width yet. A percentage on its label
      * resolves only after the button's natural size has been measured. */
-    int w = preferred_width(b, child, available, size, font, weight, italic,
-                            in_auto_button);
+    int w = layout_preferred_width(b, child, available, size, font, weight, italic,
+                                   in_auto_button);
     if (row) {
       children += w;
     } else if (w > children) {
@@ -222,7 +223,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   }
 
   for (int i = 0; i < nk; i++) {
-    widths[i] = preferred_width(b, kids[i], cw, size, font, weight, italic, 0);
+    widths[i] = layout_preferred_width(b, kids[i], cw, size, font, weight, italic, 0);
     widths[i] = layout_limit_width(&b->style[b->node[kids[i]].style_id], widths[i], cw);
     if (widths[i] < 0) {
       widths[i] = 0;

@@ -24,6 +24,9 @@ typedef struct {
   size_t text_length;
   size_t inline_offset;
   size_t parent_text_offset;
+  unsigned char inline_object;
+  int list_start, list_value;
+  unsigned char list_start_set, list_value_set, list_reversed;
   int event;
   int arg;
   int drag_event;

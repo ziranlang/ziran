@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../tree.h"
 #include <stdint.h>
 #include "../../zx/unicode_upper.h"
 #include <math.h>
@@ -144,19 +145,30 @@ int layout_line_height(const Style *s, int size, int font, int weight, int itali
 }
 
 typedef struct {
+  unsigned long background;
+  unsigned decoration;
+  int owner, object, height, placed;
+  LayoutMark from, to;
+} InlineMeta;
+
+typedef struct {
   TextRun *items;
-  unsigned long *backgrounds;
+  InlineMeta *meta;
   size_t count, capacity;
 } InlineRuns;
 
 static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned long color,
-                       unsigned long background) {
+                       InlineMeta meta) {
   if (runs->count) {
     TextRun *previous = &runs->items[runs->count - 1];
     TextFont f = previous->font;
     if (f.font == font.font && f.size == font.size && f.weight == font.weight &&
         f.italic == font.italic && f.spacing == font.spacing &&
-        previous->color == color && runs->backgrounds[runs->count - 1] == background) {
+        previous->color == color && !meta.object &&
+        !runs->meta[runs->count - 1].object &&
+        previous->decoration == meta.decoration &&
+        runs->meta[runs->count - 1].owner == meta.owner &&
+        runs->meta[runs->count - 1].background == meta.background) {
       previous->end = end;
       return;
     }
@@ -164,29 +176,28 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font, unsigned lon
   if (runs->count == runs->capacity) {
     size_t capacity = runs->capacity ? runs->capacity * 2 : 8;
     TextRun *items = realloc(runs->items, capacity * sizeof *items);
-    runs->backgrounds =
-        realloc(runs->backgrounds, capacity * sizeof *runs->backgrounds);
-    if (!items || !runs->backgrounds) {
+    runs->meta = realloc(runs->meta, capacity * sizeof *runs->meta);
+    if (!items || !runs->meta) {
       bundle_fatal("cannot allocate inline text runs");
     }
     runs->items = items;
     runs->capacity = capacity;
   }
-  runs->backgrounds[runs->count] = background;
-  runs->items[runs->count++] = (TextRun){end, font, color, 0};
+  runs->meta[runs->count] = meta;
+  runs->items[runs->count++] = (TextRun){end, font, color, meta.decoration, 0};
 }
 
 static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t start,
-                         TextFont font, unsigned long color, unsigned long background) {
+                         TextFont font, unsigned long color, InlineMeta meta) {
   size_t at = start;
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
-    if (!child->inline_offset || !child->text_length) {
+    if (!child->inline_offset || (!child->inline_object && !child->text_length)) {
       continue;
     }
     size_t offset = start + child->inline_offset - 1;
     if (at < offset) {
-      append_run(runs, offset, font, color, background);
+      append_run(runs, offset, font, color, meta);
     }
     const Style *style = &b->style[child->style_id];
     TextFont child_font = {
@@ -196,15 +207,25 @@ static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t s
         (style->flags & STYLE_ITALIC) ? style->italic : font.italic,
         (style->flags & STYLE_LETTER_SPACING) ? style->letter_spacing : font.spacing,
     };
-    collect_runs(b, child, runs, offset, child_font,
-                 (style->flags & STYLE_COLOR) ? style->color : color,
-                 (style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT
-                     ? style->bg
-                     : background);
-    at = offset + child->text_length;
+    InlineMeta next = meta;
+    if ((style->flags & STYLE_BG) && style->bg != STYLE_TRANSPARENT) {
+      next.background = style->bg;
+    }
+    next.decoration |= style->decoration;
+    if (child->event != 0xffff || ui_node_web_link(child)) {
+      next.owner = node->kids[i];
+    }
+    if (child->inline_object) {
+      next.object = node->kids[i] + 1;
+      append_run(runs, offset + 3, child_font, color, next);
+    } else {
+      collect_runs(b, child, runs, offset, child_font,
+                   (style->flags & STYLE_COLOR) ? style->color : color, next);
+    }
+    at = offset + (child->inline_object ? 3 : child->text_length);
   }
   if (at < start + node->text_length) {
-    append_run(runs, start + node->text_length, font, color, background);
+    append_run(runs, start + node->text_length, font, color, meta);
   }
 }
 
@@ -335,7 +356,10 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
                            const LayoutBox *box) {
   int y = box->content_y;
   if (!node->text || start == end) {
-    return y;
+    return y + (box->first_line_advance
+                    ? layout_line_height(&b->style[node->style_id], box->size,
+                                         box->font, box->weight, box->italic)
+                    : 0);
   }
   if (start > end || end > node->text_length) {
     bundle_fatal("invalid flow text range");
@@ -368,8 +392,11 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   InlineRuns runs = {0};
   for (int i = 0; i < node->nkids; i++) {
     const Node *child = &b->node[node->kids[i]];
-    if (child->inline_offset && child->text_length) {
-      collect_runs(b, node, &runs, 0, font, box->color, STYLE_TRANSPARENT);
+    if (child->inline_offset && (child->inline_object || child->text_length)) {
+      collect_runs(b, node, &runs, 0, font, box->color,
+                   (InlineMeta){.background = STYLE_TRANSPARENT,
+                                .owner = -1,
+                                .decoration = style->decoration});
       break;
     }
   }
@@ -381,7 +408,7 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     if (next > start && previous < end) {
       runs.items[used] = runs.items[i];
       runs.items[used].end = (next < end ? next : end) - start;
-      runs.backgrounds[used++] = runs.backgrounds[i];
+      runs.meta[used++] = runs.meta[i];
     }
     previous = next;
   }
@@ -398,30 +425,57 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
   } else if (normal || mode == TEXT_SINGLE_LINE) {
     collapse_spaces(text, &runs);
     if (!*text) {
-      free(runs.backgrounds);
+      free(runs.meta);
       free(runs.items);
       free(text);
       return y;
     }
   }
+  for (size_t i = 0; i < runs.count; i++) {
+    InlineMeta *meta = &runs.meta[i];
+    if (meta->object) {
+      int index = meta->object - 1;
+      Node *child = &b->node[index];
+      int available = layout_preferred_width(b, index, width, box->size, box->font,
+                                             box->weight, box->italic, 0);
+      meta->from = layout_scene_mark(b);
+      meta->height = layout_node(b, index, 0, 0, available, box->color, box->size,
+                                 box->font, box->weight, box->italic);
+      meta->to = layout_scene_mark(b);
+      const Style *child_style = &b->style[child->style_id];
+      int dm, dp, ds;
+      layout_elem_defaults(child->tag, &dm, &dp, &ds);
+      int margin = (child_style->flags & STYLE_MARGIN) ? child_style->margin[1] : dm;
+      int advance = child->x + child->w + margin;
+      runs.items[i].box_width = advance > 0 ? advance : -1;
+    } else if (meta->owner >= 0) {
+      b->node[meta->owner].w = b->node[meta->owner].h = 0;
+    }
+  }
   TextLayout layout;
-  text_layout_init_cached(&layout, text, width, mode, font, runs.items, runs.count);
+  text_layout_init_flow(&layout, text, width, mode, font, runs.items, runs.count,
+                        box->first_line_advance);
   int base_height = line_height(style, font);
   for (size_t i = 0; i < layout.count; i++) {
     TextLine line = layout.lines[i];
-    int x = box->content_x, height = base_height;
+    int advance_first = i ? 0 : box->first_line_advance;
+    int x = box->content_x + advance_first, height = base_height;
+    int line_width = width - advance_first;
     int ellipsis = style->text_overflow == TEXT_OVERFLOW_ELLIPSIS &&
                    style->overflow_x != OVERFLOW_VISIBLE;
     int text_width = (style->text_align || ellipsis)
                          ? text_layout_width(&layout, line.start, line.end)
                          : 0;
-    ellipsis = ellipsis && text_width > width;
+    ellipsis = ellipsis && text_width > line_width;
     /* Truncation changes paint, not the line box's original font metrics. */
     if (runs.count && line.start < line.end) {
       size_t first = text_layout_run(&layout, line.start);
       size_t last = text_layout_run(&layout, line.end - 1);
       for (size_t j = first; j <= last; j++) {
         int next_height = line_height(style, runs.items[j].font);
+        if (runs.meta[j].object && runs.meta[j].height > next_height) {
+          next_height = runs.meta[j].height;
+        }
         if (next_height > height) {
           height = next_height;
         }
@@ -429,11 +483,11 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     }
     int marker_width = ellipsis ? text_font_width(font, "…") : 0;
     if (ellipsis) {
-      line.end = fitting_end(&layout, line, width - marker_width);
+      line.end = fitting_end(&layout, line, line_width - marker_width);
       text_width = text_layout_width(&layout, line.start, line.end);
     }
     if (style->text_align) {
-      int spare = width - text_width - marker_width;
+      int spare = line_width - text_width - marker_width;
       if (ellipsis && spare < 0) {
         spare = 0;
       }
@@ -450,15 +504,50 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
       for (size_t j = first; j <= last; j++) {
         const TextRun *run = &runs.items[j];
         size_t end = run->end < line.end ? run->end : line.end;
-        unsigned long background = runs.backgrounds[j];
-        int advance = j < last || background != STYLE_TRANSPARENT
+        InlineMeta *meta = &runs.meta[j];
+        unsigned long background = meta->background;
+        int advance = j < last || background != STYLE_TRANSPARENT || meta->owner >= 0 ||
+                              meta->object
                           ? text_layout_width(&layout, start, end)
                           : 0;
+        if (meta->object) {
+          int dy = y + height - meta->height;
+          layout_scene_shift(b, meta->from, meta->to, x, dy);
+          layout_shift_nodes(b, meta->object - 1, x, dy);
+          meta->placed = 1;
+          if (meta->owner >= 0) {
+            Node *owner = &b->node[meta->owner];
+            layout_add_button(b, x, dy, advance, meta->height, 0, NULL, owner->event,
+                              meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
+          }
+          x += advance;
+          start = end;
+          continue;
+        }
         if (advance > 0 && background != STYLE_TRANSPARENT) {
           layout_add_rect(b, x, y, advance, height, background, 0, 0, 0);
         }
+        Style decoration = {.decoration_set = 1, .decoration = run->decoration};
         paint_run(b, x, y, height, text + start, end - start, run->font, run->color,
-                  NULL);
+                  &decoration);
+        if (meta->owner >= 0 && advance > 0) {
+          Node *owner = &b->node[meta->owner];
+          layout_add_button(b, x, y, advance, height, 0, NULL, owner->event,
+                            meta->owner, 9, 0, 0, 0, 0, 0, 0, 0);
+          if (!owner->h) {
+            owner->x = x;
+            owner->y = y;
+            owner->w = advance;
+            owner->h = height;
+          } else {
+            int left = owner->x < x ? owner->x : x;
+            int right =
+                owner->x + owner->w > x + advance ? owner->x + owner->w : x + advance;
+            owner->x = left;
+            owner->w = right - left;
+            owner->h = y + height - owner->y;
+          }
+        }
         x += advance;
         start = end;
       }
@@ -469,7 +558,16 @@ int layout_node_text_range(Bundle *b, Node *node, size_t start, size_t end, int 
     y += height;
   }
   text_layout_dispose(&layout);
-  free(runs.backgrounds);
+  for (size_t i = 0; i < runs.count; i++) {
+    InlineMeta *meta = &runs.meta[i];
+    if (meta->object && !meta->placed) {
+      /* Ellipsis can omit an already measured object. Exclude its paint
+       * and hit regions from the viewport rather than leaving them at origin. */
+      layout_scene_shift(b, meta->from, meta->to, -1000000, -1000000);
+      layout_shift_nodes(b, meta->object - 1, -1000000, -1000000);
+    }
+  }
+  free(runs.meta);
   free(runs.items);
   if (text != node->text) {
     free(text);

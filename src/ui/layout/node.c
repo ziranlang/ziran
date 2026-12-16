@@ -382,6 +382,8 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   }
 
   content->from = layout_scene_mark(b);
+  int marker_width = layout_list_marker(b, idx, &box);
+  box.first_line_advance = marker_width;
   if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
     int column = st->direction == FLEX_COLUMN || st->direction == FLEX_COLUMN_REVERSE;
     if (!n->nkids && n->text && *n->text) {
@@ -494,6 +496,9 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   size_t text_start = 0;
   for (int i = 0; i < n->nkids; i++) {
     Node *child = &b->node[n->kids[i]];
+    if (child->inline_object && child->inline_offset) {
+      continue;
+    }
     if (layout_node_visible(b, n->kids[i]) &&
         layout_node_kind(b, child) != ELEM_INLINE &&
         layout_node_kind(b, child) != ELEM_NONE &&
@@ -503,6 +508,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
       box.content_y = cy;
       cy =
           layout_node_text_range(b, n, text_start, child->parent_text_offset, cw, &box);
+      box.first_line_advance = 0;
       text_start = child->parent_text_offset;
     }
     cy = layout_node(b, n->kids[i], cx, cy, cw, color, size, font, weight, italic);
@@ -839,6 +845,7 @@ typedef struct {
   float transform[6];
   int scrolling, sx, sy, max_x, max_y;
   Style style;
+  long long list_ordinal;
 } CachedGeometry;
 
 typedef struct {
@@ -966,23 +973,25 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
   for (int i = 0; i < cache->nodes; i++) {
     const Node *node = &b->node[index + i];
     const ScrollBox *scroll = node->scroll;
-    cache->geometry[i] = (CachedGeometry){.x = node->x,
-                                          .y = node->y,
-                                          .w = node->w,
-                                          .h = node->h,
-                                          .clipped = node->clipped,
-                                          .clip = node->clip,
-                                          .shape_count = node->shape_count,
-                                          .transformed = node->transformed,
-                                          .outer_shape_count = node->outer_shape_count,
-                                          .shape = node->shape,
-                                          .outer_shape = node->outer_shape,
-                                          .scrolling = scroll != NULL,
-                                          .sx = scroll ? scroll->x : 0,
-                                          .sy = scroll ? scroll->y : 0,
-                                          .max_x = scroll ? scroll->max_x : 0,
-                                          .max_y = scroll ? scroll->max_y : 0,
-                                          .style = b->style[node->style_id]};
+    cache->geometry[i] =
+        (CachedGeometry){.x = node->x,
+                         .list_ordinal = layout_list_ordinal(b, index + i),
+                         .y = node->y,
+                         .w = node->w,
+                         .h = node->h,
+                         .clipped = node->clipped,
+                         .clip = node->clip,
+                         .shape_count = node->shape_count,
+                         .transformed = node->transformed,
+                         .outer_shape_count = node->outer_shape_count,
+                         .shape = node->shape,
+                         .outer_shape = node->outer_shape,
+                         .scrolling = scroll != NULL,
+                         .sx = scroll ? scroll->x : 0,
+                         .sy = scroll ? scroll->y : 0,
+                         .max_x = scroll ? scroll->max_x : 0,
+                         .max_y = scroll ? scroll->max_y : 0,
+                         .style = b->style[node->style_id]};
     memcpy(cache->geometry[i].transform, node->transform, sizeof node->transform);
   }
   cache->text =
@@ -1032,6 +1041,7 @@ static int layout_matches(const Bundle *b, int index, const LayoutKey *key,
     const ScrollBox *scroll = node->scroll;
     const CachedGeometry *box = &cache->geometry[i];
     if (box->scrolling != (scroll != NULL) ||
+        box->list_ordinal != layout_list_ordinal(b, index + i) ||
         (scroll && (box->sx != scroll->x || box->sy != scroll->y)) ||
         memcmp(&box->style, style, sizeof *style)) {
       return 0;

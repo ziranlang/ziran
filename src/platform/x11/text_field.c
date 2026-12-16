@@ -94,6 +94,7 @@ void x11_text_field_draw(cairo_t *draw, X11TextFont *font,
                                     {editor->font, editor->size, editor->weight,
                                      editor->italic, editor->letter_spacing},
                                     editor->color,
+                                    0,
                                     0};
       size_t end = run.end < line.end ? run.end : line.end;
       if (at < low && end > low) {

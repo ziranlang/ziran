@@ -16,12 +16,14 @@ typedef struct {
   TextFont font;
   unsigned long color;
   unsigned decoration; /* 1 underline, 2 strike; metrics remain unchanged. */
+  int box_width;       /* A single inline object replaces this run's UTF-8 scalar. */
 } TextRun;
 
 typedef struct {
   const char *text;
   char *scratch;
   size_t length, count, capacity;
+  int first_advance;
   TextLine *lines;
   TextLine first; /* Single-line layouts point here and stay at their init address. */
   TextFont font;
@@ -41,6 +43,9 @@ typedef enum { TEXT_SINGLE_LINE, TEXT_HARD_BREAKS, TEXT_WRAP } TextBreakMode;
 /* Reuses line offsets for identical rendered text, metrics and wrap width. */
 void text_layout_init_cached(TextLayout *, const char *, int width, TextBreakMode mode,
                              TextFont, const TextRun *, size_t run_count);
+void text_layout_init_flow(TextLayout *, const char *, int width, TextBreakMode mode,
+                           TextFont, const TextRun *, size_t run_count,
+                           int first_advance);
 void text_layout_clear_cache(void);
 size_t text_layout_run(const TextLayout *, size_t offset);
 void text_layout_dispose(TextLayout *);

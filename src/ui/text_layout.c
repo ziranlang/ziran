@@ -84,7 +84,8 @@ int text_layout_width(TextLayout *layout, size_t start, size_t end) {
   for (size_t i = text_layout_run(layout, start); start < end; i++) {
     const TextRun *run = &layout->runs[i];
     size_t stop = run->end < end ? run->end : end;
-    width += range_width(layout, start, stop, run->font);
+    width += run->box_width ? (run->box_width > 0 ? run->box_width : 0)
+                            : range_width(layout, start, stop, run->font);
     start = stop;
   }
   return width;
@@ -98,6 +99,7 @@ static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
   }
   size_t start = 0;
   for (;;) {
+    int line_width = width - (layout->count ? 0 : layout->first_advance);
     size_t at = start, boundary = start;
     int wrapped = 0;
     /* Preformatted rows are already broken by the producer. Avoid shaping
@@ -107,7 +109,7 @@ static void layout_lines(TextLayout *layout, int width, TextBreakMode mode) {
     }
     while (at < layout->length && text[at] != '\n' && text[at] != '\r') {
       size_t end = next_point(text, at);
-      if (at > start && text_layout_width(layout, start, end) > width) {
+      if (at > start && text_layout_width(layout, start, end) > line_width) {
         if (boundary > start) {
           at = boundary;
         }
@@ -171,7 +173,7 @@ enum {
 typedef struct {
   uint64_t hash, used;
   size_t length, line_count, run_count;
-  int width;
+  int width, first_advance;
   TextFont font;
   char *text;
   TextRun *runs;
@@ -202,12 +204,14 @@ static int same_font(TextFont a, TextFont b) {
 static int wrap_matches(const CachedWrap *wrap, const TextLayout *layout, int width,
                         uint64_t hash) {
   if (wrap->hash != hash || wrap->length != layout->length || wrap->width != width ||
+      wrap->first_advance != layout->first_advance ||
       wrap->run_count != layout->run_count || !same_font(wrap->font, layout->font) ||
       memcmp(wrap->text, layout->text, layout->length)) {
     return 0;
   }
   for (size_t i = 0; i < layout->run_count; i++) {
     if (wrap->runs[i].end != layout->runs[i].end ||
+        wrap->runs[i].box_width != layout->runs[i].box_width ||
         !same_font(wrap->runs[i].font, layout->runs[i].font)) {
       return 0;
     }
@@ -229,7 +233,14 @@ static void *wrap_copy(const void *source, size_t bytes) {
 void text_layout_init_cached(TextLayout *layout, const char *text, int width,
                              TextBreakMode mode, TextFont font, const TextRun *runs,
                              size_t run_count) {
+  text_layout_init_flow(layout, text, width, mode, font, runs, run_count, 0);
+}
+
+void text_layout_init_flow(TextLayout *layout, const char *text, int width,
+                           TextBreakMode mode, TextFont font, const TextRun *runs,
+                           size_t run_count, int first_advance) {
   init_layout(layout, text, font, runs, run_count);
+  layout->first_advance = first_advance;
   size_t length = layout->length;
   if (mode != TEXT_WRAP || length < 2 || length > WRAP_CACHE_BYTES ||
       run_count > WRAP_CACHE_RUNS) {
@@ -277,6 +288,7 @@ void text_layout_init_cached(TextLayout *layout, const char *text, int width,
         .line_count = layout->count,
         .run_count = run_count,
         .width = width,
+        .first_advance = first_advance,
         .font = font,
         .text = wrap_copy(text, length),
         .runs = wrap_copy(runs, run_count * sizeof *runs),

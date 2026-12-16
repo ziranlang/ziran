@@ -6,11 +6,17 @@
 #include <stdint.h>
 
 typedef ptrdiff_t (*ZxWebService)(void *, ptrdiff_t, const uint16_t **);
+/* The provider starts once and completes the ticket exactly once. Reply units
+   are copied by the host before zx_web_service_complete returns. */
+typedef void (*ZxWebAsyncService)(void *, ptrdiff_t, int);
 typedef void (*ZxWebServiceDispose)(void *);
 typedef ZxValue (*ZxWebValueService)(ZxRuntime *, void *, ZxValue);
 
 void zx_web_register_service(const char *name, ZxWebService call,
                              ZxWebServiceDispose dispose, void *state);
+void zx_web_register_async_service(const char *name, ZxWebAsyncService call,
+                                   ZxWebServiceDispose dispose, void *state);
+void zx_web_service_complete(int ticket, const uint16_t *reply, ptrdiff_t length);
 void zx_web_register_value_service(const char *name, ZxWebValueService call,
                                    void *state, ZxWebServiceDispose dispose);
 /* Translate an ID in a portable service request to the local Wasm table. */

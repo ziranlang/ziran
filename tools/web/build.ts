@@ -65,6 +65,12 @@ export async function buildWeb(
     sources: [...linked.sources, ...nativeServices.flatMap((s) => s.native!.sources)],
     includes: [...linked.includes, ...nativeServices.map((s) => s.native!.directory)],
     ports: [...linked.ports, ...nativeServices.flatMap((s) => s.native!.packages)],
+    features: [
+      ...new Set([
+        ...(linked.features ?? []),
+        ...nativeServices.flatMap((s) => s.native!.features)
+      ])
+    ],
     libraries: [
       ...(linked.libraries ?? []),
       ...nativeStringServices.map((s) => s.native!.adapter!)

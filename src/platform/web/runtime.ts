@@ -566,7 +566,10 @@ export class Runtime {
   root: any;
   onAsyncProgress?: () => void;
   onSignal?: (fn: ZxFunction, cell: { value: unknown }) => void;
-  callService?: (name: string, request: string) => string | undefined;
+  callService?: (
+    name: string,
+    request: string
+  ) => string | undefined | HostPause | Promise<string | undefined>;
   callValueService?: (name: string, request: unknown) => unknown;
   native?: (name: string, snapshot?: boolean) => (...args: unknown[]) => unknown;
   nativeResource?: (
@@ -2296,6 +2299,18 @@ export class Runtime {
               throw Error("service requires one string request");
             }
             const result = this.callService?.(name, args[0]);
+            if (this.hostPaused(result)) {
+              const runtime = this;
+              return this.runHostFrame(
+                (function* (): Execution {
+                  const value = yield* runtime.resumeHost(result);
+                  if (value !== undefined && typeof value !== "string") {
+                    throw Error("service returned a non-string response");
+                  }
+                  return value;
+                })()
+              );
+            }
             if (result !== undefined && typeof result !== "string") {
               throw Error("service returned a non-string response");
             }

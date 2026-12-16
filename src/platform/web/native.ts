@@ -49,6 +49,7 @@ type ModuleFactory = (options: Record<string, unknown>) => Promise<NativeModule>
 type Host = Pick<
   Runtime,
   | "callService"
+  | "suspendHostV1"
   | "callValueService"
   | "now"
   | "write"
@@ -89,6 +90,18 @@ export async function prepareNatives(
   let activeHost = host;
   let transfer: Transfer | undefined;
   let closed = false;
+  let disposed = false;
+  let entryActive = false;
+  let hostSuspensions = 0;
+  let nextService = 0;
+  const serviceAbort = new AbortController();
+  const pendingServices = new Map<
+    number,
+    {
+      resolve: (reply: string | undefined) => void;
+      reject: (error: unknown) => void;
+    }
+  >();
   let nextCallback = 0;
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
   const serviceIndexes = new Map<string, number>();
@@ -198,6 +211,21 @@ export async function prepareNatives(
   );
   const wasm = await createModule({
     zxHostProcess: process,
+    zxServiceComplete(ticket: number, pointer: number, length: number) {
+      const completion = pendingServices.get(ticket);
+      if (!completion) {
+        return;
+      }
+      pendingServices.delete(ticket);
+      if (closed) {
+        completion.reject(Error("native module runtime is closed"));
+      } else {
+        completion.resolve(
+          length < 0 ? undefined : unitsText(pointer / 2, pointer / 2 + length)
+        );
+      }
+      scheduleDisposal();
+    },
     zxServiceResource(index: number) {
       // The C executor already uses the Wasm table. A portable browser client
       // sends a program index in its request, bypassing argument conversion.
@@ -319,6 +347,9 @@ export async function prepareNatives(
           result = callbacks.get(id)!(...args);
         } else if (kind === 1) {
           result = activeHost().callService?.(args[0] as string, args[1] as string);
+          if (result !== undefined && typeof result !== "string") {
+            throw Error("service returned a non-string response");
+          }
         } else if (kind === 2) {
           result = activeHost().callValueService?.(args[0] as string, args[1]);
         } else if (kind === 3) {
@@ -360,6 +391,35 @@ export async function prepareNatives(
         return -current.string(error instanceof Error ? error.message : String(error));
       }
     },
+    async zxHostService(argv: number, count: number) {
+      hostSuspensions++;
+      const current = transfer ?? new Transfer(false);
+      try {
+        const values = Array.from({ length: count }, (_, index) =>
+          wasm._zx_web_argument(argv, index)
+        );
+        current.flush();
+        const args = values.map((value) => current.read(value));
+        const result = await activeHost().callService?.(
+          args[0] as string,
+          args[1] as string
+        );
+        if (closed) {
+          throw Error("native module runtime is closed");
+        }
+        if (result !== undefined && typeof result !== "string") {
+          throw Error("service returned a non-string response");
+        }
+        current.refresh();
+        return current.write(result);
+      } catch (error) {
+        return -current.string(error instanceof Error ? error.message : String(error));
+      }
+    },
+    zxHostServiceFinished() {
+      hostSuspensions--;
+      scheduleDisposal();
+    },
     zxHostStarted(success: number, error: number) {
       const completion = entryCompletion;
       entryCompletion = undefined;
@@ -367,13 +427,16 @@ export async function prepareNatives(
         if (success) {
           completion?.resolve();
         } else {
-          const value = scope((current) => current.read(wasm._zx_web_retained(error)));
+          const value = closed
+            ? "native module runtime is closed"
+            : scope((current) => current.read(wasm._zx_web_retained(error)));
           completion?.reject(Error(String(value)));
         }
       } finally {
         if (error) {
           wasm._zx_web_release(error);
         }
+        scheduleDisposal();
       }
     },
     zxHostRelease(id: number) {
@@ -398,6 +461,29 @@ export async function prepareNatives(
       return 1;
     }
   });
+
+  function scheduleDisposal() {
+    if (!closed || disposed) {
+      return;
+    }
+    // Completion callbacks run inside Wasm. Free the runtime only after that
+    // stack returns, including the resumed Asyncify segment.
+    queueMicrotask(() => {
+      if (disposed || entryActive || hostSuspensions || pendingServices.size) {
+        return;
+      }
+      disposed = true;
+      wasm._zx_web_dispose();
+      texts.length = 1;
+      freeTexts.length = 0;
+      liveTexts = 0;
+      callbacks.clear();
+      strings.clear();
+      stringValues.clear();
+      proxies.clear();
+      resourceData.clear();
+    });
+  }
 
   if (environment) {
     const encoder = new TextEncoder();
@@ -1066,11 +1152,15 @@ export async function prepareNatives(
       started = true;
       await new Promise<void>((resolve, reject) => {
         entryCompletion = { resolve, reject };
+        entryActive = true;
         try {
           wasm._zx_web_start();
         } catch (error) {
           entryCompletion = undefined;
           reject(error);
+        } finally {
+          entryActive = false;
+          scheduleDisposal();
         }
       });
       // The Lua executor initializes the complete module graph in Wasm.
@@ -1163,10 +1253,39 @@ export async function prepareNatives(
         });
       }
     },
-    service(name: string, value: unknown): string | undefined {
+    service(name: string, value: unknown) {
       const index = serviceIndex(name);
       if (index < 0) {
         return undefined;
+      }
+      if (wasm._zx_web_service_async(index)) {
+        if (nextService === 0x7fffffff) {
+          throw Error("native service ticket capacity exceeded");
+        }
+        const ticket = ++nextService;
+        const operation = new Promise<string | undefined>((resolve, reject) => {
+          pendingServices.set(ticket, { resolve, reject });
+          const previous = request;
+          request = typeof value === "string" ? value : undefined;
+          parsedStart = -1;
+          try {
+            scope(() =>
+              wasm._zx_web_service_start(
+                index,
+                request === undefined ? -1 : request.length,
+                ticket
+              )
+            );
+          } catch (error) {
+            pendingServices.delete(ticket);
+            reject(error);
+          } finally {
+            request = previous;
+          }
+        });
+        return hasImage
+          ? operation
+          : host().suspendHostV1(operation, serviceAbort.signal);
       }
       // Keep imported handles rooted until the provider finishes its request.
       const size = scope(() =>
@@ -1213,15 +1332,9 @@ export async function prepareNatives(
         return;
       }
       closed = true;
-      wasm._zx_web_dispose();
-      texts.length = 1;
-      freeTexts.length = 0;
-      liveTexts = 0;
-      callbacks.clear();
-      strings.clear();
-      stringValues.clear();
-      proxies.clear();
-      resourceData.clear();
+      serviceAbort.abort(Error("native module runtime is closed"));
+      wasm._zx_web_services_close();
+      scheduleDisposal();
     }
   };
 }

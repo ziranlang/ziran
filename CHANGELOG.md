@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Decode byte strings at explicit text conversions and declared text parameters,
+  preserving binary call values. Support Lua calls to Promise prototype methods
+  and accessor-backed host objects.
+
 - Print and preview two-column illustration grids with separate, wrapped captions.
 
 - Resolve all 169 remaining mismatches in the pinned TypeScript 7.0.2 sample.

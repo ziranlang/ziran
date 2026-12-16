@@ -56,6 +56,8 @@ int __zxv_is_number(zx_value value);
 int __zxv_is_string(zx_value value);
 int __zxv_is_array(zx_value value);
 zx_value __zxv_typeof(zx_value value);
+/* Explicit text conversion: byte strings decode UTF-8, replacing invalid
+ * sequences. Passing a dynamic value through a call does not decode it. */
 zx_value __zxv_to_string(zx_value value);
 zx_value __zxv_keys(zx_value object);
 zx_value __zxv_service(const char *name);

@@ -1975,7 +1975,10 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
       return zx_utf8(r, "");
     }
     ZxValue value = ordinary_primitive(r, args[0], 1);
-    return zx_is_symbol(value) ? symbol_text(r, value) : zx_text(r, value);
+    /* String() is an explicit text boundary. Dynamic calls retain byte
+       strings; text conversion decodes their UTF-8 with replacement. */
+    return zx_is_symbol(value) ? symbol_text(r, value)
+                               : zx_lua_text(r, zx_text(r, value));
   }
   if (id == ZX_BUILTIN_BIGINT) {
     ZxValue value = n ? ordinary_primitive(r, args[0], 0) : zx_void();
@@ -2940,7 +2943,8 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
     }
   }
   if (v.type == ZX_OBJECT || v.type == ZX_NUMBER || v.type == ZX_BOOLEAN ||
-      v.type == ZX_STRING || v.type == ZX_USERDATA || v.type == ZX_PROMISE) {
+      v.type == ZX_STRING || v.type == ZX_USERDATA || v.type == ZX_PROMISE ||
+      v.type == ZX_FUNCTION) {
     ZxValue method = zx_get(r, v, name);
     if (method.type == ZX_FUNCTION && !sequence_method_name(v.type, name)) {
       return invoke_with_receiver(r, method, v, args, n);

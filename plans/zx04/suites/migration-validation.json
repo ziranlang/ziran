@@ -40,6 +40,11 @@
       "name": "Python cache manifest/checksum/header and saved image equality",
       "result": "passed after fixing obsolete fixed-offset cache reader",
       "desktop_run": "0c72f13d02a1c9b76c14af01701e2f2cff25"
+    },
+    {
+      "name": "Backend LLVM adapter compile, five eligible kernels, output parity, fully compiled profile",
+      "result": "passed",
+      "desktop_run": "3880cfb9bfe06471c3952d26e3d3cf4990d9 / e52936e617c8d71dff582eccdf948cf99c91"
     }
   ],
   "scratch": "/home/wao/.cache/zx04-suites",
@@ -87,9 +92,11 @@
   },
   "gaps": [
     "No timed benchmark suite has run. Coordinate with Shovey before starting.",
-    "Backend experiment depends on generated C capture; current LLVM backend compatibility remains unverified.",
     "React Native Android suite and Kryon external app builds remain unverified.",
     "Compiler/runtime source edits by coordinator were in progress; this is not a clean-source performance measurement.",
-    "No CI, install, release, or site publication performed."
-  ]
+    "No CI, install, release, or site publication performed.",
+    "Physical-device installations excluded by coordinator; React Native Android suite remains unrun."
+  ],
+  "timing_gate": "/tmp/zx04-perf.aI5Mzl3l/timing-free",
+  "sequential_driver": "/home/wao/.cache/zx04-suites/run-sequential.py"
 }

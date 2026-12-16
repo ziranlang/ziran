@@ -956,7 +956,9 @@ static void check_default_reference(Node *target, Node *value, unsigned depth) {
                          decl->b->annotation &&
                          decl->b->annotation->kind == N_TYPE_NAME &&
                          !strcmp(decl->b->annotation->text, "any");
-    if (self && !decl->annotation && !contextual_any) {
+    /* Simple parameter defaults are checked together for cycles below. */
+    int parameter_default = decl->kind == N_PARAM && decl->b && decl->a->kind == N_NAME;
+    if (self && !parameter_default && !decl->annotation && !contextual_any) {
       source_diagnostic(name->source, name->start,
                         "TS7022: '%s' implicitly has type 'any' because it references "
                         "itself in its initializer.",
@@ -981,6 +983,187 @@ static void check_default_reference(Node *target, Node *value, unsigned depth) {
   check_default_reference(target, value->c, depth + 1);
   for (Node *item = value->items; item; item = item->next) {
     check_default_reference(target, item, depth + 1);
+  }
+}
+
+/* Defaults are bound before the body is declared. A later inference pass
+ * must not pick up body locals for names that were unresolved at that point.
+ * An outer binding, including one captured by a closure, is already fixed. */
+static void default_scope_references(Frontend *f, Scope *scope, Node *value, int nested,
+                                     unsigned depth) {
+  if (!value || depth > 512) {
+    return;
+  }
+  if (value->kind == N_NAME && !value->symbol) {
+    Symbol *local = frontend_find(scope, value->text, 0);
+    Node *decl = local && local->scope == scope ? local->declaration : NULL;
+    if (decl && decl->kind == N_FUNCTION && !nested) {
+      source_diagnostic(value->source, value->start,
+                        "TS2373: Parameter initializer cannot reference identifier "
+                        "'%s' declared after it.",
+                        value->text);
+    } else if (decl && decl->kind == N_BIND && decl->start > value->start &&
+               strcmp(value->text, "this") && strcmp(value->text, "super")) {
+      source_diagnostic(value->source, value->start, "TS2304: Cannot find name '%s'.",
+                        value->text);
+      /* Preserve the failed lookup through checking without introducing a
+       * declaration into either the parameter or the body scope. */
+      value->symbol = frontend_declare(f, frontend_scope(f, scope->parent, NULL),
+                                       value->text, value, 0);
+      value->symbol->type = frontend_primitive(f, TYPE_ANY);
+    }
+    return;
+  }
+  nested |= value->kind == N_FUNCTION;
+  default_scope_references(f, scope, value->a, nested, depth + 1);
+  default_scope_references(f, scope, value->b, nested, depth + 1);
+  default_scope_references(f, scope, value->c, nested, depth + 1);
+  default_scope_references(f, scope, value->d, nested, depth + 1);
+  for (Node *part = value->items; part; part = part->next) {
+    default_scope_references(f, scope, part, nested, depth + 1);
+  }
+}
+
+/* A default can depend on the inferred type of another parameter. Merely
+ * capturing a later parameter is legal. A call to a function-valued default
+ * does depend on its inferred return expressions, independently of when
+ * its body will execute. Only declarations on the cycle need a diagnostic. */
+typedef struct DefaultInference {
+  Node *param, *function;
+  struct DefaultInference *next, *caller;
+  int active, complete;
+} DefaultInference;
+
+static void default_inference(DefaultInference *, DefaultInference *,
+                              DefaultInference *, unsigned);
+
+static DefaultInference *default_dependency(DefaultInference *list, Node *value) {
+  if (!value || value->kind != N_NAME || !value->symbol ||
+      !value->symbol->declaration || value->symbol->declaration->kind != N_PARAM) {
+    return NULL;
+  }
+  for (DefaultInference *d = list; d; d = d->next) {
+    if (d->param == value->symbol->declaration) {
+      return d;
+    }
+  }
+  return NULL;
+}
+
+static void default_dependencies(DefaultInference *list, DefaultInference *current,
+                                 Node *value, int returns, unsigned depth) {
+  if (!value || depth > 512 || value->kind == N_FUNCTION) {
+    return;
+  }
+  /* Assertions and void have a known type independent of the operand. */
+  if ((value->kind == N_CAST && value->text && !strcmp(value->text, "as") &&
+       !(value->annotation && value->annotation->kind == N_TYPE_NAME &&
+         !strcmp(value->annotation->text, "const"))) ||
+      (value->kind == N_UNARY && !strcmp(value->text, "void"))) {
+    return;
+  }
+  if (value->kind == N_RETURN) {
+    returns = 0;
+  }
+  if (!returns && value->kind == N_NAME) {
+    DefaultInference *next = default_dependency(list, value);
+    if (next && !next->function) {
+      default_inference(list, next, current, depth + 1);
+    }
+    return;
+  }
+  if (!returns && value->kind == N_CALL) {
+    DefaultInference *callee = default_dependency(list, value->a);
+    /* Each alias consumes a link. Stop on a cycle of non-callable defaults. */
+    for (DefaultInference *step = list; callee && !callee->function && step;
+         step = step->next) {
+      callee = default_dependency(list, callee->param->b);
+    }
+    if (callee && callee->function) {
+      default_inference(list, callee, current, depth + 1);
+    }
+  }
+  default_dependencies(list, current, value->a, returns, depth + 1);
+  default_dependencies(list, current, value->b, returns, depth + 1);
+  default_dependencies(list, current, value->c, returns, depth + 1);
+  default_dependencies(list, current, value->d, returns, depth + 1);
+  for (Node *part = value->items; part; part = part->next) {
+    default_dependencies(list, current, part, returns, depth + 1);
+  }
+}
+
+static void default_inference(DefaultInference *list, DefaultInference *d,
+                              DefaultInference *caller, unsigned depth) {
+  if (d->complete || depth > 512) {
+    return;
+  }
+  if (d->active) {
+    /* A block containing only recursive returns can infer never. An
+     * expression-bodied arrow still needs the type of its expression. */
+    if (caller == d && d->function && d->function->a->kind == N_BLOCK) {
+      return;
+    }
+    for (DefaultInference *part = caller; part; part = part->caller) {
+      Node *fn = part->function;
+      if (fn) {
+        source_diagnostic(
+            fn->source, fn->text ? fn->name_start : fn->start,
+            fn->text ? "TS7023: '%s' implicitly has return type 'any' because it is "
+                       "referenced in its own return expression."
+                     : "TS7024: Function implicitly has return type 'any' because it "
+                       "is referenced in its own return expression.",
+            fn->text);
+      } else {
+        Node *name = part->param->a;
+        source_diagnostic(name->source, name->start,
+                          "TS7022: '%s' implicitly has type 'any' because it "
+                          "references itself in its initializer.",
+                          name->text);
+      }
+      if (part == d) {
+        break;
+      }
+    }
+    return;
+  }
+  d->active = 1;
+  d->caller = caller;
+  Node *value = d->function ? d->function->a : d->param->b;
+  default_dependencies(list, d, value, d->function && value->kind == N_BLOCK,
+                       depth + 1);
+  d->active = 0;
+  d->complete = 1;
+}
+
+static void check_parameter_defaults(Frontend *f, Scope *scope, Node *params) {
+  DefaultInference *list = NULL;
+  for (Node *p = params; p; p = p->next) {
+    if (!p->b) {
+      continue;
+    }
+    default_scope_references(f, scope, p->b, 0, 0);
+    if (p->annotation || p->a->kind != N_NAME) {
+      continue;
+    }
+    Node *value = p->b;
+    /* A named function expression is wrapped in a scope for its own name. */
+    if (value->kind == N_CALL && value->name_start && value->a &&
+        value->a->kind == N_FUNCTION && value->a->a && value->a->a->kind == N_BLOCK &&
+        value->a->a->items && value->a->a->items->kind == N_FUNCTION) {
+      value = value->a->a->items;
+    }
+    Node *fn = value->kind == N_FUNCTION ? value : NULL;
+    if (fn && (fn->annotation || !fn->a)) {
+      continue;
+    }
+    DefaultInference *d = source_alloc(&f->arena, sizeof *d);
+    d->param = p;
+    d->function = fn;
+    d->next = list;
+    list = d;
+  }
+  for (DefaultInference *d = list; d; d = d->next) {
+    default_inference(list, d, NULL, 0);
   }
 }
 
@@ -1150,6 +1333,9 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       block(f, m, child, n->a, 0);
     } else {
       bind_node(f, m, child, n->a);
+    }
+    if (!frontend_javascript(m)) {
+      check_parameter_defaults(f, child, n->items);
     }
     return;
   }

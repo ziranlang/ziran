@@ -1,0 +1,35 @@
+{
+  "scope": "Local canonical site with actual assets; no deployment or live-site verification by this task",
+  "managed_command": "06eabe2e1c902a84b2363ae3f152490b7493",
+  "result": {
+    "passed": true,
+    "published": true,
+    "report_sha256": "02a24eb657decccfee5d820feb106b6d94e888505e7666f889da98f557646db1",
+    "phases_sha256": "a6fb90dec1495dd060e1d78e3dfa6c6f4fb5568a34dac79dc002c3ecd0f54d70",
+    "checks": [
+      {
+        "width": 1440,
+        "pairs": 7,
+        "metrics": 26,
+        "levels": 176,
+        "phaseRows": 16
+      },
+      {
+        "width": 390,
+        "pairs": 7,
+        "metrics": 26,
+        "levels": 176,
+        "phaseRows": 16
+      },
+      {
+        "width": 320,
+        "pairs": 7,
+        "metrics": 26,
+        "levels": 176,
+        "phaseRows": 16
+      }
+    ],
+    "downloads": true,
+    "errors": []
+  }
+}

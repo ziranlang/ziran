@@ -1,6 +1,6 @@
-# ZX03 AOT and cleverWASM JIT
+# ZX04 AOT and cleverWASM JIT
 
-The [Linux comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm&platform=linux) reads the [complete report](../../../site/assets/cleverwasm-benchmarks-linux.json). Choose a workload group to see individual timings, expected values and unpaired results. The commands below replace the website report at the end of the run. Keep the intermediate `progress.json` out of the website.
+The [Linux comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm&platform=linux) reads the [complete report](../../../site/assets/cleverwasm-benchmarks-linux.json). Choose a workload group to see individual timings, expected values and unpaired results. The commands below replace the website report at the end of the run. Keep the intermediate `progress.json` and per-case `validation.json` checkpoints out of the website.
 
 Run from the Ziran root on x86-64 Linux with the Ziran build dependencies, Python 3.11+, npm, curl, clang-19, Bash, GNU coreutils and util-linux. Use an empty scratch directory on an executable volume. Building the verified Clever compiler output and packaging the larger guests can take several minutes. `JOBS` controls parallel builds and untimed validation. Timed runs are always serial.
 
@@ -13,11 +13,21 @@ python3 -B tests/benchmarks/cleverwasm/run.py "$work" --output site/assets/cleve
 
 `prepare.sh` verifies the downloaded archives. The [ten core fixtures](https://github.com/cleverlang/clever-wasm/tree/cbfb4f91e87743de56dfb0b502912af7e0beee0c/bench_latest) come from the upstream workload generator. [wasm.fyi](https://github.com/wasm-fyi/wasm.fyi/tree/3756a7903f2264a7c1895a33ae2d6ef412fa23b8/corpora) supplies 152 more fixtures with hashes, arguments and expected results.
 
-The cleverWASM host executes the original Wasm and verifies native compilation for every defined function. The Ziran compiler takes C99, so the benchmark first runs WABT wasm2c on the same bytes. The adapter preserves the guest functions and replaces WABT's host glue with a single instance, linear storage and a timed export call. Use only these trusted inputs. ZX03 has no direct Wasm loader here. This adapter does not implement general Wasm validation, trap semantics, NaN payloads, arbitrary unaligned accesses or equivalent host boundaries. Passing a checksum demonstrates agreement for that input only.
+The cleverWASM host executes the original Wasm and verifies native compilation for every defined function. The Ziran compiler takes C99, so the benchmark first runs WABT wasm2c on the same bytes. The [adapter used on 16 December](https://git.waozi.xyz/ziran/ziran/src/commit/28cd7ea93f809fa50e9da048a79a7124a90a41b8/tests/benchmarks/cleverwasm) preserves the guest functions and replaces WABT's host glue with a single instance, linear storage and a timed export call. Use only these trusted inputs. ZX04 has no direct Wasm loader here. This adapter does not implement general Wasm validation, trap semantics, NaN payloads, arbitrary unaligned accesses or equivalent host boundaries. Passing a checksum demonstrates agreement for that input only.
 
-Each package gets a separate execution profile. A translated case needs compiled entries and zero interpreted entries. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
+The harness verifies the compiler and runner hashes, compares the packaged image to the compiler output and checks its ZX04 header and byte length. Each package gets a separate execution profile. The report records the image and native library hashes even when a completed build fails validation. A translated case needs at least one compiled body and zero interpreted entries. The body count covers distinct image functions entered during validation, including the C99 adapter. It excludes the native runner and the aggregate counter for dynamically loaded code. Each measured pair starts fresh processes on the same logical CPU, reversing order across four pairs. Each process times three warmups and five samples with a monotonic clock. The ZX clock uses its Linux syscall interface. The cleverWASM host calls `clock_gettime` directly. The timed intervals include call and timing overhead. They exclude translation, compilation, process startup, module instantiation, output and validation. Every warmup and every measured call must match the expected i32. A process has a 15-second budget including startup and warmups.
 
-The report retains every workload. Missing builds, unsupported operations, timeouts, non-native execution and wrong results remain unpaired. No time is imputed. Compare the median of each side's 20 measured calls and aggregate only complete pairs. A ratio above one for ZX03 time divided by cleverWASM time means cleverWASM was faster. These results describe this translation path on this machine. They do not rank the engines on other applications.
+The report retains every workload. Missing builds, unsupported operations, timeouts, non-native execution and wrong results remain unpaired. No time is imputed. Compare the median of each side's 20 measured calls and aggregate only complete pairs. A ratio above one for ZX04 time divided by cleverWASM time means cleverWASM was faster. These results describe this translation path on this machine. They do not rank the engines on other applications.
+
+## Compare with the original 60
+
+The [16 December report](../../../plans/zx04/suites/cleverwasm.md) gives the results and the exact adapter revision used for that batch. Running `prepare.sh` uses the adapter from the current checkout.
+
+```sh
+python3 -B tests/benchmarks/cleverwasm/compare.py plans/zx04/suites/cleverwasm.json
+```
+
+The comparison reads the original ZX03 experiment from commit `09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d`. It checks all 162 workload IDs, Wasm SHA-256 digests, arguments, expected i32 results and exports, as well as the host binary and experiment settings. It reports the new total separately from the intersection with the original 60 complete pairs. Lost and newly matched workloads are listed by ID. Each common workload has separate ZX and cleverWASM time ratios, so changes in the reference runtime remain visible. A current-to-original time ratio above one means the newer run took longer.
 
 ## Check the website report
 
@@ -29,7 +39,7 @@ The [cleverWASM compiler](https://github.com/cleverlang/clever-wasm/blob/cbfb4f9
 
 For each requested signature, the adapter emits a C99 switch on the guest's runtime index. Only initialized slots of the matching type can call a guest function. Out-of-range, null and incompatible slots abort the process. This covers a single locally defined `funcref` table with constant offsets and local scalar targets. Imported tables, table mutation and multiple results are outside this path. A module can contain indirect calls without taking any of them on the benchmark input.
 
-Run the focused checks with the pinned WABT tools on `PATH`. They translate small Wasm modules, build ZX03 images, check return values and traps, and verify rejection of unsupported table changes and invalid segment bounds.
+Run the focused checks with the pinned WABT tools on `PATH`. They translate small Wasm modules, build ZX04 images, check return values and traps, and verify rejection of unsupported table changes and invalid segment bounds.
 
 ```sh
 make -s -j1 build/ziran-compile build/ziran-run

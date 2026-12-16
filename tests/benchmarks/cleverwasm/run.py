@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import platform
 import statistics
+import struct
 import subprocess
 
 from build import digest
@@ -16,6 +17,12 @@ PAIRS, WARMUPS, SAMPLES = 4, 3, 5
 TIMEOUT = 15
 CLEVER = 'cbfb4f91e87743de56dfb0b502912af7e0beee0c'
 CORPUS = '3756a7903f2264a7c1895a33ae2d6ef412fa23b8'
+
+
+def checkpoint(path, data):
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps(data))
+    temp.replace(path)
 
 
 def sample(command, expected, env):
@@ -34,7 +41,7 @@ def sample(command, expected, env):
         if len(calls) != WARMUPS + SAMPLES:
             raise ValueError
         for call in calls:
-            if call['value'] != expected:
+            if type(call['value']) is not int or call['value'] != expected:
                 return {'error': f"Expected {expected}, received {call['value']}"}
             if type(call['ns']) is not int or call['ns'] <= 0:
                 raise ValueError
@@ -57,6 +64,10 @@ def profile(runner, app, expected, env):
     counts = {key: sum(int(row[key]) for row in entries) for key in ['interpreted', 'compiled']}
     if counts['interpreted'] or not counts['compiled']:
         return {'error': 'Execution was not fully compiled'}
+    counts['compiled_bodies'] = sum(row['function_id'] != 'loaded' and int(row['compiled']) > 0
+                                    for row in entries)
+    if not counts['compiled_bodies']:
+        return {'error': 'No compiled guest body'}
     return counts
 
 
@@ -64,7 +75,19 @@ def check(work, case, index, env):
     folder = work / 'zx' / str(index)
     build = json.loads((folder / 'build.json').read_text())
     if 'error' not in build:
-        build.update(profile(work / 'ziran-run', folder / 'app', int(case['expected'][0]) & 0xffffffff, env))
+        # Check the actual launch image before assigning a version to this run.
+        app = folder / 'app'
+        launch = json.loads((app / 'launch.json').read_text())
+        image = app / launch['image']
+        with image.open('rb') as stream:
+            header = stream.read(16)
+        sha256 = digest(image)
+        if (header != struct.pack('<4sIII', b'ZX04', 4, build['image_bytes'], 0)
+                or image.stat().st_size != build['image_bytes'] or sha256 != digest(folder / 'bench.zx')):
+            raise ValueError('Unexpected packaged image for ' + case['id'])
+        build.update(image_sha256=sha256, aot_sha256=digest(app / launch['aot']))
+        build.update(profile(work / 'ziran-run', app, int(case['expected'][0]) & 0xffffffff, env))
+    checkpoint(folder / 'validation.json', build)
     print('Validation', index, case['id'], build.get('error', 'compiled'), flush=True)
     return build
 
@@ -74,8 +97,6 @@ def measure(work, case, index, env, build):
     folder = work / 'zx' / str(index)
     app = folder / 'app'
     wasm = work / case['wasm']
-    if digest(wasm) != case['sha256'] or len(case['expected']) != 1 or len(case['args']) > 1:
-        raise ValueError(case['id'])
     expected = int(case['expected'][0]) & 0xffffffff
     imported = int(case['id'] == 'calls/wasm-to-host')
     commands = {
@@ -99,16 +120,25 @@ def main(work, output, cpu):
     cases = json.loads((work / 'cases.json').read_text())
     if len(cases) != 162 or len({row['id'] for row in cases}) != len(cases):
         raise ValueError('Incomplete corpus')
+    for case in cases:
+        if (digest(work / case['wasm']) != case['sha256'] or len(case['expected']) != 1
+                or len(case['args']) > 1):
+            raise ValueError(case['id'])
     report = dict(schema=1, platform={'id': 'linux', 'execution': 'native'},
                   cpu=next(line.split(':')[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines()
                            if line.startswith('model name')), affinity=cpu, system=platform.platform(),
                   ziran=json.loads((work / 'revision.json').read_text()),
                   clever=CLEVER, corpus=CORPUS, host_sha256=digest(work / 'clever-jit'),
                   pairs=PAIRS, warmups=WARMUPS, samples=SAMPLES, timeout=TIMEOUT, workloads=[])
-    if report['ziran']['runner'] != digest(work / 'ziran-run'):
-        raise ValueError('Runner changed after build')
+    for key in ['runner', 'compiler']:
+        binary = 'ziran-run' if key == 'runner' else 'ziran-compile'
+        if report['ziran'][key] != digest(work / binary):
+            raise ValueError(binary + ' changed after build')
     with ThreadPoolExecutor(max_workers=int(os.environ.get('JOBS', '1'))) as pool:
         profiles = list(pool.map(lambda i: check(work, cases[i], i, env), range(len(cases))))
+    if not any('compiled' in profile for profile in profiles):
+        raise ValueError('No validated ZX04 package')
+    report['ziran']['format'] = 'ZX04'
     os.sched_setaffinity(0, {cpu})
     ratios = []
     for index, case in enumerate(cases):
@@ -122,9 +152,11 @@ def main(work, output, cpu):
         if len(medians) == 2:
             ratios.append(medians['zx'] / medians['clever'])
         print(index, case['id'], medians, row['build'].get('error', ''), flush=True)
-        (work / 'progress.json').write_text(json.dumps(report))
+        checkpoint(work / 'progress.json', report)
     report['measured'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
-    output.write_text(json.dumps(report, indent=2) + '\n')
+    staging = output.with_suffix('.tmp')
+    staging.write_text(json.dumps(report, indent=2) + '\n')
+    staging.replace(output)
     if ratios:
         print('Comparable', len(ratios), 'ZX / cleverWASM geomean', statistics.geometric_mean(ratios))
 

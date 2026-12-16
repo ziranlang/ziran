@@ -99,3 +99,46 @@ overruns (`libc.so.6` 47, `program.so` 45, love provider 31, `libLLVM.so.19.1`
 30, `ziran-run` 27; top compiled functions `board.draw` 4, `json.lua::peek` 3).
 Build times outside the score: 54.9 s production build, 45.641 s instrumented
 AOT build (`ziran-compile` `fefbc993e628`).
+
+## Calls in the saved image
+
+I reopened the instrumented ZX04 image with its original compiler and matched
+all 703 entered function IDs and counts in `runs/diagnostic/entries.tsv` to
+`participants.zx.execution.functions` in [the report](shovey.json). The image
+hash matches `artifacts.zx.bench_image.sha256`. The production image has a
+different entry and function numbering. Use the instrumented one for this join.
+
+The graph has 207 modules, 2,903 functions and 353,293 instructions. Of the
+463,964 compiled entries, 451,748 (97.4%) went to 384 bodies with captures.
+The JSON module accounts for 218,191 entries and the rules module for 134,256.
+These are counts from the rendered diagnostic. They do not measure CPU time
+or describe the distribution in the unrendered campaign.
+
+| Function ID | Entry | Compiled calls | Captures | Blocks | Instructions |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 405 | `json.lua` → `peek` | 85,010 | 6 | 4 | 44 |
+| 407 | `json.lua` → `skipSpace` | 76,349 | 7 | 17 | 130 |
+| 540 | `rules.ShoveyColorGoal` | 38,601 | 2 | 2 | 20 |
+| 691 | `atlas.draw` | 31,800 | 1 | 12 | 230 |
+| 557 | `rules.ShoveyGateColor` | 26,571 | 2 | 10 | 94 |
+
+In function 540, `cell.get` reads the captured `rules` table. `text.const`
+selects string 1414 (`ShoveyGoalBlock`). Intrinsic 32 looks up that key and
+intrinsic 38 calls the result with the tile kind. Intrinsic 36 compares the
+returned value to zero. Function 539 is the source implementation, but the
+caller reads the current table field on every invocation. Replacing the field
+between calls must affect the next result. Similarly, `peek` can call a buffer
+refill and then resolve `string.sub` from the current environment.
+
+The [two numeric callers](../inline.md) have private declaration-only bindings
+and proven numeric parameters. Their saved graphs can contain just arithmetic.
+The game initializes mutable tables and publishes closures. A name match cannot
+justify substituting a fixed callee here. Preserve the field read and guard the
+actual closure identity before specializing a call. Recheck after any callback
+or write that can replace it.
+
+To reproduce the join from the retained benchmark directory, run
+`ZIRAN_ROOT="$SDK" ./ziran-compile inspect shovey/build/shovey.zx --graph`.
+Index the graph functions by the zero-based profile ID and resolve `module`
+through the top-level module array. Count instructions across all blocks once
+per body. Host and provider calls do not appear in these entry counts.

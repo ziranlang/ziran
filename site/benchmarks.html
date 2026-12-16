@@ -385,11 +385,12 @@
             <h2 id="history-heading">Run history · Linux</h2>
             <p class="muted">
               Each batch uses seven pairs per test. Times are medians. A ratio
-              above 1× favors Ziran. The latest run uses ZX04. The 15 December runs used ZX03. All used Shovey 0.6.180.
-              Select a time for the raw report. Both players took longer at 21:37 than
-              at 20:47. LÖVE’s median time writing saves rose from 463 to 768 ms.
-              This helps explain why Ziran reached 2× despite taking longer itself.
-              Host load and disk latency can vary between runs.
+              above 1× favors Ziran. Both 16 December runs used ZX04. The 15 December
+              runs used ZX03. All used Shovey 0.6.180. Select a time for the raw report.
+              In the two ZX04 batches, move processing fell from 314.4 to 244.7 ms
+              across 176 levels. The rendered game took longer on both players.
+              Save times varied widely, with one Ziran run spending 697 ms writing
+              moves and one LÖVE run spending 2,004 ms. All pairs count toward the score.
               In a separate run, Ziran synchronized the checkpoint file to disk 6 times
               and LÖVE synchronized it 58 times. Both saved the same final bytes, but
               the timing of durable writes differs.
@@ -400,6 +401,7 @@
                   <tr>
                     <th scope="col">Time (UTC)</th>
                     <th scope="col">Latest · <a id="history-current" download></a></th>
+                    <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/5ab6a72a61e0df912950e96d98dc25b964f4eec2/site/assets/shovey-benchmarks-linux.json">16 Dec 13:21</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/e4dd162132c39314cbe1fd6625b608f2bcaacf07/site/assets/shovey-benchmarks-linux.json">15 Dec 21:37</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/a6182f820e5db23897404217f5e9cc352ecab51a/site/assets/shovey-benchmarks-linux.json">15 Dec 20:47</a></th>
                     <th scope="col"><a href="https://git.waozi.xyz/ziran/ziran/raw/commit/ba5be68bf1b172f06f333cd192fb3eb77883deb3/site/assets/shovey-benchmarks-linux.json">15 Dec 20:29</a></th>
@@ -409,17 +411,18 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><th scope="row">Game · Ziran</th><td id="history-zx"></td><td>1.431 s</td><td>1.180 s</td><td>1.309 s</td><td>1.312 s</td><td>0.955 s</td><td>1.108 s</td></tr>
-                  <tr><th scope="row">Game · LÖVE</th><td id="history-love"></td><td>2.957 s</td><td>2.196 s</td><td>2.674 s</td><td>2.788 s</td><td>1.953 s</td><td>2.118 s</td></tr>
-                  <tr><th scope="row">LÖVE / Ziran</th><td id="history-ratio"></td><td>2.07×</td><td>1.86×</td><td>2.04×</td><td>2.12×</td><td>2.04×</td><td>1.91×</td></tr>
-                  <tr><th scope="row">Pairs at 2×</th><td id="history-pairs"></td><td>4 / 7</td><td>3 / 7</td><td>4 / 7</td><td>5 / 7</td><td>4 / 7</td><td>3 / 7</td></tr>
-                  <tr><th scope="row">Excluding writes</th><td id="history-excluding"></td><td>1.57×</td><td>1.49×</td><td>1.48×</td><td>1.61×</td><td>1.59×</td><td>1.49×</td></tr>
-                  <tr><th scope="row">176 levels · Ziran</th><td id="history-campaign-zx"></td><td>0.669 s</td><td>0.628 s</td><td>0.744 s</td><td>0.967 s</td><td>1.144 s</td><td>1.415 s</td></tr>
-                  <tr><th scope="row">176 levels · LÖVE</th><td id="history-campaign-love"></td><td>0.460 s</td><td>0.412 s</td><td>0.464 s</td><td>0.460 s</td><td>0.370 s</td><td>0.396 s</td></tr>
+                  <tr><th scope="row">Game · Ziran</th><td id="history-zx"></td><td>1.312 s</td><td>1.431 s</td><td>1.180 s</td><td>1.309 s</td><td>1.312 s</td><td>0.955 s</td><td>1.108 s</td></tr>
+                  <tr><th scope="row">Game · LÖVE</th><td id="history-love"></td><td>2.483 s</td><td>2.957 s</td><td>2.196 s</td><td>2.674 s</td><td>2.788 s</td><td>1.953 s</td><td>2.118 s</td></tr>
+                  <tr><th scope="row">LÖVE / Ziran</th><td id="history-ratio"></td><td>1.89×</td><td>2.07×</td><td>1.86×</td><td>2.04×</td><td>2.12×</td><td>2.04×</td><td>1.91×</td></tr>
+                  <tr><th scope="row">Pairs at 2×</th><td id="history-pairs"></td><td>1 / 7</td><td>4 / 7</td><td>3 / 7</td><td>4 / 7</td><td>5 / 7</td><td>4 / 7</td><td>3 / 7</td></tr>
+                  <tr><th scope="row">Excluding writes</th><td id="history-excluding"></td><td>1.46×</td><td>1.57×</td><td>1.49×</td><td>1.48×</td><td>1.61×</td><td>1.59×</td><td>1.49×</td></tr>
+                  <tr><th scope="row">176 levels · Ziran</th><td id="history-campaign-zx"></td><td>0.766 s</td><td>0.669 s</td><td>0.628 s</td><td>0.744 s</td><td>0.967 s</td><td>1.144 s</td><td>1.415 s</td></tr>
+                  <tr><th scope="row">176 levels · LÖVE</th><td id="history-campaign-love"></td><td>0.438 s</td><td>0.460 s</td><td>0.412 s</td><td>0.464 s</td><td>0.460 s</td><td>0.370 s</td><td>0.396 s</td></tr>
                 </tbody>
               </table>
             </div>
             <p class="muted">
+              <a href="https://git.waozi.xyz/ziran/ziran/raw/commit/5ab6a72a61e0df912950e96d98dc25b964f4eec2/site/assets/shovey-phases-linux.json">Download the 13:21 campaign breakdown</a> ·
               <a href="https://git.waozi.xyz/ziran/ziran/raw/commit/e4dd162132c39314cbe1fd6625b608f2bcaacf07/site/assets/shovey-phases-linux.json">Download the 21:37 campaign breakdown</a> ·
               <a href="https://git.waozi.xyz/ziran/ziran/raw/commit/a6182f820e5db23897404217f5e9cc352ecab51a/site/assets/shovey-phases-linux.json">Download the 20:47 campaign breakdown</a> ·
               <a href="https://git.waozi.xyz/ziran/ziran/raw/commit/ba5be68bf1b172f06f333cd192fb3eb77883deb3/site/assets/shovey-phases-linux.json">Download the 20:29 campaign breakdown</a>

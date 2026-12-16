@@ -1,10 +1,17 @@
 # ZX04 migration measurements
 
+The [14:16 UTC batch](suites/shovey.md) measured a 1.705× rendered speedup.
+Move processing took 244.679 ms in ZX04 and 53.616 ms in LÖVE. The
+[call trace](suites/shovey.md#calls-in-the-saved-image) explains which calls
+remain dynamic after compilation.
+
+## Earlier batch at 13:21 UTC
+
 On 16 December 2026, Shovey 0.6.180 finished the rendered Linux test in
 **1.312 s on ZX04 and 2.483 s on stock LÖVE 11.5 with LuaJIT**. The 1.89×
 ratio misses the 2× target by 70.683 ms. One of seven pairs reached 2×.
 The 176-level test still favors LÖVE. These results come from a development
-checkout with local SDK changes. The [full report](../../site/assets/shovey-benchmarks-linux.json)
+checkout with local SDK changes. The [full report](https://git.waozi.xyz/ziran/ziran/raw/commit/5ab6a72a61e0df912950e96d98dc25b964f4eec2/site/assets/shovey-benchmarks-linux.json)
 records the input hashes, revisions, build, environment and all 26 metrics.
 
 ## Separate the workloads
@@ -24,7 +31,7 @@ Subtracting each run's measured writes gives a 1.46× ratio. Loading, drawing
 and save timings overlap with the process measurement. Comparing scores
 across days also mixes changes in disk latency, host load and builds.
 
-The [separate timed replay](../../site/assets/shovey-phases-linux.json) references
+The [separate timed replay](https://git.waozi.xyz/ziran/ziran/raw/commit/5ab6a72a61e0df912950e96d98dc25b964f4eec2/site/assets/shovey-phases-linux.json) references
 the full report by SHA-256. All 14 replays matched all 176 final boards.
 
 | Phase | ZX04 | LÖVE with LuaJIT |

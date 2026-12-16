@@ -238,6 +238,16 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Parse XML incrementally with Python Expat callbacks and ElementTree.
+  Read and write XML and binary property lists with `plistlib` and encode
+  and decode XML-RPC messages with `xmlrpc.client`.
+
+- Honor Python `print()` options on files and custom streams and support
+  nested redirection with `contextlib.redirect_stdout()`.
+
+- Store byte records in `dbm.dumb` files and persist Python objects with
+  `shelve.Shelf`. Match Python byte string quoting and join byte buffers.
+
 - Read and reconstruct Python source with `tokenize`. Preserve Unicode
   columns, encoding declarations and nested f-string fields. Check ambiguous
   indentation in token streams, files and directories with `tabnanny`.

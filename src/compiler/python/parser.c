@@ -724,6 +724,54 @@ static const char *const *library_exports(const char *module) {
   static const char *const shutil_names[] = {
       "copyfileobj", "copyfile",        "copymode", "copy",          "copytree", "move",
       "rmtree",      "ignore_patterns", "Error",    "SameFileError", NULL};
+  static const char *const plist_names[] = {"InvalidFileException",
+                                            "FMT_XML",
+                                            "FMT_BINARY",
+                                            "load",
+                                            "dump",
+                                            "loads",
+                                            "dumps",
+                                            "UID",
+                                            NULL};
+  static const char *const rpc_names[] = {"client", NULL};
+  static const char *const rpc_client_names[] = {
+      "Error",        "Fault",       "ResponseError", "Binary",    "DateTime",
+      "Boolean",      "boolean",     "MININT",        "MAXINT",    "Marshaller",
+      "Unmarshaller", "ExpatParser", "escape",        "getparser", "dumps",
+      "loads",        NULL};
+  static const char *const dbm_names[] = {"open", "whichdb", "error", NULL};
+  static const char *const dumb_names[] = {"error", "open", NULL};
+  static const char *const shelf_names[] = {"Shelf", "DbfilenameShelf", "open", NULL};
+  static const char *const expat_names[] = {"ParserCreate", "ExpatError", "error",
+                                            "ErrorString", NULL};
+  static const char *const accelerator_names[] = {
+      "Element", "SubElement", "TreeBuilder", "XMLParser", "ParseError", NULL};
+  static const char *const xml_names[] = {"etree", "parsers", NULL};
+  static const char *const etree_names[] = {"ElementTree", NULL};
+  static const char *const parser_names[] = {"expat", NULL};
+  static const char *const tree_names[] = {"Comment",
+                                           "Element",
+                                           "ElementTree",
+                                           "fromstring",
+                                           "fromstringlist",
+                                           "indent",
+                                           "iselement",
+                                           "iterparse",
+                                           "parse",
+                                           "ParseError",
+                                           "PI",
+                                           "ProcessingInstruction",
+                                           "QName",
+                                           "SubElement",
+                                           "tostring",
+                                           "TreeBuilder",
+                                           "VERSION",
+                                           "XML",
+                                           "XMLID",
+                                           "XMLParser",
+                                           "XMLPullParser",
+                                           "register_namespace",
+                                           NULL};
   static const char *const tokenizer_names[] = {"TokenizerIter", NULL};
   static const char *const tabnanny_names[] = {"check", "NannyNag", "process_tokens",
                                                NULL};
@@ -865,6 +913,42 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "shutil")) {
     return shutil_names;
+  }
+  if (!strcmp(module, "plistlib")) {
+    return plist_names;
+  }
+  if (!strcmp(module, "xmlrpc")) {
+    return rpc_names;
+  }
+  if (!strcmp(module, "xmlrpc.client")) {
+    return rpc_client_names;
+  }
+  if (!strcmp(module, "dbm")) {
+    return dbm_names;
+  }
+  if (!strcmp(module, "dbm.dumb")) {
+    return dumb_names;
+  }
+  if (!strcmp(module, "shelve")) {
+    return shelf_names;
+  }
+  if (!strcmp(module, "pyexpat") || !strcmp(module, "xml.parsers.expat")) {
+    return expat_names;
+  }
+  if (!strcmp(module, "_elementtree")) {
+    return accelerator_names;
+  }
+  if (!strcmp(module, "xml")) {
+    return xml_names;
+  }
+  if (!strcmp(module, "xml.etree")) {
+    return etree_names;
+  }
+  if (!strcmp(module, "xml.parsers")) {
+    return parser_names;
+  }
+  if (!strcmp(module, "xml.etree.ElementTree")) {
+    return tree_names;
   }
   if (!strcmp(module, "tokenize")) {
     return tokenize_names;
@@ -2748,7 +2832,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "uuid") || !strcmp(module, "_tokenize") ||
+  if (!strcmp(module, "_elementtree") || !strcmp(module, "pyexpat") ||
+      !strcmp(module, "uuid") || !strcmp(module, "_tokenize") ||
       !strcmp(module, "_pickle") || !strcmp(module, "decimal") ||
       !strcmp(module, "_decimal") || !strcmp(module, "time") ||
       !strcmp(module, "_strptime") || !strcmp(module, "array") ||
@@ -2822,6 +2907,13 @@ static void import_module(Python *p, Tree *n, unsigned id) {
       }
       emit(p, ";");
       continue;
+    }
+    /* A bare dotted import binds its package. Aliases and from-imports
+       select the requested submodule inside that same package object. */
+    const char *dot = strchr(module, '.');
+    if (!from && !asname && dot && strcmp(module, "collections.abc") &&
+        library_exports(module)) {
+      module = name = source_text(p->arena, module, (size_t)(dot - module));
     }
     /* CPython publishes _collections_abc as collections.abc. A dotted
        import without an alias binds the package itself. */
@@ -3189,6 +3281,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$fiIo", "python-io/io.c"},
                       {"$json_strings", "python/json_strings.c"},
                       {"$pathOps", "python-pathlib/os_path.c"},
+                      {"$xmlBase64", "python-binascii/base64.c"},
                       {"$patterns", "python-pathlib/fnmatch.c"},
                       {"$binaryStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},

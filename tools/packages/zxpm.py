@@ -131,12 +131,42 @@ def toolchain_source_dirty(root):
                                 and not record.startswith("?? src/compiler/lua/"))
         if record and not uncompiled_candidate:
             return True
-    inputs = sorted(compiler_inputs(root))
-    tracked = git(root, "--literal-pathspecs", "ls-files", "--cached", "-z", "--", *inputs)
-    if not set(inputs).issubset(tracked.split("\0")):
+    return compiler_inputs_dirty(root, compiler_inputs(root))
+
+
+def compiler_inputs_dirty(root, inputs):
+    """Check inputs in their owning repositories, following only pinned gitlinks."""
+    names = sorted(inputs)
+    if git(root, "--literal-pathspecs", "status", "--porcelain",
+           "--untracked-files=no", "--", *names):
         return True
-    return bool(git(root, "--literal-pathspecs", "status", "--porcelain",
-                    "--untracked-files=no", "--", *inputs))
+    tracked = git(root, "--literal-pathspecs", "ls-files", "--cached", "-z", "--", *names)
+    remaining = set(names).difference(tracked.split("\0"))
+    if not remaining:
+        return False
+
+    # The parent index contains the gitlink, never the files below it. Check
+    # both the index and the checked-out commit against HEAD before descending.
+    parents = sorted({name.split("/", 1)[0] for name in remaining})
+    tree = git(root, "--literal-pathspecs", "ls-tree", "-rz", "HEAD", "--", *parents)
+    for record in tree.split("\0"):
+        if not record.startswith("160000 commit "):
+            continue
+        header, path = record.split("\t", 1)
+        prefix = path + "/"
+        selected = {name for name in remaining if name.startswith(prefix)}
+        if not selected:
+            continue
+        child = os.path.join(root, path)
+        if (not os.path.exists(os.path.join(child, ".git")) or os.path.islink(child)
+                or repository_commit(child) != header.split()[2]
+                or git(root, "--literal-pathspecs", "diff", "--cached", "--name-only",
+                       "--ignore-submodules=none", "HEAD", "--", path)):
+            return True
+        if compiler_inputs_dirty(child, {name[len(prefix):] for name in selected}):
+            return True
+        remaining.difference_update(selected)
+    return bool(remaining)
 
 
 def dirty_sibling_dependencies(root, dependencies):

@@ -107,7 +107,10 @@ ZIRAN_GITEA_TOKEN=... python3 tools/packages/zxpm.py publish --root modules/text
 
 Publishing requires a clean tree whose `HEAD` equals the staged commit.
 The build also records whether the compiler inputs or any declared sibling
-dependency contained uncommitted changes. Publication refuses those builds.
+dependency contained uncommitted changes. For compiler inputs inside a
+submodule, the index and checkout must match the committed gitlink and the
+owning repository must track each input without local edits. Publication
+refuses builds with dirty inputs.
 Files upload to the Gitea generic registry under package `ziran/<module>`
 with the full commit as the version:
 

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Verify compiler headers in their owning SDK submodules when staging packages.
+  Reject changed gitlinks, edited inputs and untracked headers.
+
 - Keep Markdown image resolver declarations consistent with pending image values
   and refresh exact peer pins. Generate example helper declarations from their
   C99 exports when checking source imports.

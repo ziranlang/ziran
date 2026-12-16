@@ -136,6 +136,49 @@ exception choice and response state remain in their adapters.
 
 ## Open behavior
 
+JSON diagnostics extension research and local measurements:
+
+- Reused the existing BSD-3-Clause portable scanner in `modules/json`, rather
+  than adding a parser to Requests. `modules/json/RESEARCH.md` records review
+  of local runtime/Python code, pinned Requests 2.32.3 and CPython 3.13.5,
+  jsmn (MIT) and yyjson 0.13.0 documentation (MIT). No upstream C code was
+  imported. Requests maps neutral grammar codes and UTF-16 offsets into its
+  Python messages, codepoint positions and exception hierarchy.
+- Shared JSON module `34da83f244e5d2610d32d1d65180846c58d9d682` is pushed,
+  CI not checked yet. All four entries pass six-frontend clients (24 cells);
+  the staged package rebuilt from committed module sources verifies. The
+  capture records dirty toolchain sources, and no package was published.
+- Managed `031cfb257c69a79f3154dba16ff5e1f7936b` compares
+  `json_errors.py`'s 23 malformed response documents and two explicit exception
+  constructors with pinned CPython, on Linux ZX and the same image in Chromium
+  interpreted JavaScript. They match messages, documents, codepoint positions,
+  line/column, formatted exception arguments and base types, including astral
+  characters, multiline input, a literal NUL, BOM, incomplete numbers and
+  trailing commas. This supplements the retained 219-case baseline; the new
+  full seven-backend run is pending. It does not establish all decoder options.
+- Managed `2f0c5484b5448ea3af5581855a53766f7fe4` stopped before producing
+  a report: the reference driver's serializer emitted a literal NUL in a
+  diagnostic document, producing invalid JSON. This was a test-harness error.
+  After adding control-character escaping to the Python driver,
+  `a890e1e847da52f8cec6f9401a3a4f01fbb1` recorded
+  `/tmp/ziran-requests242-controls.json`: 241/242 aggregate, with six execution
+  paths passing 242/242 each and Lua passing 241/242. Lua's driver serializer
+  has the same literal-NUL bug; the coordinator owns its correction. All
+  original 219 cases and the fixed 118-name inventory are retained.
+- After the coordinator fixed both serializers in SDK
+  `f3bccda67f3a3745d416ed62f359a3166b76cc45`, managed
+  `7707a1ddcb52bf324e6e0047e073cae15e2f` passes 242/242 cases on all
+  six Linux ZX frontends and Python native. The result at
+  `2026-12-16T15:43:56.602Z` is `/tmp/ziran-requests242-final.json`:
+  118/118 names exercised, zero untested. Frozen imports SHA-256:
+  `a9905425a33c6c3d4325413e2e84b305b99f1297e73c4c098ec1707d1361af54`.
+  Capture SHA-256:
+  `ff16b19a63834a1f8b0c5acb8273d2b99e91ccb2447626c3d4d74bf4d22b33fc`.
+  Module `bbb7cbc3d0c4656f4474d26ef32d7adb5168faba` is pushed; CI was
+  not checked. Managed `f3db658b74cef89dca9fe513cb2c5f7b3984` rebuilds
+  committed module sources and verifies `/tmp/ziran-requests-bbb7cbc-staged`.
+  Dirty toolchain and Python peer sources are recorded; no package is published.
+
 The following remain implementation or verification work, not exclusions:
 
 - Extend Requests adapter browser transport comparisons beyond the six observed
@@ -147,7 +190,9 @@ The following remain implementation or verification work, not exclusions:
 - Cookie domain/path/expiry policy, persistence, response extraction and redirects.
 - Streamed response lifetime, lazy content consumption, encoding detection and
   arbitrary codecs; response JSON decoding attributes and error timing.
-- Complete JSON error attributes, encoding choices and malformed-input timing.
+- Remaining JSON errors, encoding choices and malformed-input timing, including
+  truncated Unicode escape edge cases, nonfinite numbers, nonstrict strings,
+  custom numeric/object hooks and automatic UTF-16/32/BOM detection.
   Direct and saved `Response.json()` calls now pass nested dictionary/array,
   reserved-key, scalar and null comparisons through an explicit generic Python
   function marker. Unmarked SDK objects retain their existing semantics.

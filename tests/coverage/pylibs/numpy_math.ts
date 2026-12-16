@@ -2,6 +2,8 @@ import {
   array,
   field,
   index,
+  invoke,
+  member,
   method,
   moduleCall,
   probe,
@@ -9,7 +11,11 @@ import {
   type Expr
 } from "./expressions.ts";
 
-const np = moduleCall("np");
+const np = moduleCall("np"),
+  m = (k: string) => member("np", k);
+/* np.emath is a namespace module upstream and a namespace record in the
+ * adapter: every driver invokes the np.emath.<op> member binding directly. */
+const emath = (op: string, ...xs: Arg[]) => invoke(field(m("emath"), op), ...xs);
 const unary = [
     "sqrt",
     "exp",
@@ -152,5 +158,17 @@ export const numpyMathCases = [
   ...binary.map((k) => probe(k, tolist(np(k, array(2, 3, 4), array(1, 3, 2))))),
   pair("frexp", array(0.5, 1, 3)),
   pair("modf", array(1.2, -2.5)),
-  pair("divmod", array(-8, 7), array(3, 2))
+  pair("divmod", array(-8, 7), array(3, 2)),
+  probe(
+    "emath",
+    array(
+      emath("sqrt", 4),
+      field(emath("sqrt", -4), "imag"),
+      field(emath("log", -1), "imag"),
+      field(emath("log10", -100), "real"),
+      field(emath("log10", -100), "imag"),
+      field(emath("log2", -8), "imag")
+    )
+  ),
+  probe("abs", np("abs", np("add", emath("sqrt", -9), 4)), [], "abs-complex")
 ].map((x) => ({ ...x, tol: 1e-6 }));

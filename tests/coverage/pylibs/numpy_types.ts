@@ -1,12 +1,16 @@
 import {
   array,
+  assign,
   field,
   index,
+  invoke,
   method,
   moduleCall,
   member,
   probe,
   expr,
+  step,
+  variable,
   type Arg,
   type Expr
 } from "./expressions.ts";
@@ -90,6 +94,7 @@ const scalar = (k: string) => {
   return cast("float", x);
 };
 const dtype = (x: Expr) => field(np("dtype", x), "name");
+const dtypeOf = (x: Expr) => field(field(x, "dtype"), "name");
 const choices: Record<string, string> = {
   generic: "int8",
   number: "float32",
@@ -192,5 +197,60 @@ export const numpyTypesCases = [
   p("arange", list(np("arange", 3, 12, 2))),
   p("clip", list(np("clip", v, 3, 4))),
   p("where", list(np("where", array(true, false, true), v, array(4, 5, 6)))),
-  p("allclose", np("allclose", v, array(2, 3, 5.000001)))
+  p("allclose", np("allclose", v, array(2, 3, 5.000001))),
+  probe(
+    "array",
+    array(
+      dtypeOf(np("array", array(1, 2))),
+      dtypeOf(np("array", array(true, false))),
+      dtypeOf(np("array", array(1.5))),
+      dtypeOf(np("array", array(invoke(field(m("emath"), "sqrt"), -4)))),
+      dtypeOf(np("array", array(true, 1))),
+      dtypeOf(np("array", array())),
+      dtypeOf(np("array", 5))
+    ),
+    [],
+    "array-dtype-inference"
+  ),
+  probe(
+    "array",
+    array(
+      list(variable("dflt")),
+      list(variable("shared")),
+      list(variable("forced")),
+      list(variable("view"))
+    ),
+    [
+      assign("src", np("array", array(1, 2))),
+      assign("dflt", np("array", variable("src"))),
+      assign("shared", {
+        ...np("array", variable("src"), "int64", null),
+        py: 'np.array(src, "int64", copy=None)'
+      }),
+      assign("forced", {
+        ...np("array", variable("src"), "int64", true),
+        py: 'np.array(src, "int64", copy=True)'
+      }),
+      assign("src2", np("array", array(1, 2))),
+      assign("view", {
+        ...np("array", variable("src2"), "int64", false),
+        py: 'np.array(src2, "int64", copy=False)'
+      }),
+      step(np("put", variable("src"), array(0), array(9))),
+      step(np("put", variable("src2"), array(0), array(9)))
+    ],
+    "array-copy"
+  ),
+  probe(
+    "arange",
+    array(
+      list(np("arange", 5, 1, -2)),
+      dtypeOf(np("arange", 5)),
+      list(np("arange", 0, 1, 0.25)),
+      list(np("arange", 254, 260, 1, m("uint8"))),
+      dtypeOf(np("arange", 0, 4, 1, m("float32")))
+    ),
+    [],
+    "arange-dtype"
+  )
 ].map((x) => ({ ...x, tol: 1e-6 }));

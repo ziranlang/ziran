@@ -133,7 +133,67 @@ const hook = (ctor: string, add: boolean) => {
     [assign("p", call(ctor)), step(addHook)]
   );
 };
+const jsonFailure = (document: string, i: number) => {
+  const bytes = [...Buffer.from(document, "utf8")];
+  const packed = invoke(member("st", "pack"), `${bytes.length}B`, ...bytes);
+  return probe(
+    "Response.json",
+    array(
+      ...["msg", "doc", "pos", "lineno", "colno"].map((key) =>
+        field(variable("failure"), key)
+      ),
+      index(field(variable("failure"), "args"), 0)
+    ),
+    [
+      assign("r", call("Response")),
+      expr(
+        `r._content = ${packed.py}`,
+        `r._content = ${packed.ts};`,
+        `r._content = ${packed.lua}`,
+        `zx_set(r,"_content",${packed.c});`
+      ),
+      expr(
+        'r.encoding = "utf-8"',
+        'r.encoding = "utf-8";',
+        'r.encoding = "utf-8"',
+        'zx_set(r,"encoding","utf-8");'
+      ),
+      expr(
+        `try:\n        r.json()\n    except requests.JSONDecodeError as error:\n        failure = error`,
+        `let failure: any; try { r.json(); } catch (error: any) { failure = error; }`,
+        `local ok,failure=pcall(r.json)`,
+        `Value failure=zx_get(zxv_protect(zx_get(r,"json")),1);`
+      )
+    ],
+    `response-json-malformed-${i}`
+  );
+};
 export const requestCases = [
+  ...[
+    "",
+    " ",
+    "{",
+    "[",
+    '{"a" 1}',
+    '{"a":}',
+    "{a:1}",
+    "[1 2]",
+    '{"a":1,}',
+    "[1,]",
+    '"unfinished',
+    '"backslash\\',
+    '"\\q"',
+    '"\\u00X0"',
+    '"line\nfeed"',
+    '"nul\u0000inside"',
+    "01",
+    "1.",
+    "1e+",
+    "true false",
+    '{"😀": 1,}',
+    '["😀",\n {"b":2 x}]',
+    "\ufeff{}"
+  ].map(jsonFailure),
   ...statusAliases.map(([code, names]) =>
     probe(
       "codes",

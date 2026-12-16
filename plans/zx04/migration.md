@@ -31,8 +31,9 @@ workloads from 254.56× in the full run to 92.25×. All 21 results matched,
 including eleven former misses. cleverWASM remained faster on each one.
 
 Across the same 65 paired inputs, the geometric mean of ZX04 to cleverWASM
-median ratios went from 509.43× to [277.79×](suites/cleverwasm-recheck.md)
-and then to [238.06×](suites/cleverwasm-wide.md). All 65 still favored
+median ratios went from 509.43× to [277.79×](suites/cleverwasm-recheck.md),
+[238.06×](suites/cleverwasm-wide.md) and then
+[211.93×](suites/cleverwasm-returns.md). All 65 still favored
 cleverWASM. The other 97 inputs have no new paired times. The [64-bit local
 integer experiment](suites/wide-locals.md) compares two ZX04 builds on three
 of those workloads separately. A follow-up on [small C99 helpers](suites/wide-returns.md)

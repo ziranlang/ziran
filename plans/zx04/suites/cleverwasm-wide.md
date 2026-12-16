@@ -43,7 +43,7 @@ includes changes to the compiler and runner and variation between runs.
 
 ## What was measured
 
-The [raw data](../../../site/assets/cleverwasm-benchmarks-linux.json) keep all
+The [raw data](cleverwasm-wide.json) keep all
 162 rows in [manifest order](cleverwasm.json). The 65 packages used the same
 Wasm and generated C99 bytes as the [previous run](cleverwasm-recheck.json).
 Another 95 inputs were outside this measurement. The interrupted builds for

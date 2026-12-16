@@ -35,15 +35,28 @@ The report retains every workload. Missing builds, unsupported operations, timeo
 
 ## Check the 65-workload comparison
 
-The [latest report](../../../plans/zx04/suites/cleverwasm-wide.md) and the
-[prior run](../../../plans/zx04/suites/cleverwasm-recheck.md) use the original ZX04 inputs in manifest order. For each selected index the harness calls `build.package`, `run.check` and `run.measure` with the same settings as the full suite. The package step uses two workers. Validation and timing use one pinned CPU. The order of the engines depends on the original index and pair number, even when a batch contains only some of the inputs.
+The [latest report](../../../plans/zx04/suites/cleverwasm-returns.md),
+[previous run](../../../plans/zx04/suites/cleverwasm-wide.md) and
+[earlier run](../../../plans/zx04/suites/cleverwasm-recheck.md) use the original ZX04 inputs in manifest order. For each selected index the harness calls `build.package`, `run.check` and `run.measure` with the same settings as the full suite. The package step uses two workers. Validation and timing use one pinned CPU. The order of the engines depends on the original index and pair number, even when a batch contains only some of the inputs.
 
 The schema 2 file records all 162 identities. Each attempt has a `measured` timestamp. An unattempted row has an empty build object and two empty sample arrays. `previous_error` records the original result, and `unavailable` is `unknown` for an unresolved interruption or `not_remeasured` otherwise. Neither status contributes a time. The original ZX04 report remains in `plans/zx04/suites/cleverwasm.json`.
 
 ```sh
 python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-recheck.json
+python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 plans/zx04/suites/cleverwasm-wide.json
 python3 -B tests/benchmarks/cleverwasm/compare.py --zx04 site/assets/cleverwasm-benchmarks-linux.json
 ```
+
+The latest report keeps the three checked `warmup_ms` separately from the
+five `ms` samples. The first warmup measures the first export call in each
+new process after loading and instantiation. `process_ms` covers the parent
+call to `subprocess.run` through exit and output collection, including all
+eight exports and cleverWASM JIT compilation. `build.phases_ms` records
+wasm2c plus C99 adaptation, ZX04 compilation and native packaging in separate
+monotonic wall-clock intervals. Package workers can overlap. No phase timing
+contributes to the warm score. For each input, take the median of the four
+first calls or four process times per engine before dividing. Aggregate the
+65 ratios with equal weight using their geometric mean.
 
 The validator checks the baseline digest, workload order, experiment settings, profiles and coverage totals. `common_before` and `common_after` describe the matched intersection. `lost` and `gained` identify changes in coverage. The site generator checks the report pins in `plans/zx04/suites/run-status.json` before combining the baseline and earlier follow-ups.
 

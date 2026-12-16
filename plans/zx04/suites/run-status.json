@@ -321,8 +321,8 @@
       "unpaired": 97,
       "unknown": 2
     },
-    "cleverwasm-recheck": {
-      "report": "site/assets/cleverwasm-benchmarks-linux.json",
+    "cleverwasm-wide": {
+      "report": "plans/zx04/suites/cleverwasm-wide.json",
       "summary": "plans/zx04/suites/cleverwasm-wide.md",
       "sha256": "1d4723cda8438f746ba63f80c777287e78dbf4e12bcf1c4bf12893c1a5e759c4",
       "measured": "2026-12-16T19:49:51+00:00",
@@ -331,10 +331,21 @@
       "matched": 65,
       "unpaired": 97,
       "unknown": 2
+    },
+    "cleverwasm-recheck": {
+      "report": "site/assets/cleverwasm-benchmarks-linux.json",
+      "summary": "plans/zx04/suites/cleverwasm-returns.md",
+      "sha256": "9b35db74177795cb906f64dd3893e25e03763033d3437ea335f8db0c23a328ed",
+      "measured": "2026-12-16T22:48:58+00:00",
+      "cases": 162,
+      "attempted": 65,
+      "matched": 65,
+      "unpaired": 97,
+      "unknown": 2
     }
   },
   "open": {
-    "cleverwasm": "The fixed 65 took 238.06 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score.",
+    "cleverwasm": "The fixed 65 took 211.93 times as long as cleverWASM on the geometric mean of warm medians. All 65 lost. Another 95 inputs have no timing in this batch and two interrupted builds remain unknown. Separate correctness checks and smaller timing runs do not count toward this score.",
     "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than L\u00d6VE."
   },
   "previous_attempts": {

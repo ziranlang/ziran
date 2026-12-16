@@ -38,7 +38,7 @@ const suites = {
   },
   shovey: {
     key: "love",
-    title: "Shovey · ZX03",
+    title: "Shovey · ZX04",
     intro: "Classic 1 · Startup, gameplay and memory"
   },
   wasm4: {
@@ -944,11 +944,11 @@ function gameScore(data, metrics) {
     metric.lowerIsBetter !== true ||
     !Number.isFinite(Date.parse(data.measured)) ||
     !checks.end_state?.checkpoint_sha256 ||
-    score?.configuration !== "zx03-aot" ||
+    score?.configuration !== "zx04-aot" ||
     score.metric !== "process_ms" ||
     score.matches_production_format !== true ||
-    artifacts?.image?.format !== "ZX03" ||
-    artifacts.bench_image?.format !== "ZX03" ||
+    artifacts?.image?.format !== "ZX04" ||
+    artifacts.bench_image?.format !== "ZX04" ||
     !/^[0-9a-f]{64}$/.test(artifacts.aot?.bench_sha256) ||
     artifacts.runtime_files?.["program.so"]?.sha256 !== artifacts.aot.bench_sha256 ||
     profile?.cpu?.program_sha256 !== artifacts.aot.bench_sha256 ||
@@ -1528,7 +1528,7 @@ function showGameProfile(data) {
   const stock = data.participants.love;
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =
-    `${measurementDate(data.measured)} · Linux · ZX03 AOT vs ${version} + LuaJIT`;
+    `${measurementDate(data.measured)} · Linux · ZX04 AOT vs ${version} + LuaJIT`;
   const totalWrites = (run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0);
   const writes = engines.map((key) => median(runs[key].map(totalWrites)));
   const remaining = engines.map((key) =>
@@ -1569,17 +1569,17 @@ function showGameProfile(data) {
       "Validation",
       `${2 * pairs} matching runs · ${game.moves} moves · ${game.result_frames} result frames · identical save bytes`
     ],
-    ["Ziran", `ZX03 with ahead-of-time compilation${build}`],
+    ["Ziran", `ZX04 with ahead-of-time compilation${build}`],
     [
       "Untimed replay",
       `${zx.execution.compiled.toLocaleString("en-US")} compiled calls · ${zx.execution.interpreted} interpreted calls`
     ],
     [
-      "ZX03 build",
+      "ZX04 build",
       `${artifact.build_seconds.toFixed(1)} s for the production player · ${artifact.aot.bench_package_seconds.toFixed(1)} s to package the instrumented image. Both are outside the game timer.`
     ],
     [
-      "ZX03 heap replay",
+      "ZX04 heap replay",
       `${heap.allocated_objects.toLocaleString("en-US")} objects allocated · ${heap.collections} collections · ${displayTime(heap.gc_ns / 1e6)} total pause time · ${displayTime(heap.longest_gc_ns / 1e6)} longest pause`
     ],
     ["Stock player", `${version} · ${data.host.stock_lua}`],

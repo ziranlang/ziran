@@ -1,9 +1,10 @@
 # Native compilation with LLVM
 
-Source builds apply the shared optimizations before writing ZX03. The native
+Source builds apply shared optimizations before writing [ZX04](image.md). The native
 backend reopens that image and emits LLVM IR. Clang generates machine code.
-The portable executor remains available for downloaded images. This change
-neither introduces a new wire format nor installs an on-device compiler.
+The portable executor remains available for downloaded images. The initial LLVM
+measurements below used ZX03. See [ZX04 results](migration.md) for the
+current image and execution profiles.
 
 `ziran emit-native IMAGE.zx -o program.ll` replaces `zx2c`. The compiler also
 accepts stdin and `--functions-only`. `ZIRAN_CLANG` selects the compiler for

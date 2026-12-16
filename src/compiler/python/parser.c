@@ -1987,6 +1987,14 @@ static void expr(Python *p, Tree *n) {
       expr(p, index);
     }
     emit(p, ")");
+  } else if (is(n, "Slice")) {
+    emit(p, "$py_slice(");
+    expr(p, field(n, "lower"));
+    emit(p, ",");
+    expr(p, field(n, "upper"));
+    emit(p, ",");
+    expr(p, field(n, "step"));
+    emit(p, ")");
   } else if (is(n, "List") || is(n, "Tuple") || is(n, "Set")) {
     emit(p, is(n, "Set") ? "new Set([" : is(n, "Tuple") ? "$tuple([" : "[");
     list(p, field(n, "elts"));
@@ -3475,6 +3483,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$xmlBase64", "python-binascii/base64.c"},
                       {"$patterns", "python-pathlib/fnmatch.c"},
                       {"$schedHeap", "python-collections/heapq.c"},
+                      {"$sliceAPI", "python/slices.c"},
                       {"$binaryStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},
                       {"$urlparse", "python-urllib/urllib_parse.c"}};

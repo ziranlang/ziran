@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "packages.h"
+#include "distribution.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1054,6 +1055,19 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   const char *entry;
   const char *name = package_name(arena, import, &entry);
   ZxValue record = package_field(r, package_field(r, snapshot, "packages"), name);
+  int self = 0;
+  if (record.type != ZX_OBJECT) {
+    const char *own = package_path(arena, root, "zx-package.json");
+    if (package_exists(own)) {
+      ZxValue manifest = package_json(r, arena, own);
+      ZxValue own_name = package_field(r, manifest, "name");
+      if (own_name.type == ZX_STRING &&
+          !strcmp(package_string(r, arena, own_name, "name"), name)) {
+        record = manifest;
+        self = 1;
+      }
+    }
+  }
   if (record.type != ZX_OBJECT) {
     zx_error("unmapped import %s: add an exact [imports] mapping or lock %s in %s",
              import, name, PACKAGE_LOCK);
@@ -1063,9 +1077,14 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   while (source && strcmp(source->name, name)) {
     source = source->next;
   }
-  const char *link = source && source->linked ? source->directory : NULL;
-  const char *directory =
-      source ? source->directory : package_directory(arena, lock, name);
+  PackageSource own_source = {.name = name, .directory = root, .linked = 1};
+  if (self) {
+    source = &own_source;
+  }
+  const char *link = self ? root : source && source->linked ? source->directory : NULL;
+  const char *directory = self     ? root
+                          : source ? source->directory
+                                   : package_directory(arena, lock, name);
   const char *suffix = entry ? strrchr(entry, '.') : NULL;
   int type_asset = kind == PACKAGE_TYPES && suffix && !strcmp(suffix, ".ts");
   if (kind == PACKAGE_RESOURCE || type_asset) {
@@ -1101,6 +1120,11 @@ char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
     zx_error("package entry is not published: %s", import);
   }
   const char *field = source ? "source" : "file";
+  ZxValue capability = package_field(r, artifact, "capability");
+  if (capability.type != ZX_VOID &&
+      !distribution_capability(package_string(r, arena, capability, "capability"))) {
+    field = source ? "excludedSource" : "excludedFile";
+  }
   const char *file = package_string(r, arena, package_field(r, artifact, field), field);
   if (!package_subpath(file)) {
     zx_error("invalid package entry path: %s", file);

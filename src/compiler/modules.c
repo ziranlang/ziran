@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "../zx/json.h"
+#include "../zx/image.h"
 #include "binding_name.h"
 #include "../zx/lua_ops.h"
 #include "../zx/opcodes.h"
@@ -11,6 +12,7 @@
 #include "java/parser.h"
 #include "python/parser.h"
 #include "packages.h"
+#include "distribution.h"
 #include "../platform/streams.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -1974,6 +1976,23 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
     c99_function_declarations(c, bindings);
   }
   frontend_link(&f, external_packages);
+  /* Attach after reachability compaction, before the website trailer. */
+  if (!zx_image_is_library(f.runtime)) {
+    ZxProgram *program = &f.runtime->program;
+    char descriptor[128];
+    int length = snprintf(descriptor, sizeof descriptor,
+                          "{\"version\":1,\"edition\":\"%s\",\"waltPay\":%s}",
+                          distribution_edition(),
+                          distribution_capability("waltPay") ? "true" : "false");
+    program->resources = grow(program->resources, program->resource_count + 1,
+                              sizeof *program->resources);
+    ZxResource *resource = &program->resources[program->resource_count++];
+    *resource = (ZxResource){.mime = strdup("application/vnd.ziran.distribution+json"),
+                             .bytes = (unsigned char *)strdup(descriptor),
+                             .length = (size_t)length,
+                             .value = zx_void()};
+  }
+  frontend_pack_website(&f);
 #ifdef __linux__
   python_parser_wait(&f.arena);
 #endif

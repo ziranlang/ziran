@@ -109,6 +109,11 @@ SQLITE=$PROJECT_CACHE/dependencies/sqlite
 rm -rf "$BUILD/assets"
 mkdir -p "$BUILD/assets"
 IMAGE=$BUILD/app-portable.zx
+# One build identity controls package selection and portable metadata.
+case "$EDITION" in
+    standard) export ZIRAN_DISTRIBUTION=direct ;;
+    fdroid|gplay) export ZIRAN_DISTRIBUTION="$EDITION" ;;
+esac
 case "$APP" in
     *.zx) cp "$APP" "$IMAGE" ;;
     *.ts|*.tsx|*.lua) ./ziran build "$APP" --target "${ZIRAN_ANDROID_IMAGE_TARGET:-zx}" -o "$IMAGE" ;;
@@ -116,6 +121,7 @@ case "$APP" in
 esac
 
 # A love game's files, staged by its own build, are read from APK assets.
+python3 tools/check-distribution.py "$IMAGE" "$ZIRAN_DISTRIBUTION" "${ZIRAN_WALT_PAY:-0}"
 if [ -n "${ZIRAN_ANDROID_ASSETS:-}" ]; then
     cp -R "$ZIRAN_ANDROID_ASSETS"/. "$BUILD/assets/"
 fi

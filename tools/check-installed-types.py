@@ -54,6 +54,16 @@ def main():
                    next(iter(entries)) if len(entries) == 1 else None)
         if default and f'{package}/{default}' in paths:
             paths[package] = paths[f'{package}/{default}']
+    # Package entries can import another entry of their own package. They are
+    # local sources, not a self dependency or a second installed version.
+    own_manifest = project / 'zx-package.json'
+    if own_manifest.is_file():
+        own = json.loads(own_manifest.read_text())
+        for entry, descriptor in own.get('entries', {}).items():
+            source = descriptor.get('source')
+            if source:
+                file = entry + '.d.ts' if source.endswith('.c') else source
+                paths[f'{own["name"]}/{entry}'] = [str(project / file)]
     for alias, target in lock.get('imports', {}).items():
         if target not in paths:
             raise SystemExit(f'No installed declaration for {alias} ({target}).')

@@ -1,4 +1,5 @@
 #include "zx/heap.h"
+#include "zx/distribution.h"
 #include "service.h"
 #include <emscripten.h>
 #include <limits.h>
@@ -434,7 +435,9 @@ static int service_name(const char *known, const uint16_t *name, size_t length) 
 }
 
 static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
-  (void)r;
+  if (service_name("distribution", name.heap->text, name.heap->length)) {
+    return zx_distribution_state(r, request);
+  }
   ZxValue args[] = {name, request};
 #ifdef ZIRAN_WEB_HOST_SUSPENSION
   for (size_t i = 0; i < web_service_count; i++) {

@@ -18,11 +18,15 @@ static void zx_module_init(void) {
   Value v_lowerHex = zx_import("../../../../modules/mesh/authorization.ts", "lowerHex");
   zx_set(api, "lowerHex", v_lowerHex);
   zxv_export("lowerHex", v_lowerHex, "any");
+  Value v_ownerAuthorizationRoute =
+      zx_import("../../../../modules/mesh/authorization.ts", "ownerAuthorizationRoute");
+  zx_set(api, "ownerAuthorizationRoute", v_ownerAuthorizationRoute);
+  zxv_export("ownerAuthorizationRoute", v_ownerAuthorizationRoute, "any");
   Value v_wholeJson =
       zx_import("../../../../modules/mesh/authorization.ts", "wholeJson");
   zx_set(api, "wholeJson", v_wholeJson);
   zxv_export("wholeJson", v_wholeJson, "any");
   zxv_export("Library", api,
              "{ _isUndefined(value: any): boolean; identifier: any; lowerHex: any; "
-             "wholeJson: any }");
+             "ownerAuthorizationRoute: any; wholeJson: any }");
 }

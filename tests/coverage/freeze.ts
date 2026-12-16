@@ -23,6 +23,44 @@ const liveInputs = (
     )
     .map((item) => [item.path, item.sha256]);
 
+// Python resolves SDK imports and C99 includes against ZIRAN_ROOT during
+// each compilation. Freeze those files with the compiler. Re-enumerate the
+// snapshot at the end so additions, deletions and changed bytes all fail.
+function freezePythonImports(
+  root: string,
+  directory: string,
+  inputs: { path: string; sha256: string }[]
+) {
+  const sdk = path.join(directory, "python-sdk");
+  const isImport = (name: string) =>
+    name.startsWith("modules/") || name.startsWith("src/compiler/c99/include/");
+  const imported = inputs.filter((item) => isImport(item.path));
+  for (const item of imported) {
+    const target = path.join(sdk, item.path);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(root, item.path), target);
+  }
+  const names = imported.map((item) => item.path).sort();
+  function verify() {
+    const actual = fs
+      .readdirSync(sdk, { recursive: true, encoding: "utf8" })
+      .filter((file) => !fs.lstatSync(path.join(sdk, file)).isDirectory())
+      .map((file) => file.split(path.sep).join("/"))
+      .sort();
+    if (!isDeepStrictEqual(names, actual)) {
+      throw Error("Python SDK import inventory changed during measurement");
+    }
+    for (const item of imported) {
+      const file = path.join(sdk, item.path);
+      if (!fs.lstatSync(file).isFile() || digest(file) !== item.sha256) {
+        throw Error(`Python SDK import changed: ${item.path}`);
+      }
+    }
+  }
+  verify();
+  return { sdk, isImport, verify, sha256: hash(JSON.stringify(imported)) };
+}
+
 // Include the verifier in the worker digest. A later compiler rebuild must not
 // change how a frozen suite decodes its images or require Make in a child.
 export function freezeWorker(root: string, entry: string, outfile: string) {
@@ -118,6 +156,8 @@ export function freeze(
     };
   }
   const before = capture();
+  const pythonImports =
+    suite === "python" ? freezePythonImports(root, dir, before.inputs) : undefined;
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
   const providers: string[] = [];
@@ -334,6 +374,7 @@ export function freeze(
   });
   const artifacts = fingerprint();
   return {
+    sourceRoot: pythonImports?.sdk ?? root,
     capture: before,
     compiler,
     runner,
@@ -368,10 +409,14 @@ export function freeze(
       if (!isDeepStrictEqual(artifacts, fingerprint())) {
         throw Error(`${suite} execution artifacts changed during measurement`);
       }
-      if (!isDeepStrictEqual(liveInputs(suite, before), liveInputs(suite, capture()))) {
+      pythonImports?.verify();
+      const remaining = (snapshot: typeof before) =>
+        liveInputs(suite, snapshot).filter(([file]) => !pythonImports?.isImport(file));
+      if (!isDeepStrictEqual(remaining(before), remaining(capture()))) {
         throw Error(`${suite} imported sources changed during measurement`);
       }
       return {
+        ...(pythonImports ? { frozen_imports_sha256: pythonImports.sha256 } : {}),
         capture: before,
         capture_sha256: hash(JSON.stringify(before)),
         artifacts: { ...artifacts, reference: hash(JSON.stringify(reference)) },

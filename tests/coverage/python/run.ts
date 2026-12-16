@@ -55,9 +55,10 @@ print(json.dumps(dict(targets=targets, gui='tkinter' in modules, stdin=stdin)))`
 export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
   const directory = path.join(scratch, "python");
   fs.mkdirSync(directory, { recursive: true });
+  const environment = { ...env };
   function run(command: string, args: string[], input?: string) {
     const result = spawnSync(command, args, {
-      env,
+      env: environment,
       // Programs may create files. Keep reference I/O in the suite scratch space.
       cwd: input === undefined ? root : fs.mkdtempSync(path.join(directory, "run-")),
       input,
@@ -104,12 +105,13 @@ export function python(root: string, scratch: string, env: NodeJS.ProcessEnv) {
       };
       return { source, ...metadata };
     });
-  const { compiler, runner, worker, native, finish, capture } = freeze(
+  const { compiler, runner, worker, native, finish, capture, sourceRoot } = freeze(
     "python",
     root,
     directory,
     run
   );
+  environment.ZIRAN_ROOT = sourceRoot;
   for (const { source } of programs) {
     const input = `tests/coverage/python/programs/${path.basename(source)}`;
     const hash = createHash("sha256").update(fs.readFileSync(source)).digest("hex");

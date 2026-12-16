@@ -23,6 +23,21 @@ CASES = {
         ('context.run("second context", context.getStore)', 'second context'),
         ('is_undefined(context.getStore())', True),
     ],
+    'app/links': [
+        ('m.installedLinksContract.name', 'xyz.waozi.habits.links'),
+        ('m.linkVersion', 1),
+        ('m.linkEndpoints.links', 'habits.v1.links.read'),
+        ('m.validLinkName("notes.v1")', True),
+        ('m.validLinkName("café 😀")', False),
+        ('m.roundSeconds("009")', 9),
+        ('m.validLinks({"revision": "café 😀", "targets": [], "days": []})', True),
+        ('m.validLinks({"revision": "", "targets": [], "days": []})', False),
+        ('change = {"base": "café 😀", "id": "edit", "session_id": "row", "deleted": False, "rounds": [7, 8]}', None),
+        ('wire = m.encodeLinkEdit(change)', None),
+        ('wire', '{"base":"café 😀","id":"edit","session_id":"row","deleted":false,"rounds":[7,8]}'),
+        ('m.decodeLinkReceipt("{\\\"status\\\":\\\"ok\\\",\\\"data\\\":{\\\"revision\\\":\\\"café 😀\\\"}}").revision', 'café 😀'),
+        ('m.decodeLinkRead("{").status', 'failed'),
+    ],
     'app/installed': [
         (r'identity = m.installedApi("{\"id\":\"sdk.notes\",\"api\":2}", "sdk.notes")', None),
         ('identity.id', 'sdk.notes'),
@@ -161,3 +176,7 @@ CASES.update({'mesh/keys': [("m.publicId('000102030405060708090a0b0c0d0e0f101112
                  ('decoded = m.openRecordV2(metadata, key, second, 1024)', None),
                  ('decoded.plaintext[2]', 33),
                  ('decoded.schema', 'notes.v1')]})
+
+FIXTURES = {
+    "app/links": ["modules/app/links-core.c", "modules/app/links-installed.c", "modules/app/links.types.d.ts", "modules/app/links.ts", "modules/rpc/reply.c", "src/zx/json.c"],
+}

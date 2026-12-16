@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Installed applications and neutral provider-owned inter-app links."
+    />
+    <link rel="canonical" href="https://ziran-lang.org/core/app" />
+    <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
+    <title>app · Core modules · Ziran</title>
+    <script src="/assets/header.js?v=ad2ab68f39d9"></script>
+    <link rel="stylesheet" href="/assets/header.css?v=a26bb50647ca" />
+    <link rel="stylesheet" href="/assets/coverage.css?v=d89a5495a85c" />
+    <link rel="stylesheet" href="/assets/core.css?v=56fa685cf5db" />
+    <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
+    <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../index.html">Home</a>
+          <a href="../get-started.html">Get started</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../ui.html">UI</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../coverage.html">Coverage</a>
+          <a href="../core.html" aria-current="page">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <a href="../showcase.html">Showcase</a>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <header class="intro-band">
+        <div>
+          <a href="/core">← Core modules</a>
+          <h1>app</h1>
+          <p>Installed applications and neutral provider-owned inter-app links.</p>
+        </div>
+        <div class="source">
+          <p class="eyebrow">C99 source</p>
+          <a href="https://git.waozi.xyz/ziran/app/src/branch/master/links-core.c"
+            >links-core.c ↗</a
+          >
+          <a href="https://git.waozi.xyz/ziran/app/src/branch/master/zx-package.json"
+            >Package manifest ↗</a
+          >
+        </div>
+      </header>
+      <section id="example">
+        <p class="eyebrow">Worked example · TypeScript</p>
+        <h2>Exchange provider-owned links</h2>
+        <div class="walkthrough">
+          <div>
+            <pre><code class="language-typescript">import { print } from &quot;ziran&quot;;
+import { encodeLinkEdit, validLinkName } from &quot;../../../modules/app/links&quot;;
+
+print(validLinkName(&quot;notes.v1&quot;));
+print(
+  encodeLinkEdit({
+    base: &quot;r1&quot;,
+    id: &quot;edit&quot;,
+    session_id: &quot;row&quot;,
+    deleted: false,
+    rounds: [7]
+  })
+);</code></pre>
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/core/app/main.ts"
+              >Open source ↗</a
+            >
+            · <a href="#api">API reference ↓</a>
+          </div>
+          <div>
+            <h3>Run from the SDK root</h3>
+            <pre><code class="language-bash">./ziran run examples/core/app/main.ts</code></pre>
+            <h3>Expected output</h3>
+            <pre class="result"><code>true
+{&quot;base&quot;:&quot;r1&quot;,&quot;id&quot;:&quot;edit&quot;,&quot;session_id&quot;:&quot;row&quot;,&quot;deleted&quot;:false,&quot;rounds&quot;:[7]}</code></pre>
+            <p>
+              Create a validated edit request using the stable v1 wire contract.
+              Providers own their rows and opaque revisions. Missing or invalid
+              operations remain unavailable. Legacy Habits identifiers are ABI names,
+              not an application dependency.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="api" class="reference">
+        <h2>API reference</h2>
+        <p class="muted">
+          TypeScript signatures for the shared SDK. Open an entry for its types, source
+          and examples in six languages.
+        </p>
+        <details class="entry" id="api-links" open>
+          <summary>
+            <code>app/links</code
+            ><span
+              >validLinkName, validLinks, replyStatus, decodeLinkRead,
+              decodeLinkReceipt, encodeLinkEdit, encodeLinkOpen, createLinkRegistry,
+              createLinkService, linkCapability, linkVersion, installedLinksContract,
+              linkEndpoints, installedLinksEndpoints, roundSeconds, canEditSession,
+              sessionChange, installedLinks, linkStore</span
+            >
+          </summary>
+          <p>
+            Neutral provider registry, scoped service, receipt replay/polling and exact
+            legacy v1 link wire. Numeric source policy belongs to callers. Target views
+            must be explicit for generic session edits; unknown views fail closed.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">validLinkName: (value: string) =&gt; boolean
+validLinks: (value: unknown) =&gt; value is Links
+replyStatus: (value: unknown) =&gt; Status
+decodeLinkRead: (text: string | undefined) =&gt; LinkRead
+decodeLinkReceipt: (text: string | undefined) =&gt; LinkReceipt
+encodeLinkEdit: (value: LinkEdit) =&gt; string | undefined
+encodeLinkOpen: (value: LinkOpen) =&gt; string | undefined
+createLinkRegistry: (current: () =&gt; boolean, committed: () =&gt; void) =&gt; LinkRegistry
+createLinkService: (id: string, current: () =&gt; LinkServiceSession | undefined) =&gt; (request: string) =&gt; string
+linkCapability: string
+linkVersion: number
+installedLinksContract: { name: string; version: number; }
+linkEndpoints: { describeLinks: string; links: string; editLink: string; editLinkResult: string; openLink: string; }
+installedLinksEndpoints: { describeLinks: string; links: string; editLink: string; editLinkResult: string; openLink: string; }
+roundSeconds: (text: string) =&gt; number
+canEditSession: (links: Links, row: LinkDay, round: boolean) =&gt; boolean
+sessionChange: (links: Links, row: LinkDay, round: number, action: string, text: string, id: string) =&gt; LinkEdit | undefined
+installedLinks: (registry: LinkRegistry, scope: { owner: string; node: string; }, sourceForApp?: (id: string) =&gt; number) =&gt; InstalledLinks
+linkStore: (call: (endpoint: string, request: string) =&gt; string | undefined) =&gt; LinkStore</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type Status =
+  &quot;failed&quot; | &quot;ok&quot; | &quot;missing&quot; | &quot;unavailable&quot; | &quot;conflict&quot; | &quot;invalid&quot;;
+
+export type LinkView = &quot;open&quot; | &quot;rounds&quot; | &quot;duration&quot; | &quot;repetitions&quot;;
+
+export interface LinkTarget {
+  [field: string]: unknown;
+  source: number;
+  app?: string;
+  id: string;
+  activity: number;
+  mask: number;
+  name: string;
+  name_key: string;
+  icon: number;
+  view?: LinkView;
+  exclusive?: boolean;
+  editable?: boolean;
+  openable?: boolean;
+}
+
+export interface LinkDetails {
+  [field: string]: unknown;
+  version: number;
+  duration_seconds: number;
+  repetitions: number;
+  start_seconds: number;
+  end_seconds: number;
+  cycles: number;
+  item: string;
+  title: string;
+}
+
+export interface LinkDay {
+  [field: string]: unknown;
+  source: number;
+  app?: string;
+  id: string;
+  activity: number;
+  local_date: number;
+  started_at: number;
+  updated_at: number;
+  mood: number;
+  rounds: number[];
+  details: LinkDetails;
+}
+
+export interface Links {
+  [field: string]: unknown;
+  revision: string;
+  targets: LinkTarget[];
+  days: LinkDay[];
+}
+
+export interface LinkEdit {
+  [field: string]: unknown;
+  base: string;
+  id: string;
+  session_id: string;
+  source?: number;
+  app?: string;
+  rounds: number[];
+  deleted: boolean;
+}
+
+export interface LinkOpen {
+  [field: string]: unknown;
+  source: number;
+  app?: string;
+  id: string;
+  local_date: number;
+}
+
+export interface SyncState {
+  [field: string]: unknown;
+  pending: boolean;
+  revision: string;
+}
+
+export interface LinkRead {
+  status: Status;
+  data?: Links;
+}
+
+export interface LinkResult {
+  status: Status;
+  revision: string;
+}
+
+export interface LinkReceipt extends LinkResult {
+  poll?: () =&gt; LinkResult | undefined;
+}
+
+export interface LinkOpenOperation {
+  poll: () =&gt; Status | undefined;
+}
+
+export interface LinkStore {
+  read?: () =&gt; LinkRead;
+  edit?: (change: LinkEdit) =&gt; LinkReceipt;
+  open?: (link: LinkOpen) =&gt; Status | LinkOpenOperation;
+}
+
+export interface LinkProvider {
+  id: string;
+  source: number;
+  read: () =&gt; LinkRead;
+  edit?: (change: LinkEdit) =&gt; LinkReceipt;
+  open?: (link: LinkOpen) =&gt; Status;
+  openRemote?: (link: LinkOpen) =&gt; LinkOpenOperation;
+}
+
+export interface LinkServiceSession {
+  scope: { owner: string; node: string };
+  provider: LinkProvider;
+}
+
+export interface LinkRegistry {
+  register: (provider: LinkProvider) =&gt; (() =&gt; void) | undefined;
+  store: LinkStore;
+}
+
+export interface InstalledLinks {
+  store: LinkStore;
+  frame: () =&gt; boolean;
+  refresh: () =&gt; boolean;
+  release: () =&gt; void;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/app/src/commit/b4f542ccfc751d65d125729194754fa6a9a84dcb/links.c"
+              >Source · links.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_links/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_links/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_links/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_links/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_links/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_links/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-installed">
+          <summary>
+            <code>app/installed</code
+            ><span
+              >launchableApps, launchApp, listInstalledApps, requestInstalledApp,
+              requestInstalledContract, invokeInstalledContract, installedApi</span
+            >
+          </summary>
+          <p>
+            Discover verified app identities by exact contract and invoke or poll their
+            current installation. Providers enforce data scope. Missing installations
+            return unavailable.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">launchableApps: (packages?: string[]) =&gt; LaunchableApp[] | undefined
+launchApp: (packageName: string) =&gt; boolean
+listInstalledApps: (contract: string, revision: number) =&gt; InstalledApi[] | undefined
+requestInstalledApp: (id: string, api: number, request: string) =&gt; string | undefined
+requestInstalledContract: (app: InstalledApi, contract: string, revision: number, request: string, foreground?: boolean) =&gt; string | undefined
+invokeInstalledContract: (app: InstalledApi, contract: string, revision: number, request: string, foreground?: boolean) =&gt; InstalledInvocation
+installedApi: (reply: string | undefined, id: string) =&gt; InstalledApi | undefined</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export type BoundService = (request: string) =&gt; string | undefined;
+
+export interface InstalledApi {
+  id: string;
+  api: number;
+}
+
+export interface LaunchableApp {
+  packageName: string;
+  label: string;
+}
+
+export interface InstalledReply {
+  state: &quot;pending&quot; | &quot;done&quot; | &quot;unavailable&quot;;
+  reply?: string;
+}
+
+export interface InstalledInvocation {
+  poll: () =&gt; InstalledReply;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/app/src/commit/b4f542ccfc751d65d125729194754fa6a9a84dcb/installed.ts"
+              >Source · installed.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_installed/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_installed/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_installed/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_installed/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_installed/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_installed/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+        <details class="entry" id="api-protocol">
+          <summary>
+            <code>app/protocol</code><span>dispatch, protocol, minimumApi, modes</span>
+          </summary>
+          <p>
+            Dispatch shared lifecycle identification, frame, command, save and back
+            requests. Identification does not open the app or prepare rendering.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">dispatch: (app: Application, request: Request) =&gt; Response
+protocol: 1095782449
+minimumApi: 1
+modes: { identify: number; frame: number; command: number; save: number; back: number; }</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface Identity {
+  id: string;
+  name: string;
+  icon: string;
+}
+
+export interface Request {
+  mode: number;
+  language?: string;
+  command?: string;
+}
+
+export interface Response {
+  code: number;
+  reply?: string;
+  identity?: Identity;
+  minimumApi?: number;
+}
+
+export interface Application {
+  identity: Identity;
+  locale?: (language: string) =&gt; void;
+  frame: () =&gt; string | undefined;
+  save: () =&gt; boolean;
+  back: () =&gt; boolean;
+  command: (command: string) =&gt; string;
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/app/src/commit/b4f542ccfc751d65d125729194754fa6a9a84dcb/protocol.ts"
+              >Source · protocol.ts ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_protocol/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_protocol/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_protocol/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_protocol/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_protocol/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/app_protocol/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
+      </section>
+      <section class="connections">
+        <div>
+          <h2>Used by 0 packages</h2>
+          <div class="tags">No SDK packages import this module directly.</div>
+        </div>
+        <div>
+          <h2>Direct dependencies</h2>
+          <div class="tags">
+            <a href="https://git.waozi.xyz/ziran/host">host</a>
+            <a href="/core/rpc">rpc</a>
+          </div>
+        </div>
+      </section>
+      <section class="notes">
+        <h2>Related compatibility reports</h2>
+        <div class="tags"><a href="/coverage">All compatibility reports</a></div>
+      </section>
+    </main>
+    <footer>
+      <a href="/coverage">Compatibility coverage</a
+      ><a href="/modules">Module inventory</a>
+      <a href="/assets/core-results.json" download>Download measurements</a
+      ><a href="#main">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

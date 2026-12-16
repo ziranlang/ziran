@@ -1,0 +1,17 @@
+{
+  "repository": "https://git.waozi.xyz/waozi/habits",
+  "revision": "c95e50de9b3d755ec779ec4423a2632fecf87b54",
+  "license": "BSD-3-Clause",
+  "sha256": {
+    "contracts": "e4473423966909955a9440b3ee4a4d7378d04cb525c304f7a267e01255176758",
+    "providers": "ce5640e107b63e33cf452c3a2fc4e5525d8c548e7f4c75b2e6c612f5dff09a27",
+    "wire": "79e5e48b0fb82e5ad68e788d47a70ae38bdb7a6c2f1bd066b3b4d0aec7fad8fe",
+    "service": "41881adbebdb1091c928269db260c47135768aefda72d0dbdaab23aa09acfb35"
+  },
+  "adaptations": [
+    "Relative records/endpoints type imports point to local contracts; Status type declared locally.",
+    "JSON helpers use SDK relative source entry.",
+    "Service AccountScope becomes structural owner/node type.",
+    "Habits session/rule reexports excluded. SDK formatting applied. Protocol algorithm bodies unchanged."
+  ]
+}

@@ -1,5 +1,6 @@
 {
   "core": {
+    "app": "links-core.c",
     "bytes": "ieee754.h",
     "color": "ziran_color.h",
     "crypto": "sha512.h",
@@ -36,5 +37,5 @@
     "python-statistics", "python-string", "python-struct", "python-urllib", "pyyaml",
     "raylib", "react", "requests", "terminal", "three", "tkinter", "wasm4"
   ],
-  "component": ["app", "charts", "counter", "icons", "kanban", "mesh", "paint", "sync"]
+  "component": ["charts", "counter", "icons", "kanban", "mesh", "paint", "sync"]
 }

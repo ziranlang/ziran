@@ -83,3 +83,5 @@ The `desktop_services` group runs an isolated shell PTY, asserts its title/outpu
 The `capture_state` examples make non-capturing status queries only. They never call `record()` or `camera.open()`. Linux camera poll/close assertions describe normalization of the unavailable provider; they do not establish camera-frame support. Per-entry limitations, including validation-only and unavailable physical operations, are retained in `inventory.json` and every frontend's `verification.json` row.
 
 WebSocket examples use a bounded, real loopback peer on an ephemeral port. `websocket-peer.py` validates the HTTP upgrade and masked frames, echoes text and binary data, and shuts down and joins its thread after each example. No external server or persistent service is used.
+
+For a focused replacement when unrelated modules have changed since the last full run, use `report.py --module app/links RESULTS.json`. It validates all six replacement cells and their hashes, retains the other historical rows unchanged, and records separate update and full-matrix dates. A retained row is not a current-tree rerun.

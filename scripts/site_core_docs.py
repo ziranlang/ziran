@@ -2,6 +2,7 @@
 
 # The example source is the runnable file itself. Verify its stdout with --check-examples.
 EXAMPLES = {
+    'app': ('links', 'Exchange provider-owned links', 'Create a validated edit request using the stable v1 wire contract. Providers own their rows and opaque revisions. Missing or invalid operations remain unavailable. Legacy Habits identifiers are ABI names, not an application dependency.', 'true\n{"base":"r1","id":"edit","session_id":"row","deleted":false,"rounds":[7]}'),
     'bytes': ('hex', 'Decode bytes and explicit-endian Unicode', 'Hex decoding restores byte 128. The UTF-16 decoder reads little-endian bytes, including an astral surrogate pair. Check ok before using text; an incomplete pair returns a byte-span error.', '000f80ff\n128\nAé😀\ntruncated'),
     'color': ('rgb', 'Build a CSS accent color', 'Pass red, green and blue channels in that order. Each channel occupies two digits of the returned hex color.', '#ff0080'),
     'crypto': ('sha256', 'Hash a short message', 'Hash the three letters abc and compare the complete hexadecimal digest. Use digestSha256 for a byte array.', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'),
@@ -31,6 +32,9 @@ EXAMPLES = {
 
 # One note per manifest entry. The generator reads value signatures and types from the SDK.
 NOTES = {
+    'app/installed': 'Discover verified app identities by exact contract and invoke or poll their current installation. Providers enforce data scope. Missing installations return unavailable.',
+    'app/protocol': 'Dispatch shared lifecycle identification, frame, command, save and back requests. Identification does not open the app or prepare rendering.',
+    'app/links': 'Neutral provider registry, scoped service, receipt replay/polling and exact legacy v1 link wire. Numeric source policy belongs to callers. Target views must be explicit for generic session edits; unknown views fail closed.',
     'bytes/array': 'Check that every item is an integer from 0 through 255. An empty array is valid.',
     'bytes/base64url': 'Encode unpadded URL-safe Base64. Decoding requires canonical input within the supplied byte limit and returns undefined on failure.',
     'bytes/buffer': 'Create, allocate or concatenate byte buffers. Read integers in big-endian order and convert text with the listed encodings.',
@@ -134,3 +138,6 @@ NOTES = {
     'zip/zlib': 'Compress and decompress gzip data synchronously or with callbacks. Set maxOutputLength to bound the decompressed result.',
     'zip/zip': 'Open an archive in private storage or append chunks to a buffer of known size. Finish the buffer, check the archive and close it after reading.',
 }
+
+# Project-scoped examples restore their own exact dependencies.
+EXAMPLE_SOURCES = {"app": "examples/core/app/main.ts"}

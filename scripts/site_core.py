@@ -9,7 +9,7 @@ import sys
 
 from site_header import site_header
 from site_core_links import REPORTS
-from site_core_docs import EXAMPLES, NOTES
+from site_core_docs import EXAMPLES, NOTES, EXAMPLE_SOURCES
 from site_assets import SITE, version_assets
 
 ROOT = SITE.parent
@@ -62,7 +62,7 @@ def links(names):
 
 def reference(name, manifest, examples, api, revision):
     featured, title, explanation, result = EXAMPLES[name]
-    path = f'examples/core/{name}.ts'
+    path = EXAMPLE_SOURCES.get(name, f'examples/core/{name}.ts')
     source = (ROOT / path).read_text().strip()
     command = f'./ziran run {path}'
     if name == 'namespace':
@@ -100,7 +100,7 @@ def check_examples():
     from tempfile import TemporaryDirectory
     for name, (_, _, _, expected) in EXAMPLES.items():
         with TemporaryDirectory() as root:
-            result = subprocess.run(['./ziran', 'run', f'examples/core/{name}.ts'], cwd=ROOT,
+            result = subprocess.run(['./ziran', 'run', EXAMPLE_SOURCES.get(name, f'examples/core/{name}.ts')], cwd=ROOT,
                                     env={**os.environ, 'ZX_NAMESPACE_ROOT': root},
                                     stdout=subprocess.PIPE, text=True, check=True, timeout=120)
             if result.stdout != expected + '\n':

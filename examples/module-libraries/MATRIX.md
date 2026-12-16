@@ -2,12 +2,13 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-228 example entries / 228 manifest library entries outside the Python compatibility inventory.
+229 example entries / 229 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ziran/app:installed` | [app/installed.ts](../../modules/app/installed.ts) | P | P | P | P | P | P |
 | `ziran/app:protocol` | [app/protocol.ts](../../modules/app/protocol.ts) | P | P | P | P | P | P |
+| `ziran/app:links` | [app/links.c](../../modules/app/links.c) | P | P | P | P | P | P |
 | `ziran/argon2id:derive` | [argon2id/derive.ts](../../modules/argon2id/derive.ts) | P | P | P | P | P | P |
 | `ziran/assets:assets` | [assets/assets.ts](../../modules/assets/assets.ts) | P | P | P | P | P | P |
 | `ziran/audio:audio` | [audio/audio.ts](../../modules/audio/audio.ts) | P | P | P | P | P | P |
@@ -235,6 +236,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 228}; ts {'passed': 228}; js {'passed': 228}; lua {'passed': 228}; c99 {'passed': 228}; java {'passed': 228}.
+Per frontend: python {'passed': 229}; ts {'passed': 229}; js {'passed': 229}; lua {'passed': 229}; c99 {'passed': 229}; java {'passed': 229}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

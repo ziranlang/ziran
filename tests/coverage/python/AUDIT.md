@@ -1,5 +1,37 @@
 # Python inventory audit, 16 December 2026
 
+The completed full979 reference run is retained at
+`/var/tmp/harmony/coord108-python979-20261216/report.json`, managed command
+`41095c03ab39acd32f7328529c0b558429f7`, source commit
+`e0c47f7293c569894e916427a41b1540f3a0fa4a`.
+It compiled all 979 associations; terminal execution passed 964 and failed 15;
+portable execution passed 818 and failed one (GUI cases do not run there).
+Its fixtures target 524 of 686 IDs, leaving 162 untested. These are retained
+measurements, not a passing aggregate after subsequent fixes.
+
+The two shared failures were array slice deletion and Tcl double widget option
+values. Array deletion now normalizes the slice through the shared C99 Python
+slice implementation, then mutates the existing byte storage in descending index
+order. Tcl option queries inspect the public Tcl 8.6 object type before decoding
+a double; numeric-looking strings stay strings. CPython 3.13 reported a native
+Tcl double after `Progressbar.step(5)`. No integer-string conversion was relaxed.
+Reuse: existing array byte splice, `modules/python/py_slice.h` (PSF-licensed
+semantics and shared range normalization), and dynamically loaded Tcl 8.6
+public object ABI; no additional runtime or library was introduced.
+
+Focused commands `d05192b3bde2d6496f3dfc0387b153e49c7f` and
+`2b81b79a1ef0e39db4d6f70aa598dc54a317` both finished successfully under the
+shared benchmark lock. Original `array_inplace` and `tk_themes`, plus new
+`array_delete_slices` and `tk_progress_scalar`, match CPython on ZX and native
+execution; the two array programs also match on portable execution. GUI checks
+used private Xvfb displays. Receipt and scripts are retained outside Git at
+`/var/tmp/harmony/python-twofix-20261216/receipt.json` and
+`/var/tmp/harmony/python-twofix-{check.py,hosts.mts}`. This is four ZX, four native
+and two portable program comparisons, not a rerun of the complete suite.
+The inventory denominator and 162 untested IDs are unchanged. The two regressions
+add associations for already covered IDs. Remaining Tcl result kinds, full Tk
+object typing and the untested inventory are not established by these checks.
+
 The initial checked-in `site/coverage/python.html` snapshot contains **686
 feature IDs**, of which **469 passed and 217 were untested**. It records 588
 passing cases, not 931. The reference remains CPython 3.13.5; neither the

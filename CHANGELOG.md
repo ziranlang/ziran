@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve Tcl double widget option values and delete array slices with normalized
+  bounds and strides. Verify both Python regressions against CPython, including
+  invalid slices and numeric-looking strings that must remain strings.
+
 - Add separate Gnumeric XML, ODS and XLSX format reports alongside CSV and TSV.
   Link checks to schema fields and specification clauses, separate import from
   export and keep unsupported XLSX export visible as untested.

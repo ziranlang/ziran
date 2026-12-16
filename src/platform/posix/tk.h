@@ -9,7 +9,20 @@
 /* Tcl/Tk 8.6 public ABI. Resolve it only when the application creates an
  * interpreter. A headless ZX program has no Tk or display dependency. */
 typedef struct Tcl_Interp Tcl_Interp;
-typedef struct Tcl_Obj Tcl_Obj;
+
+/* Public Tcl 8.6 object header, through typePtr. Inspect the existing type
+ * before requesting a conversion: numeric-looking strings must stay strings. */
+typedef struct Tcl_ObjType {
+  const char *name;
+} Tcl_ObjType;
+
+typedef struct Tcl_Obj {
+  int refCount;
+  char *bytes;
+  int length;
+  const Tcl_ObjType *typePtr;
+} Tcl_Obj;
+
 typedef int TkCommand(void *, Tcl_Interp *, int, Tcl_Obj *const *);
 
 typedef struct {
@@ -281,7 +294,14 @@ static void tk_failure(ZxRuntime *r, TkContext *ctx, ZxValue error) {
   zx_throw(r, message);
 }
 
-typedef enum { TK_TEXT, TK_OPTIONAL_TEXT, TK_LIST, TK_NUMBERS, TK_DISCARD } TkResult;
+typedef enum {
+  TK_TEXT,
+  TK_OPTIONAL_TEXT,
+  TK_LIST,
+  TK_NUMBERS,
+  TK_DISCARD,
+  TK_SCALAR
+} TkResult;
 
 static ZxValue tk_result(ZxRuntime *r, TkContext *ctx, int status, ZxValue error,
                          TkResult format) {
@@ -297,6 +317,16 @@ static ZxValue tk_result(ZxRuntime *r, TkContext *ctx, int status, ZxValue error
     return zx_null();
   }
   Tcl_Obj *result = tk.Tcl_GetObjResult(interp);
+  if (format == TK_SCALAR) {
+    if (result->typePtr && !strcmp(result->typePtr->name, "double")) {
+      double number;
+      if (tk.Tcl_GetDoubleFromObj(interp, result, &number)) {
+        tk_failure(r, ctx, error);
+      }
+      return zx_number(number);
+    }
+    return tk_text(r, result);
+  }
   if (format == TK_TEXT || format == TK_OPTIONAL_TEXT) {
     int length;
     const uint16_t *text = tk.Tcl_GetUnicodeFromObj(result, &length);
@@ -382,13 +412,14 @@ static ZxValue tk_host(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
   } else if (op == 6) {
     status = tk.Tk_Init(interp);
   } else {
-    if ((op != 2 && op != 3) || count < 3 || count > INT_MAX) {
+    if ((op != 2 && op != 3 && op != 8) || count < 3 || count > INT_MAX) {
       zx_throw_error(r, ZX_BUILTIN_TYPE_ERROR, "Invalid Tk command");
     }
     status = tk_eval(r, ctx, NULL, 0, args + 2, count - 2, 0);
   }
   return tk_result(r, ctx, status, zx_void(),
-                   op == 3   ? TK_LIST
+                   op == 8   ? TK_SCALAR
+                   : op == 3 ? TK_LIST
                    : op == 2 ? TK_TEXT
                              : TK_DISCARD);
 }

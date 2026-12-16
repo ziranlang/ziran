@@ -41,6 +41,18 @@ Type *check_union(Frontend *f, Type *a, Type *b) {
     result->element = check_union(f, a->element, b->element);
     return result;
   }
+  /* When an inferred join differs in parameter optionality, keep the
+   * optional signature only if all of its calls are valid on both sides. */
+  if (a->kind == ZX_FUNCTION && b->kind == ZX_FUNCTION && !a->next && !b->next &&
+      !a->rest && !b->rest && a->arity == b->arity && a->required != b->required &&
+      !a->constructor && !b->constructor && !a->properties && !b->properties &&
+      !(a->syntax && a->syntax->type_parameters) &&
+      !(b->syntax && b->syntax->type_parameters)) {
+    Type *optional = a->required < b->required ? a : b;
+    if (check_assignable(optional == a ? b : a, optional, 0)) {
+      return optional;
+    }
+  }
   if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT) {
     if (a->element && !b->element && !b->properties && !b->number_index &&
         !b->symbol_index) {
@@ -64,6 +76,19 @@ Type *check_without(Frontend *f, Type *t, int kind) {
   if (t->kind == TYPE_UNION) {
     return check_union(f, check_without(f, t->element, kind),
                        check_without(f, t->result, kind));
+  }
+  /* A parameter nested in a union can itself have a nullable bound.
+   * Narrow its bound without dropping its identity in the remaining arm. */
+  if (t->syntax && t->syntax->kind == N_TYPE_PARAMETER && t->element &&
+      t->element->kind == TYPE_UNION && (kind == ZX_NULL || kind == ZX_VOID)) {
+    Type *bound = check_without(f, t->element, kind);
+    if (!bound) {
+      return NULL;
+    }
+    Type *view = frontend_primitive(f, t->kind);
+    *view = *t;
+    view->element = bound;
+    return view;
   }
   return t->kind == kind ? NULL : t;
 }
@@ -254,6 +279,33 @@ static int signature_parameter(Type *fn, Type *type) {
   return 0;
 }
 
+/* Deferred recursive edges carry the application syntax instead of a
+ * materialized scope. Read their actual arguments, not the enclosing ones. */
+static Node *application_declaration(Type *type) {
+  Node *owner = type->scope ? type->scope->owner : NULL;
+  if (owner && owner->kind == N_TYPE_NAME && owner->symbol) {
+    owner = owner->symbol->declaration;
+  }
+  return owner && (owner->kind == N_TYPE || owner->kind == N_INTERFACE) &&
+                 owner->type_parameters
+             ? owner
+             : NULL;
+}
+
+static Type *applied_argument(Type *type, Node *parameter) {
+  Node *owner = type->scope->owner;
+  if (owner->kind == N_TYPE_NAME) {
+    Node *arg = owner->items;
+    for (Node *p = owner->symbol->declaration->type_parameters; arg && p != parameter;
+         p = p->next) {
+      arg = arg->next;
+    }
+    return arg ? arg->type : NULL;
+  }
+  Symbol *binding = frontend_find(type->scope, parameter->text, 1);
+  return binding ? binding->type : NULL;
+}
+
 /* Infer from corresponding positions in a callback or input shape. A type
  * parameter belongs to its declaring signature, even when another generic
  * callback uses the same spelling. Never follow a recursive shape twice. */
@@ -275,6 +327,24 @@ static Type *parameter_match(Type *source, Type *target, Node *parameter,
     }
   }
   TypePair pair = {source, target, seen, NULL};
+  if (source->kind == TYPE_UNION) {
+    /* Relate corresponding named alternatives, including protocol types.
+     * The alternatives need not have been written in the same order. */
+    Type *left[] = {source->element, source->result};
+    Type *right[] = {target->element, target->result};
+    for (int i = 0; i < 2; i++) {
+      for (int j = 0; j < 2; j++) {
+        if (left[i]->kind == ZX_OBJECT && left[i]->name && right[j]->name &&
+            !strcmp(left[i]->name, right[j]->name)) {
+          Type *match = parameter_match(left[i], right[j], parameter, &pair, depth + 1);
+          if (match) {
+            return match;
+          }
+        }
+      }
+    }
+    return NULL;
+  }
   if (source->kind == ZX_FUNCTION) {
     for (size_t i = 0; i < source->arity && i < target->arity; ++i) {
       Type *match = parameter_match(source->parameters[i], target->parameters[i],
@@ -290,6 +360,27 @@ static Type *parameter_match(Type *source, Type *target, Node *parameter,
                            depth + 1);
   }
   if (source->kind == ZX_OBJECT) {
+    /* Match the applied arguments before descending into methods of a
+     * recursive interface. A nested method can introduce its own binder. */
+    Node *owner = application_declaration(source);
+    if (owner && owner == application_declaration(target)) {
+      for (Node *p = owner->type_parameters; p; p = p->next) {
+        Type *match =
+            parameter_match(applied_argument(source, p), applied_argument(target, p),
+                            parameter, &pair, depth + 1);
+        if (match) {
+          return match;
+        }
+      }
+    }
+    if (source->result && target->result && source->name && target->name &&
+        !strcmp(source->name, target->name)) {
+      Type *match =
+          parameter_match(source->result, target->result, parameter, &pair, depth + 1);
+      if (match) {
+        return match;
+      }
+    }
     for (Symbol *field = source->properties; field; field = field->next) {
       for (Symbol *other = target->properties; other; other = other->next) {
         if (!strcmp(field->name, other->name)) {
@@ -345,6 +436,31 @@ static Type *contextual_parameter(const TypePair *path, Type *type) {
     }
   }
   return type;
+}
+
+/* Aligned method parameters give identical applications even when one edge
+ * was deferred. Comparing their cached member lists would re-enter the next
+ * method's binder and compare arguments from different expansion depths. */
+static int aligned_application(Type *a, Type *b, const TypePair *path, unsigned depth) {
+  if (!a || !b || depth > 32) {
+    return 0;
+  }
+  a = contextual_parameter(path, a);
+  b = contextual_parameter(path, b);
+  if (a == b) {
+    return 1;
+  }
+  Node *decl = application_declaration(a);
+  if (!decl || decl != application_declaration(b)) {
+    return 0;
+  }
+  for (Node *p = decl->type_parameters; p; p = p->next) {
+    if (!aligned_application(applied_argument(a, p), applied_argument(b, p), path,
+                             depth + 1)) {
+      return 0;
+    }
+  }
+  return 1;
 }
 
 /* An all-optional shape without index signatures is a weak type. A
@@ -404,6 +520,193 @@ static int mapped_presence(Type *type) {
   return !strcmp(type->mapped_presence->text, "Partial") ? -1 : 1;
 }
 
+/* A structural view of a primitive uses the same method signatures as a
+ * property read. The relation owns only the temporary built-in signatures,
+ * never the declarations or the source type. */
+static int primitive_shape(Type *from, Type *to, unsigned depth, const TypePair *path) {
+  Frontend scratch = {0};
+  Type shape = {.kind = ZX_OBJECT, .properties = from->properties};
+  Type length = {.kind = ZX_NUMBER};
+  const char *wrapper = from->kind == ZX_STRING   ? "String"
+                        : from->kind == ZX_NUMBER ? "Number"
+                                                  : "Boolean";
+  Symbol *box = frontend_find(to->syntax ? to->syntax->scope : NULL, wrapper, 1);
+  if (box && box->type && !box->scope->owner && !box->scope->external_module &&
+      box->declaration && box->declaration->kind == N_INTERFACE) {
+    if (box->type == to) {
+      return 1;
+    }
+    for (Symbol *p = box->type->properties; p; p = p->next) {
+      if (!check_declared_member(&shape, p->name)) {
+        Symbol *field = source_alloc(&scratch.arena, sizeof *field);
+        *field = *p;
+        field->next = shape.properties;
+        shape.properties = field;
+      }
+    }
+  }
+  for (Symbol *p = to->properties; p; p = p->next) {
+    if (check_declared_member(&shape, p->name)) {
+      continue;
+    }
+    Type *member = from->kind == ZX_STRING && !strcmp(p->name, "length")
+                       ? &length
+                       : frontend_primitive_member(&scratch, NULL, from, p->name);
+    if (member) {
+      Symbol *field = source_alloc(&scratch.arena, sizeof *field);
+      field->name = p->name;
+      field->type = member;
+      field->next = shape.properties;
+      shape.properties = field;
+    }
+  }
+  if (from->kind == ZX_STRING) {
+    shape.number_index = from;
+  }
+  int compatible = assignable(&shape, to, depth + 1, path);
+  source_free(&scratch.arena);
+  return compatible;
+}
+
+/* Try each member before considering a union as a whole. Decomposing a
+ * partial subtree would make the complexity limit depend on union order. */
+static int union_member(Type *from, Type *to, unsigned depth, const TypePair *path) {
+  if (to->kind == TYPE_UNION && !(to->syntax && to->syntax->kind == N_TYPE_KEYOF)) {
+    return union_member(from, to->element, depth, path) ||
+           union_member(from, to->result, depth, path);
+  }
+  return assignable(from, to, depth + 1, path);
+}
+
+static int unit_type(Type *type) {
+  if (type->kind == TYPE_UNION) {
+    return unit_type(type->element) || unit_type(type->result);
+  }
+  return type->kind == TYPE_LITERAL || type->kind == ZX_VOID || type->kind == ZX_NULL;
+}
+
+static int discriminant(Type *target, const char *name) {
+  if (target->kind == TYPE_UNION) {
+    return discriminant(target->element, name) || discriminant(target->result, name);
+  }
+  for (Symbol *p = target->properties; p; p = p->next) {
+    if (!strcmp(p->name, name)) {
+      return unit_type(p->type);
+    }
+  }
+  return 0;
+}
+
+/* TypeScript limits the cartesian product of discriminant values to 25.
+ * Each selected field has at least two alternatives, so at most four fit. */
+enum { MAX_COMBINATIONS = 25 };
+
+typedef struct {
+  Symbol *field;
+  Node *slot;
+  Type *values[MAX_COMBINATIONS];
+  size_t count;
+} Discriminant;
+
+static int collect_values(Discriminant *d, Type *type, Type *booleans) {
+  if (type->kind == TYPE_UNION) {
+    return collect_values(d, type->element, booleans) &&
+           collect_values(d, type->result, booleans);
+  }
+  if (type->kind == ZX_BOOLEAN) {
+    return collect_values(d, &booleans[0], booleans) &&
+           collect_values(d, &booleans[1], booleans);
+  }
+  if (d->count == MAX_COMBINATIONS) {
+    return 0;
+  }
+  d->values[d->count++] = type;
+  return 1;
+}
+
+static int discriminated_union(Type *from, Type *to, unsigned depth,
+                               const TypePair *path) {
+  Type boolean = {.kind = ZX_BOOLEAN};
+  Type booleans[] = {{.kind = TYPE_LITERAL, .element = &boolean, .name = "true"},
+                     {.kind = TYPE_LITERAL, .element = &boolean, .name = "false"}};
+  Discriminant keys[4] = {0};
+  size_t count = 0, combinations = 1;
+  for (Symbol *p = from->properties; p; p = p->next) {
+    if ((p->type->kind != TYPE_UNION && p->type->kind != ZX_BOOLEAN) ||
+        !discriminant(to, p->name)) {
+      continue;
+    }
+    if (count == 4 || !collect_values(&keys[count], p->type, booleans)) {
+      return 0;
+    }
+    combinations *= keys[count].count;
+    if (combinations > MAX_COMBINATIONS) {
+      return 0;
+    }
+    keys[count++].field = p;
+  }
+  if (!count) {
+    return 0;
+  }
+  /* A separate shape keeps narrowing local even when a member points back
+   * to its containing type. Every combination must satisfy a complete arm. */
+  Arena scratch = {0};
+  Type shape = *from;
+  Symbol **tail = &shape.properties;
+  for (Symbol *p = from->properties; p; p = p->next) {
+    *tail = source_alloc(&scratch, sizeof **tail);
+    **tail = *p;
+    for (size_t i = 0; i < count; i++) {
+      if (keys[i].field == p) {
+        keys[i].field = *tail;
+      }
+    }
+    tail = &(*tail)->next;
+  }
+  Node tuple;
+  if (from->kind == ZX_ARRAY) {
+    tuple = *from->syntax;
+    shape.syntax = &tuple;
+    Node **end = &tuple.items;
+    size_t position = 0;
+    for (Node *p = from->syntax->items; p; p = p->next, position++) {
+      *end = source_alloc(&scratch, sizeof **end);
+      **end = *p;
+      for (size_t i = 0; i < count; i++) {
+        if (strtoul(keys[i].field->name, NULL, 10) == position) {
+          keys[i].slot = *end;
+        }
+      }
+      end = &(*end)->next;
+    }
+  }
+  int covered = 1;
+  for (size_t i = 0; i < combinations && covered; i++) {
+    size_t choice = i;
+    for (size_t j = 0; j < count; j++) {
+      Discriminant *key = &keys[j];
+      key->field->type = key->values[choice % key->count];
+      if (key->slot) {
+        key->slot->type = key->field->type;
+      }
+      choice /= key->count;
+    }
+    covered = union_member(&shape, to, depth, path);
+  }
+  source_free(&scratch);
+  return covered;
+}
+
+/* A key filter can only retain the input key or drop it. A template or
+ * different output key may require a property the original type lacks. */
+static int filters_keys(Node *name, const char *key) {
+  if (name->kind == N_TYPE_CONDITIONAL) {
+    return filters_keys(name->c, key) && filters_keys(name->d, key);
+  }
+  return name->kind == N_TYPE_NAME && !name->items &&
+         (!strcmp(name->text, key) || !strcmp(name->text, "never"));
+}
+
 static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path) {
   if (!from || !to) {
     return 0;
@@ -424,6 +727,20 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
      * the target. U extends T is assignable to T, including via V extends U. */
     if (from == to || from->kind == TYPE_ANY) {
       return 1;
+    }
+    if (from->syntax && from->syntax->kind == N_TYPE_INTERSECTION &&
+        (from->syntax->a->type == to || from->syntax->b->type == to)) {
+      return 1;
+    }
+    /* A class extending a constructor parameter has the static side of
+     * that exact base. A class with only the same constraint does not. */
+    if (from->constructor && from->syntax && from->syntax->kind == N_FUNCTION) {
+      Node *shape = from->syntax->annotation;
+      Node *base = shape && shape->kind == N_TYPE_OBJECT ? shape->c : NULL;
+      if (base && base->kind == N_TYPE_INITIALIZER && (base->flags & F_CONSTRUCT) &&
+          base->a->type == to) {
+        return 1;
+      }
     }
     if (from->syntax == to->syntax && depth < 64) {
       return mapped_presence(from) >= mapped_presence(to) &&
@@ -457,7 +774,9 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (from->kind == ZX_VOID && to->kind == ZX_VOID) {
     return !to->name || from->name != NULL;
   }
-  if (frontend_same_application(from, to)) {
+  if (frontend_same_application(from, to) ||
+      (path && from->kind == ZX_OBJECT && to->kind == ZX_OBJECT &&
+       aligned_application(from, to, path, 0))) {
     return 1;
   }
   if (depth > 64) {
@@ -470,15 +789,26 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   if (to->kind == TYPE_UNION) {
     /* Preserve identity in T | null, but compare the entire constraint when
      * its alternatives span several members of the target union. */
-    if (assignable(from, to->element, depth + 1, path) ||
-        assignable(from, to->result, depth + 1, path)) {
+    if (union_member(from, to, depth, path)) {
       return 1;
+    }
+    if (from->kind == ZX_OBJECT || (from->kind == ZX_ARRAY && from->syntax &&
+                                    from->syntax->kind == N_TYPE_TUPLE)) {
+      return discriminated_union(from, to, depth, path);
     }
     return from->syntax && from->syntax->kind == N_TYPE_PARAMETER && from->element &&
            from->element->kind == TYPE_UNION &&
            assignable(from->element, to, depth + 1, path);
   }
   if (from->syntax && from->syntax->kind == N_TYPE_PARAMETER) {
+    Node *map = to->syntax;
+    if (map && map->kind == N_PROPERTY && (map->flags & F_MAPPED) &&
+        !(map->flags & F_DEFINITE) && map->a->kind == N_TYPE_KEYOF &&
+        map->a->a->type == from && map->type && map->type->kind == TYPE_INDEXED &&
+        map->type->element == from && map->type->result == map->a->type &&
+        (!map->d || filters_keys(map->d, map->text))) {
+      return 1;
+    }
     return assignable(from->element, to, depth + 1, path);
   }
   if (to->syntax && to->syntax->kind == N_TYPE_TEMPLATE) {
@@ -597,13 +927,10 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   }
   int primitive =
       from->kind == ZX_STRING || from->kind == ZX_NUMBER || from->kind == ZX_BOOLEAN;
-  /* A scalar exposes its boxed toString method to structural views. */
-  if (primitive && to->kind == ZX_OBJECT && !to->element && !to->number_index &&
-      !to->symbol_index && to->properties && !to->properties->next &&
-      !strcmp(to->properties->name, "toString")) {
-    Type text = {.kind = ZX_STRING};
-    Type method = {.kind = ZX_FUNCTION, .result = &text};
-    return assignable(&method, to->properties->type, depth + 1, path);
+  if (primitive && to->kind == ZX_OBJECT && !to->name && !to->library_name &&
+      !to->element && (!to->number_index || from->kind == ZX_STRING) &&
+      !to->symbol_index && (to->properties || to->number_index)) {
+    return primitive_shape(from, to, depth, path);
   }
   if (to->properties &&
       ((primitive && to->kind == from->kind) ||
@@ -697,10 +1024,23 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
       while (actual && strcmp(actual->name, field->name)) {
         actual = actual->next;
       }
+      /* Intersecting an array with Iterable<T> materializes its protocol
+       * method. Built-in arrays already provide it through their element type. */
+      if (!actual && !strcmp(field->name, "[Symbol.iterator]") &&
+          field->type->kind == ZX_FUNCTION && field->type->result &&
+          field->type->result->name && !strcmp(field->type->result->name, "Iterator") &&
+          assignable(from->element, field->type->result->result, depth + 1, path)) {
+        continue;
+      }
       if ((!field->optional && (!actual || actual->optional)) ||
           (actual && !assignable(actual->type, field->type, depth + 1, path))) {
         return 0;
       }
+    }
+    /* Fixed tuple positions were checked individually. Their element union
+     * may also include a discriminant removed for this particular arm. */
+    if (to->syntax && to->syntax->kind == N_TYPE_TUPLE) {
+      return 1;
     }
     return assignable(from->element, to->element, depth + 1, path);
   }

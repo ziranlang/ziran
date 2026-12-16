@@ -10,6 +10,22 @@ static Type *utility_select(Frontend *f, Node *use, Type *value, Type *constrain
         constraint->kind != TYPE_UNKNOWN) {
       return value;
     }
+    /* An unresolved Extract still guarantees its filter. Keep the
+     * parameter identity so the narrowed value can also flow back to T. */
+    if (!strcmp(use->text, "Extract") && value->syntax &&
+        value->syntax->kind == N_TYPE_PARAMETER && value->element &&
+        !check_assignable(value, constraint, 0)) {
+      Type *bound = value->element->kind == TYPE_UNKNOWN
+                        ? constraint
+                        : intersect_types(f, value->element, constraint, 0);
+      if (bound->kind == TYPE_NEVER) {
+        return NULL;
+      }
+      Type *view = frontend_primitive(f, value->kind);
+      *view = *value;
+      view->element = bound;
+      return view;
+    }
     int matches = check_assignable(value, constraint, 0) != 0;
     return matches == !strcmp(use->text, "Extract") ? value : NULL;
   }

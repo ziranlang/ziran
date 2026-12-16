@@ -43,11 +43,79 @@ static int numeric_name(const char *name) {
   return *name && (name[0] != '0' || !name[1]) && name[strspn(name, "0123456789")] == 0;
 }
 
+static int receiver_returns(Node *node, unsigned depth);
+
+static int receiver_method(Symbol *field, unsigned depth) {
+  Node *decl = field->declaration;
+  Node *method = decl ? decl->b : NULL;
+  Node *signature = field->type->syntax;
+  Node *result = signature && signature->kind == N_TYPE_FUNCTION ? signature->a : NULL;
+  if (method && method->kind == N_FUNCTION && (method->flags & F_METHOD_NAME)) {
+    if (!method->annotation) {
+      return field->type->result && field->type->result->kind == ZX_OBJECT &&
+             receiver_returns(method->a, depth + 1) == 1;
+    }
+    result = method->annotation;
+  }
+  return result && result->kind == N_TYPE_NAME && !strcmp(result->text, "this");
+}
+
+/* Inferred methods have no signature syntax. Only returns of the receiver
+ * (including a fluent call on this or super) are polymorphic. A method that
+ * constructs another instance of the same class still returns the base. */
+static int receiver_returns(Node *node, unsigned depth) {
+  if (!node || node->kind == N_FUNCTION) {
+    return 0;
+  }
+  if (depth > 64) {
+    return -1;
+  }
+  if (node->kind == N_RETURN) {
+    Node *expr = node->a;
+    if (expr && expr->kind == N_NAME && !strcmp(expr->text, "this")) {
+      return 1;
+    }
+    Node *get = expr && expr->kind == N_CALL ? expr->a : NULL;
+    Node *object = get && get->kind == N_GET ? get->a : NULL;
+    if (!object || object->kind != N_NAME || !object->type ||
+        (strcmp(object->text, "super") && strcmp(object->text, "this"))) {
+      return -1;
+    }
+    for (Symbol *p = object->type->properties; p; p = p->next) {
+      if (!strcmp(p->name, get->text)) {
+        return receiver_method(p, depth) ? 1 : -1;
+      }
+    }
+    return -1;
+  }
+  int found = 0;
+  Node *children[] = {node->a, node->b, node->c, node->d, node->items};
+  for (size_t i = 0; i < sizeof children / sizeof *children; i++) {
+    for (Node *child = children[i]; child; child = i == 4 ? child->next : NULL) {
+      int result = receiver_returns(child, depth + 1);
+      if (result < 0) {
+        return -1;
+      }
+      found |= result;
+    }
+  }
+  return found;
+}
+
 Type *check_property(Frontend *f, Type *t, const char *name) {
   if (!t) {
     return NULL;
   }
+  Type *receiver = t;
   t = frontend_expand_application(f, t);
+  /* Look up members on the bound, retaining the original receiver through
+   * every link in U extends T extends Base. */
+  while (t && t->syntax && t->syntax->kind == N_TYPE_PARAMETER) {
+    t = frontend_expand_application(f, t->element);
+  }
+  if (!t) {
+    return NULL;
+  }
   if (t->kind == TYPE_UNION) {
     if (numeric_name(name) && !check_index_signature(t, ZX_NUMBER) &&
         !check_index_signature(t, ZX_STRING) && !check_declared_member(t, name)) {
@@ -57,8 +125,7 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
          *b = check_property(f, t->result, name);
     return a && b ? check_union(f, a, b) : NULL;
   }
-  /* A property read uses the constraint, while the expression retains T. */
-  if (t->kind == TYPE_LITERAL || (t->syntax && t->syntax->kind == N_TYPE_PARAMETER)) {
+  if (t->kind == TYPE_LITERAL) {
     return check_property(f, t->element, name);
   }
   if (t->kind == TYPE_ANY) {
@@ -69,9 +136,9 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
       return t;
     }
     Symbol *s = frontend_find(t->scope, name, 0);
-    if (!s ||
-        (s->scope != f->builtins && s->declaration &&
-         s->declaration->kind != N_FUNCTION && !(s->declaration->flags & F_VAR))) {
+    if (!s || (s->scope != f->builtins && s->declaration &&
+               s->declaration->kind != N_FUNCTION &&
+               !(s->declaration->flags & (F_VAR | F_NAMESPACE)))) {
       return NULL;
     }
     Node value = {.kind = N_NAME,
@@ -83,13 +150,11 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
   for (Symbol *p = t->properties; p; p = p->next) {
     if (!strcmp(p->name, name)) {
       Type *value = frontend_expand_application(f, p->type);
-      if (value->kind == ZX_FUNCTION && value->syntax &&
-          value->syntax->kind == N_TYPE_FUNCTION && value->syntax->a &&
-          value->syntax->a->kind == N_TYPE_NAME &&
-          !strcmp(value->syntax->a->text, "this")) {
+      if (value->kind == ZX_FUNCTION && value->result != receiver &&
+          receiver_method(p, 0)) {
         Type *bound = frontend_primitive(f, ZX_FUNCTION);
         *bound = *value;
-        bound->result = t;
+        bound->result = receiver;
         value = bound;
       }
       return p->optional ? check_union(f, value, frontend_undefined(f)) : value;

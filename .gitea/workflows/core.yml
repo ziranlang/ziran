@@ -6,9 +6,12 @@ on:
       - .gitea/workflows/core.yml
       - .gitmodules
       - modules/**
+      - examples/core/**
       - examples/module-libraries/**
       - examples/python-libs/**
       - scripts/site_core.py
+      - scripts/site_core_api.mjs
+      - scripts/site_core_docs.py
       - scripts/site_core_links.py
       - site/assets/core.css
       - site/assets/core.js

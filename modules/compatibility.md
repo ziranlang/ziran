@@ -81,16 +81,24 @@ and a fresh `--output` directory outside the checkout. Omit `--language` to run
 all six. Keep failed, limited and unexercised cases visible. Refresh a complete
 matrix from verified output. Never edit generated results to mark a pass.
 
-Run these commands from the main repository after updating the examples.
+For a core, add a small runnable `examples/core/NAME.ts` program. Write its
+expected output and an explanation in [site_core_docs.py](../scripts/site_core_docs.py).
+Describe the inputs, results and important failure cases for each public entry.
+The directory reads signatures and type definitions from the SDK’s staged module
+revisions. Stage the verified module pin before regenerating the directory.
+
+Run these commands from the main repository after updating the examples. The
+worked HTTP example uses the public Ziran site.
 
 ```sh
 python3 tools/core_modules.py
 npm run check:core
 npm run site:core
+npm run site:core -- --check-examples
 python3 scripts/site_links.py
 ```
 
-Check the module, its callers and the six example links on `/core`. For a new
+Check the API reference, callers and six example links on `/core/NAME`. For a new
 benchmark follow the [measurement guide](../tests/benchmarks/core/README.md).
 Verify the same `.zx` image on Linux and in Chromium for portable behavior.
 Report which language, host and operation each check actually covered.

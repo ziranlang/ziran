@@ -9,11 +9,12 @@ import sys
 
 from site_header import site_header
 from site_core_links import REPORTS
+from site_core_docs import EXAMPLES, NOTES
 from site_assets import SITE, version_assets
 
 ROOT = SITE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-from core_modules import CATALOG, CORE, LANGUAGES, catalog, inspect, library_examples
+from core_modules import CORE, LANGUAGES, catalog, inspect, library_examples
 
 GIT = 'https://git.waozi.xyz/ziran/'
 SDK = GIT + 'ziran/src/branch/master/'
@@ -53,34 +54,58 @@ BENCHMARKS = {
 
 def links(names):
     def anchor(name):
-        url = '/core/' + name if name in CORE else '/core#package-' + name
+        url = '/core/' + name if name in CORE else (
+            '/coverage/' + REPORTS[name] if name in REPORTS else GIT + name)
         return f'<a href="{url}">{escape(name)}</a>'
     return ' '.join(map(anchor, names))
 
 
-def example_links(entries):
+def reference(name, manifest, examples, api, revision):
+    featured, title, explanation, result = EXAMPLES[name]
+    path = f'examples/core/{name}.ts'
+    source = (ROOT / path).read_text().strip()
+    command = f'./ziran run {path}'
+    if name == 'namespace':
+        command = 'ZX_NAMESPACE_ROOT="$PWD" ' + command
     rows = []
-    for name, paths in entries:
-        links = ' '.join(f'<a href="{SDK}{escape(paths[lang])}">{title}</a>'
-                         for lang, title in LANGUAGES.items())
-        rows.append(f'<div class="example"><code>{escape(name)}</code><div class="tags">{links}</div></div>')
-    return ''.join(rows)
+    for entry, paths in sorted(examples, key=lambda pair: pair[0] != f'{name}/{featured}'):
+        module, key = entry.split('/')
+        file = manifest['entries'][key]['source']
+        url = f'{GIT}{module}/src/commit/{revision}/{file}'
+        values = api[entry]['values']
+        signatures = '\n'.join(values)
+        names = ', '.join(v.split(':', 1)[0] for v in values)
+        types = '\n\n'.join(api[entry]['types'])
+        definitions = (f'<details><summary>Type definitions</summary><pre><code class="language-typescript">{escape(types)}</code></pre></details>' if types else '')
+        languages = ' '.join(f'<a href="{SDK}{escape(paths[lang])}">{label}</a>' for lang, label in LANGUAGES.items())
+        opened = ' open' if key == featured else ''
+        rows.append(f'''<details class="entry" id="api-{key}"{opened}>
+        <summary><code>{entry}</code><span>{escape(names)}</span></summary>
+        <p>{escape(NOTES[entry])}</p>
+        <pre class="signatures"><code class="language-typescript">{escape(signatures)}</code></pre>
+        {definitions}<p><a href="{url}">Source · {escape(file)} ↗</a></p>
+        <div class="tags">Examples {languages}</div></details>''')
+    return f'''<section id="example"><p class="eyebrow">Worked example · TypeScript</p><h2>{escape(title)}</h2>
+    <div class="walkthrough"><div><pre><code class="language-typescript">{escape(source)}</code></pre>
+    <a href="{SDK}{path}">Open source ↗</a> · <a href="#api">API reference ↓</a></div>
+    <div><h3>Run from the SDK root</h3><pre><code class="language-bash">{escape(command)}</code></pre>
+    <h3>Expected output</h3><pre class="result"><code>{escape(result)}</code></pre><p>{escape(explanation)}</p></div></div></section>
+    <section id="api" class="reference"><h2>API reference</h2>
+    <p class="muted">TypeScript signatures for the shared SDK. Open an entry for its types, source and examples in six languages.</p>
+    {''.join(rows)}</section>'''
 
 
-def package_index(graph, examples):
-    sections = []
-    for role, title in [('compatibility', 'Compatibility libraries'), ('service', 'Platform services'),
-                        ('component', 'SDK components')]:
-        rows = []
-        for name in CATALOG[role]:
-            dependencies = [key for key, row in graph.items() if name in row['consumers']]
-            uses = f'<div class="tags">Uses {links(dependencies)}</div>' if dependencies else ''
-            report = f'<a href="/coverage/{REPORTS[name]}">Coverage</a>' if name in REPORTS else ''
-            rows.append(f'''<details id="package-{name}"><summary>{name}</summary>
-                <div class="tags"><a href="{GIT}{name}">Source ↗</a>{report}</div>{uses}
-                {example_links(examples[name])}</details>''')
-        sections.append(f'<section><h3>{title}</h3>{"".join(rows)}</section>')
-    return ''.join(sections)
+def check_examples():
+    import os
+    from tempfile import TemporaryDirectory
+    for name, (_, _, _, expected) in EXAMPLES.items():
+        with TemporaryDirectory() as root:
+            result = subprocess.run(['./ziran', 'run', f'examples/core/{name}.ts'], cwd=ROOT,
+                                    env={**os.environ, 'ZX_NAMESPACE_ROOT': root},
+                                    stdout=subprocess.PIPE, text=True, check=True, timeout=120)
+            if result.stdout != expected + '\n':
+                raise ValueError(f'{name} example produced {result.stdout!r}, expected {expected!r}')
+            print(f'{name} example passed', flush=True)
 
 
 def page(name, title, description, body):
@@ -108,54 +133,41 @@ def timing(row, key):
     return median(row['timings'][key]['samples_ms'])
 
 
-def overview(data, graph, manifests, examples):
+def overview(data, graph, manifests):
     consumers = sorted({c for item in graph.values() for c in item['consumers']})
     options = ''.join(f'<option>{escape(c)}</option>' for c in consumers)
     cards = []
-    maximum = max(len(item['consumers']) for item in graph.values())
     for name in CORE:
         intro = escape(manifests[name]['description'])
-        evidence = '<span>Source and examples</span>'
-        if name in BENCHMARKS:
-            _, intro, _, call, _ = BENCHMARKS[name]
-            evidence = f'<code>{call}</code><span class="check">✓ 2 targets</span>'
         users = graph[name]['consumers']
-        count = len(users)
-        cells = ''.join(f'<i class="{"used" if i < count else ""}"></i>' for i in range(maximum))
+        title = escape(EXAMPLES[name][1])
         cards.append(f'''<a class="module" href="/core/{name}" data-consumers="{' '.join(users)}">
           <div class="module-name"><h2>{name}</h2><span aria-hidden="true">↗</span></div>
           <p>{intro}</p>
-          <div class="usage"><span>{count} direct {'consumer' if count == 1 else 'consumers'}</span>
-          <div class="strips" aria-hidden="true">{cells}</div></div>
-          <div class="probe">{evidence}</div></a>''')
-    return page('', 'Core modules', 'Explore shared C99 algorithms, their consumers and measured performance.', f'''
+          <div class="probe">{title}</div></a>''')
+    return page('', 'Core modules', 'Browse shared C99 modules, runnable examples and SDK API references.', f'''
     <header class="intro-band"><div><p class="eyebrow">Ziran SDK · C99</p><h1>Core modules</h1>
-    <p>Find shared C99 code before writing a new library. Explore {len(CORE)} core modules, see who uses them and open examples in six languages.</p></div>
+    <p>Explore {len(CORE)} shared C99 modules. Open a module for a runnable example, API signatures and source code.</p></div>
     <div class="route"><p class="eyebrow">One shared implementation</p>
     <div><a href="/coverage/struct">struct</a><a href="/coverage/numpy">NumPy</a></div>
     <svg viewBox="0 0 240 30" width="240" height="30" aria-hidden="true"><path d="M60 0v6q0 8 8 8h104q8 0 8-8V0M120 14v15m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
     <a href="/core/bytes">bytes · IEEE 754</a></div></header>
-    <div class="controls"><div><h2>Shared implementations</h2>
-    <p class="muted">Each filled segment represents one direct consumer. <a href="#examples">Browse all SDK examples ↓</a></p></div>
+    <div class="controls"><h2>Shared implementations</h2>
     <div class="selection" hidden><label for="consumer">Used by</label><select id="consumer"><option value="">All packages</option>{options}</select>
     <output id="count" aria-live="polite">{len(CORE)} modules</output></div></div>
     <div class="directory">{''.join(cards)}</div>
-    <section id="examples" class="notes"><h2>Examples by package</h2>
-    <p>Open a core module above or choose a package below for C99, TypeScript, JavaScript, Lua, Python and Java examples. Each example exercises specific operations. Check the <a href="/coverage">coverage reports</a> for API results.</p>
-    <div class="directory packages">{package_index(graph, examples)}</div></section>
-    <section class="notes"><h2>Adding a module</h2>
+    <section class="notes contribute"><h2>Adding a module</h2>
     <p>Start with the <a href="{SDK}modules/compatibility.md">contributor guide</a>. Dependencies come from SDK manifests and source imports. The {len(data['cases'])} benchmark reports compare the same ZX image on Linux and in Chromium.</p>
     <p>Benchmarks from {data['measured'][:10]} UTC · <a href="{BENCH}">Measurement method and source</a></p></section>''')
 
 
-def detail(name, data, graph, manifest, examples):
+def detail(name, data, graph, manifest, docs):
     users = graph['consumers']
     reports = sorted({REPORTS[u] for u in users + [name] if u in REPORTS})
     related = ' '.join(f'<a href="/coverage/{key}">{key}</a>' for key in reports)
     connections = f'''<section class="connections"><div><h2>Used by {len(users)} {'package' if len(users)==1 else 'packages'}</h2>
-    <div class="tags">{links(users) or 'No direct SDK consumers.'}</div></div>
+    <div class="tags">{links(users) or 'No SDK packages import this module directly.'}</div></div>
     <div><h2>Direct dependencies</h2><div class="tags">{links(graph['requires']) or 'No other SDK module required.'}</div></div></section>
-    <section class="notes"><h2>Examples in six languages</h2>{example_links(examples)}</section>
     <section class="notes"><h2>Related compatibility reports</h2><div class="tags">{related or '<a href="/coverage">All compatibility reports</a>'}</div></section>'''
     file = CORE[name]
     if name not in BENCHMARKS:
@@ -165,9 +177,10 @@ def detail(name, data, graph, manifest, examples):
         <h1>{name}</h1><p>{escape(intro)}</p></div><div class="source"><p class="eyebrow">C99 source</p>
         <a href="{GIT}{name}/src/branch/master/{file}">{file} ↗</a>
         <a href="{GIT}{name}/src/branch/master/zx-package.json">Package manifest ↗</a></div></header>
-        {connections}<p class="muted">No client benchmark recorded for this module.</p>''')
+        {docs}{connections}''')
     row = data['cases'][name]
-    topic, intro, direct, client, workload = BENCHMARKS[name]
+    topic, scope, direct, client, workload = BENCHMARKS[name]
+    intro = manifest['description']
     revision = data['revisions'][name]
     source = f'{GIT}{name}/src/commit/{revision}/{file}'
     reference = f'CPython {data["python"]}' + (f' + NumPy {data["numpy"]}' if name == 'math' else '')
@@ -176,9 +189,10 @@ def detail(name, data, graph, manifest, examples):
     bars = ''.join(f'<div class="bar"><span>{label}</span><div><i style="width:{100 * ms / max(times.values()):.3f}%"></i></div><b>{ms:.2f} ms</b></div>' for label,ms in times.items())
     return page(name, f'{name} · Core modules', intro, f'''
     <header class="intro-band"><div><a href="/core">← Core modules</a>
-    <h1>{name}</h1><p>{intro}</p></div><div class="source"><p class="eyebrow">{topic}</p>
+    <h1>{name}</h1><p>{escape(intro)}</p></div><div class="source"><p class="eyebrow">Benchmark · {topic}</p>
     <a href="{source}">{file} ↗</a><a href="{GIT}{name}/commit/{revision}">Revision {revision[:9]}</a></div></header>
-    <div class="panels"><section><h2>Correctness</h2>
+    {docs}
+    <div class="panels"><section><h2>Correctness</h2><p>{escape(scope)}</p>
     <h3><span class="check">✓</span> Direct {'C99 on ZX' if name=='csv' else 'native C99'} check</h3><p>{direct}</p>
     <h3><span class="check">✓</span> <code>{client}</code></h3><p>{workload}</p>
     <p>All 16 outputs matched {reference} on Linux ZX and in Chromium {data['browser']} using the same image.</p>
@@ -200,9 +214,21 @@ def detail(name, data, graph, manifest, examples):
 
 def render():
     data = json.loads((SITE / 'assets/core-results.json').read_text())
-    manifests = catalog()
-    examples = library_examples(manifests)
-    graph = inspect(manifests)
+    index = subprocess.check_output(['git', 'ls-files', '--stage', '--', 'modules'], cwd=ROOT, text=True)
+    pins = {row.split('\t')[1].removeprefix('modules/'): row.split()[1]
+            for row in index.splitlines() if row.startswith('160000 ')}
+    manifests = catalog(pins)
+    examples = library_examples(manifests, core_only=True)
+    graph = inspect(manifests, pins=pins)
+    entries = {f'{name}/{key}': f"modules/{name}/{row['source']}" for name in CORE
+               for key, row in manifests[name]['entries'].items() if row['kind'] == 'library'}
+    if CORE.keys() != EXAMPLES.keys() or entries.keys() != NOTES.keys():
+        raise ValueError(f'Update worked examples and API notes: {CORE.keys() ^ EXAMPLES.keys()}, {entries.keys() ^ NOTES.keys()}')
+    for name, (key, *_) in EXAMPLES.items():
+        if f'{name}/{key}' not in entries:
+            raise ValueError(f'Unknown featured API: {name}/{key}')
+    api = json.loads(subprocess.check_output(['node', 'scripts/site_core_api.mjs'], cwd=ROOT,
+                     input=json.dumps({'entries': entries, 'pins': pins}), text=True))
     if data['cases'].keys() != BENCHMARKS.keys() or not BENCHMARKS.keys() <= CORE.keys():
         raise ValueError('Check the core module inventory')
     if REPORTS.keys() - manifests.keys():
@@ -211,8 +237,10 @@ def render():
         if (row['image_sha256'] != row['web']['client-web.zx'] or len(row['stdout'].splitlines()) != 16
                 or any(len(row['timings'][k]['samples_ms']) != 9 for k in ('zx', 'reference'))):
             raise ValueError(f'Incomplete measurement for {name}')
-    pages = [overview(data, graph, manifests, examples)]
-    pages.extend(detail(name, data, graph[name], manifests[name], examples[name]) for name in CORE)
+    pages = [overview(data, graph, manifests)]
+    for name in CORE:
+        docs = reference(name, manifests[name], examples[name], api, pins[name])
+        pages.append(detail(name, data, graph[name], manifests[name], docs))
     sitemap = SITE / 'sitemap.xml'
     xml = re.sub(r'  <url><loc>https://ziran-lang.org/core(?:/[^<]+)?</loc></url>\n', '', sitemap.read_text())
     marker = '  <url><loc>https://ziran-lang.org/modules</loc></url>\n'
@@ -225,4 +253,10 @@ def render():
 
 
 if __name__ == '__main__':
-    render()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check-examples', action='store_true', help='run every worked example and compare its output')
+    if parser.parse_args().check_examples:
+        check_examples()
+    else:
+        render()

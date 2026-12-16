@@ -2,9 +2,11 @@
 from collections import Counter, defaultdict
 from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import re
+import subprocess
 
 from packages.cohort import cohort_modules
 
@@ -50,27 +52,52 @@ def bodies(source):
                 start = None
 
 
-def sources(folder):
-    for path in folder.rglob('*'):
+def source_files(paths):
+    for path in paths:
         if path.suffix not in ('.c', '.h', '.ts', '.tsx', '.js', '.lua'):
             continue
-        if set(path.relative_to(folder).parts) & {'.git', 'vendor', 'upstream', 'build', 'node_modules', 'examples', 'test', 'tests', 'benchmarks'}:
+        if set(path.parts) & {'.git', 'vendor', 'upstream', 'build', 'node_modules', 'examples', 'test', 'tests', 'benchmarks'}:
             continue
         if not path.name.endswith('.d.ts'):
             yield path
 
 
-def library_examples(manifests):
+def sources(folder, revision=None):
+    if revision is None:
+        for path in source_files(p.relative_to(folder) for p in folder.rglob('*')):
+            yield folder / path, (folder / path).read_text()
+        return
+    # Site generation reads the selected SDK revision without changing a module checkout.
+    git = ['git', '-C', folder]
+    files = subprocess.check_output([*git, 'ls-tree', '-r', '--name-only', revision], text=True)
+    paths = list(source_files(map(Path, files.splitlines())))
+    requests = ''.join(f'{revision}:{path}\n' for path in paths).encode()
+    objects = BytesIO(subprocess.check_output([*git, 'cat-file', '--batch'], input=requests))
+    for path in paths:
+        _, kind, size = objects.readline().split()
+        if kind != b'blob':
+            raise ValueError(f'Expected source file: {folder / path}')
+        yield folder / path, objects.read(int(size)).decode()
+        objects.read(1)
+
+
+def library_examples(manifests, *, core_only=False):
     """Join both existing example inventories by manifest entry, retaining import aliases."""
     entries = {(manifest['name'], key): f"{slug}/{entry['source']}"
                for slug, manifest in manifests.items() for key, entry in manifest['entries'].items()
-               if entry['kind'] == 'library'}
+               if entry['kind'] == 'library' and (not core_only or slug in CORE)}
     seen = set()
     examples = defaultdict(list)
     for suite in ('module-libraries', 'python-libs'):
         folder = ROOT / 'examples' / suite
         sources = defaultdict(dict)
+        inventory = json.loads((folder / 'inventory.json').read_text())
+        if core_only:
+            inventory = [e for e in inventory if e['source'].split('/')[0] in CORE]
+        names = {e['module'] for e in inventory}
         for row in json.loads((folder / 'verification.json').read_text())['modules']:
+            if core_only and row['module'] not in names:
+                continue
             name, lang = row['module'], row['language']
             source = ROOT / row['source']
             if (lang in sources[name] or not source.is_file()
@@ -78,7 +105,7 @@ def library_examples(manifests):
                     or not source.resolve().is_relative_to(folder / 'entries')):
                 raise ValueError(f'Invalid or duplicate {suite} example: {name} ({lang})')
             sources[name][lang] = row['source']
-        for entry in json.loads((folder / 'inventory.json').read_text()):
+        for entry in inventory:
             key = entry['package'], entry['entry']
             name = entry['module']
             if entries.get(key) != entry['source']:
@@ -96,7 +123,7 @@ def library_examples(manifests):
     return examples
 
 
-def catalog():
+def catalog(pins=None):
     """Every pinned SDK package has one role, including packages without benchmarks."""
     if CATALOG.keys() != {'core', 'service', 'compatibility', 'component'}:
         raise ValueError('Check the four package roles in modules/catalog.json')
@@ -114,11 +141,15 @@ def catalog():
         if (source.suffix not in ('.c', '.h') or not source.is_file()
                 or not source.resolve().is_relative_to(folder)):
             raise ValueError(f'Provide a C99 source or header for {slug}: {filename}')
+    if pins is not None:
+        return {slug: json.loads(subprocess.check_output([
+            'git', '-C', ROOT / 'modules' / slug, 'show', f'{pins[slug]}:zx-package.json']))
+                for slug in sorted(expected)}
     return {slug: json.loads((ROOT / 'modules' / slug / 'zx-package.json').read_text())
             for slug in sorted(expected)}
 
 
-def inspect(manifests=None):
+def inspect(manifests=None, *, pins=None):
     if manifests is None:
         manifests = catalog()
     packages = {manifest['name']: slug for slug, manifest in manifests.items()}
@@ -126,8 +157,8 @@ def inspect(manifests=None):
              for slug, manifest in manifests.items()}
     copies = defaultdict(list)
     for slug in graph:
-        for path in sources(ROOT / 'modules' / slug):
-            source = path.read_text()
+        revision = pins[slug] if pins is not None else None
+        for path, source in sources(ROOT / 'modules' / slug, revision):
             for ref in IMPORT.findall(source):
                 if ref.startswith('.'):
                     target = (path.parent / ref).resolve()

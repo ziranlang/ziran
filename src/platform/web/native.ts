@@ -1137,6 +1137,52 @@ export async function prepareNatives(
   }
   scope((current) => current.result(wasm._zx_web_init()));
   return {
+    pinch() {
+      const state = wasm._zx_web_pinch_new();
+      const buffer = wasm._zx_web_alloc((96 + 6) * 8);
+      if (!state || !buffer) {
+        if (state) {
+          wasm._zx_web_free(state);
+        }
+        if (buffer) {
+          wasm._zx_web_free(buffer);
+        }
+        throw Error("cannot allocate pinch recognizer");
+      }
+      return {
+        update(points: number[], changed: number, phase: number) {
+          if (points.length < 3 || points.length > 96 || points.length % 3) {
+            throw Error("invalid touch snapshot");
+          }
+          new Float64Array(wasm.HEAPU8.buffer).set(points, buffer / 8);
+          const out = buffer + 96 * 8;
+          const result = wasm._zx_web_pinch_update(
+            state,
+            buffer,
+            points.length / 3,
+            changed,
+            phase,
+            out
+          );
+          if (!result) {
+            return undefined;
+          }
+          const v = new Float64Array(wasm.HEAPU8.buffer, out, 6);
+          return {
+            phase: ["", "start", "move", "end", "cancel"][result],
+            clientX: v[1],
+            clientY: v[2],
+            scale: v[3],
+            deltaX: v[4],
+            deltaY: v[5]
+          };
+        },
+        dispose() {
+          wasm._zx_web_free(state);
+          wasm._zx_web_free(buffer);
+        }
+      };
+    },
     commandFiles() {
       if (!wasm.FS || !wasm.IDBFS) {
         throw Error("browser command filesystem unavailable");

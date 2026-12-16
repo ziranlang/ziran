@@ -489,6 +489,56 @@ npm run coverage:ui
             green report establishes coverage of those cases. It cannot certify every
             prop, CSS combination or rendered pixel.
           </p>
+          <h3 id="portable-pinch-input">Portable pinch input</h3>
+          <p>
+            <code>onPinch={(event: PinchEvent) =&gt; ...}</code> uses the shared C99
+            recognizer on native hosts and in the browser's Wasm provider. Import
+            <code>PinchEvent</code> from <code>ziran</code>. The event contains
+            <code>phase</code> (<code>start</code>, <code>move</code>, <code>end</code>,
+            <code>cancel</code>), viewport focal
+            <code>clientX</code>/<code>clientY</code>, cumulative
+            <code>scale</code> relative to the start, and focal
+            <code>deltaX</code>/<code>deltaY</code> since the previous sample. Scale is
+            finite and bounded to 0.01–100; the application applies its own camera
+            limits. Use <code>touch-action:none</code> on the gesture surface so the
+            browser delivers application pinch input.
+          </p>
+          <p>
+            A second contact cancels the current one-finger pointer interaction. Pinch
+            tracks the same two contact identities even if snapshot order changes.
+            Lifting either tracked finger ends that pinch and starts a fresh
+            <code>onPointerDown</code> at the remaining contact before further pan
+            movement. System cancellation releases capture. A pinch suppresses its
+            synthesized click. Mouse/pen pointer handlers retain their existing
+            behavior. Returning <code>false</code> avoids a tree refresh, as with
+            <code>onPointerMove</code>.
+          </p>
+          <p>
+            Removing an active gesture surface or closing its host sends
+            <code>cancel</code> to the retained callback before releasing recognition
+            state, without another refresh.
+          </p>
+          <p>
+            The implementation extends the existing bounded Android contact transport
+            and portable pointer capture rather than introducing a platform gesture
+            library. <code>src/ui/pinch.h</code> has no display dependency or
+            allocation. Browser code forwards real pointer snapshots to that same C99
+            implementation; it owns no scale math. The focused fixture is
+            <code>tests/ui/pinch.tsx</code>, with native and browser drivers alongside
+            it. <code>tests/ui/frame_schedule.mjs</code> measures queued frame
+            visibility probes and verifies hidden callbacks remain suppressed.
+          </p>
+          <p>
+            Build the fixture with
+            <code
+              >./ziran build tests/ui/pinch.tsx --target web -o
+              /tmp/ziran-pinch-web/index</code
+            >, then run <code>node tests/ui/pinch_browser.mjs</code>. Build the native
+            driver with
+            <code>make -j1 -f tests/ui/pinch.mk /tmp/ziran-pinch-native</code>; it opens
+            the same <code>index-web.zx</code> image. Run it on a private display,
+            following the project's GUI test environment instructions.
+          </p>
         </article>
       </div>
     </main>

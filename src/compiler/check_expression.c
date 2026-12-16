@@ -4356,6 +4356,7 @@ static Type *jsx(Check *c, Node *n) {
       } else {
         Node type = {.kind = N_TYPE_NAME,
                      .text = !strcmp(p->text, "onKeyDown")           ? "KeyEvent"
+                             : !strcmp(p->text, "onPinch")           ? "PinchEvent"
                              : !strcmp(p->text, "onWheel")           ? "WheelEvent"
                              : !strcmp(p->text, "onSelectionChange") ? "SelectionEvent"
                              : !strncmp(p->text, "onPointer", 9) ||

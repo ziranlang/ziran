@@ -1201,6 +1201,12 @@ static Type *core_type(Frontend *f, const char *name, Type *argument) {
   } else if (!strcmp(name, "ImageHandle")) {
     property(f, t, "__ziranImage", frontend_primitive(f, ZX_NUMBER), 0);
     property(f, t, "mime", frontend_primitive(f, ZX_STRING), 0);
+  } else if (!strcmp(name, "PinchEvent")) {
+    const char *numbers[] = {"clientX", "clientY", "scale", "deltaX", "deltaY"};
+    for (size_t i = 0; i < 5; i++) {
+      property(f, t, numbers[i], frontend_primitive(f, ZX_NUMBER), 0);
+    }
+    property(f, t, "phase", frontend_primitive(f, ZX_STRING), 0);
   } else if (!strcmp(name, "SelectionEvent")) {
     property(f, t, "anchor", frontend_primitive(f, ZX_NUMBER), 0);
     property(f, t, "caret", frontend_primitive(f, ZX_NUMBER), 0);

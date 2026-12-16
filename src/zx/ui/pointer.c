@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../../ui/pinch.h"
 #include "../events.h"
 #include "../../ui/labels.h"
 #include "../../ui/svg.h"
@@ -192,6 +193,8 @@ static Node *pointer_capture(void) {
 
 /* Only the synchronous dispatch owns this contact snapshot. Single-pointer
  * events retain their small payload and their existing mouse semantics. */
+static UiPinch pinch;
+
 static struct {
   float points[32 * 3];
   int count, changed, phase;
@@ -330,6 +333,7 @@ int zx_ui_page_frame(double time) {
 }
 
 static int pointer_press(int x, int y, const char *type, int refresh) {
+  pinch = (UiPinch){0};
   if (zx_ui.page.snapping) {
     finish_page();
   }
@@ -417,7 +421,8 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
       zx_ui_update();
       return 1;
     }
-    if (node->pointer_event[0] != 0xffff && !zx_ui_node_flag(node, SEM_DISABLED)) {
+    if ((node->pointer_event[0] != 0xffff || node->pinch_event != 0xffff) &&
+        !zx_ui_node_flag(node, SEM_DISABLED)) {
       zx_ui.pointer.click_count = 0;
       free(zx_ui.pointer.capture);
       zx_ui.pointer.capture =
@@ -472,10 +477,92 @@ void zx_ui_press(int x, int y, const char *type) {
   }
 }
 
+static ZxValue pinch_packet(UiPinchEvent e) {
+  const char *phases[] = {"", "start", "move", "end", "cancel"};
+  ZxRuntime *r = zx_ui.runtime;
+  ZxValue keys[] = {zx_utf8(r, "phase"), zx_utf8(r, "clientX"), zx_utf8(r, "clientY"),
+                    zx_utf8(r, "scale"), zx_utf8(r, "deltaX"),  zx_utf8(r, "deltaY")};
+  ZxValue values[] = {zx_utf8(r, phases[e.phase]), zx_number(e.x),  zx_number(e.y),
+                      zx_number(e.scale),          zx_number(e.dx), zx_number(e.dy)};
+  return zx_object(r, keys, values, 6);
+}
+
+ZxValue zx_ui_pinch_handler(void) {
+  Node *owner = pinch.active ? pointer_capture() : NULL;
+  return owner && owner->pinch_event != 0xffff
+             ? zx_ui.events.heap->items[owner->pinch_event]
+             : zx_void();
+}
+
+void zx_ui_pinch_reconcile(ZxValue handler, int closing) {
+  if (!pinch.active) {
+    return;
+  }
+  Node *owner = pointer_capture();
+  if (!closing && owner && owner->pinch_event != 0xffff) {
+    return;
+  }
+  UiPinchEvent cancel = {4, pinch.x, pinch.y, pinch.scale, 0, 0};
+  pinch = (UiPinch){0};
+  zx_ui.pointer.down = zx_ui.pointer.valid = 0;
+  zx_ui.pointer.consumed = 1;
+  zx_ui.pointer.click_count = 0;
+  free(zx_ui.pointer.capture);
+  zx_ui.pointer.capture = NULL;
+  free(zx_ui.pointer.pressed);
+  zx_ui.pointer.pressed = NULL;
+  zx_ui.page = (PageGesture){0};
+  if (handler.type != ZX_VOID) {
+    ZxRoots root = {zx_ui.runtime->roots, &handler, 1};
+    zx_ui.runtime->roots = &root;
+    zx_event_call(zx_ui.runtime, handler, pinch_packet(cancel));
+    zx_ui.runtime->roots = root.parent;
+  }
+}
+
 void zx_ui_pointer_contacts(const float *points, int count, int changed, int phase) {
   if (!zx_ui.pointer.down || count < 1 || count > 32 || changed < 0 ||
       changed >= count) {
     return;
+  }
+  Node *owner = pointer_capture();
+  while (owner && owner->pinch_event == 0xffff) {
+    owner = owner->parent >= 0 ? &zx_ui.bundle->node[owner->parent] : NULL;
+  }
+  if (owner) {
+    double samples[96];
+    for (int i = 0; i < count * 3; i++) {
+      samples[i] = points[i];
+    }
+    UiPinchEvent e = ui_pinch_update(&pinch, samples, count, changed, phase);
+    if (e.phase) {
+      int index = (int)(owner - zx_ui.bundle->node);
+      zx_ui.pointer.consumed = 1;
+      zx_ui.pointer.click_count = 0;
+      if (e.phase == 1) {
+        pointer_call(pointer_capture(), 3, zx_ui.pointer.x, zx_ui.pointer.y);
+        free(zx_ui.pointer.capture);
+        zx_ui.pointer.capture = ui_capture_name(zx_ui.bundle, index);
+        zx_ui.page = (PageGesture){0};
+      }
+      ZxValue result = zx_event_call(
+          zx_ui.runtime, zx_ui.events.heap->items[owner->pinch_event], pinch_packet(e));
+      int refresh = result.type != ZX_BOOLEAN || zx_truth(result);
+      if (e.phase >= 3) {
+        if (phase == 3 || count == 1) {
+          zx_ui_pointer_up((int)e.x, (int)e.y, 1);
+        } else {
+          int survivor = changed == 0 ? 1 : 0;
+          zx_ui.pointer.x = (int)roundf(points[survivor * 3 + 1]);
+          zx_ui.pointer.y = (int)roundf(points[survivor * 3 + 2]);
+          pointer_call(pointer_capture(), 0, zx_ui.pointer.x, zx_ui.pointer.y);
+        }
+      }
+      if (refresh) {
+        zx_ui_update();
+      }
+      return;
+    }
   }
   contacts.count = count;
   contacts.phase = phase;
@@ -598,6 +685,7 @@ void zx_ui_pointer_move(int x, int y) {
 }
 
 static void release_pointer(int x, int y, int cancelled, int published) {
+  pinch = (UiPinch){0};
   Node *captured = pointer_capture();
   PageGesture *page = &zx_ui.page;
   if (page->active && captured && captured->swipe_threshold && captured->scroll) {

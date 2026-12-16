@@ -112,6 +112,9 @@ int zx_ui_image_resource(ZxValue source, AppImage *image);
 void zx_ui_scene3d_properties(Node *node, const char *name, ZxValue props);
 void zx_ui_bind_events(Node *node, ZxValue props, int index);
 
+ZxValue zx_ui_pinch_handler(void);
+void zx_ui_pinch_reconcile(ZxValue handler, int closing);
+
 /* Reactive tree lifetime. */
 void zx_ui_tree_clear(void);
 int zx_ui_text_frame(int index, ZxValue result);

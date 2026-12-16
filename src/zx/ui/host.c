@@ -373,6 +373,7 @@ int zx_ui_frame(double time) {
 }
 
 void zx_ui_close(void) {
+  zx_ui_pinch_reconcile(zx_ui_pinch_handler(), 1);
   text_layout_clear_cache();
   platform_close();
   if (zx_ui_font_face && zx_ui_is_site()) {

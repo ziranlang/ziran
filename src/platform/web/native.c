@@ -1,6 +1,7 @@
 #include "zx/heap.h"
 #include "zx/distribution.h"
 #include "service.h"
+#include "../../ui/pinch.h"
 #include <emscripten.h>
 #include <limits.h>
 #include <math.h>
@@ -838,4 +839,20 @@ EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
   transient = retained = (Handles){0};
   released = 0;
   program_loaded = 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void *zx_web_pinch_new(void) {
+  return calloc(1, sizeof(UiPinch));
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_pinch_update(UiPinch *s, double *points, int count,
+                                             int changed, int phase, double *out) {
+  UiPinchEvent e = ui_pinch_update(s, points, count, changed, phase);
+  out[0] = e.phase;
+  out[1] = e.x;
+  out[2] = e.y;
+  out[3] = e.scale;
+  out[4] = e.dx;
+  out[5] = e.dy;
+  return e.phase;
 }

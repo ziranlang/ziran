@@ -69,7 +69,9 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
             element.style.translate = translate;
             offsets.set(element, { id: element.id, translate });
           }
-          if (paint && result.source) paint(result.source);
+          if (paint && result.source) {
+            paint(result.source);
+          }
         }
         continue;
       }
@@ -102,6 +104,11 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
       return;
     }
     const background = document.hidden;
+    // The queued tick samples visibility before invoking any handler.
+    // Repeated pointer refreshes can retain it without forcing layout.
+    if (request && request.background === background) {
+      return;
+    }
     const pending = bindings.some(rendered);
     if (request && (!pending || request.background !== background)) {
       cancel();
@@ -139,7 +146,9 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
     // Reconciliation replaces inline styles. Restore the last frame before
     // paint, so unrelated updates cannot flash the layout origin for a frame.
     for (const { element } of wanted) {
-      if (!(element instanceof HTMLElement)) continue;
+      if (!(element instanceof HTMLElement)) {
+        continue;
+      }
       const offset = offsets.get(element);
       if (offset && offset.id === element.id && !element.style.translate) {
         element.style.translate = offset.translate;

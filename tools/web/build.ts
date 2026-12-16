@@ -80,7 +80,8 @@ export async function buildWeb(
   fs.mkdirSync(output, { recursive: true });
   const providers = new Set(hosted.map((s) => s.artifact));
   const hasC = hosted.some((s) => s.c);
-  const hasNatives = cExecutor || natives.initializers.length > 0;
+  const hasNatives =
+    cExecutor || natives.initializers.length > 0 || program.strings.includes("onPinch");
   const nativeAudio =
     !cExecutor && hasNatives && hosted.some((s) => s.name === "audio");
   const hasLiveProvider = hasMountedService(program);
@@ -158,7 +159,7 @@ export async function buildWeb(
     (program.view < 0 ? `const detachDocument=runtime.attachDocument();\n` : "") +
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
-      ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+      ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.pinch=natives.pinch;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
         (!cExecutor
           ? `natives.importResources("application/vnd.ziran.distribution+json");\n`
           : "") +

@@ -261,6 +261,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->submit_event,
                      &node->cancel_event,
                      &node->dismiss_event,
+                     &node->pinch_event,
                      &node->wheel_event,
                      &node->scroll_event,
                      &node->scroll_layout_event,
@@ -665,7 +666,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
           node->cancel_event = node->submit_event = 0xffff;
   node->arg = id;
   node->parent = parent->arg;
-  node->wheel_event = node->context_event = node->blur_event = 0xffff;
+  node->pinch_event = node->wheel_event = node->context_event = node->blur_event =
+      0xffff;
   node->scroll_event = node->scroll_layout_event = EVENT_ENTRY;
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
@@ -1018,6 +1020,11 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
 }
 
 void zx_ui_tree_refresh(void) {
+  // Keep the old callback alive when rebuilding removes its gesture surface.
+  ZxValue gesture = zx_ui_pinch_handler();
+  ZxRoots gesture_root = {zx_ui.runtime->roots, &gesture, 1};
+  zx_ui.runtime->roots = &gesture_root;
+
   // Paint offsets belong to a mounted, identified image. A refresh caused by
   // another control must not paint one unshifted frame between callbacks.
   static struct FramePosition {
@@ -1117,6 +1124,8 @@ void zx_ui_tree_refresh(void) {
     forget_prior_tree();
   }
   zx_ui.runtime->roots = prior.parent;
+  zx_ui_pinch_reconcile(gesture, 0);
+  zx_ui.runtime->roots = gesture_root.parent;
   styles_settled = styles_before == zx_ui.stylesheet_count;
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
   choice_end(&zx_ui.choices);

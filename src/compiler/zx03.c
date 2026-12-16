@@ -82,10 +82,8 @@ static uint32_t accessor(Linkage *link, uint32_t caller, uint32_t owner, uint32_
 }
 
 typedef struct {
-  uint32_t offset, value;
+  uint32_t offset, value, hash;
 } Expression;
-
-enum { EXPRESSION_SLOTS = 128 };
 
 typedef struct {
   Graph *out;
@@ -102,7 +100,8 @@ typedef struct {
   size_t width;
   size_t instructions;
   int init, pack;
-  Expression expressions[EXPRESSION_SLOTS];
+  Expression *expressions;
+  size_t expression_capacity, expression_count, expression_block;
   WordRanges ranges;
 } Lower;
 
@@ -135,6 +134,32 @@ static int reusable(uint32_t op, uint32_t type) {
 
 static uint32_t lower_word(Lower *l, uint32_t selector, uint32_t left, uint32_t right);
 
+/* Retain every immutable expression in the current block. Evicting hash
+ * collisions makes the graph depend on unrelated global text/module IDs. */
+static void grow_expressions(Lower *l) {
+  if (l->expression_capacity > SIZE_MAX / 2 / sizeof *l->expressions) {
+    zx_error("expression table size overflow");
+  }
+  size_t capacity = l->expression_capacity ? l->expression_capacity * 2 : 128;
+  Expression *entries = calloc(capacity, sizeof *entries);
+  if (!entries) {
+    zx_error("out of memory");
+  }
+  for (size_t i = 0; i < l->expression_capacity; i++) {
+    Expression entry = l->expressions[i];
+    if (entry.offset > l->instructions) {
+      size_t at = entry.hash & (capacity - 1);
+      while (entries[at].offset) {
+        at = (at + 1) & (capacity - 1);
+      }
+      entries[at] = entry;
+    }
+  }
+  free(l->expressions);
+  l->expressions = entries;
+  l->expression_capacity = capacity;
+}
+
 static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
                             const uint32_t *words) {
   Graph *g = l->out;
@@ -148,17 +173,29 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
     for (size_t i = 0; i < n; i++) {
       hash = (hash ^ words[i]) * 16777619u;
     }
-    Expression *entry = &l->expressions[(hash ^ (hash >> 16)) % EXPRESSION_SLOTS];
-    /* Offsets survive graph reallocations. Only definitions after this
-       block's instruction count dominate here without a control-flow proof. */
-    if (entry->offset > l->instructions) {
+    hash ^= hash >> 16;
+    if (l->expression_block != l->instructions) {
+      l->expression_block = l->instructions;
+      l->expression_count = 0;
+    }
+    if (!l->expression_capacity || l->expression_count >= l->expression_capacity / 2) {
+      grow_expressions(l);
+    }
+    size_t at = hash & (l->expression_capacity - 1);
+    Expression *entry = &l->expressions[at];
+    /* Offsets survive graph reallocations. An earlier block's entry is an
+     * empty slot here: only this block's definitions dominate the use. */
+    while (entry->offset > l->instructions) {
       const uint32_t *prev = g->words + entry->offset;
-      if (prev[0] == header && (prefix == 1 || prev[1] == n) &&
+      if (entry->hash == hash && prev[0] == header && (prefix == 1 || prev[1] == n) &&
           !memcmp(prev + prefix, words, n * sizeof *words)) {
         return entry->value;
       }
+      at = (at + 1) & (l->expression_capacity - 1);
+      entry = &l->expressions[at];
     }
-    *entry = (Expression){(uint32_t)g->size, l->next};
+    *entry = (Expression){(uint32_t)g->size, l->next, hash};
+    l->expression_count++;
   }
   if (type == V3_I32) {
     WordFact fact = {l->next, WORD_NUMBER | WORD_UNSIGNED, UINT32_MAX, l->next + 1};
@@ -1153,6 +1190,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     l->numbers[a[0]] = number;
     write_value(l, a[0], v);
   }
+  free(l->expressions);
   free(l->reads);
   free(l->unsigned_inputs);
   free(l->word_inputs);

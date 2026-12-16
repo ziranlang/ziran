@@ -51,6 +51,7 @@ typedef struct {
   uint32_t id;
   RegFact *facts;
   int has_debug_scope;
+  int uses_dense_slot;
   int has_line;
   uint32_t line_offset;
 } Emitter;
@@ -983,7 +984,113 @@ static void test_value(Emitter *e, const ZxInstruction *op, uint32_t i) {
   e->facts[op->args[0]] = (RegFact){.known = 1, .tag = ZX_BOOLEAN};
 }
 
-static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
+/* Match the ZxHeap prefix through items. Its two size_t fields take a pointer
+   slot each, so the target data layout determines their offsets and widths.
+   Reject all special arrays, side records (including property descriptors),
+   absent elements and holes. Only ordinary existing slots bypass zx_get/set. */
+static void dense_slot(FILE *out) {
+  _Static_assert(sizeof(size_t) == sizeof(void *) &&
+                     offsetof(ZxHeap, builtin) == sizeof(void *) + 2 &&
+                     sizeof(((ZxHeap *)0)->builtin) == 2 &&
+                     offsetof(ZxHeap, length) == sizeof(void *) + 8 &&
+                     offsetof(ZxHeap, data) == 3 * sizeof(void *) + 8 &&
+                     offsetof(ZxHeap, items) == 4 * sizeof(void *) + 8,
+                 "update the LLVM array prefix for this heap layout");
+  fputs("%Array = type {ptr, i16, i16, i32, ptr, ptr, ptr, ptr}\n"
+        "define internal ptr @zx_dense_slot(ptr %base, ptr %key) alwaysinline {\n"
+        "entry:\n"
+        "  %tag = load i32, ptr %base\n"
+        "  %ktag = load i32, ptr %key\n",
+        out);
+  fprintf(out,
+          "  %%array = icmp eq i32 %%tag, %u\n"
+          "  %%number = icmp eq i32 %%ktag, %u\n",
+          ZX_ARRAY, ZX_NUMBER);
+  fputs("  %tags = and i1 %array, %number\n"
+        "  br i1 %tags, label %index, label %miss\n"
+        "index:\n"
+        "  %kp = getelementptr %Value, ptr %key, i32 0, i32 1\n"
+        "  %x = load double, ptr %kp\n"
+        "  %lo = fcmp oge double %x, 0.0\n"
+        "  %hi = fcmp olt double %x, 0x41EFFFFFFFE00000\n"
+        "  %range = and i1 %lo, %hi\n"
+        "  br i1 %range, label %shape, label %miss\n"
+        "shape:\n"
+        "  %i = fptoui double %x to i32\n"
+        "  %roundtrip = uitofp i32 %i to double\n"
+        "  %exact = fcmp oeq double %roundtrip, %x\n"
+        "  %hp = getelementptr %Value, ptr %base, i32 0, i32 1\n"
+        "  %h = load ptr, ptr %hp\n"
+        "  %bp = getelementptr %Array, ptr %h, i32 0, i32 2\n"
+        "  %builtin = load i16, ptr %bp\n"
+        "  %plain = icmp eq i16 %builtin, 0\n"
+        "  %dp = getelementptr %Array, ptr %h, i32 0, i32 6\n"
+        "  %data = load ptr, ptr %dp\n"
+        "  %simple = icmp eq ptr %data, null\n"
+        "  %lp = getelementptr %Array, ptr %h, i32 0, i32 4\n"
+        "  %size = load ptr, ptr %lp\n"
+        "  %length = ptrtoint ptr %size to i64\n"
+        "  %offset = zext i32 %i to i64\n"
+        "  %inside = icmp ult i64 %offset, %length\n"
+        "  %valid = and i1 %exact, %inside\n"
+        "  %dense = and i1 %plain, %simple\n"
+        "  %ok = and i1 %valid, %dense\n"
+        "  br i1 %ok, label %element, label %miss\n"
+        "element:\n"
+        "  %ip = getelementptr %Array, ptr %h, i32 0, i32 7\n"
+        "  %items = load ptr, ptr %ip\n"
+        "  %slot = getelementptr %Value, ptr %items, i64 %offset\n"
+        "  %kind = load i32, ptr %slot\n",
+        out);
+  fprintf(out, "  %%present = icmp ne i32 %%kind, %u\n", ZX_VOID);
+  fputs("  %result = select i1 %present, ptr %slot, ptr null\n"
+        "  ret ptr %result\n"
+        "miss:\n"
+        "  ret ptr null\n"
+        "}\n",
+        out);
+}
+
+/* Resolve each address against the live array. No cached storage or borrowed
+   pointer crosses a helper, callback, allocation or backedge. Copy the full
+   value before writing, even when the destination aliases a source. */
+static void indexed(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_t pc) {
+  FILE *out = e->out;
+  int read = op->op == ZX_OP_GET;
+  const uint32_t *a = op->args;
+  uint32_t key = a[read ? 2 : 1];
+  RegFact fact = get_fact(e, key);
+  if (fact.known && fact.tag == ZX_NUMBER) {
+    e->uses_dense_slot = 1;
+    address(out, pc, "base", a[read ? 1 : 0]);
+    address(out, pc, "key", key);
+    address(out, pc, "reg", a[read ? 0 : 2]);
+    fprintf(out,
+            "  %%slot%u = call ptr @zx_dense_slot(ptr %%base%u, ptr %%key%u)\n"
+            "  %%ok%u = icmp ne ptr %%slot%u, null\n"
+            "  br i1 %%ok%u, label %%hit%u, label %%dyn%u\nhit%u:\n"
+            "  %%v%u = load %%Value, ptr %%%s%u\n"
+            "  store %%Value %%v%u, ptr %%%s%u\n"
+            "  br label %%join%u\ndyn%u:\n",
+            pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, read ? "slot" : "reg", pc, pc,
+            read ? "reg" : "slot", pc, pc, pc);
+    if (e->has_line) {
+      emit_line_call(out, e->id, e->line_offset);
+    }
+    operation(out, op, e->id, offset);
+    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+  } else {
+    flush_line(e);
+    operation(out, op, e->id, offset);
+  }
+  if (e->has_debug_scope) {
+    invalidate_all(e);
+  } else if (read) {
+    clear_fact(e, a[0]);
+  }
+}
+
+static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int exported) {
   size_t words = 0;
   unsigned char *label = calloc((size_t)f->length + 1, 1);
   unsigned char *boxed = calloc(f->locals ? f->locals : 1, 1);
@@ -1030,10 +1137,10 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
     }
   }
   fprintf(out,
-          "]\ndefine internal i32 @fn_zx_%u(ptr %%ctx, ptr %%regs, ptr %%args, ptr "
+          "]\ndefine %si32 @fn_zx_%u(ptr %%ctx, ptr %%regs, ptr %%args, ptr "
           "%%locals, i32 %%argc) %s "
           "{\nentry:\n",
-          id,
+          exported ? "" : "internal ", id,
           f->length >= 8192 ? "noinline optnone"
           : heat > 0        ? "hot"
           : heat < 0        ? "cold"
@@ -1189,6 +1296,10 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
       break;
     case ZX_OP_LUA_DEBUG_INFO:
       break;
+    case ZX_OP_GET:
+    case ZX_OP_SET:
+      indexed(&e, op, offset, i);
+      break;
     case ZX_OP_LOCAL_GET:
     case ZX_OP_LOCAL_SET:
     case ZX_OP_LOCAL_NEW: {
@@ -1291,6 +1402,34 @@ static void body(FILE *out, const ZxFunction *f, uint32_t id, int heat) {
   free(facts);
   free(boxed);
   free(label);
+  return e.uses_dense_slot;
+}
+
+static void declarations(FILE *out) {
+  fputs(
+      "declare void @llvm.memset.p0.i64(ptr nocapture writeonly, i8, i64, i1 immarg)\n"
+      "declare double @llvm.trunc.f64(double)\n"
+      "declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
+      "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
+      "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
+      "hidden void @zx_ir_missing_return()\n",
+      out);
+#define ZX_COMPILED_OPS
+#define ZX_INSTRUCTION(name, id, count, ...)                                           \
+  fputs("declare hidden void @zx_op_" #name "(ptr,ptr,i32)\n", out);
+#include "../zx/instructions.def"
+#undef ZX_INSTRUCTION
+#undef ZX_COMPILED_OPS
+}
+
+/* An in-process compiler needs one externally addressable entry, without
+   the image, profile selection or application-wide dispatch table. */
+void compiler_llvm_body(FILE *out, const ZxFunction *f, uint32_t id) {
+  fputs("%Value = type {i32, double}\n", out);
+  declarations(out);
+  if (body(out, f, id, 1, 1)) {
+    dense_slot(out);
+  }
 }
 
 void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
@@ -1331,26 +1470,17 @@ void compiler_llvm(FILE *out, const ZxProgram *p, CompilerImage image,
   if (scalar) {
     fputs("; ZIRAN_SCALAR_DATA\n", out);
   }
-  fputs(
-      "declare void @llvm.memset.p0.i64(ptr nocapture writeonly, i8, i64, i1 immarg)\n"
-      "declare double @llvm.trunc.f64(double)\n"
-      "declare hidden void @zx_ir_field(ptr,ptr,i32)\n"
-      "declare hidden i32 @zx_ir_truth(ptr, i32)\ndeclare hidden void "
-      "@zx_ir_poll(ptr)\ndeclare hidden void @zx_ir_backedge(ptr,i32,i32)\ndeclare "
-      "hidden void @zx_ir_missing_return()\n",
-      out);
-#define ZX_COMPILED_OPS
-#define ZX_INSTRUCTION(name, id, count, ...)                                           \
-  fputs("declare hidden void @zx_op_" #name "(ptr,ptr,i32)\n", out);
-#include "../zx/instructions.def"
-#undef ZX_INSTRUCTION
-#undef ZX_COMPILED_OPS
+  declarations(out);
+  int uses_dense_slot = 0;
   for (int level = heat ? 1 : 0; level >= (heat ? -1 : 0); --level) {
     for (uint32_t i = 0; i < p->function_count; i++) {
       if ((!selected || selected[i]) && (!heat || heat[i] == level)) {
-        body(out, p->functions + i, i, level);
+        uses_dense_slot |= body(out, p->functions + i, i, level, 0);
       }
     }
+  }
+  if (uses_dense_slot) {
+    dense_slot(out);
   }
   fprintf(out, "@zx_bodies = hidden constant [%u x ptr] [", p->function_count);
   for (uint32_t i = 0; i < p->function_count; i++) {

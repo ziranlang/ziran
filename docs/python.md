@@ -148,6 +148,17 @@ return themselves from `__iter__` and raise `StopIteration` in `__next__`.
 Multiple inheritance and the full set of asynchronous and set mixins remain
 unsupported.
 
+Built-in iterators keep a stable type for each collection kind. For example,
+`type(iter([])).__name__` is `"list_iterator"`, and separate list iterators
+share that type. Iterators return themselves from `iter`, retain their position
+and satisfy the `collections.abc.Iterator` protocol.
+
+```python
+items = iter([3, 4])
+print(type(items).__name__)  # list_iterator
+print(iter(items) is items, next(items), list(items))  # True 3 [4]
+```
+
 `time.gmtime()` converts timestamps to UTC for years 1 through 9999.
 `time.struct_time` exposes nine tuple elements plus `tm_zone` and
 `tm_gmtoff` as named attributes. Pass an explicit tuple to `time.strftime()`.

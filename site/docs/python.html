@@ -333,6 +333,17 @@ print(Rows.__value__.__args__[0].__args__[0] is Key)  # True
             and set mixins remain unsupported.
           </p>
           <p>
+            Built-in iterators keep a stable type for each collection kind. For example,
+            <code>type(iter([])).__name__</code> is <code>"list_iterator"</code>, and
+            separate list iterators share that type. Iterators return themselves from
+            <code>iter</code>, retain their position and satisfy the
+            <code>collections.abc.Iterator</code> protocol.
+          </p>
+          <pre><code class="language-python">items = iter([3, 4])
+print(type(items).__name__)  # list_iterator
+print(iter(items) is items, next(items), list(items))  # True 3 [4]
+</code></pre>
+          <p>
             <code>time.gmtime()</code> converts timestamps to UTC for years 1 through
             9999. <code>time.struct_time</code> exposes nine tuple elements plus
             <code>tm_zone</code> and <code>tm_gmtoff</code> as named attributes. Pass an

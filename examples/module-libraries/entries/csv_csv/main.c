@@ -56,6 +56,39 @@ int main(void) {
     zxv_print(zx("FAIL csv/csv: assertion"));
     return 1;
   };
+  Value tsv = zx_call(zx_import("../../../../modules/csv/csv.ts", "parseTsv"),
+                      "Name\tText\nPaul\t\"hello\"\n");
+  if (!zx_equal(zx_get(zx_get(tsv, 1), 1), "\"hello\"")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_call(zx_import("../../../../modules/csv/csv.ts", "formatTsv"), tsv),
+                "Name\tText\nPaul\t\"hello\"\n")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  Value unicode = zx_call(zx_import("../../../../modules/csv/csv.ts", "parseTsv"),
+                          "Name\tText\r\ncafé\té😀\r\n");
+  if (!zx_equal(zx_get(zx_get(unicode, 1), 0), "café")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_get(unicode, 1), 1), "é😀")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_call(zx_import("../../../../modules/csv/csv.ts", "formatTsv"), unicode),
+          "Name\tText\ncafé\té😀\n")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
+  Value dialect = zx_call(zx_import("../../../../modules/csv/csv.ts", "parse"),
+                          "\"a\tb\"\tc", "\t");
+  if (!zx_equal(zx_get(zx_get(dialect, 0), 0), "a\tb")) {
+    zxv_print(zx("FAIL csv/csv: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS csv/csv -> modules/csv/csv.ts"));
   return 0;
 }

@@ -1,0 +1,1625 @@
+{
+  "scope": "Selected IANA text/tab-separated-values profile and retained CSV/quoted-dialect compatibility; no complete specification or backend inventory claim",
+  "upstream": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+  "limits": [
+    "TSV MIME/charset obligations and complete grammar inventory remain unmeasured",
+    "CSV remains selected RFC 4180 constraints; four API conventions excluded",
+    "Quoted TSV dialect is compatibility evidence, not IANA conformance",
+    "Workbook seven implementation paths remain separate compatibility evidence; not rerun here",
+    "Six frontend consumer runs exercise 20 operations each, not full standard suites on six frontends"
+  ],
+  "module": {
+    "implementation_commit": "6b5314a",
+    "pin": "b176ab3b753a5b09755f8fcca978b8d16e3f11b6",
+    "source_url": "https://git.waozi.xyz/ziran/csv"
+  },
+  "desktop_jobs": {
+    "standards_and_format_scope": "afa3567a4703a291169f974a2fb684cff0ce",
+    "consumers_and_same_image_backends": "45edc6b933f6b1b36193ae32d666ccce5a0d",
+    "six_frontends": "304ed0223f25b8d9b1e555f3f04e668c0f35"
+  },
+  "raw_file_sha256": {
+    "standards": "f796f5063164e445abb8fba2d53471f65d5171e239bf921a71a5a28bcff1035c",
+    "consumers": "16f8d2452090a1ffd4fffe1882bc709f215d2f24ac176112f023fec0a72ba49c",
+    "frontends": "9aa5ff0e5de0b2d9118668288a0f8af396277aaa4f531d659011ddaeb87da811"
+  },
+  "standards": {
+    "csv": {
+      "suite": {
+        "name": "csv",
+        "inventory_version": "RFC 4180 selected constraints",
+        "sources": [
+          {
+            "name": "Selected fixture inventory (canonical JSON digest)",
+            "version": "RFC 4180 selected constraints",
+            "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+            "definitions": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "sha256": "e9e68bff090449f2ff769b839da7b07bf4a19be3174e321b310a075c02c86c04",
+            "license": "See referenced specification and repository licenses"
+          }
+        ],
+        "excluded": [
+          {
+            "name": "API conventions",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "count": 4,
+            "reason": "Empty input as zero records, zero-field array rejection and roundtrip identity are API choices; no RFC 4180 credit."
+          }
+        ],
+        "features": [
+          {
+            "id": "records",
+            "name": "records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "records"
+            ]
+          },
+          {
+            "id": "final-record",
+            "name": "final-record",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "final-record"
+            ]
+          },
+          {
+            "id": "spaces",
+            "name": "spaces",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "spaces"
+            ]
+          },
+          {
+            "id": "empty-fields",
+            "name": "empty-fields",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "empty-fields"
+            ]
+          },
+          {
+            "id": "quoted-comma",
+            "name": "quoted-comma",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quoted-comma"
+            ]
+          },
+          {
+            "id": "quoted-crlf",
+            "name": "quoted-crlf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quoted-crlf"
+            ]
+          },
+          {
+            "id": "doubled-quote",
+            "name": "doubled-quote",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "doubled-quote"
+            ]
+          },
+          {
+            "id": "quoted-cr",
+            "name": "quoted-cr",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quoted-cr"
+            ]
+          },
+          {
+            "id": "quoted-lf",
+            "name": "quoted-lf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quoted-lf"
+            ]
+          },
+          {
+            "id": "unclosed-quote",
+            "name": "unclosed-quote",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "unclosed-quote"
+            ]
+          },
+          {
+            "id": "quote-in-bare-field",
+            "name": "quote-in-bare-field",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "quote-in-bare-field"
+            ]
+          },
+          {
+            "id": "text-after-quote",
+            "name": "text-after-quote",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "text-after-quote"
+            ]
+          },
+          {
+            "id": "bare-lf",
+            "name": "bare-lf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "bare-lf"
+            ]
+          },
+          {
+            "id": "bare-cr",
+            "name": "bare-cr",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "bare-cr"
+            ]
+          },
+          {
+            "id": "unequal-fields",
+            "name": "unequal-fields",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "unequal-fields"
+            ]
+          },
+          {
+            "id": "tab-textdata",
+            "name": "tab-textdata",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "tab-textdata"
+            ]
+          },
+          {
+            "id": "non-ascii-abnf",
+            "name": "non-ascii-abnf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "non-ascii-abnf"
+            ]
+          },
+          {
+            "id": "generate-crlf",
+            "name": "generate-crlf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-crlf"
+            ]
+          },
+          {
+            "id": "generate-escaping",
+            "name": "generate-escaping",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-escaping"
+            ]
+          },
+          {
+            "id": "parse-empty-field",
+            "name": "parse-empty-field",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "parse-empty-field"
+            ]
+          },
+          {
+            "id": "parse-empty-records",
+            "name": "parse-empty-records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "parse-empty-records"
+            ]
+          },
+          {
+            "id": "generate-empty-field",
+            "name": "generate-empty-field",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-empty-field"
+            ]
+          },
+          {
+            "id": "generate-empty-records",
+            "name": "generate-empty-records",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-empty-records"
+            ]
+          },
+          {
+            "id": "generate-quoted-crlf",
+            "name": "generate-quoted-crlf",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "generate-quoted-crlf"
+            ]
+          },
+          {
+            "id": "reject-ragged-output",
+            "name": "reject-ragged-output",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "reject-ragged-output"
+            ]
+          },
+          {
+            "id": "reject-tab-output",
+            "name": "reject-tab-output",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "reject-tab-output"
+            ]
+          },
+          {
+            "id": "reject-unicode-output",
+            "name": "reject-unicode-output",
+            "category": "RFC 4180 selected constraints",
+            "url": "https://www.rfc-editor.org/rfc/rfc4180.html#section-2",
+            "status": "pass",
+            "cases": [
+              "reject-unicode-output"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "records",
+            "feature": "records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "final-record",
+            "feature": "final-record",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "spaces",
+            "feature": "spaces",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "empty-fields",
+            "feature": "empty-fields",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-comma",
+            "feature": "quoted-comma",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-crlf",
+            "feature": "quoted-crlf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "doubled-quote",
+            "feature": "doubled-quote",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-cr",
+            "feature": "quoted-cr",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-lf",
+            "feature": "quoted-lf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "unclosed-quote",
+            "feature": "unclosed-quote",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quote-in-bare-field",
+            "feature": "quote-in-bare-field",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "text-after-quote",
+            "feature": "text-after-quote",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "bare-lf",
+            "feature": "bare-lf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "bare-cr",
+            "feature": "bare-cr",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "unequal-fields",
+            "feature": "unequal-fields",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "tab-textdata",
+            "feature": "tab-textdata",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "non-ascii-abnf",
+            "feature": "non-ascii-abnf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-crlf",
+            "feature": "generate-crlf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-escaping",
+            "feature": "generate-escaping",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "parse-empty-field",
+            "feature": "parse-empty-field",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "parse-empty-records",
+            "feature": "parse-empty-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-empty-field",
+            "feature": "generate-empty-field",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-empty-records",
+            "feature": "generate-empty-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-quoted-crlf",
+            "feature": "generate-quoted-crlf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "reject-ragged-output",
+            "feature": "reject-ragged-output",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "reject-tab-output",
+            "feature": "reject-tab-output",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "reject-unicode-output",
+            "feature": "reject-unicode-output",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          }
+        ],
+        "categories": {
+          "RFC 4180 selected constraints": {
+            "total": 27,
+            "tested": 27,
+            "passing": 27,
+            "failing": 0,
+            "untested": 0,
+            "tested_percent": 100.0
+          }
+        },
+        "summary": {
+          "features": 27,
+          "tested_features": 27,
+          "untested_features": 0,
+          "tested_feature_percent": 100.0,
+          "cases": 27,
+          "passed": 27,
+          "failed": 0,
+          "case_pass_percent": 100.0,
+          "inventory_complete": false,
+          "backends": {
+            "typescript/zx": {
+              "passed": 27,
+              "failed": 0
+            }
+          }
+        }
+      },
+      "measurement": {
+        "commit": "b2cdfa1c0d51336f8c40d7ed4fcc22b072be225d",
+        "inputs": [
+          {
+            "path": "modules/csv/csv.c",
+            "sha256": "2ba22e29e22eb6ebedbe5e061ea39abd5fbc3802c9153f491ef5b93263ae649d",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c"
+          },
+          {
+            "path": "modules/csv/csv.c.d.ts",
+            "sha256": "450845e2292218a021abc0ae90c6d4363b68c203ca828bacd95048868d001901",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c.d.ts"
+          },
+          {
+            "path": "modules/csv/csv.ts",
+            "sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.ts"
+          },
+          {
+            "path": "modules/csv/csv_rfc4180.h",
+            "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv_rfc4180.h"
+          },
+          {
+            "path": "modules/csv/zx-package.json",
+            "sha256": "520d0b7253a8a9dd9a6ddc7d00115869bc367e03e79b278be23216cd3610e142",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/zx-package.json"
+          },
+          {
+            "path": "modules/text/rope.h",
+            "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/rope.h"
+          },
+          {
+            "path": "src/compiler/c99/include/ziran_value.h",
+            "sha256": "5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d",
+            "modified": true,
+            "tracked": true
+          },
+          {
+            "path": "tests/coverage/standards/formats.py",
+            "sha256": "bc8b3f0a848b42f8961b1016c42ecdc0c5ded05a2d235c8427b09af4d705f383",
+            "modified": true,
+            "tracked": true
+          }
+        ],
+        "generated_at": "2026-12-16T19:46:15.497955Z",
+        "artifacts": {
+          "compiler": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+          "runner": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64"
+        },
+        "execution": "TypeScript frontend / frozen C ZX interpreter"
+      }
+    },
+    "tsv": {
+      "suite": {
+        "name": "tsv",
+        "inventory_version": "IANA TSV selected constraints",
+        "sources": [
+          {
+            "name": "Selected fixture inventory (canonical JSON digest)",
+            "version": "IANA TSV selected constraints",
+            "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/formats.py",
+            "definitions": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "sha256": "52929ca379c2374e2313e30c4183ff87cd6e385dc3dca711f9a968ac694b268f",
+            "license": "See referenced specification and repository licenses"
+          }
+        ],
+        "excluded": [
+          {
+            "name": "Quoted tab-delimited dialect",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "count": 6,
+            "reason": "Preserved in formats/tsv-dialect.json; not IANA TSV conformance."
+          }
+        ],
+        "features": [
+          {
+            "id": "header-and-records",
+            "name": "header-and-records",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "header-and-records"
+            ]
+          },
+          {
+            "id": "spaces-in-fields",
+            "name": "spaces-in-fields",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "spaces-in-fields"
+            ]
+          },
+          {
+            "id": "literal-quotes",
+            "name": "literal-quotes",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "literal-quotes"
+            ]
+          },
+          {
+            "id": "doubled-quotes-are-literal",
+            "name": "doubled-quotes-are-literal",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "doubled-quotes-are-literal"
+            ]
+          },
+          {
+            "id": "quoted-tab-is-not-escape",
+            "name": "quoted-tab-is-not-escape",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "quoted-tab-is-not-escape"
+            ]
+          },
+          {
+            "id": "unequal-field-count",
+            "name": "unequal-field-count",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "unequal-field-count"
+            ]
+          },
+          {
+            "id": "empty-field-outside-bnf",
+            "name": "empty-field-outside-bnf",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "empty-field-outside-bnf"
+            ]
+          },
+          {
+            "id": "generate-record-lines",
+            "name": "generate-record-lines",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "generate-record-lines"
+            ]
+          },
+          {
+            "id": "generate-literal-quotes",
+            "name": "generate-literal-quotes",
+            "category": "IANA TSV selected record and field behavior",
+            "url": "https://www.iana.org/assignments/media-types/text/tab-separated-values",
+            "status": "pass",
+            "cases": [
+              "generate-literal-quotes"
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "header-and-records",
+            "feature": "header-and-records",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "spaces-in-fields",
+            "feature": "spaces-in-fields",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "literal-quotes",
+            "feature": "literal-quotes",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "doubled-quotes-are-literal",
+            "feature": "doubled-quotes-are-literal",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "quoted-tab-is-not-escape",
+            "feature": "quoted-tab-is-not-escape",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "unequal-field-count",
+            "feature": "unequal-field-count",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "empty-field-outside-bnf",
+            "feature": "empty-field-outside-bnf",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-record-lines",
+            "feature": "generate-record-lines",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          },
+          {
+            "id": "generate-literal-quotes",
+            "feature": "generate-literal-quotes",
+            "status": "pass",
+            "backends": {
+              "typescript/zx": "pass"
+            }
+          }
+        ],
+        "categories": {
+          "IANA TSV selected record and field behavior": {
+            "total": 9,
+            "tested": 9,
+            "passing": 9,
+            "failing": 0,
+            "untested": 0,
+            "tested_percent": 100.0
+          }
+        },
+        "summary": {
+          "features": 9,
+          "tested_features": 9,
+          "untested_features": 0,
+          "tested_feature_percent": 100.0,
+          "cases": 9,
+          "passed": 9,
+          "failed": 0,
+          "case_pass_percent": 100.0,
+          "inventory_complete": false,
+          "backends": {
+            "typescript/zx": {
+              "passed": 9,
+              "failed": 0
+            }
+          }
+        }
+      },
+      "measurement": {
+        "commit": "b2cdfa1c0d51336f8c40d7ed4fcc22b072be225d",
+        "inputs": [
+          {
+            "path": "modules/csv/csv.c",
+            "sha256": "2ba22e29e22eb6ebedbe5e061ea39abd5fbc3802c9153f491ef5b93263ae649d",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c"
+          },
+          {
+            "path": "modules/csv/csv.c.d.ts",
+            "sha256": "450845e2292218a021abc0ae90c6d4363b68c203ca828bacd95048868d001901",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.c.d.ts"
+          },
+          {
+            "path": "modules/csv/csv.ts",
+            "sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv.ts"
+          },
+          {
+            "path": "modules/csv/csv_rfc4180.h",
+            "sha256": "3e04ef4a15b2070fc0d4ec90261ad0983a8908026a92e9929b746bcde65805a0",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/csv_rfc4180.h"
+          },
+          {
+            "path": "modules/csv/zx-package.json",
+            "sha256": "520d0b7253a8a9dd9a6ddc7d00115869bc367e03e79b278be23216cd3610e142",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/csv/src/commit/b176ab3b753a5b09755f8fcca978b8d16e3f11b6/zx-package.json"
+          },
+          {
+            "path": "modules/text/rope.h",
+            "sha256": "5517088ab79b9ede6f487f54859c124f2df1e98c82648aea2c4174c8cc4a3901",
+            "modified": false,
+            "tracked": true,
+            "source_url": "https://git.waozi.xyz/ziran/text/src/commit/a1cb6e02531823ff030290934c80c97f9be887eb/rope.h"
+          },
+          {
+            "path": "src/compiler/c99/include/ziran_value.h",
+            "sha256": "5b7f52ff49422072fdb83128ee6d2e55b26cb1b734034c6e1edc5ed83ac2ac1d",
+            "modified": true,
+            "tracked": true
+          },
+          {
+            "path": "tests/coverage/standards/formats/tsv.json",
+            "sha256": "03a5f42e22eb3f5167f3848a1da785291be6a5ddaaeb8d7fb16ba40f0e2be374",
+            "modified": false,
+            "tracked": true
+          },
+          {
+            "path": "tests/coverage/standards/formats.py",
+            "sha256": "bc8b3f0a848b42f8961b1016c42ecdc0c5ded05a2d235c8427b09af4d705f383",
+            "modified": true,
+            "tracked": true
+          }
+        ],
+        "generated_at": "2026-12-16T19:46:15.815431Z",
+        "artifacts": {
+          "compiler": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+          "runner": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64"
+        },
+        "execution": "TypeScript frontend / frozen C ZX interpreter"
+      }
+    }
+  },
+  "consumers": {
+    "results": {
+      "tsv": [
+        {
+          "id": "unicode-crlf",
+          "feature": "unicode-crlf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "missing-data",
+          "feature": "missing-data",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "missing-final-eol",
+          "feature": "missing-final-eol",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "empty-name",
+          "feature": "empty-name",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "bare-cr",
+          "feature": "bare-cr",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "empty-document",
+          "feature": "empty-document",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "one-column",
+          "feature": "one-column",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "blank-line",
+          "feature": "blank-line",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-tab",
+          "feature": "output-tab",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-line-break",
+          "feature": "output-line-break",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-empty",
+          "feature": "output-empty",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-ragged",
+          "feature": "output-ragged",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-no-data",
+          "feature": "output-no-data",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-nonarray",
+          "feature": "output-nonarray",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-row-nonarray",
+          "feature": "output-row-nonarray",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "output-field-null",
+          "feature": "output-field-null",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        }
+      ],
+      "tsv-dialect": [
+        {
+          "id": "tabs",
+          "feature": "tabs",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "quoted-tab",
+          "feature": "quoted-tab",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "doubled-quote",
+          "feature": "doubled-quote",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "cr-records",
+          "feature": "cr-records",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "generate-lf",
+          "feature": "generate-lf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "quote-tab",
+          "feature": "quote-tab",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        }
+      ],
+      "csv": [
+        {
+          "id": "records",
+          "feature": "records",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "final-record",
+          "feature": "final-record",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "spaces",
+          "feature": "spaces",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "empty-fields",
+          "feature": "empty-fields",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "quoted-comma",
+          "feature": "quoted-comma",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "quoted-crlf",
+          "feature": "quoted-crlf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "doubled-quote",
+          "feature": "doubled-quote",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "quoted-cr",
+          "feature": "quoted-cr",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "quoted-lf",
+          "feature": "quoted-lf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "unclosed-quote",
+          "feature": "unclosed-quote",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "quote-in-bare-field",
+          "feature": "quote-in-bare-field",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "text-after-quote",
+          "feature": "text-after-quote",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "bare-lf",
+          "feature": "bare-lf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "bare-cr",
+          "feature": "bare-cr",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "unequal-fields",
+          "feature": "unequal-fields",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "tab-textdata",
+          "feature": "tab-textdata",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "non-ascii-abnf",
+          "feature": "non-ascii-abnf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "generate-crlf",
+          "feature": "generate-crlf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "generate-escaping",
+          "feature": "generate-escaping",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "parse-empty-field",
+          "feature": "parse-empty-field",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "parse-empty-records",
+          "feature": "parse-empty-records",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "generate-empty-field",
+          "feature": "generate-empty-field",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "generate-empty-records",
+          "feature": "generate-empty-records",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "generate-quoted-crlf",
+          "feature": "generate-quoted-crlf",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "reject-ragged-output",
+          "feature": "reject-ragged-output",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "reject-tab-output",
+          "feature": "reject-tab-output",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        },
+        {
+          "id": "reject-unicode-output",
+          "feature": "reject-unicode-output",
+          "status": "pass",
+          "backends": {
+            "typescript/zx": "pass"
+          }
+        }
+      ],
+      "module_contract": {
+        "output": "PASS IANA TSV and quoted dialect core contracts\n",
+        "source_sha256": "df0b828b120af89fe43365fd4241a511dfd0ea6ce495286e66d4c933a184eeb8"
+      },
+      "module_backends": {
+        "portable": "PASS IANA TSV and quoted dialect core contracts\n",
+        "native": "PASS IANA TSV and quoted dialect core contracts\n",
+        "browser": "PASS IANA TSV and quoted dialect core contracts\n",
+        "browserVersion": "156.0.8078.114",
+        "artifacts": {
+          "image": "3dcff91574773acc2f7156d43598ef7a15befb93e8b66743297e2d868d4e2581",
+          "portable_worker": "a6ea9cdf7cab7b9c9a6fdc960acfe87b6cba557f2b670b4f7f0d4c3ae1b3cdd5",
+          "native_binary": "011a720c8db1004a385f37848db6399dc6e5e5f128a0e6d84930555ffba2a2c3",
+          "browser_bundle": "54f5a34197d28ef4179d5f706d1576de9920268694b25b95a9fdc23875157af7"
+        }
+      },
+      "backend_helper_sha256": "40a126f7f965f8f06fd24ee3b4e61a27a098de15a3eb1475cd42ef6437e7b2f5"
+    },
+    "artifacts": {
+      "compiler": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+      "runner": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64"
+    }
+  },
+  "frontends": [
+    {
+      "module": "csv/csv",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/csv_csv/main.py",
+      "source_sha256": "050bc52b2a6e18c3e5ecb7ee3c39a27394fc98d27be7fc30a3f42d023dea826b",
+      "runner_entry": "examples/module-libraries/entries/csv_csv/main.py",
+      "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+      "inputs": {
+        "examples/module-libraries/entries/csv_csv/main.py": "050bc52b2a6e18c3e5ecb7ee3c39a27394fc98d27be7fc30a3f42d023dea826b",
+        "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+        "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.069,
+      "log": "/tmp/ziran-tsv-six-frontends-fixed/csv_csv.python.log",
+      "diagnostic": ""
+    },
+    {
+      "module": "csv/csv",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/csv_csv/main.ts",
+      "source_sha256": "c47288db732c7b0b4651f2ada7701542db1f9dccd6650c283de9d7967932df1b",
+      "runner_entry": "examples/module-libraries/entries/csv_csv/main.ts",
+      "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+      "inputs": {
+        "examples/module-libraries/entries/csv_csv/main.ts": "c47288db732c7b0b4651f2ada7701542db1f9dccd6650c283de9d7967932df1b",
+        "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+        "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "log": "/tmp/ziran-tsv-six-frontends-fixed/csv_csv.ts.log",
+      "diagnostic": ""
+    },
+    {
+      "module": "csv/csv",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/csv_csv/main.js",
+      "source_sha256": "7865c3fb6fa273c400e0d51028ac1370471cbe5445dbf05eb5297dca99815608",
+      "runner_entry": "examples/module-libraries/entries/csv_csv/main.js",
+      "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+      "inputs": {
+        "examples/module-libraries/entries/csv_csv/main.js": "7865c3fb6fa273c400e0d51028ac1370471cbe5445dbf05eb5297dca99815608",
+        "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+        "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "log": "/tmp/ziran-tsv-six-frontends-fixed/csv_csv.js.log",
+      "diagnostic": ""
+    },
+    {
+      "module": "csv/csv",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/csv_csv/main.lua",
+      "source_sha256": "935745869f4a06b6733088e83028f7988e8b619804343ae261de7cc99ef1c505",
+      "runner_entry": "examples/module-libraries/entries/csv_csv/main.lua",
+      "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+      "inputs": {
+        "examples/module-libraries/entries/csv_csv/main.lua": "935745869f4a06b6733088e83028f7988e8b619804343ae261de7cc99ef1c505",
+        "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+        "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "log": "/tmp/ziran-tsv-six-frontends-fixed/csv_csv.lua.log",
+      "diagnostic": ""
+    },
+    {
+      "module": "csv/csv",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/csv_csv/main.c",
+      "source_sha256": "f04a6f4546d701c3794264878fe1bea785b5553d321a73a25af1c2ef78e31790",
+      "runner_entry": "examples/module-libraries/entries/csv_csv/main.c",
+      "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+      "inputs": {
+        "examples/module-libraries/entries/csv_csv/main.c": "f04a6f4546d701c3794264878fe1bea785b5553d321a73a25af1c2ef78e31790",
+        "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+        "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "log": "/tmp/ziran-tsv-six-frontends-fixed/csv_csv.c99.log",
+      "diagnostic": ""
+    },
+    {
+      "module": "csv/csv",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/csv_csv/Main.java",
+      "source_sha256": "4df71ec2dfbb30ef9b440a051f6042bcc6d9e0842a9ce102bea113a8a496d083",
+      "runner_entry": "examples/module-libraries/entries/csv_csv/Main.java",
+      "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+      "inputs": {
+        "examples/module-libraries/entries/csv_csv/Main.java": "4df71ec2dfbb30ef9b440a051f6042bcc6d9e0842a9ce102bea113a8a496d083",
+        "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+        "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "c26c9ce45cb65961dd12af52356aac7f26bd8072de4ff49b279e51745499aea2",
+      "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "log": "/tmp/ziran-tsv-six-frontends-fixed/csv_csv.java.log",
+      "diagnostic": ""
+    }
+  ],
+  "frontend_logs": {
+    "python": "PASS csv/csv -> modules/csv/csv.ts\n",
+    "ts": "PASS csv/csv -> modules/csv/csv.ts\n",
+    "js": "PASS csv/csv -> modules/csv/csv.ts\n",
+    "lua": "PASS csv/csv -> modules/csv/csv.ts\n",
+    "c99": "PASS csv/csv -> modules/csv/csv.ts\n",
+    "java": "PASS csv/csv -> modules/csv/csv.ts\n"
+  },
+  "prior_failed_frontend_run": {
+    "job": "c2828978758185141ef0fb34c0d54a914cd6",
+    "failure": "Lua Unicode input was indexed as bytes; fixed shared TSV parser string normalization without changing expectations",
+    "results": [
+      {
+        "module": "csv/csv",
+        "language": "python",
+        "status": "passed",
+        "exit_code": 0,
+        "source": "examples/module-libraries/entries/csv_csv/main.py",
+        "source_sha256": "050bc52b2a6e18c3e5ecb7ee3c39a27394fc98d27be7fc30a3f42d023dea826b",
+        "runner_entry": "examples/module-libraries/entries/csv_csv/main.py",
+        "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+        "inputs": {
+          "examples/module-libraries/entries/csv_csv/main.py": "050bc52b2a6e18c3e5ecb7ee3c39a27394fc98d27be7fc30a3f42d023dea826b",
+          "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+          "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+          "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        },
+        "compiler_sha256": "75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe",
+        "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+        "prepared_fixture": {},
+        "seconds": 0.118,
+        "log": "/tmp/ziran-tsv-six-frontends/csv_csv.python.log",
+        "diagnostic": ""
+      },
+      {
+        "module": "csv/csv",
+        "language": "ts",
+        "status": "passed",
+        "exit_code": 0,
+        "source": "examples/module-libraries/entries/csv_csv/main.ts",
+        "source_sha256": "c47288db732c7b0b4651f2ada7701542db1f9dccd6650c283de9d7967932df1b",
+        "runner_entry": "examples/module-libraries/entries/csv_csv/main.ts",
+        "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+        "inputs": {
+          "examples/module-libraries/entries/csv_csv/main.ts": "c47288db732c7b0b4651f2ada7701542db1f9dccd6650c283de9d7967932df1b",
+          "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+          "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+          "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        },
+        "compiler_sha256": "75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe",
+        "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+        "prepared_fixture": {},
+        "seconds": 0.068,
+        "log": "/tmp/ziran-tsv-six-frontends/csv_csv.ts.log",
+        "diagnostic": ""
+      },
+      {
+        "module": "csv/csv",
+        "language": "js",
+        "status": "passed",
+        "exit_code": 0,
+        "source": "examples/module-libraries/entries/csv_csv/main.js",
+        "source_sha256": "7865c3fb6fa273c400e0d51028ac1370471cbe5445dbf05eb5297dca99815608",
+        "runner_entry": "examples/module-libraries/entries/csv_csv/main.js",
+        "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+        "inputs": {
+          "examples/module-libraries/entries/csv_csv/main.js": "7865c3fb6fa273c400e0d51028ac1370471cbe5445dbf05eb5297dca99815608",
+          "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+          "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+          "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        },
+        "compiler_sha256": "75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe",
+        "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+        "prepared_fixture": {},
+        "seconds": 0.068,
+        "log": "/tmp/ziran-tsv-six-frontends/csv_csv.js.log",
+        "diagnostic": ""
+      },
+      {
+        "module": "csv/csv",
+        "language": "lua",
+        "status": "failed",
+        "exit_code": 1,
+        "source": "examples/module-libraries/entries/csv_csv/main.lua",
+        "source_sha256": "935745869f4a06b6733088e83028f7988e8b619804343ae261de7cc99ef1c505",
+        "runner_entry": "examples/module-libraries/entries/csv_csv/main.lua",
+        "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+        "inputs": {
+          "examples/module-libraries/entries/csv_csv/main.lua": "935745869f4a06b6733088e83028f7988e8b619804343ae261de7cc99ef1c505",
+          "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+          "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+          "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        },
+        "compiler_sha256": "75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe",
+        "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+        "prepared_fixture": {},
+        "seconds": 0.068,
+        "log": "/tmp/ziran-tsv-six-frontends/csv_csv.lua.log",
+        "diagnostic": "ziran: unicode[1][0]\nstack traceback:\n\tmain.lua:20: in main chunk\n"
+      },
+      {
+        "module": "csv/csv",
+        "language": "c99",
+        "status": "passed",
+        "exit_code": 0,
+        "source": "examples/module-libraries/entries/csv_csv/main.c",
+        "source_sha256": "f04a6f4546d701c3794264878fe1bea785b5553d321a73a25af1c2ef78e31790",
+        "runner_entry": "examples/module-libraries/entries/csv_csv/main.c",
+        "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+        "inputs": {
+          "examples/module-libraries/entries/csv_csv/main.c": "f04a6f4546d701c3794264878fe1bea785b5553d321a73a25af1c2ef78e31790",
+          "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+          "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+          "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        },
+        "compiler_sha256": "75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe",
+        "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+        "prepared_fixture": {},
+        "seconds": 0.068,
+        "log": "/tmp/ziran-tsv-six-frontends/csv_csv.c99.log",
+        "diagnostic": ""
+      },
+      {
+        "module": "csv/csv",
+        "language": "java",
+        "status": "passed",
+        "exit_code": 0,
+        "source": "examples/module-libraries/entries/csv_csv/Main.java",
+        "source_sha256": "4df71ec2dfbb30ef9b440a051f6042bcc6d9e0842a9ce102bea113a8a496d083",
+        "runner_entry": "examples/module-libraries/entries/csv_csv/Main.java",
+        "module_sha256": "dcf54179687c5ecebbd0c55dc06a05a79bdc7cb2a088036fdfc4f01bf5c9e2a9",
+        "inputs": {
+          "examples/module-libraries/entries/csv_csv/Main.java": "4df71ec2dfbb30ef9b440a051f6042bcc6d9e0842a9ce102bea113a8a496d083",
+          "examples/module-libraries/entries/csv_csv/binding.c": "41c9ebdbc2fd21ebc1204445bfdd8e11806b31cd62faaba4596cf713975ac517",
+          "examples/module-libraries/entries/csv_csv/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+          "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        },
+        "compiler_sha256": "75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe",
+        "runner_sha256": "3d69ad2657b502955f7b6496c21f39c3843b5ac1a16bbf53b592d45102b35f64",
+        "prepared_fixture": {},
+        "seconds": 0.068,
+        "log": "/tmp/ziran-tsv-six-frontends/csv_csv.java.log",
+        "diagnostic": ""
+      }
+    ]
+  }
+}

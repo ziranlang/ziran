@@ -85,17 +85,20 @@ def execute(name, rows, scratch, tools, markdown_backends=False):
     markdown = name in {'commonmark', 'gfm'}
     entry = ROOT / ('modules/text/markdown_format.c' if markdown else 'modules/csv/csv.ts')
     exports = ('parseDocument, renderHtml' if markdown else
-               'parseRfc4180, formatRfc4180' if name == 'csv' else 'parse, format')
+               'parseRfc4180, formatRfc4180' if name == 'csv' else
+               'parseTsv, formatTsv' if name == 'tsv' else 'parse, format')
     lines = [f'import {{ {exports} }} from {json.dumps(str(entry))};']
     for r in rows:
         operation = 'format' if r.get('operation', '').startswith('format') else 'parse'
         call = (f'renderHtml(parseDocument({json.dumps(r["input"])}, {json.dumps(r["options"])}))' if markdown else
                 f'{operation}Rfc4180({json.dumps(r["input"])})' if name == 'csv' else
+                f'{operation}Tsv(({json.dumps(r["input"])}) as any)' if name == 'tsv' else
                 f'{operation}({json.dumps(r["input"])}, {json.dumps(delimiter)})')
         if r.get('operation') == 'roundtrip':
             call = f'parseRfc4180(formatRfc4180({json.dumps(r["input"])}))'
         rejection = ('error === "Invalid RFC 4180 CSV" || error === "csv.formatRfc4180 requires equal nonempty rows" ? "reject" : error'
-                     if name == 'csv' else '{error: String(error), message: error && error.message}')
+                     if name == 'csv' else 'error === "Invalid IANA TSV" ? "reject" : error' if name == 'tsv' else
+                     '{error: String(error), message: error && error.message}')
         lines.append(f'try {{ print(JSON.stringify({call})); }} catch (error: any) {{ print(JSON.stringify({rejection})); }}')
     source = scratch / f'{name}.ts'
     image = scratch / f'{name}.zx'

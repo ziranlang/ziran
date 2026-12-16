@@ -39,5 +39,26 @@ export function main() {
   if (!(m.parseRfc4180("").length == 0)) {
     throw new Error('m.parseRfc4180("").length');
   }
+  const tsv = m.parseTsv('Name\tText\nPaul\t"hello"\n');
+  if (!(tsv[1][1] == '"hello"')) {
+    throw new Error("tsv[1][1]");
+  }
+  if (!(m.formatTsv(tsv) == 'Name\tText\nPaul\t"hello"\n')) {
+    throw new Error("m.formatTsv(tsv)");
+  }
+  const unicode = m.parseTsv("Name\tText\r\ncafé\té😀\r\n");
+  if (!(unicode[1][0] == "café")) {
+    throw new Error("unicode[1][0]");
+  }
+  if (!(unicode[1][1] == "é😀")) {
+    throw new Error("unicode[1][1]");
+  }
+  if (!(m.formatTsv(unicode) == "Name\tText\ncafé\té😀\n")) {
+    throw new Error("m.formatTsv(unicode)");
+  }
+  const dialect = m.parse('"a\tb"\tc', "\t");
+  if (!(dialect[0][0] == "a\tb")) {
+    throw new Error("dialect[0][0]");
+  }
   print("PASS csv/csv -> modules/csv/csv.ts");
 }

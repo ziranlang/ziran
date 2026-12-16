@@ -36,6 +36,27 @@ public class Main {
         if (!(Values.equal(Library.parseRfc4180("").length, 0))) {
             throw new RuntimeException("Library.parseRfc4180(\"\").length");
         };
+        var tsv = Library.parseTsv("Name\tText\nPaul\t\"hello\"\n");
+        if (!(Values.equal(Values.get(Values.get(tsv, 1), 1), "\"hello\""))) {
+            throw new RuntimeException("tsv[1][1]");
+        };
+        if (!(Values.equal(Library.formatTsv(tsv), "Name\tText\nPaul\t\"hello\"\n"))) {
+            throw new RuntimeException("Library.formatTsv(tsv)");
+        };
+        var unicode = Library.parseTsv("Name\tText\r\ncafé\té😀\r\n");
+        if (!(Values.equal(Values.get(Values.get(unicode, 1), 0), "café"))) {
+            throw new RuntimeException("unicode[1][0]");
+        };
+        if (!(Values.equal(Values.get(Values.get(unicode, 1), 1), "é😀"))) {
+            throw new RuntimeException("unicode[1][1]");
+        };
+        if (!(Values.equal(Library.formatTsv(unicode), "Name\tText\ncafé\té😀\n"))) {
+            throw new RuntimeException("Library.formatTsv(unicode)");
+        };
+        var dialect = Library.parse("\"a\tb\"\tc", "\t");
+        if (!(Values.equal(Values.get(Values.get(dialect, 0), 0), "a\tb"))) {
+            throw new RuntimeException("dialect[0][0]");
+        };
         System.out.println("PASS csv/csv -> modules/csv/csv.ts");
     }
 }

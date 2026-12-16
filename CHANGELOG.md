@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Detect UTF-16/32 and BOM-prefixed JSON in Requests through shared strict
+  byte decoders. Compare 275 cases on all six frontends and Python native,
+  plus 29 same-image Linux/Chromium observations, with the 118-name inventory
+  unchanged. Expose neutral UTF-16/32 decode errors through the bytes core.
+
 - Use the shared binary32 rounding operation for C99 floats. Correct unaligned
   reads, writes and float bit patterns in the [Wasm benchmark adapter](plans/zx04/suites/wasm-memory.md).
 

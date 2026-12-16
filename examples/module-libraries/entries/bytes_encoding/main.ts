@@ -51,5 +51,1055 @@ export function main() {
   if (!((decoder as any).decode(new Uint8Array([169]), { stream: false }) == "é")) {
     throw new Error('decoder.decode(raw([169]), {"stream": False})');
   }
+  const wide17: any = m.decodeUtf16(new Uint8Array([]), true);
+  if (!((wide17 as any).ok == true)) {
+    throw new Error("wide17.ok");
+  }
+  if (!((wide17 as any).code == "ok")) {
+    throw new Error("wide17.code");
+  }
+  if (!((wide17 as any).offset == 0)) {
+    throw new Error("wide17.offset");
+  }
+  if (!((wide17 as any).length == 0)) {
+    throw new Error("wide17.length");
+  }
+  if (!((wide17 as any).text == "")) {
+    throw new Error("wide17.text");
+  }
+  const wide23: any = m.decodeUtf16(
+    new Uint8Array([65, 0, 233, 0, 76, 117, 61, 216, 0, 222]),
+    true
+  );
+  if (!((wide23 as any).ok == true)) {
+    throw new Error("wide23.ok");
+  }
+  if (!((wide23 as any).code == "ok")) {
+    throw new Error("wide23.code");
+  }
+  if (!((wide23 as any).offset == 10)) {
+    throw new Error("wide23.offset");
+  }
+  if (!((wide23 as any).length == 0)) {
+    throw new Error("wide23.length");
+  }
+  if (!((wide23 as any).text == "Aé界😀")) {
+    throw new Error("wide23.text");
+  }
+  const wide29: any = m.decodeUtf16(
+    new Uint8Array([
+      0, 0, 127, 0, 128, 0, 255, 7, 0, 8, 255, 215, 0, 224, 255, 255, 0, 216, 0, 220,
+      255, 219, 255, 223
+    ]),
+    true
+  );
+  if (!((wide29 as any).ok == true)) {
+    throw new Error("wide29.ok");
+  }
+  if (!((wide29 as any).code == "ok")) {
+    throw new Error("wide29.code");
+  }
+  if (!((wide29 as any).offset == 24)) {
+    throw new Error("wide29.offset");
+  }
+  if (!((wide29 as any).length == 0)) {
+    throw new Error("wide29.length");
+  }
+  const wide29bytes: any = (encoder as any).encode((wide29 as any).text);
+  if (!(wide29bytes.length == 26)) {
+    throw new Error("length(wide29bytes)");
+  }
+  if (!((wide29bytes as any)[0] == 0)) {
+    throw new Error("wide29bytes[0]");
+  }
+  if (!((wide29bytes as any)[1] == 127)) {
+    throw new Error("wide29bytes[1]");
+  }
+  if (!((wide29bytes as any)[2] == 194)) {
+    throw new Error("wide29bytes[2]");
+  }
+  if (!((wide29bytes as any)[3] == 128)) {
+    throw new Error("wide29bytes[3]");
+  }
+  if (!((wide29bytes as any)[4] == 223)) {
+    throw new Error("wide29bytes[4]");
+  }
+  if (!((wide29bytes as any)[5] == 191)) {
+    throw new Error("wide29bytes[5]");
+  }
+  if (!((wide29bytes as any)[6] == 224)) {
+    throw new Error("wide29bytes[6]");
+  }
+  if (!((wide29bytes as any)[7] == 160)) {
+    throw new Error("wide29bytes[7]");
+  }
+  if (!((wide29bytes as any)[8] == 128)) {
+    throw new Error("wide29bytes[8]");
+  }
+  if (!((wide29bytes as any)[9] == 237)) {
+    throw new Error("wide29bytes[9]");
+  }
+  if (!((wide29bytes as any)[10] == 159)) {
+    throw new Error("wide29bytes[10]");
+  }
+  if (!((wide29bytes as any)[11] == 191)) {
+    throw new Error("wide29bytes[11]");
+  }
+  if (!((wide29bytes as any)[12] == 238)) {
+    throw new Error("wide29bytes[12]");
+  }
+  if (!((wide29bytes as any)[13] == 128)) {
+    throw new Error("wide29bytes[13]");
+  }
+  if (!((wide29bytes as any)[14] == 128)) {
+    throw new Error("wide29bytes[14]");
+  }
+  if (!((wide29bytes as any)[15] == 239)) {
+    throw new Error("wide29bytes[15]");
+  }
+  if (!((wide29bytes as any)[16] == 191)) {
+    throw new Error("wide29bytes[16]");
+  }
+  if (!((wide29bytes as any)[17] == 191)) {
+    throw new Error("wide29bytes[17]");
+  }
+  if (!((wide29bytes as any)[18] == 240)) {
+    throw new Error("wide29bytes[18]");
+  }
+  if (!((wide29bytes as any)[19] == 144)) {
+    throw new Error("wide29bytes[19]");
+  }
+  if (!((wide29bytes as any)[20] == 128)) {
+    throw new Error("wide29bytes[20]");
+  }
+  if (!((wide29bytes as any)[21] == 128)) {
+    throw new Error("wide29bytes[21]");
+  }
+  if (!((wide29bytes as any)[22] == 244)) {
+    throw new Error("wide29bytes[22]");
+  }
+  if (!((wide29bytes as any)[23] == 143)) {
+    throw new Error("wide29bytes[23]");
+  }
+  if (!((wide29bytes as any)[24] == 191)) {
+    throw new Error("wide29bytes[24]");
+  }
+  if (!((wide29bytes as any)[25] == 191)) {
+    throw new Error("wide29bytes[25]");
+  }
+  const wide62: any = m.decodeUtf16(new Uint8Array([255, 254, 65, 0]), true);
+  if (!((wide62 as any).ok == true)) {
+    throw new Error("wide62.ok");
+  }
+  if (!((wide62 as any).code == "ok")) {
+    throw new Error("wide62.code");
+  }
+  if (!((wide62 as any).offset == 4)) {
+    throw new Error("wide62.offset");
+  }
+  if (!((wide62 as any).length == 0)) {
+    throw new Error("wide62.length");
+  }
+  if (!((wide62 as any).text == "﻿A")) {
+    throw new Error("wide62.text");
+  }
+  const wide68: any = m.decodeUtf16(new Uint8Array([65]), true);
+  if (!((wide68 as any).ok == false)) {
+    throw new Error("wide68.ok");
+  }
+  if (!((wide68 as any).text == "")) {
+    throw new Error("wide68.text");
+  }
+  if (!((wide68 as any).code == "truncated")) {
+    throw new Error("wide68.code");
+  }
+  if (!((wide68 as any).offset == 0)) {
+    throw new Error("wide68.offset");
+  }
+  if (!((wide68 as any).length == 1)) {
+    throw new Error("wide68.length");
+  }
+  const wide74: any = m.decodeUtf16(new Uint8Array([0, 216]), true);
+  if (!((wide74 as any).ok == false)) {
+    throw new Error("wide74.ok");
+  }
+  if (!((wide74 as any).text == "")) {
+    throw new Error("wide74.text");
+  }
+  if (!((wide74 as any).code == "truncated")) {
+    throw new Error("wide74.code");
+  }
+  if (!((wide74 as any).offset == 0)) {
+    throw new Error("wide74.offset");
+  }
+  if (!((wide74 as any).length == 2)) {
+    throw new Error("wide74.length");
+  }
+  const wide80: any = m.decodeUtf16(new Uint8Array([0, 220]), true);
+  if (!((wide80 as any).ok == false)) {
+    throw new Error("wide80.ok");
+  }
+  if (!((wide80 as any).text == "")) {
+    throw new Error("wide80.text");
+  }
+  if (!((wide80 as any).code == "surrogate")) {
+    throw new Error("wide80.code");
+  }
+  if (!((wide80 as any).offset == 0)) {
+    throw new Error("wide80.offset");
+  }
+  if (!((wide80 as any).length == 2)) {
+    throw new Error("wide80.length");
+  }
+  const wide86: any = m.decodeUtf16(new Uint8Array([0, 216, 65, 0]), true);
+  if (!((wide86 as any).ok == false)) {
+    throw new Error("wide86.ok");
+  }
+  if (!((wide86 as any).text == "")) {
+    throw new Error("wide86.text");
+  }
+  if (!((wide86 as any).code == "surrogate")) {
+    throw new Error("wide86.code");
+  }
+  if (!((wide86 as any).offset == 0)) {
+    throw new Error("wide86.offset");
+  }
+  if (!((wide86 as any).length == 2)) {
+    throw new Error("wide86.length");
+  }
+  const wide92: any = m.decodeUtf16(new Uint8Array([0, 216, 65]), true);
+  if (!((wide92 as any).ok == false)) {
+    throw new Error("wide92.ok");
+  }
+  if (!((wide92 as any).text == "")) {
+    throw new Error("wide92.text");
+  }
+  if (!((wide92 as any).code == "truncated")) {
+    throw new Error("wide92.code");
+  }
+  if (!((wide92 as any).offset == 0)) {
+    throw new Error("wide92.offset");
+  }
+  if (!((wide92 as any).length == 3)) {
+    throw new Error("wide92.length");
+  }
+  const wide98: any = m.decodeUtf16(new Uint8Array([]), false);
+  if (!((wide98 as any).ok == true)) {
+    throw new Error("wide98.ok");
+  }
+  if (!((wide98 as any).code == "ok")) {
+    throw new Error("wide98.code");
+  }
+  if (!((wide98 as any).offset == 0)) {
+    throw new Error("wide98.offset");
+  }
+  if (!((wide98 as any).length == 0)) {
+    throw new Error("wide98.length");
+  }
+  if (!((wide98 as any).text == "")) {
+    throw new Error("wide98.text");
+  }
+  const wide104: any = m.decodeUtf16(
+    new Uint8Array([0, 65, 0, 233, 117, 76, 216, 61, 222, 0]),
+    false
+  );
+  if (!((wide104 as any).ok == true)) {
+    throw new Error("wide104.ok");
+  }
+  if (!((wide104 as any).code == "ok")) {
+    throw new Error("wide104.code");
+  }
+  if (!((wide104 as any).offset == 10)) {
+    throw new Error("wide104.offset");
+  }
+  if (!((wide104 as any).length == 0)) {
+    throw new Error("wide104.length");
+  }
+  if (!((wide104 as any).text == "Aé界😀")) {
+    throw new Error("wide104.text");
+  }
+  const wide110: any = m.decodeUtf16(
+    new Uint8Array([
+      0, 0, 0, 127, 0, 128, 7, 255, 8, 0, 215, 255, 224, 0, 255, 255, 216, 0, 220, 0,
+      219, 255, 223, 255
+    ]),
+    false
+  );
+  if (!((wide110 as any).ok == true)) {
+    throw new Error("wide110.ok");
+  }
+  if (!((wide110 as any).code == "ok")) {
+    throw new Error("wide110.code");
+  }
+  if (!((wide110 as any).offset == 24)) {
+    throw new Error("wide110.offset");
+  }
+  if (!((wide110 as any).length == 0)) {
+    throw new Error("wide110.length");
+  }
+  const wide110bytes: any = (encoder as any).encode((wide110 as any).text);
+  if (!(wide110bytes.length == 26)) {
+    throw new Error("length(wide110bytes)");
+  }
+  if (!((wide110bytes as any)[0] == 0)) {
+    throw new Error("wide110bytes[0]");
+  }
+  if (!((wide110bytes as any)[1] == 127)) {
+    throw new Error("wide110bytes[1]");
+  }
+  if (!((wide110bytes as any)[2] == 194)) {
+    throw new Error("wide110bytes[2]");
+  }
+  if (!((wide110bytes as any)[3] == 128)) {
+    throw new Error("wide110bytes[3]");
+  }
+  if (!((wide110bytes as any)[4] == 223)) {
+    throw new Error("wide110bytes[4]");
+  }
+  if (!((wide110bytes as any)[5] == 191)) {
+    throw new Error("wide110bytes[5]");
+  }
+  if (!((wide110bytes as any)[6] == 224)) {
+    throw new Error("wide110bytes[6]");
+  }
+  if (!((wide110bytes as any)[7] == 160)) {
+    throw new Error("wide110bytes[7]");
+  }
+  if (!((wide110bytes as any)[8] == 128)) {
+    throw new Error("wide110bytes[8]");
+  }
+  if (!((wide110bytes as any)[9] == 237)) {
+    throw new Error("wide110bytes[9]");
+  }
+  if (!((wide110bytes as any)[10] == 159)) {
+    throw new Error("wide110bytes[10]");
+  }
+  if (!((wide110bytes as any)[11] == 191)) {
+    throw new Error("wide110bytes[11]");
+  }
+  if (!((wide110bytes as any)[12] == 238)) {
+    throw new Error("wide110bytes[12]");
+  }
+  if (!((wide110bytes as any)[13] == 128)) {
+    throw new Error("wide110bytes[13]");
+  }
+  if (!((wide110bytes as any)[14] == 128)) {
+    throw new Error("wide110bytes[14]");
+  }
+  if (!((wide110bytes as any)[15] == 239)) {
+    throw new Error("wide110bytes[15]");
+  }
+  if (!((wide110bytes as any)[16] == 191)) {
+    throw new Error("wide110bytes[16]");
+  }
+  if (!((wide110bytes as any)[17] == 191)) {
+    throw new Error("wide110bytes[17]");
+  }
+  if (!((wide110bytes as any)[18] == 240)) {
+    throw new Error("wide110bytes[18]");
+  }
+  if (!((wide110bytes as any)[19] == 144)) {
+    throw new Error("wide110bytes[19]");
+  }
+  if (!((wide110bytes as any)[20] == 128)) {
+    throw new Error("wide110bytes[20]");
+  }
+  if (!((wide110bytes as any)[21] == 128)) {
+    throw new Error("wide110bytes[21]");
+  }
+  if (!((wide110bytes as any)[22] == 244)) {
+    throw new Error("wide110bytes[22]");
+  }
+  if (!((wide110bytes as any)[23] == 143)) {
+    throw new Error("wide110bytes[23]");
+  }
+  if (!((wide110bytes as any)[24] == 191)) {
+    throw new Error("wide110bytes[24]");
+  }
+  if (!((wide110bytes as any)[25] == 191)) {
+    throw new Error("wide110bytes[25]");
+  }
+  const wide143: any = m.decodeUtf16(new Uint8Array([254, 255, 0, 65]), false);
+  if (!((wide143 as any).ok == true)) {
+    throw new Error("wide143.ok");
+  }
+  if (!((wide143 as any).code == "ok")) {
+    throw new Error("wide143.code");
+  }
+  if (!((wide143 as any).offset == 4)) {
+    throw new Error("wide143.offset");
+  }
+  if (!((wide143 as any).length == 0)) {
+    throw new Error("wide143.length");
+  }
+  if (!((wide143 as any).text == "﻿A")) {
+    throw new Error("wide143.text");
+  }
+  const wide149: any = m.decodeUtf16(new Uint8Array([65]), false);
+  if (!((wide149 as any).ok == false)) {
+    throw new Error("wide149.ok");
+  }
+  if (!((wide149 as any).text == "")) {
+    throw new Error("wide149.text");
+  }
+  if (!((wide149 as any).code == "truncated")) {
+    throw new Error("wide149.code");
+  }
+  if (!((wide149 as any).offset == 0)) {
+    throw new Error("wide149.offset");
+  }
+  if (!((wide149 as any).length == 1)) {
+    throw new Error("wide149.length");
+  }
+  const wide155: any = m.decodeUtf16(new Uint8Array([216, 0]), false);
+  if (!((wide155 as any).ok == false)) {
+    throw new Error("wide155.ok");
+  }
+  if (!((wide155 as any).text == "")) {
+    throw new Error("wide155.text");
+  }
+  if (!((wide155 as any).code == "truncated")) {
+    throw new Error("wide155.code");
+  }
+  if (!((wide155 as any).offset == 0)) {
+    throw new Error("wide155.offset");
+  }
+  if (!((wide155 as any).length == 2)) {
+    throw new Error("wide155.length");
+  }
+  const wide161: any = m.decodeUtf16(new Uint8Array([220, 0]), false);
+  if (!((wide161 as any).ok == false)) {
+    throw new Error("wide161.ok");
+  }
+  if (!((wide161 as any).text == "")) {
+    throw new Error("wide161.text");
+  }
+  if (!((wide161 as any).code == "surrogate")) {
+    throw new Error("wide161.code");
+  }
+  if (!((wide161 as any).offset == 0)) {
+    throw new Error("wide161.offset");
+  }
+  if (!((wide161 as any).length == 2)) {
+    throw new Error("wide161.length");
+  }
+  const wide167: any = m.decodeUtf16(new Uint8Array([216, 0, 0, 65]), false);
+  if (!((wide167 as any).ok == false)) {
+    throw new Error("wide167.ok");
+  }
+  if (!((wide167 as any).text == "")) {
+    throw new Error("wide167.text");
+  }
+  if (!((wide167 as any).code == "surrogate")) {
+    throw new Error("wide167.code");
+  }
+  if (!((wide167 as any).offset == 0)) {
+    throw new Error("wide167.offset");
+  }
+  if (!((wide167 as any).length == 2)) {
+    throw new Error("wide167.length");
+  }
+  const wide173: any = m.decodeUtf16(new Uint8Array([216, 0, 65]), false);
+  if (!((wide173 as any).ok == false)) {
+    throw new Error("wide173.ok");
+  }
+  if (!((wide173 as any).text == "")) {
+    throw new Error("wide173.text");
+  }
+  if (!((wide173 as any).code == "truncated")) {
+    throw new Error("wide173.code");
+  }
+  if (!((wide173 as any).offset == 0)) {
+    throw new Error("wide173.offset");
+  }
+  if (!((wide173 as any).length == 3)) {
+    throw new Error("wide173.length");
+  }
+  const wide179: any = m.decodeUtf32(new Uint8Array([]), true);
+  if (!((wide179 as any).ok == true)) {
+    throw new Error("wide179.ok");
+  }
+  if (!((wide179 as any).code == "ok")) {
+    throw new Error("wide179.code");
+  }
+  if (!((wide179 as any).offset == 0)) {
+    throw new Error("wide179.offset");
+  }
+  if (!((wide179 as any).length == 0)) {
+    throw new Error("wide179.length");
+  }
+  if (!((wide179 as any).text == "")) {
+    throw new Error("wide179.text");
+  }
+  const wide185: any = m.decodeUtf32(
+    new Uint8Array([65, 0, 0, 0, 233, 0, 0, 0, 76, 117, 0, 0, 0, 246, 1, 0]),
+    true
+  );
+  if (!((wide185 as any).ok == true)) {
+    throw new Error("wide185.ok");
+  }
+  if (!((wide185 as any).code == "ok")) {
+    throw new Error("wide185.code");
+  }
+  if (!((wide185 as any).offset == 16)) {
+    throw new Error("wide185.offset");
+  }
+  if (!((wide185 as any).length == 0)) {
+    throw new Error("wide185.length");
+  }
+  if (!((wide185 as any).text == "Aé界😀")) {
+    throw new Error("wide185.text");
+  }
+  const wide191: any = m.decodeUtf32(
+    new Uint8Array([
+      0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 0, 255, 7, 0, 0, 0, 8, 0, 0, 255, 215, 0, 0,
+      0, 224, 0, 0, 255, 255, 0, 0, 0, 0, 1, 0, 255, 255, 16, 0
+    ]),
+    true
+  );
+  if (!((wide191 as any).ok == true)) {
+    throw new Error("wide191.ok");
+  }
+  if (!((wide191 as any).code == "ok")) {
+    throw new Error("wide191.code");
+  }
+  if (!((wide191 as any).offset == 40)) {
+    throw new Error("wide191.offset");
+  }
+  if (!((wide191 as any).length == 0)) {
+    throw new Error("wide191.length");
+  }
+  const wide191bytes: any = (encoder as any).encode((wide191 as any).text);
+  if (!(wide191bytes.length == 26)) {
+    throw new Error("length(wide191bytes)");
+  }
+  if (!((wide191bytes as any)[0] == 0)) {
+    throw new Error("wide191bytes[0]");
+  }
+  if (!((wide191bytes as any)[1] == 127)) {
+    throw new Error("wide191bytes[1]");
+  }
+  if (!((wide191bytes as any)[2] == 194)) {
+    throw new Error("wide191bytes[2]");
+  }
+  if (!((wide191bytes as any)[3] == 128)) {
+    throw new Error("wide191bytes[3]");
+  }
+  if (!((wide191bytes as any)[4] == 223)) {
+    throw new Error("wide191bytes[4]");
+  }
+  if (!((wide191bytes as any)[5] == 191)) {
+    throw new Error("wide191bytes[5]");
+  }
+  if (!((wide191bytes as any)[6] == 224)) {
+    throw new Error("wide191bytes[6]");
+  }
+  if (!((wide191bytes as any)[7] == 160)) {
+    throw new Error("wide191bytes[7]");
+  }
+  if (!((wide191bytes as any)[8] == 128)) {
+    throw new Error("wide191bytes[8]");
+  }
+  if (!((wide191bytes as any)[9] == 237)) {
+    throw new Error("wide191bytes[9]");
+  }
+  if (!((wide191bytes as any)[10] == 159)) {
+    throw new Error("wide191bytes[10]");
+  }
+  if (!((wide191bytes as any)[11] == 191)) {
+    throw new Error("wide191bytes[11]");
+  }
+  if (!((wide191bytes as any)[12] == 238)) {
+    throw new Error("wide191bytes[12]");
+  }
+  if (!((wide191bytes as any)[13] == 128)) {
+    throw new Error("wide191bytes[13]");
+  }
+  if (!((wide191bytes as any)[14] == 128)) {
+    throw new Error("wide191bytes[14]");
+  }
+  if (!((wide191bytes as any)[15] == 239)) {
+    throw new Error("wide191bytes[15]");
+  }
+  if (!((wide191bytes as any)[16] == 191)) {
+    throw new Error("wide191bytes[16]");
+  }
+  if (!((wide191bytes as any)[17] == 191)) {
+    throw new Error("wide191bytes[17]");
+  }
+  if (!((wide191bytes as any)[18] == 240)) {
+    throw new Error("wide191bytes[18]");
+  }
+  if (!((wide191bytes as any)[19] == 144)) {
+    throw new Error("wide191bytes[19]");
+  }
+  if (!((wide191bytes as any)[20] == 128)) {
+    throw new Error("wide191bytes[20]");
+  }
+  if (!((wide191bytes as any)[21] == 128)) {
+    throw new Error("wide191bytes[21]");
+  }
+  if (!((wide191bytes as any)[22] == 244)) {
+    throw new Error("wide191bytes[22]");
+  }
+  if (!((wide191bytes as any)[23] == 143)) {
+    throw new Error("wide191bytes[23]");
+  }
+  if (!((wide191bytes as any)[24] == 191)) {
+    throw new Error("wide191bytes[24]");
+  }
+  if (!((wide191bytes as any)[25] == 191)) {
+    throw new Error("wide191bytes[25]");
+  }
+  const wide224: any = m.decodeUtf32(
+    new Uint8Array([255, 254, 0, 0, 65, 0, 0, 0]),
+    true
+  );
+  if (!((wide224 as any).ok == true)) {
+    throw new Error("wide224.ok");
+  }
+  if (!((wide224 as any).code == "ok")) {
+    throw new Error("wide224.code");
+  }
+  if (!((wide224 as any).offset == 8)) {
+    throw new Error("wide224.offset");
+  }
+  if (!((wide224 as any).length == 0)) {
+    throw new Error("wide224.length");
+  }
+  if (!((wide224 as any).text == "﻿A")) {
+    throw new Error("wide224.text");
+  }
+  const wide230: any = m.decodeUtf32(new Uint8Array([65]), true);
+  if (!((wide230 as any).ok == false)) {
+    throw new Error("wide230.ok");
+  }
+  if (!((wide230 as any).text == "")) {
+    throw new Error("wide230.text");
+  }
+  if (!((wide230 as any).code == "truncated")) {
+    throw new Error("wide230.code");
+  }
+  if (!((wide230 as any).offset == 0)) {
+    throw new Error("wide230.offset");
+  }
+  if (!((wide230 as any).length == 1)) {
+    throw new Error("wide230.length");
+  }
+  const wide236: any = m.decodeUtf32(new Uint8Array([65, 65]), true);
+  if (!((wide236 as any).ok == false)) {
+    throw new Error("wide236.ok");
+  }
+  if (!((wide236 as any).text == "")) {
+    throw new Error("wide236.text");
+  }
+  if (!((wide236 as any).code == "truncated")) {
+    throw new Error("wide236.code");
+  }
+  if (!((wide236 as any).offset == 0)) {
+    throw new Error("wide236.offset");
+  }
+  if (!((wide236 as any).length == 2)) {
+    throw new Error("wide236.length");
+  }
+  const wide242: any = m.decodeUtf32(new Uint8Array([65, 65, 65]), true);
+  if (!((wide242 as any).ok == false)) {
+    throw new Error("wide242.ok");
+  }
+  if (!((wide242 as any).text == "")) {
+    throw new Error("wide242.text");
+  }
+  if (!((wide242 as any).code == "truncated")) {
+    throw new Error("wide242.code");
+  }
+  if (!((wide242 as any).offset == 0)) {
+    throw new Error("wide242.offset");
+  }
+  if (!((wide242 as any).length == 3)) {
+    throw new Error("wide242.length");
+  }
+  const wide248: any = m.decodeUtf32(new Uint8Array([0, 216, 0, 0]), true);
+  if (!((wide248 as any).ok == false)) {
+    throw new Error("wide248.ok");
+  }
+  if (!((wide248 as any).text == "")) {
+    throw new Error("wide248.text");
+  }
+  if (!((wide248 as any).code == "surrogate")) {
+    throw new Error("wide248.code");
+  }
+  if (!((wide248 as any).offset == 0)) {
+    throw new Error("wide248.offset");
+  }
+  if (!((wide248 as any).length == 4)) {
+    throw new Error("wide248.length");
+  }
+  const wide254: any = m.decodeUtf32(new Uint8Array([0, 220, 0, 0]), true);
+  if (!((wide254 as any).ok == false)) {
+    throw new Error("wide254.ok");
+  }
+  if (!((wide254 as any).text == "")) {
+    throw new Error("wide254.text");
+  }
+  if (!((wide254 as any).code == "surrogate")) {
+    throw new Error("wide254.code");
+  }
+  if (!((wide254 as any).offset == 0)) {
+    throw new Error("wide254.offset");
+  }
+  if (!((wide254 as any).length == 4)) {
+    throw new Error("wide254.length");
+  }
+  const wide260: any = m.decodeUtf32(new Uint8Array([0, 0, 17, 0]), true);
+  if (!((wide260 as any).ok == false)) {
+    throw new Error("wide260.ok");
+  }
+  if (!((wide260 as any).text == "")) {
+    throw new Error("wide260.text");
+  }
+  if (!((wide260 as any).code == "range")) {
+    throw new Error("wide260.code");
+  }
+  if (!((wide260 as any).offset == 0)) {
+    throw new Error("wide260.offset");
+  }
+  if (!((wide260 as any).length == 4)) {
+    throw new Error("wide260.length");
+  }
+  const wide266: any = m.decodeUtf32(new Uint8Array([255, 255, 255, 255]), true);
+  if (!((wide266 as any).ok == false)) {
+    throw new Error("wide266.ok");
+  }
+  if (!((wide266 as any).text == "")) {
+    throw new Error("wide266.text");
+  }
+  if (!((wide266 as any).code == "range")) {
+    throw new Error("wide266.code");
+  }
+  if (!((wide266 as any).offset == 0)) {
+    throw new Error("wide266.offset");
+  }
+  if (!((wide266 as any).length == 4)) {
+    throw new Error("wide266.length");
+  }
+  const wide272: any = m.decodeUtf32(new Uint8Array([]), false);
+  if (!((wide272 as any).ok == true)) {
+    throw new Error("wide272.ok");
+  }
+  if (!((wide272 as any).code == "ok")) {
+    throw new Error("wide272.code");
+  }
+  if (!((wide272 as any).offset == 0)) {
+    throw new Error("wide272.offset");
+  }
+  if (!((wide272 as any).length == 0)) {
+    throw new Error("wide272.length");
+  }
+  if (!((wide272 as any).text == "")) {
+    throw new Error("wide272.text");
+  }
+  const wide278: any = m.decodeUtf32(
+    new Uint8Array([0, 0, 0, 65, 0, 0, 0, 233, 0, 0, 117, 76, 0, 1, 246, 0]),
+    false
+  );
+  if (!((wide278 as any).ok == true)) {
+    throw new Error("wide278.ok");
+  }
+  if (!((wide278 as any).code == "ok")) {
+    throw new Error("wide278.code");
+  }
+  if (!((wide278 as any).offset == 16)) {
+    throw new Error("wide278.offset");
+  }
+  if (!((wide278 as any).length == 0)) {
+    throw new Error("wide278.length");
+  }
+  if (!((wide278 as any).text == "Aé界😀")) {
+    throw new Error("wide278.text");
+  }
+  const wide284: any = m.decodeUtf32(
+    new Uint8Array([
+      0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 7, 255, 0, 0, 8, 0, 0, 0, 215, 255,
+      0, 0, 224, 0, 0, 0, 255, 255, 0, 1, 0, 0, 0, 16, 255, 255
+    ]),
+    false
+  );
+  if (!((wide284 as any).ok == true)) {
+    throw new Error("wide284.ok");
+  }
+  if (!((wide284 as any).code == "ok")) {
+    throw new Error("wide284.code");
+  }
+  if (!((wide284 as any).offset == 40)) {
+    throw new Error("wide284.offset");
+  }
+  if (!((wide284 as any).length == 0)) {
+    throw new Error("wide284.length");
+  }
+  const wide284bytes: any = (encoder as any).encode((wide284 as any).text);
+  if (!(wide284bytes.length == 26)) {
+    throw new Error("length(wide284bytes)");
+  }
+  if (!((wide284bytes as any)[0] == 0)) {
+    throw new Error("wide284bytes[0]");
+  }
+  if (!((wide284bytes as any)[1] == 127)) {
+    throw new Error("wide284bytes[1]");
+  }
+  if (!((wide284bytes as any)[2] == 194)) {
+    throw new Error("wide284bytes[2]");
+  }
+  if (!((wide284bytes as any)[3] == 128)) {
+    throw new Error("wide284bytes[3]");
+  }
+  if (!((wide284bytes as any)[4] == 223)) {
+    throw new Error("wide284bytes[4]");
+  }
+  if (!((wide284bytes as any)[5] == 191)) {
+    throw new Error("wide284bytes[5]");
+  }
+  if (!((wide284bytes as any)[6] == 224)) {
+    throw new Error("wide284bytes[6]");
+  }
+  if (!((wide284bytes as any)[7] == 160)) {
+    throw new Error("wide284bytes[7]");
+  }
+  if (!((wide284bytes as any)[8] == 128)) {
+    throw new Error("wide284bytes[8]");
+  }
+  if (!((wide284bytes as any)[9] == 237)) {
+    throw new Error("wide284bytes[9]");
+  }
+  if (!((wide284bytes as any)[10] == 159)) {
+    throw new Error("wide284bytes[10]");
+  }
+  if (!((wide284bytes as any)[11] == 191)) {
+    throw new Error("wide284bytes[11]");
+  }
+  if (!((wide284bytes as any)[12] == 238)) {
+    throw new Error("wide284bytes[12]");
+  }
+  if (!((wide284bytes as any)[13] == 128)) {
+    throw new Error("wide284bytes[13]");
+  }
+  if (!((wide284bytes as any)[14] == 128)) {
+    throw new Error("wide284bytes[14]");
+  }
+  if (!((wide284bytes as any)[15] == 239)) {
+    throw new Error("wide284bytes[15]");
+  }
+  if (!((wide284bytes as any)[16] == 191)) {
+    throw new Error("wide284bytes[16]");
+  }
+  if (!((wide284bytes as any)[17] == 191)) {
+    throw new Error("wide284bytes[17]");
+  }
+  if (!((wide284bytes as any)[18] == 240)) {
+    throw new Error("wide284bytes[18]");
+  }
+  if (!((wide284bytes as any)[19] == 144)) {
+    throw new Error("wide284bytes[19]");
+  }
+  if (!((wide284bytes as any)[20] == 128)) {
+    throw new Error("wide284bytes[20]");
+  }
+  if (!((wide284bytes as any)[21] == 128)) {
+    throw new Error("wide284bytes[21]");
+  }
+  if (!((wide284bytes as any)[22] == 244)) {
+    throw new Error("wide284bytes[22]");
+  }
+  if (!((wide284bytes as any)[23] == 143)) {
+    throw new Error("wide284bytes[23]");
+  }
+  if (!((wide284bytes as any)[24] == 191)) {
+    throw new Error("wide284bytes[24]");
+  }
+  if (!((wide284bytes as any)[25] == 191)) {
+    throw new Error("wide284bytes[25]");
+  }
+  const wide317: any = m.decodeUtf32(
+    new Uint8Array([0, 0, 254, 255, 0, 0, 0, 65]),
+    false
+  );
+  if (!((wide317 as any).ok == true)) {
+    throw new Error("wide317.ok");
+  }
+  if (!((wide317 as any).code == "ok")) {
+    throw new Error("wide317.code");
+  }
+  if (!((wide317 as any).offset == 8)) {
+    throw new Error("wide317.offset");
+  }
+  if (!((wide317 as any).length == 0)) {
+    throw new Error("wide317.length");
+  }
+  if (!((wide317 as any).text == "﻿A")) {
+    throw new Error("wide317.text");
+  }
+  const wide323: any = m.decodeUtf32(new Uint8Array([65]), false);
+  if (!((wide323 as any).ok == false)) {
+    throw new Error("wide323.ok");
+  }
+  if (!((wide323 as any).text == "")) {
+    throw new Error("wide323.text");
+  }
+  if (!((wide323 as any).code == "truncated")) {
+    throw new Error("wide323.code");
+  }
+  if (!((wide323 as any).offset == 0)) {
+    throw new Error("wide323.offset");
+  }
+  if (!((wide323 as any).length == 1)) {
+    throw new Error("wide323.length");
+  }
+  const wide329: any = m.decodeUtf32(new Uint8Array([65, 65]), false);
+  if (!((wide329 as any).ok == false)) {
+    throw new Error("wide329.ok");
+  }
+  if (!((wide329 as any).text == "")) {
+    throw new Error("wide329.text");
+  }
+  if (!((wide329 as any).code == "truncated")) {
+    throw new Error("wide329.code");
+  }
+  if (!((wide329 as any).offset == 0)) {
+    throw new Error("wide329.offset");
+  }
+  if (!((wide329 as any).length == 2)) {
+    throw new Error("wide329.length");
+  }
+  const wide335: any = m.decodeUtf32(new Uint8Array([65, 65, 65]), false);
+  if (!((wide335 as any).ok == false)) {
+    throw new Error("wide335.ok");
+  }
+  if (!((wide335 as any).text == "")) {
+    throw new Error("wide335.text");
+  }
+  if (!((wide335 as any).code == "truncated")) {
+    throw new Error("wide335.code");
+  }
+  if (!((wide335 as any).offset == 0)) {
+    throw new Error("wide335.offset");
+  }
+  if (!((wide335 as any).length == 3)) {
+    throw new Error("wide335.length");
+  }
+  const wide341: any = m.decodeUtf32(new Uint8Array([0, 0, 216, 0]), false);
+  if (!((wide341 as any).ok == false)) {
+    throw new Error("wide341.ok");
+  }
+  if (!((wide341 as any).text == "")) {
+    throw new Error("wide341.text");
+  }
+  if (!((wide341 as any).code == "surrogate")) {
+    throw new Error("wide341.code");
+  }
+  if (!((wide341 as any).offset == 0)) {
+    throw new Error("wide341.offset");
+  }
+  if (!((wide341 as any).length == 4)) {
+    throw new Error("wide341.length");
+  }
+  const wide347: any = m.decodeUtf32(new Uint8Array([0, 0, 220, 0]), false);
+  if (!((wide347 as any).ok == false)) {
+    throw new Error("wide347.ok");
+  }
+  if (!((wide347 as any).text == "")) {
+    throw new Error("wide347.text");
+  }
+  if (!((wide347 as any).code == "surrogate")) {
+    throw new Error("wide347.code");
+  }
+  if (!((wide347 as any).offset == 0)) {
+    throw new Error("wide347.offset");
+  }
+  if (!((wide347 as any).length == 4)) {
+    throw new Error("wide347.length");
+  }
+  const wide353: any = m.decodeUtf32(new Uint8Array([0, 17, 0, 0]), false);
+  if (!((wide353 as any).ok == false)) {
+    throw new Error("wide353.ok");
+  }
+  if (!((wide353 as any).text == "")) {
+    throw new Error("wide353.text");
+  }
+  if (!((wide353 as any).code == "range")) {
+    throw new Error("wide353.code");
+  }
+  if (!((wide353 as any).offset == 0)) {
+    throw new Error("wide353.offset");
+  }
+  if (!((wide353 as any).length == 4)) {
+    throw new Error("wide353.length");
+  }
+  const wide359: any = m.decodeUtf32(new Uint8Array([255, 255, 255, 255]), false);
+  if (!((wide359 as any).ok == false)) {
+    throw new Error("wide359.ok");
+  }
+  if (!((wide359 as any).text == "")) {
+    throw new Error("wide359.text");
+  }
+  if (!((wide359 as any).code == "range")) {
+    throw new Error("wide359.code");
+  }
+  if (!((wide359 as any).offset == 0)) {
+    throw new Error("wide359.offset");
+  }
+  if (!((wide359 as any).length == 4)) {
+    throw new Error("wide359.length");
+  }
+  const wide365: any = m.decodeUtf16([-1], true);
+  if (!((wide365 as any).ok == false)) {
+    throw new Error("wide365.ok");
+  }
+  if (!((wide365 as any).code == "byte")) {
+    throw new Error("wide365.code");
+  }
+  if (!((wide365 as any).offset == 0)) {
+    throw new Error("wide365.offset");
+  }
+  if (!((wide365 as any).length == 1)) {
+    throw new Error("wide365.length");
+  }
+  const wide370: any = m.decodeUtf16([256], true);
+  if (!((wide370 as any).ok == false)) {
+    throw new Error("wide370.ok");
+  }
+  if (!((wide370 as any).code == "byte")) {
+    throw new Error("wide370.code");
+  }
+  if (!((wide370 as any).offset == 0)) {
+    throw new Error("wide370.offset");
+  }
+  if (!((wide370 as any).length == 1)) {
+    throw new Error("wide370.length");
+  }
+  const wide375: any = m.decodeUtf16([0.5], true);
+  if (!((wide375 as any).ok == false)) {
+    throw new Error("wide375.ok");
+  }
+  if (!((wide375 as any).code == "byte")) {
+    throw new Error("wide375.code");
+  }
+  if (!((wide375 as any).offset == 0)) {
+    throw new Error("wide375.offset");
+  }
+  if (!((wide375 as any).length == 1)) {
+    throw new Error("wide375.length");
+  }
+  const wide380: any = m.decodeUtf16([65, 0, 999], true);
+  if (!((wide380 as any).ok == false)) {
+    throw new Error("wide380.ok");
+  }
+  if (!((wide380 as any).code == "byte")) {
+    throw new Error("wide380.code");
+  }
+  if (!((wide380 as any).offset == 2)) {
+    throw new Error("wide380.offset");
+  }
+  if (!((wide380 as any).length == 1)) {
+    throw new Error("wide380.length");
+  }
   print("PASS bytes/encoding -> modules/bytes/encoding.c");
 }

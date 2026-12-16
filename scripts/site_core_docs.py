@@ -2,7 +2,7 @@
 
 # The example source is the runnable file itself. Verify its stdout with --check-examples.
 EXAMPLES = {
-    'bytes': ('hex', 'Round-trip a byte sequence', 'Each byte becomes two hex digits. Decoding the third pair, 80, gives the original value 128.', '000f80ff\n128'),
+    'bytes': ('hex', 'Decode bytes and explicit-endian Unicode', 'Hex decoding restores byte 128. The UTF-16 decoder reads little-endian bytes, including an astral surrogate pair. Check ok before using text; an incomplete pair returns a byte-span error.', '000f80ff\n128\nAé😀\ntruncated'),
     'color': ('rgb', 'Build a CSS accent color', 'Pass red, green and blue channels in that order. Each channel occupies two digits of the returned hex color.', '#ff0080'),
     'crypto': ('sha256', 'Hash a short message', 'Hash the three letters abc and compare the complete hexadecimal digest. Use digestSha256 for a byte array.', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'),
     'csv': ('csv', 'Change the delimiter without splitting a city name', 'The parser keeps the quoted comma inside one field. Formatting the rows with a pipe leaves that comma intact.', 'Lima, Peru\ncity|region\nLima, Peru|PE'),
@@ -33,7 +33,7 @@ NOTES = {
     'bytes/array': 'Check that every item is an integer from 0 through 255. An empty array is valid.',
     'bytes/base64url': 'Encode unpadded URL-safe Base64. Decoding requires canonical input within the supplied byte limit and returns undefined on failure.',
     'bytes/buffer': 'Create, allocate or concatenate byte buffers. Read integers in big-endian order and convert text with the listed encodings.',
-    'bytes/encoding': 'Encode or decode UTF-8. For streamed input, call decode with stream enabled and finish with an empty decode call to flush partial characters.',
+    'bytes/encoding': 'TextEncoder and TextDecoder handle UTF-8; flush streamed input with an empty decode call. decodeUtf16 and decodeUtf32 take integer bytes and an explicit littleEndian flag. Check ok, then read text or the neutral code, offset and length in bytes. They preserve a leading BOM and reject malformed input without replacement or streaming.',
     'bytes/hex': 'Encode as lowercase hex or accept either case on input. Decoding an odd number of digits or a non-hex character returns undefined. The length check counts digits.',
     'color/rgb': 'Convert three channel values from 0 through 255 to a six-digit color string with a leading #.',
     'crypto/blake2b': 'Compute a BLAKE2b digest with a requested size in bytes. Supply a key for keyed hashing.',

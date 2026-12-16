@@ -128,6 +128,50 @@ CASES['bytes/encoding'] = [
     ('decoder.decode(raw([195]), {"stream": True})', ''),
     ('decoder.decode(raw([169]), {"stream": False})', 'é'),
 ]
+
+# CPython's strict codecs provide independent Unicode values and byte spans.
+# Encoding selection and BOM removal are deliberately outside this core API.
+def wide_case(expression, fields):
+    name = 'wide' + str(len(CASES['bytes/encoding']))
+    CASES['bytes/encoding'].append((name + ' = ' + expression, None))
+    CASES['bytes/encoding'].extend((name + '.' + key, value) for key, value in fields.items())
+    return name
+
+
+for encoding, decoder_name, little in [
+        ('utf-16-le', 'decodeUtf16', True), ('utf-16-be', 'decodeUtf16', False),
+        ('utf-32-le', 'decodeUtf32', True), ('utf-32-be', 'decodeUtf32', False)]:
+    for text in ['', 'Aé界😀', '\x00\x7f\u0080\u07ff\u0800\ud7ff\ue000\uffff\U00010000\U0010ffff', '\ufeffA']:
+        data = list(text.encode(encoding))
+        fields = dict(ok=True, code='ok', offset=len(data), length=0)
+        if chr(0) not in text:
+            fields['text'] = text
+        name = wide_case(f'm.{decoder_name}(raw({data}), {little})', fields)
+        if chr(0) in text:
+            # Compare every UTF-8 byte, including NUL, without an invalid C
+            # universal-character name or Lua Unicode escape in a literal.
+            vector('bytes/encoding', f'encoder.encode({name}.text)', text.encode('utf-8'), name+'bytes')
+    unit = 2 if '16' in encoding else 4
+    order = 'little' if little else 'big'
+    malformed = [b'A' * n for n in range(1, unit)]
+    malformed += [code.to_bytes(unit, order) for code in [0xd800, 0xdc00]]
+    if unit == 2:
+        malformed += [b'\x00\xd8\x41\x00' if little else b'\xd8\x00\x00\x41']
+        malformed += [(0xd800).to_bytes(2, order) + b'A']
+    else:
+        malformed += [code.to_bytes(4, order) for code in [0x110000, 0xffffffff]]
+    for data in malformed:
+        try:
+            data.decode(encoding)
+            raise AssertionError('invalid reference fixture')
+        except UnicodeDecodeError as error:
+            code = ('truncated' if 'truncated' in error.reason or 'unexpected end' in error.reason
+                    else 'surrogate' if 'surrogate' in error.reason or unit == 2 else 'range')
+            wide_case(f'm.{decoder_name}(raw({list(data)}), {little})',
+                      dict(ok=False, text='', code=code, offset=error.start, length=error.end-error.start))
+for invalid in [[-1], [256], [0.5], [65, 0, 999]]:
+    wide_case(f'm.decodeUtf16({invalid}, True)',
+              dict(ok=False, code='byte', offset=len(invalid)-1, length=1))
 for module in ('ed25519', 'mldsa44'):
     CASES[module + '/keys'] = [
         ('generated = m.generate()', None), ('generated.ok', True),

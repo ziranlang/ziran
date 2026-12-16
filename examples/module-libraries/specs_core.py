@@ -1,4 +1,5 @@
 """Real data transformations and state changes from the published shared SDK entries."""
+import json
 CASES = {
     'math/math': [('m.gcd(84, 30)', 6), ('m.lcm(6, 14)', 42), ('m.isqrt(81)', 9), ('m.clamp(12, 0, 10)', 10)],
     'color/rgb': [('m.rgb(255, 0, 128)', '#ff0080')],
@@ -10,6 +11,25 @@ CASES = {
     'json/json': [('value = m.mergeObject({"retained": 7, "count": 1}, {"count": 42})', None), ('value.retained', 7), ('value.count', 42), ('m.isObject(value)', True)],
     'json/members': [('members = m.objectMembers(\'{"n":1e2,"n":3}\')', None), ('members[0].text', '1e2'), ('members[1].name', 'n'), ('m.memberText(members, "n")', '1e2')],
     'json/patch': [('value = m.mergePatch({"nested": {"a": 1}, "old": 9}, {"nested": {"b": 2}, "old": None})', None), ('value.nested.a', 1), ('value.nested.b', 2)],
+    'json/diagnostics': [
+        ('valid = m.validate(\'{"n":1e9999,"n":[true,false,null,"\\\\uD800"]}\')', None),
+        ('valid.ok', True), ('valid.code', 'ok'),
+        ('astral = m.validate(\'{"😀": 1,}\')', None),
+        ('astral.ok', False), ('astral.code', 'trailing-object-comma'), ('astral.offset', 8),
+        ('m.validate(\'[1,\\n 2 x]\').offset', 7),
+        ('m.validate(\'[1,\\n 2 x]\').code', 'comma'),
+        ('m.validate(\'{"a" 1}\').code', 'colon'),
+        ('m.validate(\'{a:1}\').code', 'key'),
+        ('m.validate(\'[1,]\').code', 'trailing-array-comma'),
+        ('m.validate(\'"\\\\q"\').code', 'escape'),
+        ('m.validate(\'"\\\\u00X0"\').code', 'unicode-escape'),
+        ('m.validate(\'"unfinished\').code', 'string-end'),
+        ('m.validate(\'"line\\nfeed"\').code', 'control'),
+        ('m.validate("01").code', 'extra'),
+        ('m.validate("NaN").code', 'value'),
+        ('m.validate("").code', 'value'),
+        ('m.validate("[]  ").offset', 4),
+    ],
     'text/ascii': [('m.trim("  ZX  ")', 'ZX'), ('m.equalIgnoringCase("Ziran", "ZIRAN")', True), ('m.integer("42")', 42)],
     'text/concat': [('m.concat(["shared", " ", "ZX"])', 'shared ZX')],
     'text/utf8': [('m.byteLength("café")', 5), ('encoded = m.encodeUtf8("café")', None), ('encoded[3]', 195), ('m.decodeUtf8(encoded)', 'café'), ('m.displayWidth("界", False)', 2)],
@@ -33,3 +53,15 @@ CASES = {
     'raylib/raylib': [('m.CheckCollisionRecs({"x": 0, "y": 0, "width": 10, "height": 10}, {"x": 5, "y": 5, "width": 10, "height": 10})', True), ('m.CheckCollisionRecs({"x": 0, "y": 0, "width": 2, "height": 2}, {"x": 5, "y": 5, "width": 2, "height": 2})', False), ('m.ColorLerpRGBA(4278190335, 65535, 1)', 65535)],
     'raylib/raygui': [('m.GuiSetState(2)', None), ('m.GuiGetState()', 2), ('m.GuiLock()', None), ('m.GuiIsLocked()', True), ('m.GuiUnlock()', None), ('m.GuiIsLocked()', False), ('m.GuiSetStyle(0, 0, 123456)', None), ('m.GuiGetStyle(0, 0)', 123456)],
 }
+
+for count, leaf, expected in [(512, '0', True), (513, '0', False),
+                              (512, '[]', True), (513, '[]', False)]:
+    document = '[' * count + leaf + ']' * count
+    CASES['json/diagnostics'].append(('m.validate(' + json.dumps(document) + ').ok', expected))
+
+for document in ['{"a":01}', '{"a":NaN}', '{"a":"\\q"}', '{"a":[1,]}']:
+    CASES['json/members'].append(('is_undefined(m.objectMembers(' + json.dumps(document) + '))', True))
+CASES['json/members'] += [
+    ('unicode = m.objectMembers(\'{"😀":"café"}\')', None),
+    ('unicode[0].name', '😀'), ('unicode[0].text', '"café"'),
+]

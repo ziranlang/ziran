@@ -8,4 +8,11 @@ members = m.objectMembers("{\"n\":1e2,\"n\":3}")
 assert members[0].text == "1e2", "members[0].text"
 assert members[1].name == "n", "members[1].name"
 assert m.memberText(members, "n") == "1e2", "m.memberText(members, \"n\")"
+assert m._isUndefined(m.objectMembers("{\"a\":01}")) == True, "is_undefined(m.objectMembers(\"{\\\"a\\\":01}\"))"
+assert m._isUndefined(m.objectMembers("{\"a\":NaN}")) == True, "is_undefined(m.objectMembers(\"{\\\"a\\\":NaN}\"))"
+assert m._isUndefined(m.objectMembers("{\"a\":\"\\q\"}")) == True, "is_undefined(m.objectMembers(\"{\\\"a\\\":\\\"\\\\q\\\"}\"))"
+assert m._isUndefined(m.objectMembers("{\"a\":[1,]}")) == True, "is_undefined(m.objectMembers(\"{\\\"a\\\":[1,]}\"))"
+unicode = m.objectMembers("{\"😀\":\"café\"}")
+assert unicode[0].name == "😀", "unicode[0].name"
+assert unicode[0].text == "\"café\"", "unicode[0].text"
 print("PASS json/members -> modules/json/members.ts")

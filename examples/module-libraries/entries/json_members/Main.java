@@ -14,6 +14,34 @@ public class Main {
         if (!(Values.equal(Library.memberText(members, "n"), "1e2"))) {
             throw new RuntimeException("Library.memberText(members, \"n\")");
         };
+        if (!(Values.equal(
+                Library._isUndefined(Library.objectMembers("{\"a\":01}")), true))) {
+            throw new RuntimeException(
+                "is_undefined(Library.objectMembers(\"{\\\"a\\\":01}\"))");
+        };
+        if (!(Values.equal(
+                Library._isUndefined(Library.objectMembers("{\"a\":NaN}")), true))) {
+            throw new RuntimeException(
+                "is_undefined(Library.objectMembers(\"{\\\"a\\\":NaN}\"))");
+        };
+        if (!(Values.equal(
+                Library._isUndefined(Library.objectMembers("{\"a\":\"\\q\"}")),
+                true))) {
+            throw new RuntimeException(
+                "is_undefined(Library.objectMembers(\"{\\\"a\\\":\\\"\\\\q\\\"}\"))");
+        };
+        if (!(Values.equal(
+                Library._isUndefined(Library.objectMembers("{\"a\":[1,]}")), true))) {
+            throw new RuntimeException(
+                "is_undefined(Library.objectMembers(\"{\\\"a\\\":[1,]}\"))");
+        };
+        var unicode = Library.objectMembers("{\"😀\":\"café\"}");
+        if (!(Values.equal(Values.get(unicode, 0).name, "😀"))) {
+            throw new RuntimeException("unicode[0].name");
+        };
+        if (!(Values.equal(Values.get(unicode, 0).text, "\"café\""))) {
+            throw new RuntimeException("unicode[0].text");
+        };
         System.out.println("PASS json/members -> modules/json/members.ts");
     }
 }

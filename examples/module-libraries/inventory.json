@@ -506,6 +506,13 @@
     "example": true
   },
   {
+    "module": "json/diagnostics",
+    "source": "json/diagnostics.c",
+    "package": "ziran/json",
+    "entry": "diagnostics",
+    "example": true
+  },
+  {
     "module": "kanban/kanban",
     "source": "kanban/kanban.ts",
     "package": "ziran/kanban",

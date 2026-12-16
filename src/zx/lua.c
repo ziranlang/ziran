@@ -369,11 +369,6 @@ static void describe(ZxRuntime *r, char *out, size_t size, uint32_t name,
   free(text);
 }
 
-static int is_lua_function(ZxRuntime *r, ZxValue fn) {
-  return fn.heap->builtin == ZX_HEAP_CLOSURE &&
-         r->program.functions[fn.heap->function].result == ZX_RESULT_LUA;
-}
-
 /* ZX parameters typed as arrays or records receive a copy of a Lua
    table: its sequence 1..#t as a zero-based array, or its string keys. */
 static ZxValue table_array(ZxRuntime *r, ZxValue table) {
@@ -414,14 +409,14 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count,
     zx_scratch_end(r, &scratch);
     return result;
   }
-  if (fn.heap->builtin == ZX_HEAP_CLOSURE && !is_lua_function(r, fn)) {
-    ZxFunction *f = &r->program.functions[fn.heap->function];
-    for (size_t i = 0; i < count; i++) {
-      /* Decode only a declared text parameter. Dynamic values retain bytes. */
-      if (i < f->arity && f->parameters[i] == ZX_STRING) {
+  if (fn.heap->builtin == ZX_HEAP_CLOSURE) {
+    /* Only declared parameters request conversions. Argument packs, dynamic
+     * values and any extra arguments retain their original representation. */
+    const ZxFunction *f = &r->program.functions[fn.heap->function];
+    for (size_t i = 0; i < count && i < f->arity; i++) {
+      if (f->parameters[i] == ZX_STRING) {
         args[i] = zx_lua_text(r, args[i]);
-      }
-      if (args[i].type == ZX_TABLE && i < f->arity) {
+      } else if (args[i].type == ZX_TABLE) {
         if (f->parameters[i] == ZX_ARRAY) {
           args[i] = table_array(r, args[i]);
         } else if (f->parameters[i] == ZX_OBJECT) {

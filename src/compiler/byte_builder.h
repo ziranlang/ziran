@@ -5,7 +5,7 @@
    target a private byte buffer. Calls check the actual native function, not
    the name used to load it. A miss can therefore restart at function entry. */
 static int byte_builder_candidate(const ZxFunction *f) {
-  if (f->result != ZX_RESULT_LUA || f->arity || f->locals || !f->registers ||
+  if (f->result != ZX_RESULT_PACK || f->arity || f->locals || !f->registers ||
       f->registers > 64 || f->length < 6 || f->length > 128) {
     return 0;
   }

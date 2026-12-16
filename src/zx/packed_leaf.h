@@ -64,7 +64,7 @@ static inline int zx_analyze_pack(const ZxProgram *p, const ZxFunction *f,
                                   ZxPackedLeaf *leaf) {
   if (!f->code || f->arity != 1 ||
       (f->parameters[0] != 255 && f->parameters[0] != ZX_ARRAY) ||
-      f->result == ZX_RESULT_LUA || f->result == ZX_RESULT_ASYNC || f->length > 160 ||
+      f->result == ZX_RESULT_PACK || f->result == ZX_RESULT_ASYNC || f->length > 160 ||
       f->registers > ZX_PACK_REGS) {
     return 0;
   }

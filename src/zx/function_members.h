@@ -448,7 +448,7 @@ static ZxValue invoke_wrapped(ZxRuntime *r, ZxValue fn, ZxValue receiver,
 #ifdef ZIRAN_POSIX_RUNNER
     ZxModuleSpan *span = NULL;
     if (zx_execution_profile &&
-        (body->numeric || (!body->native && body->result != ZX_RESULT_LUA &&
+        (body->numeric || (!body->native && body->result != ZX_RESULT_PACK &&
                            ((ZxClosureHeap *)saved[0].heap)->scalar_cache))) {
       span = zx_module_enter(r, saved[0].heap->function,
                              body->numeric ? "aot-numeric" : "packed-numeric");
@@ -456,7 +456,7 @@ static ZxValue invoke_wrapped(ZxRuntime *r, ZxValue fn, ZxValue receiver,
 #endif
     if (body->numeric) {
       result = body->numeric(r, saved[0], args, n);
-    } else if (!body->native && body->result != ZX_RESULT_LUA) {
+    } else if (!body->native && body->result != ZX_RESULT_PACK) {
       const ZxPackedLeaf *leaf = ((ZxClosureHeap *)saved[0].heap)->scalar_cache;
       if (leaf) {
         zx_run_numeric_args(r, saved[0], args, n, leaf, &result);

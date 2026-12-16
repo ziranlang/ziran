@@ -77,7 +77,7 @@ static int enqueue(Dump *dump, uint32_t index) {
     return 0;
   }
   const ZxFunction *fn = &dump->source->functions[index];
-  if (fn->module != dump->module || fn->result != ZX_RESULT_LUA) {
+  if (fn->module != dump->module || fn->result != ZX_RESULT_PACK) {
     return 0;
   }
   if (dump->functions[index] == UINT32_MAX) {
@@ -211,7 +211,7 @@ ZxValue lua_dump(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   ZxProgram *p = &r->program;
   uint32_t index = value.heap->function;
   if (value.heap->builtin != ZX_HEAP_CLOSURE || index >= p->function_count ||
-      p->functions[index].result != ZX_RESULT_LUA ||
+      p->functions[index].result != ZX_RESULT_PACK ||
       p->functions[index].captures != 1) {
     zx_error("unable to dump given function");
   }
@@ -305,7 +305,7 @@ ZxValue lua_load_binary(ZxRuntime *r, const char *text, size_t length,
   }
   for (uint32_t i = 0; ok && i < chunk->function_count; i++) {
     ZxFunction *fn = &chunk->functions[i];
-    ok = fn->result == ZX_RESULT_LUA && fn->captures && string_ref(&dump, &fn->name);
+    ok = fn->result == ZX_RESULT_PACK && fn->captures && string_ref(&dump, &fn->name);
     for (uint32_t j = 0; ok && j < fn->length; j++) {
       ok = relocate(&dump, fn, &fn->code[j], module, functions, 0);
     }

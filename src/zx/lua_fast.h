@@ -234,7 +234,7 @@ static inline ZxValue zx_lua_invoke(ZxRuntime *r, unsigned flags, ZxValue fn,
        zx_lua_is_pack(args[count - 1])) ||
       (fn.heap->builtin != ZX_HEAP_NATIVE &&
        (fn.heap->builtin != ZX_HEAP_CLOSURE ||
-        r->program.functions[fn.heap->function].result != ZX_RESULT_LUA))) {
+        r->program.functions[fn.heap->function].result != ZX_RESULT_PACK))) {
     return zx_lua_call(r, flags, fn, args, count);
   }
   if (fn.heap->builtin == ZX_HEAP_NATIVE && fn.heap->function < r->native_count &&

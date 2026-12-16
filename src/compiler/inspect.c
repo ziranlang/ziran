@@ -20,7 +20,7 @@ static const char *type_name(unsigned char type) {
   if (type <= ZX_NULL) {
     return names[type];
   }
-  if (type == ZX_RESULT_LUA) {
+  if (type == ZX_RESULT_PACK) {
     return "variadic";
   }
   if (type == ZX_RESULT_ASYNC) {

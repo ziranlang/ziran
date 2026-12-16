@@ -10,7 +10,7 @@ ZxValue zx_lua_compile(ZxRuntime *, const char *, size_t, const char *, const ch
 static ZxFunction *lua_function(ZxRuntime *r, ZxValue fn) {
   if (fn.type == ZX_FUNCTION && fn.heap->builtin == ZX_HEAP_CLOSURE) {
     ZxFunction *function = &r->program.functions[fn.heap->function];
-    if (function->result == ZX_RESULT_LUA) {
+    if (function->result == ZX_RESULT_PACK) {
       return function;
     }
   }

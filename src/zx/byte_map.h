@@ -26,7 +26,8 @@ static inline int zx_byte_map(ZxRuntime *r, ZxValue fn, unsigned first, unsigned
 
   enum { MAX_SLOTS = 64 };
 
-  if (f->result != ZX_RESULT_LUA || f->native || f->registers > MAX_SLOTS || !f->code) {
+  if (f->result != ZX_RESULT_PACK || f->native || f->registers > MAX_SLOTS ||
+      !f->code) {
     return 0;
   }
   /* A zero dependency denotes a constant. Each positive number identifies a

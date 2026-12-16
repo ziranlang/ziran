@@ -10,7 +10,7 @@ static int zx_byte_builder(ZxRuntime *r, ZxFrame *frame, const ZxFunction *fn,
                            uint32_t pc, ZxValue *result) {
   const ZxInstruction *code = fn->code;
   uint32_t slots = frame->nregisters, dest = code[pc].args[0];
-  if (dest >= slots || slots > 64 || fn->result != ZX_RESULT_LUA ||
+  if (dest >= slots || slots > 64 || fn->result != ZX_RESULT_PACK ||
       r->lua_debug_event || r->depth >= 508) {
     return 0;
   }

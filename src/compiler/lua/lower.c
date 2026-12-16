@@ -1097,7 +1097,7 @@ static void start_function(Emit *e, Frontend *f, SourceModule *m, LuaFunction *s
   ZxFunction *fn = output(e);
   *fn = (ZxFunction){.name = frontend_name(f, source->name),
                      .module = (uint32_t)m->index,
-                     .result = ZX_RESULT_LUA};
+                     .result = ZX_RESULT_PACK};
   e->block = -1;
   enter_block(e);
 }

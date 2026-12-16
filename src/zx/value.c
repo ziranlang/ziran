@@ -1429,7 +1429,7 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   case 3:
     return zx_number(x / y);
   case 4:
-    return zx_number(fmod(x, y));
+    return zx_number(zx_number_remainder(x, y));
   case 5:
     return zx_number(isinf(y) && fabs(x) == 1 ? NAN : pow(x, y));
   case 6:

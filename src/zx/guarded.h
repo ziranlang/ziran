@@ -1,6 +1,7 @@
 #ifndef ZIRAN_ZX_GUARDED_H
 #define ZIRAN_ZX_GUARDED_H
 #include "heap.h"
+#include "i32.h"
 #include "guard_ids.h"
 #include "numeric_views.h"
 #include "lua_ops.h"
@@ -113,7 +114,7 @@ ZX_TRACE_INLINE int zx_guard_number(unsigned op, double x, double y, double *val
     *value = x != 0 && !isnan(x);
     return 1;
   case ZX_TRACE_REMAINDER:
-    *value = fmod(x, y);
+    *value = zx_number_remainder(x, y);
     return 1;
   case ZX_TRACE_PLAIN + 0:
     *value = x + y;

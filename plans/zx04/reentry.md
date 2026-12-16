@@ -84,3 +84,65 @@ Both LLVM and Cranelift AOT passed freestanding ARM64 checks under QEMU.
 Real exception unwinding, collection and recursive entry were tested on
 Linux x86-64. This experiment leaves suspension, arbitrary host reentry,
 retirement before process exit, Android and the Shovey performance gate open.
+
+## Remainder and call costs
+
+The [raw measurements](remainder-samples.json) cover three separate sets of
+16 rotating process launches per variant on Linux x86-64. Each launch had
+to reproduce every output. Compare variants within a set. The checkout was
+under concurrent development. Image, runner and library hashes identify the
+measured artifacts. All times are milliseconds through process exit.
+
+First, change one group of functions at a time in the numeric benchmark's
+generated C. Reuse the captured driver and the typed C objects from the same
+reopened graph. The driver has eight dynamic remainder sites, six inside its
+200,000-iteration arithmetic loop. The two calls in `difference` go to
+`poly`. The indirect call in `apply` goes to either `poly` or `delta`.
+
+| Experiment | Median | Wins over base |
+| --- | ---: | ---: |
+| Unchanged driver and ordinary SDK calls | 43.461 | |
+| Inline Number checks and `fmod` at the eight sites | 43.099 | 11/16 |
+| Also use integer remainder for exact unsigned words | 38.490 | 16/16 |
+| Only typed `poly` and `delta` | 47.805 | 1/16 |
+| Both leaves and typed `difference` | 37.202 | 16/16 |
+| Both leaves and typed `apply` | 39.965 | 14/16 |
+| Both leaves and both typed callers | 31.894 | 15/16 |
+| All four typed bodies plus the integer remainder experiment | 26.129 | 16/16 |
+
+The leaf wrappers alone increased costs. Lowering callers together with their
+callees lets the internal calls pass doubles directly. These experiments
+change both the wrapper traffic and the generated bodies. They do not give
+an isolated cost per call. The driver with experimental wrappers stays in
+the lab.
+
+Next, compare the actual SDK before and after changing Number remainder. The
+first implementation converted exact positive words to integers and used
+`fmod` otherwise. It regressed packaged Adler-32 from 20.675 to 24.418 ms,
+winning just one pair. The retained implementation first checks whether a
+nonnegative dividend is below a positive divisor or needs one subtraction.
+This preserves negative zero and avoids division for both Adler accumulators.
+Larger exact positive words use integer remainder. Other cases still use
+`fmod`. Coercion, BigInt and language-specific floor operations are unchanged.
+
+| SDK workload | Before | With reduction | Wins |
+| --- | ---: | ---: | ---: |
+| Numeric, portable | 149.883 | 148.412 | 12/16 |
+| Numeric, packaged C | 43.103 | 41.265 | 14/16 |
+| Adler-32, portable | 68.043 | 52.735 | 16/16 |
+| Adler-32, packaged C | 20.715 | 14.360 | 16/16 |
+
+Both workloads kept identical generated C across each pair of builds. The
+numeric library itself was identical. Its dynamic remainder calls enter the
+runner. The checksum library incorporates the shared helper in a guarded loop.
+For this checksum, fill a 65,536-byte view at offset seven with `(i*17+3)%256`
+using view indices, set byte 151 to each round from 0 to 23 and sum the 24
+Adler-32 values. Node, zlib and ZX agreed on 42,129,994,452. The earlier
+[scan experiment](native-probe.md) filled the backing store before slicing.
+
+A separate 537-line comparison against Node covered signed zeros, infinities,
+NaNs, fractional operands, integer boundaries, loops and observable coercion.
+Portable web, portable C and packaged C agreed. With undefined behavior and
+float-cast overflow sanitizers enabled, 1.2 million comparisons matched `fmod`
+bit for bit or returned NaN on both sides. No Shovey timing follows from
+these Number workloads.

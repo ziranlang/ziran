@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Speed up Number remainder in the portable executor and guarded native loops
+  for small positive sums and exact unsigned integers. Preserve negative zero,
+  fractional operands and coercion behavior. See the [measurements](plans/zx04/reentry.md#remainder-and-call-costs).
+
 - Extend the [ZX backend comparison](plans/zx04/reentry.md) with original
   Wasm and native C controls, recursive callbacks, exceptions, garbage
   collection and an experimental switch from portable to compiled calls.

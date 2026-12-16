@@ -11,6 +11,7 @@ import {
   step,
   variable,
   member,
+  value,
   type Expr,
   type Arg
 } from "./expressions.ts";
@@ -97,6 +98,64 @@ const nestedSetup = (axes: Expr, ...options: Arg[]) => [
 ];
 const nestedAxes = array(array(1), array(0, 2));
 export const numpyIndexCases = [
+  ...["s_", "index_exp"].flatMap((name) =>
+    [
+      2,
+      null,
+      "key",
+      array(1, 2),
+      field(np("array", array(1, 2)), "shape"),
+      field(np("array", 7), "shape")
+    ].map((key, i) =>
+      probe(
+        name,
+        expr(
+          "[isinstance(result, tuple), result is key, len(result) if isinstance(result, tuple) else -1, result[0] is key if isinstance(result, tuple) and len(result) == 1 else False]",
+          "[!!(result != null && result.$tuple), result === key, result != null && result.$tuple ? result.length : -1, !!(result != null && result.$tuple && result.length === 1 && result[0] === key)]",
+          'table.array(type(result) == "table" and result["$tuple"] == true, result == key, type(result) == "table" and result["$tuple"] and #result or -1, type(result) == "table" and result["$tuple"] == true and #result == 1 and result[1] == key)',
+          'zx_list(zx_bool(!zx_equal(result,zx_null()) && zx_truth(zx_get(result,"$tuple"))),zx_bool(zx_equal(result,key)),!zx_equal(result,zx_null()) && zx_truth(zx_get(result,"$tuple"))?zx(zx_length(result)):zx(-1),zx_bool(!zx_equal(result,zx_null()) && zx_truth(zx_get(result,"$tuple")) && zx_length(result)==1 && zx_equal(zx_get(result,0),key)))'
+        ),
+        [
+          assign("key", { ...value(key), c: `zx(${value(key).c})` }),
+          assign("result", {
+            ...method(member("np", name), "__getitem__", variable("key")),
+            py: `np.${name}[key]`
+          })
+        ],
+        `index-expression-${name}-key-${i}`
+      )
+    )
+  ),
+  ...["s_", "index_exp"].flatMap((name) =>
+    [
+      [null, null, 1],
+      [1, 7, 2],
+      [null, null, -1],
+      [-100, 100, 3]
+    ].map((bounds, i) => {
+      const [start, stop, stride] = bounds;
+      return probe(
+        name,
+        array(
+          field(variable("selected"), "start"),
+          field(variable("selected"), "stop"),
+          field(variable("selected"), "step"),
+          method(variable("selected"), "indices", 8)
+        ),
+        [
+          assign("result", {
+            ...method(member("np", name), "__getslice__", start, stop, stride),
+            py: `np.${name}[${start ?? ""}:${stop ?? ""}:${stride}]`
+          }),
+          assign(
+            "selected",
+            name === "index_exp" ? index(variable("result"), 0) : variable("result")
+          )
+        ],
+        `index-expression-${name}-slice-${i}`
+      );
+    })
+  ),
   run("take", a, array(2, 0), 1),
   run("take_along_axis", arr, np("array", idx), 1),
   mut("put", a, array(1, 4), array(2, 7)),

@@ -1,5 +1,80 @@
 # Requests 2.32.3 compatibility work
 
+## Current slice/MIME cohort and package verification
+
+Python `d9bea7f1c5d0f965b8418e2726dc16824b09a5a1` descends from the
+slice implementation and final MIME/wide-BLAKE2 cohort; its last change only
+updates measured slice documentation. The leaf manifests are pushed as
+compression `21f0b273167015d888cd75a6b32d41c081cbe3b1`, regex
+`2378abb7b7bf3310e53c3457f55d05f3c7c5dfca` and urllib
+`446ab613b52f021f6ba6cef871d1354757a0c90d`. Requests
+`a90763ab693b7b3d2b8449a94b6ae769447e0660` and NumPy
+`acb90a25c6f6acc2420c838db3868ee23cfc8316` contain the focused response,
+attribute-mutation and index-expression changes described below. All are
+pushed, CI not checked yet. Anonymous API access for both adapter repositories
+is verified in `ad735b3985d86f69a1dd27d2a64a5ba8db7c`.
+
+Managed `b741294b82db10a703b519eaeb4fc9854b63` verifies formatting and
+builds/verifies the exact forward compression, regex, urllib, Requests and
+NumPy package graph. It records unchanged inputs, 7.727 seconds and maximum
+child RSS 158,656 KiB at
+`/var/tmp/harmony/ziran-current-package-light.030frae_`. Adapter builds precede
+their commits and explicitly record dirty package/toolchain state. After those
+commits, `26761c00f6bc292c0ac78c789a6575ebd3d8` rebuilds/verifies committed
+Requests and both NumPy entries at
+`/var/tmp/harmony/ziran-current-package-light.26hf_gx6`: unchanged inputs,
+2.315 seconds, maximum child RSS 58,848 KiB. Package trees are clean, while
+toolchain warnings remain explicit.
+`afc5550858193d2c382f304235dff65cc3cf` checks all 13 Python/Requests/NumPy
+C interfaces against the standard generated declarations and rebuilds/verifies
+the committed Python package: ten entries and 22 files at
+`/var/tmp/harmony/ziran-current-package-light.6o_tqs9f`. Inputs are unchanged.
+The interface check takes 1.651 seconds and 119,916 KiB maximum child RSS;
+Python package verification takes 1.031 seconds. The permitted light checks
+use the actual current copied compiler, with the standard package/declaration
+logic and only launcher Make dispatch bypassed. Toolchain dirty warnings stay
+explicit. No package is published and no release, deployment or installation
+is performed. Full 743/327 regressions and the current joint core gate remain
+pending; earlier full 705/307 results are not relabeled.
+
+## Joint core gate and Python BLAKE2 follow-up
+
+The saved joint command `a270592a7aeb632a76b9bc102eb219561373`
+is now read directly: terminal zero, all **nine** existing output, work and
+matched-CPU timing budgets pass. Statistics uses **944 interpreted calls**
+and 6.56 ms. The before/after inventory retains all **1391** recorded inputs
+unchanged. This run used SDK `733243bc535882c2b69c16a0f57c74bf4400c277`,
+Python `bae6442` with explicitly dirty BLAKE2 sources, compiler
+`75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe`
+and runner `ece7caf0aa2a71c5e336919c0678c2683de3e21611ad40c1fdd69a4c1fca5065`.
+It closes the previously pending joint gate at that source snapshot; it is
+not a later adapter-suite recapture.
+
+The saved Python matrix command `8660afb47891b9ffa4805230797bcaaebd72`
+also finishes successfully: **420** entry/frontend cells and six complete
+70-entry programs. The Python owner subsequently pushes
+`3288316ae21c96b0625a9607e5989179ed8e701c`, whose manifest now pins
+Math `6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8` and crypto
+`bab3b00472583fbcd6510ad3d6d8fc99790ae0e2`; this resolves the earlier
+Python Math metadata edge. The five caller forward cohort is checked from
+the leaves: `8b678e8d3ebb61fb96cde314e60a75a50746` builds and verifies
+compression, regex and urllib with these peers. Their manifest-only commits
+`0c67b07c84b9af9345232414052a9351e0ec6e76`,
+`597fdb23179f9fec0f14c5c356b138d4a7cd1b2b` and
+`3a6e7e277fc2cc9b65bf7177f2a76e62650c10e9` are pushed, CI not checked yet.
+Dirty package/toolchain warnings remain explicit. Corrected portable command
+`03c09107c2d91797e7c3d60fe1d1bca21ddf` builds/verifies Requests and both
+NumPy entries in `/tmp/ziran-python328-adapter-light.K19dWT82` and
+`/tmp/ziran-python328-adapter-light.H3K5d1hI`. The original queued command
+`76e36e9f0206c7006d6a9ce18bc7e9cc7142` is deliberately stopped before
+acquiring its lock (terminal 143), checked before replacement. First light
+attempt `3cbd7dad1fea9fcfde9280a4b5b4f0dfe6f8` fails before building an entry
+because the compiler binary path makes the package tool infer the wrong SDK
+root. The corrected command uses the canonical driver. Requests metadata
+`a2270d99639ed086fd930dbf2ff2e85f1699af9f` is pushed, CI not checked yet.
+This precedes the later uncommitted lazy-iterator source. No publication,
+deployment or installation is performed.
+
 The inventory remains 118 public names, including the selected `urllib.parse`
 surface. Exercising a name is not proof that all its arguments, states, nested
 names or transport options work. No ABI compatibility is claimed.
@@ -117,7 +192,7 @@ is reclassified or budget widened.
 
 ## Research and reuse
 
-### Next streaming gap: implementation pending
+### Original streaming gap and retained failing evidence
 
 Tagged Apache-2.0
 [`models.py`](https://github.com/psf/requests/blob/v2.32.3/src/requests/models.py)
@@ -145,6 +220,134 @@ acceptance of an integral float and a `ValueError` for a string size. The
 reference has 26 lines at `/tmp/ziran-requests-streaming-reference.txt`; actual
 partial output is `/tmp/ziran-requests-streaming-zx.txt`. No later lazy-read
 observation is reached and no streaming pass is credited.
+
+### Lazy chunk implementation: Linux ZX regression retains a float failure
+
+The working adapter now returns a stateful iterator, defers raw `read` or
+`stream` calls until advancement, marks consumption on raw EOF and rejects a
+second consumed stream. Cached slicing accepts zero/negative/boolean sizes.
+UTF-8 replacement and bounded pending bytes reuse `bytes/utf8.h`; ASCII and
+Latin-1 reuse `bytes/encoding.h`. Requests owns codec aliases, response state
+and errors. No new core algorithm, upstream source copy or frontend case is
+introduced. Package/format command `d8cc6e1c7613e8f7e87161d77de14dcc8981`
+builds and verifies this body at `/tmp/ziran-requests-lazy-package.zWelNCt1`.
+This is an artifact check, not a behavior pass; dirty Python/toolchain and
+package warnings remain explicit.
+
+Fourteen new cases cover cached slicing, split/malformed UTF-8, iterator
+identity, repeated exhaustion, empty data and string size validation. The
+existing `Response-iter_content` case retains its ID and complete three-chunk
+observation, advancing the iterator through the shared protocol. All 307
+existing IDs and the fixed 118-name inventory remain. The six portable frontend
+checks below pass; Python native and the complete suite remain pending. No
+321-case pass or full streaming claim is made.
+The original 26-line `streaming.py` repro remains unchanged, including its
+integral-float validation gap.
+
+The original queued `95bf0f6b62e1f19f5b4eef8ca750d4c8823d` is confirmed
+unadmitted, cancelled exactly in `5c503ca70672c24b659d8631511e638811c7`
+and read at terminal 143 before the approved light-lane replacement.
+`4d8908225aaaa2dfbeb3dcec4d454380e283` compiles the fixture but its copied
+runner cannot load the HTTP provider relative to its new location, before any
+ZX observations. After copying the actual current HTTP/modules providers,
+`529c7843122f830d8d9bb94a9d03cd608c71` runs that same image and reaches
+every observation. All 24 recorded source/provider/binary inputs remain
+unchanged. Exact comparison fails **only** because `chunk_size=1.0` is
+accepted as integer 1; all other original lines match, including cached
+zero/negative/boolean sizing, malformed UTF-8, deferred reads, read counts,
+consumed state and stream reuse failure. Preserve the failure and complete
+27-line actual output at `/tmp/ziran-requests-stream-light.t0sxfc70`; this is
+not a full fixture pass. The compile phase takes 0.493 seconds with maximum
+child RSS 35,780 KiB; the corrected runner/comparison phase takes 0.038
+seconds with maximum child RSS 26,096 KiB.
+
+The Python owner confirms the same numeric provenance gap in BLAKE2. No
+Requests-specific compiler branch or value-based float heuristic is added.
+Broader codecs, raw stream error mapping, iterator closure,
+`iter_lines` and actual transport streaming remain open. Content joining is
+implemented and measured separately below.
+
+Focused light command `586024f5f49e2905a091511f5cadb9bb47d1` measures
+14/14 on Python, TypeScript, JavaScript, C99 and Java ZX, but 13/14 on Lua.
+An explicit first `nil` followed by `true` reaches the shared adapter as an
+undefined slot; argument extraction incorrectly chooses the default size 1.
+The adapter now uses the preserved argument-list arity to retain explicit
+`None`, without a frontend branch. Corrected command
+`0ec52da9fe234d7403e9bd0401de6a6da573` passes **14/14 on all six
+portable frontends**, with unchanged inputs. Evidence is
+`/tmp/ziran-compat-six-zx-light.nKDSbq/requests`; the complete two-library light
+phase takes 6.202 seconds, maximum child RSS 177,400 KiB. Its terminal status
+is nonzero because of separate NumPy test-recipe errors, preserved in that
+report and subsequently corrected. This does not supersede the original
+streaming fixture's integral-float failure or establish native behavior.
+
+### Content joins the existing lazy iterator
+
+The tagged Apache-2.0
+[`models.py` content property](https://github.com/psf/requests/blob/v2.32.3/src/requests/models.py)
+exhausts `iter_content(10240)` and caches the joined bytes. The old adapter
+instead called `raw.read()` once. Local research finds a suitable existing
+BSD-3-Clause C99 byte join in `bytes/buffer.c`, `zx_buffer_concat`. It joins
+byte views without a host dependency; the Node Buffer wrapper adds a prototype
+to the resulting byte array but preserves the bytes. Requests now calls that
+existing primitive. It keeps chunk collection, response state and cache policy
+in its adapter, without adding another copy loop or changing shared paths.
+
+Managed `6f644350f5522a9889cd2a40ebe2a3246f65` passes **19 exact
+CPython/Linux ZX observations** in `content_stream.py`: multiple raw chunks,
+empty EOF, high bytes and NUL, exact 10240-byte read requests, identity on
+cached reads, cached chunk reuse, partially consumed content, an earlier
+cursor's EOF, a consumed-response error and absent raw/status-zero behavior.
+All recorded inputs are unchanged. Receipt
+`/var/tmp/harmony/ziran-requests-content-light.eye5h_8y` records 0.435
+seconds and maximum child RSS 38,616 KiB. This is a focused Python/Linux ZX
+comparison. Native, Chromium, other frontend raw-reader construction and
+malformed nonbyte chunks remain unverified for this change.
+
+### Focused seven-path result and response connection release
+
+Directly read `179cd1c442d4322525a6df54f4235f4e21dc` passes all **15**
+focused chunk cases on the six ZX frontends and Python native. Receipt
+`/tmp/ziran-requests-stream-focused.eIPy08/focused.json` records capture
+`bb5f0b265e221f39fd206c0f323c54c0031ff7188f27da4b4c0c828d77fe41b2`
+and frozen imports
+`7951ed1795cb9cb79e4c2e0d1a9409f1c71b8b9d70bc78958be97d8d0bb58010`.
+All three stability flags are true. The prior `72190f87...` capture failure
+is preserved in the NumPy record. This is not a new complete Requests score,
+and the integral-float failure in `streaming.py` remains required open work.
+
+The same tagged Apache-2.0 `models.py` defines `close` as closing only an
+unconsumed raw response, then calling an available `release_conn`. It does
+not mark content consumed. Local C99 `resp_close` instead always closes raw,
+never releases the connection and mutates that flag. Baseline
+`157db5016aceefdeff41bff1cc5c7893ab72` preserves these mismatches across
+26 observations, with unchanged inputs. No portable algorithm is missing:
+reuse the existing shared value invocation and exception primitives. Raw
+connection operations remain host callbacks; ordering, cache state and
+exception propagation belong only in the Requests adapter. No upstream code
+or new dependency implementation is copied.
+
+Scratch candidate `88ed52d9eec33230aee2f0af6a2518287961` matches all 26
+observations. First six-frontend attempt `0052388...` stops before testing
+because a temporary resource wrapper is missing; `a896112...` then exposes
+an incorrect reference alias before observations. Corrected `25e922f...`
+passes six cases on all six portable frontends. These scratch checks precede
+the canonical fix and are not credited as canonical-source verification.
+
+Canonical command `b9da92d62189978f888034de48eae5304f47` formats the
+owned files, matches all **26** `close.py` observations against CPython on
+Linux ZX, and passes **6/6** equivalent cases on all six portable frontends.
+It checks repeated closes, both consumed states, absent/None release callbacks,
+close errors, release errors, missing close and cache preservation. The exact
+error/order observations are Python-only; the six frontend cases measure call
+counts, return values and preserved state. All recorded inputs remain unchanged.
+Receipts are `/var/tmp/harmony/ziran-requests-close-light._8my_j26` (0.439
+seconds, maximum child RSS 39,072 KiB) and
+`/tmp/ziran-requests-close-six-light.YL7FKu` (2.126 seconds, 174,772 KiB).
+The existing 321 cases remain, with six additive cases for the same public
+`Response.close` member, for an intended 327-case regression. The inventory
+remains 118. Complete close argument validation, transport lifetime, context
+methods, native/browser close checks and the full regression remain open.
 
 ### Browser probe output contract
 

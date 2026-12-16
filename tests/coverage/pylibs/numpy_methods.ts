@@ -2,6 +2,7 @@ import {
   array,
   assign,
   method,
+  member,
   moduleCall,
   probe,
   index,
@@ -32,6 +33,48 @@ const raw = (k: string) => {
   return p(k, { ...moduleCall("st")("unpack", "8B", bytes), py: `list(${bytes.py})` });
 };
 export const numpyMethodsCases = [
+  ...["itemset", "newbyteorder", "ptp"].flatMap((name) =>
+    [np("array", 7), np("array", array()), arr].flatMap((source, i) =>
+      ["set", "delete"].map((operation) => {
+        const portable = moduleCall("fn")(
+          "partial",
+          field(member("values", "Values"), "set"),
+          target,
+          name,
+          9
+        );
+        const callback =
+          operation === "set"
+            ? {
+                ...portable,
+                py: `functools.partial(setattr, val, ${JSON.stringify(name)}, 9)`
+              }
+            : {
+                ...moduleCall("fn")("partial", field(target, "__delattr__"), name),
+                py: `functools.partial(delattr, val, ${JSON.stringify(name)})`
+              };
+        return probe(
+          "ndarray." + name,
+          expr(
+            "[type(failure).__name__, str(failure), val.tolist()]",
+            "[failure.kind, failure.message, val.tolist()]",
+            "table.array(failure.kind, failure.message, val.tolist())",
+            'zx_list(zx_get(failure,"kind"),zx_get(failure,"message"),zx_method(val,"tolist"))'
+          ),
+          [
+            assign("val", source),
+            expr(
+              `try:\n        ${callback.py}()\n    except AttributeError as error:\n        failure = error`,
+              `let failure: any; try { ${callback.ts}(); } catch(error: any) { failure = error; }`,
+              `local ok, failure = pcall(${callback.lua})`,
+              `Value failure=zx_get(zxv_protect(${callback.c}),1);`
+            )
+          ],
+          `ndarray-${name}-removed-${operation}-${i}`
+        );
+      })
+    )
+  ),
   ...["itemset", "newbyteorder", "ptp"].flatMap((name) =>
     [np("array", 7), np("array", array()), arr].map((source, i) => {
       const callback = moduleCall("fn")(

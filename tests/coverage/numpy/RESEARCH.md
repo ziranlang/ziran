@@ -1,5 +1,80 @@
 # NumPy 2.2.4 compatibility: upstream/local C99 research, license and fit
 
+## Current slice/MIME cohort and package verification
+
+Python `d9bea7f1c5d0f965b8418e2726dc16824b09a5a1` descends from the
+slice implementation and final MIME/wide-BLAKE2 cohort; its last change only
+updates measured slice documentation. The leaf manifests are pushed as
+compression `21f0b273167015d888cd75a6b32d41c081cbe3b1`, regex
+`2378abb7b7bf3310e53c3457f55d05f3c7c5dfca` and urllib
+`446ab613b52f021f6ba6cef871d1354757a0c90d`. Requests
+`a90763ab693b7b3d2b8449a94b6ae769447e0660` and NumPy
+`acb90a25c6f6acc2420c838db3868ee23cfc8316` contain the focused response,
+attribute-mutation and index-expression changes described below. All are
+pushed, CI not checked yet. Anonymous API access for both adapter repositories
+is verified in `ad735b3985d86f69a1dd27d2a64a5ba8db7c`.
+
+Managed `b741294b82db10a703b519eaeb4fc9854b63` verifies formatting and
+builds/verifies the exact forward compression, regex, urllib, Requests and
+NumPy package graph. It records unchanged inputs, 7.727 seconds and maximum
+child RSS 158,656 KiB at
+`/var/tmp/harmony/ziran-current-package-light.030frae_`. Adapter builds precede
+their commits and explicitly record dirty package/toolchain state. After those
+commits, `26761c00f6bc292c0ac78c789a6575ebd3d8` rebuilds/verifies committed
+Requests and both NumPy entries at
+`/var/tmp/harmony/ziran-current-package-light.26hf_gx6`: unchanged inputs,
+2.315 seconds, maximum child RSS 58,848 KiB. Package trees are clean, while
+toolchain warnings remain explicit.
+`afc5550858193d2c382f304235dff65cc3cf` checks all 13 Python/Requests/NumPy
+C interfaces against the standard generated declarations and rebuilds/verifies
+the committed Python package: ten entries and 22 files at
+`/var/tmp/harmony/ziran-current-package-light.6o_tqs9f`. Inputs are unchanged.
+The interface check takes 1.651 seconds and 119,916 KiB maximum child RSS;
+Python package verification takes 1.031 seconds. The permitted light checks
+use the actual current copied compiler, with the standard package/declaration
+logic and only launcher Make dispatch bypassed. Toolchain dirty warnings stay
+explicit. No package is published and no release, deployment or installation
+is performed. Full 743/327 regressions and the current joint core gate remain
+pending; earlier full 705/307 results are not relabeled.
+
+## Joint core gate and Python BLAKE2 follow-up
+
+The saved joint command `a270592a7aeb632a76b9bc102eb219561373`
+is now read directly: terminal zero, all **nine** existing output, work and
+matched-CPU timing budgets pass. Statistics uses **944 interpreted calls**
+and 6.56 ms. The before/after inventory retains all **1391** recorded inputs
+unchanged. This run used SDK `733243bc535882c2b69c16a0f57c74bf4400c277`,
+Python `bae6442` with explicitly dirty BLAKE2 sources, compiler
+`75b7bf9c2160ed32d21cadc6667bc852c56894e562c907691faed47669e9bebe`
+and runner `ece7caf0aa2a71c5e336919c0678c2683de3e21611ad40c1fdd69a4c1fca5065`.
+It closes the previously pending joint gate at that source snapshot; it is
+not a later adapter-suite recapture.
+
+The saved Python matrix command `8660afb47891b9ffa4805230797bcaaebd72`
+also finishes successfully: **420** entry/frontend cells and six complete
+70-entry programs. The Python owner subsequently pushes
+`3288316ae21c96b0625a9607e5989179ed8e701c`, whose manifest now pins
+Math `6f61ff1aa1e54b22f4adefb949b83ec6c343a2f8` and crypto
+`bab3b00472583fbcd6510ad3d6d8fc99790ae0e2`; this resolves the earlier
+Python Math metadata edge. The five caller forward cohort is checked from
+the leaves: `8b678e8d3ebb61fb96cde314e60a75a50746` builds and verifies
+compression, regex and urllib with these peers. Their manifest-only commits
+`0c67b07c84b9af9345232414052a9351e0ec6e76`,
+`597fdb23179f9fec0f14c5c356b138d4a7cd1b2b` and
+`3a6e7e277fc2cc9b65bf7177f2a76e62650c10e9` are pushed, CI not checked yet.
+Dirty package/toolchain warnings remain explicit. Corrected portable command
+`03c09107c2d91797e7c3d60fe1d1bca21ddf` builds/verifies Requests and both
+NumPy entries in `/tmp/ziran-python328-adapter-light.K19dWT82` and
+`/tmp/ziran-python328-adapter-light.H3K5d1hI`. The original queued command
+`76e36e9f0206c7006d6a9ce18bc7e9cc7142` is deliberately stopped before
+acquiring its lock (terminal 143), checked before replacement. First light
+attempt `3cbd7dad1fea9fcfde9280a4b5b4f0dfe6f8` fails before building an entry
+because the compiler binary path makes the package tool infer the wrong SDK
+root. The corrected command uses the canonical driver. Requests metadata
+`a2270d99639ed086fd930dbf2ff2e85f1699af9f` is pushed, CI not checked yet.
+This precedes the later uncommitted lazy-iterator source. No publication,
+deployment or installation is performed.
+
 Scope: pinned NumPy 2.2.4 compatibility for `modules/numpy`
 ([ziran/numpy](https://git.waozi.xyz/ziran/numpy)) per
 [modules/compatibility.md](../../../modules/compatibility.md) and
@@ -189,7 +264,47 @@ The primitive owner commits and pushes SDK
 receipts. This supplies the missing primitive check, not a NumPy mutation pass;
 NumPy-specific hooks and the expanded mutation fixture remain future work.
 
-## Index expression research: implementation pending
+## Mutation implementation and focused seven-path verification
+
+The common array constructor now adds setters for the three removed names,
+raising the pinned read-only `AttributeError` without first reading the
+throwing getter. A bound deletion hook keeps the same diagnostics and uses
+the neutral `zxv_delete_property` for other properties, inspecting keys
+without invoking getters. No upstream code or frontend special case is added.
+The original tagged NumPy BSD-3-Clause descriptor research above remains the
+source for the adapter policy; the generic shared primitive is already
+verified independently.
+
+Managed `812c1f98ae95654ed573b7a7eb8eaa2dec2f` reaches all **144**
+observations. The exact output comparison fails only for the known linalg
+numeric representation difference (`0.0` versus `0`), before native/browser
+checks. Its output is preserved. The fixture now checks each post-attempt
+`tolist()` value against its pre-mutation copy, while retaining all repeated
+builtin/direct setters/deleters and exact exception messages. Corrected
+managed `c4a93c04de4732efa9e7a0adbb120161408b` was waiting without a
+child process. After the main coordinator allowed bounded CPython/ZX checks
+outside the heavy-test lock, exact cancellation
+`5c503ca70672c24b659d8631511e638811c7` stopped that waiter and the original
+Requests waiter. Both original IDs were read at terminal 143 before replacement.
+First light command `6522cc8581619fb194c06b34e4532326d529` failed before
+compilation because `/usr/bin/time` is unavailable. Corrected
+`b3d1f8a3cd4aa389b690280097ce7f09ad30` uses Python resource accounting
+and passes all **144 exact CPython/Linux ZX observations**, with all **36**
+recorded inputs unchanged. It takes 0.902 seconds with maximum child RSS
+68,572 KiB. Evidence is `/tmp/ziran-numpy-mutation-light.EtowZx19`.
+The untouched native/Chromium tail
+`26d5b364ce6fd838cfb4959f427cc1b69e4e` is read at terminal zero:
+both targets match the same 144 reference observations and saved image.
+
+Eighteen additional seven-path cases cover setters and deletion for scalar,
+empty and matrix arrays, reusing the existing generic `Values.set` callback
+from `pylibs/java_values.c` and bound `__delattr__` via `functools.partial`.
+No code is added to that binding. The 705 existing IDs and fixed 605-name
+inventory remain. The focused measurement below passes these new cases;
+class-level descriptors and complete
+array attribute policies remain open.
+
+## Index expressions: shared implementation and focused Linux ZX check
 
 The pinned BSD-3-Clause
 [`_index_tricks_impl.py`](https://github.com/numpy/numpy/blob/v2.2.4/numpy/lib/_index_tricks_impl.py)
@@ -201,13 +316,113 @@ these API choices need no new numerical primitive. No upstream source is
 imported. Existing `numpy_index.h` grid helpers, `numpy_shape.h` broadcasting
 and `math/range.h` range planning are the owners for later grid operations.
 
-Full slice construction requires separate shared work: `python/py_slice.h`
-currently owns bound conversion and range planning, while the compiler's
-`$py_slice` constructs a frontend-local object. The Python module owner has
-offered future portable slice-object work. Keep slice semantics there and
-NumPy key policy in the adapter; do not add a NumPy compiler special case or
-duplicate slice conversion. Neither name receives passing credit from this
-research; both remain among the fixed inventory's 25 untested names.
+The shared slice work is coordinated with the Python and compiler owners
+before edits. `python/py_slice.h` now supplies `py_slice_new`, retaining raw
+bound identity and readonly fields, with `indices` using the existing
+`math/range.h` plan. The new `python/slices.c` entry exposes that constructor
+to every frontend. The compiler owner routes generic slice syntax through it;
+NumPy owns only key identity and tuple wrapping in `numpy_index.h`.
+CPython 3.13.5's PSF-licensed
+[`sliceobject.c`](https://github.com/python/cpython/blob/v3.13.5/Objects/sliceobject.c)
+is a semantic reference: its wrappers require Python's C API and are not
+copied or linked. The existing BSD-3-Clause range implementation remains the
+portable numerical primitive. No NumPy-specific compiler path is added.
+
+Format/binding command `3a6d95d3b8df10acf9c98b2d54b81bc7cca1` passes.
+Package command `0b9cf680946241460f2399bf4b1ffc5be101` builds and verifies
+both NumPy entries at `/tmp/ziran-numpy-index-package.eFTYyQDh`; dirty package,
+Python peer and toolchain warnings are explicit. This is an artifact check.
+Managed `c1bbdf828c41012fddef51b9e3b4874337a8` then passes **50 exact
+CPython/Linux ZX observations**, including key/tuple identity, mutable
+`maketuple` truth, mixed multidimensional slice syntax and deferred bound
+conversion. All 36 recorded inputs are unchanged; elapsed time is 0.600
+seconds and maximum child RSS is 66,572 KiB. Evidence is
+`/tmp/ziran-numpy-index-light.irlrlvng`.
+
+Twenty additional comparison cases retain the preceding 705 and the 18
+new mutation IDs, for an intended **743-case** regression. Their full
+seven-path measurement remains pending. The fixed inventory is still 605
+names; no aggregate or site score is refreshed from these focused checks.
+Both names remain untested in the last complete seven-path report.
+Full array indexing/view semantics, IndexExpression slot/deletion behavior,
+slice type/repr/equality/hash and arbitrary-precision indices remain open.
+Integral floating values still lose type provenance at the shared boundary.
+
+The new slice example initially adds ten operations and eight value assertions; pinned
+CPython command `9a35524e8d8036a25140136de2502b36a07f` passes them.
+Only the coordinated CASES entry and additive `builtins.slices` generator row
+are owned here. The Python owner handles complete regeneration and matrix
+verification, preserving all previous 70 entries and recording new entries
+explicitly. Initial shared-entry command `54f6b304ade41b13b046aa1bdf044bdbc069`
+passes five frontends, but Lua rejects the example's bare property-read
+statement. The example now explicitly asserts the same missing start value is
+`None`, retaining ten operations and strengthening it to nine assertions.
+The owner adds generic `is None` rendering. Command
+`ac88fff95b1304219e854f1c9d7e2c31b6b6` passes Python, TypeScript,
+JavaScript, Lua and Java; C99 exposes a missing boolean box in that new generic
+comparison rendering. After the owner corrects the renderer and regenerates,
+`3847e53c3b55472ab0bece5128ef751a61eb` passes the remaining C99 cell.
+Both runs keep recorded inputs unchanged. Evidence remains at
+`/var/tmp/harmony/ziran-slice-entry-six-light.f5a22ea7` and
+`/var/tmp/harmony/ziran-slice-entry-six-light.sowjzu2u`. The slice module now
+declares read-only bounds, typed tuple indices and one/two/three-argument
+constructor overloads; `modules/python/SLICES.md` documents behavior and limits.
+Directly read `3191c4fcfb05287f128deb25ffc62dd3fe7d` passes the complete
+72-entry matrix (432 cells) and six 72-entry aggregate programs. Directly read
+`88ddb8dfb6aafbf2a9ff028b2fe92af900dc` passes 65 slice, two assignment,
+27 attribute and 20 C99 formatter observations on native Linux and Chromium;
+all eight saved image/reference hashes remain unchanged. The separate shared
+compiler integration is pushed as `b923e85ec`, CI not checked yet.
+Shared Python slice module
+`5dac21aecc4110d322701045984299d716211f2d` is pushed, CI not checked yet.
+Its six owned paths include only slice source/declarations/docs and the slice
+manifest entry/document asset; unrelated Python work is preserved. The first
+portable package attempt `7d017dfd10354f601ed756f2c247dc354db6` stops
+before building because the concurrent MIME dependency still pins the prior
+HTTP revision. After its owner aligns that edge, directly read receipt
+`1f7d99f45edd54ad25dc39cfb4f909c777b2` passes all ten Python entries
+and verifies 22 staged files, including slices, at
+`/tmp/python-mime-final-package`. That artifact records the precommit dirty
+package and toolchain, so it is not a clean publication build. No package
+publication, release, deployment or installation occurs.
+
+## Focused portable regression follow-up
+
+Command `586024f5f49e2905a091511f5cadb9bb47d1` preserves a failed first
+38-case check: nine new deletion probes call an unavailable
+`operator.methodcaller`, and new C99 key locals omit value boxing. The probes
+now bind the array's actual `__delattr__` through existing `functools.partial`
+and box the C99 key. Python uses builtin `delattr` for the reference call.
+All 18 mutation IDs, 20 index-expression IDs, inputs and observations remain.
+
+Corrected command `0ec52da9fe234d7403e9bd0401de6a6da573` passes
+**38/38** on Python, TypeScript, JavaScript and Lua ZX. C99 and Java stop
+because the new test recipe reads a tuple marker from a null result. Adding
+the same null guard already present in the other recipes and rerunning only
+these two remaining frontends in
+`4c2408fff76a1ddec6320dd79f40159aaaff` passes **38/38** on each.
+Both runs retain every recorded input unchanged. The first uses 6.202 seconds
+and maximum child RSS 177,400 KiB; the two-frontend continuation uses 2.412
+seconds and 179,888 KiB. Receipts are
+`/tmp/ziran-compat-six-zx-light.nKDSbq` and
+`/tmp/ziran-compat-six-zx-light.KdEaPO`.
+
+These initial portable observations do not form a 743-case aggregate. The
+fixed 605-name inventory and last full 705-case capture remain unchanged.
+
+The queued seven-path command `72190f87b2b44e7458c6d3125a9693db7a2e`
+terminates before observations because `src/compiler/java/parser.c` changes
+while freezing compiler inputs. Its Requests tail is not run. After the Java,
+Python and shared runtime owners report stable sources, replacement
+`179cd1c442d4322525a6df54f4235f4e21dc` now finishes at terminal zero:
+**38/38 NumPy cases pass all seven paths**, alongside 15 Requests cases.
+`/tmp/ziran-numpy-mutation-focused.jpMVI8/focused.json` records capture
+`f479d394d39ef7414a4175468c94f000a52cc6d251f81685cf56765de34f8ac4`
+and frozen imports
+`edb11d4558504b5280a3a8c6598841b5af8edad5acc75ac21806e447643a9b1b`.
+All three source/artifact/import stability flags are true. This establishes
+the 18 mutation and 20 helper probes on six ZX frontends and Python native,
+not the complete 743-case regression or full ndarray indexing semantics.
 
 ## Linked nested iterator milestone
 

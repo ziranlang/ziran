@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Preserve Requests lazy chunk state, join raw content through shared Bytes,
+  and close or release raw connections without changing cached consumption state.
+  Add cached decoding and connection lifetime comparisons across frontends.
+
+- Preserve NumPy removed-attribute mutation errors and expose s_/index_exp
+  through shared Python slice values. Retain the fixed compatibility inventories
+  and distinguish focused checks from the complete regressions.
+
 - Add portable libGDX collections, UTF-16 text, colors and headless records
   through shared C99 modules, with 30 verified examples across six frontends.
   The expanded API reference run is pending native, portable and web checks.

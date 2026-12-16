@@ -195,6 +195,107 @@ const wideBytes = (document: string, width: number, little: boolean, bom: boolea
 };
 const packedBytes = (bytes: number[]) =>
   invoke(member("st", "pack"), `${bytes.length}B`, ...bytes);
+const responseField = (name: string, x: Arg) => {
+  const item = value(x);
+  return expr(
+    `r.${name} = ${item.py}`,
+    `r.${name} = ${item.ts};`,
+    `r.${name} = ${item.lua}`,
+    `zx_set(r,${JSON.stringify(name)},${item.c});`
+  );
+};
+const objectField = (object: Expr, name: string, x: Arg) => {
+  const item = value(x);
+  return expr(
+    `${object.py}.${name} = ${item.py}`,
+    `${object.ts}.${name} = ${item.ts};`,
+    `${object.lua}["${name}"] = ${item.lua}`,
+    `zx_set(${object.c},"${name}",${item.c});`
+  );
+};
+const closeResponse = (consumed: boolean, release: string) => {
+  const events = variable("events"),
+    raw = variable("raw");
+  const callback = (event: string) =>
+    invoke(member("fn", "partial"), field(events, "append"), event);
+  return probe(
+    "Response.close",
+    array(
+      variable("first"),
+      variable("second"),
+      array(
+        method(events, "__len__"),
+        method(events, "count", "close"),
+        method(events, "count", "release")
+      ),
+      field(r, "_content_consumed"),
+      expr(
+        "r._content is False",
+        "r._content === false",
+        "r._content == false",
+        'zx_bool(zx_equal(zx_get(r,"_content"),zx_bool(0)))'
+      )
+    ),
+    [
+      assign("events", {
+        ...invoke(member("col", "deque")),
+        py: "collections.deque()"
+      }),
+      assign("raw", call("Response")),
+      objectField(raw, "close", callback("close")),
+      ...(release === "absent"
+        ? []
+        : [
+            objectField(
+              raw,
+              "release_conn",
+              release === "none" ? null : callback("release")
+            )
+          ]),
+      assign("r", call("Response")),
+      responseField("raw", raw),
+      responseField("_content_consumed", consumed),
+      assign("first", method(r, "close")),
+      assign("second", method(r, "close"))
+    ],
+    `response-close-${consumed ? "consumed" : "unconsumed"}-${release}`
+  );
+};
+const chunkCursor = variable("chunks");
+const chunkEnd = () => ({
+  ...field(method(chunkCursor, "next"), "done"),
+  py: 'next(chunks, "exhausted") == "exhausted"'
+});
+const cachedChunks = (suffix: string, bytes: number[], size: Arg, count: number) =>
+  probe(
+    "Response.iter_content",
+    array(
+      array(...Array.from({ length: count }, (_, i) => variable(`chunk${i}`))),
+      expr(
+        "iter(chunks) is chunks",
+        "chunks.__iter__() === chunks",
+        "chunks.__iter__() == chunks",
+        'zx_bool(zx_equal(zx_method(chunks,"__iter__"),chunks))'
+      ),
+      chunkEnd(),
+      chunkEnd(),
+      field(r, "_content_consumed")
+    ),
+    [
+      assign("r", call("Response")),
+      responseField("_content", packedBytes(bytes)),
+      responseField("_content_consumed", true),
+      responseField("encoding", "utf-8"),
+      assign("chunks", method(r, "iter_content", size, true)),
+      ...Array.from({ length: count }, (_, i) =>
+        assign(`chunk${i}`, {
+          ...field(method(chunkCursor, "next"), "value"),
+          py: "next(chunks)"
+        })
+      )
+    ],
+    `response-cached-chunks-${suffix}`
+  );
 const jsonEncoded = (bytes: number[], suffix: string) => {
   const packed = packedBytes(bytes);
   return probe(
@@ -265,6 +366,54 @@ const jsonRejected = (document: string, suffix: string, option: Expr) =>
     `response-json-option-rejected-${suffix}`
   );
 export const requestCases = [
+  ...[false, true].flatMap((consumed) =>
+    ["absent", "none", "callback"].map((release) => closeResponse(consumed, release))
+  ),
+  ...[
+    ["none", null, 1],
+    ["zero", 0, 1],
+    ["negative", -2, 1],
+    ["true", true, 6],
+    ["false", false, 1],
+    ["one", 1, 6],
+    ["three", 3, 2],
+    ["large", 20, 1]
+  ].map(([suffix, size, count]) =>
+    cachedChunks(
+      String(suffix),
+      [97, 98, 99, 100, 101, 102],
+      size as Arg,
+      Number(count)
+    )
+  ),
+  ...[1, 2, 3, 4].map((size) =>
+    cachedChunks(
+      `utf8-${size}`,
+      [97, 226, 130, 172, 240, 159, 146, 169, 255, 226],
+      size,
+      size <= 2 ? 5 : 4
+    )
+  ),
+  cachedChunks("empty", [], 1, 0),
+  probe(
+    "Response.iter_content",
+    expr(
+      "[type(failure).__name__, str(failure)]",
+      "[failure.kind, failure.message]",
+      "table.array(failure.kind, failure.message)",
+      'zx_list(zx_get(failure,"kind"),zx_get(failure,"message"))'
+    ),
+    [
+      assign("r", call("Response")),
+      expr(
+        'try:\n        r.iter_content("2")\n    except TypeError as error:\n        failure = error',
+        'let failure: any; try { r.iter_content("2"); } catch(error: any) { failure = error; }',
+        'local ok, failure = pcall(r.iter_content, "2")',
+        'Value failure=zx_get(zxv_protect(zx_method(zx_get(r,"iter_content"),"bind",zx_null(),"2")),1);'
+      )
+    ],
+    "response-chunks-string-size"
+  ),
   jsonOption(
     "[-0,123456789012345678901,42]",
     "raw-integers",
@@ -575,7 +724,20 @@ export const requestCases = [
     call("head", endpoint("/permanent"))
   ),
   response("is_redirect", field(r, "is_redirect"), redir),
-  response("iter_content", list(method(r, "iter_content", 4, true))),
+  probe(
+    "Response.iter_content",
+    array(...[0, 1, 2].map((i) => variable(`chunk${i}`))),
+    [
+      assign("r", call("get", lines)),
+      assign("chunks", method(r, "iter_content", 4, true)),
+      ...[0, 1, 2].map((i) =>
+        assign(`chunk${i}`, {
+          ...field(method(variable("chunks"), "next"), "value"),
+          py: "next(chunks)"
+        })
+      )
+    ]
+  ),
   response("iter_lines", list(method(r, "iter_lines", 2, true))),
   response("json", json(r, "body"), call("post", echo, q)),
   response("links", item(item(field(r, "links"), "next"), "url")),

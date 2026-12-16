@@ -662,11 +662,18 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
   },
 
   requests: {
-    pyImports: ["import requests", "import urllib.parse", "import struct"],
+    pyImports: [
+      "import requests",
+      "import urllib.parse",
+      "import struct",
+      "import functools, collections"
+    ],
     mods: {
       req: "requests/requests.c",
       up: "python-urllib/urllib_parse.c",
       st: "python-struct/struct.c",
+      fn: "python-itertools/functools.c",
+      col: "python-collections/collections.c",
       v: "../tests/coverage/pylibs/java_values.c"
     },
     probes: [
@@ -757,7 +764,8 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
       st: "python-struct/struct.c",
       it: "python-itertools/itertools.c",
       fn: "python-itertools/functools.c",
-      op: "python-itertools/operator.c"
+      op: "python-itertools/operator.c",
+      values: "../tests/coverage/pylibs/java_values.c"
     },
     probes: [
       ...numpyDatesCases,

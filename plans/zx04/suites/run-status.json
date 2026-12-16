@@ -264,6 +264,14 @@
       "cases": 6,
       "matched": 6,
       "unpaired": 0
+    },
+    "checked-access": {
+      "report": "plans/zx04/suites/checked-access.json",
+      "sha256": "df5239585761950df66905f61e65675f09e7da12f287fff2d4b3fe07f1a3bbe8",
+      "measured": "2026-12-16T17:15:38.071424+00:00",
+      "numerical_cases": 3,
+      "rounds": 18,
+      "embedded_pairs": 8
     }
   },
   "open": {

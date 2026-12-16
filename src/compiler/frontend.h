@@ -78,6 +78,7 @@ Type *frontend_call_receiver(Frontend *, Scope *, Node *);
 Type *frontend_call_signatures(Frontend *, Node *, Type *);
 Type *frontend_instantiate_call(Frontend *, Scope *, Node *, Type *, Type *);
 Type *frontend_literal(Frontend *, Node *, int);
+char *frontend_map_string(const char *mapping, const char *text);
 int frontend_declared_method(Frontend *, Scope *, Type *, const char *);
 int frontend_has_instance_method(Type *);
 int frontend_property_key(Type *);

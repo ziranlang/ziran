@@ -1734,6 +1734,48 @@ static int missing_receiver(Scope *scope, const char *name) {
 
 static Type *pattern_type(Frontend *, Node *, const char *, Type *);
 
+/* Use ZX's Unicode conversion for the intrinsic string mappings. Like
+ * JavaScript, Capitalize and Uncapitalize alter just the first UTF-16 unit. */
+char *frontend_map_string(const char *mapping, const char *text) {
+  ZxRuntime runtime = {0};
+  ZxValue input = zx_utf8(&runtime, text);
+  int upper = !strcmp(mapping, "Uppercase") || !strcmp(mapping, "Capitalize");
+  int first = !strcmp(mapping, "Capitalize") || !strcmp(mapping, "Uncapitalize");
+  ZxValue part = first && input.heap->length > 1
+                     ? zx_string(&runtime, input.heap->text, 1)
+                     : input;
+  ZxValue result =
+      zx_method(&runtime, part,
+                zx_utf8(&runtime, upper ? "toUpperCase" : "toLowerCase"), NULL, 0);
+  if (first && input.heap->length > 1) {
+    ZxValue tail = zx_string(&runtime, input.heap->text + 1, input.heap->length - 1);
+    result = zx_binary(&runtime, 0, result, tail);
+  }
+  char *mapped = zx_to_utf8(&runtime, result);
+  zx_dispose(&runtime);
+  return mapped;
+}
+
+static Type *string_mapping(Frontend *f, Node *n, Type *input) {
+  if (input->kind == TYPE_UNION) {
+    return frontend_union(f, string_mapping(f, n, input->element),
+                          string_mapping(f, n, input->result));
+  }
+  if (input->kind == TYPE_LITERAL && input->element->kind == ZX_STRING) {
+    char *mapped = frontend_map_string(n->text, input->name);
+    const char *text = source_text(&f->arena, mapped, strlen(mapped));
+    free(mapped);
+    return frontend_literal(f, &(Node){.text = text}, ZX_STRING);
+  }
+  if (input->kind == TYPE_NEVER) {
+    return input;
+  }
+  Type *mapped = frontend_primitive(f, ZX_STRING);
+  mapped->syntax = n;
+  mapped->element = input;
+  return mapped;
+}
+
 static int signature_type_name(Scope *scope, const char *name) {
   if (frontend_find(scope, name, 1) || view_kind(name)) {
     return 1;
@@ -1803,6 +1845,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     /* A static member sees its own generic parameters, but a class parameter
      * still hides an outer type with the same name. */
     Symbol *binding = frontend_find(scope, name, 1);
+    if (!binding && !strncmp(name, "globalThis.", 11)) {
+      Scope *global = scope;
+      while (global->parent && global->parent != f->builtins) {
+        global = global->parent;
+      }
+      binding =
+          frontend_find(global->external_module ? f->builtins : global, name + 11, 1);
+    }
     for (Scope *s = scope; s && (!binding || s != binding->scope); s = s->parent) {
       Node *owner = s->owner;
       if (owner && owner->kind == N_BLOCK && !(owner->flags & F_NULL_BASE)) {
@@ -1928,7 +1978,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
           "ShadowRoot",        "DocumentFragment",   "WebSocket",
           "URLSearchParams"};
       for (size_t i = 0; i < sizeof nodes / sizeof *nodes; i++) {
-        if (!strcmp(name, nodes[i])) {
+        if (!f->exclude_dom && !strcmp(name, nodes[i])) {
           t = frontend_primitive(f, TYPE_ANY);
           t->name = "WebIDL";
           return n->type = t;
@@ -2044,6 +2094,21 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         t->name = name;
         return n->type = t;
       }
+      if (!strcmp(name, "Uppercase") || !strcmp(name, "Lowercase") ||
+          !strcmp(name, "Capitalize") || !strcmp(name, "Uncapitalize")) {
+        if (!n->items || n->items->next) {
+          source_diagnostic(n->source, n->start,
+                            "TS2314: Generic type '%s' requires 1 type argument.",
+                            name);
+          return n->type = frontend_primitive(f, TYPE_ANY);
+        }
+        Type *argument = frontend_type(f, scope, n->items);
+        if (!check_assignable(argument, frontend_primitive(f, ZX_STRING), 0)) {
+          source_diagnostic(n->source, n->items->start,
+                            "TS2344: Type does not satisfy the constraint 'string'.");
+        }
+        return n->type = string_mapping(f, n, argument);
+      }
       t = utility_type(f, scope, n);
       if (t) {
         return n->type = t;
@@ -2064,7 +2129,18 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
       if (dot) {
         const char *root = source_text(&f->arena, name, dot - name);
         const char *suggestion = frontend_suggest_namespace(scope, root);
-        if (suggestion) {
+        Symbol *space = frontend_find(scope, root, 0);
+        if (frontend_find(scope, root, SYMBOL_NAMESPACE) ||
+            (space && space->declaration &&
+             (space->declaration->flags & F_NAMESPACE))) {
+          source_diagnostic(n->source, n->start + (dot - name) + 1,
+                            "TS2694: Namespace '%s' has no exported member '%s'.", root,
+                            dot + 1);
+        } else if ((n->flags & F_CONSTRUCT) && space) {
+          source_diagnostic(n->source, n->start,
+                            "TS2339: Property '%s' does not exist on type 'typeof %s'.",
+                            dot + 1, root);
+        } else if (suggestion) {
           source_diagnostic(n->source, n->start,
                             "TS2833: Cannot find namespace '%s'. Did you mean '%s'?",
                             root, suggestion);
@@ -2235,7 +2311,11 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
       }
       if (s) {
-        array_constructor = s->builtin == -2 && !strcmp(s->name, "Array");
+        Node *binding = s->declaration;
+        array_constructor =
+            (s->builtin == -2 && !strcmp(s->name, "Array")) ||
+            ((n->flags & F_CONSTRUCT) && binding && binding->kind == N_BIND &&
+             frontend_builtin(binding->b) == ZX_BUILTIN_ARRAY);
         Node value = {.kind = N_NAME,
                       .source = n->source,
                       .start = n->start,
@@ -2306,6 +2386,15 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   case N_TYPE_INTERSECTION: {
     Type *left = frontend_type(f, scope, n->a);
     Type *right = frontend_type(f, scope, n->b);
+    if (left->syntax && right->syntax && left->syntax->kind == N_TYPE_TEMPLATE &&
+        right->syntax->kind == N_TYPE_TEMPLATE && !check_assignable(left, right, 0) &&
+        !check_assignable(right, left, 0)) {
+      t = frontend_primitive(f, ZX_STRING);
+      t->syntax = n;
+      t->element = left;
+      t->result = right;
+      break;
+    }
     t = intersect_types(f, left, right, 0);
     if (left->syntax && left->syntax->kind == N_TYPE_PARAMETER && right->syntax &&
         right->syntax->kind == N_TYPE_PARAMETER && t != left && t != right &&
@@ -2317,8 +2406,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     /* Preserve the origin of a merged shape for assignment diagnostics.
      * Reduction may return an existing constituent. Keep it unchanged. */
-    if (t != left && t != right && t->kind == ZX_OBJECT && !t->syntax &&
-        left->kind == ZX_OBJECT && right->kind == ZX_OBJECT) {
+    if (t != left && t != right && !t->syntax &&
+        ((t->kind == ZX_OBJECT && left->kind == ZX_OBJECT &&
+          right->kind == ZX_OBJECT) ||
+         (t->kind == ZX_ARRAY && t->properties))) {
       t->syntax = n;
     }
     break;
@@ -2370,6 +2461,13 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         t = frontend_undefined(f);
         break;
       }
+      if (n->b->kind == N_TYPE_LITERAL && f->checking) {
+        source_diagnostic(n->source, n->b->start,
+                          "TS2339: Property '%s' does not exist on this type.",
+                          n->b->text);
+        t = frontend_primitive(f, TYPE_ANY);
+        break;
+      }
       source_error(n->source, n->start,
                    n->b->kind == N_TYPE_LITERAL
                        ? "TS2339: indexed property does not exist"
@@ -2380,9 +2478,21 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     t = array(f, frontend_type(f, scope, n->a));
     t->readonly_array = !!(n->flags & F_READONLY);
     break;
-  case N_TYPE_UNION:
-    t = frontend_union(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b));
+  case N_TYPE_UNION: {
+    Type *left = frontend_type(f, scope, n->a);
+    Type *right = frontend_type(f, scope, n->b);
+    if (left->kind == TYPE_LITERAL && right->syntax &&
+        right->syntax->kind == N_TYPE_TEMPLATE && check_assignable(left, right, 0)) {
+      t = right;
+    } else if (right->kind == TYPE_LITERAL && left->syntax &&
+               left->syntax->kind == N_TYPE_TEMPLATE &&
+               check_assignable(right, left, 0)) {
+      t = left;
+    } else {
+      t = frontend_union(f, left, right);
+    }
     break;
+  }
   case N_TYPE_LITERAL:
     if (n->flags == TOK_NUMBER) {
       t = frontend_literal(f, n, ZX_NUMBER);
@@ -2568,18 +2678,6 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                                 "Property '%s' has incompatible visibility.",
                                 p->name);
               restricted = 1;
-            }
-            if (!override->b && !override->c && override->annotation &&
-                !(override->flags &
-                  (F_AMBIENT | F_ABSTRACT | F_PRIVATE | F_METHOD_NAME)) &&
-                p->declaration &&
-                !(p->declaration->flags & (F_ABSTRACT | F_PRIVATE | F_METHOD_NAME)) &&
-                !(n->flags & F_AMBIENT)) {
-              source_diagnostic(
-                  override->source, override->start,
-                  "TS2612: Property '%s' will overwrite the base property. "
-                  "Add an initializer or a 'declare' modifier.",
-                  override->text);
             }
             continue;
           }
@@ -3677,6 +3775,26 @@ static int direct_alias(Type *type, Type *pending) {
                                        direct_alias(type->result, pending)));
 }
 
+/* Follow the direct dependencies of a circular alias. Array, tuple and
+ * object members may recurse legally and end this walk. */
+static void report_alias_cycle(Scope *scope, Node *ref, Type *pending) {
+  if (ref->kind == N_TYPE_UNION || ref->kind == N_TYPE_INTERSECTION) {
+    report_alias_cycle(scope, ref->a, pending);
+    report_alias_cycle(scope, ref->b, pending);
+  } else if (ref->kind == N_TYPE_NAME) {
+    Symbol *s = frontend_resolve(frontend_find(scope, ref->text, 1));
+    Node *alias = s ? s->declaration : NULL;
+    if (alias && alias->kind == N_TYPE && s->type == pending && !s->checking) {
+      source_diagnostic(alias->source, alias->name_start,
+                        "TS2456: Type alias '%s' circularly references itself.",
+                        s->name);
+      s->checking = 1;
+      report_alias_cycle(s->scope, alias->annotation, pending);
+      s->checking = 0;
+    }
+  }
+}
+
 /* Member lists from separate declarations share a type after merging. A
  * later property must repeat the original modifiers and type. Method
  * overloads are already grouped as a single symbol. */
@@ -3797,7 +3915,11 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
         t->syntax = n;
       } else if (n->kind == N_TYPE && s->type) {
         if (direct_alias(t, s->type)) {
-          source_error(n->source, n->start, "TS2456: circular type alias %s", s->name);
+          source_diagnostic(n->source, n->name_start,
+                            "TS2456: Type alias '%s' circularly references itself.",
+                            s->name);
+          report_alias_cycle(scope, n->annotation, s->type);
+          t = frontend_primitive(f, TYPE_ANY);
         }
         *s->type = *t;
         n->annotation->type = t = s->type;
@@ -4007,6 +4129,13 @@ void frontend_web_globals(Frontend *f, Scope *scope) {
     size_t count = ctor ? sizeof constructors / sizeof *constructors
                         : sizeof globals / sizeof *globals;
     for (size_t i = 0; i < count; i++) {
+      /* These ECMAScript bindings share the Window implementation but are
+       * available independently of the host DOM declarations. */
+      if (f->exclude_dom && strcmp(names[i], "eval") && strcmp(names[i], "import") &&
+          strcmp(names[i], "Temporal") && strcmp(names[i], "Reflect") &&
+          strcmp(names[i], "globalThis") && strcmp(names[i], "Function")) {
+        continue;
+      }
       Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_NAME, 0);
       n->source = &source;
       Symbol *symbol = frontend_declare(f, scope, names[i], n, 0);
@@ -5095,6 +5224,7 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       void (*report)(Source *, size_t, const char *, ...) =
           f->checking ? source_diagnostic : source_error;
       int receiver = missing_receiver(scope, n->text);
+      Symbol *type_name = frontend_find(scope, n->text, 1);
       if (n->flags & F_SHORTHAND) {
         report(n->source, n->start,
                "TS18004: No value exists in scope for the shorthand property '%s'. "
@@ -5108,9 +5238,9 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
         report(n->source, n->start,
                "TS2662: Cannot find name '%s'. Did you mean the static member '%s'?",
                n->text, n->text);
-      } else if (!strcmp(n->text, "console")) {
+      } else if (!strcmp(n->text, "console") || !strcmp(n->text, "document")) {
         report(n->source, n->start,
-               "TS2584: cannot find name 'console' in the selected libraries");
+               "TS2584: cannot find name '%s' in the selected libraries", n->text);
       } else if (!strcmp(n->text, "module") || !strcmp(n->text, "require") ||
                  !strcmp(n->text, "process") || !strcmp(n->text, "Buffer") ||
                  !strcmp(n->text, "__dirname") || !strcmp(n->text, "__filename")) {
@@ -5122,12 +5252,21 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
                "TS2592: Cannot find name '%s'. Install the jQuery type definitions.",
                n->text);
       } else if (!strcmp(n->text, "this")) {
-        report(n->source, n->start,
-               "TS2683: this implicitly has type any without an annotation");
+        /* The namespace expression checker reports this once, including
+         * when namespace shape inference visits its initializer first. */
+        if (!(n->flags & F_NAMESPACE)) {
+          report(n->source, n->start,
+                 "TS2683: this implicitly has type any without an annotation");
+        }
       } else if (frontend_find(scope, n->text, SYMBOL_NAMESPACE)) {
         report(n->source, n->start, "TS2708: Cannot use namespace '%s' as a value.",
                n->text);
-      } else if (frontend_find(scope, n->text, 1)) {
+      } else if (n->declaring_class && type_name && type_name->declaration &&
+                 type_name->declaration->kind == N_INTERFACE) {
+        report(n->source, n->start,
+               "TS2689: Cannot extend an interface '%s'. Did you mean 'implements'?",
+               n->text);
+      } else if (type_name) {
         report(n->source, n->start,
                "TS2693: '%s' only refers to a type, but is being used as a value here.",
                n->text);
@@ -5143,7 +5282,28 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
       }
       return n->type = frontend_primitive(f, TYPE_ANY);
     }
-    if (s->builtin >= 0) {
+    /* A captured superclass needs the construct signature of a builtin,
+     * including the boxed instance returned by new String/Number/Boolean. */
+    int builtin = n->declaring_class ? frontend_builtin(n) : -1;
+    if (builtin == 2 || builtin == ZX_BUILTIN_NUMBER || builtin == ZX_BUILTIN_BOOLEAN ||
+        builtin == ZX_BUILTIN_ARRAY || builtin == ZX_BUILTIN_DATE ||
+        builtin == ZX_BUILTIN_REGEXP) {
+      Node construct = {.kind = N_CALL,
+                        .source = n->source,
+                        .start = n->start,
+                        .flags = F_CONSTRUCT,
+                        .a = n};
+      Type *instance = frontend_infer(f, scope, &construct);
+      Type *argument = frontend_primitive(f, TYPE_UNKNOWN), *flags = NULL;
+      if (builtin == ZX_BUILTIN_REGEXP) {
+        flags = frontend_primitive(f, ZX_STRING);
+        argument = frontend_union(f, instance, flags);
+      }
+      t = library_function(f, instance, 0, argument, flags, NULL);
+      t->constructor = 1;
+      t->implicit_receiver = 0;
+      t->rest = builtin == ZX_BUILTIN_ARRAY || builtin == ZX_BUILTIN_DATE;
+    } else if (s->builtin >= 0) {
       t = frontend_primitive(f, ZX_FUNCTION);
       t->result = builtin_result(f, s->builtin, NULL, scope);
     } else if (s->builtin == -2 && !strcmp(s->name, "Symbol") &&
@@ -5224,6 +5384,10 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     t = frontend_type(f, scope, n->annotation);
     if (t->kind == TYPE_UNKNOWN) {
       t = frontend_infer(f, scope, n->a);
+      if (n->annotation->text && !strcmp(n->annotation->text, "const") &&
+          (n->a->kind == N_STRING || n->a->kind == N_NUMBER || n->a->kind == N_BOOL)) {
+        t = frontend_literal(f, n->a, frontend_kind(t));
+      }
     }
     break;
   case N_FUNCTION:

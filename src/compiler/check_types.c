@@ -163,9 +163,11 @@ static int private_names_assignable(Type *from, Type *to, unsigned depth) {
   return 1;
 }
 
-static int accepts_void(Type *type) {
+/* Only an explicit void constituent allows omission. A parameter typed
+ * undefined, any or unknown still requires an argument. */
+int check_accepts_void(Type *type) {
   if (type && type->kind == TYPE_UNION) {
-    return accepts_void(type->element) || accepts_void(type->result);
+    return check_accepts_void(type->element) || check_accepts_void(type->result);
   }
   return type && type->kind == ZX_VOID && !type->name;
 }
@@ -201,7 +203,7 @@ static int signature_assignable(Type *from, Type *to, unsigned depth,
    * undefined parameter still requires an argument. */
   if (!to->rest) {
     for (size_t i = from->required; i > to->arity; i--) {
-      if (i > from->arity || !accepts_void(from->parameters[i - 1])) {
+      if (i > from->arity || !check_accepts_void(from->parameters[i - 1])) {
         return 0;
       }
     }
@@ -223,7 +225,7 @@ static int signature_assignable(Type *from, Type *to, unsigned depth,
       Type callback = *target;
       callback.result = source->result;
       if (!assignable(&callback, source, depth + 1, path) ||
-          (!accepts_void(source->result) &&
+          (!check_accepts_void(source->result) &&
            !assignable(target->result, source->result, depth + 1, path) &&
            !assignable(source->result, target->result, depth + 1, path))) {
         return 0;
@@ -707,6 +709,17 @@ static int filters_keys(Node *name, const char *key) {
          (!strcmp(name->text, key) || !strcmp(name->text, "never"));
 }
 
+/* Together, all non-nullish values, null and undefined cover unknown. */
+static unsigned unknown_constituents(Type *type) {
+  if (type->kind == TYPE_UNION) {
+    return unknown_constituents(type->element) | unknown_constituents(type->result);
+  }
+  return type->kind == ZX_NULL            ? 1
+         : type->kind == ZX_VOID          ? 2
+         : frontend_empty_structure(type) ? 4
+                                          : 0;
+}
+
 static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path) {
   if (!from || !to) {
     return 0;
@@ -787,6 +800,9 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
            assignable(from->result, to, depth + 1, path);
   }
   if (to->kind == TYPE_UNION) {
+    if (from->kind == TYPE_UNKNOWN && !from->syntax && unknown_constituents(to) == 7) {
+      return 1;
+    }
     /* Preserve identity in T | null, but compare the entire constraint when
      * its alternatives span several members of the target union. */
     if (union_member(from, to, depth, path)) {
@@ -811,9 +827,36 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
     }
     return assignable(from->element, to, depth + 1, path);
   }
+  if (to->kind == ZX_STRING && to->syntax && to->syntax->kind == N_TYPE_NAME &&
+      to->element) {
+    if (from->kind == ZX_STRING && from->syntax && from->syntax->kind == N_TYPE_NAME &&
+        from->element && !strcmp(from->syntax->text, to->syntax->text)) {
+      return assignable(from->element, to->element, depth + 1, path);
+    }
+    if (from->kind != TYPE_LITERAL || from->element->kind != ZX_STRING) {
+      return 0;
+    }
+    char *mapped = frontend_map_string(to->syntax->text, from->name);
+    int fits = !strcmp(mapped, from->name);
+    free(mapped);
+    Type *input = to->element;
+    while (input->kind == ZX_STRING && input->syntax &&
+           input->syntax->kind == N_TYPE_NAME && input->element) {
+      input = input->element;
+    }
+    return fits && assignable(from, input, depth + 1, path);
+  }
   if (to->syntax && to->syntax->kind == N_TYPE_TEMPLATE) {
+    if (from->syntax && from->syntax->kind == N_TYPE_TEMPLATE) {
+      return compatible_templates(from->syntax->items, to->syntax->items, depth);
+    }
     return from->kind == TYPE_LITERAL && from->element->kind == ZX_STRING &&
-           matches_template(to->syntax->items, from->name);
+           matches_template(to->syntax->items, from->name, strlen(from->name));
+  }
+  if (to->kind == ZX_STRING && to->syntax && to->syntax->kind == N_TYPE_INTERSECTION &&
+      to->element && to->result) {
+    return assignable(from, to->element, depth + 1, path) &&
+           assignable(from, to->result, depth + 1, path);
   }
   if (from->kind == TYPE_LITERAL) {
     if (to->kind == TYPE_LITERAL) {

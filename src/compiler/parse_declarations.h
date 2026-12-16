@@ -353,7 +353,10 @@ static Node *parse_enum(Parser *p, int exported, int constant) {
       }
       Node *value;
       if (token_take(l, "=")) {
+        int outer = p->enum_initializer;
+        p->enum_initializer = 1;
         value = parse_expression(p, 2);
+        p->enum_initializer = outer;
         numeric = value->kind != N_STRING;
         if (p->ambient && !constant && !ambient_enum_expression(value)) {
           source_diagnostic(value->source, value->start,

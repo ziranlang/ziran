@@ -17,7 +17,7 @@ def inventory():
     parser = (ROOT / 'src/compiler/python/parser.c').read_text()
     table = parser.split('static const char *stdlib_module(', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
-    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c')])
+    entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c')])
     result = []
     for name, source in entries:
         package = json.loads((ROOT / 'modules' / source.split('/')[0] / 'zx-package.json').read_text())
@@ -48,8 +48,28 @@ def literal(x, lang):
 def render(node, lang):
     if isinstance(node, ast.Constant):
         return literal(node.value, lang)
+    if (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd))
+            and isinstance(node.operand, ast.Constant)
+            and type(node.operand.value) in (int, float)):
+        value = node.operand.value
+        return literal(-value if isinstance(node.op, ast.USub) else value, lang)
     if isinstance(node, ast.Name):
         return node.id
+    if (isinstance(node, ast.Compare) and len(node.ops) == 1
+            and isinstance(node.ops[0], (ast.Is, ast.IsNot))
+            and isinstance(node.comparators[0], ast.Constant)
+            and node.comparators[0].value is None):
+        value, null = render(node.left, lang), literal(None, lang)
+        negate = isinstance(node.ops[0], ast.IsNot)
+        if lang in ('c99', 'java'):
+            equal = f'zx_equal({value}, {null})' if lang == 'c99' else f'Values.equal({value}, {null})'
+            result = ('!' if negate else '') + equal
+            return f'zx_bool({result})' if lang == 'c99' else result
+        op = {'python': 'is not' if negate else 'is',
+              'lua': '~=' if negate else '==',
+              'ts': '!==' if negate else '===',
+              'js': '!==' if negate else '==='}[lang]
+        return f'({value} {op} {null})'
     if isinstance(node, ast.List):
         items = ', '.join(render(x, lang) for x in node.elts)
         return {'c99': f'zx_list({items})' if node.elts else 'zx_array()', 'lua': f'table.array({items})', 'java': f'Values.array({items})'}.get(lang, '[' + items + ']')

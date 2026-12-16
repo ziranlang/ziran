@@ -65,12 +65,14 @@ import * as m60 from "../../modules/tkinter/tkinter_ttk.c";
 import * as m61 from "../../modules/tkinter/tkinter_messagebox.c";
 import * as m62 from "../../modules/python/hashlib.c";
 import * as m63 from "../../modules/python/sha3.c";
-import * as m64 from "../../modules/python/blake2.c";
-import * as m65 from "../../modules/python/hmac.c";
-import * as m66 from "../../modules/python-random/secrets.c";
-import * as m67 from "../../modules/python/buffers.c";
-import * as m68 from "../../modules/python/builtin_io.c";
-import * as m69 from "../../modules/python/exceptions.c";
+import * as m64 from "../../modules/python/mimetypes.c";
+import * as m65 from "../../modules/python/blake2.c";
+import * as m66 from "../../modules/python/hmac.c";
+import * as m67 from "../../modules/python-random/secrets.c";
+import * as m68 from "../../modules/python/buffers.c";
+import * as m69 from "../../modules/python/builtin_io.c";
+import * as m70 from "../../modules/python/exceptions.c";
+import * as m71 from "../../modules/python/slices.c";
 
 const add = (a, b) => a + b;
 
@@ -748,13 +750,81 @@ export function main() {
   }
 
   {
-    if (!(m64.BLAKE2B_MAX_DIGEST_SIZE == 64)) {
-      throw new Error("m64.BLAKE2B_MAX_DIGEST_SIZE");
+    const db = m64.MimeTypes();
+    const other = m64.MimeTypes();
+    if (
+      !(
+        m64.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] ==
+        "application/x-tar"
+      )
+    ) {
+      throw new Error(
+        'm64.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0]'
+      );
     }
-    if (!(m64.BLAKE2S_SALT_SIZE == 8)) {
-      throw new Error("m64.BLAKE2S_SALT_SIZE");
+    if (!(m64.guess_file_type("BOOK.TGZ")[1] == "gzip")) {
+      throw new Error('m64.guess_file_type("BOOK.TGZ")[1]');
     }
-    const s = m64.blake2b(new Uint8Array([97]));
+    if (!(m64.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀")) {
+      throw new Error('m64.guess_type("data:text/café😀;charset=utf-8,body")[0]');
+    }
+    if (!(m64.guess_type("data:,hello")[0] == "text/plain")) {
+      throw new Error('m64.guess_type("data:,hello")[0]');
+    }
+    if (!(db.guess_type("file.pic", false)[0] == "image/pict")) {
+      throw new Error('db.guess_type("file.pic", False)[0]');
+    }
+    if (!(db.guess_type("file.txt.Z", true)[1] == "compress")) {
+      throw new Error('db.guess_type("file.txt.Z", True)[1]');
+    }
+    db.add_type("text/café😀", ".café😀");
+    if (!(db.guess_file_type("a.CAFÉ😀.gz")[0] == "text/café😀")) {
+      throw new Error('db.guess_file_type("a.CAFÉ😀.gz")[0]');
+    }
+    if (!(db.guess_extension("TEXT/CAFÉ😀") == ".café😀")) {
+      throw new Error('db.guess_extension("TEXT/CAFÉ😀")');
+    }
+    db.add_type("text/custom", ".common", false);
+    db.add_type("text/custom", ".txt");
+    db.add_type("text/custom", ".second");
+    db.add_type("text/custom", ".second");
+    db.add_type("text/new", ".txt");
+    if (!(db.guess_type("a.txt", true)[0] == "text/new")) {
+      throw new Error('db.guess_type("a.txt", True)[0]');
+    }
+    if (!(db.guess_type("a.common", false)[0] == "text/custom")) {
+      throw new Error('db.guess_type("a.common", False)[0]');
+    }
+    if (!(db.guess_extension("text/custom", true) == ".txt")) {
+      throw new Error('db.guess_extension("text/custom", True)');
+    }
+    const exts = db.guess_all_extensions("TEXT/CUSTOM", false);
+    if (!(exts[0] == ".txt")) {
+      throw new Error("exts[0]");
+    }
+    if (!(exts[1] == ".second")) {
+      throw new Error("exts[1]");
+    }
+    if (!(exts[2] == ".common")) {
+      throw new Error("exts[2]");
+    }
+    if (!(other.guess_file_type("a.TXT")[0] == "text/plain")) {
+      throw new Error('other.guess_file_type("a.TXT")[0]');
+    }
+    if (!(m64.guess_file_type("a.TXT")[0] == "text/plain")) {
+      throw new Error('m64.guess_file_type("a.TXT")[0]');
+    }
+    print("PASS mimetypes -> modules/python/mimetypes.c");
+  }
+
+  {
+    if (!(m65.BLAKE2B_MAX_DIGEST_SIZE == 64)) {
+      throw new Error("m65.BLAKE2B_MAX_DIGEST_SIZE");
+    }
+    if (!(m65.BLAKE2S_SALT_SIZE == 8)) {
+      throw new Error("m65.BLAKE2S_SALT_SIZE");
+    }
+    const s = m65.blake2b(new Uint8Array([97]));
     s.update(new Uint8Array([98, 99]));
     if (
       !(
@@ -772,7 +842,7 @@ export function main() {
     if (!(fork.digest_size == 64)) {
       throw new Error("fork.digest_size");
     }
-    const x = m64.blake2s(new Uint8Array([97, 98, 99]));
+    const x = m65.blake2s(new Uint8Array([97, 98, 99]));
     if (
       !(
         x.hexdigest() ==
@@ -789,64 +859,64 @@ export function main() {
     }
     if (
       !(
-        m64
+        m65
           .blake2s(new Uint8Array([99, 97, 102, 195, 169, 32, 240, 159, 152, 128]))
           .hexdigest() ==
         "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7"
       )
     ) {
       throw new Error(
-        "m64.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
+        "m65.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
       );
     }
     print("PASS _blake2 -> modules/python/blake2.c");
   }
 
   {
-    const mac = m65.HMAC(
+    const mac = m66.HMAC(
       new Uint8Array([107, 101, 121]),
       new Uint8Array([97, 98, 99]),
       "sha256"
     );
     if (
       !(
-        m65.compare_digest(
+        m66.compare_digest(
           mac.hexdigest(),
           "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
         ) == true
       )
     ) {
       throw new Error(
-        'm65.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
+        'm66.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
       );
     }
     print("PASS hmac -> modules/python/hmac.c");
   }
 
   {
-    if (!(m66.randbelow(1) == 0)) {
-      throw new Error("m66.randbelow(1)");
+    if (!(m67.randbelow(1) == 0)) {
+      throw new Error("m67.randbelow(1)");
     }
-    if (!(m66.choice([7]) == 7)) {
-      throw new Error("m66.choice([7])");
+    if (!(m67.choice([7]) == 7)) {
+      throw new Error("m67.choice([7])");
     }
-    const token = m66.token_urlsafe(24);
-    if (!(m66.compare_digest(token, token) == true)) {
-      throw new Error("m66.compare_digest(token, token)");
+    const token = m67.token_urlsafe(24);
+    if (!(m67.compare_digest(token, token) == true)) {
+      throw new Error("m67.compare_digest(token, token)");
     }
-    if (!(m66.compare_digest(token, "") == false)) {
-      throw new Error('m66.compare_digest(token, "")');
+    if (!(m67.compare_digest(token, "") == false)) {
+      throw new Error('m67.compare_digest(token, "")');
     }
-    if (!(m66.token_hex(0) == "")) {
-      throw new Error("m66.token_hex(0)");
+    if (!(m67.token_hex(0) == "")) {
+      throw new Error("m67.token_hex(0)");
     }
     print("PASS secrets -> modules/python-random/secrets.c");
   }
 
   {
-    const buffer = m67.bytearray([65]);
+    const buffer = m68.bytearray([65]);
     buffer.append(66);
-    const view = m67.memoryview(buffer);
+    const view = m68.memoryview(buffer);
     if (!(view.__getitem__(1) == 66)) {
       throw new Error("view.__getitem__(1)");
     }
@@ -855,7 +925,7 @@ export function main() {
   }
 
   {
-    const stream = m68.open("sdk-example.txt", "w+");
+    const stream = m69.open("sdk-example.txt", "w+");
     if (!(stream.write("ZX shared file example\n") == 23)) {
       throw new Error('stream.write("ZX shared file example\\n")');
     }
@@ -870,9 +940,41 @@ export function main() {
   }
 
   {
-    if (!(m69.types.ValueError("example").args[0] == "example")) {
-      throw new Error('m69.types.ValueError("example").args[0]');
+    if (!(m70.types.ValueError("example").args[0] == "example")) {
+      throw new Error('m70.types.ValueError("example").args[0]');
     }
     print("PASS builtins.exceptions -> modules/python/exceptions.c");
+  }
+
+  {
+    const s = m71.slice(1, 7, 2);
+    if (!(s.start == 1)) {
+      throw new Error("s.start");
+    }
+    if (!(s.stop == 7)) {
+      throw new Error("s.stop");
+    }
+    if (!(s.step == 2)) {
+      throw new Error("s.step");
+    }
+    if (!(s.indices(8)[1] == 7)) {
+      throw new Error("s.indices(8)[1]");
+    }
+    if (!(s.indices(4)[1] == 4)) {
+      throw new Error("s.indices(4)[1]");
+    }
+    if (!((m71.slice(5).start === null) == true)) {
+      throw new Error("m71.slice(5).start is None");
+    }
+    if (!(m71.slice(5).stop == 5)) {
+      throw new Error("m71.slice(5).stop");
+    }
+    if (!(m71.slice(null, null, -1).indices(5)[0] == 4)) {
+      throw new Error("m71.slice(None, None, -1).indices(5)[0]");
+    }
+    if (!(m71.slice("café 😀").stop == "café 😀")) {
+      throw new Error('m71.slice("café 😀").stop');
+    }
+    print("PASS builtins.slices -> modules/python/slices.c");
   }
 }

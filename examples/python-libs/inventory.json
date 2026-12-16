@@ -448,6 +448,13 @@
     "limit": null
   },
   {
+    "module": "mimetypes",
+    "source": "python/mimetypes.c",
+    "package": "ziran/python",
+    "entry": "mimetypes",
+    "limit": null
+  },
+  {
     "module": "_blake2",
     "source": "python/blake2.c",
     "package": "ziran/python",
@@ -487,6 +494,13 @@
     "source": "python/exceptions.c",
     "package": "ziran/python",
     "entry": "exceptions",
+    "limit": null
+  },
+  {
+    "module": "builtins.slices",
+    "source": "python/slices.c",
+    "package": "ziran/python",
+    "entry": "slices",
     "limit": null
   }
 ]

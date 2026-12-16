@@ -288,6 +288,9 @@ static int loop_step(ZxLoopBuffer *b, const ZxTraceStep *s, unsigned result) {
       ZX_EMIT(0x81, 0xf9, 0xff, 7, 0, 0);    /* cmp ecx,2047 */
       loop_exit(b, 0x84);
       ZX_EMIT(0x66, 0x0f, 0x3a, 0x0b, 0xc0, 3); /* roundsd toward zero */
+      /* Python int() has one zero, including truncated negative fractions. */
+      ZX_EMIT(0x66, 0x0f, 0xef, 0xc9); /* pxor xmm1,xmm1 */
+      ZX_EMIT(0xf2, 0x0f, 0x58, 0xc1); /* addsd xmm0,xmm1 */
     }
   } else if (op == ZX_TRACE_NOT || op == ZX_GUARD_TRUTH) {
     loop_operand(b, 0x10, 0, x);

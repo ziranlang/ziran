@@ -63,12 +63,14 @@ import tkinter.ttk as m60
 import tkinter.messagebox as m61
 import hashlib as m62
 import _sha3 as m63
-import _blake2 as m64
-import hmac as m65
-import secrets as m66
-import builtins as m67
+import mimetypes as m64
+import _blake2 as m65
+import hmac as m66
+import secrets as m67
 import builtins as m68
 import builtins as m69
+import builtins as m70
+import builtins as m71
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -426,55 +428,96 @@ def example_63():
     print("PASS _sha3 -> modules/python/sha3.c")
 
 def example_64():
-    assert m64.BLAKE2B_MAX_DIGEST_SIZE == 64, "m64.BLAKE2B_MAX_DIGEST_SIZE"
-    assert m64.BLAKE2S_SALT_SIZE == 8, "m64.BLAKE2S_SALT_SIZE"
-    s = m64.blake2b(bytes([97]))
+    db = m64.MimeTypes()
+    other = m64.MimeTypes()
+    assert m64.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] == "application/x-tar", "m64.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]"
+    assert m64.guess_file_type("BOOK.TGZ")[1] == "gzip", "m64.guess_file_type(\"BOOK.TGZ\")[1]"
+    assert m64.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀", "m64.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]"
+    assert m64.guess_type("data:,hello")[0] == "text/plain", "m64.guess_type(\"data:,hello\")[0]"
+    assert db.guess_type("file.pic", False)[0] == "image/pict", "db.guess_type(\"file.pic\", False)[0]"
+    assert db.guess_type("file.txt.Z", True)[1] == "compress", "db.guess_type(\"file.txt.Z\", True)[1]"
+    db.add_type("text/café😀", ".café😀")
+    assert db.guess_file_type("a.CAFÉ😀.gz")[0] == "text/café😀", "db.guess_file_type(\"a.CAFÉ😀.gz\")[0]"
+    assert db.guess_extension("TEXT/CAFÉ😀") == ".café😀", "db.guess_extension(\"TEXT/CAFÉ😀\")"
+    db.add_type("text/custom", ".common", False)
+    db.add_type("text/custom", ".txt")
+    db.add_type("text/custom", ".second")
+    db.add_type("text/custom", ".second")
+    db.add_type("text/new", ".txt")
+    assert db.guess_type("a.txt", True)[0] == "text/new", "db.guess_type(\"a.txt\", True)[0]"
+    assert db.guess_type("a.common", False)[0] == "text/custom", "db.guess_type(\"a.common\", False)[0]"
+    assert db.guess_extension("text/custom", True) == ".txt", "db.guess_extension(\"text/custom\", True)"
+    exts = db.guess_all_extensions("TEXT/CUSTOM", False)
+    assert exts[0] == ".txt", "exts[0]"
+    assert exts[1] == ".second", "exts[1]"
+    assert exts[2] == ".common", "exts[2]"
+    assert other.guess_file_type("a.TXT")[0] == "text/plain", "other.guess_file_type(\"a.TXT\")[0]"
+    assert m64.guess_file_type("a.TXT")[0] == "text/plain", "m64.guess_file_type(\"a.TXT\")[0]"
+    print("PASS mimetypes -> modules/python/mimetypes.c")
+
+def example_65():
+    assert m65.BLAKE2B_MAX_DIGEST_SIZE == 64, "m65.BLAKE2B_MAX_DIGEST_SIZE"
+    assert m65.BLAKE2S_SALT_SIZE == 8, "m65.BLAKE2S_SALT_SIZE"
+    s = m65.blake2b(bytes([97]))
     s.update(bytes([98, 99]))
     assert s.hexdigest() == "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923", "s.hexdigest()"
     fork = s.copy()
     fork.update(bytes([100]))
     assert s.digest()[0] == 186, "s.digest()[0]"
     assert fork.digest_size == 64, "fork.digest_size"
-    x = m64.blake2s(bytes([97, 98, 99]))
+    x = m65.blake2s(bytes([97, 98, 99]))
     assert x.hexdigest() == "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982", "x.hexdigest()"
     assert x.block_size == 64, "x.block_size"
     assert x.digest_size == 32, "x.digest_size"
-    assert m64.blake2s(bytes([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m64.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
+    assert m65.blake2s(bytes([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m65.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()"
     print("PASS _blake2 -> modules/python/blake2.c")
 
-def example_65():
-    mac = m65.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
-    assert m65.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m65.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
+def example_66():
+    mac = m66.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
+    assert m66.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m66.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
     print("PASS hmac -> modules/python/hmac.c")
 
-def example_66():
-    assert m66.randbelow(1) == 0, "m66.randbelow(1)"
-    assert m66.choice([7]) == 7, "m66.choice([7])"
-    token = m66.token_urlsafe(24)
-    assert m66.compare_digest(token, token) == True, "m66.compare_digest(token, token)"
-    assert m66.compare_digest(token, "") == False, "m66.compare_digest(token, \"\")"
-    assert m66.token_hex(0) == "", "m66.token_hex(0)"
+def example_67():
+    assert m67.randbelow(1) == 0, "m67.randbelow(1)"
+    assert m67.choice([7]) == 7, "m67.choice([7])"
+    token = m67.token_urlsafe(24)
+    assert m67.compare_digest(token, token) == True, "m67.compare_digest(token, token)"
+    assert m67.compare_digest(token, "") == False, "m67.compare_digest(token, \"\")"
+    assert m67.token_hex(0) == "", "m67.token_hex(0)"
     print("PASS secrets -> modules/python-random/secrets.c")
 
-def example_67():
-    buffer = m67.bytearray([65])
+def example_68():
+    buffer = m68.bytearray([65])
     buffer.append(66)
-    view = m67.memoryview(buffer)
+    view = m68.memoryview(buffer)
     assert view.__getitem__(1) == 66, "view.__getitem__(1)"
     view.release()
     print("PASS builtins.buffers -> modules/python/buffers.c")
 
-def example_68():
-    stream = m68.open("sdk-example.txt", "w+")
+def example_69():
+    stream = m69.open("sdk-example.txt", "w+")
     assert stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")"
     assert stream.seek(0) == 0, "stream.seek(0)"
     assert stream.read() == "ZX shared file example\n", "stream.read()"
     stream.close()
     print("PASS builtins.io -> modules/python/builtin_io.c")
 
-def example_69():
-    assert m69.ValueError("example").args[0] == "example", "m69.types.ValueError(\"example\").args[0]"
+def example_70():
+    assert m70.ValueError("example").args[0] == "example", "m70.types.ValueError(\"example\").args[0]"
     print("PASS builtins.exceptions -> modules/python/exceptions.c")
+
+def example_71():
+    s = m71.slice(1, 7, 2)
+    assert s.start == 1, "s.start"
+    assert s.stop == 7, "s.stop"
+    assert s.step == 2, "s.step"
+    assert s.indices(8)[1] == 7, "s.indices(8)[1]"
+    assert s.indices(4)[1] == 4, "s.indices(4)[1]"
+    assert (m71.slice(5).start is None) == True, "m71.slice(5).start is None"
+    assert m71.slice(5).stop == 5, "m71.slice(5).stop"
+    assert m71.slice(None, None, -1).indices(5)[0] == 4, "m71.slice(None, None, -1).indices(5)[0]"
+    assert m71.slice("café 😀").stop == "café 😀", "m71.slice(\"café 😀\").stop"
+    print("PASS builtins.slices -> modules/python/slices.c")
 
 example_0()
 example_1()
@@ -546,3 +589,5 @@ example_66()
 example_67()
 example_68()
 example_69()
+example_70()
+example_71()

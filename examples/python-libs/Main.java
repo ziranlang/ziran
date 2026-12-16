@@ -67,6 +67,8 @@ import examples.Module67;
 import examples.Module68;
 import examples.Module69;
 import examples.Module7;
+import examples.Module70;
+import examples.Module71;
 import examples.Module8;
 import examples.Module9;
 import examples.Tk;
@@ -795,18 +797,98 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module64.BLAKE2B_MAX_DIGEST_SIZE, 64))) {
-                throw new RuntimeException("Module64.BLAKE2B_MAX_DIGEST_SIZE");
+            var db = Module64.MimeTypes();
+            var other = Module64.MimeTypes();
+            if (!(Values.equal(
+                    Values.get(Module64.guess_type(
+                                   "https://ziran-lang.org/files/BOOK.TGZ?x=1#part"),
+                        0),
+                    "application/x-tar"))) {
+                throw new RuntimeException(
+                    "Module64.guess_type(\"https://ziran-lang.org/files/"
+                    + "BOOK.TGZ?x=1#part\")[0]");
             };
-            if (!(Values.equal(Module64.BLAKE2S_SALT_SIZE, 8))) {
-                throw new RuntimeException("Module64.BLAKE2S_SALT_SIZE");
+            if (!(Values.equal(
+                    Values.get(Module64.guess_file_type("BOOK.TGZ"), 1), "gzip"))) {
+                throw new RuntimeException("Module64.guess_file_type(\"BOOK.TGZ\")[1]");
             };
-            var s = Module64.blake2b(Values.bytes(Values.array(97)));
+            if (!(Values.equal(
+                    Values.get(
+                        Module64.guess_type("data:text/café😀;charset=utf-8,body"), 0),
+                    "text/café😀"))) {
+                throw new RuntimeException(
+                    "Module64.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]");
+            };
+            if (!(Values.equal(
+                    Values.get(Module64.guess_type("data:,hello"), 0), "text/plain"))) {
+                throw new RuntimeException("Module64.guess_type(\"data:,hello\")[0]");
+            };
+            if (!(Values.equal(
+                    Values.get(db.guess_type("file.pic", false), 0), "image/pict"))) {
+                throw new RuntimeException("db.guess_type(\"file.pic\", False)[0]");
+            };
+            if (!(Values.equal(
+                    Values.get(db.guess_type("file.txt.Z", true), 1), "compress"))) {
+                throw new RuntimeException("db.guess_type(\"file.txt.Z\", True)[1]");
+            };
+            db.add_type("text/café😀", ".café😀");
+            if (!(Values.equal(
+                    Values.get(db.guess_file_type("a.CAFÉ😀.gz"), 0), "text/café😀"))) {
+                throw new RuntimeException("db.guess_file_type(\"a.CAFÉ😀.gz\")[0]");
+            };
+            if (!(Values.equal(db.guess_extension("TEXT/CAFÉ😀"), ".café😀"))) {
+                throw new RuntimeException("db.guess_extension(\"TEXT/CAFÉ😀\")");
+            };
+            db.add_type("text/custom", ".common", false);
+            db.add_type("text/custom", ".txt");
+            db.add_type("text/custom", ".second");
+            db.add_type("text/custom", ".second");
+            db.add_type("text/new", ".txt");
+            if (!(Values.equal(
+                    Values.get(db.guess_type("a.txt", true), 0), "text/new"))) {
+                throw new RuntimeException("db.guess_type(\"a.txt\", True)[0]");
+            };
+            if (!(Values.equal(
+                    Values.get(db.guess_type("a.common", false), 0), "text/custom"))) {
+                throw new RuntimeException("db.guess_type(\"a.common\", False)[0]");
+            };
+            if (!(Values.equal(db.guess_extension("text/custom", true), ".txt"))) {
+                throw new RuntimeException("db.guess_extension(\"text/custom\", True)");
+            };
+            var exts = db.guess_all_extensions("TEXT/CUSTOM", false);
+            if (!(Values.equal(Values.get(exts, 0), ".txt"))) {
+                throw new RuntimeException("exts[0]");
+            };
+            if (!(Values.equal(Values.get(exts, 1), ".second"))) {
+                throw new RuntimeException("exts[1]");
+            };
+            if (!(Values.equal(Values.get(exts, 2), ".common"))) {
+                throw new RuntimeException("exts[2]");
+            };
+            if (!(Values.equal(
+                    Values.get(other.guess_file_type("a.TXT"), 0), "text/plain"))) {
+                throw new RuntimeException("other.guess_file_type(\"a.TXT\")[0]");
+            };
+            if (!(Values.equal(
+                    Values.get(Module64.guess_file_type("a.TXT"), 0), "text/plain"))) {
+                throw new RuntimeException("Module64.guess_file_type(\"a.TXT\")[0]");
+            };
+            System.out.println("PASS mimetypes -> modules/python/mimetypes.c");
+        }
+
+        {
+            if (!(Values.equal(Module65.BLAKE2B_MAX_DIGEST_SIZE, 64))) {
+                throw new RuntimeException("Module65.BLAKE2B_MAX_DIGEST_SIZE");
+            };
+            if (!(Values.equal(Module65.BLAKE2S_SALT_SIZE, 8))) {
+                throw new RuntimeException("Module65.BLAKE2S_SALT_SIZE");
+            };
+            var s = Module65.blake2b(Values.bytes(Values.array(97)));
             s.update(Values.bytes(Values.array(98, 99)));
             if (!(Values.equal(s.hexdigest(),
                     "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d"
                         + "87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd40099"
-                          + "2"
+                        + "2"
                         + "3"))) {
                 throw new RuntimeException("s.hexdigest()");
             };
@@ -818,7 +900,7 @@ public class Main {
             if (!(Values.equal(fork.digest_size, 64))) {
                 throw new RuntimeException("fork.digest_size");
             };
-            var x = Module64.blake2s(Values.bytes(Values.array(97, 98, 99)));
+            var x = Module65.blake2s(Values.bytes(Values.array(97, 98, 99)));
             if (!(Values.equal(x.hexdigest(),
                     "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c8667598"
                         + "2"))) {
@@ -830,27 +912,27 @@ public class Main {
             if (!(Values.equal(x.digest_size, 32))) {
                 throw new RuntimeException("x.digest_size");
             };
-            if (!(Values.equal(Module64
+            if (!(Values.equal(Module65
                                    .blake2s(Values.bytes(Values.array(
                                        99, 97, 102, 195, 169, 32, 240, 159, 152, 128)))
                                    .hexdigest(),
                     "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca"
                         + "7"))) {
                 throw new RuntimeException(
-                    "Module64.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, "
+                    "Module65.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, "
                     + "128])).hexdigest()");
             };
             System.out.println("PASS _blake2 -> modules/python/blake2.c");
         }
 
         {
-            var mac = Module65.HMAC(Values.bytes(Values.array(107, 101, 121)),
+            var mac = Module66.HMAC(Values.bytes(Values.array(107, 101, 121)),
                 Values.bytes(Values.array(97, 98, 99)), "sha256");
-            if (!(Values.equal(Module65.compare_digest(mac.hexdigest(),
+            if (!(Values.equal(Module66.compare_digest(mac.hexdigest(),
                                    "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68"
                                        + "309ed97a1a6ab"),
                     true))) {
-                throw new RuntimeException("Module65.compare_digest(mac.hexdigest(), "
+                throw new RuntimeException("Module66.compare_digest(mac.hexdigest(), "
                     + "\"9c196e32dc0175f86f4b1cb89289d6619de6bee"
                     + "699e4c378e68309ed97a1a6ab\")");
             };
@@ -858,29 +940,29 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module66.randbelow(1), 0))) {
-                throw new RuntimeException("Module66.randbelow(1)");
+            if (!(Values.equal(Module67.randbelow(1), 0))) {
+                throw new RuntimeException("Module67.randbelow(1)");
             };
-            if (!(Values.equal(Module66.choice(Values.array(7)), 7))) {
-                throw new RuntimeException("Module66.choice([7])");
+            if (!(Values.equal(Module67.choice(Values.array(7)), 7))) {
+                throw new RuntimeException("Module67.choice([7])");
             };
-            var token = Module66.token_urlsafe(24);
-            if (!(Values.equal(Module66.compare_digest(token, token), true))) {
-                throw new RuntimeException("Module66.compare_digest(token, token)");
+            var token = Module67.token_urlsafe(24);
+            if (!(Values.equal(Module67.compare_digest(token, token), true))) {
+                throw new RuntimeException("Module67.compare_digest(token, token)");
             };
-            if (!(Values.equal(Module66.compare_digest(token, ""), false))) {
-                throw new RuntimeException("Module66.compare_digest(token, \"\")");
+            if (!(Values.equal(Module67.compare_digest(token, ""), false))) {
+                throw new RuntimeException("Module67.compare_digest(token, \"\")");
             };
-            if (!(Values.equal(Module66.token_hex(0), ""))) {
-                throw new RuntimeException("Module66.token_hex(0)");
+            if (!(Values.equal(Module67.token_hex(0), ""))) {
+                throw new RuntimeException("Module67.token_hex(0)");
             };
             System.out.println("PASS secrets -> modules/python-random/secrets.c");
         }
 
         {
-            var buffer = Module67.bytearray(Values.array(65));
+            var buffer = Module68.bytearray(Values.array(65));
             buffer.append(66);
-            var view = Module67.memoryview(buffer);
+            var view = Module68.memoryview(buffer);
             if (!(Values.equal(view.__getitem__(1), 66))) {
                 throw new RuntimeException("view.__getitem__(1)");
             };
@@ -889,7 +971,7 @@ public class Main {
         }
 
         {
-            var stream = Module68.open("sdk-example.txt", "w+");
+            var stream = Module69.open("sdk-example.txt", "w+");
             if (!(Values.equal(stream.write("ZX shared file example\n"), 23))) {
                 throw new RuntimeException(
                     "stream.write(\"ZX shared file example\\n\")");
@@ -905,13 +987,47 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Values.get(Module69.types.ValueError("example").args, 0),
+            if (!(Values.equal(Values.get(Module70.types.ValueError("example").args, 0),
                     "example"))) {
                 throw new RuntimeException(
-                    "Module69.types.ValueError(\"example\").args[0]");
+                    "Module70.types.ValueError(\"example\").args[0]");
             };
             System.out.println(
                 "PASS builtins.exceptions -> modules/python/exceptions.c");
+        }
+
+        {
+            var s = Module71.slice(1, 7, 2);
+            if (!(Values.equal(s.start, 1))) {
+                throw new RuntimeException("s.start");
+            };
+            if (!(Values.equal(s.stop, 7))) {
+                throw new RuntimeException("s.stop");
+            };
+            if (!(Values.equal(s.step, 2))) {
+                throw new RuntimeException("s.step");
+            };
+            if (!(Values.equal(Values.get(s.indices(8), 1), 7))) {
+                throw new RuntimeException("s.indices(8)[1]");
+            };
+            if (!(Values.equal(Values.get(s.indices(4), 1), 4))) {
+                throw new RuntimeException("s.indices(4)[1]");
+            };
+            if (!(Values.equal(Values.equal(Module71.slice(5).start, null), true))) {
+                throw new RuntimeException("Module71.slice(5).start is None");
+            };
+            if (!(Values.equal(Module71.slice(5).stop, 5))) {
+                throw new RuntimeException("Module71.slice(5).stop");
+            };
+            if (!(Values.equal(
+                    Values.get(Module71.slice(null, null, -1).indices(5), 0), 4))) {
+                throw new RuntimeException(
+                    "Module71.slice(None, None, -1).indices(5)[0]");
+            };
+            if (!(Values.equal(Module71.slice("café 😀").stop, "café 😀"))) {
+                throw new RuntimeException("Module71.slice(\"café 😀\").stop");
+            };
+            System.out.println("PASS builtins.slices -> modules/python/slices.c");
         }
     }
 }

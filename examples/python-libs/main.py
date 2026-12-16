@@ -62,11 +62,12 @@ import tkinter as m59
 import tkinter.ttk as m60
 import tkinter.messagebox as m61
 import hashlib as m62
-import hmac as m63
-import secrets as m64
-import builtins as m65
+import _sha3 as m63
+import hmac as m64
+import secrets as m65
 import builtins as m66
 import builtins as m67
+import builtins as m68
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -412,37 +413,49 @@ def example_62():
     print("PASS hashlib -> modules/python/hashlib.c")
 
 def example_63():
-    mac = m63.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
-    assert m63.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m63.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
-    print("PASS hmac -> modules/python/hmac.c")
+    s = m63.sha3_256(bytes([97]))
+    s.update(bytes([98, 99]))
+    assert s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()"
+    fork = s.copy()
+    fork.update(bytes([100]))
+    assert s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()"
+    x = m63.shake_128(bytes([97, 98, 99]))
+    assert x.hexdigest(32) == "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8", "x.hexdigest(32)"
+    assert x.digest(200)[0] == 88, "x.digest(200)[0]"
+    print("PASS _sha3 -> modules/python/sha3.c")
 
 def example_64():
-    assert m64.randbelow(1) == 0, "m64.randbelow(1)"
-    assert m64.choice([7]) == 7, "m64.choice([7])"
-    token = m64.token_urlsafe(24)
-    assert m64.compare_digest(token, token) == True, "m64.compare_digest(token, token)"
-    assert m64.compare_digest(token, "") == False, "m64.compare_digest(token, \"\")"
-    assert m64.token_hex(0) == "", "m64.token_hex(0)"
-    print("PASS secrets -> modules/python-random/secrets.c")
+    mac = m64.HMAC(bytes([107, 101, 121]), bytes([97, 98, 99]), "sha256")
+    assert m64.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == True, "m64.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")"
+    print("PASS hmac -> modules/python/hmac.c")
 
 def example_65():
-    buffer = m65.bytearray([65])
+    assert m65.randbelow(1) == 0, "m65.randbelow(1)"
+    assert m65.choice([7]) == 7, "m65.choice([7])"
+    token = m65.token_urlsafe(24)
+    assert m65.compare_digest(token, token) == True, "m65.compare_digest(token, token)"
+    assert m65.compare_digest(token, "") == False, "m65.compare_digest(token, \"\")"
+    assert m65.token_hex(0) == "", "m65.token_hex(0)"
+    print("PASS secrets -> modules/python-random/secrets.c")
+
+def example_66():
+    buffer = m66.bytearray([65])
     buffer.append(66)
-    view = m65.memoryview(buffer)
+    view = m66.memoryview(buffer)
     assert view.__getitem__(1) == 66, "view.__getitem__(1)"
     view.release()
     print("PASS builtins.buffers -> modules/python/buffers.c")
 
-def example_66():
-    stream = m66.open("sdk-example.txt", "w+")
+def example_67():
+    stream = m67.open("sdk-example.txt", "w+")
     assert stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")"
     assert stream.seek(0) == 0, "stream.seek(0)"
     assert stream.read() == "ZX shared file example\n", "stream.read()"
     stream.close()
     print("PASS builtins.io -> modules/python/builtin_io.c")
 
-def example_67():
-    assert m67.ValueError("example").args[0] == "example", "m67.types.ValueError(\"example\").args[0]"
+def example_68():
+    assert m68.ValueError("example").args[0] == "example", "m68.types.ValueError(\"example\").args[0]"
     print("PASS builtins.exceptions -> modules/python/exceptions.c")
 
 example_0()
@@ -513,3 +526,4 @@ example_64()
 example_65()
 example_66()
 example_67()
+example_68()

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Add streaming Python `_sha3` SHA3-224/256/384/512 and SHAKE128/256 over
+  the shared portable C99 crypto sponge, with independent copies and repeatable
+  digests. Compare rate boundaries with CPython 3.13.5 and exercise six frontends.
+
+- Extend portable Vector2/Rectangle by 45 signatures; 101/14,986 measured using
+  262 probes for each Java/TypeScript frontend on ZX, native, portable and
+  Chromium, plus six-frontend mutation/identity checks.
+
 - Move the stable links v1 protocol into the public app module: portable C99
   registry, scoped provider services, receipt polling/replay, generic installed
   discovery and explicit-view session edits. Preserve legacy ABI names and wire

@@ -73,12 +73,13 @@ static void zx_module_init(void) {
   zxv_export("Module61", zx_import("./entries/tkinter_messagebox/binding.c", "Library"),
              "any");
   zxv_export("Module62", zx_import("./entries/hashlib/binding.c", "Library"), "any");
-  zxv_export("Module63", zx_import("./entries/hmac/binding.c", "Library"), "any");
-  zxv_export("Module64", zx_import("./entries/secrets/binding.c", "Library"), "any");
-  zxv_export("Module65", zx_import("./entries/builtins_buffers/binding.c", "Library"),
+  zxv_export("Module63", zx_import("./entries/_sha3/binding.c", "Library"), "any");
+  zxv_export("Module64", zx_import("./entries/hmac/binding.c", "Library"), "any");
+  zxv_export("Module65", zx_import("./entries/secrets/binding.c", "Library"), "any");
+  zxv_export("Module66", zx_import("./entries/builtins_buffers/binding.c", "Library"),
              "any");
-  zxv_export("Module66", zx_import("./entries/builtins_io/binding.c", "Library"),
+  zxv_export("Module67", zx_import("./entries/builtins_io/binding.c", "Library"),
              "any");
-  zxv_export("Module67",
+  zxv_export("Module68",
              zx_import("./entries/builtins_exceptions/binding.c", "Library"), "any");
 }

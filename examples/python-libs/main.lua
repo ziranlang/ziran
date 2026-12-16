@@ -469,36 +469,50 @@ print("PASS hashlib -> modules/python/hashlib.c")
 end
 
 do
-local m63 = require("../../modules/python/hmac.c")
-local mac = m63.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
-assert(m63.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m63.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
+local m63 = require("../../modules/python/sha3.c")
+local s = m63.sha3_256(values.bytes(table.array(97)))
+s.update(values.bytes(table.array(98, 99)))
+assert(s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()")
+local fork = s.copy()
+fork.update(values.bytes(table.array(100)))
+assert(s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()")
+local x = m63.shake_128(values.bytes(table.array(97, 98, 99)))
+assert(x.hexdigest(32) == "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8", "x.hexdigest(32)")
+assert(values.get(x.digest(200), 0) == 88, "x.digest(200)[0]")
+print("PASS _sha3 -> modules/python/sha3.c")
+end
+
+do
+local m64 = require("../../modules/python/hmac.c")
+local mac = m64.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
+assert(m64.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m64.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
 print("PASS hmac -> modules/python/hmac.c")
 end
 
 do
-local m64 = require("../../modules/python-random/secrets.c")
-assert(m64.randbelow(1) == 0, "m64.randbelow(1)")
-assert(m64.choice(table.array(7)) == 7, "m64.choice([7])")
-local token = m64.token_urlsafe(24)
-assert(m64.compare_digest(token, token) == true, "m64.compare_digest(token, token)")
-assert(m64.compare_digest(token, "") == false, "m64.compare_digest(token, \"\")")
-assert(m64.token_hex(0) == "", "m64.token_hex(0)")
+local m65 = require("../../modules/python-random/secrets.c")
+assert(m65.randbelow(1) == 0, "m65.randbelow(1)")
+assert(m65.choice(table.array(7)) == 7, "m65.choice([7])")
+local token = m65.token_urlsafe(24)
+assert(m65.compare_digest(token, token) == true, "m65.compare_digest(token, token)")
+assert(m65.compare_digest(token, "") == false, "m65.compare_digest(token, \"\")")
+assert(m65.token_hex(0) == "", "m65.token_hex(0)")
 print("PASS secrets -> modules/python-random/secrets.c")
 end
 
 do
-local m65 = require("../../modules/python/buffers.c")
-local buffer = m65.bytearray(table.array(65))
+local m66 = require("../../modules/python/buffers.c")
+local buffer = m66.bytearray(table.array(65))
 buffer.append(66)
-local view = m65.memoryview(buffer)
+local view = m66.memoryview(buffer)
 assert(view.__getitem__(1) == 66, "view.__getitem__(1)")
 view.release()
 print("PASS builtins.buffers -> modules/python/buffers.c")
 end
 
 do
-local m66 = require("../../modules/python/builtin_io.c")
-local stream = m66.open("sdk-example.txt", "w+")
+local m67 = require("../../modules/python/builtin_io.c")
+local stream = m67.open("sdk-example.txt", "w+")
 assert(stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")")
 assert(stream.seek(0) == 0, "stream.seek(0)")
 assert(stream.read() == "ZX shared file example\n", "stream.read()")
@@ -507,7 +521,7 @@ print("PASS builtins.io -> modules/python/builtin_io.c")
 end
 
 do
-local m67 = require("../../modules/python/exceptions.c")
-assert(values.get(m67.types.ValueError("example").args, 0) == "example", "m67.types.ValueError(\"example\").args[0]")
+local m68 = require("../../modules/python/exceptions.c")
+assert(values.get(m68.types.ValueError("example").args, 0) == "example", "m68.types.ValueError(\"example\").args[0]")
 print("PASS builtins.exceptions -> modules/python/exceptions.c")
 end

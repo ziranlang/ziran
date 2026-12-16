@@ -672,80 +672,61 @@ static const char *const *library_exports(const char *module) {
       "TextWrapper", "wrap", "fill", "dedent", "indent", "shorten", NULL};
   /* CPython 3.13 token numbers follow the public names in order from
    * ENDMARKER through N_TOKENS. NT_OFFSET begins the parser range. */
-  static const char *const token_names[] = {"tok_name",
-                                            "ISTERMINAL",
-                                            "ISNONTERMINAL",
-                                            "ISEOF",
-                                            "EXACT_TOKEN_TYPES",
-                                            "ENDMARKER",
-                                            "NAME",
-                                            "NUMBER",
-                                            "STRING",
-                                            "NEWLINE",
-                                            "INDENT",
-                                            "DEDENT",
-                                            "LPAR",
-                                            "RPAR",
-                                            "LSQB",
-                                            "RSQB",
-                                            "COLON",
-                                            "COMMA",
-                                            "SEMI",
-                                            "PLUS",
-                                            "MINUS",
-                                            "STAR",
-                                            "SLASH",
-                                            "VBAR",
-                                            "AMPER",
-                                            "LESS",
-                                            "GREATER",
-                                            "EQUAL",
-                                            "DOT",
-                                            "PERCENT",
-                                            "LBRACE",
-                                            "RBRACE",
-                                            "EQEQUAL",
-                                            "NOTEQUAL",
-                                            "LESSEQUAL",
-                                            "GREATEREQUAL",
-                                            "TILDE",
-                                            "CIRCUMFLEX",
-                                            "LEFTSHIFT",
-                                            "RIGHTSHIFT",
-                                            "DOUBLESTAR",
-                                            "PLUSEQUAL",
-                                            "MINEQUAL",
-                                            "STAREQUAL",
-                                            "SLASHEQUAL",
-                                            "PERCENTEQUAL",
-                                            "AMPEREQUAL",
-                                            "VBAREQUAL",
-                                            "CIRCUMFLEXEQUAL",
-                                            "LEFTSHIFTEQUAL",
-                                            "RIGHTSHIFTEQUAL",
-                                            "DOUBLESTAREQUAL",
-                                            "DOUBLESLASH",
-                                            "DOUBLESLASHEQUAL",
-                                            "AT",
-                                            "ATEQUAL",
-                                            "RARROW",
-                                            "ELLIPSIS",
-                                            "COLONEQUAL",
-                                            "EXCLAMATION",
-                                            "OP",
-                                            "TYPE_IGNORE",
-                                            "TYPE_COMMENT",
-                                            "SOFT_KEYWORD",
-                                            "FSTRING_START",
-                                            "FSTRING_MIDDLE",
-                                            "FSTRING_END",
-                                            "COMMENT",
-                                            "NL",
-                                            "ERRORTOKEN",
-                                            "ENCODING",
-                                            "N_TOKENS",
-                                            "NT_OFFSET",
-                                            NULL};
+  /* tokenize re-exports the same ordered vocabulary before its own API. */
+#define PY_TOKEN_EXPORTS                                                               \
+  "tok_name", "ISTERMINAL", "ISNONTERMINAL", "ISEOF", "EXACT_TOKEN_TYPES",             \
+      "ENDMARKER", "NAME", "NUMBER", "STRING", "NEWLINE", "INDENT", "DEDENT", "LPAR",  \
+      "RPAR", "LSQB", "RSQB", "COLON", "COMMA", "SEMI", "PLUS", "MINUS", "STAR",       \
+      "SLASH", "VBAR", "AMPER", "LESS", "GREATER", "EQUAL", "DOT", "PERCENT",          \
+      "LBRACE", "RBRACE", "EQEQUAL", "NOTEQUAL", "LESSEQUAL", "GREATEREQUAL", "TILDE", \
+      "CIRCUMFLEX", "LEFTSHIFT", "RIGHTSHIFT", "DOUBLESTAR", "PLUSEQUAL", "MINEQUAL",  \
+      "STAREQUAL", "SLASHEQUAL", "PERCENTEQUAL", "AMPEREQUAL", "VBAREQUAL",            \
+      "CIRCUMFLEXEQUAL", "LEFTSHIFTEQUAL", "RIGHTSHIFTEQUAL", "DOUBLESTAREQUAL",       \
+      "DOUBLESLASH", "DOUBLESLASHEQUAL", "AT", "ATEQUAL", "RARROW", "ELLIPSIS",        \
+      "COLONEQUAL", "EXCLAMATION", "OP", "TYPE_IGNORE", "TYPE_COMMENT",                \
+      "SOFT_KEYWORD", "FSTRING_START", "FSTRING_MIDDLE", "FSTRING_END", "COMMENT",     \
+      "NL", "ERRORTOKEN", "ENCODING", "N_TOKENS", "NT_OFFSET"
+  static const char *const token_names[] = {PY_TOKEN_EXPORTS, NULL};
+  static const char *const tokenize_names[] = {PY_TOKEN_EXPORTS,
+                                               "tokenize",
+                                               "generate_tokens",
+                                               "detect_encoding",
+                                               "untokenize",
+                                               "TokenInfo",
+                                               "open",
+                                               "TokenError",
+                                               NULL};
+#undef PY_TOKEN_EXPORTS
+  static const char *const uuid_names[] = {"UUID",
+                                           "SafeUUID",
+                                           "RESERVED_NCS",
+                                           "RFC_4122",
+                                           "RESERVED_MICROSOFT",
+                                           "RESERVED_FUTURE",
+                                           "NAMESPACE_DNS",
+                                           "NAMESPACE_URL",
+                                           "NAMESPACE_OID",
+                                           "NAMESPACE_X500",
+                                           NULL};
+  static const char *const wave_names[] = {"open", "Error", "Wave_read", "Wave_write",
+                                           NULL};
+  static const char *const zipfile_names[] = {
+      "BadZipFile",   "BadZipfile", "error",      "ZIP_STORED", "ZIP_DEFLATED",
+      "ZIP_BZIP2",    "ZIP_LZMA",   "is_zipfile", "ZipInfo",    "ZipFile",
+      "LargeZipFile", "Path",       NULL};
+  static const char *const zipapp_names[] = {"ZipAppError", "create_archive",
+                                             "get_interpreter", NULL};
+  static const char *const tarfile_names[] = {
+      "TarFile",     "TarInfo",          "is_tarfile",   "TarError",
+      "ReadError",   "CompressionError", "StreamError",  "ExtractError",
+      "HeaderError", "ENCODING",         "USTAR_FORMAT", "GNU_FORMAT",
+      "PAX_FORMAT",  "DEFAULT_FORMAT",   "open",         NULL};
+  static const char *const shutil_names[] = {
+      "copyfileobj", "copyfile",        "copymode", "copy",          "copytree", "move",
+      "rmtree",      "ignore_patterns", "Error",    "SameFileError", NULL};
+  static const char *const tokenizer_names[] = {"TokenizerIter", NULL};
+  static const char *const tabnanny_names[] = {"check", "NannyNag", "process_tokens",
+                                               NULL};
   static const char *const nturl2path_names[] = {"url2pathname", "pathname2url", NULL};
   static const char *const quopri_names[] = {"encode", "decode", "encodestring",
                                              "decodestring", NULL};
@@ -866,6 +847,33 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "token")) {
     return token_names;
+  }
+  if (!strcmp(module, "wave")) {
+    return wave_names;
+  }
+  if (!strcmp(module, "uuid")) {
+    return uuid_names;
+  }
+  if (!strcmp(module, "zipfile")) {
+    return zipfile_names;
+  }
+  if (!strcmp(module, "zipapp")) {
+    return zipapp_names;
+  }
+  if (!strcmp(module, "tarfile")) {
+    return tarfile_names;
+  }
+  if (!strcmp(module, "shutil")) {
+    return shutil_names;
+  }
+  if (!strcmp(module, "tokenize")) {
+    return tokenize_names;
+  }
+  if (!strcmp(module, "_tokenize")) {
+    return tokenizer_names;
+  }
+  if (!strcmp(module, "tabnanny")) {
+    return tabnanny_names;
   }
   if (!strcmp(module, "nturl2path")) {
     return nturl2path_names;
@@ -2740,7 +2748,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "_pickle") || !strcmp(module, "decimal") ||
+  if (!strcmp(module, "uuid") || !strcmp(module, "_tokenize") ||
+      !strcmp(module, "_pickle") || !strcmp(module, "decimal") ||
       !strcmp(module, "_decimal") || !strcmp(module, "time") ||
       !strcmp(module, "_strptime") || !strcmp(module, "array") ||
       !strcmp(module, "cmath") || !strcmp(module, "nturl2path") ||
@@ -3169,7 +3178,9 @@ static size_t link_intrinsics(Python *p) {
   /* Link only the C99 libraries used by this image and its selected templates. */
   static const struct {
     const char *reference, *file;
-  } dependencies[] = {{"$buffers", "python/buffers.c"},
+  } dependencies[] = {{"$archivePaths", "python-pathlib/pathlib.c"},
+                      {"$archiveZlib", "python-compression/zlib.c"},
+                      {"$buffers", "python/buffers.c"},
                       {"$builtin_io", "python/builtin_io.c"},
                       {"$codecs", "python-codecs/codecs.c"},
                       {"$dates", "python-datetime/datetime.c"},
@@ -3179,7 +3190,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$json_strings", "python/json_strings.c"},
                       {"$pathOps", "python-pathlib/os_path.c"},
                       {"$patterns", "python-pathlib/fnmatch.c"},
-                      {"$pickleStruct", "python-struct/struct.c"},
+                      {"$binaryStruct", "python-struct/struct.c"},
                       {"$stats", "python-statistics/statistics.c"},
                       {"$urlparse", "python-urllib/urllib_parse.c"}};
 

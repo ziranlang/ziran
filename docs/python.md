@@ -160,6 +160,43 @@ and monotonic clocks remain unsupported.
 `float()` accepts signed infinity and NaN spellings, Unicode decimal digits
 and underscores between digits. Invalid numeric strings raise `ValueError`.
 
+`uuid.UUID` converts hexadecimal strings, integers, six-field tuples and
+16-byte values. Use `bytes_le` when the first three fields use little-endian
+byte order. The four namespace constants and `SafeUUID` are available.
+UUID generation and hardware address lookup remain unsupported.
+
+`zipfile.ZipFile` reads and writes stored and DEFLATE members on seekable
+streams and file paths. `ZipInfo` exposes member metadata. `zipfile.Path`
+can list implicit directories and read their contents. `zipapp` packages
+directories and copies existing archives with an optional interpreter line.
+`str.splitlines()` recognizes Unicode line separators. The bytes method
+splits only at CR, LF and CRLF.
+
+Members are buffered in memory. ZIP64, encryption, extraction to disk,
+bytecode compilation and compression methods beyond DEFLATE remain
+unsupported. Compare decoded contents and CRCs across compressors, since
+valid DEFLATE streams can encode the same bytes differently.
+
+`tarfile.open()` reads and writes USTAR, GNU and PAX archives, including
+long paths, UTF-8 metadata and gzip compression. Use `getmembers()` to
+inspect entries and `extractfile()` to read a member or resolve a link
+inside the archive. Append mode accepts uncompressed archives. Archives
+are buffered in memory. Sparse files, streaming modes, extraction to disk
+and other compression formats remain unsupported.
+
+`shutil` copies streams, files and directory trees on the portable
+filesystem. Use `ignore_patterns()` to exclude names from `copytree()`.
+`copy()` preserves permission bits. `move()` renames entries within the
+filesystem, and `rmtree()` removes a directory without following symlinks.
+Preserving owner and timestamp metadata, cross-device moves and custom
+removal error handlers remain unsupported.
+
+`wave.open()` reads PCM data and writes RIFF/WAVE streams with sample widths
+of one to four bytes. Use `readframes()` and `setpos()` with frame numbers,
+including on multichannel recordings. The reader also recognizes the PCM
+subtype in extensible WAVE headers. Opening a stream leaves its ownership
+with the caller. Compressed audio and marker operations remain unsupported.
+
 Use `pickle.dumps()` and `pickle.loads()` for binary data or `dump()` and
 `load()` with a binary stream. `pickle` and `_pickle` share the same readers
 and writers. Protocols 3 through 5 support numbers, strings, bytes, lists,
@@ -287,6 +324,19 @@ a stream. Only the default buffering and newline policies are supported.
 loader. `getlines()` retains the first read. Use `checkcache()` to discard
 changed files or `updatecache()` to reload a particular file. Source encoding
 comments use the encodings supported by `codecs`.
+
+`tokenize.generate_tokens()` reads text a line at a time. `tokenize.tokenize()`
+reads bytes and emits the detected encoding first. Both report Unicode column
+positions, comments, indentation, operators and nested f-string fields. Pass
+those records to `untokenize()` to reconstruct source, or use two-item pairs
+when only token types and values matter. `_tokenize.TokenizerIter` exposes the
+underlying tuples and can omit comments and non-significant newlines.
+
+`tokenize.open()` reads source files using the supported `codecs` encodings
+and recognizes a UTF-8 byte-order mark. `tabnanny.process_tokens()` detects
+ambiguous indentation. `tabnanny.check()` checks files and directories. File
+and syntax errors propagate to callers. The command-line interface and full
+CPython syntax diagnostics remain outside this implementation.
 
 `filecmp.cmp()` checks file type, size and modification time. Pass
 `shallow=False` to compare contents even when the signatures match.

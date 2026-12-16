@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Check publication guards against real historical evidence and corruptions."""
+
+import copy
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import capture
+import run
+import verify
+
+
+class EvidenceChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = (run.ROOT / 'site/assets/shovey-benchmarks-linux.json').read_bytes()
+        cls.phase_raw = (run.ROOT / 'site/assets/shovey-phases-linux.json').read_bytes()
+        cls.report = json.loads(cls.raw)
+
+    def test_real_saved_pair(self):
+        result = verify.verify_reports(self.raw, self.phase_raw)
+        self.assertEqual(result['performance']['pairs'], 7)
+
+    def test_real_header_preflight(self):
+        headers = run.luajit_headers()
+        self.assertTrue(headers['headers'])
+        self.assertTrue(any(name.endswith('/lauxlib.h') for name in headers['headers']))
+        with patch.dict(os.environ, CC='/bin/false'):
+            with self.assertRaisesRegex(SystemExit, 'header check failed'):
+                run.luajit_headers()
+
+    def test_existing_receipt_prevents_execution(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            receipt = folder / 'capture.json'
+            receipt.write_text('existing evidence')
+            result = subprocess.run([sys.executable, '-B', str(run.HERE / 'capture.py'), name,
+                                     '--lock', str(folder / 'unused.lock'), '--memory-mib', '8192', '--scratch-mib', '4096'], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Existing capture receipt', result.stderr)
+            self.assertEqual(receipt.read_text(), 'existing evidence')
+            self.assertFalse((folder / 'unused.lock').exists())
+
+    def test_parent_bytes_are_exact(self):
+        with self.assertRaisesRegex(ValueError, 'parent SHA'):
+            verify.verify_reports(self.raw + b' ', self.phase_raw)
+
+    def test_wrong_checkpoint_and_inactive_jit(self):
+        for side, field, value in [('zx', 'game', {}), ('love', 'jit_enabled', False)]:
+            report = copy.deepcopy(self.report)
+            report['scenarios'][0]['runs'][side][1][field] = value
+            with self.assertRaises(ValueError):
+                verify.verify_reports(json.dumps(report).encode(), self.phase_raw)
+
+    def test_partial_metrics_and_wrong_score(self):
+        for change in ('metrics', 'score'):
+            report = copy.deepcopy(self.report)
+            if change == 'metrics':
+                report['metrics'].pop()
+            else:
+                report['performance']['median_us']['zx'] += 1
+            with self.assertRaises(ValueError):
+                verify.verify_reports(json.dumps(report).encode(), self.phase_raw)
+
+    def test_changed_source_and_tool_are_rejected(self):
+        snapshot = {'files': {'x': 'old'}, 'libraries': {}, 'luajit': {}, 'environment': {},
+                    'tools': {'cc': 'same', 'ziran-compile': 'before'}}
+        rebuilt = copy.deepcopy(snapshot)
+        rebuilt['tools']['ziran-compile'] = 'after'
+        capture.unchanged(snapshot, rebuilt, allow_build=True)
+        with self.assertRaisesRegex(ValueError, 'Toolchain'):
+            capture.unchanged(snapshot, rebuilt)
+        rebuilt['files']['x'] = 'changed'
+        with self.assertRaisesRegex(ValueError, 'inputs changed'):
+            capture.unchanged(snapshot, rebuilt, allow_build=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

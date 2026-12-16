@@ -26,6 +26,7 @@ import queue
 import re
 from statistics import median
 import shutil
+import shlex
 import signal
 import subprocess
 import sys
@@ -107,6 +108,28 @@ def love_version():
     return result.stdout.strip()
 
 
+def luajit_headers():
+    """Validate the comparison bridge's actual headers before building a player."""
+    flags = os.environ.get('LUAJIT_CFLAGS')
+    if flags is None:
+        result = subprocess.run(['pkg-config', '--cflags', 'luajit'], capture_output=True, text=True)
+        if result.returncode:
+            raise SystemExit('Stock LÖVE comparison needs LuaJIT development headers. '
+                             'Install libluajit-5.1-dev or set LUAJIT_CFLAGS to their include flags.')
+        flags = result.stdout.strip()
+    compiler = shlex.split(os.environ.get('CC', 'cc'))
+    command = compiler + shlex.split(flags) + ['-x', 'c', '-fsyntax-only', '-']
+    source = '#include <lua.h>\n#include <lauxlib.h>\n#include <luajit.h>\n'
+    result = subprocess.run(command, input=source, capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit('LuaJIT bridge header check failed:\n' + result.stderr)
+    dependencies = subprocess.check_output(compiler + shlex.split(flags) + ['-x', 'c', '-M', '-'],
+                                           input=source, text=True)
+    paths = shlex.split(dependencies.replace('\\\n', ' '))[1:]
+    return {'cflags': flags, 'headers': {str(Path(p).resolve()): sha256(p) for p in paths
+                                        if Path(p).is_file()}}
+
+
 def stage_scratch(scratch):
     """Copy the current app tree and wrap its real entry with bench hooks."""
     tree = scratch / "shovey"
@@ -178,8 +201,14 @@ def build_instrumented_image(tree, log_path, image_format, compiler):
         cache = Path(environment.get("XDG_CACHE_HOME", Path.home() / ".cache"))
         project = hashlib.sha256(str(tree.resolve()).encode()).hexdigest()
         if not (cache / "ziran/projects" / project / "packages" / stamp).is_dir():
-            subprocess.run([environment["ZIRAN"], "install"], check=True, cwd=tree,
-                           env=environment, stdout=log)
+            # Reuse the exact installed lock cache from the canonical app. This
+            # is the same operation as the separate phase replay, not a source
+            # substitution or a package-version update.
+            original = hashlib.sha256(str(APP.resolve()).encode()).hexdigest()
+            installed = cache / 'ziran/projects' / original / 'packages' / stamp
+            if not installed.is_dir():
+                raise SystemExit('Missing canonical Shovey lock cache; run ziran install in the game checkout')
+            shutil.copytree(installed, cache / 'ziran/projects' / project / 'packages' / stamp)
         image = subprocess.run(
             [environment["ZIRAN"], "build", str(tree / "main.lua"),
              "--target", "zx",
@@ -246,6 +275,7 @@ def provider_config(tree):
 
 
 def build_providers(tree, compiler):
+    luajit_headers()
     provider_config(tree)
     source = tree / "providers.lua"
     shutil.copyfile(HERE / source.name, source)
@@ -789,6 +819,7 @@ def main():
     if not shutil.which("Xvfb"):
         raise SystemExit("Xvfb is required for private displays")
     version = love_version()
+    headers = luajit_headers()
     if "11.5" not in version:
         raise SystemExit(f"expected stock LÖVE 11.5, found: {version}")
 
@@ -796,7 +827,7 @@ def main():
     parent.mkdir(parents=True, exist_ok=True)
     scratch_root = Path(tempfile.mkdtemp(prefix="shovey-benchmarks-", dir=parent))
     try:
-        benchmark(options, version, aot, scratch_root)
+        benchmark(options, version, aot, scratch_root, headers)
     finally:
         if options.keep:
             print(f"kept scratch tree at {scratch_root}")
@@ -804,7 +835,7 @@ def main():
             shutil.rmtree(scratch_root)
 
 
-def benchmark(options, version, aot, scratch_root):
+def benchmark(options, version, aot, scratch_root, headers=None):
     image_format = "ZX04"
     bench_platform = load_metadata_helper()
     # Keep the compiler fixed even if a developer rebuilds during the two
@@ -830,6 +861,7 @@ def benchmark(options, version, aot, scratch_root):
                     for path in sorted(HERE.rglob("*"))
                     if path.is_file() and "__pycache__" not in path.parts},
         "compiler_sha256": sha256(compiler),
+        "luajit": headers if headers is not None else luajit_headers(),
     }
     harness_revision = revision(ROOT, "tests/benchmarks/applications")
     inputs["harness_snapshot"] = (None if harness_revision["dirty"]
@@ -1032,6 +1064,8 @@ def benchmark(options, version, aot, scratch_root):
             "audio": "Game audio enabled. Playback latency is outside this measurement.",
             "save_filesystem": subprocess.check_output(
                 ["findmnt", "-n", "-o", "FSTYPE", "-T", scratch_root], text=True).strip(),
+            "save_mount": subprocess.check_output(
+                ["findmnt", "-n", "-o", "TARGET", "-T", scratch_root], text=True).strip(),
             "stock_lua": runs["love"][0]["lua_jit"],
         },
         "participants": {

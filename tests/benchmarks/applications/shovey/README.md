@@ -6,6 +6,71 @@ stock LÖVE 11.5 with LuaJIT, LuaJIT development headers (`libluajit-5.1-dev`
 on Debian), Xvfb, Mesa software GL, `findmnt`, `make` and `pkg-config`.
 `LUAJIT_CFLAGS` can point to the installed LuaJIT headers.
 
+The harness checks those headers with the actual C compiler before building
+either player. For headers in a nonstandard prefix, set include flags, for
+example `LUAJIT_CFLAGS=-I/path/to/include/luajit-2.1`. This is only a build
+prerequisite for the stock LÖVE comparison bridge. Ziran does not run the
+game through LuaJIT.
+
+## Full capture with a durable receipt
+
+Use the repository workflow for a fresh seven-pair rendered comparison,
+seven-pair campaign and separate seven-pair phase diagnostic:
+
+```sh
+python3 -B tests/benchmarks/applications/shovey/capture.py \
+  /path/outside/checkout/new-evidence \
+  --lock /path/to/shared-benchmark.lock \
+  --memory-mib 8192 --headroom-mib 2048 --scratch-mib 4096
+```
+
+The resource values are conservative allowances supplied by the caller,
+not measured build peaks. Review previous receipts and current workload size
+before choosing them. Admission occurs after acquiring the shared lock and
+fails plainly when RAM or scratch is insufficient. Builds use `MAKEFLAGS=-j1`.
+The receipt records the largest reaped child process RSS separately; this is
+not a sum of concurrent processes.
+
+`capture.json` records waiting, scoring, phases, complete or failed, including
+the source HEAD, admission, retained scratch path and report hashes. An existing
+receipt prevents accidental duplicate invocation. Read the receipt and managed
+command result before launching another capture. A failure preserves evidence
+and never publishes a partial report. This command does not commit or deploy.
+
+Before/after manifests freeze source bytes, installed locked packages, LuaJIT
+headers, compiler/runner and host tools. HEADs remain provenance; unrelated
+documentation commits do not change the source-byte verdict. The separate
+phase report is tied to the exact scored report SHA-256. Temporary builds,
+saves and raw traces remain outside Git. The instrumented build reuses the
+canonical game's exact installed lock cache, without updating package versions.
+
+Recheck the reports and retained scored artifacts without running new timings:
+
+```sh
+python3 -B tests/benchmarks/applications/shovey/verify.py \
+  /path/to/shovey-benchmarks-linux.json /path/to/shovey-phases-linux.json \
+  --scratch /path/to/retained/shovey-benchmarks-build
+```
+
+Verification covers all 26 metrics, alternating pairs, checkpoints, active
+stock LuaJIT, compiled ZX04 execution, all 176 final boards, phase totals and
+the retained binary/source hashes. The raw scored and phase JSON remain
+unchanged. Compare timings within one paired batch; comparisons between game
+versions or SDK revisions cannot isolate an individual optimization.
+
+Check the browser's charts, phase table and exact downloaded bytes on private
+headless Chromium at desktop and phone widths:
+
+```sh
+node tests/benchmarks/applications/shovey/test_site.mjs /path/to/new-evidence
+```
+
+This serves the site with the two verified JSON responses from a temporary
+localhost server that exits with the check. It does not modify the site.
+After coordinated asset publication, repeat with
+`SHOVEY_CANONICAL_ASSETS=1` to check the actual canonical site files. Results
+are written beside the capture as `browser-staged.json` or `browser-canonical.json`.
+
 ```sh
 TMPDIR=/mnt/storage/Projects/tmp \
   tests/benchmarks/applications/run --app shovey --platform linux

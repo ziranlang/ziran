@@ -332,11 +332,22 @@ export function freeze(
   );
   const hashes = (snapshot: typeof before) =>
     snapshot.inputs.map((item) => [item.path, item.sha256]);
-  if (!isDeepStrictEqual(hashes(before), hashes(capture()))) {
+  function verifyInputs(phase: string) {
+    const after = capture();
+    if (isDeepStrictEqual(hashes(before), hashes(after))) {
+      return;
+    }
+    const prior = new Map(before.inputs.map((item) => [item.path, item.sha256]));
+    const current = new Map(after.inputs.map((item) => [item.path, item.sha256]));
+    const changed = [...new Set([...prior.keys(), ...current.keys()])].filter(
+      (file) => prior.get(file) !== current.get(file)
+    );
+    const detail = changed.length ? changed.join(", ") : "input order changed";
     throw Error(
-      `${suite} inputs changed while freezing the compiler and runtimes. Rerun measurement.`
+      `${suite} inputs changed while ${phase}: ${detail}. Rerun measurement.`
     );
   }
+  verifyInputs("freezing the compiler and runtimes");
   const runtime = buildRuntime();
   const native = nativeLinker(
     dir,
@@ -388,17 +399,7 @@ export function freeze(
     windowNative,
     windowProvider,
     verifyInputs() {
-      const after = capture();
-      if (!isDeepStrictEqual(hashes(before), hashes(after))) {
-        const prior = new Map(before.inputs.map((item) => [item.path, item.sha256]));
-        const current = new Map(after.inputs.map((item) => [item.path, item.sha256]));
-        const changed = [...new Set([...prior.keys(), ...current.keys()])].filter(
-          (file) => prior.get(file) !== current.get(file)
-        );
-        throw Error(
-          `${suite} inputs changed while preparing execution artifacts: ${changed.join(", ")}. Rerun measurement.`
-        );
-      }
+      verifyInputs("preparing execution artifacts");
     },
     addArtifacts(paths: Record<string, string>) {
       for (const [name, file] of Object.entries(paths)) {

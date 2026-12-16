@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Show which input files changed when a coverage run stops while preparing
+  the compiler and runtimes.
+
 - Convert objects returned by JSON-marked C callbacks to Python dictionaries,
   including nested objects and saved method calls. Preserve keys such as `$type`.
 

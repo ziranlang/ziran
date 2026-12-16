@@ -17,7 +17,8 @@ void compiler_emit_native_counts(FILE *, const ZxProgram *, const char *digest);
 
 void zx2c_emit_host(FILE *, const ZxProgram *, unsigned features, CompilerImage image);
 CompilerImage zx_read_stream(FILE *, const char *format);
-CompilerImage zx_read_stdin(const char *format);
+FILE *zx_open_output(const char *input, const char *output);
+void zx_finish_output(FILE *);
 void zx2c_write(const ZxProgram *, FILE *source, int functions_only,
                 CompilerImage image);
 

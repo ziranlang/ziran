@@ -302,6 +302,8 @@ supported players, module registry, update flows, examples and cached images.
 | --- | --- |
 | Repeated frontend or emitter optimizations | Shared pass with equivalent semantics and evidence from multiple frontends |
 | Handwritten x86 loop generation and scalar traces | Chosen backend covers the same operations, exit states, latency and target CPUs |
+| Standalone `zx2c` command | A smaller tool supports SDK-free image translation on Linux and Windows, including stdin and `--functions-only`, or all users have migrated off C output |
+| Shared C generator used by `zx2c`, `emit-native` and native builds | Direct lowering covers every required function and platform, including provider packaging, without generated C. Migrate remaining C consumers and delete the generator and its build rules together. |
 | Redundant native emitters and cache formats | Selected build route supports all required targets, debugging, native modules and repeat builds |
 | ZX03 writer, readers and version switches, only if the format changes | Rebuilt and verified consumers, matching loaders, explicit unsupported-version diagnostics and migration documentation |
 

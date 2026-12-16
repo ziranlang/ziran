@@ -3,22 +3,6 @@
 #include "../platform/files.h"
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-
-static int same_path(const char *a, const char *b) {
-  if (!a || !b) {
-    return 0;
-  }
-  return !strcmp(a, b) || host_same_file(a, b) > 0;
-}
-
-static FILE *open_output(const char *path) {
-  FILE *file = host_fopen(path, "wb");
-  if (!file) {
-    zx_error("cannot open output %s", path);
-  }
-  return file;
-}
 
 #ifdef _WIN32
 int ziran_main(int argc, char **argv) {
@@ -49,9 +33,6 @@ int main(int argc, char **argv) {
   if (!input) {
     zx_error("expected a ZX image or - for stdin (see zx2c --help)");
   }
-  if (same_path(input, output)) {
-    zx_error("input and C output must use distinct paths");
-  }
   ZxRuntime runtime = {0};
   FILE *file = !strcmp(input, "-") ? stdin : host_fopen(input, "rb");
   if (!file) {
@@ -62,11 +43,9 @@ int main(int argc, char **argv) {
     fclose(file);
   }
   zx_load(&runtime, image.data, image.length);
-  FILE *source = output ? open_output(output) : stdout;
+  FILE *source = zx_open_output(input, output);
   zx2c_write(&runtime.program, source, functions_only, image);
-  if (output && fclose(source)) {
-    zx_error("cannot finish native output");
-  }
+  zx_finish_output(source);
   free(image.data);
   zx_dispose(&runtime);
   return 0;

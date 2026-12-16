@@ -19,6 +19,23 @@ The native driver binds all linked functions by default. Only an explicit
 selection profile can leave individual functions on the portable executor.
 A compiled entry can still spend most of its time in runtime helpers.
 
+## Native binary32 rounding
+
+The shared C99 frontend emits the ZX `fround` builtin. The LLVM emitter
+recognizes a single-argument call immediately after loading that builtin.
+It emits `fptrunc` and `fpext` for numbers. Non-numeric values retain the
+ordinary conversion and exception behavior. The emitter keeps a builtin
+register that later instructions can still read. Debug scopes and jumps
+into the call keep the ordinary call sequence.
+
+On the [same ZX04 images](suites/llvm-round.json), the ray tracer median
+fell from 152.254 to 123.856 ms over eight alternating pairs. Correlation
+changed from 311.242 to 308.766 ms. The two programs entered 22 and 42
+compiled bodies respectively, including C99 helpers, with zero interpreted
+entries. The host is excluded. Both cases used the corrected adapter before
+its DataView change. These timings isolate native rounding from the earlier
+[frontend change](suites/wasm-memory.md).
+
 ## ZX04 helper operands
 
 LLVM now retains only the operand words read by runtime helpers. The same

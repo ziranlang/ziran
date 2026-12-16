@@ -101,6 +101,8 @@ zx_value __zxv_define_property(zx_value object, zx_value key, zx_value descripto
 /* A Uint8Array of a given length, or with the bytes of an array or another
  * view. set_prototype is Reflect.setPrototypeOf. */
 zx_value __zxv_new_bytes(zx_value length_or_source);
+/* A DataView over the supplied ArrayBuffer, sharing its bytes. */
+zx_value __zxv_new_data_view(zx_value buffer);
 zx_value __zxv_get_prototype(zx_value object);
 zx_value __zxv_set_prototype(zx_value object, zx_value prototype);
 void __zxv_throw(zx_value value);
@@ -181,6 +183,7 @@ zx_value __zxv_method3(zx_value receiver, const char *method, zx_value a, zx_val
 #define zxv_promise_with_resolvers __zxv_promise_with_resolvers
 #define zxv_define_property __zxv_define_property
 #define zxv_new_bytes __zxv_new_bytes
+#define zxv_new_data_view __zxv_new_data_view
 #define zxv_get_prototype __zxv_get_prototype
 #define zxv_set_prototype __zxv_set_prototype
 #define zxv_throw __zxv_throw

@@ -2372,6 +2372,7 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                     {"promise_with_resolvers", 0},
                     {"define_property", 3},
                     {"new_bytes", 1},
+                    {"new_data_view", 1},
                     {"get_prototype", 1},
                     {"set_prototype", 2},
                     {"throw", 1},
@@ -2520,9 +2521,10 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_PROTOTYPE), &args);
   } else if (!strcmp(op, "set_prototype")) {
     result = call_closure(e, TEMP(e, BUILTIN, ZX_BUILTIN_REFLECT_SET_PROTOTYPE), &args);
-  } else if (!strcmp(op, "new_bytes")) {
+  } else if (!strcmp(op, "new_bytes") || !strcmp(op, "new_data_view")) {
     uint32_t constructor = TEMP(e, BUILTIN, ZX_BUILTIN_NUMERIC_ARRAY);
-    result = TEMP(e, CALL, constructor, number(e, ZX_TA_U8), number(e, ZX_TA_NEW), a);
+    unsigned kind = !strcmp(op, "new_bytes") ? ZX_TA_U8 : ZX_TA_DATA_VIEW;
+    result = TEMP(e, CALL, constructor, number(e, kind), number(e, ZX_TA_NEW), a);
   } else if (!strcmp(op, "partial")) {
     result = helper_call(e, HELPER_VALUE_PARTIAL, args.data, args.count);
   } else if (!strcmp(op, "bind")) {

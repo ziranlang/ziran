@@ -528,6 +528,18 @@ static int register_dead_after(const ZxFunction *f, const unsigned char *label,
     case ZX_OP_LINE:
     case ZX_OP_LUA_DEBUG_INFO:
       break;
+    case ZX_OP_RETURN:
+      return a[0] != reg;
+    case ZX_OP_LOCAL_SET:
+    case ZX_OP_LOCAL_NEW:
+      if (a[1] == reg) {
+        return 0;
+      }
+      break;
+    case ZX_OP_BUILTIN:
+    case ZX_OP_LOCAL_GET:
+    case ZX_OP_GLOBAL_GET:
+    case ZX_OP_ARGUMENT:
     case ZX_OP_NUMBER:
     case ZX_OP_BOOLEAN:
     case ZX_OP_NULL:
@@ -557,6 +569,50 @@ static int register_dead_after(const ZxFunction *f, const unsigned char *label,
     }
   }
   return 0;
+}
+
+/* Round a numeric argument exactly once. Preserve the original call for
+ * coercions, including user code, and materialize a live builtin register. */
+static void fround_call(Emitter *e, const ZxInstruction *builtin,
+                        const ZxInstruction *call, uint32_t pc, int dead) {
+  FILE *out = e->out;
+  uint32_t dst = call->args[0], src = call->args[2];
+  RegFact input = get_fact(e, src);
+  int guard = !input.known || input.tag != ZX_NUMBER;
+  if (!dead) {
+    flush_line(e);
+    operation(e, builtin);
+  }
+  clear_fact(e, builtin->args[0]);
+  address(out, pc, "a", src);
+  if (guard) {
+    fprintf(out,
+            "  %%ta%u = load i32, ptr %%a%u\n"
+            "  %%na%u = icmp eq i32 %%ta%u, %u\n"
+            "  br i1 %%na%u, label %%num%u, label %%dyn%u\nnum%u:\n",
+            pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc);
+  }
+  address(out, pc, "d", dst);
+  fprintf(out,
+          "  %%ax%u = getelementptr %%Value, ptr %%a%u, i32 0, i32 1\n"
+          "  %%x%u = load double, ptr %%ax%u\n"
+          "  %%f%u = fptrunc double %%x%u to float\n"
+          "  %%v%u = fpext float %%f%u to double\n"
+          "  %%dx%u = getelementptr %%Value, ptr %%d%u, i32 0, i32 1\n"
+          "  store i32 %u, ptr %%d%u\n  store double %%v%u, ptr %%dx%u\n",
+          pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc);
+  if (guard) {
+    fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
+    if (e->line) {
+      emit_line_call(e);
+    }
+    if (dead) {
+      operation(e, builtin);
+    }
+    operation(e, call);
+    fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
+  }
+  e->facts[dst] = (RegFact){.known = 1, .tag = ZX_NUMBER};
 }
 
 static void imul_call(Emitter *e, const ZxInstruction *builtin,
@@ -1210,6 +1266,14 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
         clear_fact(&e, op[capture + 1].args[0]);
       }
       i += 1 + capture;
+      continue;
+    }
+    if (op->op == ZX_OP_BUILTIN && a[1] == ZX_BUILTIN_FROUND && !e.has_debug_scope &&
+        i + 1 < f->length && !label[i + 1] && op[1].op == ZX_OP_CALL &&
+        op[1].count == 3 && op[1].args[1] == a[0] && op[1].args[2] != a[0]) {
+      int dead = op[1].args[0] == a[0] || register_dead_after(f, label, i + 2, a[0]);
+      fround_call(&e, op, op + 1, i, dead);
+      i++;
       continue;
     }
     if (op->op == ZX_OP_BUILTIN && a[1] == ZX_BUILTIN_IMUL && i + 1 < f->length &&

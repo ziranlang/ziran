@@ -23,7 +23,9 @@ The [typed measurements](suites/typed.md) separate compiler and native backend
 changes. In the [162-case comparison](suites/cleverwasm.md), cleverWASM won
 all 65 valid pairs. On the original 60 workloads, the geometric mean of the
 ZX-to-cleverWASM time ratios fell from 551.59× to 474.06×. The [memory and
-rounding checks](suites/wasm-memory.md) use later builds on a subset.
+rounding checks](suites/wasm-memory.md) use later builds on a subset. The
+[paired follow-up](suites/wasm-views.md) reduced the gap from 641.12× to
+312.03× on 15 shared cases. cleverWASM still won all 16 completed cases.
 
 ## Earlier batch at 13:21 UTC
 

@@ -108,8 +108,10 @@ create runtime layers or handle the full module resolution and reflection APIs.
   differ from Java capture conversion and inference. Single-argument overloads
   can select exact parameter types, reference supertypes or boxing conversions.
   Calls can pass trailing arguments to a varargs method.
-  Zero- and one-parameter lambdas and method references can target an earlier
-  single-method interface in the same file. `Integer` supports boxing and
+  Lambdas with zero or more parameters can target an earlier single-method
+  interface in the same file. Parameter types come from the interface, and
+  explicitly typed parameters must match. Zero- and one-parameter method
+  references can target those interfaces. `Integer` supports boxing and
   unboxing. Wrapper caching and full overload resolution remain unsupported.
 - Source classes carry qualified markers for casts, `instanceof`, type patterns
   and directly implemented interfaces. This does not cover every pattern scope,

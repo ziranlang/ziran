@@ -184,6 +184,17 @@ export function freeze(
         path.resolve(root, "src/zx/lua", file)
       )
     : [];
+  const http =
+    suite === "requests"
+      ? JSON.parse(
+          fs.readFileSync(path.join(root, "modules/http/service.json"), "utf8")
+        )
+      : undefined;
+  const httpSources = http
+    ? run("python3", ["tools/runner/sources.py", "native", "modules/http/service.json"])
+        .trim()
+        .split(/\r?\n/)
+    : [];
   const audio = options.audio
     ? JSON.parse(fs.readFileSync(path.join(root, "modules/audio/service.json"), "utf8"))
     : undefined;
@@ -218,6 +229,8 @@ export function freeze(
       .trim()
       .split(/\s+/)
       .filter(Boolean);
+  const httpFlags = http ? packageFlags("--cflags", http) : [];
+  const httpLibraries = http ? packageFlags("--libs", http) : [];
   const audioFlags = audio
     ? ["-Imodules/host", "-Imodules/files", ...packageFlags("--cflags"), "-pthread"]
     : [];
@@ -266,11 +279,12 @@ export function freeze(
     includes,
     [
       ...luaSources,
+      ...httpSources,
       ...audioSources,
       ...windowSources,
-      ...(audio ? ["modules/host/services.c"] : [])
+      ...(audio || http ? ["modules/host/services.c"] : [])
     ],
-    [...audioFlags, ...windowFlags]
+    [...audioFlags, ...windowFlags, ...httpFlags]
   );
   const hashes = (snapshot: typeof before) =>
     snapshot.inputs.map((item) => [item.path, item.sha256]);
@@ -286,8 +300,8 @@ export function freeze(
     compiler,
     includes,
     runtime,
-    audio?.prepare ?? lua?.register,
-    [...audioLibraries, ...windowLibraries]
+    audio?.prepare ?? http?.prepare ?? lua?.register,
+    [...audioLibraries, ...windowLibraries, ...httpLibraries]
   );
   const windowNative = windowService
     ? nativeLinker(dir, run, compiler, includes, runtime, windowService.prepare, [

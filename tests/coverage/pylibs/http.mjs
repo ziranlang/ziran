@@ -16,6 +16,21 @@ const server = createServer((req, res) => {
   const chunks = [];
   req.on("data", (chunk) => chunks.push(chunk));
   req.on("end", () => {
+    if (url.pathname === "/redirect" || url.pathname === "/permanent") {
+      res.writeHead(url.pathname === "/redirect" ? 302 : 301, {
+        Location: "/echo?redirected=yes"
+      });
+      res.end();
+      return;
+    }
+    if (url.pathname === "/lines") {
+      res.writeHead(200, {
+        "Content-Type": "text/plain; charset=utf-8",
+        Link: '</items?page=2>; rel="next", </items?page=7>; rel="last"'
+      });
+      res.end("alpha\nbeta\n");
+      return;
+    }
     const json = JSON.stringify({
       method: req.method,
       path: url.pathname,

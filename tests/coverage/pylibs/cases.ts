@@ -22,6 +22,7 @@ import { datetimeCases } from "./datetime.ts";
 import { argparseCases } from "./argparse.ts";
 import { reCases } from "./re.ts";
 import { urllibCases } from "./urllib.ts";
+import { requestCases } from "./requests.ts";
 import { structCases } from "./struct.ts";
 
 export type Probe = {
@@ -669,6 +670,7 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
     },
     probes: [
       ...urllibCases,
+      ...requestCases,
       {
         id: "request-prepare",
         feature: "Request",

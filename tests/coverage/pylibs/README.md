@@ -13,12 +13,15 @@ file record the hash of their sorted public names. These hashes identify the
 inventory inputs; they are not archive checksums or binary compatibility scores.
 
 Each case compares observable output with the reference Python implementation.
-Most Python, TypeScript, JavaScript, Lua and C probes use shared C99 modules. Java calls
-the C99 comparison program through a named `Probe.run()` binding, so its result
-measures that language's access to the shared implementation, not Java's standard
-library. JavaScript fixtures are the TypeScript fixture with types stripped.
-The report lists the execution paths actually tested. Only Python also measures
-a compiled native executable in this suite.
+Each frontend performs the calls and observations. The Java driver translates
+individual operations into Java and binds module exports and generic value
+operations by name. JavaScript uses the TypeScript fixture with types stripped.
+Only Python also runs as a compiled native executable in this suite.
+
+Requests uses a private loopback HTTP server. The cases check the actual request
+method, URL, headers and body, along with redirects, response data and exceptions.
+The inventory includes `urllib.parse`. Exercising every listed name does not
+cover every transport option, proxy configuration or multipart upload.
 
 The [Tkinter program](../tkinter/behavior.py) runs on CPython, the ZX interpreter
 and a native Linux executable. Each uses a fresh home directory and private Xvfb

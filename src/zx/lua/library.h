@@ -12,6 +12,7 @@ typedef struct {
   ZxNative function;
 } LuaFunctionEntry;
 
+int zx_lua_sequence_length(ZxValue, size_t *);
 ZxValue zx_lua_table_record(ZxRuntime *, ZxValue);
 
 /* pcall, xpcall and resume prepend status and expand successful results. */

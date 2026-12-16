@@ -142,10 +142,19 @@ static ZxValue next_value(ZxRuntime *r, ZxValue container, ZxValue key) {
     ZxValue pair[] = {key, value};
     return zx_lua_pack(r, pair, 2);
   }
-  if (container.type == ZX_OBJECT || container.type == ZX_ARRAY) {
+  size_t length = 0;
+  int sequence = zx_lua_sequence_length(container, &length);
+  if (container.type == ZX_OBJECT || sequence) {
+    if (!sequence) {
+      length = container.heap->length;
+    }
     size_t index = 0;
     if (!lua_is_nil(key)) {
-      if (container.type == ZX_ARRAY) {
+      if (sequence) {
+        if (key.type != ZX_NUMBER || !(key.number >= 1 && key.number <= length) ||
+            floor(key.number) != key.number) {
+          zx_error("invalid key to 'next'");
+        }
         index = (size_t)key.number;
       } else {
         ZxValue text = zx_lua_text(r, key);
@@ -157,13 +166,14 @@ static ZxValue next_value(ZxRuntime *r, ZxValue container, ZxValue key) {
         index++;
       }
     }
-    if (index >= container.heap->length) {
+    if (index >= length) {
       return zx_void();
     }
     ZxValue pair[2];
-    pair[0] = container.type == ZX_ARRAY ? zx_number((double)index + 1)
-                                         : container.heap->keys[index];
-    pair[1] = container.heap->items[index];
+    pair[0] = sequence ? zx_number((double)index + 1) : container.heap->keys[index];
+    pair[1] = container.type == ZX_USERDATA
+                  ? zx_get(r, container, zx_number((double)index))
+                  : container.heap->items[index];
     return zx_lua_pack(r, pair, 2);
   }
   zx_error("bad argument #1 to 'next' (table expected, got %s)",
@@ -178,8 +188,9 @@ static ZxValue lua_next(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
 static ZxValue lua_pairs(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue container = lua_argument(args, n, 0);
+  size_t length;
   if (container.type != ZX_TABLE && container.type != ZX_OBJECT &&
-      container.type != ZX_ARRAY) {
+      !zx_lua_sequence_length(container, &length)) {
     lua_type_error(0, "pairs", "table", container);
   }
   ZxValue result[] = {zx_native_closure(r, lua_next, NULL, 0), container, zx_void()};
@@ -239,14 +250,15 @@ static ZxValue lua_select(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
 static ZxValue lua_unpack(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue table = lua_argument(args, n, 0);
-  if (table.type != ZX_TABLE && table.type != ZX_ARRAY) {
+  size_t length = 0;
+  if (table.type != ZX_TABLE && !zx_lua_sequence_length(table, &length)) {
     lua_type_error(0, "unpack", "table", table);
   }
   long long first = lua_optional_integer(args, n, 1, 1, "unpack");
-  long long last = lua_is_nil(lua_argument(args, n, 2))
-                       ? (long long)(table.type == ZX_TABLE ? zx_table_length(table)
-                                                            : table.heap->length)
-                       : lua_check_integer(args, n, 2, "unpack");
+  long long last =
+      lua_is_nil(lua_argument(args, n, 2))
+          ? (long long)(table.type == ZX_TABLE ? zx_table_length(table) : length)
+          : lua_check_integer(args, n, 2, "unpack");
   if (first > last) {
     return zx_lua_pack(r, NULL, 0);
   }

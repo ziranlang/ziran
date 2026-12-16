@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Support manual cover/front/back print passes with explicit single-sided
+  settings and cover typography independent of the first interior page.
+
 - Format C99 `size_t` integers with `%z` in the shared narrow and wide output
   engine, preserving Python slice argument counts and normal width and precision.
 

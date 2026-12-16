@@ -315,6 +315,276 @@
       },
       "started": 1797454025.344848,
       "finished": 1797454038.5640547
+    },
+    {
+      "index": 47,
+      "id": "crypto/xxhash-xxh3",
+      "upstream": {
+        "name": "xxHash",
+        "version": "0.8.3",
+        "repository": "https://github.com/Cyan4973/xxHash",
+        "license": "BSD-2-Clause"
+      },
+      "wasm_sha256": "3c3f7beecb7a81241346d947fab3dfacffb9d20d48e6a99c24d90df014341bde",
+      "previous_error": "Expected 788557125, received 1764350591",
+      "expected_i32": 788557125,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 398680,
+      "source_sha256": "ce4079482e8c1e8b972c995121a7e9d01478d542079dbc46790d1cb18360d96a",
+      "image_sha256": "8b43759240633fde0f5c27e25b7cb69ab535deecc81d92986c1f5c20efd7065a",
+      "aot_sha256": "160d2bc5b45c66fd46a23ae85acf8f0300ff1c76a2d306e65a9efa37e8ffd3ee",
+      "execution_profile_sha256": "bd91e924ef55241c2dfecfdb52172b9e9f28d7de2ca7c30e8a5f2061093cbccb",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 5293588,
+        "compiled_bodies": 20
+      },
+      "started": 1797456362.2283978,
+      "finished": 1797456365.9661741
+    },
+    {
+      "index": 49,
+      "id": "crypto/zig-blake3-hash",
+      "upstream": {
+        "name": "Zig std.crypto",
+        "version": "0.17.1",
+        "repository": "https://github.com/ziglang/zig",
+        "license": "MIT"
+      },
+      "wasm_sha256": "466acd13a6aebd68bf84e8cf9a4787b729592030da6018a271508e3e624c8c2c",
+      "previous_error": "Expected 243905693, received 1335549303",
+      "expected_i32": 243905693,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 643472,
+      "source_sha256": "9ba62dbdf6b035e1bb390a79a4d30080fa26fe77275f162d53801f13de7a27c4",
+      "image_sha256": "8cfb2f04adc40416023f46424afe734fc69c74c0a7859aad595ece9506f82f34",
+      "aot_sha256": "89a7669d9f2c90cf2fb91c4ab34beee6b2e40a1fe45b1561dd3d1968fdb25477",
+      "execution_profile_sha256": "25e30092c7ec292cf6672f24fd0751bae0c2819377a851cdda0dd807cd49dc8e",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 605364,
+        "compiled_bodies": 31
+      },
+      "started": 1797456365.9681468,
+      "finished": 1797456373.663101
+    },
+    {
+      "index": 50,
+      "id": "crypto/zig-chacha20-poly1305",
+      "upstream": {
+        "name": "Zig std.crypto",
+        "version": "0.17.1",
+        "repository": "https://github.com/ziglang/zig",
+        "license": "MIT"
+      },
+      "wasm_sha256": "0bc428a6b9ef33f256217c9e0189d79298e11e818ccd309758aa61d5d4e7ef1e",
+      "previous_error": "Expected 549340452, received 514772088",
+      "expected_i32": 549340452,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 651976,
+      "source_sha256": "2281a225a1396464498e7dbf51ea2eb1233e6a0ec6c0ae0ad41cd04adce2bc9b",
+      "image_sha256": "e57cb8d90983c9fce8eb6e7cdf1112da552f4c4eab28a5dc9d5a94b0ddced19a",
+      "aot_sha256": "18787e923d7555d9556abf49be77afdffb61d7bde66edfd427ff598154fd7c90",
+      "execution_profile_sha256": "21249856507f2a4a868562a5212c3b3fcb8bf6cb8f27ee5caa34a80ddf9c5558",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 4857430,
+        "compiled_bodies": 31
+      },
+      "started": 1797456373.6649966,
+      "finished": 1797456381.8614144
+    },
+    {
+      "index": 52,
+      "id": "crypto/zig-sha256-hmac",
+      "upstream": {
+        "name": "Zig std.crypto",
+        "version": "0.17.1",
+        "repository": "https://github.com/ziglang/zig",
+        "license": "MIT"
+      },
+      "wasm_sha256": "f4bc97f83c6eb151b6c5f72cb4323d5852585786cd541a7e887000f2c6ebca64",
+      "previous_error": "Expected 1534489712, received 300592746",
+      "expected_i32": 1534489712,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 608700,
+      "source_sha256": "cf67acd134372a868e22994f65af03bc364cabd37158c66ae49bf2fc9eca5150",
+      "image_sha256": "c2df7884fe967812c20889c6cc63bc171cf1ef16bc1b89a7f23a45e26099d012",
+      "aot_sha256": "f86804082abc49f07b1599df63415a990f62a40b3d3f2e9d162e3effe623d44f",
+      "execution_profile_sha256": "d776f9e87ff1cb475fc913a1bf416e5121ba7bc44f6c342fbd83cea7943c9758",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 59252,
+        "compiled_bodies": 23
+      },
+      "started": 1797456381.86286,
+      "finished": 1797456386.7108278
+    },
+    {
+      "index": 53,
+      "id": "dsp/dr-wav-decode-mix",
+      "upstream": {
+        "name": "dr_libs",
+        "version": "0.13.16",
+        "repository": "https://github.com/mackron/dr_libs",
+        "license": "MIT-0"
+      },
+      "wasm_sha256": "316d56d7c8ee3f8268e671836eddcd1966261194b617bfb331ae00abce105567",
+      "previous_error": "Expected 1210862189, received 4294967294",
+      "expected_i32": 1210862189,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 2136092,
+      "source_sha256": "5d03598593bc6841fc68e39760751f7bb96dcd4037eb79f67b857efa173b7277",
+      "image_sha256": "12670d1072c7cd9fe2d4619c7b113a0f8ccec6d3995df89466baa80291f52e93",
+      "aot_sha256": "37c2b1c55a8b120ad07dc021f4f7dbe2a61e81bc4e68f87e38ff9f5a6d37963e",
+      "execution_profile_sha256": "e0d3cd40beedee82d60c0dfad08ad22ef7f03365a3ee9d3bf00ac7d9a0d5256a",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 1041551,
+        "compiled_bodies": 40
+      },
+      "started": 1797456386.7117426,
+      "finished": 1797456398.7441304
+    },
+    {
+      "index": 55,
+      "id": "dsp/kissfft-real-stft",
+      "upstream": {
+        "name": "kissfft",
+        "version": "131.1.0",
+        "repository": "https://github.com/mborgerding/kissfft",
+        "license": "BSD-3-Clause"
+      },
+      "wasm_sha256": "8a4496cccc5a55bb4713ad40f9d1ad0d73a04ecd5aba708630d3369be79bc1fc",
+      "previous_error": "Expected 874319474, received 467759461",
+      "expected_i32": 874319474,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 732268,
+      "source_sha256": "d25b9e0a070131b88ab6d45554041453250c25901939e86f0d576579a1d99f68",
+      "image_sha256": "670b73e486a74ea424abd4cfa8a282697f6552ab932c3faf577a6f9b3bdccc92",
+      "aot_sha256": "49afcb97d1e7309833cb47494d853b925979b5356e6b2115b9cdb1f48f3c791d",
+      "execution_profile_sha256": "d0cace4fc9fdaefbad539e4f966f42b51712cbf148c5231a0ae5493d8e74b9cc",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 3009257,
+        "compiled_bodies": 33
+      },
+      "started": 1797456398.7450764,
+      "finished": 1797456404.8311458
+    },
+    {
+      "index": 56,
+      "id": "dsp/realfft-stft-bins",
+      "upstream": {
+        "name": "realfft",
+        "version": "3.4",
+        "repository": "https://github.com/HEnquist/realfft",
+        "license": "MIT"
+      },
+      "wasm_sha256": "746109edf6210960bd05a3a9afb95932fc5bc2b745b0f0ad7300fddba4dff252",
+      "previous_error": "Expected 26483094, received 0",
+      "expected_i32": 26483094,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 10469608,
+      "source_sha256": "7e8378e82ee1c5608e37da6db1c902742e34dbfab1d0c2b8c2f28be942822bcf",
+      "image_sha256": "f1c4a2c134f71eb520b01701a4895b52a79bc3d70644c670264174970314c6fc",
+      "aot_sha256": "f4e584ef479aee82fbe88361c70329c263b0a1f9dd3aa7250fcac6380a275200",
+      "execution_profile_sha256": "61f21eca0302eff36e6afb35acb5ea3493c0d3d0e549c00fb93145107c8c6e97",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 7102260,
+        "compiled_bodies": 66
+      },
+      "started": 1797456404.8324037,
+      "finished": 1797456471.760809
+    },
+    {
+      "index": 57,
+      "id": "dsp/rustfft-spectrum",
+      "upstream": {
+        "name": "rustfft",
+        "version": "6.2",
+        "repository": "https://github.com/ejmahler/RustFFT",
+        "license": "MIT OR Apache-2.0"
+      },
+      "wasm_sha256": "5b3cb99c0b58c461797fa9f07e071aba4b89b6f13bc40daa04d210e94e0b20bc",
+      "previous_error": "Expected 2517713, received 390100608",
+      "expected_i32": 2517713,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 10295096,
+      "source_sha256": "dddb4bbfdaab70a474d48a3c664dfa89c6a81c251c993bfa9c2c99db04c186a9",
+      "image_sha256": "35112e41421f914a3963600b51de372202136810d3762e09960aa0c70e65de38",
+      "aot_sha256": "c08437d1c6d0536e1dbaa23ea283ec9c4fd5072a862b72cc9f10e2bdf60678e8",
+      "execution_profile_sha256": "43af9635c4d4bc6a2fc70e6a5879fedba4747c3628969746e79e5cba585785b3",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 3707850,
+        "compiled_bodies": 64
+      },
+      "started": 1797456471.7620878,
+      "finished": 1797456537.2687159
+    },
+    {
+      "index": 61,
+      "id": "edge/tinygo-http-headers",
+      "upstream": {
+        "name": "Go net/textproto",
+        "version": "1.26",
+        "repository": "https://github.com/tinygo-org/tinygo",
+        "license": "BSD-3-Clause"
+      },
+      "wasm_sha256": "237bfd03dc4c6f0aa80e5080d20a77e716a41957dee542a897fb283c6d087317",
+      "previous_error": "Expected 565701397, received 727479045",
+      "expected_i32": 565701397,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 4332320,
+      "source_sha256": "fcff6b9143003784fad74030678190c2f350cc24dfb57a7cf07810c2ae3117b4",
+      "image_sha256": "0f3103e63fb54d5deff918641110807a357ea43e8116e9b90d8d6581a4e7a6a7",
+      "aot_sha256": "0942066f8828a108e4c0bbd265ddcb41d2c49dbd8931d6a32292c56131ae5af0",
+      "execution_profile_sha256": "f76ac98213d7570b691e89586708fe4e2dc57588115bba39fdf73e174af98c53",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 1633855,
+        "compiled_bodies": 36
+      },
+      "started": 1797456537.271709,
+      "finished": 1797456564.9989243
+    },
+    {
+      "index": 71,
+      "id": "graphics/as-raytracer-bvh",
+      "upstream": {
+        "name": "AssemblyScript",
+        "version": "0.28.21",
+        "repository": "https://github.com/AssemblyScript/assemblyscript",
+        "license": "Apache-2.0"
+      },
+      "wasm_sha256": "fdb1b50c7082f28c63ab21dff9ba1fad643a914c8f3f0252f00a5b7ce3b27bc0",
+      "previous_error": "Expected 1368594, received 691334",
+      "expected_i32": 1368594,
+      "validated_calls": 8,
+      "method": "Existing sample() validates three warmup and five subsequent calls in one fresh process; profile() additionally requires compiled guest execution. Timings discarded.",
+      "image_bytes": 51936,
+      "source_sha256": "98595176010dba89ec092c28b7f3ee3cb97b1d6aae0943ddaa81ec6ad8414293",
+      "image_sha256": "e9f66f31ecc77db2ff3b63fb83e5329be91000ee80422e2fa6b33c6e314be88c",
+      "aot_sha256": "f1d6761b119f4cd1d2ddbf7b8d55fa8937e9166ea606821a2a13f431d72b290b",
+      "execution_profile_sha256": "0bb5c8c3f04d049d7b89e79eefd655d5552d5fec5cab7b99a77261229f6afe76",
+      "execution": {
+        "interpreted": 0,
+        "compiled": 37293,
+        "compiled_bodies": 12
+      },
+      "started": 1797456565.0049675,
+      "finished": 1797456566.0109808
     }
   ],
   "limitations": [

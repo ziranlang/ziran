@@ -14,6 +14,7 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
+    <link rel="stylesheet" href="assets/guides.css?v=d51ac55e3218" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ziran-lang.org/" />
     <meta property="og:title" content="Ziran — Build useful software" />
@@ -107,10 +108,7 @@
         <div class="hero-copy">
           <p class="eyebrow">Open-source application SDK</p>
           <h1>Build portable apps with <em>Ziran.</em></h1>
-          <p class="hero-lead">
-            Compile your code and shared C modules into one ZX program. Run it directly
-            or package it for desktop, web and Android.
-          </p>
+          <p class="hero-lead">Build one ZX image for desktop, web and Android.</p>
           <div class="actions">
             <a class="btn btn-primary" href="get-started.html"
               >Get started <span aria-hidden="true">→</span></a
@@ -279,11 +277,7 @@ export function main() {
       <section class="feature-section" id="why">
         <div class="section-heading">
           <p class="eyebrow">Why Ziran</p>
-          <h2>A small, inspectable toolchain.</h2>
-          <p>
-            The compiler, runtime and UI are one C codebase you can read, check and
-            rebuild from source.
-          </p>
+          <h2>How Ziran works</h2>
         </div>
         <div class="feature-grid">
           <article>
@@ -292,10 +286,7 @@ export function main() {
               ><span class="feature-icon" aria-hidden="true">{ }</span>
             </div>
             <h3>Choose a language</h3>
-            <p>
-              Mix TypeScript, JavaScript, Lua, Python, C99 and experimental Java in one
-              project. Check which features each frontend supports.
-            </p>
+            <p>Mix TypeScript, JavaScript, Lua, Python, C99 and experimental Java.</p>
             <div class="feature-preview" aria-hidden="true">
               <code>import { signal } from <b>"ziran"</b>;</code>
             </div>
@@ -310,8 +301,7 @@ export function main() {
             </div>
             <h3>Share modules in C</h3>
             <p>
-              The libGDX compatibility layer uses the same vector math as Ziran physics.
-              Its Java and TypeScript clients call the same portable C module.
+              Java and TypeScript games share the same C vector math through libGDX.
             </p>
             <div class="feature-preview law-preview" aria-hidden="true">
               <span class="law-symbol">C</span>
@@ -328,15 +318,12 @@ export function main() {
             </div>
             <h3>Choose an output</h3>
             <p>
-              Save a ZX image or package it for a host. Native builds translate ZX
-              instructions into C with the same code as the standalone
-              <code>zx2c</code> tool.
+              Run ZX directly, package it for the web or compile native code with LLVM
+              and Clang.
             </p>
-            <div class="feature-preview build-preview" aria-hidden="true">
-              <code>.zx</code><span>→</span>
-              <div><code>native · web · apk</code></div>
-            </div>
-            <a href="zx.html">ZX03 specification <span aria-hidden="true">↗</span></a>
+            <a href="docs/architecture.html#native-compilation"
+              >Native compilation <span aria-hidden="true">→</span></a
+            >
           </article>
         </div>
       </section>
@@ -364,12 +351,8 @@ export function main() {
 
       <section class="journey-section">
         <div>
-          <p class="eyebrow">Your path</p>
+          <p class="eyebrow">Quick start</p>
           <h2>Build your first program.</h2>
-          <p>
-            Clone the repository, build the tools with a C compiler and
-            <code>make</code>, then check and run your first program.
-          </p>
           <pre
             class="install-command"
           ><code class="language-sh">git clone https://git.waozi.xyz/ziran/ziran.git
@@ -380,27 +363,15 @@ make
             >Follow the quick start →</a
           >
         </div>
-        <ol>
-          <li>
-            <span class="step-number" aria-hidden="true">01</span>
-            <div>
-              <strong>Install</strong
-              ><span>Build the current toolchain from source.</span>
-            </div>
-          </li>
-          <li>
-            <span class="step-number" aria-hidden="true">02</span>
-            <div>
-              <strong>Write</strong><span>Save a .ts, .tsx or .lua source.</span>
-            </div>
-          </li>
-          <li>
-            <span class="step-number" aria-hidden="true">03</span>
-            <div>
-              <strong>Run</strong><span>Check, bundle, and see the result.</span>
-            </div>
-          </li>
-        </ol>
+        <div>
+          <a href="docs/architecture.html"
+            ><img
+              src="docs/ziran-architecture.svg"
+              width="540"
+              height="280"
+              alt="How an app and its modules become one ZX image for the ZX runner, browser or native build."
+          /></a>
+        </div>
       </section>
 
       <section class="status-callout modules-callout" aria-labelledby="modules-title">

@@ -18,6 +18,7 @@
     <meta property="og:title" content="Python on ZX — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -214,6 +215,332 @@ print(list(rows))
 print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
 </code></pre>
           <p>
+            <code>dataclasses.dataclass</code> builds an initializer from annotated
+            fields. It supports single inheritance, keyword-only fields, default
+            factories, <code>InitVar</code>, <code>__post_init__</code>, comparisons,
+            frozen fields and generated <code>__match_args__</code>.
+            <code>fields()</code>, <code>replace()</code>, <code>asdict()</code> and
+            <code>astuple()</code> use the same field records.
+            <code>ClassVar</code> entries stay out of the constructor and field list.
+          </p>
+          <pre><code class="language-python">from dataclasses import dataclass, field, replace
+from typing import ClassVar
+
+@dataclass
+class Order:
+    currency: ClassVar[str] = 'USD'
+    number: int
+    items: list[str] = field(default_factory=list)
+
+order = Order(4, ['tea'])
+match replace(order, number=5):
+    case Order(number, [item]):
+        print(number, item)  # 5 tea
+</code></pre>
+          <p>
+            <code>types.MappingProxyType</code> exposes a live, read-only view of a
+            dictionary. <code>types.SimpleNamespace</code> shares its attributes with
+            <code>__dict__</code>. <code>typing.get_args</code> and
+            <code>typing.get_origin</code> inspect built-in generics, unions and
+            selected typing forms. <code>get_type_hints</code> supports evaluated
+            annotations and simple names in explicit namespaces. It cannot evaluate
+            arbitrary strings. These runtime operations do not enforce annotations.
+            Slots restrict assignments on supported dataclasses. Native slot layout and
+            weak references remain unsupported.
+          </p>
+          <p>
+            Type parameters in <code>class Entry[K, V = str]</code> and
+            <code>def first[T](items: list[T])</code> are local to the definition.
+            Function argument defaults use the enclosing scope. A
+            <code>type</code> statement creates a <code>TypeAliasType</code>. Reading
+            <code>__value__</code> evaluates its expression and caches a successful
+            result. Bounds and type parameter defaults are also lazy. For example, the
+            class below can be defined after the alias.
+          </p>
+          <pre><code class="language-python">type Rows[T] = list[tuple[Key, T]]
+
+class Key:
+    pass
+
+print(Rows.__value__.__args__[0].__args__[0] is Key)  # True
+</code></pre>
+          <p>
+            Generic classes accept positional type arguments and defaults. Nested
+            aliases substitute type variables in order of first appearance. Variadic
+            specialization and arbitrary forward-reference expressions in strings remain
+            incomplete.
+          </p>
+          <p>
+            <code>enum.Enum</code> supports class definitions and the functional API.
+            Name and value lookup return the same member for aliases. Iteration omits
+            aliases, while <code>__members__</code> includes them. Members support
+            <code>auto()</code>, <code>@unique</code>, <code>_missing_</code>,
+            <code>_add_alias_</code> and <code>_add_value_alias_</code>. Integer and
+            string mixins, flag combinations and custom member allocation remain
+            unsupported.
+          </p>
+          <p>
+            <code>pprint.pformat()</code> returns formatted text.
+            <code>pprint.pp()</code> preserves dictionary order by default, while
+            <code>pprint.pprint()</code> sorts keys. <code>PrettyPrinter</code> accepts
+            an output stream, line width, depth limit and indentation. Formatting
+            handles recursive containers, dataclass fields and simple namespaces. Custom
+            display hooks and specialized container layouts remain incomplete.
+          </p>
+          <p>
+            <code>configparser.ConfigParser</code> reads INI text, dictionaries, streams
+            and files. Section views share edits with the parser. Default values, basic
+            and extended interpolation, custom converters and multiline values also work
+            through those views. Use <code>RawConfigParser</code> to read literal
+            values. Custom dictionary classes and user-defined interpolation hooks
+            remain unsupported.
+          </p>
+          <p>
+            <code>tomllib.loads()</code> accepts TOML text and
+            <code>tomllib.load()</code> reads UTF-8 from a binary stream. Dotted keys,
+            inline tables and arrays of tables produce nested dictionaries and lists.
+            Dates and times use the same <code>datetime</code> module as a direct Python
+            import. Pass <code>parse_float</code> to control decimal conversion.
+          </p>
+          <p>
+            <code>ipaddress</code> parses IPv4 and IPv6 addresses, interfaces and
+            networks from text, integers and packed bytes. Network iteration,
+            <code>hosts()</code> and <code>subnets()</code> produce addresses or
+            networks on demand. <code>summarize_address_range()</code> and
+            <code>collapse_addresses()</code> work on integer bounds, including IPv6
+            ranges larger than the machine word size. Use <code>strict=False</code> to
+            clear host bits when constructing a network. Address objects as dictionary
+            keys and custom subclasses remain incomplete.
+          </p>
+          <p>
+            <code>_statistics._normal_dist_inv_cdf</code> uses the same inverse normal
+            calculation as <code>statistics.NormalDist</code>.
+            <code>_py_abc.ABCMeta</code> uses the same abstract method checks as
+            <code>abc.ABCMeta</code> and keeps separate virtual subclass registrations
+            and cache tokens.
+          </p>
+          <p>
+            <code>collections.abc</code> and <code>_collections_abc</code> share the
+            same classes. Use <code>isinstance</code> and <code>issubclass</code> to
+            check collection protocols. Inheriting from <code>Sequence</code> supplies
+            iteration, reverse iteration, membership, <code>index</code> and
+            <code>count</code> once a class provides <code>__getitem__</code> and
+            <code>__len__</code>. Registering a virtual subclass affects the checks
+            without adding methods to that class. Dictionary views reflect changes to
+            their mapping. Custom iterators can return themselves from
+            <code>__iter__</code> and raise <code>StopIteration</code> in
+            <code>__next__</code>. Multiple inheritance and the full set of asynchronous
+            and set mixins remain unsupported.
+          </p>
+          <p>
+            <code>time.gmtime()</code> converts timestamps to UTC for years 1 through
+            9999. <code>time.struct_time</code> exposes nine tuple elements plus
+            <code>tm_zone</code> and <code>tm_gmtoff</code> as named attributes. Pass an
+            explicit tuple to <code>time.strftime()</code>.
+            <code>time.strptime()</code> and <code>_strptime</code> handle English month
+            and weekday names, ISO week dates, UTC, GMT and numeric offsets.
+            <code>time.ctime()</code> uses the host's local time. The wall clock has
+            millisecond resolution, including when <code>time.time_ns()</code> returns a
+            count in nanoseconds. Other locales, <code>sleep()</code> and monotonic
+            clocks remain unsupported.
+          </p>
+          <p>
+            <code>float()</code> accepts signed infinity and NaN spellings, Unicode
+            decimal digits and underscores between digits. Invalid numeric strings raise
+            <code>ValueError</code>.
+          </p>
+          <p>
+            <code>gettext.GNUTranslations(fp)</code> reads a binary GNU message catalog
+            from a stream. Both byte orders are supported. <code>gettext()</code>,
+            <code>pgettext()</code>, <code>ngettext()</code> and
+            <code>npgettext()</code> use the catalog's character set, context and plural
+            rules. <code>NullTranslations</code> returns the original messages. Load the
+            catalog explicitly. System catalog discovery and global installation are
+            unsupported.
+          </p>
+          <p>
+            <code>sched.scheduler(timefunc, delayfunc)</code> accepts a clock and a
+            delay function. The heap orders events by time, priority and insertion
+            sequence. Callbacks can schedule or cancel events, and
+            <code>run(blocking=False)</code> returns the delay until the next event. The
+            default monotonic clock and sleep functions and cross-thread scheduling are
+            unsupported. Saved built-in methods such as <code>items.append</code> retain
+            their receiver when used as callbacks.
+          </p>
+          <p>
+            <code>print()</code> writes each argument, separator and ending separately
+            when a file is supplied or <code>contextlib.redirect_stdout()</code> is
+            active. A redirected stream can be nested and reused.
+            <code>flush=True</code> calls the destination's <code>flush()</code> method.
+            Direct console output requires a newline ending.
+          </p>
+          <p>
+            <code>xml.etree.ElementTree</code> builds, searches and serializes XML
+            trees. Use <code>XMLPullParser</code> to read events as input arrives or
+            <code>iterparse()</code> to read a file in chunks.
+            <code>_elementtree</code> shares the same element and parser types.
+            <code>xml.parsers.expat</code> and <code>pyexpat</code> expose callbacks for
+            elements, character data, comments, processing instructions and namespace
+            bindings. The parser accepts text and UTF-8 bytes. It does not resolve
+            external resources. DTD subsets, full XPath, canonicalization and other XML
+            encodings remain unsupported. <code>bytes.join()</code> accepts bytes, byte
+            arrays and memory views.
+          </p>
+          <p>
+            <code>wsgiref.util</code> builds request URIs from WSGI environment
+            dictionaries, shifts path segments into <code>SCRIPT_NAME</code> and wraps
+            file streams for iteration. <code>wsgiref.headers.Headers</code> keeps
+            duplicate response headers in order and shares updates with the original
+            list. <code>bytes(headers)</code> encodes the fields as Latin-1 with CRLF
+            line endings. Server and handler classes remain unsupported.
+          </p>
+          <p>
+            <code>xmlrpc.client.dumps()</code> and <code>loads()</code> exchange XML-RPC
+            calls, responses and faults. Feed partial messages to the parser returned by
+            <code>getparser()</code>. <code>use_builtin_types=True</code> decodes binary
+            values and dates as <code>bytes</code> and <code>datetime</code> objects.
+            <code>xmlrpc.client.DateTime</code> uses local time for numeric timestamps
+            and accepts tuples with six date and time fields. Whole-valued floats can
+            serialize as integers. The message codec does not implement HTTP transport
+            or remote proxies.
+          </p>
+          <p>
+            <code>plistlib</code> reads and writes XML and binary property lists. The
+            binary format preserves repeated containers, cycles and
+            <code>UID</code> values. <code>aware_datetime=True</code> normalizes dates
+            to UTC. Whole-valued floats can serialize as integers. Property lists are
+            buffered in memory.
+          </p>
+          <p>
+            <code>uuid.UUID</code> converts hexadecimal strings, integers, six-field
+            tuples and 16-byte values. Use <code>bytes_le</code> when the first three
+            fields use little-endian byte order. The four namespace constants and
+            <code>SafeUUID</code> are available. UUID generation and hardware address
+            lookup remain unsupported.
+          </p>
+          <p>
+            <code>zipfile.ZipFile</code> reads and writes stored and DEFLATE members on
+            seekable streams and file paths. <code>ZipInfo</code> exposes member
+            metadata. <code>zipfile.Path</code> can list implicit directories and read
+            their contents. <code>zipapp</code> packages directories and copies existing
+            archives with an optional interpreter line.
+            <code>str.splitlines()</code> recognizes Unicode line separators. The bytes
+            method splits only at CR, LF and CRLF.
+          </p>
+          <p>
+            Members are buffered in memory. ZIP64, encryption, extraction to disk,
+            bytecode compilation and compression methods beyond DEFLATE remain
+            unsupported. Compare decoded contents and CRCs across compressors, since
+            valid DEFLATE streams can encode the same bytes differently.
+          </p>
+          <p>
+            <code>tarfile.open()</code> reads and writes USTAR, GNU and PAX archives,
+            including long paths, UTF-8 metadata and gzip compression. Use
+            <code>getmembers()</code> to inspect entries and
+            <code>extractfile()</code> to read a member or resolve a link inside the
+            archive. Append mode accepts uncompressed archives. Archives are buffered in
+            memory. Sparse files, streaming modes, extraction to disk and other
+            compression formats remain unsupported.
+          </p>
+          <p>
+            <code>shutil</code> copies streams, files and directory trees on the
+            portable filesystem. Use <code>ignore_patterns()</code> to exclude names
+            from <code>copytree()</code>. <code>copy()</code> preserves permission bits.
+            <code>move()</code> renames entries within the filesystem, and
+            <code>rmtree()</code> removes a directory without following symlinks.
+            Preserving owner and timestamp metadata, cross-device moves and custom
+            removal error handlers remain unsupported.
+          </p>
+          <p>
+            <code>wave.open()</code> reads PCM data and writes RIFF/WAVE streams with
+            sample widths of one to four bytes. Use <code>readframes()</code> and
+            <code>setpos()</code> with frame numbers, including on multichannel
+            recordings. The reader also recognizes the PCM subtype in extensible WAVE
+            headers. Opening a stream leaves its ownership with the caller. Compressed
+            audio and marker operations remain unsupported.
+          </p>
+          <p>
+            Use <code>pickle.dumps()</code> and <code>pickle.loads()</code> for binary
+            data or <code>dump()</code> and <code>load()</code> with a binary stream.
+            <code>pickle</code> and <code>_pickle</code> share the same readers and
+            writers. Protocols 3 through 5 support numbers, strings, bytes, lists,
+            tuples and dictionaries. Sets require protocol 4 or later and byte arrays
+            require protocol 5. Shared containers and cycles retain their identity.
+            <code>pickletools.genops()</code> yields the opcode, argument and byte
+            position.
+          </p>
+          <p>
+            Use only trusted pickle input. Custom classes, global lookups, reduction
+            callbacks and out-of-band buffers are unsupported. Whole-valued floats can
+            serialize as integers because ZX uses a common number representation. Equal
+            strings can share a memo entry even when CPython stores them separately.
+          </p>
+          <p>
+            To create a portable database, use <code>dbm.dumb.open(path, 'c')</code>.
+            The <code>r</code>, <code>w</code>, <code>c</code> and <code>n</code> flags
+            select read-only access, updates, creation if missing and replacement. Keys
+            and values are bytes. The reader accepts the Latin-1 index entries written
+            by <code>dbm.dumb</code>, with quoted keys and pairs of offsets and lengths.
+            <code>dbm.whichdb()</code> identifies existing files.
+            <code>dbm.open()</code> and <code>shelve.open()</code> can reopen a
+            <code>dbm.dumb</code> database. Other storage engines, including CPython
+            3.13's default SQLite backend, are unsupported.
+          </p>
+          <p>
+            Wrap a byte mapping or an open database in <code>shelve.Shelf</code> to
+            store pickled values under string keys. Only open trusted shelves. With
+            <code>writeback=True</code>, <code>sync()</code> and
+            <code>close()</code> save in-place changes to cached values.
+          </p>
+          <p>
+            <code>decimal.Decimal</code> keeps an integer coefficient, a sign and a
+            decimal exponent. Use strings when trailing zeros matter.
+            <code>Decimal.from_float()</code> preserves the exact binary value.
+            <code>Fraction(value)</code> and
+            <code>Fraction.from_decimal(value)</code> convert a finite decimal to an
+            exact ratio. <code>math.trunc()</code> honors <code>__trunc__</code>.
+          </p>
+          <pre><code class="language-python">from decimal import Decimal, ROUND_HALF_UP, localcontext
+
+with localcontext(prec=8, rounding=ROUND_HALF_UP):
+    total = Decimal('2.25') * Decimal('1.10')
+    print(total.quantize(Decimal('0.01')))  # 2.48
+</code></pre>
+          <p>
+            <code>decimal</code> and <code>_decimal</code> share a context.
+            <code>_pydecimal</code> has its own context. Nested
+            <code>localcontext()</code> blocks restore precision, rounding, flags and
+            traps on exit. Contexts are module-local. Isolation between concurrent
+            tasks, non-integral powers, transcendental functions, the full set of signal
+            subclasses and locale-aware formatting remain unsupported.
+          </p>
+          <p>
+            <code>fractions.Fraction</code> stores normalized ratios of integers. Pass a
+            string to preserve a decimal value exactly. Passing a float instead captures
+            its binary value. <code>cmath</code> accepts numeric objects and respects
+            signed zero when choosing the side of a complex branch cut.
+          </p>
+          <pre><code class="language-python">from fractions import Fraction
+from cmath import sqrt
+
+print(Fraction('0.1') + Fraction(1, 5))  # 3/10
+print(sqrt(complex(-4, -0.0)))          # -2j
+</code></pre>
+          <p>
+            <code>array.array</code> stores elements using the pinned Linux widths and
+            little-endian byte order on every target. Use <code>tobytes()</code> and
+            <code>frombytes()</code> to exchange raw bytes.
+            <code>byteswap()</code> reverses the bytes within each element. Native
+            buffer addresses and typed <code>memoryview</code> exports from arrays
+            remain unsupported.
+          </p>
+          <p>
+            Bytes, lists and tuples compare element by element.
+            <code>sorted()</code> and <code>list.sort()</code> call
+            <code>key</code> once for each input and preserve the order of equal keys,
+            including when <code>reverse=True</code>.
+          </p>
+          <p>
             <code>bytearray</code> accepts an integer length or an iterable of bytes.
             <code>memoryview</code> shares byte storage, including for reversed and
             strided slices. Use <code>release()</code> or a <code>with</code> statement
@@ -233,6 +560,15 @@ print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
               >comparison programs</a
             >
             show the specific calls measured against CPython.
+          </p>
+          <p>
+            <code>ntpath</code> handles drive letters, UNC shares, reserved names and
+            Windows path normalization for strings and bytes. It uses the portable
+            filesystem for file queries. <code>glob.glob()</code> and
+            <code>glob.iglob()</code> search this filesystem with <code>root_dir</code>,
+            recursive <code>**</code> patterns and optional hidden files.
+            <code>glob.translate()</code> converts a pathname pattern into a regular
+            expression. Directory descriptors (<code>dir_fd</code>) are unsupported.
           </p>
           <p>
             Pass an explicit list of arguments to
@@ -305,6 +641,46 @@ print(file.name, os.path.getsize(file), file.read_text().strip())
             supported.
           </p>
           <p>
+            <code>linecache</code> retrieves source lines from the portable filesystem
+            or a module loader. <code>getlines()</code> retains the first read. Use
+            <code>checkcache()</code> to discard changed files or
+            <code>updatecache()</code> to reload a particular file. Source encoding
+            comments use the encodings supported by <code>codecs</code>.
+          </p>
+          <p>
+            <code>tokenize.generate_tokens()</code> reads text a line at a time.
+            <code>tokenize.tokenize()</code> reads bytes and emits the detected encoding
+            first. Both report Unicode column positions, comments, indentation,
+            operators and nested f-string fields. Pass those records to
+            <code>untokenize()</code> to reconstruct source, or use two-item pairs when
+            only token types and values matter.
+            <code>_tokenize.TokenizerIter</code> exposes the underlying tuples and can
+            omit comments and non-significant newlines.
+          </p>
+          <p>
+            <code>tokenize.open()</code> reads source files using the supported
+            <code>codecs</code> encodings and recognizes a UTF-8 byte-order mark.
+            <code>tabnanny.process_tokens()</code> detects ambiguous indentation.
+            <code>tabnanny.check()</code> checks files and directories. File and syntax
+            errors propagate to callers. The command-line interface and full CPython
+            syntax diagnostics remain outside this implementation.
+          </p>
+          <p>
+            <code>filecmp.cmp()</code> checks file type, size and modification time.
+            Pass <code>shallow=False</code> to compare contents even when the signatures
+            match. <code>filecmp.dircmp()</code> lists differences and visits
+            subdirectories on demand.
+          </p>
+          <p>
+            <code>fileinput.FileInput</code> reads a sequence of explicit file paths. It
+            tracks line numbers across file boundaries, supports custom open hooks and
+            reads gzip streams through <code>hook_compressed</code>. Standard input and
+            bzip2 streams remain unsupported. With <code>inplace=True</code>,
+            <code>print()</code> writes into the current file. Use an explicit backup
+            suffix such as <code>backup=".orig"</code> to keep the original file,
+            including if opening the replacement fails.
+          </p>
+          <p>
             On command-line hosts, <code>input()</code> writes an optional prompt and
             reads a UTF-8 line from standard input. It raises <code>EOFError</code> when
             no more data is available. Browser pages have no standard input. A
@@ -317,9 +693,11 @@ print(file.name, os.path.getsize(file), file.read_text().strip())
           </p>
           <p>
             <code>codecs</code> and <code>_codecs</code> convert UTF-8, ASCII and
-            Latin-1 data. The UTF-8 decoder accepts incomplete trailing sequences when
-            <code>final</code> is false. Strict and replacement error handling are
-            available. Ignoring errors during UTF-8 decoding is unsupported.
+            Latin-1 data. <code>str.encode()</code>, <code>bytes.decode()</code> and
+            <code>bytearray.decode()</code> use the same codecs. The UTF-8 decoder
+            accepts incomplete trailing sequences when <code>final</code> is false.
+            Strict and replacement error handling are available. Ignoring errors during
+            UTF-8 decoding is unsupported.
             <code>encodings.normalize_encoding</code> normalizes ASCII names.
           </p>
           <p>
@@ -514,10 +892,11 @@ root.mainloop()
               Dynamic imports remain unsupported.
             </li>
             <li>
-              Classes support bound instance methods, single inheritance and
-              zero-argument <code>super()</code> in derived methods. Multiple
-              inheritance, metaclasses, class decorators and the complete descriptor
-              protocol are unsupported.
+              Classes support bound methods, single inheritance, class decorators and
+              zero-argument <code>super()</code> in derived methods.
+              <code>abc.ABCMeta</code> supports abstract methods and virtual subclass
+              registration. Multiple inheritance, user-defined metaclasses and the
+              complete descriptor protocol remain unsupported.
             </li>
             <li>
               Numbers use ZX numbers and large integers use BigInt operations. Integer
@@ -527,10 +906,10 @@ root.mainloop()
               floating-point output remain incomplete.
             </li>
             <li>
-              List slice assignment supports resizing and extended slices. Container
-              methods, exceptions and pattern matching still have gaps, including
-              exception chaining, positional class patterns and mapping rest captures.
-              Annotations do not enforce types.
+              List slice assignment supports resizing and extended slices. Class
+              patterns use positional and named fields. Mapping patterns can capture
+              remaining dictionary entries with <code>**rest</code>. General mapping
+              protocols and exception chaining remain unsupported.
             </li>
           </ul>
           <p>

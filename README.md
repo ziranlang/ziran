@@ -1,25 +1,16 @@
 # Ziran
 
-Ziran is a portable application platform written in C. Its compiler turns
-JavaScript, TypeScript/TSX, Lua, C, [Python](docs/python.md) and a [Java subset](docs/java.md) into
-[ZX03](plans/zx03/image.md) images that
-run in the browser and on native hosts. The long-term goal is a portable
-operating system inspired by Inferno and Limbo. See the [vision](docs/vision.md).
+Ziran compiles JavaScript, TypeScript/TSX, Lua, C99, [Python](docs/python.md)
+and a [Java subset](docs/java.md) into one portable [ZX image](plans/zx03/image.md).
 
-<img src="docs/ziran-architecture.svg" width="840" alt="Language frontends link a ZX program for direct execution or translation to native code through zx2c">
+<img src="docs/ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 
-The compiler and linker produce one ZX program. `ziran run` executes it on a
-ZX runner. `ziran build --target native` translates its instructions to C and
-invokes the target C compiler. Both paths use the same module interfaces and
-ZX runtime. See [architecture](docs/architecture.md) and
-[packaging](docs/packaging.md). The [ZX03 specification](plans/zx03/README.md)
-describes the portable image and its execution tiers.
+Run the image with `ziran run`, [package it](docs/packaging.md) for the web
+or [compile it to native code](docs/architecture.md#native-compilation) with LLVM and Clang.
 
-Source builds apply the shared [ZX04 optimizations](plans/zx04/README.md)
-before writing that image. These include repeated expression reuse, integer
-range analysis and [private numeric call inlining](plans/zx04/inline.md).
-They run by default. Rebuild from source to pick them up. Opening an existing
-`.zx` preserves its saved instructions.
+[ZX04 optimizations](plans/zx04/README.md), including [numeric inlining](plans/zx04/inline.md),
+apply when building from source. Existing [ZX03 images](plans/zx03/README.md) keep their instructions.
+See the [project vision](docs/vision.md) for the portable OS design inspired by Inferno and Limbo.
 
 ## Build and run
 
@@ -33,12 +24,9 @@ Needs a C11 compiler, Make, Python 3 and `ar`.
     ./ziran build build/greetings.zx --target native -o build/greetings
     build/greetings
 
-Run `make install-cli` to install `ziran`, `zx` and `zx2c` in `~/.local/bin`.
-The first two commands use this checkout. The standalone `zx2c` binary reads a
-complete ZX image and writes C without opening the original sources. To inspect
-that step, run `make zx2c` and `build/zx2c build/greetings.zx > /tmp/greetings.c`.
-See [native compilation](docs/architecture.md#native-compilation) for linking
-requirements and embedding options.
+Native builds need Clang with opaque pointer support (`ZIRAN_CLANG`).
+Inspect the IR with `./ziran emit-native build/greetings.zx -o /tmp/greetings.ll`.
+Run `make install-cli` to install `ziran` and `zx` in `~/.local/bin`.
 
 `ziran .` is shorthand for `ziran run .`.
 `ziran run`, `zx run .` and `zx run path/to/app`
@@ -204,7 +192,7 @@ explains how to read the results and run all suites.
 | Path | Owns |
 | --- | --- |
 | `src/compiler/` | Language frontends, type checker, linker and instruction lowering |
-| `src/zx2c/` | Standalone image translator, native host startup and feature analysis |
+| `src/compiler/llvm.c` | LLVM IR generation for native builds and embedded hosts |
 | `src/zx/` | ZX format, tagged values, loading, execution |
 | `src/platform/` | native and browser hosts |
 | `src/ui/` | layout, CSS engine, text editing, accessibility |

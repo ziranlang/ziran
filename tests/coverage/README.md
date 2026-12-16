@@ -55,8 +55,9 @@ npm run coverage:publish
 ```
 
 The runner needs Node 22.18+, Python 3 for reference refreshes, Make and a C11
-compiler. Lua coverage also needs Emscripten (`emcc` on PATH, or `EMCC` set to
-the compiler path) to build the production browser C/Wasm runtime. `npm ci`
+compiler. Native checks compile LLVM IR with `clang`. Lua batches also need
+GNU `objcopy` to isolate each image and Emscripten (`emcc` or `EMCC`) for
+the browser runtime. `npm ci`
 installs the pinned reference TypeScript checker. Tests run
 sequentially and delete their temporary sources and executables. Reports default
 to stdout; `--json` produces the full matrix. `--output` writes a report outside
@@ -894,7 +895,7 @@ symbols without executing behavior. `--generate-linux-table` regenerates the
 native name lookup from the reviewed Linux pin without running cases.
 
 The three-ABI measurement requires KVM, `qemu-system-x86_64`, `cpio`, a static
-BusyBox (`LINUX_BUSYBOX`), GCC multilib with i386 and x32 development libraries,
+BusyBox (`LINUX_BUSYBOX`), Clang, GCC multilib with i386 and x32 development libraries,
 and a kernel with IA32 emulation and x32 support (`LINUX_KERNEL`, defaulting to
 `/boot/vmlinuz-$(uname -r)`). `LINUX_CFLAGS_32`, `LINUX_CFLAGS_x32` and
 `LINUX_CFLAGS_64` may specify the toolchain's include and library paths.

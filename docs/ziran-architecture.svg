@@ -1,52 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" font-family="system-ui,-apple-system,sans-serif">
-  <defs>
-    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3ecfb2"/></marker>
-  </defs>
-  <rect width="1080" height="600" fill="#14161a"/>
-  <text x="40" y="44" fill="#e8eaed" font-size="24" font-weight="700">Ziran — one compiler, one portable image</text>
-  <text x="40" y="68" fill="#9aa0a6" font-size="14">Source languages share a linker. Each host provides only the capabilities the application uses.</text>
-
-  <g font-size="15">
-    <rect x="44" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="136" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">TypeScript / TSX</text>
-    <text x="136" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Checked source · UI</text>
-    <rect x="246" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="338" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">JavaScript</text>
-    <text x="338" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Modules · website scripts</text>
-    <rect x="448" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="540" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">C99</text>
-    <text x="540" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Portable libraries</text>
-    <rect x="650" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="742" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Lua 5.1</text>
-    <text x="742" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">LÖVE games · scripts</text>
-    <rect x="852" y="100" width="184" height="64" rx="10" fill="#1e2128" stroke="#2a2e37"/>
-    <text x="944" y="127" fill="#e8eaed" text-anchor="middle" font-weight="600">Java subset</text>
-    <text x="944" y="147" fill="#9aa0a6" text-anchor="middle" font-size="12">Source only · experimental</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 280" width="540" height="280" role="img" aria-labelledby="title desc">
+  <title id="title">One ZX image, three ways to run it</title>
+  <desc id="desc">Ziran links the application and its modules into app.zx. Run it with the ZX interpreter, package it for the browser or compile it to a native executable.</desc>
+  <style>
+    svg { font: 600 21px system-ui, sans-serif; text-anchor: middle; fill: #182f29 }
+    .node { fill: #fff; stroke: #bfd2c7; stroke-width: 1.5 }
+    .image { fill: #12684f }
+    .file { fill: #fff; font: 700 24px monospace }
+    .line, .icon { fill: none; stroke: #12684f; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+    .line { stroke: #688d7d; stroke-width: 2 }
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #eaf5ee }
+      .node { fill: #14221e; stroke: #406355 }
+      .image { fill: #84dfb8 }
+      .file { fill: #102d23 }
+      .icon { stroke: #84dfb8 }
+      .line { stroke: #88b6a0 }
+    }
+  </style>
+  <g class="icon" transform="translate(159 17)">
+    <path d="m9 0-9 9 9 9M24 0l9 9-9 9M20-2l-7 22"/>
   </g>
-
-  <path d="M136 164 V184 H944 V164 M338 164 V184 M540 164 V184 M742 164 V184" fill="none" stroke="#3ecfb2"/>
-  <path d="M540 184 V210" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
-
-  <g text-anchor="middle" fill="#e8eaed" font-size="17" font-weight="600">
-    <rect x="290" y="210" width="500" height="65" rx="10" fill="#172a26" stroke="#3ecfb2"/>
-    <text x="540" y="235">Ziran compiler and linker</text>
-    <text x="540" y="257" font-size="14" font-weight="400">Application + shared modules → one linked ZX program</text>
-    <path d="M540 275 V302" stroke="#3ecfb2" marker-end="url(#ar)"/>
-    <rect x="290" y="302" width="500" height="65" rx="10" fill="#1e2128" stroke="#3ecfb2"/>
-    <text x="540" y="328">Portable ZX03 image · app.zx</text>
-    <text x="540" y="349" font-size="14" font-weight="400">Instructions · typed exports · resources</text>
-    <path d="M540 367 V390 H280 V415 M540 390 H800 V415" fill="none" stroke="#3ecfb2" marker-end="url(#ar)"/>
-    <rect x="40" y="415" width="480" height="109" rx="10" fill="#1e2128" stroke="#475365"/>
-    <rect x="560" y="415" width="480" height="109" rx="10" fill="#1e2128" stroke="#475365"/>
-    <text x="280" y="445" fill="#3ecfb2">Run the image</text>
-    <text x="800" y="445" fill="#3ecfb2">Compile ahead of time</text>
-    <g font-weight="400" font-size="15">
-      <text x="280" y="473">ZX runner → execute instructions</text>
-      <text x="280" y="498" fill="#b2bac8">Desktop · headless · browser · Android runner</text>
-      <text x="800" y="473">zx2c → generated C → target compiler and linker</text>
-      <text x="800" y="498" fill="#b2bac8">Linux · Windows · Android application</text>
-    </g>
-    <path d="M280 524 V540 H800 V524 M540 540 V552" fill="none" stroke="#3ecfb2"/>
-    <text x="540" y="576" font-size="15">Shared ZX semantics and host interfaces · storage · networking · audio · graphics · input</text>
+  <text x="295" y="33">App + modules</text>
+  <path class="line" d="M270 52v24m-6-6 6 6 6-6"/>
+  <rect class="image" x="181" y="84" width="178" height="54" rx="10"/>
+  <text class="file" x="270" y="119">app.zx</text>
+  <path class="line" d="M270 138v42m-6-6 6 6 6-6M270 158H95q-10 0-10 10v12m-6-6 6 6 6-6M270 158h175q10 0 10 10v12m-6-6 6 6 6-6"/>
+  <g class="node">
+    <rect x="2" y="188" width="166" height="90" rx="11"/>
+    <rect x="187" y="188" width="166" height="90" rx="11"/>
+    <rect x="372" y="188" width="166" height="90" rx="11"/>
   </g>
+  <g class="icon">
+    <rect x="68" y="205" width="34" height="26" rx="4"/>
+    <path d="m75 213 5 5-5 5m10 0h9"/>
+    <circle cx="270" cy="218" r="15"/>
+    <ellipse cx="270" cy="218" rx="7" ry="15"/>
+    <path d="M255 218h30"/>
+    <rect x="443" y="206" width="24" height="24" rx="4"/>
+    <rect x="450" y="213" width="10" height="10" rx="1"/>
+    <path d="M450 201v5m10-5v5m-10 24v5m10-5v5m-22-22h5m-5 10h5m24-10h5m-5 10h5"/>
+  </g>
+  <text x="85" y="261">ZX runner</text>
+  <text x="270" y="261">Browser</text>
+  <text x="455" y="261">Native app</text>
 </svg>

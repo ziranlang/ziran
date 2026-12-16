@@ -8,10 +8,10 @@ per five minutes; skipped scans retry on subsequent compiler/build completions.
 The scan streams directories with bounded memory.
 The budget counts allocated regular-file blocks in the recognized cache entries.
 
-Only generated `artifacts`, `frontend`, `native`, and `objects` entries and
-`projects/<sha256>/{compiler,zx2c,build,web-artifacts}` participate. These are
-external cache paths, not a project's stable `build/` output. Package downloads,
-sources, SDKs, histories, other cache folders and owner files are excluded.
+The budget covers `artifacts`, `frontend`, `native` and `objects`, plus
+`compiler`, `build` and `web-artifacts` under `projects/<sha256>/`.
+Cleanup also recognizes legacy `zx2c` directories. Project outputs, package
+downloads, sources, SDKs and histories stay outside this budget.
 Flat cache entries must have recognized compiler hash names and suffixes.
 Symlinks, multiply linked files, foreign-owned or writable-by-others entries,
 lock files and entries read or written during the last hour are preserved.

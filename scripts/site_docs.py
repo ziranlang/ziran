@@ -33,6 +33,7 @@ HEADER = '''<!doctype html>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
   <meta name="description" content="{description}">
   <title>{title} — Ziran docs</title><link rel="canonical" href="https://ziran-lang.org/docs/{name}"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><script src="../assets/header.js"></script><link rel="stylesheet" href="../assets/header.css"><link rel="stylesheet" href="../styles.css"><meta property="og:type" content="article"><meta property="og:title" content="{title} — Ziran docs"><meta name="twitter:card" content="summary"><script defer src="../site.js"></script>
+<link rel="stylesheet" href="../assets/guides.css">
 {extra_styles}</head>
 <body><a class="skip-link" href="#main">Skip to content</a>{header}
 <main id="main" class="article-layout">
@@ -47,17 +48,21 @@ FOOTER = '''  </article></div>
 '''
 
 DESCRIPTIONS = {
-    'architecture': 'How the compiler, runtime, UI and modules are layered in one C codebase.',
+    'architecture': 'From one ZX image to the interpreter, browser or native code.',
     'zx03': 'Portable image layout, typed blocks, instruction encoding and verification.',
+    'embedding': 'Host a ZX interface inside an X11 window.',
+    'ui-components': 'Components, layouts, forms and reactive bindings.',
+    'windows': 'Build tools and native executables for Windows.',
+    'compiler-cache': 'Which files the compiler keeps and when it clears them.',
     'c99': 'The portable C99 frontend: source modules, supported constructs and documented limits.',
     'java': 'The experimental Java source subset, module imports and execution on ZX.',
     'libgdx': 'Portable game API bindings, shared math and comparisons with libGDX 1.14.2.',
-    'lua': 'The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C compiler.',
+    'lua': 'Lua 5.1, LuaJIT extensions and shared ZX modules.',
     'python': 'Compile Python programs into ZX, import modules and understand the measured language subset.',
     'packaging': 'Projects, ziran.toml manifests, locks, packages and per-target builds.',
     'security-audits': 'Security audits of the Ziran compiler, runtime and modules.',
-    'typescript': 'The checked TypeScript/TSX subset and the native C generation pipeline.',
-    'vision': 'The long-term vision: a portable operating system built on ZX images.',
+    'typescript': 'Type checking, ZX modules and native builds with LLVM.',
+    'vision': 'A portable operating system built on ZX images.',
 }
 
 

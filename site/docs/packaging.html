@@ -18,6 +18,7 @@
     <meta property="og:title" content="Packaging — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -105,15 +106,14 @@
       <div class="article-grid">
         <article class="article-body">
           <p>
-            Projects declare their source, application identity and dependencies in
-            <code>ziran.toml</code>. The C compiler produces the same portable ZX format
-            for libraries, command-line programs, services and UI applications. Use the
-            desired target to package it for a platform.
+            Declare the entry point, identity and dependencies in
+            <code>ziran.toml</code>. Build one image for
+            <a href="architecture.html#native-compilation">native</a>, web and Android.
           </p>
           <pre><code class="language-sh">./ziran build examples/counter.tsx -o build/counter.zx
-./ziran build examples/counter.tsx --target native -o build/counter
-./ziran build examples/counter.tsx --target web -o build/counter-web
-./android/build.sh build examples/counter.tsx
+./ziran build build/counter.zx --target native -o build/counter
+./ziran build build/counter.zx --target web -o build/counter-web
+./android/build.sh build build/counter.zx
 </code></pre>
           <p>
             The Android script uses the SDK and NDK, builds the native providers listed

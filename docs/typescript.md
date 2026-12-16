@@ -1,10 +1,9 @@
 # Checked TypeScript sources
 
-The C compiler parses and checks the supported TypeScript/TSX subset, links
-modules and emits ZX or native C. ZX and native builds need Make and a C compiler.
-Optional browser packaging uses Node 22.18+ and `npm ci`; its generated JavaScript
-belongs under `build/`. The pinned TypeScript checker supplies editor/reference
-checks and is independent of the production source compiler.
+Ziran checks TypeScript and TSX, then links the modules into ZX.
+[Native builds](architecture.md#native-compilation) compile ZX through LLVM and Clang.
+Browser packaging and editor checks use Node 22.18+ and `npm ci`.
+The pinned TypeScript checker supplies the editor and reference diagnostics.
 
 ```sh
 ./ziran check examples/greetings/main.ts

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Learn how Ziran links source languages and shared modules into ZX, runs images, translates them to C with zx2c and packages apps for desktop, web and Android."
+      content="Run one ZX image, package it for the web or build native apps with LLVM and Clang."
     />
     <title>Ziran documentation</title>
     <link rel="canonical" href="https://ziran-lang.org/docs" />
@@ -98,83 +98,62 @@
       <div class="article-head">
         <h1>Ziran documentation</h1>
         <p>
-          Build your first program, check
-          <a href="coverage.html">language coverage</a> or read the
-          <a href="zx.html">ZX03 specification</a>.
+          <a href="coverage.html">Language coverage</a> ·
+          <a href="zx.html">ZX03 specification</a> ·
+          <a href="docs/architecture.html#native-compilation">Native compilation</a>
         </p>
       </div>
       <section class="docs-feature">
         <div>
-          <p class="eyebrow">New to Ziran</p>
+          <p class="eyebrow">Quick start</p>
           <h2>Your first program</h2>
-          <p>
-            Build the toolchain from source, check a TSX file, run it, and bundle the
-            same source for the web. The quick start includes every command and the
-            expected output.
-          </p>
+          <p>Build a counter once. Run it on Linux, in a browser or on Android.</p>
           <a class="btn btn-primary" href="get-started.html">Get started →</a>
         </div>
-        <div class="docs-command">
-          <span>FOUR STEPS</span>
-          <p><b>01</b> Clone and <code>make</code></p>
-          <p><b>02</b> <code>./ziran check</code> a source</p>
-          <p><b>03</b> Run it with <code>./ziran run</code></p>
-          <p><b>04</b> Bundle with <code>--target web</code></p>
+        <div>
+          <a href="docs/architecture.html"
+            ><img
+              src="docs/ziran-architecture.svg"
+              width="540"
+              height="280"
+              alt="Explore how an app and its modules become one ZX image for the ZX runner, browser or native build."
+          /></a>
         </div>
       </section>
       <section class="docs-cards">
         <div class="section-heading">
-          <p class="eyebrow">Explore</p>
-          <h2>Choose what you need.</h2>
+          <h2>Explore the SDK</h2>
         </div>
         <div class="docs-card-grid">
           <a href="examples.html"
             ><span>Learn by doing</span><strong>Examples</strong>
-            <p>
-              Console programs, UI apps, translations, Material UI and 3D scenes - each
-              with commands and verified output.
-            </p>
+            <p>Console programs, UI components and 3D scenes with verified output.</p>
             <b>Browse examples →</b></a
           >
           <a href="docs/typescript.html"
             ><span>Frontend</span><strong>Checked TypeScript</strong>
-            <p>
-              Learn the TS/TSX subset and its type rules, then see how Ziran compiles it
-              to ZX.
-            </p>
+            <p>Type rules, supported syntax and compilation to ZX.</p>
             <b>Read the reference →</b></a
           >
           <a href="docs/java.html"
             ><span>Frontend</span><strong>Java source</strong>
-            <p>
-              Compile the experimental Java subset to ZX and use shared libGDX bindings
-              without a JVM.
-            </p>
+            <p>Run the Java subset and libGDX bindings without a JVM.</p>
             <b>Read the reference →</b></a
           >
           <a href="docs/lua.html"
             ><span>Frontend</span><strong>Lua</strong>
-            <p>
-              Lua 5.1 with LuaJIT extensions compiles to ZX. Lua and TypeScript modules
-              share the same runtime.
-            </p>
+            <p>Use LuaJIT extensions and share modules with TypeScript.</p>
             <b>Read the reference →</b></a
           >
 
           <a href="ui.html"
             ><span>Interface</span><strong>Ziran UI</strong>
-            <p>
-              Components built in C with thin typed entries: dialogs, popovers, pickers,
-              virtual lists, rich text and the Material theme.
-            </p>
+            <p>Dialogs, pickers, rich text and Material themes.</p>
             <b>Read the UI docs →</b></a
           >
           <a href="docs/packaging.html"
             ><span>Projects</span><strong>Packaging</strong>
-            <p>
-              <code>ziran.toml</code> projects, pinned locks, published packages, and
-              zx, native, web and Android builds.
-            </p>
+            <p>Project manifests, pinned packages and target builds.</p>
             <b>Read the guide →</b></a
           >
         </div>
@@ -191,17 +170,20 @@
             ></a
           ><a href="docs/architecture.html"
             >Ziran architecture<span
-              >How the compiler, runtime, UI and modules are layered in one C
-              codebase.</span
+              >From one ZX image to the interpreter, browser or native code.</span
             ></a
           ><a href="docs/c99.html"
             >C99 sources<span
               >The portable C99 frontend: source modules, supported constructs and
               documented limits.</span
             ></a
+          ><a href="docs/compiler-cache.html"
+            >Compiler cache retention<span
+              >Which files the compiler keeps and when it clears them.</span
+            ></a
           ><a href="docs/embedding.html"
             >Embedding ZX UIs in native applications<span
-              >Embedding ZX UIs in native applications</span
+              >Host a ZX interface inside an X11 window.</span
             ></a
           ><a href="docs/java.html"
             >Java source on ZX<span
@@ -215,8 +197,7 @@
             ></a
           ><a href="docs/lua.html"
             >Lua sources<span
-              >The Lua frontend: Lua 5.1 with LuaJIT extensions compiled to ZX by the C
-              compiler.</span
+              >Lua 5.1, LuaJIT extensions and shared ZX modules.</span
             ></a
           ><a href="docs/packaging.html"
             >Packaging<span
@@ -234,20 +215,18 @@
             ></a
           ><a href="docs/typescript.html"
             >Checked TypeScript sources<span
-              >The checked TypeScript/TSX subset and the native C generation
-              pipeline.</span
+              >Type checking, ZX modules and native builds with LLVM.</span
             ></a
           ><a href="docs/ui-components.html"
             >Building a screen with TSX and CSS<span
-              >Building a screen with TSX and CSS</span
+              >Components, layouts, forms and reactive bindings.</span
             ></a
           ><a href="docs/vision.html"
-            >Ziran vision<span
-              >The long-term vision: a portable operating system built on ZX
-              images.</span
-            ></a
+            >Ziran vision<span>A portable operating system built on ZX images.</span></a
           ><a href="docs/windows.html"
-            >Windows compiler hosts<span>Windows compiler hosts</span></a
+            >Windows compiler hosts<span
+              >Build tools and native executables for Windows.</span
+            ></a
           ><!-- /generated:docs -->
         </div>
       </section>

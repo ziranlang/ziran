@@ -1,15 +1,13 @@
 # Packaging
 
-Projects declare their source, application identity and dependencies in
-`ziran.toml`. The C compiler produces the same portable ZX format for libraries,
-command-line programs, services and UI applications. Use the desired target to
-package it for a platform.
+Declare the entry point, identity and dependencies in `ziran.toml`.
+Build one image for [native](architecture.md#native-compilation), web and Android.
 
 ```sh
 ./ziran build examples/counter.tsx -o build/counter.zx
-./ziran build examples/counter.tsx --target native -o build/counter
-./ziran build examples/counter.tsx --target web -o build/counter-web
-./android/build.sh build examples/counter.tsx
+./ziran build build/counter.zx --target native -o build/counter
+./ziran build build/counter.zx --target web -o build/counter-web
+./android/build.sh build build/counter.zx
 ```
 
 The Android script uses the SDK and NDK, builds the native providers listed by

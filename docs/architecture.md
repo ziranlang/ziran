@@ -1,41 +1,52 @@
 # Ziran architecture
 
-Every source frontend produces a linked ZX program. The compiler can keep
-that program in memory or save it as a portable [ZX03 image](../plans/zx03/image.md).
-The same program can run on a ZX host or become a native executable.
+All frontends share one linker. Run the program in memory or save a
+[ZX03 image](../plans/zx03/image.md) for [packaging](packaging.md).
 
-C has three roles here. Ziran itself is written in C. The C99 frontend accepts
-C source alongside the other languages. The native backend also **writes C**
-from linked ZX instructions, regardless of the original language.
+<img src="ziran-architecture.svg" width="540" alt="Ziran links the app and its modules into one .zx image for the ZX runner, the browser or a native build.">
 
-| Command | What happens to the application |
-| --- | --- |
-| `ziran build main.ts` | Saves the portable program as a `.zx` image. |
-| `ziran run main.zx` | Loads the image and runs its instructions on the ZX interpreter. |
-| `ziran build main.zx --target web` | Packages the image, browser runner and selected providers. |
-| `zx2c main.zx` | Writes a C translation unit to standard output. |
-| `ziran build main.zx --target native` | Emits C, compiles it and links the ZX runtime and selected host code. |
+## Native compilation
 
-<img src="ziran-architecture.svg" width="840" alt="Language frontends link a ZX program for direct execution or translation to native code through zx2c">
+<img src="native-build.svg" width="540" alt="emit-native writes LLVM IR. Clang compiles it to an object that links with the ZX runtime and providers to produce an executable.">
 
-Language, framework and target are independent choices. The experimental
-[Java frontend](java.md) can compile a game that imports [libGDX](libgdx.md).
-TypeScript, JavaScript, C and Lua can import the same `gdx` module. Its C code
-and shared math operations join the application in ZX. The game logic runs on ZX without a JVM
-or a framework-specific execution engine. The upstream comparison runs on a JDK.
-Android packaging also uses Java tools to build the platform activity.
+```sh
+./ziran build examples/greetings/main.ts -o build/greetings.zx
+./ziran build build/greetings.zx --target native -o build/greetings
+build/greetings
+```
+
+To inspect the LLVM IR, pass a saved image or read it from standard input.
+
+```sh
+./ziran emit-native build/greetings.zx -o /tmp/greetings.ll
+./ziran emit-native - < build/greetings.zx > /tmp/from-stdin.ll
+```
+
+- **Toolchain.** `ZIRAN_CLANG` selects Clang with opaque pointer support.
+  `CC` builds the runtime and links the executable. Android uses NDK Clang.
+  See [Windows toolchains](windows.md) for cross-compilation.
+- **Embedding.** Full IR includes the image. For a host that loads it separately,
+  use `emit-native --functions-only`. Compile the IR with Clang. Link the object
+  with `src/zx/compiled.c`, the runtime and providers built with `-DZIRAN_NATIVE`.
+  Load the same image and call `zx_native_bind` before initialization.
+- **Profiles.** By default, the compiler emits every linked function.
+  `ZIRAN_NATIVE_PROFILE` selects functions by call count and must match the image hash.
+  The ZX interpreter runs the remaining functions and dynamically loaded code.
+  See [LLVM lowering and measurements](../plans/zx04/llvm.md).
 
 ## Source ownership
 
 | Path | Owns |
 | --- | --- |
-| `src/compiler/` | driver, TS/TSX, JavaScript, C99, Lua and Java frontends, structural type checker, module linker, instruction lowering, ZX encoder, native build driver, arena allocation in `memory.c`, UTF-16 interning in `modules.c` |
-| `src/zx2c/` | Image-only command, shared emission and feature analysis, generated host startup |
-| `src/zx/` | image encode/decode, tagged values, loading, execution, exports, closures, collection — no UI, X11, SQLite, Node or JavaScript dependency |
-| `src/zx/ui/` | optional native adapter: host lifetime, node properties, reactive tree, text editing, control actions, pointer input |
-| `src/ui/` | layout flow/flex/text, UTF-8 editing, CSS parsing and cascade, shared select/popup state, accessibility |
-| `src/platform/` | X11/Android rendering and the browser execution/DOM host |
-| `tools/web/` | optional browser host packaging; app sources are already ZX |
+| `src/compiler/` | Language frontends, type checking, linking, ZX encoding and build commands |
+| `src/compiler/llvm.c` | Direct lowering from ZX instructions to LLVM IR |
+| `src/zx/compiled.c` | Shared operations for native code |
+| `src/zx/compiled_main.c` | Standalone executable startup |
+| `src/zx/` | Image loading, values, execution, exports, closures and garbage collection |
+| `src/zx/ui/` | Optional UI host, reactive trees, controls and input |
+| `src/ui/` | Layout, text editing, CSS and accessibility |
+| `src/platform/` | X11, Android and browser hosts |
+| `tools/web/` | Browser packaging |
 | `modules/` | pinned generic SDK modules with their own Git history |
 | `../<owner>/<app>/` | Separate product repositories alongside the Ziran checkout |
 | `examples/<name>/` | self-contained development examples |
@@ -68,52 +79,12 @@ Android packaging also uses Java tools to build the platform activity.
   WebAssembly module; calls use scoped value handles and preserve aliasing,
   cycles and mutations.
 
-## Native compilation
-
-Use `ziran build --target native` to produce an executable. Use `zx2c` when
-another build system needs C or when you want to inspect the generated code.
-
-```sh
-make zx2c
-./ziran build examples/greetings/main.ts -o build/greetings.zx
-build/zx2c build/greetings.zx -o /tmp/greetings.c
-build/zx2c - < build/greetings.zx > /tmp/from-stdin.c
-./ziran build build/greetings.zx --target native -o build/greetings
-```
-
-`zx2c` needs only the translator and the full image. It validates the image,
-generates functions and embeds the original ZX03 image.
-Compiling the result requires the matching SDK headers, ZX runtime, host and
-any providers the application uses. The Ziran driver handles that selection,
-including library paths and package locks. Windows uses the same emitter with
-its target compiler. No source parser runs inside `zx2c`.
-
-For a host with its own entry point, generate just the functions.
-
-```sh
-build/zx2c build/greetings.zx --functions-only -o /tmp/functions.c
-```
-
-Load `build/greetings.zx` and call `zx_native_bind` before initialization.
-Android builds pair the same full image with code generated through
-`ziran emit-native` and the NDK. The Android document runner opens the image directly.
-
-By default, the emitter compiles every linked function. An explicit
-`ZIRAN_NATIVE_PROFILE` can select a subset by call count. It must match the
-image hash. The remaining functions retain their ZX instructions. The ZX
-interpreter also serves dynamically loaded code, including a portable child app
-opened by a native parent. Compiling Lua to ZX requires no separate Lua VM.
-
 ## Shared modules
 
-The linker combines application and library code through typed exports.
-Reusable operations belong in portable C modules that compile to ZX. Framework
-bindings own their public behavior, such as argument conventions and mutation.
-
-The distinction is easiest to see in [Petal Catch](libgdx.md#play-petal-catch).
-The Java class updates positions and collisions. Its TSX launcher forwards
-frames and pointer events. Both link to the same `gdx` exports. The launcher
-imports only the capabilities it uses, so the game needs no audio provider.
+[Petal Catch](libgdx.md#play-petal-catch) links a [Java](java.md) game and a
+TSX launcher to the same `gdx` exports. Java updates positions and collisions.
+TSX forwards frames and pointer events. The game runs without a JVM and imports
+no audio provider.
 
 | Capability | Code linked into ZX | Platform or provider work |
 | --- | --- | --- |

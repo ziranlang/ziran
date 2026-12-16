@@ -14,6 +14,7 @@
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="styles.css?v=f747ff90f05d" />
+    <link rel="stylesheet" href="assets/guides.css?v=d51ac55e3218" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Get started with Ziran" />
     <meta
@@ -103,40 +104,40 @@
     <main id="main" class="article-layout">
       <div class="article-head">
         <p class="eyebrow">Quick start</p>
-        <h1>From clone to <em>running program.</em></h1>
-        <p>
-          Ziran builds from source with a C compiler and Make. Every command below is
-          the real workflow used by the repository's own checks.
-        </p>
+        <h1>Build your first <em>Ziran app.</em></h1>
+        <p>Run a counter on Linux, then reuse its image for the web and Android.</p>
       </div>
       <div class="article-grid">
         <article class="article-body">
           <section id="prerequisites">
             <h2>Prerequisites</h2>
-            <p>
-              A Linux development machine with <code>cc</code> (or clang),
-              <code>make</code> and <code>pkg-config</code>. The native UI runtime links
-              X11, Xft, PangoCairo, Fontconfig and SQLite, so install their development
-              packages first. Node.js 22.18 or newer with npm is needed for the pinned
-              editor/reference checks and the optional browser packaging. Android builds
-              additionally need the Android SDK and NDK.
-            </p>
+            <ul>
+              <li>
+                <strong>Linux</strong> — C11 compiler, Make, Python 3,
+                <code>ar</code> and <code>pkg-config</code>.
+              </li>
+              <li>
+                <strong>Desktop UI</strong> — X11, Xft, PangoCairo, Fontconfig and
+                SQLite development packages.
+              </li>
+              <li><strong>Native</strong> — Clang with opaque pointer support.</li>
+              <li>
+                <strong>Web</strong> — Node.js 22.18+, npm and Emscripten for
+                WebAssembly providers.
+              </li>
+              <li><strong>Android</strong> — JDK, Android SDK and NDK.</li>
+            </ul>
           </section>
           <section id="build">
             <h2>1. Clone and build the tools</h2>
             <pre><code class="language-sh">git clone https://git.waozi.xyz/ziran/ziran.git
 cd ziran
 make</code></pre>
-            <p>
-              <code>make</code> builds the compiler, the ZX runner, the standalone
-              <code>build/zx2c</code> translator and the embedding libraries. Run the
-              commands below from the repository root.
-            </p>
           </section>
           <section id="first-program">
             <h2>2. Check and run a program</h2>
             <pre><code class="language-console">./ziran check examples/counter.tsx
-counter.tsx: types and supported constructs verified
+examples/counter.tsx: types and supported constructs verified
 
 ./ziran run examples/sum.ts
 a + b =  5
@@ -145,42 +146,38 @@ done
 ./ziran run examples/lua-total/main.lua
 sum: 10
 count: 2</code></pre>
-            <p>
-              <code>ziran check</code> checks the source.
-              <code>ziran run</code> compiles and links it in memory, then runs the
-              resulting ZX program. TypeScript, TSX, JavaScript,
-              <a href="docs/lua.html">Lua</a>, <a href="docs/c99.html">C99</a> and the
-              experimental <a href="docs/java.html">Java subset</a> share this path.
-            </p>
           </section>
           <section id="outputs">
-            <h2>3. Build for every target</h2>
-            <pre><code class="language-sh"># Portable ZX image
-./ziran build examples/counter.tsx -o build/counter.zx
-./ziran run build/counter.zx
-
-# Inspect the C translation of the saved ZX image
-build/zx2c build/counter.zx -o /tmp/counter.c
-
-# Build a native executable from the same image
-./ziran build build/counter.zx --target native -o build/counter
-
-# Browser bundle: build/counter-web.html and accompanying assets
+            <h2>3. Build one image</h2>
+            <pre><code class="language-sh">./ziran build examples/counter.tsx -o build/counter.zx
+./ziran run build/counter.zx</code></pre>
+            <p>Close the counter window before continuing.</p>
+            <h3>Native executable</h3>
+            <img
+              src="docs/native-build.svg"
+              width="540"
+              height="208"
+              alt="emit-native writes LLVM IR. Clang compiles an object that links with the ZX runtime and providers."
+            />
+            <pre><code class="language-sh">./ziran build build/counter.zx --target native -o build/counter</code></pre>
+            <details>
+              <summary>Inspect the image and LLVM IR</summary>
+              <pre><code class="language-sh">./ziran inspect build/counter.zx
+./ziran emit-native build/counter.zx -o /tmp/counter.ll</code></pre>
+              <a href="docs/architecture.html#native-compilation"
+                >Native compilation →</a
+              >
+            </details>
+            <h3>Browser</h3>
+            <pre><code class="language-sh">npm ci
 ./ziran build build/counter.zx --target web -o build/counter-web
-python3 -m http.server --bind 127.0.0.1 --directory build 8000
-# Open http://127.0.0.1:8000/counter-web.html, then stop the server.
-
-# Android development APK (needs SDK/NDK)
-./android/build.sh build examples/counter.tsx</code></pre>
+python3 -m http.server --bind 127.0.0.1 --directory build 8000</code></pre>
             <p>
-              The standalone <code>zx2c</code> tool reads a complete ZX image and writes
-              C. A
-              <a href="docs/architecture.html#native-compilation">native build</a> uses
-              the same translator to produce C, then builds an executable with the ZX
-              runtime and selected host services.
-              <code>./ziran inspect build/counter.zx</code> prints the image's modules,
-              exports and resources.
+              Open <code>http://127.0.0.1:8000/counter-web.html</code>. Press Ctrl+C to
+              stop the server.
             </p>
+            <h3>Android APK</h3>
+            <pre><code class="language-sh">./android/build.sh build build/counter.zx</code></pre>
           </section>
           <section id="packages">
             <h2>4. Use published packages</h2>
@@ -188,12 +185,9 @@ python3 -m http.server --bind 127.0.0.1 --directory build 8000
 ../../ziran install
 ../../ziran build main.tsx --target native -o ../../build/counters</code></pre>
             <p>
-              Projects declare dependencies in <code>ziran.toml</code>;
-              <code>ziran install</code> restores the pinned modules recorded in
-              <code>ziran.lock</code>, and <code>ziran update</code> refreshes that
-              lock. The <code>two-counters</code> example uses the published
-              <code>ziran/counter</code> package next to a local copy of the same
-              component.
+              <code>ziran install</code> restores packages pinned in
+              <code>ziran.lock</code>. <code>ziran update</code> refreshes the lock from
+              <code>ziran.toml</code>.
             </p>
           </section>
           <section id="cli">
@@ -203,15 +197,16 @@ ziran link PACKAGE DIRECTORY | unlink PACKAGE
 ziran clean [DIRECTORY]
 ziran check SOURCE
 ziran run SOURCE|IMAGE.zx [ARGUMENT...]
-ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]
+ziran build SOURCE|IMAGE.zx [--target zx|zx03|native|web|windows] [-o PATH]
   [--sdk-from SOURCE]
+ziran build IMAGE.zx --target aot -o FILE.so
+ziran package SOURCE|IMAGE.zx -o DIRECTORY
 ziran inspect IMAGE.zx
-build/zx2c IMAGE.zx [-o FILE.c]</code></pre>
+ziran emit-native SOURCE|IMAGE.zx|- [--functions-only] [-o FILE.ll]</code></pre>
             <p>
-              See the <a href="docs/typescript.html">TypeScript reference</a>, the
-              <a href="docs/lua.html">Lua frontend</a>, the
-              <a href="zx.html">ZX format</a> and
-              <a href="docs/packaging.html">packaging</a> for details.
+              <a href="docs.html">Language guides</a> ·
+              <a href="zx.html">ZX format</a> ·
+              <a href="docs/packaging.html">Packaging</a>
             </p>
           </section>
         </article>

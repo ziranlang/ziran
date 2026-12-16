@@ -18,6 +18,7 @@
     <meta property="og:title" content="Java source on ZX — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -105,24 +106,21 @@
       <div class="article-grid">
         <article class="article-body">
           <p>
-            Ziran accepts an <strong>experimental subset of Java source</strong>. The C
-            frontend reads <code>.java</code> files and normalizes declarations and
-            expressions in memory for the shared class parser, type checker and linker.
-            The output is an ordinary <a href="architecture.html">ZX program</a>.
-            Compiling or running it requires no JDK, JVM, Java bytecode or JAR loader.
+            Ziran checks and links an <strong>experimental Java subset</strong> directly
+            into <a href="architecture.html">ZX</a>. The resulting program runs without
+            a JVM or JDK.
           </p>
           <h2 id="run-the-example">Run the example</h2>
           <p>
-            With the <a href="libgdx.html#prepare-the-sdk">SDK modules ready</a>, try
+            <a href="libgdx.html#prepare-the-sdk">Prepare the SDK modules</a>, then run
             <a
               href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/gdx/Catch.java"
               >Catch.java</a
-            >. Its console entry sets the drop to height 24 and falls four units per
-            tick. The rectangle includes its top edge at height 8, so each run prints
-            <code>4</code>.
+            >. The drop reaches the rectangle on tick <code>4</code> in both the ZX
+            runner and the
+            <a href="architecture.html#native-compilation">native build</a>.
           </p>
-          <pre><code class="language-sh">./ziran run examples/gdx/Catch.java
-./ziran build examples/gdx/Catch.java -o build/catch.zx
+          <pre><code class="language-sh">./ziran build examples/gdx/Catch.java -o build/catch.zx
 ./ziran run build/catch.zx
 ./ziran build build/catch.zx --target native -o build/catch
 build/catch
@@ -133,12 +131,6 @@ build/catch
             Java class into the application. The console entry runs only when you launch
             the Java file itself. The companion <code>Catch.java.d.ts</code> supplies
             editor types.
-          </p>
-          <p>
-            For the C translation alone, run <code>make zx2c</code> and
-            <code>build/zx2c build/catch.zx -o /tmp/catch.c</code>. See
-            <a href="architecture.html#native-compilation">native compilation</a> for
-            link requirements.
           </p>
           <h2 id="imports-and-modules">Imports and modules</h2>
           <p>

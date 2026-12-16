@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="The checked TypeScript/TSX subset and the native C generation pipeline."
+      content="Type checking, ZX modules and native builds with LLVM."
     />
     <title>Checked TypeScript sources — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/typescript" />
@@ -18,6 +18,7 @@
     <meta property="og:title" content="Checked TypeScript sources — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -100,17 +101,16 @@
       <div class="article-head">
         <p class="eyebrow">Documentation</p>
         <h1 id="checked-typescript-sources">Checked TypeScript sources</h1>
-        <p>The checked TypeScript/TSX subset and the native C generation pipeline.</p>
+        <p>Type checking, ZX modules and native builds with LLVM.</p>
       </div>
       <div class="article-grid">
         <article class="article-body">
           <p>
-            The C compiler parses and checks the supported TypeScript/TSX subset, links
-            modules and emits ZX or native C. ZX and native builds need Make and a C
-            compiler. Optional browser packaging uses Node 22.18+ and
-            <code>npm ci</code>; its generated JavaScript belongs under
-            <code>build/</code>. The pinned TypeScript checker supplies editor/reference
-            checks and is independent of the production source compiler.
+            Ziran checks TypeScript and TSX, then links the modules into ZX.
+            <a href="architecture.html#native-compilation">Native builds</a> compile ZX
+            through LLVM and Clang. Browser packaging and editor checks use Node 22.18+
+            and <code>npm ci</code>. The pinned TypeScript checker supplies the editor
+            and reference diagnostics.
           </p>
           <pre><code class="language-sh">./ziran check examples/greetings/main.ts
 ./ziran run examples/greetings/main.ts

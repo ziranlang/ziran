@@ -1,6 +1,6 @@
 # Independent conformance tests
 
-Run from the repository root after installing the pinned npm dependencies. The runner uses Node.js with TypeScript support, Python 3.11 or newer, curl, make and a native C compiler. It needs no display. The runner uses `npm exec` to fetch and cache the exact Test262 Node and Bun versions in `sources.json`. This leaves the project’s default Node version unchanged. It builds the current checkout, then measures the backends sequentially.
+Run from the repository root after installing the pinned npm dependencies. The runner uses Node.js with TypeScript support, Python 3.11 or newer, curl, Make, a C compiler and Clang for LLVM IR. It needs no display. The runner uses `npm exec` to fetch and cache the exact Test262 Node and Bun versions in `sources.json`. This leaves the project’s default Node version unchanged. It builds the current checkout, then measures the backends sequentially.
 
 ```sh
 npm run coverage:conformance -- --output /tmp/conformance.json

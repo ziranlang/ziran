@@ -1,0 +1,41 @@
+.article-body > table {
+  border-collapse: collapse;
+  margin-block: 1.25rem 2rem;
+  text-align: left;
+  font-size: 0.95rem;
+}
+.article-body > table :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  padding: 0.6rem 0.75rem 0.6rem 0;
+}
+.article-body > table th {
+  color: var(--muted);
+}
+.article-body details {
+  margin-block: 1rem 2rem;
+}
+.article-body summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.install-command > code,
+.article-body pre > code:is(.language-sh, .language-console, .language-powershell) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.article-body pre .token.parameter {
+  white-space: nowrap;
+}
+.install-command > code {
+  display: block;
+  padding: 1rem;
+  border: 1px solid var(--line);
+}
+@media (max-width: 480px) {
+  .install-command > code,
+  .article-body pre {
+    font-size: 0.8125rem;
+    padding-inline: 0.875rem;
+  }
+}

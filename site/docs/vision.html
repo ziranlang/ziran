@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="The long-term vision: a portable operating system built on ZX images."
+      content="A portable operating system built on ZX images."
     />
     <title>Ziran vision — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/vision" />
@@ -18,6 +18,7 @@
     <meta property="og:title" content="Ziran vision — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -98,37 +99,27 @@
       <div class="article-head">
         <p class="eyebrow">Documentation</p>
         <h1 id="ziran-vision">Ziran vision</h1>
-        <p>The long-term vision: a portable operating system built on ZX images.</p>
+        <p>A portable operating system built on ZX images.</p>
       </div>
       <div class="article-grid">
         <article class="article-body">
           <p>
-            Ziran's long-term goal is a portable operating system inspired by Inferno
-            and Limbo. Ziran compiles applications, services and reusable modules into
-            portable <code>.zx</code> images.
+            Ziran aims to build a portable operating system inspired by Inferno and
+            Limbo.
           </p>
           <h2 id="direction">Direction</h2>
           <p>
-            <a href="architecture.html">ZX is the common program format</a>. TypeScript,
-            TSX, JavaScript, Lua, C99 and the experimental
-            <a href="java.html">Java subset</a> feed one linker. The resulting ZX
-            program can stay in memory or travel as a <code>.zx</code> file. The SDK
-            includes a compiler, execution engine and platform hosts. The complete
-            portable operating system remains the goal.
+            TypeScript/TSX, JavaScript, Lua, <a href="c99.html">C99</a>,
+            <a href="python.html">Python</a> and the experimental
+            <a href="java.html">Java subset</a> share one
+            <a href="architecture.html">ZX image format</a>. The ZX interpreter and
+            <a href="architecture.html#native-compilation">native builds</a> through
+            LLVM share values, calls and modules.
           </p>
           <p>
-            A host can interpret ZX directly. Native builds use the same translator as
-            standalone <code>zx2c</code> to turn linked ZX instructions into C for a
-            target compiler. C input goes through the
-            <a href="c99.html">C99 frontend</a> first, just like every other source
-            language. Both execution paths use ZX values, calls and modules.
-          </p>
-          <p>
-            Reusable modules implement their logic in portable C and expose typed ZX
-            exports. A framework such as <a href="libgdx.html">libGDX</a> adapts its API
-            to shared capabilities such as math, drawing and audio. This keeps language
-            support, framework support and host selection independent. Adding libGDX
-            requires no Java virtual machine or separate game runtime.
+            Portable C modules publish typed ZX exports. Frameworks such as
+            <a href="libgdx.html">libGDX</a> use them for math, drawing and audio across
+            languages and hosts.
           </p>
           <p>
             Platform operations use explicit host interfaces for capabilities such as
@@ -161,15 +152,16 @@
             Applications are the specific products built from these capabilities. They
             own their identity, business rules, screens, assets, translations and
             release lifecycle. Applications live in separate repositories under
-            <code>Projects/&lt;owner&gt;/&lt;app&gt;</code> alongside <code>Projects/ziran</code>.
-            For example, Entity lives in <code>Projects/waozi/entity</code>.
-            Ziran pins reusable modules under <code>modules/</code> and keeps samples in
-            <code>examples/</code>. All Ziran modules, including UI modules and
-            library forks, are public repositories in the Ziran organization. Only
-            generic standalone applications built with Ziran belong to Kryon. Waozi owns
-            its released products. Private Harmony applications compose the generic
-            packages with agent orchestration, runtime discovery, task dispatch and
-            chat; those policies stay outside the generic packages.
+            <code>Projects/&lt;owner&gt;/&lt;app&gt;</code> alongside
+            <code>Projects/ziran</code>. For example, Entity lives in
+            <code>Projects/waozi/entity</code>. Ziran pins reusable modules under
+            <code>modules/</code> and keeps samples in <code>examples/</code>. All Ziran
+            modules, including UI modules and library forks, are public repositories in
+            the Ziran organization. Only generic standalone applications built with
+            Ziran belong to Kryon. Waozi owns its released products. Private Harmony
+            applications compose the generic packages with agent orchestration, runtime
+            discovery, task dispatch and chat; those policies stay outside the generic
+            packages.
           </p>
           <p>
             Application composition must use stable public contracts. An installed

@@ -20,10 +20,10 @@ env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS -u A
 
 For the physical Android run, export `ANDROID_SERIAL` with the ADB endpoint,
 `ANDROID_PHYSICAL_SERIAL` with the expected physical ID and `ANDROID_NDK_HOME`
-with the NDK directory. The runner checks the device before use. It builds
-native binaries from the same ZX image used by the interpreter and the portable
-runtime, runs a temporary executable on Android and removes it. No APK is
-installed. The workflow checks program output and excludes window rendering.
+with the NDK directory. The runner checks device identity. Host Clang and NDK
+Clang compile the same LLVM IR for Linux and Android. The interpreter and web
+runtime run the original ZX image. The check compares console output and
+removes the temporary Android executable. It installs no APK.
 
 ```sh
 env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \

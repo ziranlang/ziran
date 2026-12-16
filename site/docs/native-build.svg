@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 208" width="540" height="208" role="img" aria-labelledby="title desc">
+  <title id="title">Native compilation</title>
+  <desc id="desc">emit-native lowers app.zx to LLVM IR. Clang compiles the IR to app.o. The linker combines app.o with the ZX runtime and selected providers to produce the executable.</desc>
+  <style>
+    svg { font: 600 21px system-ui, sans-serif; text-anchor: middle; fill: #182f29 }
+    .node { fill: #fff; stroke: #bfd2c7; stroke-width: 1.5 }
+    .code { font: 700 22px monospace }
+    .tool { font: 600 18px system-ui, sans-serif; fill: #12684f }
+    .link { fill: none; stroke: #688d7d; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+    .output { fill: #12684f }
+    .app { fill: #fff }
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #eaf5ee }
+      .node { fill: #14221e; stroke: #406355 }
+      .tool { fill: #84dfb8 }
+      .link { stroke: #88b6a0 }
+      .output { fill: #84dfb8 }
+      .app { fill: #102d23 }
+    }
+  </style>
+  <g class="node">
+    <rect x="2" y="25" width="108" height="52" rx="9"/>
+    <rect x="228" y="25" width="120" height="52" rx="9"/>
+    <rect x="442" y="25" width="96" height="52" rx="9"/>
+    <rect x="2" y="139" width="258" height="62" rx="9"/>
+  </g>
+  <text x="56" y="58" class="code">app.zx</text>
+  <text x="288" y="58">LLVM IR</text>
+  <text x="490" y="58" class="code">app.o</text>
+  <text x="131" y="177" font-size="19">ZX runtime + providers</text>
+  <g class="tool">
+    <text x="169" y="37">emit-native</text>
+    <text x="395" y="37">Clang</text>
+    <text x="310" y="156">Link</text>
+  </g>
+  <path class="link" d="M116 51h104m-6-6 6 6-6 6M354 51h80m-6-6 6 6-6 6M490 77v18q0 10-10 10H286q-10 0-10 10v55M260 170h78m-6-6 6 6-6 6"/>
+  <circle class="link" cx="276" cy="170" r="2" style="stroke-width:4"/>
+  <rect x="346" y="139" width="192" height="62" rx="9" class="output"/>
+  <text class="app" x="442" y="177">Executable</text>
+</svg>

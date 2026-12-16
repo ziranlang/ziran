@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="Windows compiler hosts" />
+    <meta
+      name="description"
+      content="Build tools and native executables for Windows."
+    />
     <title>Windows compiler hosts — Ziran docs</title>
     <link rel="canonical" href="https://ziran-lang.org/docs/windows" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
@@ -15,6 +18,7 @@
     <meta property="og:title" content="Windows compiler hosts — Ziran docs" />
     <meta name="twitter:card" content="summary" />
     <script defer src="../site.js?v=7cdaed1913aa"></script>
+    <link rel="stylesheet" href="../assets/guides.css?v=d51ac55e3218" />
     <link rel="stylesheet" href="../assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="../assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -97,35 +101,51 @@
       <div class="article-head">
         <p class="eyebrow">Documentation</p>
         <h1 id="windows-compiler-hosts">Windows compiler hosts</h1>
-        <p>Windows compiler hosts</p>
+        <p>Build tools and native executables for Windows.</p>
       </div>
       <div class="article-grid">
         <article class="article-body">
-          <p>
-            The compiler, ZX-to-C translator and headless runner share their frontend
-            and runtime with the other hosts. Build their Windows executables from Linux
-            with MinGW-w64:
-          </p>
+          <p>Cross-compile the Windows SDK on Linux with MinGW-w64.</p>
           <pre><code class="language-sh">make -j1 windows
 </code></pre>
           <p>
-            The final SDK tools live in <code>build/ziran-compile.exe</code>,
-            <code>build/zx2c.exe</code> and <code>build/ziran-run.exe</code>.
-            <code>build/libziran-run.a</code> is the import library used when building
-            application provider DLLs. Keep the tools in the SDK's
-            <code>build</code> folder; the compiler discovers the SDK from its own
-            executable. <code>ZIRAN_ROOT</code> can select an explicit SDK root.
+            Keep <code>ziran-compile.exe</code>, <code>ziran-run.exe</code> and the
+            provider DLL import library <code>libziran-run.a</code> in the SDK’s
+            <code>build/</code> directory. Set <code>ZIRAN_ROOT</code> to select another
+            SDK root.
           </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th>Tool</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ZIRAN_CLANG</code></td>
+                <td>
+                  Clang on the build host compiles LLVM IR to Windows COFF objects.
+                </td>
+              </tr>
+              <tr>
+                <td><code>ZIRAN_WINDOWS_CC</code></td>
+                <td>
+                  MinGW-w64 on Linux, by default <code>x86_64-w64-mingw32-gcc</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>CC</code></td>
+                <td>
+                  Windows-native GCC, by default <code>gcc.exe</code>, when building on
+                  Windows.
+                </td>
+              </tr>
+            </tbody>
+          </table>
           <p>
-            <code>ZIRAN_WINDOWS_CC</code> selects the build-machine cross compiler for
-            Make. Inside a Windows compiler process, <code>CC</code> selects a
-            <strong>Windows-native</strong> GCC, defaulting to <code>gcc.exe</code>. The
-            <code>native</code> target uses the current host, while the
-            <code>windows</code> target explicitly selects Windows provider definitions.
-            A Linux compiler building the Windows target uses
-            <code>ZIRAN_WINDOWS_CC</code> and defaults to
-            <code>x86_64-w64-mingw32-gcc</code>. These are separate toolchain
-            selections.
+            <code>--target native</code> selects the current host.
+            <code>--target windows</code> selects Windows providers.
           </p>
           <p>
             Paths and arguments cross the Windows API boundary as UTF-16 and use UTF-8
@@ -190,17 +210,19 @@
           <h2 id="local-verification">Local verification</h2>
           <p>
             On Linux, install MinGW-w64, Wine, Python 3.11 or later, and 7-Zip. Fetch
-            the pinned Windows-native GCC used by the test, outside the checkout:
+            the pinned Windows-native GCC and Clang used by the test, outside the
+            checkout:
           </p>
           <pre><code class="language-sh">python3 tests/windows/toolchain.py /tmp/ziran-windows-gcc
 make -j1 test-host
 make -j1 windows
-python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe
+python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe \
+  --clang /tmp/ziran-windows-gcc/llvm/bin/clang.exe
 </code></pre>
           <p>
-            The download is pinned by version and SHA-256. The test creates an isolated
-            Wine prefix and removes it on completion. It runs the actual Windows
-            compiler, translator, runner and GCC, including Unicode paths, binary
+            Both downloads are pinned by version and SHA-256. The test creates an
+            isolated Wine prefix and removes it on completion. It runs the actual
+            Windows compiler, runner, Clang and GCC, including Unicode paths, binary
             streams, source imports and declarations, failures, native builds,
             concurrent compilation and relocated packages. No visible desktop is used.
             The Windows workflow requires these prerequisites on the
@@ -220,15 +242,11 @@ python3 tests/windows/run.py --cc /tmp/ziran-windows-gcc/w64devkit/bin/gcc.exe
             compiler cache still need paths supported by that GCC distribution.
           </p>
           <p>
-            For native Windows verification, use the built SDK with Python and a native
-            GCC, then run the same test directly:
+            On Windows, point the same test at the installed GCC and Clang executables.
           </p>
-          <pre><code class="language-powershell">python tests/windows/run.py --cc C:/w64devkit/bin/gcc.exe
+          <pre><code class="language-powershell">python tests/windows/run.py --cc C:/w64devkit/bin/gcc.exe --clang C:/llvm/bin/clang.exe
 </code></pre>
-          <p>
-            A Wine result is evidence for Wine. Native Windows verification must be
-            reported separately after running on a real Windows host.
-          </p>
+          <p>Report native Windows and Wine results separately.</p>
         </article>
       </div>
     </main>

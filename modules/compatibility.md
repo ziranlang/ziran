@@ -69,6 +69,34 @@ put library names or special cases into the compiler or execution engine.
 - Link an existing compatibility report in [site_core_links.py](../scripts/site_core_links.py).
   Follow the [coverage instructions](#when-to-change-coverage) for new APIs.
 
+### Check dependency revisions before updating the SDK
+
+Start with the changed core and work outward to its callers. For example, if
+`bytes` changes, check both paths from `python` to `bytes`. Python imports it
+directly and also uses it through `crypto`. Update and verify `crypto` first,
+then set both dependencies in Python's `zx-package.json` to the verified commits.
+Repeat for affected callers such as `python-urllib` and Requests.
+
+For Python, run these commands from the SDK root. For another module, change
+`module` and use the dependencies listed in its manifest.
+
+```sh
+module=python
+cat "modules/$module/zx-package.json"
+git ls-files --stage -- modules/bytes modules/crypto
+git -C modules/bytes rev-parse HEAD
+git -C modules/crypto rev-parse HEAD
+stage=$(mktemp -d /tmp/ziran-package.XXXXXXXX)
+python3 tools/packages/zxpm.py build --root "modules/$module" --out "$stage"
+python3 tools/packages/zxpm.py verify --staged "$stage" --ziran ./ziran
+```
+
+Each pinned dependency should agree across the manifest, the SDK index and
+its checkout. A build checks direct peers, so repeat the check for each changed
+package in the chain. [Staged verification](../tools/packages/README.md#building)
+checks the artifacts. Rebuild from committed sources before publication if the
+package, a peer or the toolchain had local edits.
+
 ## 4. Verify every language and publish the evidence
 
 Use one C99 implementation from C99, TypeScript, JavaScript, Lua, Python and

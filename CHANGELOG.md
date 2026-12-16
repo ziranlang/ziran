@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Accept Java lambdas with multiple parameters from a source functional interface,
+  including explicitly typed parameters and captured values.
+
+- Keep package downloads running while data arrives, including transfers longer than
+  a minute. Abort stalled connections without replacing the installed packages.
+
 - Add [`zxv_new_map`](docs/c99.md) for ordered key-value pairs in portable C99.
   Python now preserves the identity of collections and class instances
   returned by JSON decoder hooks, including through saved methods.

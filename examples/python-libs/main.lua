@@ -456,18 +456,33 @@ print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")
 end
 
 do
-local m62 = require("../../modules/python/buffers.c")
-local buffer = m62.bytearray(table.array(65))
+local m62 = require("../../modules/python/hashlib.c")
+local s = m62.sha256(values.bytes(table.array(97)))
+s.update(values.bytes(table.array(98, 99)))
+assert(s.hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "s.hexdigest()")
+print("PASS hashlib -> modules/python/hashlib.c")
+end
+
+do
+local m63 = require("../../modules/python/hmac.c")
+local mac = m63.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
+assert(m63.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m63.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
+print("PASS hmac -> modules/python/hmac.c")
+end
+
+do
+local m64 = require("../../modules/python/buffers.c")
+local buffer = m64.bytearray(table.array(65))
 buffer.append(66)
-local view = m62.memoryview(buffer)
+local view = m64.memoryview(buffer)
 assert(view.__getitem__(1) == 66, "view.__getitem__(1)")
 view.release()
 print("PASS builtins.buffers -> modules/python/buffers.c")
 end
 
 do
-local m63 = require("../../modules/python/builtin_io.c")
-local stream = m63.open("sdk-example.txt", "w+")
+local m65 = require("../../modules/python/builtin_io.c")
+local stream = m65.open("sdk-example.txt", "w+")
 assert(stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")")
 assert(stream.seek(0) == 0, "stream.seek(0)")
 assert(stream.read() == "ZX shared file example\n", "stream.read()")
@@ -476,7 +491,7 @@ print("PASS builtins.io -> modules/python/builtin_io.c")
 end
 
 do
-local m64 = require("../../modules/python/exceptions.c")
-assert(values.get(m64.types.ValueError("example").args, 0) == "example", "m64.types.ValueError(\"example\").args[0]")
+local m66 = require("../../modules/python/exceptions.c")
+assert(values.get(m66.types.ValueError("example").args, 0) == "example", "m66.types.ValueError(\"example\").args[0]")
 print("PASS builtins.exceptions -> modules/python/exceptions.c")
 end

@@ -434,6 +434,20 @@
     "limit": null
   },
   {
+    "module": "hashlib",
+    "source": "python/hashlib.c",
+    "package": "ziran/python",
+    "entry": "hashlib",
+    "limit": null
+  },
+  {
+    "module": "hmac",
+    "source": "python/hmac.c",
+    "package": "ziran/python",
+    "entry": "hmac",
+    "limit": null
+  },
+  {
     "module": "builtins.buffers",
     "source": "python/buffers.c",
     "package": "ziran/python",

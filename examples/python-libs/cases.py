@@ -3,6 +3,8 @@ CASES = {
     'buffers.c': [('buffer = m.bytearray([65])', None), ('buffer.append(66)', None), ('view = m.memoryview(buffer)', None), ('view.__getitem__(1)', 66), ('view.release()', None)],
     'builtin_io.c': [('stream = m.open("sdk-example.txt", "w+")', None), ('stream.write("ZX shared file example\\n")', 23), ('stream.seek(0)', 0), ('stream.read()', 'ZX shared file example\n'), ('stream.close()', None)],
     'exceptions.c': [('m.types.ValueError("example").args[0]', 'example')],
+    'hashlib.c': [('s = m.sha256(raw([97]))', None), ('s.update(raw([98, 99]))', None), ('s.hexdigest()', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')],
+    'hmac.c': [('mac = m.HMAC(raw([107, 101, 121]), raw([97, 98, 99]), "sha256")', None), ('m.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")', True)],
     'queue.c': [('q = m.Queue()', None), ('q.put(42)', None), ('q.get()', 42), ('q.empty()', True)],
     'simple_queue.c': [('q = m.SimpleQueue()', None), ('q.put(42)', None), ('q.get()', 42), ('q.empty()', True)],
     'codecs.c': [('m.decode(m.encode("café", "utf-8"), "utf-8")', 'café')],

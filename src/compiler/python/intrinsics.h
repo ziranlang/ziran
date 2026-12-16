@@ -1394,6 +1394,13 @@ static const struct {
     {"$lib__tokenize", lex_source},
     {"$lib_tokenize", tokenize_source},
     {"$lib_tabnanny", tab_source},
+    {"$lib__md5", "const $lib__md5=$hashAPI._md5;\n"},
+    {"$lib__sha1", "const $lib__sha1=$hashAPI._sha1;\n"},
+    {"$lib__sha2", "const $lib__sha2=$hashAPI._sha2;\n"},
+    {"$lib__hashlib",
+     "const "
+     "$lib__hashlib={...$hashAPI._hashlib,HMAC:$macAPI._HMAC,hmac_new:$macAPI._hmac_"
+     "new,hmac_digest:$macAPI.digest,compare_digest:$macAPI.compare_digest};\n"},
     {"$lib_uuid", uuid_source},
     {"$lib_wave", wave_source},
     {"$lib_zipfile", zipfile_source},

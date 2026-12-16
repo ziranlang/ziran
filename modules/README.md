@@ -55,7 +55,7 @@ Habits, and UI components use the optional UI host.
 | `print/` | Optional printing of an app-made PDF to the system printer |
 | `numpy/` | C99 compatibility for `numpy`, `numpy_linalg` |
 | `pillow/` | C99 compatibility for `pil` |
-| `python/` | Python intrinsic bindings, buffers, built-in streams, JSON strings and exception types |
+| `python/` | Python intrinsic bindings, buffers, built-in streams, JSON strings, exception types, `hashlib` and `hmac` |
 | `python-argparse/` | C99 compatibility for `argparse` |
 | `python-binascii/` | C99 compatibility for `binascii`, `base64` |
 | `python-codecs/` | C99 compatibility for `codecs`, `encodings` |

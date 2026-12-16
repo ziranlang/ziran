@@ -697,12 +697,47 @@ static const char *const *library_exports(const char *module) {
                                                "TokenError",
                                                NULL};
 #undef PY_TOKEN_EXPORTS
+  static const char *const hashlib_names[] = {"md5",
+                                              "sha1",
+                                              "sha224",
+                                              "sha256",
+                                              "sha384",
+                                              "sha512",
+                                              "new",
+                                              "algorithms_guaranteed",
+                                              "algorithms_available",
+                                              "file_digest",
+                                              NULL};
+  static const char *const hmac_names[] = {
+      "trans_5C", "trans_36", "digest_size",    "new",
+      "digest",   "HMAC",     "compare_digest", NULL};
+  static const char *const hashlib_low_names[] = {"new",
+                                                  "HASH",
+                                                  "HMAC",
+                                                  "UnsupportedDigestmodError",
+                                                  "openssl_md5",
+                                                  "openssl_sha1",
+                                                  "openssl_sha224",
+                                                  "openssl_sha256",
+                                                  "openssl_sha384",
+                                                  "openssl_sha512",
+                                                  "hmac_new",
+                                                  "hmac_digest",
+                                                  "compare_digest",
+                                                  NULL};
+  static const char *const md5_low_names[] = {"md5", "MD5Type", NULL};
+  static const char *const sha1_low_names[] = {"sha1", "SHA1Type", NULL};
+  static const char *const sha2_low_names[] = {"sha224",     "sha256",     "sha384",
+                                               "sha512",     "SHA224Type", "SHA256Type",
+                                               "SHA384Type", "SHA512Type", NULL};
   static const char *const uuid_names[] = {"UUID",
                                            "SafeUUID",
                                            "RESERVED_NCS",
                                            "RFC_4122",
                                            "RESERVED_MICROSOFT",
                                            "RESERVED_FUTURE",
+                                           "uuid3",
+                                           "uuid5",
                                            "NAMESPACE_DNS",
                                            "NAMESPACE_URL",
                                            "NAMESPACE_OID",
@@ -906,6 +941,24 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "wave")) {
     return wave_names;
+  }
+  if (!strcmp(module, "hashlib")) {
+    return hashlib_names;
+  }
+  if (!strcmp(module, "hmac")) {
+    return hmac_names;
+  }
+  if (!strcmp(module, "_hashlib")) {
+    return hashlib_low_names;
+  }
+  if (!strcmp(module, "_md5")) {
+    return md5_low_names;
+  }
+  if (!strcmp(module, "_sha1")) {
+    return sha1_low_names;
+  }
+  if (!strcmp(module, "_sha2")) {
+    return sha2_low_names;
   }
   if (!strcmp(module, "uuid")) {
     return uuid_names;
@@ -2781,6 +2834,8 @@ static const char *stdlib_module(const char *module) {
       {"tkinter", "tkinter/tkinter.c"},
       {"tkinter.ttk", "tkinter/tkinter_ttk.c"},
       {"tkinter.messagebox", "tkinter/tkinter_messagebox.c"},
+      {"hashlib", "python/hashlib.c"},
+      {"hmac", "python/hmac.c"},
   };
 
   for (size_t i = 0; i < sizeof entries / sizeof *entries; i++) {
@@ -2895,6 +2950,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     return;
   }
   if (!strcmp(module, "_elementtree") || !strcmp(module, "pyexpat") ||
+      !strcmp(module, "_md5") || !strcmp(module, "_sha1") || !strcmp(module, "_sha2") ||
+      !strcmp(module, "_hashlib") || !strcmp(module, "hmac") ||
       !strcmp(module, "uuid") || !strcmp(module, "_tokenize") ||
       !strcmp(module, "_pickle") || !strcmp(module, "decimal") ||
       !strcmp(module, "_decimal") || !strcmp(module, "time") ||
@@ -2913,7 +2970,8 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     emit(p, "%s'%s'", i ? "," : "", names[i]);
   }
   emit(p, "];\n");
-  if (!strcmp(module, "configparser") || !strcmp(module, "tomllib")) {
+  if (!strcmp(module, "hashlib") || !strcmp(module, "configparser") ||
+      !strcmp(module, "tomllib")) {
     emit(p, "$lib_%s.__all__.$tuple=true;\n", module);
   }
   if (!strcmp(module, "token")) {
@@ -2941,6 +2999,9 @@ static void link_library(Python *p, const char *module, const char *file,
   p->libraries = b;
   emit(p->imports, "import * as $c_%s from '%s/modules/%s';\n", module, root, file);
   emit(p->imports, "const $lib_%s={...$c_%s", module, module);
+  if (!strcmp(module, "hashlib") || !strcmp(module, "hmac")) {
+    emit(p->imports, ",new:$c_%s.create", module);
+  }
   if (!strcmp(module, "colorsys")) {
     emit(p->imports, ",ONE_THIRD:1/3,ONE_SIXTH:1/6,TWO_THIRD:2/3");
   }
@@ -3341,6 +3402,8 @@ static size_t link_intrinsics(Python *p) {
                       {"$errors", "python/exception_registry.c"},
                       {"$fiGzip", "python-compression/gzip.c"},
                       {"$fiIo", "python-io/io.c"},
+                      {"$hashAPI", "python/hashlib.c"},
+                      {"$macAPI", "python/hmac.c"},
                       {"$json_strings", "python/json_strings.c"},
                       {"$pathOps", "python-pathlib/os_path.c"},
                       {"$xmlBase64", "python-binascii/base64.c"},

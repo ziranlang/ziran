@@ -63,9 +63,11 @@ import * as m58 from "../../modules/python-argparse/argparse.c";
 import * as m59 from "../../modules/tkinter/tkinter.c";
 import * as m60 from "../../modules/tkinter/tkinter_ttk.c";
 import * as m61 from "../../modules/tkinter/tkinter_messagebox.c";
-import * as m62 from "../../modules/python/buffers.c";
-import * as m63 from "../../modules/python/builtin_io.c";
-import * as m64 from "../../modules/python/exceptions.c";
+import * as m62 from "../../modules/python/hashlib.c";
+import * as m63 from "../../modules/python/hmac.c";
+import * as m64 from "../../modules/python/buffers.c";
+import * as m65 from "../../modules/python/builtin_io.c";
+import * as m66 from "../../modules/python/exceptions.c";
 
 const add = (a: number, b: number) => a + b;
 
@@ -678,9 +680,44 @@ export function main() {
   }
 
   {
-    const buffer = m62.bytearray([65]);
+    const s = m62.sha256(new Uint8Array([97]));
+    s.update(new Uint8Array([98, 99]));
+    if (
+      !(
+        s.hexdigest() ==
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      )
+    ) {
+      throw new Error("s.hexdigest()");
+    }
+    print("PASS hashlib -> modules/python/hashlib.c");
+  }
+
+  {
+    const mac = m63.HMAC(
+      new Uint8Array([107, 101, 121]),
+      new Uint8Array([97, 98, 99]),
+      "sha256"
+    );
+    if (
+      !(
+        m63.compare_digest(
+          mac.hexdigest(),
+          "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab"
+        ) == true
+      )
+    ) {
+      throw new Error(
+        'm63.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab")'
+      );
+    }
+    print("PASS hmac -> modules/python/hmac.c");
+  }
+
+  {
+    const buffer = m64.bytearray([65]);
     buffer.append(66);
-    const view = m62.memoryview(buffer);
+    const view = m64.memoryview(buffer);
     if (!(view.__getitem__(1) == 66)) {
       throw new Error("view.__getitem__(1)");
     }
@@ -689,7 +726,7 @@ export function main() {
   }
 
   {
-    const stream = m63.open("sdk-example.txt", "w+");
+    const stream = m65.open("sdk-example.txt", "w+");
     if (!(stream.write("ZX shared file example\n") == 23)) {
       throw new Error('stream.write("ZX shared file example\\n")');
     }
@@ -704,8 +741,8 @@ export function main() {
   }
 
   {
-    if (!(m64.types.ValueError("example").args[0] == "example")) {
-      throw new Error('m64.types.ValueError("example").args[0]');
+    if (!(m66.types.ValueError("example").args[0] == "example")) {
+      throw new Error('m66.types.ValueError("example").args[0]');
     }
     print("PASS builtins.exceptions -> modules/python/exceptions.c");
   }

@@ -49,7 +49,7 @@ const keywords = (name: string, x: Arg) => {
   return expr(
     `${name}=${a.py}`,
     `{$keywords:{${name}:${a.ts}}}`,
-    `{["$keywords"]=table.torecord({${name}=${a.lua}})}`,
+    `{["$keywords"]=${entry(name, x).lua}}`,
     `zx_props("$keywords",zx_props("${name}",${a.c}))`
   );
 };
@@ -217,7 +217,143 @@ const jsonEncoded = (bytes: number[], suffix: string) => {
     `response-json-encoding-${suffix}`
   );
 };
+const jsonSetup = (document: string) => {
+  const packed = packedBytes([...Buffer.from(document, "utf8")]);
+  return [
+    assign("r", call("Response")),
+    expr(
+      `r._content = ${packed.py}`,
+      `r._content = ${packed.ts};`,
+      `r._content = ${packed.lua}`,
+      `zx_set(r,"_content",${packed.c});`
+    )
+  ];
+};
+const jsonOption = (
+  document: string,
+  suffix: string,
+  option?: Expr,
+  observe = variable("decoded")
+) =>
+  probe(
+    "Response.json",
+    observe,
+    [
+      ...jsonSetup(document),
+      assign("decoded", method(r, "json", ...(option ? [option] : [])))
+    ],
+    `response-json-option-${suffix}`
+  );
+const jsonRejected = (document: string, suffix: string, option: Expr) =>
+  probe(
+    "Response.json",
+    expr(
+      "[type(failure).__name__, str(failure)]",
+      "[failure.kind, failure.message]",
+      "table.array(failure.kind, failure.message)",
+      'zx_list(zx_get(failure,"kind"),zx_get(failure,"message"))'
+    ),
+    [
+      ...jsonSetup(document),
+      expr(
+        `try:\n        r.json(${option.py})\n    except Exception as error:\n        failure = error`,
+        `let failure: any; try { r.json(${option.ts}); } catch (error: any) { failure = error; }`,
+        `local ok,failure=pcall(r.json,${option.lua})`,
+        `Value failure=zx_get(zxv_protect(zx_method(zx_get(r,"json"),"bind",zx_null(),${option.c})),1);`
+      )
+    ],
+    `response-json-option-rejected-${suffix}`
+  );
 export const requestCases = [
+  jsonOption(
+    "[-0,123456789012345678901,42]",
+    "raw-integers",
+    keywords("parse_int", member("up", "unquote"))
+  ),
+  jsonOption(
+    "[1.25E+02,-0.0,2e-3]",
+    "raw-floats",
+    keywords("parse_float", member("up", "unquote"))
+  ),
+  jsonOption(
+    "[NaN,Infinity,-Infinity]",
+    "raw-constants",
+    keywords("parse_constant", member("up", "unquote"))
+  ),
+  jsonOption(
+    '{"x":1,"x":2,"nested":{"é":"😀"}}',
+    "object-hook",
+    keywords("object_hook", member("up", "urlencode"))
+  ),
+  jsonOption(
+    '{"x":1,"x":2,"é":"😀"}',
+    "ordered-pairs-hook",
+    keywords("object_pairs_hook", member("up", "urlencode"))
+  ),
+  jsonOption(
+    "{}",
+    "empty-object-hook",
+    keywords("object_hook", member("up", "urlencode"))
+  ),
+  jsonOption(
+    "[NaN,Infinity,-Infinity]",
+    "nonfinite-defaults",
+    undefined,
+    expr(
+      "[decoded[0] != decoded[0], decoded[1] > 0, decoded[2] < 0]",
+      "[decoded[0] != decoded[0], decoded[1] > 0, decoded[2] < 0]",
+      "table.array(decoded[1] ~= decoded[1], decoded[2] > 0, decoded[3] < 0)",
+      "zx_list(zx_bool(!zx_equal(zx_get(decoded,0),zx_get(decoded,0))),zx_bool(zx_number(zx_get(decoded,1))>0),zx_bool(zx_number(zx_get(decoded,2))<0))"
+    )
+  ),
+  ...[false, null, 0].map((strict, i) =>
+    jsonOption('"line\nfeed\u0000"', `raw-control-${i}`, keywords("strict", strict))
+  ),
+  jsonOption('"line\nfeed"', "empty-strict-sequence", keywords("strict", array())),
+  jsonOption("1", "empty-integer-callback", keywords("parse_int", array())),
+  jsonOption("1", "false-integer-callback", keywords("parse_int", 0)),
+  jsonOption("1.5", "false-float-callback", keywords("parse_float", false)),
+  jsonOption(
+    '{"__proto__":{"x":1},"constructor":2,"$type":"payload"}',
+    "reserved-record-keys"
+  ),
+  jsonOption(
+    '"\\uD800x"',
+    "lone-surrogate",
+    undefined,
+    expr(
+      'decoded == "\\ud800x"',
+      'decoded === "\\ud800x"',
+      'v.Values.length(decoded) == 2 and v.Values.call(v.Values.get(decoded, "charCodeAt"), table.array(0)) == 55296 and v.Values.call(v.Values.get(decoded, "charCodeAt"), table.array(1)) == 120',
+      'zx_bool(zx_length(decoded)==2 && zx_number(zx_method(decoded,"charCodeAt",0))==55296 && zx_number(zx_method(decoded,"charCodeAt",1))==120)'
+    )
+  ),
+  ...[
+    ['"\\u"', "empty"],
+    ['"\\u1"', "one"],
+    ['"\\u12"', "two"],
+    ['"\\u123"', "three"],
+    ['"\\u1234', "no-close"],
+    ['"\\uD800\\u12"', "second-short"],
+    ['"\\uD83D\\uDE00"x', "astral-extra"]
+  ].map(([document, suffix]) => jsonFailure(document, `unicode-short-${suffix}`)),
+  ...[
+    ["1", "unknown", keywords("bad", true)],
+    ["bad", "unknown-before-grammar", keywords("bad", true)],
+    ["{}", "object-hook-zero", keywords("object_hook", 0)],
+    ["{}", "object-pairs-hook-false", keywords("object_pairs_hook", false)],
+    ["1", "integer-callback-string", keywords("parse_int", "bad")],
+    ["1", "decoder-zero", keywords("cls", 0)],
+    ['"line\nfeed"', "strict-sequence", keywords("strict", array(1))],
+    [
+      '"line\nfeed"',
+      "strict-nan",
+      keywords("strict", expr('float("nan")', "NaN", "(0/0)", "zx(0.0 / 0.0)"))
+    ],
+    ["1", "duplicate-self", keywords("self", null)]
+  ].map(([document, suffix, option]) =>
+    jsonRejected(document as string, suffix as string, option as Expr)
+  ),
   ...[2, 4].flatMap((width) =>
     [false, true].flatMap((little) =>
       [false, true].flatMap((bom) => [

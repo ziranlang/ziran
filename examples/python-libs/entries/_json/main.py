@@ -5,4 +5,9 @@ def add(a, b):
     return a + b
 
 assert m.encode_basestring("ZX\n") == "\"ZX\\n\"", "m.encode_basestring(\"ZX\\n\")"
+assert m.encode_basestring("café 😀") == "\"café 😀\"", "m.encode_basestring(\"café 😀\")"
+assert m.encode_basestring_ascii("café 😀") == "\"caf\\u00e9 \\ud83d\\ude00\"", "m.encode_basestring_ascii(\"café 😀\")"
+assert m.scanstring("\"café 😀\"", 1)[0] == "café 😀", "m.scanstring('\"café 😀\"', 1)[0]"
+assert m.scanstring("\"a\nb\"", 1, False)[0] == "a\nb", "m.scanstring('\"a\\nb\"', 1, False)[0]"
+assert m.scanstring("\"a\nb\"", 1, [])[0] == "a\nb", "m.scanstring('\"a\\nb\"', 1, [])[0]"
 print("PASS _json -> modules/python/json_strings.c")

@@ -278,7 +278,7 @@
   },
   {
     "module": "cui/cui",
-    "source": "cui/cui.ts",
+    "source": "cui/cui.c",
     "package": "ziran/cui",
     "entry": "cui",
     "example": true
@@ -510,6 +510,13 @@
     "source": "json/diagnostics.c",
     "package": "ziran/json",
     "entry": "diagnostics",
+    "example": true
+  },
+  {
+    "module": "json/reader",
+    "source": "json/reader.c",
+    "package": "ziran/json",
+    "entry": "reader",
     "example": true
   },
   {
@@ -1360,6 +1367,13 @@
     "source": "text/marked.c",
     "package": "ziran/text",
     "entry": "marked",
+    "example": true
+  },
+  {
+    "module": "text/markdown_format",
+    "source": "text/markdown_format.c",
+    "package": "ziran/text",
+    "entry": "markdown_format",
     "example": true
   },
   {

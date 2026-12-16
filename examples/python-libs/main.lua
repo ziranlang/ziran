@@ -154,6 +154,11 @@ end
 do
 local m20 = require("../../modules/python/json_strings.c")
 assert(m20.encode_basestring("ZX\n") == "\"ZX\\n\"", "m20.encode_basestring(\"ZX\\n\")")
+assert(m20.encode_basestring("café 😀") == "\"café 😀\"", "m20.encode_basestring(\"café 😀\")")
+assert(m20.encode_basestring_ascii("café 😀") == "\"caf\\u00e9 \\ud83d\\ude00\"", "m20.encode_basestring_ascii(\"café 😀\")")
+assert(values.get(m20.scanstring("\"café 😀\"", 1), 0) == "café 😀", "m20.scanstring('\"café 😀\"', 1)[0]")
+assert(values.get(m20.scanstring("\"a\nb\"", 1, false), 0) == "a\nb", "m20.scanstring('\"a\\nb\"', 1, False)[0]")
+assert(values.get(m20.scanstring("\"a\nb\"", 1, table.array()), 0) == "a\nb", "m20.scanstring('\"a\\nb\"', 1, [])[0]")
 print("PASS _json -> modules/python/json_strings.c")
 end
 

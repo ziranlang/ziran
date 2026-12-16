@@ -6,7 +6,9 @@ documents = [
     '', ' ', '{', '[', '{"a" 1}', '{"a":}', '{a:1}', '[1 2]',
     '{"a":1,}', '[1,]', '"unfinished', '"backslash\\', '"\\q"',
     '"\\u00X0"', '"line\nfeed"', '"nul\x00inside"', '01', '1.', '1e+',
-    'true false', '{"😀": 1,}', '["😀",\n {"b":2 x}]', '\ufeff{}'
+    'true false', '{"😀": 1,}', '["😀",\n {"b":2 x}]', '\ufeff{}',
+    r'"\u1234', r'"\\u1234', r'"\\\u1234', r'"\ud800\udc00',
+    '{"é":"' + r'\u1234', r'"\u1234x'
 ]
 for document in documents:
     response = requests.Response()
@@ -21,6 +23,14 @@ for document in documents:
                           error.colno, str(error), list(error.args),
                           isinstance(error, requests.exceptions.InvalidJSONError),
                           isinstance(error, ValueError)]))
+
+for document in documents[-6:]:
+    try:
+        json.loads(document)
+        print('unexpected success')
+    except json.JSONDecodeError as error:
+        print(json.dumps([error.msg, error.doc, error.pos, error.lineno,
+                          error.colno, str(error), list(error.args)]))
 
 for document, position in [('😀x', 1), ('😀\n𐐀x', 3)]:
     error = requests.JSONDecodeError('bad', document, position)

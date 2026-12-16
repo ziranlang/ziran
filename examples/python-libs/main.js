@@ -272,6 +272,21 @@ export function main() {
     if (!(m20.encode_basestring("ZX\n") == '"ZX\\n"')) {
       throw new Error('m20.encode_basestring("ZX\\n")');
     }
+    if (!(m20.encode_basestring("café 😀") == '"café 😀"')) {
+      throw new Error('m20.encode_basestring("café 😀")');
+    }
+    if (!(m20.encode_basestring_ascii("café 😀") == '"caf\\u00e9 \\ud83d\\ude00"')) {
+      throw new Error('m20.encode_basestring_ascii("café 😀")');
+    }
+    if (!(m20.scanstring('"café 😀"', 1)[0] == "café 😀")) {
+      throw new Error("m20.scanstring('\"café 😀\"', 1)[0]");
+    }
+    if (!(m20.scanstring('"a\nb"', 1, false)[0] == "a\nb")) {
+      throw new Error("m20.scanstring('\"a\\nb\"', 1, False)[0]");
+    }
+    if (!(m20.scanstring('"a\nb"', 1, [])[0] == "a\nb")) {
+      throw new Error("m20.scanstring('\"a\\nb\"', 1, [])[0]");
+    }
     print("PASS _json -> modules/python/json_strings.c");
   }
 

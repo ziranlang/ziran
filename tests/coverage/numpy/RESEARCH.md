@@ -12,6 +12,31 @@ reads cited below. No upstream source text was imported for this milestone,
 and no clean-room provenance is claimed for pre-existing module code; this
 document records observed upstream behavior and this milestone's own edits only.
 
+## Verified dependency closure recheck
+
+Managed `7353895339d9dc0d44afd5d1d54104878919` rechecks the unchanged
+**661-case** behavior inventory after aligning Python and its compression and
+regex dependency paths. All seven required Linux backends pass 661/661:
+Python ZX/native, TypeScript, JavaScript, Java, Lua and C99. The fixed public
+inventory remains **605 names, 576 exercised and 29 untested**.
+`/tmp/ziran-numpy661-final-cohort.json` records validated capture, stable
+artifacts and stable imports at `2026-12-16T18:12:50.565Z`, SDK base
+`0a44ab20e052e5dfeed7efa5ac061cbd870e9309`. Capture SHA-256:
+`bfffbb12de9ba86b8b60851b1037cfa94b251c5814be121e201a5ff8e2822a78`;
+frozen imports:
+`d19625ff96aaffd49b2460b02ee4bbe8f763367bde4fd26f95620484a732b82a`.
+No NumPy algorithm or public inventory changed in this metadata-only closure.
+
+Local staged package checks `4bc62f95137926be300e1b2f07ec351cc19c`
+verify both NumPy entries with the coherent final text/JSON/Python package
+chain. Toolchain, package and Python peer dirty warnings remain explicit;
+these receipts do not establish publishable clean-package provenance.
+The 48 affected consumer cells in managed
+`9666b1c6f390e24d6a0b6872bd704cbf304c` include `numpy` and `numpy.linalg`
+on all six frontends. These are representative examples, separate from the
+661-case upstream comparison. All known semantic and namespace gaps below
+remain open.
+
 ## Baseline and inventory
 
 Measured quiet-window baseline before this milestone (all backends agree):

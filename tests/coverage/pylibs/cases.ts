@@ -666,7 +666,8 @@ export const SUITE_CASES: Record<string, SuiteCases> = {
     mods: {
       req: "requests/requests.c",
       up: "python-urllib/urllib_parse.c",
-      st: "python-struct/struct.c"
+      st: "python-struct/struct.c",
+      v: "../tests/coverage/pylibs/java_values.c"
     },
     probes: [
       ...urllibCases,

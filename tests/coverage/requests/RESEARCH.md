@@ -35,6 +35,85 @@ exception choice and response state remain in their adapters.
 
 ## Measured milestones
 
+- Final coordinated command `7353895339d9dc0d44afd5d1d54104878919`
+  passes **307/307** on every required backend: Python ZX/native, TypeScript,
+  JavaScript, Java, Lua and C99. All 118 names remain exercised, with zero
+  failing or unresolved comparisons. `/tmp/ziran-requests307-json-v7.json`
+  records validated capture, stable artifacts and stable frozen imports.
+  Capture time is `2026-12-16T18:11:44.787Z`, SDK base
+  `0a44ab20e052e5dfeed7efa5ac061cbd870e9309`; capture SHA-256
+  `7f62aa7ffeb8be8f9783a16403ffc1ac33513ec38d95b821bd28eed9199a02aa`,
+  frozen imports `a4e1acc494859eb7a1db6df4aca59cefe7d56872437297e773db7ac1c0897bfe`.
+  This verifies the retained JSON callback/error/UTF-16 observations after
+  the earlier failures below; it does not establish complete Requests parity.
+- Local managed `9666b1c6f390e24d6a0b6872bd704cbf304c` verifies staged
+  Requests and NumPy packages and **48 affected consumer cells**: `_json`,
+  `requests`, `urllib.parse`, `re`, `zlib`, `gzip`, `numpy` and `numpy.linalg`
+  on Python, TypeScript, JavaScript, Lua, C99 and Java. These are representative
+  examples, separate from the 307-case Requests comparison. Dirty toolchain,
+  package and peer warnings remain in the receipts; publication is refused.
+- Managed `a68ad3f9f09d26957d58639460e4876334a9` passes the reader's
+  reserved-key cases on six frontends, **41 JSON error observations** against
+  CPython on Linux ZX and Chromium, and **65 callback observations** on those
+  same two hosts. Error cases now include the EOF Unicode-escape diagnostics.
+  The two host comparisons reuse each compiled Python image; they establish
+  the recorded observations, not complete callback or error compatibility.
+- JSON callbacks reuse the neutral `ziran/json` reader, its existing grammar
+  helpers and rope-backed UTF-16 string decoder. Reviewed CPython 3.13.5
+  `Lib/json/decoder.py`, `Modules/_json.c`,
+  [object.c](https://github.com/python/cpython/blob/v3.13.5/Objects/object.c)
+  and [typeobject.c](https://github.com/python/cpython/blob/v3.13.5/Objects/typeobject.c)
+  for callback selection, truth conversion and error precedence. These PSF
+  sources depend on Python object slots/refcounts; no source was imported.
+  The JSON module's research compares MIT jsmn and yyjson alternatives and
+  explains retaining the existing BSD-3-Clause, C99/ZX UTF-16 scanner.
+  Requests owns keywords, ordered tuple/dict hook arguments, nonfinite defaults,
+  custom decoder construction and Requests exception wrapping. Python owns
+  shared truth conversion and codepoint/line/column diagnostics. The same truth
+  helper serves `_json.scanstring`; the same error helper serves `json.loads`.
+- Focused callback command `2b7d141a3c87fc1f2916260e590dcfd5482e` passes
+  **65 observations** against CPython on Linux ZX and Chromium, using one
+  Python image, SHA-256
+  `a95703c6c0e6b4c17f90e9f0b207884ee4930fd8b7514a5705ef67b7eec3a244`.
+  This checks raw number spellings, duplicate pairs and hook precedence,
+  nested tuple/dict/custom-class values, callback identity/aliases/cycles,
+  callback effects before later grammar errors, custom callable instances,
+  decoder kwargs, signed zero, nonfinite values, truth conversion order and
+  failures, BOM precedence and callback-thrown JSON errors. It is Python
+  frontend evidence on two hosts, not a six-frontend callback claim.
+- The first completed expanded run,
+  `2a4a1bb5b3c794e2d3b3e310b3fabfe124ee`, records **0/307 aggregate** in
+  `/tmp/ziran-requests-json-hooks-all7-v4.json`. Python ZX/native, TypeScript,
+  JavaScript and C99 each match 305/307; Java and Lua abort their batches.
+  Capture and frozen imports are stable. The two observed mismatches are a
+  reserved `__proto__` key lost in the default shared reader and CPython's
+  Unicode-escape diagnostic at EOF immediately after four digits. Java's
+  probe translator normalized `0.0` to integral `0`, changing a NaN fixture
+  to integer division; this run alone establishes no Java runtime arithmetic
+  defect. The Lua keyword fixture dropped an explicit `None` in a table
+  literal. All 118 inventory names and all previous cases remain retained.
+  Corrections require fresh measurement; these failures are not passing credit.
+- Managed `7b92bd51922765dd3c0b103403ff4b0f5488` records a stable follow-up
+  capture in `/tmp/ziran-requests307-json-v6.json`: Python ZX/native,
+  TypeScript, JavaScript, Java and C99 each pass 307/307. Lua still aborts
+  its batch, leaving the aggregate at 0/307. An explicitly present Lua nil
+  keyword became an own undefined-valued property, which the adapter had
+  mistaken for an absent `strict` option. The adapter now checks presence.
+  Focused `078238aaa2891278566d4c415fceeb69c4c6` verifies that correction
+  before exposing a separate generic Lua serializer assumption about record
+  length. The coordinator owns that harness correction.
+- Lua byte strings replace lone UTF-16 surrogates when exposing UTF-8 bytes.
+  The new fixture's WTF-8 byte comparison was therefore invalid. Managed
+  `aed237f06554bc2b5296a57044a7125a5c0f` inspects the original value through
+  the existing generic C value facade: length 2 and code units 55296, 120.
+  The fixture now asserts those exact units without changing the expected
+  decoded value or the inventory. A fresh full capture remains required.
+- Two earlier expanded attempts stopped in the CPython reference because a new
+  fixture incorrectly classified an escaped lone surrogate as invalid, then
+  tried to print the valid surrogate through UTF-8 stdout. It now asserts
+  the exact decoded string without printing that scalar. Another attempt
+  was invalidated by concurrent changes to captured shared documentation;
+  it supplies no behavior result.
 - Wide JSON decoding reuses `bytes/unicode.h` at
   `dc01e6cc8c3a9432ac8c7681643b097240e977b7`. Its research record compares
   CPython 3.13.5, simdutf 7.0.0, utf8proc 2.10.0 and existing local C99
@@ -241,10 +320,13 @@ The following remain implementation or verification work, not exclusions:
 - Cookie domain/path/expiry policy, persistence, response extraction and redirects.
 - Streamed response lifetime, lazy content consumption, encoding detection and
   arbitrary codecs; response JSON decoding attributes and error timing.
-- Remaining JSON errors, encoding choices and malformed-input timing, including
-  truncated Unicode escape edge cases, nonfinite numbers, nonstrict strings,
-  custom numeric/object hooks, malformed wide response text and the complete
-  character-set detection policy. Automatic JSON UTF-16/32/BOM detection now
+- JSON errors, decoder-option combinations and malformed-input timing beyond
+  the measured cases, arbitrary-precision default integers, complete Python
+  object-slot/descriptor semantics, malformed wide response text and the complete
+  character-set detection policy. The 307-case extension retains raw-token
+  numeric hooks, object/pair hooks, nonfinite numbers, nonstrict controls and
+  truncated Unicode escapes as required tested operations rather than exclusions.
+  Automatic JSON UTF-16/32/BOM detection now
   passes the 33 added comparisons described above.
   Direct and saved `Response.json()` calls now pass nested dictionary/array,
   reserved-key, scalar and null comparisons through an explicit generic Python
@@ -264,3 +346,14 @@ The following remain implementation or verification work, not exclusions:
   coordinated refresh; the denominator must not change.
 
 No release, deployment or installation was requested or performed.
+
+## Required shared core gate
+
+After the final behavior capture, `01b603934a3e3ee42828122de75f8d7b223c`
+runs the unchanged required `npm run check:core` against the refreshed 228-entry
+SDK example matrix. It fails existing work/allocation budgets: bytes allocated
+objects 5388 to 8355 and accounted bytes 650866 to 935420; statistics objects
+6179 to 9860, bytes 817780 to 1143548 and interpreted instructions 796 to 981;
+time objects 6117 to 11138 and bytes 774216 to 1218350. No budget or baseline
+was changed. Attribution and repair belong to the shared compiler/core owner;
+this remains an unresolved gate despite the passing library observations.

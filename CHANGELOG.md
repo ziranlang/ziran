@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Eliminate redundant 32-bit masks and shifts before writing ZX images
+  when signedness and possible bits prove the result unchanged. Preserve
+  observable conversions and mixed BigInt errors. Record the C99, TypeScript
+  and Shovey measurements in the [ZX04 plan](plans/zx04/word-ranges.md).
+
 - Refresh the full TypeScript diagnostic measurement to 169 exact mismatches,
   down from 176 with no new regressions. Keep all 3,195 corpus inputs,
   report 2,223 matching rejection comparisons and preserve 16 passing

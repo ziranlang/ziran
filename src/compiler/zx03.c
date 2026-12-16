@@ -4,6 +4,7 @@
 #include "../zx/encode.h"
 #include "../zx/ops03.h"
 #include "../zx/lua_ops.h"
+#include "word_range.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -98,6 +99,7 @@ typedef struct {
   size_t instructions;
   int init, lua;
   Expression expressions[EXPRESSION_SLOTS];
+  WordRanges ranges;
 } Lower;
 
 /* Only reuse immutable SSA operands. A text key is constant even when a call
@@ -143,6 +145,19 @@ static uint32_t instruction(Lower *l, uint32_t op, uint32_t type, size_t n,
       }
     }
     *entry = (Expression){(uint32_t)g->size, l->next};
+  }
+  if (type == V3_F64) {
+    word_number(&l->ranges, l->next, op, words);
+  } else if (op == V3_BOX) {
+    WordFact fact = word_fact(&l->ranges, words[0]);
+    fact.id = l->next;
+    l->ranges.values[l->next % WORD_SLOTS] = fact;
+  } else if (op == V3_INTRINSIC && n == 4 && words[0] == ZX_OP_BINARY &&
+             words[1] >= 12 && words[1] <= 17) {
+    uint32_t value = word_binary(&l->ranges, l->next, words[1], words[2], words[3]);
+    if (value != l->next) {
+      return value;
+    }
   }
   g->words[l->instructions]++;
   uint32_t *out = reserve(g, n + 3);

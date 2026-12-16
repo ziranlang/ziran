@@ -142,13 +142,11 @@ static void prepare_counts(void) {
 }
 #endif
 
-static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
+static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *args,
+                      size_t argc) {
   uint32_t id = closure.heap->function;
   const ZxFunction *fn = &r->program.functions[id];
   Invocation ctx = {.runtime = r, .arguments = args, .length = argc};
-#ifdef ZIRAN_NATIVE_COUNTS
-  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
-#endif
   ZxFrame *f = &ctx.activation;
   if (!fn->arity) {
     zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, 0);
@@ -157,10 +155,44 @@ static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
   }
   r->frame = f;
   zx_heap_safepoint(r);
-  uint32_t result = zx_bodies[id](&ctx, f->registers, args, f->locals,
-                                  argc > UINT32_MAX ? UINT32_MAX : (uint32_t)argc);
+  uint32_t result = body(&ctx, f->registers, args, f->locals,
+                         argc > UINT32_MAX ? UINT32_MAX : (uint32_t)argc);
   return zx_debug_return(r, f, *zx_frame_register(f, result));
 }
+
+static ZxValue enter(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
+  uint32_t id = closure.heap->function;
+#ifdef ZIRAN_NATIVE_COUNTS
+  __atomic_fetch_add(&counts[id], UINT64_C(1), __ATOMIC_RELAXED);
+#endif
+  return invoke(zx_bodies[id], r, closure, args, argc);
+}
+
+#ifdef ZIRAN_GUEST_LLVM
+#include "guest.h"
+
+ZxValue zx_guest_enter(ZxRuntime *r, ZxValue closure, const ZxValue *args,
+                       size_t argc) {
+  Body body = (Body)zx_guest_address(zx_guest_state(r), closure.heap->function);
+  return invoke(body, r, closure, args, argc);
+}
+
+/* Only the operations available to the ordinary compiled executor can be
+   referenced by the emitter. No lookup of host exports by guest strings. */
+#define SYMBOL(name) {#name, (void (*)(void))name}
+const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_field),
+                                          SYMBOL(zx_ir_truth),
+                                          SYMBOL(zx_ir_poll),
+                                          SYMBOL(zx_ir_backedge),
+                                          SYMBOL(zx_ir_missing_return),
+#define ZX_COMPILED_OPS
+#define ZX_INSTRUCTION(name, id, count, ...) SYMBOL(zx_op_##name),
+#include "instructions.def"
+#undef ZX_INSTRUCTION
+#undef ZX_COMPILED_OPS
+                                          {NULL, NULL}};
+#undef SYMBOL
+#endif
 
 void zx_native_bind(ZxRuntime *r) {
   if (r->program.function_count != zx_body_count) {

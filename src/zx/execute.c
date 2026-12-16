@@ -4,6 +4,9 @@
 #include "lua_fast.h"
 #include "loops.h"
 #include "byte_builder.h"
+#ifdef ZIRAN_GUEST_PROFILE
+#include "guest.h"
+#endif
 
 /* A compiled loop may see a different callable from the one predicted at
    build time. Reconstruct its logical register order only on a sampled miss.
@@ -42,6 +45,12 @@ int zx_native_trace(ZxRuntime *r, ZxFrame *frame, unsigned top, unsigned tail,
 
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
   const uint32_t index = closure.heap->function;
+#ifdef ZIRAN_GUEST_PROFILE
+  ZxGuest *guest = r->guest_parent ? zx_guest_state(r) : NULL;
+  if (guest) {
+    zx_guest_hit(guest, index, 0);
+  }
+#endif
   const ZxFunction *function = &r->program.functions[index];
   ZxFrame frame;
   if (!function->arity) {
@@ -81,6 +90,11 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
       hot_top = hot_tail = UINT32_MAX;
     }
     if (instruction->op == ZX_OP_JUMP && a[0] < pc && pc != hot_tail) {
+#ifdef ZIRAN_GUEST_PROFILE
+      if (guest) {
+        zx_guest_hit(guest, index, 1);
+      }
+#endif
       /* A collision only declines an optimization in this call. */
       uint64_t bit = UINT64_C(1) << (pc & 63);
       if (final_iterations & bit) {

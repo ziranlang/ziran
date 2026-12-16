@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Start pinned ZX04 guests portably and allow standard Android ARMv7 debug
+  hosts to opt into [adaptive execution](plans/zx04/adaptive-guest.md). After
+  input, compile hot bodies with the shared LLVM backend, publish between
+  calls and cancel outstanding work on close or memory pressure.
+
 - Match Requests multipart preparation, status aliases, session header removal,
   live response properties and binary bodies through shared HTTP and bytes
   primitives. Record 219 passing comparisons across six ZX frontends and Python

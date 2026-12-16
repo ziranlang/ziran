@@ -87,6 +87,7 @@ public class ZxActivity extends ResultActivity {
     private native int nativeLayers(int[] metadata);
     private native void nativePrepareIcons();
     private native void nativeTrimPagePreloads();
+    private native void nativeGuestMemoryPressure();
     private native void nativeDraw(Canvas canvas, int part, int padding);
     // Matches ZX_UI_PIXELS in zx/ui.h.
     private static final int FRAME_PIXELS = 2;
@@ -643,6 +644,10 @@ public class ZxActivity extends ResultActivity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        if (started && level >= TRIM_MEMORY_RUNNING_LOW
+            && level != TRIM_MEMORY_UI_HIDDEN) {
+            nativeGuestMemoryPressure();
+        }
         // Neighbours can be decoded off-thread. Evicting the last visible
         // page also forces a synchronous decode on the next tab switch.
         if (started

@@ -214,6 +214,17 @@ static void check_member_indexes(Frontend *f, Node *shape, Type *type, Type *bas
 }
 
 static int bindable_class_key(Node *key) {
+  /* A private read is lowered to a lookup in a receiver-specific slot. It
+   * does not denote a stable property path for an inferred class index. */
+  if (key->kind == N_GET) {
+    Node *base = key->a;
+    if (base->kind == N_CAST) {
+      base = base->a;
+    }
+    if (base->kind == N_CALL && (base->flags & F_PRIVATE_RECEIVER)) {
+      return 0;
+    }
+  }
   return key->kind == N_NAME || key->kind == N_GET || key->kind == N_INDEX;
 }
 

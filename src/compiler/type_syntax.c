@@ -689,6 +689,20 @@ static Node *type_atom(Parser *p) {
   }
   if (token_take(l, "{")) {
     n->kind = N_TYPE_OBJECT;
+    /* Interface members have a polymorphic receiver. Nested type literals
+     * introduce their own member lists, while mapped types are lexical. */
+    int outer_this = p->this_type_context;
+    Lexer key = *l;
+    token_take(&key, "readonly");
+    int mapped = token_take(&key, "[") && key.token.kind == TOK_NAME;
+    if (mapped) {
+      lex_next(&key);
+      mapped = token_is(&key, "in");
+    }
+    if (!mapped) {
+      p->this_type_context =
+          outer_this == THIS_TYPE_INTERFACE ? THIS_TYPE_NORMAL : THIS_TYPE_INVALID;
+    }
     Node *tail = NULL, *last_call = NULL;
     while (!token_take(l, "}")) {
       if (l->token.kind == TOK_END) {
@@ -841,6 +855,7 @@ static Node *type_atom(Parser *p) {
         parse_semicolon(p);
       }
     }
+    p->this_type_context = outer_this;
     for (Node *prop = n->items; prop; prop = prop->next) {
       if (prop->b || prop->c) {
         finish_accessor(prop);
@@ -850,7 +865,7 @@ static Node *type_atom(Parser *p) {
     n->kind = N_TYPE_TUPLE;
     Node *tail = NULL;
     if (!token_is(l, "]")) {
-      int optional = 0, rest = 0;
+      int optional = 0;
       do {
         if (l->token.kind == TOK_END) {
           source_error(l->source, l->token.start, "TS1005: ']' expected.");
@@ -858,6 +873,7 @@ static Node *type_atom(Parser *p) {
         if (token_is(l, ",")) {
           source_error(l->source, l->token.start, "TS1110: Type expected.");
         }
+        size_t start = l->token.start;
         int spread = token_take(l, "...");
         Lexer look = *l;
         int named = look.token.kind == TOK_NAME;
@@ -870,19 +886,32 @@ static Node *type_atom(Parser *p) {
         }
         Node *item = parse_type(p);
         int maybe = named ? question : token_take(l, "?");
-        if ((maybe && spread) || (rest && (maybe || spread)) ||
-            (optional && !maybe && !spread)) {
-          source_error(l->source, item->start,
-                       "invalid optional or rest tuple element");
+        /* Spreads of tuple types and variadic type parameters need not be
+         * unbounded rest elements. Resolve those constraints with the type. */
+        if (maybe && spread) {
+          if (named) {
+            source_diagnostic(
+                l->source, start,
+                "TS5085: A tuple member cannot be both optional and rest.");
+          } else {
+            source_diagnostic(l->source, start,
+                              "TS2574: A rest element type must be an array type.");
+            source_diagnostic(
+                l->source, item->start,
+                "TS17019: '?' at the end of a type is not valid TypeScript syntax.");
+          }
+        } else if (optional && !maybe && !spread) {
+          source_diagnostic(
+              l->source, start,
+              "TS1257: A required element cannot follow an optional element.");
         }
         if (spread || maybe) {
-          Node *wrapper = source_node(l->source, N_TYPE_TUPLE_ITEM, item->start);
+          Node *wrapper = source_node(l->source, N_TYPE_TUPLE_ITEM, start);
           wrapper->flags = spread ? F_REST : F_OPTIONAL;
           wrapper->a = item;
           item = wrapper;
         }
-        optional |= maybe;
-        rest |= spread;
+        optional |= maybe && !spread;
         parse_append(&n->items, &tail, item);
       } while (token_take(l, ",") && !token_is(l, "]"));
     }
@@ -964,6 +993,16 @@ static Node *type_atom(Parser *p) {
     n->text = parse_name(p);
     if (!strcmp(n->text, "void") && token_is(l, ".")) {
       source_syntax_error(l->source, l->token.start, "TS1005: ';' expected.");
+    }
+    if (!strcmp(n->text, "this") && p->this_type_context == THIS_TYPE_INVALID) {
+      source_diagnostic(
+          n->source, n->start,
+          "TS2526: A 'this' type is available only in a non-static member "
+          "of a class or interface.");
+      /* Stop the checker from resolving this invalid reference against an
+       * enclosing class after nested functions have been lowered. */
+      n->text = "any";
+      return type_suffix(p, n);
     }
     /* The polymorphic this type is a keyword, not a qualified type name. */
     while (strcmp(n->text, "this") && token_is(l, ".")) {
@@ -1358,24 +1397,6 @@ Node *parse_pattern(Parser *p) {
   return n;
 }
 
-static void constructor_this_type(Node *type) {
-  if (!type) {
-    return;
-  }
-  if (type->kind == N_TYPE_NAME && !strcmp(type->text, "this")) {
-    source_diagnostic(type->source, type->start,
-                      "TS2526: A 'this' type is available only in a non-static member "
-                      "of a class or interface.");
-  }
-  constructor_this_type(type->a);
-  constructor_this_type(type->b);
-  constructor_this_type(type->c);
-  constructor_this_type(type->annotation);
-  for (Node *part = type->items; part; part = part->next) {
-    constructor_this_type(part);
-  }
-}
-
 static Node *parameters(Parser *p, int allow_rest, int constructor) {
   Lexer *l = &p->lex;
   token_expect(l, "(");
@@ -1538,10 +1559,12 @@ static Node *parameters(Parser *p, int allow_rest, int constructor) {
       n->flags |= F_OPTIONAL;
     }
     if (token_take(l, ":")) {
-      n->annotation = parse_binding_type(p, 1);
+      int outer_this = p->this_type_context;
       if (constructor) {
-        constructor_this_type(n->annotation);
+        p->this_type_context = THIS_TYPE_INVALID;
       }
+      n->annotation = parse_binding_type(p, 1);
+      p->this_type_context = outer_this;
     }
     if (receiver && token_is(l, "=")) {
       /* A this parameter ends after its type. Treat a default as a

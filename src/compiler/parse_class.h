@@ -758,8 +758,9 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
     }
     char *map = source_alloc(member->source->arena, 48);
     char *reader = source_alloc(member->source->arena, 48);
-    snprintf(map, 48, "[[Private%zu]]", member->start);
-    snprintf(reader, 48, "[[PrivateRead%zu]]", member->start);
+    const char *storage = !strncmp(slot->name, "#[[", 3) ? "Backing" : "Private";
+    snprintf(map, 48, "[[%s%zu]]", storage, member->start);
+    snprintf(reader, 48, "[[%sRead%zu]]", storage, member->start);
     Node *create = class_node(member, N_CALL, NULL);
     create->flags = F_CONSTRUCT;
     create->a = class_node(member, N_NAME, "WeakMap");
@@ -767,6 +768,18 @@ static void private_finish(Parser *p, PrivateSlot *slots, Node **keys, Node **la
     parse_append(keys, last, private_reader(member, map, reader));
     Node *box = class_node(member, N_OBJECT, NULL);
     if (member->c) {
+      /* The private descriptor is installed on the per-instance box. A
+       * decorator replacement must receive the branded instance instead. */
+      for (Node *part = member->c->items; part; part = part->next) {
+        if (part->a->kind != N_FUNCTION &&
+            (!strcmp(part->text, "get") || !strcmp(part->text, "set"))) {
+          Node *bind = class_node(part, N_CALL, NULL);
+          bind->a = class_node(part, N_GET, "bind");
+          bind->a->a = part->a;
+          bind->items = class_node(part, N_NAME, "this");
+          part->a = bind;
+        }
+      }
       Node *define = class_call(member, "Object", "defineProperty", box);
       box->next = class_node(member, N_STRING, "value");
       box->next->text_length = 5;
@@ -864,6 +877,10 @@ static Node *class_prototype(Node *name) {
 }
 
 static void class_method_receiver(Node *method) {
+  Node *first = method->items ? method->items->a : NULL;
+  if (first && first->kind == N_NAME && !strcmp(first->text, "this")) {
+    return;
+  }
   Node *receiver = class_node(method, N_PARAM, NULL);
   receiver->a = class_node(method, N_NAME, "this");
   receiver->annotation = class_node(method, N_TYPE_NAME, "any");
@@ -1490,6 +1507,108 @@ static int imported_class_adapter(Parser *p, Node *base) {
   return 0;
 }
 
+/* An unannotated field can acquire its type from writes to this in the
+ * constructor or a static block. Inspect source assignments before private
+ * names become slot reads and before method installations are synthesized. */
+static void class_field_assignments(Node *list, Node *members, PrivateSlot *slots,
+                                    int is_static, int conditional, unsigned depth) {
+  if (depth > 512) {
+    return;
+  }
+  for (Node *n = list; n; n = n->next) {
+    if (n->kind == N_FUNCTION) {
+      continue;
+    }
+    if (n->kind == N_BINARY && !strcmp(n->text, "=") && n->a->kind == N_GET &&
+        n->a->a->kind == N_NAME && !strcmp(n->a->a->text, "this") &&
+        n->b->kind != N_NULL && n->b->kind != N_UNDEFINED) {
+      const char *key = n->a->text;
+      Node *field = members;
+      if (key[0] == '#') {
+        PrivateSlot *slot = private_find_slot(slots, key);
+        field = slot && slot->is_static == is_static ? slot->member : NULL;
+      } else {
+        while (field && strcmp(field->text, key)) {
+          field = field->next;
+        }
+      }
+      if (field && field->annotation && (field->annotation->flags & F_OMITTED)) {
+        Node *type = field->annotation;
+        /* Keep the same annotation node for private bindings created earlier. */
+        if (type->kind == N_TYPE_NAME) {
+          if (n->b->kind == N_GET && n->b->a->kind == N_NAME &&
+              !strcmp(n->b->a->text, "this") && !strcmp(n->b->text, key)) {
+            source_diagnostic(
+                field->source, field->name_start,
+                "TS7022: '%s' is referenced in its own initializer and needs a type.",
+                field->text);
+            type->flags &= ~F_OMITTED;
+          } else {
+            type->text = NULL;
+            type->kind = conditional ? N_TYPE_UNION : N_TYPE_INITIALIZER;
+            if (conditional) {
+              type->a = class_node(n->b, N_TYPE_INITIALIZER, NULL);
+              type->a->a = n->b;
+              type->b = class_node(n, N_TYPE_NAME, "undefined");
+            } else {
+              type->a = n->b;
+            }
+          }
+        } else {
+          Node *prior = class_node(type, type->kind, NULL);
+          *prior = *type;
+          type->kind = N_TYPE_UNION;
+          type->a = prior;
+          type->b = class_node(n->b, N_TYPE_INITIALIZER, NULL);
+          type->b->a = n->b;
+        }
+      }
+    }
+    int branch = conditional || n->kind == N_IF || n->kind == N_CONDITIONAL ||
+                 n->kind == N_WHILE || n->kind == N_FOR || n->kind == N_FOR_OF ||
+                 n->kind == N_FOR_IN || n->kind == N_SWITCH;
+    class_field_assignments(n->a, members, slots, is_static, conditional, depth + 1);
+    class_field_assignments(n->b, members, slots, is_static, branch, depth + 1);
+    class_field_assignments(n->c, members, slots, is_static, branch, depth + 1);
+    class_field_assignments(n->d, members, slots, is_static, branch, depth + 1);
+    class_field_assignments(n->items, members, slots, is_static, branch, depth + 1);
+  }
+}
+
+/* A parameter property declares an instance member even in an erroneous
+ * overload. Only the implementation contributes a runtime initializer. */
+static Node *parameter_property(Node *param, Node *shape, Node **last, int signature) {
+  if (!(param->flags & F_PARAMETER_PROPERTY)) {
+    return NULL;
+  }
+  if (param->a->kind != N_NAME) {
+    source_diagnostic(
+        param->source, param->start,
+        "TS1187: A parameter property may not be declared using a binding pattern.");
+    return NULL;
+  }
+  Node *field = class_node(param, N_PROPERTY, param->a->text);
+  field->name_start = param->a->start;
+  unsigned modifiers = F_READONLY | F_PRIVATE | F_PROTECTED;
+  field->flags = param->flags & (modifiers | F_OPTIONAL | F_PARAMETER_PROPERTY);
+  field->annotation = param->annotation;
+  if (signature) {
+    field->flags |= F_AMBIENT;
+  }
+  for (Node *prior = shape->items; prior; prior = prior->next) {
+    if (strcmp(prior->text, field->text)) {
+      continue;
+    }
+    source_diagnostic(prior->source, prior->name_start,
+                      "TS2300: Duplicate identifier '%s'.", prior->text);
+    source_diagnostic(field->source, field->name_start,
+                      "TS2300: Duplicate identifier '%s'.", field->text);
+    break;
+  }
+  parse_append(&shape->items, last, field);
+  return field;
+}
+
 static Node *class_implements_type(Parser *p) {
   Node *name = parse_heritage_type(p);
   Lexer *l = &p->lex;
@@ -1772,6 +1891,9 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   int outer_derived = p->derived, outer_namespace = p->namespace_body;
   PrivateSlot *outer_slots = p->private_slots;
   p->private_slots = NULL;
+  int outer_this = p->this_type_context, outer_enum = p->enum_initializer;
+  p->this_type_context = THIS_TYPE_NORMAL;
+  p->enum_initializer = 0;
   p->class_depth++;
   p->derived = base != NULL;
   p->namespace_body = 0;
@@ -1836,7 +1958,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         source_error(l->source, l->token.start,
                      "expected a source class for a static block");
       }
-      if (js_class || static_home->annotation) {
+      if (js_class || !frontend_javascript_source(l->source)) {
         p->home = static_home;
       }
       int outer_static_block = p->static_block;
@@ -2045,7 +2167,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                           member->text);
       }
     }
-    if (js_class || (is_static && static_home->annotation)) {
+    if (js_class || !frontend_javascript_source(l->source)) {
       p->home = is_static ? static_home : instance_home;
     } else {
       p->home = NULL;
@@ -2206,6 +2328,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                   : "TS1222: An overload signature cannot be declared as a generator.");
         }
         signature_parameters(method->items, 0);
+        if (is_constructor) {
+          for (Node *param = method->items; param; param = param->next) {
+            parameter_property(param, shape, &properties, 1);
+          }
+        }
         method->kind = N_TYPE_FUNCTION;
         method->a = method->annotation;
         method->annotation = NULL;
@@ -2504,31 +2631,11 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
         factory->items = method->items;
         factory->c = method->c; /* Public overloads of the lowered constructor. */
         for (Node *param = method->items; param; param = param->next) {
-          if (!(param->flags & F_PARAMETER_PROPERTY)) {
+          Node *field = parameter_property(param, shape, &properties, 0);
+          if (!field) {
             continue;
           }
-          if (param->a->kind != N_NAME) {
-            source_diagnostic(l->source, param->start,
-                              "TS1187: A parameter property may not be declared using "
-                              "a binding pattern.");
-            continue;
-          }
-          Node *field = class_node(param, N_PROPERTY, param->a->text);
-          field->name_start = param->a->start;
-          for (Node *prior = shape->items; prior; prior = prior->next) {
-            if (!strcmp(prior->text, field->text)) {
-              source_diagnostic(prior->source, prior->name_start,
-                                "TS2300: Duplicate identifier '%s'.", prior->text);
-              source_diagnostic(field->source, field->name_start,
-                                "TS2300: Duplicate identifier '%s'.", field->text);
-              break;
-            }
-          }
-          field->flags = param->flags & (F_READONLY | F_OPTIONAL | F_PRIVATE |
-                                         F_PROTECTED | F_PARAMETER_PROPERTY);
-          field->annotation = param->annotation;
           field->b = class_node(param, N_NAME, field->text);
-          parse_append(&shape->items, &properties, field);
           Node *init = class_initializer(field, field->b);
           init->flags |= F_PARAMETER_PROPERTY;
           parse_append(&fields, &last_field, init);
@@ -2575,11 +2682,6 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
          * accessor may supply a type to an earlier field of the same name. */
         member->annotation = class_node(member, N_TYPE_NAME, "any");
         member->annotation->flags |= F_OMITTED;
-        if (private_name_token) {
-          source_diagnostic(l->source, member->name_start,
-                            "TS7008: Member '%s' implicitly has an 'any' type.",
-                            member->text);
-        }
       }
       /* An unmatched list delimiter ends a malformed field. Preserve
        * subsequent member starts and let the class body recover on its own. */
@@ -2632,7 +2734,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (member->d && !(member->flags & (F_AMBIENT | F_ABSTRACT))) {
       parse_append(&keys, &last_key, class_key_binding(member, outer_keys));
     }
-    if (element_decorators) {
+    if (element_decorators && (!automatic || js_class)) {
       if (js_class && (automatic || private_name_token)) {
         source_error(l->source, member->start, "unsupported decorated class field");
       }
@@ -2646,10 +2748,26 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
                                    is_method ? "method" : "field", is_static, member->b,
                                    &decorations[phase], &last_decoration[phase]);
     }
-    if (automatic && !private_name_token) {
+    if (automatic && (!private_name_token || element_decorators)) {
       Node *definition = auto_accessor_definition(
           p, member, is_static, is_static ? &static_body->items : &fields,
-          is_static ? &static_tail : &last_field);
+          is_static ? &static_tail : &last_field, element_decorators,
+          &decorations[!is_static], &last_decoration[!is_static]);
+      if (private_name_token) {
+        PrivateSlot *slot = private_slot(p, member->text);
+        if (slot->member) {
+          private_duplicate(slot->member, member, slot->is_static != is_static, 0);
+          continue;
+        }
+        private_fields |= !is_static;
+        slot->member = member;
+        slot->is_static = is_static;
+        slot->shared = 1;
+        slot->binding = class_node(member, N_EMPTY, NULL);
+        parse_append(is_static ? &static_body->items : &methods,
+                     is_static ? &static_tail : &last_method, slot->binding);
+        continue;
+      }
       if (js_class) {
         class_definition_target(definition, is_static);
         parse_append(&definitions, &last_definition, definition);
@@ -2720,6 +2838,24 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
   }
   class_overload_modifiers(signatures);
   class_abstract_overloads(signatures);
+  if (!js_class) {
+    class_field_assignments(constructor, shape->items, p->private_slots, 0, 0, 0);
+    for (Node *block = static_body->items; block; block = block->next) {
+      if (block->kind == N_BLOCK) {
+        class_field_assignments(block->items, statics->items, p->private_slots, 1, 0,
+                                0);
+      }
+    }
+    for (PrivateSlot *slot = p->private_slots; slot; slot = slot->next) {
+      Node *field = slot->member;
+      if (field && field->annotation && field->annotation->kind == N_TYPE_NAME &&
+          (field->annotation->flags & F_OMITTED) && strncmp(slot->name, "#[[", 3)) {
+        source_diagnostic(l->source, field->name_start,
+                          "TS7008: Member '%s' implicitly has an 'any' type.",
+                          field->text);
+      }
+    }
+  }
   for (int is_static = 0; is_static < 2; is_static++) {
     for (Node *member = is_static ? statics->items : shape->items; member;
          member = member->next) {
@@ -2791,6 +2927,10 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
      * replacements in their descriptors, in either declaration order. */
     for (Node *r = decorated_accessors; r; r = r->next) {
       if (r->a) {
+        Node *method = r->a->a;
+        if (!js_class) {
+          class_method_receiver(method);
+        }
         r->a->a = r->b;
       }
     }
@@ -2803,6 +2943,7 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     if (!js_class && slots) {
       static_uses = private_static_accesses(statics->items, NULL);
       static_uses = private_static_accesses(static_body->items, static_uses);
+      static_uses = private_static_accesses(decorations[0], static_uses);
     }
     private_finish(p, slots, &keys, &last_key, js_class, name, static_uses);
     /* A superclass can return an already branded object. Private methods
@@ -2824,6 +2965,8 @@ static Node *parse_class_impl(Parser *p, int declaration, int abstract,
     }
   }
   p->class_depth--;
+  p->this_type_context = outer_this;
+  p->enum_initializer = outer_enum;
   p->derived = outer_derived;
   p->namespace_body = outer_namespace;
   if (p->ambient) {

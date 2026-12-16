@@ -246,6 +246,10 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   int outer_yield_scope = p->yield_scope;
   p->yield_scope = YIELD_BODY;
   int outer_namespace = p->namespace_body;
+  int outer_enum = p->enum_initializer;
+  if (!(function->flags & F_ARROW)) {
+    p->enum_initializer = 0;
+  }
   int outer_computed = p->computed_name;
   int outer_async = p->async_body;
   int outer_static = p->static_block;
@@ -284,6 +288,7 @@ static Node *function_body(Parser *p, Node *function, int generator, int express
   p->yield_scope = outer_yield_scope;
   p->async_body = outer_async;
   p->namespace_body = outer_namespace;
+  p->enum_initializer = outer_enum;
   p->computed_name = outer_computed;
   p->static_block = outer_static;
   p->loop_depth = outer_loops;
@@ -411,6 +416,8 @@ static Node *function(Parser *p, int declaration, int is_async) {
     source_syntax_error(l->source, l->token.start, "TS1003: Identifier expected.");
   }
   n->name_start = name_start;
+  int outer_this = p->this_type_context;
+  p->this_type_context = THIS_TYPE_INVALID;
   n->type_parameters = parse_type_parameters(p);
   n->items = function_parameters(p, n, generator);
   if (token_take(l, ":")) {
@@ -429,6 +436,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   }
   if (declaration && n->text && !token_is(l, "{") && !token_is(l, "=>")) {
     p->home = outer_home;
+    p->this_type_context = outer_this;
     parse_semicolon(p);
     if (generator) {
       source_diagnostic(
@@ -493,6 +501,7 @@ static Node *function(Parser *p, int declaration, int is_async) {
   n->a = function_body(p, n, generator, 0);
   p->constructor = outer_constructor;
   p->home = outer_home;
+  p->this_type_context = outer_this;
   if (n->flags & F_NEW_TARGET) {
     /* The runtime supplies the actual new target in a hidden leading slot,
      * leaving the declared arity and arguments object unchanged. */
@@ -658,6 +667,12 @@ static Node *arrow(Parser *p, int single, int is_async) {
     return n;
   }
   token_expect(l, "=>");
+  /* Parentheses are erased from the expression AST. Keep the opening
+   * location for contextual return diagnostics, independently of the
+   * property name recorded in name_start for object literal members. */
+  if (token_is(l, "(")) {
+    n->text_length = l->token.start;
+  }
   n->a = function_body(p, n, 0, !token_is(l, "{"));
   return n;
 }
@@ -1492,6 +1507,7 @@ static Node *primary(Parser *p) {
     n->kind = N_OBJECT;
     Node *tail = NULL;
     Node *prototype = NULL, *duplicate = NULL, *home = class_node(n, N_NAME, NULL);
+    home->flags |= F_METHOD_NAME;
     Node *computed_receiver = NULL;
     int accessors = 0, shorthand_default = 0;
     while (!token_take(l, "}")) {
@@ -1608,6 +1624,8 @@ static Node *primary(Parser *p) {
         }
         Node *outer_home = p->home, *outer_constructor = p->constructor;
         p->home = home;
+        int outer_this = p->this_type_context;
+        p->this_type_context = THIS_TYPE_INVALID;
         p->constructor = NULL;
         method->type_parameters = parse_type_parameters(p);
         method->items = function_parameters(p, method, generator);
@@ -1632,6 +1650,7 @@ static Node *primary(Parser *p) {
           method->a = function_body(p, method, generator, 0);
         }
         p->home = outer_home;
+        p->this_type_context = outer_this;
         p->constructor = outer_constructor;
         if (method->a->kind != N_BLOCK) {
           source_error(l->source, method->start, "expected a method body");
@@ -1644,12 +1663,12 @@ static Node *primary(Parser *p) {
         int explicit_this = first && first->a && first->a->kind == N_NAME &&
                             !strcmp(first->a->text, "this");
         if (!accessor && !explicit_this &&
-            (frontend_javascript_source(l->source) || prop->b)) {
+            (frontend_javascript_source(l->source) || prop->b || home->text)) {
           /* Concise methods receive the invocation target separately from
            * their arguments, including any arguments collected by rest. */
           Node *self = class_node(prop, N_PARAM, NULL);
           self->a = class_node(prop, N_NAME, "this");
-          if (frontend_javascript_source(l->source)) {
+          if (frontend_javascript_source(l->source) || home->text) {
             self->annotation = class_node(prop, N_TYPE_NAME, "any");
           } else {
             /* Computed methods, including Symbol.hasInstance, see the
@@ -1896,7 +1915,10 @@ static Node *primary(Parser *p) {
     source_error(l->source, n->start,
                  "TS2465: 'this' cannot be referenced in a computed property name.");
   }
-  if (token_is(l, "this") && p->namespace_body) {
+  if (token_is(l, "this") && p->enum_initializer) {
+    source_diagnostic(l->source, n->start,
+                      "TS2332: 'this' cannot be referenced in current location.");
+  } else if (token_is(l, "this") && p->namespace_body) {
     source_diagnostic(l->source, n->start,
                       "TS2331: 'this' cannot be referenced in a namespace body.");
     n->flags |= F_NAMESPACE;
@@ -1906,7 +1928,8 @@ static Node *primary(Parser *p) {
                  "TS2466: 'super' cannot be referenced in a computed property name.");
   }
   if (token_is(l, "super") && p->home &&
-      (frontend_javascript_source(l->source) || p->home->annotation)) {
+      (frontend_javascript_source(l->source) || p->home->annotation ||
+       (p->home->flags & F_METHOD_NAME))) {
     Lexer look = *l;
     lex_next(&look);
     if (token_is(&look, ".") || token_is(&look, "[")) {
@@ -1960,16 +1983,25 @@ static Node *primary(Parser *p) {
           "object literal expressions.");
     }
   }
-  if (token_is(l, "super") && p->class_depth) {
+  if (token_is(l, "super")) {
+    int typed = !frontend_javascript_source(l->source);
     Lexer look = *l;
     lex_next(&look);
-    if (!p->constructor && token_is(&look, "(") &&
-        !frontend_javascript_source(l->source)) {
+    if (typed && (token_is(&look, ".") || token_is(&look, "[")) && !p->home) {
+      /* Arrows inherit the enclosing method's home object. An ordinary
+       * function nested in the same class has no such receiver. */
+      source_diagnostic(l->source, n->start,
+                        "TS2660: 'super' can only be referenced in members of derived "
+                        "classes or object literal expressions.");
+      n->flags |= F_INVALID_SUPER;
+    } else if (typed &&
+               (!p->constructor || (p->constructor->flags & F_ORDINARY_FUNCTION)) &&
+               token_is(&look, "(")) {
       source_diagnostic(l->source, n->start,
                         "TS2337: Super calls are not permitted outside constructors or "
                         "in nested functions inside constructors.");
       n->flags |= F_INVALID_SUPER;
-    } else if (!p->derived) {
+    } else if (p->class_depth && !p->derived) {
       source_diagnostic(l->source, n->start,
                         "TS2335: 'super' can only be referenced in a derived class.");
       n->flags |= F_INVALID_SUPER;
@@ -4014,7 +4046,10 @@ static Node *parse_statement_body(Parser *p) {
     if (invalid_heritage) {
       n->a = NULL;
     }
+    int outer_this = p->this_type_context;
+    p->this_type_context = THIS_TYPE_INTERFACE;
     n->annotation = parse_type(p);
+    p->this_type_context = outer_this;
     for (Node *member = n->annotation->items; member; member = member->next) {
       computed_key_types(member->d, n->type_parameters, 0);
     }

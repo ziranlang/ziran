@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Render full 480 by 120 styled terminal scenes without exhausting native scene
+  storage. Keep large paint indices intact and allocate render scratch by use.
+
 - Make [ZX04](plans/zx04/image.md) the default portable image for the SDK.
   Compact instruction headers reduce download size. Rebuild ZX03 apps and
   native packages from source. Use `--target zx04` or the default `zx` and

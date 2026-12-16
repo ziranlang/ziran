@@ -145,8 +145,9 @@ ZxRestyle zx_ui_tree_restyle(int keep_scene) {
       retained[i].css.state = zx_ui.bundle->node[i].control_state = state;
     }
   }
-  unsigned char inherited[BUNDLE_MAX_NODE] = {0};
-  unsigned char selectors[BUNDLE_MAX_NODE] = {0};
+  static unsigned char inherited[BUNDLE_MAX_NODE], selectors[BUNDLE_MAX_NODE];
+  memset(inherited, 0, (size_t)zx_ui.bundle->nnode);
+  memset(selectors, 0, (size_t)zx_ui.bundle->nnode);
   css_cache_tree(1);
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     Node *node = &zx_ui.bundle->node[i];
@@ -1008,7 +1009,7 @@ static void sibling_info(const Bundle *b, const uint16_t *kids, int count) {
 void zx_ui_tree_refresh(void) {
   // Paint offsets belong to a mounted, identified image. A refresh caused by
   // another control must not paint one unshifted frame between callbacks.
-  struct FramePosition {
+  static struct FramePosition {
     char *id;
     float x, y;
   } positions[BUNDLE_MAX_NODE];
@@ -1083,7 +1084,7 @@ void zx_ui_tree_refresh(void) {
     }
     /* The first pass already styled unrelated branches. Descendants of a
      * possible target still need inheritance and custom properties. */
-    unsigned char affected[BUNDLE_MAX_NODE];
+    static unsigned char affected[BUNDLE_MAX_NODE];
     css_cache_tree(1);
     for (int i = 0; i < b->nnode; i++) {
       int parent = b->node[i].parent;

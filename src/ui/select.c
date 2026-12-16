@@ -6,7 +6,8 @@
 #include <time.h>
 
 typedef struct {
-  int nodes[BUNDLE_MAX_NODE], count;
+  int *nodes;
+  int count;
 } Rows;
 
 int select_tag(const Node *n, const char *name) {
@@ -76,7 +77,8 @@ static void collect(Bundle *b, int index, int disabled, Rows *rows) {
 }
 
 static Rows options(Bundle *b, int index) {
-  Rows rows = {0};
+  static int nodes[BUNDLE_MAX_NODE];
+  Rows rows = {.nodes = nodes};
   collect(b, index, 0, &rows);
   return rows;
 }

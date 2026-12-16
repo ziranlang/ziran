@@ -265,9 +265,10 @@ void zx_ui_motion_refresh(double now) {
   if (!relevant && !generation) {
     return;
   }
-  uint64_t identities[BUNDLE_MAX_NODE];
-  unsigned siblings[BUNDLE_MAX_NODE + 1] = {0};
-  unsigned char displayed[BUNDLE_MAX_NODE];
+  static uint64_t identities[BUNDLE_MAX_NODE];
+  static unsigned siblings[BUNDLE_MAX_NODE + 1];
+  static unsigned char displayed[BUNDLE_MAX_NODE];
+  memset(siblings, 0, ((size_t)bundle->nnode + 1) * sizeof *siblings);
   pending_count = 0;
   generation++;
   for (int i = 0; i < bundle->nnode; i++) {

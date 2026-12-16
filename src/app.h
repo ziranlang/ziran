@@ -6,9 +6,9 @@
 #include "ui/text_layout.h"
 #include "bundle_format.h"
 
-#define MAX_TEXT 1024
+#define MAX_TEXT BUNDLE_MAX_NODE
 #define MAX_BUTTON 512
-#define MAX_RECT 2048
+#define MAX_RECT (2 * BUNDLE_MAX_NODE)
 #define MAX_IMAGE 512
 #define MAX_PAINT_ITEMS (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
 #define MAX_PAINT (MAX_PAINT_ITEMS + 4 * BUNDLE_MAX_NODE)
@@ -228,7 +228,8 @@ typedef struct AppImage {
   void (*result)(void *, int, int);
   void *source;
   unsigned short tinted, paged;
-  float frame_x, frame_y; /* Paint offsets in logical pixels, independent of hit testing. */
+  float frame_x,
+      frame_y; /* Paint offsets in logical pixels, independent of hit testing. */
   unsigned char live_frame;
   int owner_node; /* One-based source index for live image frames, or zero. */
   unsigned long tint;

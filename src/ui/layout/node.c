@@ -924,7 +924,7 @@ static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutK
   LayoutMark count = {to.text - from.text,     to.rect - from.rect,
                       to.button - from.button, to.image - from.image,
                       to.paint - from.paint,   to.lines - from.lines};
-  int text_line[MAX_TEXT], button_line[MAX_BUTTON];
+  static int text_line[MAX_TEXT], button_line[MAX_BUTTON];
   for (int i = 0; i < count.text; i++) {
     text_line[i] = existing_line(b, b->scene.text[from.text + i].text, from);
     if (text_line[i] == -2) {

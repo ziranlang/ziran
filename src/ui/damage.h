@@ -14,12 +14,12 @@ typedef struct {
   AppClip editor;
   unsigned long background;
   uint64_t fonts;
-  int capacity, space_capacity;
+  int capacity, space_capacity, position_capacity;
   UiPaintState *paints, *pending;
   /* Enclosing transform groups while one scene is measured. */
   struct TransformSpace *spaces;
   /* Reuse the opacity stack as a lookup table when paint order changes. */
-  int16_t positions[MAX_PAINT_ITEMS + 1];
+  int32_t *positions;
 } UiDamage;
 
 /* Updates retained paint state and returns the exact enclosing damage box. */

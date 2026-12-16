@@ -1325,9 +1325,15 @@ int x11_scroll_text_strip(const App *app, AppClip port, int dy, AppClip *strip,
   int seam = far_edge + (upper ? dy - port.h : port.h + dy);
   int repair_seam = far_edge;
 
-  struct {
+  struct InkBand {
     int top, bottom;
-  } bands[MAX_TEXT + MAX_BUTTON];
+  };
+
+  size_t capacity = (size_t)(scroll.end - scroll.first);
+  struct InkBand *bands = capacity ? malloc(capacity * sizeof *bands) : NULL;
+  if (capacity && !bands) {
+    die_x11("cannot allocate scroll text bands");
+  }
 
   int count = 0;
   for (int i = scroll.first; i < scroll.end; i++) {
@@ -1352,6 +1358,7 @@ int x11_scroll_text_strip(const App *app, AppClip port, int dy, AppClip *strip,
     }
   } while (seam != previous || repair_seam != previous_repair);
 
+  free(bands);
   *strip = port;
   *repair = port;
   if (upper) {
@@ -1580,7 +1587,21 @@ static void paint_region(const App *a, const AppClip *damage) {
   XSetForeground(x11.d, x11.gc, get_pixel(a->bg));
   XFillRectangle(x11.d, x11.frame.pixels, x11.gc, damage->x, damage->y,
                  (unsigned)damage->w, (unsigned)damage->h);
-  OpacityLayer opacity[MAX_PAINT / 2];
+  int depth = 0, max_depth = 0;
+  for (int at = 0; at < a->npaint; at++) {
+    if (a->paint[at].kind == PaintOpacityBegin) {
+      if (++depth > max_depth) {
+        max_depth = depth;
+      }
+    } else if (a->paint[at].kind == PaintOpacityEnd) {
+      depth--;
+    }
+  }
+  OpacityLayer *opacity =
+      max_depth ? malloc((size_t)max_depth * sizeof *opacity) : NULL;
+  if (max_depth && !opacity) {
+    die_x11("cannot allocate opacity layers");
+  }
   int opacity_depth = 0, transforms = 0;
   GC opacity_copy = NULL;
   XRenderPictFormat *opacity_format = NULL;
@@ -1779,6 +1800,7 @@ static void paint_region(const App *a, const AppClip *damage) {
       }
     }
   }
+  free(opacity);
   if (opacity_copy) {
     XRenderFreePicture(x11.d, opacity_destination);
     XFreeGC(x11.d, opacity_copy);

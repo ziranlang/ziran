@@ -337,12 +337,13 @@ enum {
 enum { EVENT_ENTRY = 0xFFFF };
 
 enum {
-  /* Options are semantic scene nodes too; match the existing style capacity. */
-  BUNDLE_MAX_NODE = 1024,
-  BUNDLE_MAX_KIDS = 128,
+  /* Native working scenes use the complete child-index range. A supported
+   * 480 by 120 terminal can have a distinct styled span in every cell. */
+  BUNDLE_MAX_NODE = 65536,
+  BUNDLE_MAX_KIDS = 512,
   BUNDLE_MAX_SEM = 16,
   BUNDLE_MAX_DEPTH = 64,
-  BUNDLE_MAX_STYLE = 1024,
+  BUNDLE_MAX_STYLE = 65536,
 };
 
 #endif

@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../events.h"
+#include <string.h>
 
 static int call(int index, int kind, ZxValue *event) {
   Node *n = &zx_ui.bundle->node[index];
@@ -19,7 +20,8 @@ static int call(int index, int kind, ZxValue *event) {
 /* Boundary events belong to each entered/left ancestor. Movement bubbles from
  * the hit element. Dispatch before refreshing the tree, like click events. */
 int zx_ui_pointer_hover(int hit, int moving, int *invoked) {
-  unsigned char inside[BUNDLE_MAX_NODE] = {0};
+  static unsigned char inside[BUNDLE_MAX_NODE];
+  memset(inside, 0, (size_t)zx_ui.bundle->nnode);
   for (int at = hit; at >= 0; at = zx_ui.bundle->node[at].parent) {
     inside[at] = 1;
   }

@@ -170,7 +170,7 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
             What the compatibility layer provides
           </h2>
           <p>
-            The module has three independently importable C entries. The SDK supplies
+            The module has twelve independently importable C entries. The SDK supplies
             the host window, input events, image resources and audio provider. Your
             launcher connects them to the framework API.
           </p>
@@ -194,6 +194,127 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
                   selected overloads
                 </td>
                 <td>See the declarations for the exact operations.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/vector3.d.ts"
+                    ><code>vector3.c</code></a
+                  >
+                </td>
+                <td>
+                  Mutable 3D vectors, cross products, distances, interpolation and
+                  tolerance predicates
+                </td>
+                <td>Matrix and quaternion operations remain untested.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/arrays.d.ts"
+                    ><code>arrays.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>IntArray</code>, <code>FloatArray</code>,
+                  <code>ByteArray</code>, <code>ShortArray</code>,
+                  <code>BooleanArray</code> and UTF-16 <code>CharArray</code>
+                </td>
+                <td>
+                  Random operations, long arrays and numeric-to-text append overloads
+                  remain unsupported.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/geometry.d.ts"
+                    ><code>geometry.c</code></a
+                  >
+                </td>
+                <td>
+                  <code>Circle</code>, <code>Ellipse</code>, <code>GridPoint2</code> and
+                  <code>GridPoint3</code>
+                </td>
+                <td>See declarations for supported overloads.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/math.d.ts"
+                    ><code>math.c</code></a
+                  >
+                </td>
+                <td>
+                  Deterministic <code>MathUtils</code> arithmetic, angle and rounding
+                  operations
+                </td>
+                <td>
+                  Random operations and exact 64-bit overloads remain unsupported.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/gl.d.ts"
+                    ><code>gl.c</code></a
+                  >
+                </td>
+                <td>Numeric GL20/30/31/32 tokens, including inherited values</td>
+                <td>No OpenGL entry points are implemented by this entry.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/collections.d.ts"
+                    ><code>collections.c</code></a
+                  >
+                </td>
+                <td>
+                  Six object/primitive maps, stateful iterators and generic arrays
+                </td>
+                <td>
+                  Class-token constructors, table capacity internals and random
+                  operations remain unsupported.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="https://git.waozi.xyz/ziran/gdx/src/branch/master/color.d.ts"
+                    ><code>color.c</code></a
+                  >
+                </td>
+                <td>
+                  Mutable RGBA colors, arithmetic, interpolation, hex and packed pixel
+                  conversion
+                </td>
+                <td>HSV conversion remains unsupported.</td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/contracts.d.ts"
+                    ><code>contracts.c</code></a
+                  >
+                </td>
+                <td>Tokens, enums, key names, alignment and version comparisons</td>
+                <td>
+                  Value contracts do not implement the enclosing renderer or service.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a
+                    href="https://git.waozi.xyz/ziran/gdx/src/branch/master/records.d.ts"
+                    ><code>records.c</code></a
+                  >
+                </td>
+                <td>
+                  Headless model/style fields and copies, glyph fields, socket hints and
+                  vertex metadata
+                </td>
+                <td>
+                  No Scene2D widget drawing, font loading, model rendering or socket
+                  connections.
+                </td>
               </tr>
               <tr>
                 <td>
@@ -257,8 +378,8 @@ ZIRAN_ANDROID_APK=&quot;$PWD/build/petal-catch.apk&quot; \
             >
             and emits ordered ZX image elements. These constructors and launcher methods
             are Ziran adaptations. Desktop libGDX launchers, arbitrary Java
-            dependencies, OpenGL calls, Scene2D and 3D applications require additional
-            work.
+            dependencies, OpenGL calls, Scene2D widget rendering and 3D applications
+            require additional work.
           </p>
           <h2 id="use-the-math-bindings">Use the math bindings</h2>
           <p>
@@ -283,6 +404,14 @@ export function main() {
             <code>overlaps</code>.
           </p>
           <p>
+            Vectors also support length limiting and clamping, angle queries and
+            setters, pivot rotation, tolerance comparisons and direction predicates.
+            Rectangles can merge points or rectangles, fit inside or outside a rectangle
+            while preserving aspect ratio, and write position or size into a supplied
+            vector. These operations mutate their receiver except for queries and
+            output-vector getters.
+          </p>
+          <p>
             <a href="java.html">Java source</a> imports
             <code>com.badlogic.gdx.math.Vector2</code> and
             <code>com.badlogic.gdx.math.Rectangle</code>. Lua uses
@@ -301,6 +430,13 @@ export function main() {
 npm run coverage:libgdx -- --output /tmp/libgdx.json
 </code></pre>
           <p>
+            The reference runner needs a JDK, Node, Chromium and LuaJIT 2.1. Set
+            <code>ZIRAN_LUAJIT_REFERENCE</code> or pass
+            <code>--lua-reference /path/to/luajit</code> when the executable is outside
+            <code>PATH</code>. LuaJIT checks ordinary Lua byte strings and nil arguments
+            independently; it is a test dependency and adds no API signatures.
+          </p>
+          <p>
             The
             <a href="https://ziran-lang.org/coverage/libgdx">coverage report</a> lists
             every measured signature and its Java and TypeScript results. The
@@ -315,9 +451,24 @@ npm run coverage:libgdx -- --output /tmp/libgdx.json
             core JAR and inventories declared public types, nested types, fields,
             constructors and method overloads by package. Each measured case compares
             the upstream Java result with both a Java and a TypeScript client compiled
-            to ZX. A method with passing probes can still have untested inputs. A row
+            to ZX. The runner also executes each frontend's image on the portable
+            runtime, as a native executable and in headless Chromium, comparing each
+            result with the same upstream value. <code>--zx-only</code> skips those
+            targets for a focused development check and cannot emit published suite
+            results. A method with passing probes can still have untested inputs. A row
             without a comparison stays untested. The reference JDK and JAR stay outside
             distributed applications.
+          </p>
+          <p>
+            The verified checkpoint passes <strong>3,030 of 14,986</strong> inventoried
+            signatures (20.22%): 158 constructors, 1,948 fields and 924 methods. The
+            fixed 20% target is 2,998 signatures. All 5,521 expressions per frontend
+            match the pinned Java reference through Java and TypeScript on ZX, native,
+            portable and Chromium. The remaining 11,956 signatures retain their untested
+            status. Numeric GL tokens and enum constants measure values and identity,
+            rather than graphics calls. All 30 examples for the five affected entries
+            also pass across the six source languages. The denominator and existing case
+            IDs remain unchanged.
           </p>
           <p>
             The suite also replays 540 ticks of Petal Catch against upstream. It

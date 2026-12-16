@@ -241,7 +241,7 @@ export type BinaryExecuteResult =
           </details>
           <p>
             <a
-              href="https://git.waozi.xyz/ziran/http/src/commit/0dc5d87cd51ba4b236b2480051e38099c4c13eba/text.c"
+              href="https://git.waozi.xyz/ziran/http/src/commit/7d1e3e66b3624b826977fb58affa6723a142ae1d/text.c"
               >Source · text.c ↗</a
             >
           </p>
@@ -273,12 +273,76 @@ export type BinaryExecuteResult =
             >
           </div>
         </details>
+        <details class="entry" id="api-mime">
+          <summary><code>http/mime</code><span>createMimeDatabase</span></summary>
+          <p>
+            Create an initially empty MIME database, then add media types, encodings and
+            suffix aliases or read a mime.types text. Resolve a path to separate type
+            and encoding values; either can be null when no mapping exists. Aliases can
+            chain and media types match extensions without case, while encoding suffixes
+            are case-sensitive. Use extensions to list the registered suffixes for a
+            media type. Each database keeps its own mappings.
+          </p>
+          <pre
+            class="signatures"
+          ><code class="language-typescript">createMimeDatabase: () =&gt; MimeDatabase</code></pre>
+          <details>
+            <summary>Type definitions</summary>
+            <pre><code class="language-typescript">export interface MimeResult {
+  type: string | null;
+  encoding: string | null;
+}
+
+export interface MimeDatabase {
+  addType(type: string, extension: string): void;
+  addEncoding(extension: string, encoding: string): void;
+  addAlias(extension: string, replacement: string): void;
+  read(text: string): void;
+  resolve(path: string): MimeResult;
+  extensions(type: string): string[];
+}</code></pre>
+          </details>
+          <p>
+            <a
+              href="https://git.waozi.xyz/ziran/http/src/commit/7d1e3e66b3624b826977fb58affa6723a142ae1d/mime.c"
+              >Source · mime.c ↗</a
+            >
+          </p>
+          <div class="tags">
+            Examples
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.c"
+              >C99</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.ts"
+              >TypeScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.js"
+              >JavaScript</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.lua"
+              >Lua</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/main.py"
+              >Python</a
+            >
+            <a
+              href="https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/http_mime/Main.java"
+              >Java</a
+            >
+          </div>
+        </details>
       </section>
       <section class="connections">
         <div>
-          <h2>Used by 2 packages</h2>
+          <h2>Used by 3 packages</h2>
           <div class="tags">
             <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
+            <a href="/coverage/python">python</a>
             <a href="/coverage/requests">requests</a>
           </div>
         </div>
@@ -293,7 +357,10 @@ export type BinaryExecuteResult =
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
-        <div class="tags"><a href="/coverage/requests">requests</a></div>
+        <div class="tags">
+          <a href="/coverage/python">python</a>
+          <a href="/coverage/requests">requests</a>
+        </div>
       </section>
     </main>
     <footer>

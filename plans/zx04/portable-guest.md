@@ -57,6 +57,34 @@ authenticated downloads, revocation, interrupted updates, offline recovery
 and end-to-end measurements on representative guests. The digest check
 alone cannot authenticate a publisher.
 
+## Closing a guest from its broker
+
+The [provider change](https://git.waozi.xyz/ziran/embedded-app/commit/2c9cdf80361edd8b110ed90d051cb31008221fa0)
+honors a close requested by a broker while the guest is still running.
+The previous native provider ignored that request. The JavaScript provider
+allowed another service request from the current call. Both now block
+reentry into a busy guest and stop forwarding requests immediately. The
+native provider waits for the protected call to unwind before disposal.
+A nested image property can close its guest during view projection, so the
+outer projection stops before touching any more of the child's data.
+
+Seven cases exercised a command, a throwing broker, a throwing guest, a saved
+click handler, a view and the `when` and `src` callbacks of a nested image.
+Each guest sent a ping, asked the broker to close it and attempted another
+request. The broker tried a nested command, closed twice and tried an image
+grant. Each host then checked the pending result, saved callback, new command,
+view and grant. Only the ping and close request reached the broker. Every
+case passed with identical logs on packaged and portable Linux hosts and the
+web runtime under Node. The Linux provider also passed both configurations
+with address, leak and undefined behavior checks. This covers synchronous
+closure during reentry. Suspended native code retirement remains open.
+
+```text
+Guest SHA-256  8670748db67cb1fc0b45411cea40c9c77c54443387852adae7f31ec65f937cb6
+Host SHA-256   3f210a1c7105c2c0b40eba9112d8b926da0643028f44b375480ec38c71ced791
+Log SHA-256    396b6e042790167844de76b0058e90d511a1417ae549023859e897e5324fd4c0
+```
+
 ## Reproduction data
 
 Each three-digit group below gives the elapsed milliseconds at identity,

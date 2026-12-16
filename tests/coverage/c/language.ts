@@ -4,6 +4,19 @@ const { cases, add } = suite("");
 export const language = cases;
 
 add(
+  "6.7.2.1",
+  "flexible-array-incomplete-element",
+  "",
+  "struct Invalid { int n; struct Invalid elements[]; };"
+).diagnostic = /incomplete|complete element|array type/i;
+add(
+  "6.7.2.1",
+  "flexible-array-incomplete-inner-array",
+  "",
+  "struct Invalid { int n; char elements[][]; };"
+).diagnostic = /array|incomplete/i;
+
+add(
   "6.5.2.5",
   "compound-array-decay",
   "assert(sum((const int[]){2,3,7},3)==12); const int *p=(const int[4]){1,4,9,16}; assert(p[3]==16); const char *s=(const char[]){\"cafe\"}; assert(s[4]==0 && s[2]=='f'); const int *d=(const int[]){[3]=12,[0]=5}; assert(d[0]==5 && d[1]==0 && d[3]==12);",

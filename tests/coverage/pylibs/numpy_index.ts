@@ -73,6 +73,10 @@ const self = (it: Expr) =>
     `${it.lua}.__iter__() == ${it.lua}`,
     `zx_bool(zx_equal(zx_method(${it.c}, "__iter__"), ${it.c}))`
   );
+const flatSlice = (start: number | null, stop: number | null, stride: number) => ({
+  ...method(cursor, "__getslice__", start, stop, stride),
+  py: `cursor[${start ?? ""}:${stop ?? ""}:${stride}]`
+});
 const collectFour = (op: string, asList = false) =>
   probe(op, array(...[0, 1, 2, 3].map((i) => variable(`item${i}`))), [
     assign("cursor", np(op, ...(op === "ndindex" ? [2, 2] : [quad]))),
@@ -114,7 +118,232 @@ export const numpyIndexCases = [
   run("trim_zeros", np("array", array(0, 0, 3, 0, 4, 0))),
   probe(
     "flatiter",
-    array(expr(`list(${flat.py})`, flat.ts, flat.lua, flat.c), index(flat, 2))
+    array(
+      array(...[0, 1, 2, 3, 4, 5].map((i) => variable(`item${i}`))),
+      method(cursor, "__getitem__", 2)
+    ),
+    [
+      assign("cursor", flat),
+      ...[0, 1, 2, 3, 4, 5].map((i) => assign(`item${i}`, next(cursor)))
+    ]
+  ),
+  probe(
+    "flatiter",
+    array(self(cursor), field(cursor, "index"), field(cursor, "coords")),
+    [assign("cursor", field(quad, "flat")), advance(cursor)],
+    "flatiter-state"
+  ),
+  probe(
+    "flatiter",
+    array(field(cursor, "index"), field(cursor, "coords"), done(cursor), done(cursor)),
+    [assign("cursor", field(quad, "flat")), ...[0, 1, 2, 3].map(() => advance(cursor))],
+    "flatiter-exhaustion-state"
+  ),
+  probe(
+    "flatiter",
+    array(
+      expr(
+        "cursor.base is target",
+        "cursor.base === target",
+        "cursor.base == target",
+        'zx_bool(zx_equal(zx_get(cursor,"base"),target))'
+      ),
+      next(cursor),
+      next(variable("second")),
+      field(cursor, "index"),
+      field(variable("second"), "index")
+    ),
+    [
+      assign("target", quad),
+      assign("cursor", field(x, "flat")),
+      assign("second", field(x, "flat")),
+      advance(cursor)
+    ],
+    "flatiter-independent-parent"
+  ),
+  ...[
+    2,
+    -1,
+    true,
+    false,
+    array(3, 0),
+    np("array", array(true, false, true, false))
+  ].map((key, i) =>
+    probe(
+      "flatiter",
+      array(
+        i >= 3 ? list(variable("read")) : variable("read"),
+        field(cursor, "index"),
+        next(cursor)
+      ),
+      [
+        assign("cursor", field(quad, "flat")),
+        advance(cursor),
+        advance(cursor),
+        assign("read", method(cursor, "__getitem__", key))
+      ],
+      `flatiter-read-reset-${i}`
+    )
+  ),
+  ...[0, 1].map((i) =>
+    probe(
+      "flatiter",
+      array(list(x), field(cursor, "index"), next(cursor)),
+      [
+        assign("target", quad),
+        assign("cursor", field(x, "flat")),
+        advance(cursor),
+        step(
+          method(cursor, "__setitem__", i ? array(1, 3) : 2, i ? array(8, 9, 7) : 99)
+        )
+      ],
+      `flatiter-write-state-${i}`
+    )
+  ),
+  probe(
+    "flatiter",
+    array(list(variable("copy")), list(x), field(cursor, "index")),
+    [
+      assign("target", quad),
+      assign("cursor", field(x, "flat")),
+      advance(cursor),
+      assign("copy", method(cursor, "copy")),
+      step(method(variable("copy"), "fill", 8))
+    ],
+    "flatiter-copy-independent"
+  ),
+  ...[6, -7, 1.5, "x"].map((key, i) =>
+    failure(
+      "flatiter",
+      `flatiter-error-${i}`,
+      partial("partial", field(cursor, "__getitem__"), key),
+      [assign("cursor", flat)]
+    )
+  ),
+  failure(
+    "flatiter",
+    "flatiter-constructor-error",
+    partial("partial", member("np", "flatiter"))
+  ),
+  failure(
+    "flatiter",
+    "flatiter-readonly-error",
+    partial("partial", field(cursor, "__setitem__"), 0, 9),
+    [
+      assign("target", quad),
+      step(method(x, "setflags", false)),
+      assign("cursor", field(x, "flat"))
+    ]
+  ),
+  ...[
+    [null, null, -1],
+    [null, null, -2],
+    [1, 5, 2],
+    [-99, 99, 1],
+    [99, null, -1],
+    [null, -1, -1],
+    [-99, null, -1],
+    [99, -99, 2]
+  ].map(([start, stop, stride], i) =>
+    probe(
+      "flatiter",
+      array(list(variable("read")), field(cursor, "index")),
+      [
+        assign("cursor", flat),
+        advance(cursor),
+        assign("read", flatSlice(start, stop, stride as number))
+      ],
+      `flatiter-slice-${i}`
+    )
+  ),
+  ...[0, 1, 2].map((i) =>
+    probe(
+      "flatiter",
+      array(list(x), field(cursor, "index")),
+      [
+        assign("target", quad),
+        assign("cursor", field(x, "flat")),
+        advance(cursor),
+        step({
+          ...method(
+            cursor,
+            "__setslice__",
+            i === 2 ? 3 : 0,
+            i === 2 ? -1 : 4,
+            i === 2 ? -1 : 1,
+            i === 1 ? array() : array(8, 9, 7)
+          ),
+          py: `cursor[${i === 2 ? "::-1" : ":"}] = ${i === 1 ? "[]" : "[8,9,7]"}`
+        })
+      ],
+      `flatiter-slice-write-${i}`
+    )
+  ),
+  probe(
+    "flatiter",
+    list(x),
+    [
+      assign("target", quad),
+      step(
+        expr(
+          "target.flat = [2,3]",
+          "target.flat = [2,3]",
+          'target["flat"] = table.array(2,3)',
+          'zx_set(target,"flat",zx_list(2,3))'
+        )
+      )
+    ],
+    "flatiter-attribute-assignment"
+  ),
+  probe(
+    "flatiter",
+    array(field(cursor, "index"), next(cursor)),
+    [
+      assign("target", quad),
+      assign("cursor", field(x, "flat")),
+      advance(cursor),
+      assign("read", method(cursor, "__getitem__", field(np("array", 0), "shape")))
+    ],
+    "flatiter-empty-tuple-preserves-state"
+  ),
+  probe(
+    "flatiter",
+    array(
+      list(variable("view")),
+      list(x),
+      field(cursor, "index"),
+      np("iterable", cursor),
+      np("isscalar", cursor),
+      np("shape", cursor)
+    ),
+    [
+      assign("target", quad),
+      assign("cursor", field(x, "flat")),
+      advance(cursor),
+      assign("view", np("asarray", cursor)),
+      step(method(variable("view"), "fill", 9))
+    ],
+    "flatiter-array-protocol"
+  ),
+  ...[array(1.5, 2.9), array("1", "2")].map((key, i) =>
+    probe(
+      "flatiter",
+      list(method(cursor, "__getitem__", key)),
+      [assign("cursor", flat)],
+      `flatiter-list-cast-${i}`
+    )
+  ),
+  ...[
+    np("array", array(1, 2), "float64"),
+    np("array", array(true, false, true, false, true, false, true)),
+    np("array", array(array(true, false)))
+  ].map((key, i) =>
+    failure(
+      "flatiter",
+      `flatiter-advanced-error-${i}`,
+      partial("partial", field(cursor, "__getitem__"), key),
+      [assign("cursor", flat)]
+    )
   ),
   probe("ndenumerate", array(variable("first"), variable("last")), [
     assign("cursor", np("ndenumerate", quad)),

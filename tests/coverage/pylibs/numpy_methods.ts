@@ -60,7 +60,16 @@ export const numpyMethodsCases = [
     "view"
   ].map((k) => run(k, arr)),
   ...["itemsize", "ndim", "size", "device", "nbytes"].map((k) => p(k, props(k))),
-  ...["shape", "strides", "flat"].map((k) => p(k, list(props(k)))),
+  ...["shape", "strides"].map((k) => p(k, list(props(k)))),
+  p("flat", array(...[0, 1, 2, 3, 4, 5].map((i) => variable(`flatItem${i}`))), [
+    assign("flatCursor", props("flat")),
+    ...[0, 1, 2, 3, 4, 5].map((i) =>
+      assign(`flatItem${i}`, {
+        ...field(method(variable("flatCursor"), "next"), "value"),
+        py: "next(flatCursor)"
+      })
+    )
+  ]),
   p(
     "flags",
     array(

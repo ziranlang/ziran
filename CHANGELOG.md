@@ -13,9 +13,10 @@
 - Reduce integer memory calls in the cleverWASM benchmark adapter. Record
   [Huffman and LZ4 improvements and four slower core cases](plans/zx04/suites/wasm-integer.md).
 
-- Make NumPy `ndindex`, `ndenumerate` and `nditer` stateful and preserve
-  bounded `fromiter` consumption. Compare 624 cases on all six frontends and
-  Python native, plus 68 same-image Linux/Chromium observations. Keep the
+- Make NumPy `ndindex`, `ndenumerate`, `nditer` and `flatiter` stateful and
+  preserve bounded `fromiter` consumption. Share slice ranges with Python
+  buffers. Compare 661 cases on all six frontends and Python native, plus
+  105 focused same-image Linux/Chromium observations. Keep the
   605-name inventory and remaining iterator/scalar gaps explicit.
 
 - Skip unused literal allocations in C99 method and service calls. Speed up

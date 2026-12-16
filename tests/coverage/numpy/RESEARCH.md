@@ -149,8 +149,8 @@ The initial 580-case run had frontend compilation failures; the subsequent
 - At baseline `np.ndindex`, `np.ndenumerate`, `np.nditer` and `ndarray.flat`
   returned eager lists. The first three now use genuine stateful iterators;
   `nditer` yields zero-dimensional ndarray views. The measured contracts and
-  remaining options are recorded below. `ndarray.flat` still returns eager
-  storage and requires a real `flatiter` implementation. Generic iterator
+  remaining options are recorded below. The subsequent 661-case milestone also
+  replaces `ndarray.flat` with a stateful `flatiter`. Generic iterator
   consumption belongs to the compiler owner (coordinator SDK
   1bb21ebfb5ad6ef318de78306dc1af4d516e23c2).
 
@@ -245,7 +245,7 @@ frontends (12 cells), and passes all six complete 68-entry Python-library
 aggregates. Toolchain/Python-peer dirty warnings remain; nothing is released,
 published or installed.
 
-Iterator compatibility remains incomplete: `flatiter`, NumPy scalar wrappers,
+Iterator compatibility remains incomplete: full `flatiter` behavior, NumPy scalar wrappers,
 general strided storage, buffering/external loops, nested iteration,
 `op_dtypes`/casting/axis mapping, the remaining iterator methods and full
 validation/error timing still need implementation and comparisons. Signatures
@@ -263,6 +263,76 @@ also remain unverified.
   they remain open gaps rather than being faked.
 
 ## Probes added (existing features only, no denominator change)
+
+### Flat iterator follow-up research (before edits)
+
+Read the tagged BSD-3-Clause C implementation at
+https://raw.githubusercontent.com/numpy/numpy/v2.2.4/numpy/_core/src/multiarray/iterators.c
+(`iter_subscript`, `iter_ass_subscript`, `iter_array`, `iter_copy`, index/coords
+getters), plus the 2.2 `flatiter` and `ndarray.flat` reference pages. The C
+implementation depends on Python/NumPy object, dtype-transfer and strided
+storage machinery, so it is not a standalone C99 reuse candidate. No upstream
+source text is imported. Reuse the existing NumPy stateful cursor, dtype casts,
+coordinate calculation, flatten/copy and ndarray storage instead.
+
+Managed `39588b65df730f30f14ad9be3fd6e9b6da66` records pinned 2.2.4
+cursor/exhaustion/coords, independent attribute access, base identity, scalar
+and advanced indexing, cycling assignment, copy, readonly errors and direct
+constructor rejection. Index reads reset state except an empty tuple, which
+returns the parent. Advanced writes retain the final selected position;
+scalar and slice writes reset. A shared bounded stride plan is proposed for
+the duplicated Python buffer/NumPy endpoint logic; no shared edit precedes
+coordination. NumPy scalar wrappers and general strided parent layouts remain
+separate gaps, regardless of value-level flat iterator comparisons.
+
+The first focused implementation comparison,
+`f372e97d0ea3c9147cd1d869f33e7e7e53b3`, matches the scalar/advanced
+access, mutation, cursor and error observations on Linux ZX. This precedes
+slice work and is not a six-frontend or browser claim. Additional reference
+query `5fceac0cbd6adeca94c301c3c986e97ec13d` exited 139 while exploring
+empty-tuple assignment; that upstream crash supplies no passing observation.
+The follow-up query `79e69cc8e05c76a91764a9df5c9b1374599d` avoids that
+crashing operation and records integer-list casting, float-array rejection,
+boolean mask length/rank errors and cursor state. No crash behavior is claimed
+compatible. Shared implementation now uses coordinated `math/range.h` and
+Python `py_slice.h`; NumPy retains assignment cycling and iterator state.
+
+Managed `260420ffcef50d99473ab24db25f9dc3a2cc` matches 105 focused
+observations with pinned CPython on Linux ZX and Chromium using one image,
+SHA-256 `8c325e594be9647b977af61d66f82a1579b177bb1e4d1b36e38fbf73e9942521`.
+The same command's first 661-case frozen run passes both Python paths, but an
+older `ndarray.flat` fixture still assumes eager storage, causing comparison
+failures on TS/JS/Java and a Lua serializer error. A new C fixture also lacks a
+semicolon. Both fixtures are corrected to consume actual iterators/statements;
+neither failure is reclassified as a pass.
+
+Managed `f1bf5ade225e10fe028e380cb3bb4ee05276` then passes 661/661 on
+all seven paths at `2026-12-16T16:50:18.138Z`. Every prior ID and feature
+attribution is retained. The fixed inventory remains 605, with 576 exercised
+and 29 untested. Evidence `/tmp/ziran-numpy661-flatiter-final.json` records
+base SDK `fb2b3085eef14295ccbb64f5720cec9bbcfa2ef9`, frozen imports SHA-256
+`f80035436c88b52a7bf9799b05da6b4a8c5798d1843fe1feff679270a472f327`,
+capture SHA-256
+`8f0bb3e3551b6c55b5498e4590f4cdd0b249b80b7a093faf1e747921252edbfd`,
+and stable before/after imports/artifacts. Dirty-source metadata is retained.
+
+This verifies fresh/self iterators, index/coords/exhaustion, parent identity
+and live storage, scalar/list/boolean access, selected shape/rank errors,
+assignment state and cycling, copy independence, array conversion aliases,
+positive/negative slice bounds and writes. The implementation reuses
+`ziran/math` `ee91e0f4dd208b20dad8b264651d2873e937c5dc`'s neutral
+range plan and `ziran/python` `59068624fb7e2946194f0e9b7dd22063b7e947fa`'s
+index conversion adapter. General strided parent storage, scalar object
+wrappers, all dtype/cast/alias/error edge cases and the upstream crash above
+remain outside these passing claims. NumPy
+`682eb7a36c7a9de2cd9dda0e18964e40a43c5f25` is pushed, CI not checked yet.
+Managed `ecb3250d626c98651c53c5f896c0f5300cc2` rebuilds and verifies
+the committed package, passes all 12 NumPy/linalg frontend consumer cells and
+six 68-entry aggregates, plus formatting and binding checks. Toolchain and
+Python-peer dirty warnings remain. The full 408-cell Python-library report
+merges those 12 rows, the coordinator's six passing buffer rows, and the six
+fresh aggregates; its generator validates current source/module hashes.
+No package, site or release was published, and nothing was installed.
 
 - `numpy_types.ts`: array dtype inference, array copy tri-state, arange
   dtype/length (`array`, `arange`).

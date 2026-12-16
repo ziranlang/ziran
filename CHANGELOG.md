@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Fit multilingual captions and cover titles beneath booklet illustrations.
+  Keep chapter headings distinct and support unnumbered back covers in both
+  native previews and PDF exports.
+
 - Refresh raygui measurement provenance after all 61 existing comparisons
   pass again on ZX, portable JavaScript, packaged Chromium and optimized
   native execution. Preserve every prior result and the pinned inventory.

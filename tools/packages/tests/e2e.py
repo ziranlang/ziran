@@ -252,6 +252,38 @@ def tree_snapshot(base):
     return snapshot
 
 
+def check_compiler_inputs(workspace):
+    root = os.path.join(workspace, "compiler")
+    child = os.path.join(root, "modules", "codec")
+    os.makedirs(child)
+    make_git_module(root)
+    make_git_module(child)
+    header = os.path.join(child, "codec.h")
+    write_text(header, "#define VERSION 1\n")
+    pinned = commit_all(child, "initial header")
+    write_text(os.path.join(root, "main.c"), '#include "modules/codec/codec.h"\n')
+    commit_all(root, "pin compiler inputs")
+    inputs = {"main.c", "modules/codec/codec.h"}
+
+    def dirty(*extra):
+        return zxpm_module.compiler_inputs_dirty(root, inputs.union(extra))
+
+    check(not dirty(), "a clean pinned header must be publishable")
+    os.makedirs(os.path.join(child, "build"))
+    write_text(os.path.join(child, "build", "ignored.h"), "/* local */\n")
+    check(dirty("modules/codec/build/ignored.h"), "reject ignored submodule inputs")
+    check(dirty("modules/unknown.h"), "reject untracked inputs next to a gitlink")
+    write_text(header, "#define VERSION 2\n")
+    check(dirty(), "reject edited headers inside a gitlink")
+    git(child, "add", "codec.h")
+    check(dirty(), "reject staged headers inside a gitlink")
+    commit_all(child, "new header")
+    check(dirty(), "reject a clean checkout at a different commit")
+    git(root, "add", "modules/codec")
+    git(child, "checkout", "-q", pinned)
+    check(dirty(), "reject a changed index gitlink even with the pinned checkout")
+
+
 def check_credentials(workspace):
     """The owner credential order: explicit token, env, then the file."""
     config_home = os.path.join(workspace, "config")
@@ -541,6 +573,7 @@ def main():
     original_urlopen = urllib.request.urlopen
     urllib.request.urlopen = registry.urlopen
     try:
+        check_compiler_inputs(workspace)
         check_credentials(workspace)
         run_fixture(workspace, registry)
     finally:

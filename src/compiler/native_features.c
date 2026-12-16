@@ -64,13 +64,33 @@ static int c_string_is(const ZxProgram *p, uint32_t index, const char *text) {
   return string_matches(p, index, text, n) || string_matches(p, index, text, n + 1);
 }
 
-static unsigned c_element_features(const ZxProgram *p) {
-  typedef struct {
-    unsigned char c, svg, image, three, tag, props, children;
-  } Elements;
+typedef struct {
+  unsigned char c, svg, image, three, tag, props, children;
+} CElementUnit;
 
-  Elements *units = calloc(p->module_count ? p->module_count : 1, sizeof *units);
-  if (!units) {
+static void record_c_element_key(const ZxProgram *p, CElementUnit *unit,
+                                 uint32_t index) {
+  unit->tag |= c_string_is(p, index, "tag");
+  unit->props |= c_string_is(p, index, "props");
+  unit->children |= c_string_is(p, index, "children");
+}
+
+static void merge_c_element_unit(CElementUnit *dst, CElementUnit src) {
+  dst->svg |= src.svg;
+  dst->image |= src.image;
+  dst->three |= src.three;
+  dst->tag |= src.tag;
+  dst->props |= src.props;
+  dst->children |= src.children;
+}
+
+static unsigned c_element_features(const ZxProgram *p) {
+  CElementUnit *units = calloc(p->module_count ? p->module_count : 1, sizeof *units);
+  CElementUnit *functions =
+      calloc(p->function_count ? p->function_count : 1, sizeof *functions);
+  if (!units || !functions) {
+    free(units);
+    free(functions);
     zx_error("out of memory");
   }
   for (uint32_t i = 0; i < p->module_count; i++) {
@@ -83,23 +103,43 @@ static unsigned c_element_features(const ZxProgram *p) {
     if (f->module >= p->module_count || !units[f->module].c) {
       continue;
     }
-    Elements *unit = &units[f->module];
+    CElementUnit *fn = &functions[i];
     for (uint32_t j = 0; j < f->length; j++) {
       const ZxInstruction *op = &f->code[j];
-      if (op->op == ZX_OP_STRING) {
+      if (op->op == ZX_OP_STRING && op->count >= 2) {
         uint32_t index = op->args[1];
-        unit->svg |= c_string_is(p, index, "svg");
-        unit->image |= c_string_is(p, index, "img");
-        unit->three |= c_string_is(p, index, "threeCanvas");
-        unit->tag |= c_string_is(p, index, "tag");
-        unit->props |= c_string_is(p, index, "props");
-        unit->children |= c_string_is(p, index, "children");
+        fn->svg |= c_string_is(p, index, "svg");
+        fn->image |= c_string_is(p, index, "img");
+        fn->three |= c_string_is(p, index, "threeCanvas");
+        record_c_element_key(p, fn, index);
+      } else if (op->op == ZX_OP_OBJECT) {
+        for (uint32_t k = 1; k + 1 < op->count; k += 2) {
+          record_c_element_key(p, fn, op->args[k]);
+        }
+      }
+    }
+    merge_c_element_unit(&units[f->module], *fn);
+  }
+  /* Identical C helper functions (such as static inline element builders) can
+     be deduplicated across C modules by the linker; retain their element keys
+     for every C module that references them. */
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    const ZxFunction *f = &p->functions[i];
+    if (f->module >= p->module_count || !units[f->module].c) {
+      continue;
+    }
+    CElementUnit *unit = &units[f->module];
+    for (uint32_t j = 0; j < f->length; j++) {
+      const ZxInstruction *op = &f->code[j];
+      if ((op->op == ZX_OP_CLOSURE || op->op == ZX_OP_DIRECT) && op->count >= 2 &&
+          op->args[1] < p->function_count) {
+        merge_c_element_unit(unit, functions[op->args[1]]);
       }
     }
   }
   unsigned flags = 0;
   for (uint32_t i = 0; i < p->module_count; i++) {
-    Elements unit = units[i];
+    CElementUnit unit = units[i];
     if (unit.tag && (unit.svg || (unit.props && unit.children))) {
       flags |= COMPILER_UI_SVG;
     }
@@ -110,6 +150,7 @@ static unsigned c_element_features(const ZxProgram *p) {
       flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
     }
   }
+  free(functions);
   free(units);
   return flags;
 }

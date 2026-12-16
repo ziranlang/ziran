@@ -2,8 +2,15 @@
 local graphics = love.graphics
 local cases = {}
 
-local function benchmark(group, name, work, run, expected)
-    cases[#cases + 1] = {group = group, name = name, work = work, run = run, expected = expected}
+local function benchmark(group, name, work, run, expected, webgl_batch)
+    cases[#cases + 1] = {
+        group = group,
+        name = name,
+        work = work,
+        run = run,
+        expected = expected,
+        webgl_batch = webgl_batch
+    }
 end
 
 benchmark("Lua", "Numeric loop", "100,000 modular arithmetic steps", function()
@@ -12,7 +19,7 @@ benchmark("Lua", "Numeric loop", "100,000 modular arithmetic steps", function()
         sum = sum + (3 * i + 7) % 97
     end
     return sum
-end, 4799962)
+end, 4799962, 64)
 
 benchmark("Lua", "Entity updates", "256 moving objects over 120 ticks", function()
     local entities = {}
@@ -279,13 +286,27 @@ benchmark("Rendering", "Scrolling scene", "Move and render 256 sprites over 8 fr
     return true
 end, true)
 
-local function sample(case)
+local function sample(case, batch)
+    if batch == 1 then
+        local start = love.timer.getTime()
+        local actual = case.run()
+        local elapsed = love.timer.getTime() - start
+        assert(actual == case.expected, "incorrect output")
+        assert(elapsed > 0, "invalid timer interval")
+        return string.format("%.9f", elapsed * 1000)
+    end
+    local results = {}
+    for i = 1, batch do results[i] = false end
     local start = love.timer.getTime()
-    local actual = case.run()
+    for i = 1, batch do
+        results[i] = case.run()
+    end
     local elapsed = love.timer.getTime() - start
-    assert(actual == case.expected, "incorrect output")
+    for i = 1, batch do
+        assert(results[i] == case.expected, "incorrect output")
+    end
     assert(elapsed > 0, "invalid timer interval")
-    return string.format("%.9f", elapsed * 1000)
+    return string.format("%.9f", (elapsed / batch) * 1000)
 end
 
 -- Keep a complete line together on hosts that log each print separately.
@@ -302,22 +323,29 @@ end
 function love.load()
     love.filesystem.setIdentity("ziran-love-benchmark")
     emit("SAVE", love.filesystem.getSaveDirectory())
-    emit("RENDERER", graphics.getRendererInfo())
+    local renderer_name, renderer_version, renderer_vendor, renderer_device = graphics.getRendererInfo()
+    emit("RENDERER", renderer_name, renderer_version, renderer_vendor, renderer_device)
     emit("VERSION", love.getVersion())
     emit("ENGINE", jit and jit.version or _VERSION)
+    local webgl = tostring(renderer_version):find("WebGL", 1, true) ~= nil
+        or tostring(renderer_device):find("WebGL", 1, true) ~= nil
     for _, case in ipairs(cases) do
+        local batch = (webgl and case.webgl_batch) or 1
+        local work = batch > 1
+            and string.format("%s (%d-call batch, per call)", case.work, batch)
+            or case.work
         local samples = {}
         for iteration = 1, 7 do
-            local ok, result = pcall(sample, case)
+            local ok, result = pcall(sample, case, batch)
             if not ok then
                 graphics.setCanvas()
-                emit("ERROR", case.group, case.name, case.work, tostring(result):gsub("[\r\n\t]", " ") .. "")
+                emit("ERROR", case.group, case.name, work, tostring(result):gsub("[\r\n\t]", " ") .. "")
                 break
             end
             if iteration > 2 then samples[#samples + 1] = result end
         end
         if #samples == 5 then
-            emit("RESULT", case.group, case.name, case.work, table.concat(samples, "\t"))
+            emit("RESULT", case.group, case.name, work, table.concat(samples, "\t"))
         end
     end
     emit("FINISHED", #cases)

@@ -1,0 +1,19 @@
+main {
+  width: 600px;
+  padding: 0;
+  margin: 0;
+  background: #ffffff;
+}
+p {
+  padding: 0;
+  margin: 0;
+  line-height: 1px;
+}
+img {
+  max-width: 100%;
+}
+.flex {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+}

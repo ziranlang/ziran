@@ -1,4 +1,5 @@
 #include "images.h"
+#include "../../ui/layout/images.h"
 #include "image_mask.h"
 #include "gradient.h"
 #include <cairo/cairo-xlib-xrender.h>
@@ -32,7 +33,10 @@ static int prepare_page(Display *, Window);
 static AppImage pending[MAX_IMAGE];
 static int pending_count;
 
+static int measure(const AppImage *, int *, int *);
+
 void x11_images_prepare(void) {
+  layout_image_measure_host(measure);
   x11_image_host(x11_image_draw, prune, prepare_page, x11_images_close);
 }
 
@@ -109,24 +113,30 @@ void x11_image_decoder(const char *mime, X11ImageDecoder decode) {
   decoders[decoder_count++].decode = decode;
 }
 
-/* Raw straight RGBA from a module's canvas: width and height as
- * little-endian 32-bit numbers, then the pixels row by row. */
-static unsigned char *decode_rgba(const AppImage *source, int *w, int *h) {
+/* Raw straight RGBA from a module canvas: little-endian dimensions, then pixels. */
+static int rgba_dimensions(const AppImage *source, int *w, int *h) {
   if (source->length < 8) {
-    return NULL;
+    return 0;
   }
   const unsigned char *b = source->bytes;
   unsigned width = b[0] | b[1] << 8 | b[2] << 16 | (unsigned)b[3] << 24;
   unsigned height = b[4] | b[5] << 8 | b[6] << 16 | (unsigned)b[7] << 24;
   if (!dimensions(width, height) || source->length - 8 != (size_t)width * height * 4) {
+    return 0;
+  }
+  *w = (int)width;
+  *h = (int)height;
+  return 1;
+}
+
+static unsigned char *decode_rgba(const AppImage *source, int *w, int *h) {
+  if (!rgba_dimensions(source, w, h)) {
     return NULL;
   }
   unsigned char *rgba = malloc(source->length - 8);
   if (rgba) {
-    memcpy(rgba, b + 8, source->length - 8);
+    memcpy(rgba, source->bytes + 8, source->length - 8);
   }
-  *w = (int)width;
-  *h = (int)height;
   return rgba;
 }
 
@@ -176,6 +186,87 @@ static unsigned char *decode(const AppImage *source, int *w, int *h) {
     return load_gdk(source, w, h);
   }
   return NULL;
+}
+
+/* Source metadata is independent of display-size rasterization. Keep it across
+ * rebuilt UI trees; never rasterize an SVG or decode a bitmap every frame just
+ * to obtain its natural aspect ratio. Provider handles distinguish reused bytes. */
+typedef struct {
+  const unsigned char *bytes;
+  size_t length;
+  int resource, w, h;
+  char mime[64];
+} ImageMetadata;
+
+static ImageMetadata metadata[MAX_IMAGE];
+static unsigned metadata_next;
+
+static void metadata_sized(GdkPixbufLoader *loader, int w, int h, void *data) {
+  ImageMetadata *entry = data;
+  if (dimensions((unsigned)w, (unsigned)h)) {
+    entry->w = w;
+    entry->h = h;
+  }
+  gdk_pixbuf_loader_set_size(loader, 1, 1);
+}
+
+static int measure(const AppImage *source, int *w, int *h) {
+  if (!source->bytes || !source->length || !source->mime) {
+    return 0;
+  }
+  ImageMetadata *entry = NULL;
+  for (unsigned i = 0; i < MAX_IMAGE; i++) {
+    ImageMetadata *candidate = &metadata[i];
+    if (candidate->bytes == source->bytes && candidate->length == source->length &&
+        candidate->resource == source->resource &&
+        !strcmp(candidate->mime, source->mime)) {
+      entry = candidate;
+      break;
+    }
+  }
+  if (!entry) {
+    entry = &metadata[metadata_next++ % MAX_IMAGE];
+    *entry = (ImageMetadata){
+        .bytes = source->bytes, .length = source->length, .resource = source->resource};
+    snprintf(entry->mime, sizeof entry->mime, "%s", source->mime);
+    if (!strcmp(source->mime, "image/png")) {
+      png_image png = {.version = PNG_IMAGE_VERSION};
+      if (png_image_begin_read_from_memory(&png, source->bytes, source->length) &&
+          dimensions(png.width, png.height)) {
+        entry->w = (int)png.width;
+        entry->h = (int)png.height;
+      }
+      png_image_free(&png);
+    } else if (!strcmp(source->mime, "image/webp")) {
+      int width = 0, height = 0;
+      if (WebPGetInfo(source->bytes, source->length, &width, &height) &&
+          dimensions((unsigned)width, (unsigned)height)) {
+        entry->w = width;
+        entry->h = height;
+      }
+    } else if (!strcmp(source->mime, "image/x-ziran-rgba")) {
+      rgba_dimensions(source, &entry->w, &entry->h);
+    } else {
+      GdkPixbufLoader *loader =
+          gdk_pixbuf_loader_new_with_mime_type(source->mime, NULL);
+      if (loader) {
+        g_signal_connect(loader, "size-prepared", G_CALLBACK(metadata_sized), entry);
+        int read = gdk_pixbuf_loader_write(loader, source->bytes, source->length, NULL);
+        int closed = gdk_pixbuf_loader_close(loader, NULL);
+        if (!read || !closed) {
+          entry->w = entry->h = 0;
+        }
+        g_object_unref(loader);
+      } else {
+        /* Optional format decoders retain ownership of their format. */
+        unsigned char *rgba = decode(source, &entry->w, &entry->h);
+        free(rgba);
+      }
+    }
+  }
+  *w = entry->w;
+  *h = entry->h;
+  return *w > 0 && *h > 0;
 }
 
 unsigned char *x11_image_pixels(const AppImage *source, int *w, int *h) {
@@ -554,6 +645,8 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
 }
 
 void x11_images_close(Display *d) {
+  memset(metadata, 0, sizeof metadata);
+  metadata_next = 0;
   pending_count = 0;
   x11_image_masks_close(d);
   while (images) {

@@ -226,6 +226,8 @@ typedef struct AppImage {
   size_t length;
   const char *mime;
   int resource, decode_edge;
+  int natural_w, natural_h; /* Encoded dimensions, before provider downsampling. */
+  unsigned char natural_checked;
   int (*load)(void *, int, const unsigned char **, size_t *, const char **, int *);
   void (*result)(void *, int, int);
   void *source;

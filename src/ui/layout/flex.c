@@ -39,8 +39,13 @@ int layout_preferred_width(Bundle *b, int idx, int available, int size, int font
     return layout_limit_width(st, choice_kind(n) ? 20 : 140, available) + margins;
   }
   if (kind == ELEM_IMG) {
-    return layout_limit_width(st, n->child ? n->child->scene.w : 100, available) +
-           margins;
+    if (n->child) {
+      return layout_limit_width(st, n->child->scene.w, available) + margins;
+    }
+    int width, height;
+    layout_image_size(b, idx, layout_resolve_width(st, available, 0),
+                      layout_resolve_height(st), available, &width, &height);
+    return width + margins;
   }
   int width = layout_content_width(b, n, available, size, font, weight, italic,
                                    in_auto_button || kind == ELEM_BUTTON);

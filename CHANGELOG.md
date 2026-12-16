@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Print and preview two-column illustration grids with separate, wrapped captions.
+
 - Preserve TypeScript key constraints across generic reads and writes, infer
   mapped callbacks and generator results, and check overloaded functions,
   class receivers and circular declarations at their source locations.

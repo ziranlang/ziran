@@ -17,13 +17,19 @@ static void zx_module_init(void) {
   Value v_formatRfc4180 = zx_import("../../../../modules/csv/csv.ts", "formatRfc4180");
   zx_set(api, "formatRfc4180", v_formatRfc4180);
   zxv_export("formatRfc4180", v_formatRfc4180, "any");
+  Value v_formatTsv = zx_import("../../../../modules/csv/csv.ts", "formatTsv");
+  zx_set(api, "formatTsv", v_formatTsv);
+  zxv_export("formatTsv", v_formatTsv, "any");
   Value v_parse = zx_import("../../../../modules/csv/csv.ts", "parse");
   zx_set(api, "parse", v_parse);
   zxv_export("parse", v_parse, "any");
   Value v_parseRfc4180 = zx_import("../../../../modules/csv/csv.ts", "parseRfc4180");
   zx_set(api, "parseRfc4180", v_parseRfc4180);
   zxv_export("parseRfc4180", v_parseRfc4180, "any");
+  Value v_parseTsv = zx_import("../../../../modules/csv/csv.ts", "parseTsv");
+  zx_set(api, "parseTsv", v_parseTsv);
+  zxv_export("parseTsv", v_parseTsv, "any");
   zxv_export("Library", api,
              "{ _isUndefined(value: any): boolean; format: any; formatRfc4180: any; "
-             "parse: any; parseRfc4180: any }");
+             "formatTsv: any; parse: any; parseRfc4180: any; parseTsv: any }");
 }

@@ -15,4 +15,13 @@ empty = m.parseRfc4180(m.formatRfc4180([[""]]))
 assert empty.length == 1, "empty.length"
 assert empty[0][0] == "", "empty[0][0]"
 assert m.parseRfc4180("").length == 0, "m.parseRfc4180(\"\").length"
+tsv = m.parseTsv("Name\tText\nPaul\t\"hello\"\n")
+assert tsv[1][1] == "\"hello\"", "tsv[1][1]"
+assert m.formatTsv(tsv) == "Name\tText\nPaul\t\"hello\"\n", "m.formatTsv(tsv)"
+unicode = m.parseTsv("Name\tText\r\ncafé\té😀\r\n")
+assert unicode[1][0] == "café", "unicode[1][0]"
+assert unicode[1][1] == "é😀", "unicode[1][1]"
+assert m.formatTsv(unicode) == "Name\tText\ncafé\té😀\n", "m.formatTsv(unicode)"
+dialect = m.parse("\"a\tb\"\tc", "\t")
+assert dialect[0][0] == "a\tb", "dialect[0][0]"
 print("PASS csv/csv -> modules/csv/csv.ts")

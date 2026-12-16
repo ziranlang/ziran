@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Refresh Python coverage to 588 passing ZX and native cases, including 428
+  portable JavaScript cases. Add array, abstract-class, complex-number and
+  fraction checks; preserve all 549 previous results and the pinned inventory.
+  Exercise 469 of 686 tracked features and keep 217 untested.
+
 - Report the excess key in a tagged TypeScript object literal without a
   second, less precise assignment error on its enclosing declaration.
 

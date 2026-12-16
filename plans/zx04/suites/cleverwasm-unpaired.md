@@ -39,6 +39,30 @@ verified after the run. These checks add correctness evidence only.
 | `crypto/chacha20poly1305-aead` | 1,297,754 | 35 |
 | `crypto/sha2-hmac-verify` | 21,672 | 31 |
 
-There are now 11 recovered inputs in this receipt. Their timings were
+That batch brought the receipt to 11 recovered inputs. Their timings were
 discarded; the published timing cohort remains unchanged. No interrupted
 original build was repeated.
+
+## Next ten recovered inputs
+
+Ten further original checksum failures now return the expected i32 on all
+eight validated calls. The frozen compiler, runner, SDK and harness are
+unchanged. Each package and execution profile was verified after the run.
+These results are correctness evidence only.
+
+| Input | Compiled entries | Entered compiled bodies |
+| --- | ---: | ---: |
+| `crypto/xxhash-xxh3` | 5,293,588 | 20 |
+| `crypto/zig-blake3-hash` | 605,364 | 31 |
+| `crypto/zig-chacha20-poly1305` | 4,857,430 | 31 |
+| `crypto/zig-sha256-hmac` | 59,252 | 23 |
+| `dsp/dr-wav-decode-mix` | 1,041,551 | 40 |
+| `dsp/kissfft-real-stft` | 3,009,257 | 33 |
+| `dsp/realfft-stft-bins` | 7,102,260 | 66 |
+| `dsp/rustfft-spectrum` | 3,707,850 | 64 |
+| `edge/tinygo-http-headers` | 1,633,855 | 36 |
+| `graphics/as-raytracer-bvh` | 37,293 | 12 |
+
+There are now 21 recovered inputs in this receipt. Timings were discarded,
+and the published timing cohort is unchanged. Original interrupted builds
+72 and 74 were excluded.

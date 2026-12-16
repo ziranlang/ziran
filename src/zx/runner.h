@@ -8,6 +8,8 @@ typedef struct RunLibrary RunLibrary;
 typedef struct {
   RunLibrary *libraries;
   size_t count;
+  char **external_services;
+  size_t external_count;
   int needs_view;
   void *aot;
   struct RunImport *imports;

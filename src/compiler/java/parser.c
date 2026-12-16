@@ -1009,6 +1009,7 @@ static const char *static_owner(Java *j) {
 
 static const char *operand(Java *j) {
   size_t primary_start = j->length;
+  int type_qualifier = 0;
   qualify(j);
   Token t = j->l.token;
   const char *kind = "";
@@ -1276,6 +1277,7 @@ static const char *operand(Java *j) {
       kind = overloaded_call(j, n);
     } else {
       Name *owner = !n ? lookup(j->declared_types, name) : NULL;
+      type_qualifier = owner && token_is(&j->l, ".");
       if (owner && owner->lazy && owner != j->descriptor && token_is(&j->l, ".")) {
         Lexer look = j->l;
         lex_next(&look);
@@ -1319,7 +1321,11 @@ static const char *operand(Java *j) {
                                : "";
     } else if (take(j, ".")) {
       const char *name = identifier(j);
-      if (!strcmp(name, "getClass") && take(j, "(")) {
+      /* A module export reached through a type name is not an Object method.
+       * Subsequent members operate on the value returned by that export. */
+      int instance = !type_qualifier;
+      type_qualifier = 0;
+      if (instance && !strcmp(name, "getClass") && take(j, "(")) {
         expect(j, ")");
         class_object(j, "String");
         wrap(j, primary_start, "$getClass(", ")");
@@ -1352,7 +1358,7 @@ static const char *operand(Java *j) {
         write_word(j, ")");
         continue;
       }
-      if (!strcmp(name, "wait") && take(j, "(")) {
+      if (instance && !strcmp(name, "wait") && take(j, "(")) {
         expect(j, ")");
         j->threads = 1;
         wrap(j, primary_start, "{ $suspend(",
@@ -1360,7 +1366,8 @@ static const char *operand(Java *j) {
         kind = "void";
         continue;
       }
-      if ((!strcmp(name, "notify") || !strcmp(name, "notifyAll")) && take(j, "(")) {
+      if (instance && (!strcmp(name, "notify") || !strcmp(name, "notifyAll")) &&
+          take(j, "(")) {
         expect(j, ")");
         j->monitors = 1;
         wrap(j, primary_start, "$notify(",

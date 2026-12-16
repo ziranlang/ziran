@@ -193,13 +193,27 @@ static RunProviders providers_load(ZxRuntime *r, ZxValue modules, const char *ba
   if (modules.type != ZX_ARRAY) {
     zx_error("invalid ZX launch configuration");
   }
-  RunProviders providers = {.count = modules.heap->length};
-  providers.libraries = calloc(providers.count, sizeof *providers.libraries);
-  if (providers.count && !providers.libraries) {
+  RunProviders providers = {0};
+  size_t count = modules.heap->length;
+  providers.libraries = calloc(count, sizeof *providers.libraries);
+  if (count && !providers.libraries) {
     zx_error("out of memory");
   }
-  for (size_t i = 0; i < providers.count; i++) {
-    ZxValue module = modules.heap->items[i];
+  for (size_t index = 0; index < count; index++) {
+    ZxValue module = modules.heap->items[index];
+    if (property(r, module, "external").type != ZX_VOID) {
+      if (!providers.external_services) {
+        providers.external_services =
+            calloc(count, sizeof *providers.external_services);
+        if (!providers.external_services) {
+          zx_error("out of memory");
+        }
+      }
+      providers.external_services[providers.external_count++] =
+          text(r, module, "external");
+      continue;
+    }
+    size_t i = providers.count++;
     char *path = text(r, module, "path");
     providers.libraries[i] = (RunLibrary){
         .path = *base ? resolve_path(base, path) : path,
@@ -263,6 +277,23 @@ typedef struct {
   unsigned char *needed;
 } RunBindings;
 
+static int binding_named(const ZxHeap *name, const char *key) {
+  size_t i = 0;
+  while (i < name->length && key[i] && name->text[i] == (unsigned char)key[i]) {
+    i++;
+  }
+  return i == name->length && !key[i];
+}
+
+static int external_service(const RunProviders *providers, const ZxHeap *name) {
+  for (size_t i = 0; i < providers->external_count; i++) {
+    if (binding_named(name, providers->external_services[i])) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_t id) {
   RunBindings *bindings = host;
   RunProviders *providers = bindings->providers;
@@ -292,12 +323,7 @@ static void require_binding(void *host, const ZxRuntime *r, uint32_t op, uint32_
   } else {
     const ZxHeap *name = r->program.strings[id].heap;
     for (int k = FIRST_SERVICE; k < PACK_COUNT; k++) {
-      const char *key = standard[k].name;
-      size_t i = 0;
-      while (i < name->length && key[i] && name->text[i] == (unsigned char)key[i]) {
-        i++;
-      }
-      if (i == name->length && !key[i]) {
+      if (binding_named(name, standard[k].name)) {
         needed[k] = 1;
         break;
       }
@@ -641,7 +667,8 @@ void zx_run_providers_prepare(ZxRuntime *r, RunProviders providers) {
     } else if (item.op == ZX_OP_SERVICE && !r->explicit_services &&
                zx_apps_binding(name.heap)) {
       continue;
-    } else if (!zx_has_service(r, name, item.op == ZX_OP_VALUE_SERVICE)) {
+    } else if (!zx_has_service(r, name, item.op == ZX_OP_VALUE_SERVICE) &&
+               !external_service(&providers, name.heap)) {
       zx_error("ZX03 missing %s service %s",
                item.op == ZX_OP_VALUE_SERVICE ? "value" : "string",
                zx_to_utf8(r, name));
@@ -665,6 +692,10 @@ void zx_run_providers_dispose(RunProviders providers) {
       free(providers.libraries[i - 1].entry);
     }
   }
+  for (size_t i = 0; i < providers.external_count; i++) {
+    free(providers.external_services[i]);
+  }
+  free(providers.external_services);
   free(providers.imports);
   free(providers.libraries);
 #ifdef __linux__

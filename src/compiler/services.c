@@ -680,6 +680,17 @@ static int services(Driver *d, const char *target, const char *output,
       directory = service_directory(d, locked, name, providers ? &identity : NULL);
     }
     if (!directory) {
+      /* An external contract is intentionally unbound until the embedding
+       * supplies it. Preserve that distinction in the runner configuration. */
+      if (providers) {
+        ZxRuntime *r = d->runtime;
+        if (providers->external_services.type != ZX_ARRAY) {
+          providers->external_services = zx_array(r, NULL, 0);
+        }
+        ZxValue key = zx_utf8(r, "external");
+        ZxValue contract = zx_object(r, &key, &names.heap->items[i], 1);
+        zx_method(r, providers->external_services, zx_utf8(r, "push"), &contract, 1);
+      }
       continue;
     }
     HostProvider host = {.name = name, .directory = directory, .identity = identity};

@@ -3,6 +3,7 @@
 #include "../zx/heap.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
+#include "resource_mime.h"
 #include "python/guards.h"
 #include "parser.h"
 #include <math.h>
@@ -2924,10 +2925,8 @@ static void resource_import(Function *f, Node *n) {
   const char *file = n->a->text, *extension = strrchr(file, '.');
   int text = (n->flags & F_IMPORT_TEXT) || (extension && !strcmp(extension, ".txt"));
   int css = !text && extension && !strcmp(extension, ".css");
-  int resource = !text && extension &&
-                 (!strcmp(extension, ".png") || !strcmp(extension, ".webp") ||
-                  !strcmp(extension, ".avif") || !strcmp(extension, ".opus") ||
-                  !strcmp(extension, ".wav") || !strcmp(extension, ".bin"));
+  const char *mime = text ? NULL : binary_resource_mime(file);
+  int resource = mime != NULL;
   if (!text && !css && !resource) {
     return;
   }
@@ -2971,14 +2970,6 @@ static void resource_import(Function *f, Node *n) {
     ZxProgram *p = &f->frontend->runtime->program;
     uint32_t index = p->resource_count++;
     p->resources = resize(p->resources, p->resource_count, sizeof *p->resources);
-    int app_image = extension - file >= 3 && !memcmp(extension - 3, ".zx", 3);
-    const char *mime = !strcmp(extension, ".png")    ? "image/png"
-                       : !strcmp(extension, ".webp") ? "image/webp"
-                       : !strcmp(extension, ".avif") ? "image/avif"
-                       : !strcmp(extension, ".opus") ? "audio/ogg"
-                       : !strcmp(extension, ".wav")  ? "audio/wav"
-                       : app_image                   ? "application/vnd.ziran.zx"
-                                                     : "application/octet-stream";
     p->resources[index] =
         (ZxResource){.mime = strdup(mime), .bytes = bytes, .length = size};
     asset->index = index;

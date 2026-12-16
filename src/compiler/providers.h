@@ -10,6 +10,7 @@ typedef struct {
 
 struct HostProviders {
   HostProvider *items;
+  ZxValue external_services;
   size_t count, capacity;
 };
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Reuse scalar runtime operations and Lua string indices across dynamic compiles.
+  Preserve rollback and binary-load invalidation; cover repeated compilation,
+  retained closures and failed parses in the runtime regression suite.
+
 - Accelerate large shared SHA-256 updates on x86 processors with SHA instructions.
   Verify boundary lengths and incremental updates against independent digests.
 

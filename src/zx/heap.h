@@ -70,6 +70,50 @@ static inline ZxValue *zx_module_slot(ZxRuntime *r, uint32_t module, uint32_t sl
   return &r->program.modules[module].globals[slot];
 }
 
+/* These operations occur in the innermost loop of both execution engines.
+   Keep ordinary numeric values in registers. Complex operators and coercions
+   still use the runtime's shared implementation. */
+static inline ZxValue zx_literal_number(uint64_t bits) {
+  double number;
+  memcpy(&number, &bits, sizeof number);
+  return (ZxValue){ZX_NUMBER, .number = number};
+}
+
+static inline int zx_condition(ZxValue value) {
+  return value.type == ZX_BOOLEAN ? value.number != 0 : zx_truth(value);
+}
+
+ZxValue zx_binary_special(ZxRuntime *, unsigned, ZxValue, ZxValue);
+
+static inline ZxValue zx_eval_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
+  if (a.type == ZX_NUMBER && b.type == ZX_NUMBER) {
+    double x = a.number, y = b.number;
+    switch (op) {
+    case 0:
+      return (ZxValue){ZX_NUMBER, .number = x + y};
+    case 1:
+      return (ZxValue){ZX_NUMBER, .number = x - y};
+    case 2:
+      return (ZxValue){ZX_NUMBER, .number = x * y};
+    case 3:
+      return (ZxValue){ZX_NUMBER, .number = x / y};
+    case 6:
+      return (ZxValue){ZX_BOOLEAN, .number = x == y};
+    case 7:
+      return (ZxValue){ZX_BOOLEAN, .number = x != y};
+    case 8:
+      return (ZxValue){ZX_BOOLEAN, .number = x < y};
+    case 9:
+      return (ZxValue){ZX_BOOLEAN, .number = x <= y};
+    case 10:
+      return (ZxValue){ZX_BOOLEAN, .number = x > y};
+    case 11:
+      return (ZxValue){ZX_BOOLEAN, .number = x >= y};
+    }
+  }
+  return zx_binary_special(r, op, a, b);
+}
+
 /* Generated code checks the same two heap limits at every allocation site.
  * Keep a single copy of that check in compact native builds. */
 #ifdef ZIRAN_COMPACT_NATIVE

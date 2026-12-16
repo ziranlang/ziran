@@ -1,0 +1,10 @@
+# Covers: stdlib.ntpath
+import ntpath as nt
+
+print(nt.sep, nt.altsep, nt.curdir, nt.pardir, nt.pathsep, nt.defpath, nt.extsep, nt.devnull, nt.supports_unicode_filenames)
+for p in ['', 'file', 'C:', 'c:relative', 'C:/Windows/System.ini', '/tmp/x', 'D:\\', 'D:\\a//b/',
+          '//server/share', '//host/data/a/b', '//?/UNC/share/name/p', '//?/C:/app', '//./pipe/name',
+          'folder/.env', '/...a.b', 'C:foo.txt', 'a.b/c', 'c:/../a/./b/..', '../..', 'Ünicode/file.δ']:
+    print(nt.splitroot(p), nt.splitdrive(p), nt.isabs(p))
+    print(nt.split(p), nt.basename(p), nt.dirname(p), nt.splitext(p))
+    print(nt.normpath(p), nt.normcase(p))

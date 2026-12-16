@@ -449,6 +449,104 @@ static const char *const *library_exports(const char *module) {
   static const char *const pprint_names[] = {"pprint",      "pformat",  "isreadable",
                                              "isrecursive", "saferepr", "PrettyPrinter",
                                              "pp",          NULL};
+  static const char *const ipaddress_names[] = {"ip_address",
+                                                "ip_network",
+                                                "ip_interface",
+                                                "IPv4Address",
+                                                "IPv6Address",
+                                                "IPv4Interface",
+                                                "IPv6Interface",
+                                                "IPv4Network",
+                                                "IPv6Network",
+                                                "AddressValueError",
+                                                "NetmaskValueError",
+                                                "v4_int_to_packed",
+                                                "v6_int_to_packed",
+                                                "summarize_address_range",
+                                                "collapse_addresses",
+                                                "get_mixed_type_key",
+                                                "IPV4LENGTH",
+                                                "IPV6LENGTH",
+                                                NULL};
+  static const char *const configparser_names[] = {"NoSectionError",
+                                                   "DuplicateOptionError",
+                                                   "DuplicateSectionError",
+                                                   "NoOptionError",
+                                                   "InterpolationError",
+                                                   "InterpolationDepthError",
+                                                   "InterpolationMissingOptionError",
+                                                   "InterpolationSyntaxError",
+                                                   "ParsingError",
+                                                   "MissingSectionHeaderError",
+                                                   "MultilineContinuationError",
+                                                   "ConfigParser",
+                                                   "RawConfigParser",
+                                                   "Interpolation",
+                                                   "BasicInterpolation",
+                                                   "ExtendedInterpolation",
+                                                   "SectionProxy",
+                                                   "ConverterMapping",
+                                                   "DEFAULTSECT",
+                                                   "MAX_INTERPOLATION_DEPTH",
+                                                   "UNNAMED_SECTION",
+                                                   NULL};
+  static const char *const tomllib_names[] = {"loads", "load", "TOMLDecodeError", NULL};
+  static const char *const ntpath_names[] = {"normcase",
+                                             "isabs",
+                                             "join",
+                                             "splitdrive",
+                                             "splitroot",
+                                             "split",
+                                             "splitext",
+                                             "basename",
+                                             "dirname",
+                                             "commonprefix",
+                                             "getsize",
+                                             "getmtime",
+                                             "getatime",
+                                             "getctime",
+                                             "islink",
+                                             "exists",
+                                             "lexists",
+                                             "isdir",
+                                             "isfile",
+                                             "ismount",
+                                             "isreserved",
+                                             "expanduser",
+                                             "expandvars",
+                                             "normpath",
+                                             "abspath",
+                                             "curdir",
+                                             "pardir",
+                                             "sep",
+                                             "pathsep",
+                                             "defpath",
+                                             "altsep",
+                                             "extsep",
+                                             "devnull",
+                                             "realpath",
+                                             "supports_unicode_filenames",
+                                             "relpath",
+                                             "samefile",
+                                             "sameopenfile",
+                                             "samestat",
+                                             "commonpath",
+                                             "isjunction",
+                                             "isdevdrive",
+                                             "ALLOW_MISSING",
+                                             NULL};
+  static const char *const glob_names[] = {"glob", "iglob", "escape", "translate",
+                                           NULL};
+  static const char *const filecmp_names[] = {
+      "clear_cache", "cmp", "dircmp", "cmpfiles", "DEFAULT_IGNORES", NULL};
+  static const char *const fileinput_names[] = {
+      "input",           "close",        "nextfile",    "filename", "lineno",
+      "filelineno",      "fileno",       "isfirstline", "isstdin",  "FileInput",
+      "hook_compressed", "hook_encoded", NULL};
+  static const char *const linecache_names[] = {"getline", "clearcache", "checkcache",
+                                                "lazycache", NULL};
+  static const char *const py_abc_names[] = {"ABCMeta", "get_cache_token", NULL};
+  static const char *const statistics_helper_names[] = {NULL};
   static const char *const core_typing_names[] = {
       "Generic",       "NoDefault",       "ParamSpec",
       "ParamSpecArgs", "ParamSpecKwargs", "TypeAliasType",
@@ -616,6 +714,36 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "pprint")) {
     return pprint_names;
+  }
+  if (!strcmp(module, "ipaddress")) {
+    return ipaddress_names;
+  }
+  if (!strcmp(module, "configparser")) {
+    return configparser_names;
+  }
+  if (!strcmp(module, "tomllib")) {
+    return tomllib_names;
+  }
+  if (!strcmp(module, "ntpath")) {
+    return ntpath_names;
+  }
+  if (!strcmp(module, "glob")) {
+    return glob_names;
+  }
+  if (!strcmp(module, "filecmp")) {
+    return filecmp_names;
+  }
+  if (!strcmp(module, "fileinput")) {
+    return fileinput_names;
+  }
+  if (!strcmp(module, "linecache")) {
+    return linecache_names;
+  }
+  if (!strcmp(module, "_py_abc")) {
+    return py_abc_names;
+  }
+  if (!strcmp(module, "_statistics")) {
+    return statistics_helper_names;
   }
   if (!strcmp(module, "_typing")) {
     return core_typing_names;
@@ -1248,13 +1376,16 @@ static void call(Python *p, Tree *n) {
     emit(p, "(await ");
   }
   if (is(fn, "Attribute")) {
-    emit(p, p->uses_tk ? "$tkAttribute(" : "$method(");
+    const char *attr = text(fn, "attr");
+    int codec = !strcmp(attr, "encode") || !strcmp(attr, "decode");
+    int tk = p->uses_tk && !codec;
+    emit(p, codec ? "$codecMethod(" : tk ? "$tkAttribute(" : "$method(");
     expr(p, field(fn, "value"));
-    emit(p, ",\"%s\"", text(fn, "attr"));
-    if (p->uses_tk) {
+    emit(p, ",\"%s\"", attr);
+    if (tk) {
       emit(p, ",true)(");
     }
-    arguments(p, n, !p->uses_tk);
+    arguments(p, n, !tk);
   } else {
     expr(p, fn);
     emit(p, "(");
@@ -2528,7 +2659,9 @@ static void module_metadata(Python *p, const char *module, const char *const *na
   }
   if (!strcmp(module, "array") || !strcmp(module, "cmath") ||
       !strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
-      !strcmp(module, "_abc") || !strcmp(module, "_typing")) {
+      !strcmp(module, "ipaddress") || !strcmp(module, "_abc") ||
+      !strcmp(module, "_py_abc") || !strcmp(module, "_statistics") ||
+      !strcmp(module, "_typing")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
@@ -2537,6 +2670,9 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     emit(p, "%s'%s'", i ? "," : "", names[i]);
   }
   emit(p, "];\n");
+  if (!strcmp(module, "configparser") || !strcmp(module, "tomllib")) {
+    emit(p, "$lib_%s.__all__.$tuple=true;\n", module);
+  }
   if (!strcmp(module, "token")) {
     token_constants(p, names);
   }
@@ -2896,6 +3032,20 @@ static void require_intrinsics(const char *code, unsigned char *used) {
   }
 }
 
+/* A member access in a generated helper can wrap after the namespace.
+ * Match the separator as well so a longer identifier is not a dependency. */
+static int uses_namespace(const char *code, const char *name) {
+  size_t length = strlen(name);
+  while ((code = strstr(code, name))) {
+    code += length;
+    const char *next = code + strspn(code, " \t\r\n");
+    if (*next == '.' || *next == '[') {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static size_t link_intrinsics(Python *p) {
   unsigned char used[sizeof intrinsics / sizeof *intrinsics] = {0};
   char *body = p->buffer;
@@ -2920,17 +3070,27 @@ static size_t link_intrinsics(Python *p) {
   /* Link only the C99 libraries used by this image and its selected templates. */
   static const struct {
     const char *reference, *file;
-  } dependencies[] = {{"$buffers.", "python/buffers.c"},
-                      {"$builtin_io.", "python/builtin_io.c"},
-                      {"$errors.", "python/exceptions.c"},
-                      {"$json_strings.", "python/json_strings.c"},
-                      {"$urlparse.", "python-urllib/urllib_parse.c"}};
+  } dependencies[] = {{"$buffers", "python/buffers.c"},
+                      {"$builtin_io", "python/builtin_io.c"},
+                      {"$codecs", "python-codecs/codecs.c"},
+                      {"$dates", "python-datetime/datetime.c"},
+                      {"$errors", "python/exceptions.c"},
+                      {"$fiGzip", "python-compression/gzip.c"},
+                      {"$fiIo", "python-io/io.c"},
+                      {"$json_strings", "python/json_strings.c"},
+                      {"$pathOps", "python-pathlib/os_path.c"},
+                      {"$patterns", "python-pathlib/fnmatch.c"},
+                      {"$stats", "python-statistics/statistics.c"},
+                      {"$urlparse", "python-urllib/urllib_parse.c"}};
 
   for (size_t d = 0; d < sizeof dependencies / sizeof *dependencies; d++) {
     const char *ref = dependencies[d].reference;
-    int needed = strstr(body, ref) != NULL;
+    int needed = uses_namespace(body, ref) ||
+                 (extra && uses_namespace(extra_source, ref)) ||
+                 (slice && uses_namespace(slice_source, ref)) ||
+                 (p->uses_tk && uses_namespace(tk_source, ref));
     for (size_t i = 0; !needed && i < sizeof intrinsics / sizeof *intrinsics; i++) {
-      needed = used[i] && strstr(intrinsics[i].body, ref);
+      needed = used[i] && uses_namespace(intrinsics[i].body, ref);
     }
     if (!needed) {
       continue;
@@ -2940,8 +3100,7 @@ static size_t link_intrinsics(Python *p) {
     if (!root || !*root) {
       source_error(p->source, 0, "Python library imports require ZIRAN_ROOT");
     }
-    emit(p, "import * as %.*s from '%s/modules/%s';\n", (int)strlen(ref) - 1, ref, root,
-         dependencies[d].file);
+    emit(p, "import * as %s from '%s/modules/%s';\n", ref, root, dependencies[d].file);
   }
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
     if (used[i]) {

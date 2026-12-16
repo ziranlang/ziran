@@ -95,6 +95,8 @@ typedef struct {
   uint32_t next, nil, *value, *spill, *locals, *captures, *blocks;
   uint32_t *numbers, *cell, *local_numbers, *dirty, *named;
   uint32_t *live, *flow, *uses, *word_inputs, *edge_words;
+  uint32_t *unsigned_inputs;
+  const uint32_t *unsigned_entry;
   unsigned char *reads;
   const uint32_t *packs;
   size_t width;
@@ -246,6 +248,19 @@ static uint32_t lower_word(Lower *l, uint32_t selector, uint32_t left, uint32_t 
   return box_word(l, raw, result);
 }
 
+static int word_bit(const uint32_t *row, uint32_t reg) {
+  return !!(row[reg / 32] & (1u << (reg % 32)));
+}
+
+/* Private spill loads and dynamic parameters get fresh SSA identities.
+ * A proven unsigned Number can skip >>> 0 even without an i32 definition. */
+static void unsigned_input(Lower *l, uint32_t reg) {
+  if (l->unsigned_entry && word_bit(l->unsigned_entry, reg)) {
+    word_record(&l->ranges,
+                (WordFact){l->value[reg], WORD_NUMBER | WORD_UNSIGNED, UINT32_MAX, 0});
+  }
+}
+
 static uint32_t read_value(Lower *l, uint32_t reg) {
   if (reg >= l->fn->registers) {
     zx_error("ZX04 bad input register");
@@ -263,6 +278,7 @@ static uint32_t read_value(Lower *l, uint32_t reg) {
       zx_error("ZX04 missing incoming value");
     }
     l->value[reg] = EMIT(GET, DYN, l->spill[reg]);
+    unsigned_input(l, reg);
   }
   return l->value[reg];
 }
@@ -558,8 +574,8 @@ static void analyze(Lower *l) {
       l->spill[i] = NONE;
     }
   }
-  word_flow(l, count, end);
   free(defined);
+  word_flow(l, count, end);
   free(end);
   free(seen);
   push(l->out, count + 1);
@@ -607,6 +623,9 @@ static int block_input(const Lower *l, uint32_t block, uint32_t reg) {
 }
 
 static void flow_block(Lower *l, uint32_t block) {
+  if (l->unsigned_inputs) {
+    l->unsigned_entry = l->unsigned_inputs + block * l->width;
+  }
   Graph *g = l->out;
   size_t count = g->size;
   push(g, 0);
@@ -626,10 +645,15 @@ static void flow_block(Lower *l, uint32_t block) {
   push(g, 0);
   if (l->word_inputs) {
     for (uint32_t i = 0; i < l->fn->registers; ++i) {
-      if (block_input(l, block, i) && word_input(l, block, i)) {
+      if (!block_input(l, block, i)) {
+        continue;
+      }
+      if (word_input(l, block, i)) {
         uint32_t raw = l->value[i];
         l->value[i] =
             box_word(l, raw, (WordFact){0, WORD_NUMBER | WORD_UNSIGNED, UINT32_MAX, 0});
+      } else {
+        unsigned_input(l, i);
       }
     }
   }
@@ -1130,6 +1154,7 @@ static void lower_function(Lower *l, const uint32_t *literals) {
     write_value(l, a[0], v);
   }
   free(l->reads);
+  free(l->unsigned_inputs);
   free(l->word_inputs);
   free(l->edge_words);
   free(l->ranges.values);

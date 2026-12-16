@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=acc953026457" />
-    <script defer src="assets/benchmarks.js?v=1ddc98657056"></script>
+    <script defer src="assets/benchmarks.js?v=75381a79e9d2"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -124,6 +124,8 @@
           >Measurement<select id="report">
             <option value="full">Full suite · 162</option>
             <option value="integer">Integer access · 10</option>
+            <option value="float-calls">Float access · 6</option>
+            <option value="polybench">More PolyBench fixes · 3</option>
             <option value="core">Core and fixes · 21</option>
             <option value="core-only">Core subset · 10</option>
             <option value="shared">Shared subset · 16</option>
@@ -710,7 +712,7 @@
               measure warm calls only.
             </p>
             <p>
-              Each comparison uses four rounds on one CPU. The integer experiment
+              Each comparison uses four rounds on one CPU. The integer and float experiments
               rotates both ZX04 packages and cleverWASM. Other runs alternate the two
               engines. Each process makes three warmup calls and five timed calls. Every
               call must return the expected value. We compare only complete pairs with
@@ -741,6 +743,11 @@
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/wasm-integer.md"
                 >Integer access experiment</a
+              >
+              ·
+              <a
+                href="https://git.waozi.xyz/ziran/ziran/src/branch/master/plans/zx04/suites/wasm-float-calls.md"
+                >Float access experiment</a
               >
             </p>
           </div>

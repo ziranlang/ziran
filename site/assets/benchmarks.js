@@ -696,10 +696,13 @@ function cleverReports(full, runs, digest) {
   for (const [key, count] of [
     ["views", 16],
     ["core", 21],
-    ["integer", 10]
+    ["integer", 10],
+    ["polybench", 3],
+    ["float-calls", 6]
   ]) {
     const run = runs[key];
-    const rows = key === "integer" ? run.cases : run.workloads;
+    const controlled = key === "integer" || key === "float-calls";
+    const rows = controlled ? run.cases : run.workloads;
     if (
       rows.length !== count ||
       new Set(rows.map((r) => r.id)).size !== count ||
@@ -732,17 +735,19 @@ function cleverReports(full, runs, digest) {
         name: source.name,
         work: source.work
       };
-      if (key === "integer") {
-        const control = reports.core.workloads.find((r) => r.id === row.id);
-        if (
-          !control ||
-          ["image_sha256", "aot_sha256"].some(
-            (k) => row.before[k] !== control.build[k]
-          ) ||
-          run.runner !== runs.core.runner ||
-          run.image_compiler !== runs.core.image_compiler
-        ) {
-          throw new Error(`Mismatched control for ${row.id}`);
+      if (controlled) {
+        if (key === "integer") {
+          const control = reports.core.workloads.find((r) => r.id === row.id);
+          if (
+            !control ||
+            ["image_sha256", "aot_sha256"].some(
+              (k) => row.before[k] !== control.build[k]
+            ) ||
+            run.runner !== runs.core.runner ||
+            run.image_compiler !== runs.core.image_compiler
+          ) {
+            throw new Error(`Mismatched control for ${row.id}`);
+          }
         }
         const batches = (name) => row.ms[name].map((ms) => ({ ms }));
         result.zx = batches("after");
@@ -785,7 +790,8 @@ function showProgress(reports, tail) {
   for (const [label, report] of [
     ["10 core workloads", "core-only"],
     ["16 memory workloads", "shared"],
-    ["10 integer workloads", "integer"]
+    ["10 integer workloads", "integer"],
+    ["6 float workloads", "float-calls"]
   ]) {
     const after = reports[report].workloads;
     const summarize = (row) => compare(row, reports.full, "clever", metric);
@@ -810,7 +816,7 @@ function showProgress(reports, tail) {
     links.append(link);
   }
   byId("progress-note").textContent =
-    `ZX04 time ÷ cleverWASM time, geometric mean of ${tail ? "p95 times" : "medians"}. Lower is better. Core and memory compare earlier runs with the same inputs in the 21-case run. Integer access compares two adapters in one run. Select a comparison to see individual results.`;
+    `ZX04 time ÷ cleverWASM time, geometric mean of ${tail ? "p95 times" : "medians"}. Lower is better. Core and memory compare earlier runs with the same inputs in the 21-case run. Integer and float access compare two adapters in each run. Select a comparison to see individual results.`;
   byId("clever-progress").hidden = false;
 }
 

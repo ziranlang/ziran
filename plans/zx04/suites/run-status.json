@@ -259,7 +259,7 @@
     },
     "wasm-float-calls": {
       "report": "plans/zx04/suites/wasm-float-calls.json",
-      "sha256": "89970003b5402fea5ec3169b402f3ff333a02447ae918b031fa9bf90bbd88daf",
+      "sha256": "90606de44548b1357d0935fdaa98290b429f1c0a7df3018fd7a3913b4fc4c7b1",
       "measured": "2026-12-16T17:12:34+00:00",
       "cases": 6,
       "matched": 6,

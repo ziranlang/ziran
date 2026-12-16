@@ -124,7 +124,9 @@
         "before": 27.7100985,
         "after": 15.864871,
         "clever": 0.03954
-      }
+      },
+      "export": "main",
+      "args": []
     },
     {
       "id": "polybench/fdtd-2d",
@@ -244,7 +246,9 @@
         "before": 19.1075225,
         "after": 12.177789,
         "clever": 0.03476
-      }
+      },
+      "export": "main",
+      "args": []
     },
     {
       "id": "polybench/ludcmp",
@@ -364,7 +368,9 @@
         "before": 26.3862265,
         "after": 14.149383,
         "clever": 0.036085
-      }
+      },
+      "export": "main",
+      "args": []
     },
     {
       "id": "polybench/correlation",
@@ -484,7 +490,9 @@
         "before": 7.3564745,
         "after": 5.1690255,
         "clever": 0.013795
-      }
+      },
+      "export": "main",
+      "args": []
     },
     {
       "id": "polybench/lu",
@@ -604,7 +612,9 @@
         "before": 32.324428499999996,
         "after": 19.050932,
         "clever": 0.049185
-      }
+      },
+      "export": "main",
+      "args": []
     },
     {
       "id": "compute/zig-sparse-cg",
@@ -724,7 +734,9 @@
         "before": 340.35265749999996,
         "after": 215.936506,
         "clever": 0.423991
-      }
+      },
+      "export": "main",
+      "args": []
     }
   ],
   "measured": "2026-12-16T17:12:34+00:00",

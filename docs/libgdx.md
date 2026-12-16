@@ -49,7 +49,7 @@ hosts the app. No target loads a libGDX JAR or needs a JVM for the game logic.
 
 ## What the compatibility layer provides
 
-The module has eight independently importable C entries. The SDK supplies the
+The module has twelve independently importable C entries. The SDK supplies the
 host window, input events, image resources and audio provider. Your launcher
 connects them to the framework API.
 
@@ -57,10 +57,14 @@ connects them to the framework API.
 | --- | --- | --- |
 | [`gdx.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts) | Mutable `Vector2` and `Rectangle` objects and selected overloads | See the declarations for the exact operations. |
 | [`vector3.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/vector3.d.ts) | Mutable 3D vectors, cross products, distances, interpolation and tolerance predicates | Matrix and quaternion operations remain untested. |
-| [`arrays.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/arrays.d.ts) | `IntArray`, `FloatArray`, `ByteArray` and `ShortArray`, including capacity, ordered/unordered mutations, copies, search and sorting | Random operations and string conversion remain unsupported. |
+| [`arrays.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/arrays.d.ts) | `IntArray`, `FloatArray`, `ByteArray`, `ShortArray`, `BooleanArray` and UTF-16 `CharArray` | Random operations, long arrays and numeric-to-text append overloads remain unsupported. |
 | [`geometry.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/geometry.d.ts) | `Circle`, `Ellipse`, `GridPoint2` and `GridPoint3` | See declarations for supported overloads. |
 | [`math.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/math.d.ts) | Deterministic `MathUtils` arithmetic, angle and rounding operations | Random operations and exact 64-bit overloads remain unsupported. |
 | [`gl.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/gl.d.ts) | Numeric GL20/30/31/32 tokens, including inherited values | No OpenGL entry points are implemented by this entry. |
+| [`collections.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/collections.d.ts) | Six object/primitive maps, stateful iterators and generic arrays | Class-token constructors, table capacity internals and random operations remain unsupported. |
+| [`color.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/color.d.ts) | Mutable RGBA colors, arithmetic, interpolation, hex and packed pixel conversion | HSV conversion remains unsupported. |
+| [`contracts.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/contracts.d.ts) | Tokens, enums, key names, alignment and version comparisons | Value contracts do not implement the enclosing renderer or service. |
+| [`records.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/records.d.ts) | Headless model/style fields and copies, glyph fields, socket hints and vertex metadata | No Scene2D widget drawing, font loading, model rendering or socket connections. |
 | [`game.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/game.d.ts) | `ApplicationListener` callbacks, `Game` and `Screen`, `Gdx.graphics`, `Gdx.input`, `FitViewport`, `Texture` and `SpriteBatch` | One active listener, one pointer, a centered viewport and axis-aligned images. |
 | [`audio.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/audio.d.ts) | `audio.newSound(resource)` and `audio.newMusic(resource)` use the shared audio provider. Sound supports multiple voice IDs. | Imported resources only. Set music looping before playback. Browsers require user activation. |
 
@@ -81,7 +85,7 @@ in `begin()` and `end()`. Place `batch.view()` in the TSX tree. The batch uses
 [shared affine transforms](https://git.waozi.xyz/ziran/math/src/branch/master/ziran_batch.h)
 and emits ordered ZX image elements. These constructors and launcher methods
 are Ziran adaptations. Desktop libGDX launchers, arbitrary Java dependencies,
-OpenGL calls, Scene2D and 3D applications require additional work.
+OpenGL calls, Scene2D widget rendering and 3D applications require additional work.
 
 ## Use the math bindings
 
@@ -138,7 +142,13 @@ published suite results. A method with
 passing probes can still have untested inputs. A row without a comparison
 stays untested. The reference JDK and JAR stay outside distributed applications.
 
-The current verified checkpoint passes **1,487 of 14,986** inventoried signatures
+The new collection, text, color and record groups pass **3,030 of 14,986**
+signatures (20.22%) in the focused Java/TypeScript ZX run, using 5,521 expressions
+per frontend. All 30 examples for the five affected entries pass across the six
+source languages. Native, portable and Chromium verification of these groups is
+pending; these focused results do not update the published coverage score.
+
+The last all-target verified checkpoint passes **1,487 of 14,986** inventoried signatures
 (9.92%): 50 constructors, 1,027 fields and 410 methods. Of those fields, 993
 are independently compared GL token values; they do not measure graphics calls.
 All remaining signatures retain their untested status. The checkpoint runs

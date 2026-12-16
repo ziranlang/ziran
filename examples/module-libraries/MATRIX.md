@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no example authored. U is not a pass or a proven implementation defect.
 
-235 example entries / 235 manifest library entries outside the Python compatibility inventory.
+240 example entries / 240 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -67,12 +67,17 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gdx:gl` | [gdx/gl.c](../../modules/gdx/gl.c) | P | P | P | P | P | P |
 | `ziran/gdx:geometry` | [gdx/geometry.c](../../modules/gdx/geometry.c) | P | P | P | P | P | P |
 | `ziran/gdx:math` | [gdx/math.c](../../modules/gdx/math.c) | P | P | P | P | P | P |
+| `ziran/gdx:contracts` | [gdx/contracts.c](../../modules/gdx/contracts.c) | P | P | P | P | P | P |
+| `ziran/gdx:collections` | [gdx/collections.c](../../modules/gdx/collections.c) | P | P | P | P | P | P |
+| `ziran/gdx:color` | [gdx/color.c](../../modules/gdx/color.c) | P | P | P | P | P | P |
+| `ziran/gdx:records` | [gdx/records.c](../../modules/gdx/records.c) | P | P | P | P | P | P |
 | `ziran/gltf:gltf` | [gltf/gltf.ts](../../modules/gltf/gltf.ts) | P | P | P | P | P | P |
 | `ziran/gnumeric:document` | [gnumeric/document.c](../../modules/gnumeric/document.c) | P | P | P | P | P | P |
 | `ziran/gnumeric:workbook` | [gnumeric/workbook.ts](../../modules/gnumeric/workbook.ts) | P | P | P | P | P | P |
 | `ziran/graphics:image` | [graphics/image.ts](../../modules/graphics/image.ts) | P | P | P | P | P | P |
 | `ziran/host:host` | [host/host.ts](../../modules/host/host.ts) | P | P | P | P | P | P |
 | `ziran/http:text` | [http/text.c](../../modules/http/text.c) | P | P | P | P | P | P |
+| `ziran/http:mime` | [http/mime.c](../../modules/http/mime.c) | P | P | P | P | P | P |
 | `ziran/i18n:i18n` | [i18n/i18n.ts](../../modules/i18n/i18n.ts) | P | P | P | P | P | P |
 | `ziran/i18n:languages` | [i18n/languages.ts](../../modules/i18n/languages.ts) | P | P | P | P | P | P |
 | `ziran/icons:catalog` | [icons/catalog.ts](../../modules/icons/catalog.ts) | P | P | P | P | P | P |
@@ -242,6 +247,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 235}; ts {'passed': 235}; js {'passed': 235}; lua {'passed': 235}; c99 {'passed': 235}; java {'passed': 235}.
+Per frontend: python {'passed': 240}; ts {'passed': 240}; js {'passed': 240}; lua {'passed': 240}; c99 {'passed': 240}; java {'passed': 240}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

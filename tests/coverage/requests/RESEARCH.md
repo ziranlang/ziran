@@ -18,7 +18,61 @@ corrects this metadata. Managed regeneration
 versions, source URLs and source digests remain identical. This adds no passing
 behavior and imports no implementation source.
 
-## Final Python helper and peer closure recheck
+## Shared exception-factory recheck
+
+Python revision `e600ed3d21dcaa1865b2ecfe1bac7dab22c0b80d` adds
+user exception-subclass setup. Its owner compares six fixtures with CPython
+on ZX, portable JavaScript and native execution and passes 12 frontend cells
+in corrected job `5ca75c893a97c862f182a8a577e540fb6766`.
+
+Managed `39f3f0fc5b7f47b864b18f25579a7f0bac53` builds and verifies the
+forward Requests/NumPy packages, then passes **307/307 Requests comparisons
+on all seven paths** and all 705 NumPy comparisons. Every previous case ID is
+retained. The fixed Requests inventory remains **118 names, 118 exercised**.
+`/tmp/ziran-requests307-factory-final.json` records
+`2026-12-16T19:25:43.588Z`, SDK base
+`abd74e54fc0907f1656cce12370a36eef8c990e8`, capture
+`cb108499ba74b1db2185d7baeb2a60e02280fcb9a26a7e317a5d1bf5f17eea84`
+and frozen imports
+`39901f4aa247a31795a556c33fb1af66661e65f7b1a8dcd28ba0027b2e147aac`.
+All three stability flags are true. Dirty-source provenance remains explicit.
+
+The command's consumer tail stops because the separate `_blake2` draft
+changes the Python example inventory. No later consumer or core gate pass is
+inferred. A separately reported statistics work-budget regression from eager
+exception setup is assigned to the Python owner; its correction must preserve
+the existing budget. The earlier core pass below predates this factory change.
+Requests argument, streaming and transport gaps remain open.
+
+The registry-only Python repair
+`bae6442f5e3ae26fbbf2efd536fd6b15148f782d` passes targeted job
+`2a8ea18086e1aaa9192e78219a639b774bff`: **944 interpreted calls**
+within the unchanged 955-call statistics limit, its original timing gate and
+all **18** exception/class comparisons against CPython on ZX, portable
+JavaScript and native execution. The five caller manifests select this
+verified repair. The full core gate and exact newer math/text peer closure
+remain pending; this targeted result does not recapture the Requests suite.
+
+The previously interrupted consumer tail is resumed separately in
+`8847000bb342876bd62930c0794a2d41eba8`. All **48 affected cells**
+pass on Python, TypeScript, JavaScript, Lua, C99 and Java, including Requests
+and its helper consumers. Evidence is
+`/tmp/ziran-removals-factory-consumers/results.json`; the complete 70-entry
+matrix remains owned and refreshed by the Python coordinator.
+
+Final Requests staged package command
+`2e2e8f03c8579a29796605707e8352cc12b8` builds and verifies the selected
+Python `bae6442`, urllib `03d3db9745a4cc08ca66c8ec22e1fc9e9345ec2e`,
+HTTP `0dc5d87cd51ba4b236b2480051e38099c4c13eba`, JSON
+`5bc4e9fa72192e856b294677035b1f18ed32f784` and Text `a1cb6e0` peers.
+Requests metadata commit `27416becf250a4f9a9263d3818bbe5553e0a47f6`
+and the urllib revision are pushed, CI not checked yet. Dirty toolchain and
+Python warnings remain explicit. These package checks do not recapture or
+relabel the earlier 307-case frozen report. The joint full core gate is still
+pending. Python's retained Math manifest pin also awaits its owner's next
+verified cohort, so complete transitive pin closure is not claimed.
+
+## Previous Python helper and peer closure recheck
 
 The parent-owned Python argument/header separation and exception/iterator
 fixes are pinned at `3e8149422b0b62524bd59f37b3bca4bead43be1f`.
@@ -62,6 +116,49 @@ budgets. This follows the earlier explicit failures below; no failed receipt
 is reclassified or budget widened.
 
 ## Research and reuse
+
+### Next streaming gap: implementation pending
+
+Tagged Apache-2.0
+[`models.py`](https://github.com/psf/requests/blob/v2.32.3/src/requests/models.py)
+and [`utils.py`](https://github.com/psf/requests/blob/v2.32.3/src/requests/utils.py)
+distinguish cached slicing from a lazy raw reader. Cached zero/negative chunk
+sizes select the whole body, while non-integer sizes raise `TypeError` before
+iteration. The current C99 adapter eagerly reads `content` and rejects
+zero/negative sizes; neither iterator lifetime nor validation timing matches
+those rules. Pinned reference command
+`5c347599bc30f88ebed09816130db37b21d7` confirms whole cached bodies
+for None/zero/negative sizes and booleans' integer behavior; float/string
+sizes raise `TypeError`. It also observes split UTF-8 replacement, deferred
+raw reads, consumed-state timing and reuse failure. The receipt at
+`/tmp/ziran-requests-stream-reference.txt` contains reference observations
+only and adds no ZX passing credit. Reuse the existing shared Python iterator
+protocol and
+`bytes/utf8.h`'s bounded incomplete-prefix state for streaming UTF-8 decoding;
+keep response selection, error mapping and consumed-state transitions in
+Requests. No upstream implementation text has been imported for this research.
+
+Actual ZX repro `3047aa6a08da1b6f03a5d057fb499aa5da24` stops with an
+uncaught error at the first malformed UTF-8 chunking case. Before that stop,
+its 15 output lines show incorrect cached zero/negative/bool rejection,
+acceptance of an integral float and a `ValueError` for a string size. The
+reference has 26 lines at `/tmp/ziran-requests-streaming-reference.txt`; actual
+partial output is `/tmp/ziran-requests-streaming-zx.txt`. No later lazy-read
+observation is reached and no streaming pass is credited.
+
+### Browser probe output contract
+
+The browser harness must preserve the runtime's `line` versus `stream` output
+contract, as `tests/coverage/portable.ts` already does. Joining every callback
+with a newline inserts blank lines into fragmented C99 `printf` output.
+Corrected job `a1116bea1a5bb08dd3891a6eba7f8c6eef1e` compares all ten
+portable delete-property observations and 36 saved NumPy builtin observations
+exactly in Chromium and passes pinned formatting. SDK
+`8a12da60d6e223b22a34ef37c5f5f31b958e5c61` changes only that harness;
+it is pushed, CI not checked yet. The original primitive command's failed
+browser receipt remains unchanged; no output normalization is added.
+
+### Existing implementation reuse
 
 Examined the current C99 adapter (`modules/requests/{requests.c,models.h,
 session.h,response.h}`), `http/{client.c,request.h,protocol.c,validation.h}`,
@@ -398,13 +495,12 @@ The following remain implementation or verification work, not exclusions:
   verifies the retained prepared-call cases with that layout.
 - Additional multiple-base exception paths beyond the measured constructor,
   catch and preparation/HTTP error cases.
-- The inventory labels `urllib.parse` Apache-2.0 through Requests' suite metadata;
-  CPython source has PSF licensing. Correcting source metadata needs a separately
-  coordinated refresh; the denominator must not change.
+- The former `urllib.parse` license metadata gap is closed by the separately
+  verified correction above; it adds no behavior or inventory names.
 
 No release, deployment or installation was requested or performed.
 
-## Required shared core gate
+## Earlier required shared core gate failure
 
 After the final behavior capture, `01b603934a3e3ee42828122de75f8d7b223c`
 runs the unchanged required `npm run check:core` against the refreshed 228-entry
@@ -413,4 +509,6 @@ objects 5388 to 8355 and accounted bytes 650866 to 935420; statistics objects
 6179 to 9860, bytes 817780 to 1143548 and interpreted instructions 796 to 981;
 time objects 6117 to 11138 and bytes 774216 to 1218350. No budget or baseline
 was changed. Attribution and repair belong to the shared compiler/core owner;
-this remains an unresolved gate despite the passing library observations.
+this was an unresolved gate at that checkpoint despite the passing library
+observations. Later passes and the current exception-factory gate are recorded
+above; this failed receipt remains part of the history.

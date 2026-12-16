@@ -1,0 +1,305 @@
+{
+  "scope": "Correctness only. One unscored ZX04 package per workload, three warmups and five calls under a 15 s process limit. Original timed comparison unchanged.",
+  "compiler": "9d0477646e74e49f2caf8463fd8a0919194aa1b1823cea79d0871fb0bd2402bd",
+  "runner": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+  "adapter": {
+    "adapt.py": "7d481e15123a6ed21fa9139ebe67752b86c6a5ab7d8c422c834ac45059282cf1",
+    "guest.h": "0f6d855fd4b7577e38f8ffaf9f90e67c9dca8e1454228b1ea4d482f5edb29bad",
+    "bits.h": "e9084394dfc449e06d23afec8116ceed0c746932ebf795eac6611bb5ccb4b0d0"
+  },
+  "cases": [
+    {
+      "index": 0,
+      "id": "core/fib",
+      "expected": 317811,
+      "before": "passed",
+      "after": {
+        "image_bytes": 7948,
+        "image_sha256": "cc543c0f40c82f7295bf31ab26b5f720f366a35494ad68adea9af6420f18e8bf",
+        "aot_sha256": "d82f43c6e626d859ecbb9f400f702692571997f4ba7342281d484a9e9d849294",
+        "interpreted": 0,
+        "compiled": 8227725,
+        "compiled_bodies": 9
+      }
+    },
+    {
+      "index": 1,
+      "id": "core/sieve",
+      "expected": 5133,
+      "before": "passed",
+      "after": {
+        "image_bytes": 14200,
+        "image_sha256": "fd57b18c4d744000a012a65e8372eaebeb3eac64c1e5f17f3f59b9665af42bed",
+        "aot_sha256": "c497dbe6eacef85116fce74bd72c3442d68dc7171269d5c4b099f1e8bc1b4601",
+        "interpreted": 0,
+        "compiled": 81,
+        "compiled_bodies": 13
+      }
+    },
+    {
+      "index": 2,
+      "id": "core/sha256",
+      "expected": 4113636260,
+      "before": "passed",
+      "after": {
+        "image_bytes": 41156,
+        "image_sha256": "cbb1e641636a2f6f14532b109374a16a326c1dbdecf71616a63995af0fb29be6",
+        "aot_sha256": "2be25e5e6c4be7f94c5836d0efccea49d294b5746f542a63d86390043e01e44f",
+        "interpreted": 0,
+        "compiled": 196691,
+        "compiled_bodies": 16
+      }
+    },
+    {
+      "index": 3,
+      "id": "core/crc32",
+      "expected": 1786597540,
+      "before": "passed",
+      "after": {
+        "image_bytes": 15072,
+        "image_sha256": "7154ed2c84e83f530dd9a6ab355d1fe751d8f52706f1aed42b149e24493f1e22",
+        "aot_sha256": "e4b8564d856a22abc35a3f20475c9c5e73a7c7abd3cd67ad843e9de0587cf6da",
+        "interpreted": 0,
+        "compiled": 81,
+        "compiled_bodies": 13
+      }
+    },
+    {
+      "index": 4,
+      "id": "core/quicksort",
+      "expected": 4294314961,
+      "before": "passed",
+      "after": {
+        "image_bytes": 24668,
+        "image_sha256": "a8111a8163ea54ef360a87c4a583dedbc30eaf9e89729fc6d70447287ebe92e2",
+        "aot_sha256": "415297ed3676fc9053221da859083147fd38a13df5e5fd6b34fe426757fe79dc",
+        "interpreted": 0,
+        "compiled": 1028193,
+        "compiled_bodies": 16
+      }
+    },
+    {
+      "index": 5,
+      "id": "core/memscan",
+      "expected": 1830324660,
+      "before": "passed",
+      "after": {
+        "image_bytes": 16740,
+        "image_sha256": "aaf9750932b8c58632a02b1ff1b9b8af865a64c5769f051a438089ff0d6b7f40",
+        "aot_sha256": "bcf0296363b1e957a5c1979a49b6240dd1cde7d5ea85fc41d17d268c833abd3d",
+        "interpreted": 0,
+        "compiled": 262225,
+        "compiled_bodies": 15
+      }
+    },
+    {
+      "index": 6,
+      "id": "core/bsearch",
+      "expected": 32681200,
+      "before": "passed",
+      "after": {
+        "image_bytes": 20168,
+        "image_sha256": "0410fad2f16d85f54cd1ec292bc460c77cb1c662ec31f61e84475abd238c6290",
+        "aot_sha256": "25ac78a6c9173376053a4a148e31b82f7b0abb1083524530d145f2eac71c2bed",
+        "interpreted": 0,
+        "compiled": 547145,
+        "compiled_bodies": 15
+      }
+    },
+    {
+      "index": 7,
+      "id": "core/chacha20",
+      "expected": 3635683394,
+      "before": "passed",
+      "after": {
+        "image_bytes": 33488,
+        "image_sha256": "29ae2ea37fdb5d6c2e64cae4730eb190b73f0e41ed23e3a2c97b03d9d8230575",
+        "aot_sha256": "3c28c3bf6b677c9f02cf37e144c345c7b6218cf1156591ab0e21058c2872f497",
+        "interpreted": 0,
+        "compiled": 201043,
+        "compiled_bodies": 17
+      }
+    },
+    {
+      "index": 8,
+      "id": "core/matmul_i32",
+      "expected": 1195664000,
+      "before": "passed",
+      "after": {
+        "image_bytes": 20736,
+        "image_sha256": "08c59ce14346a414cd144bf8f2402336ffb17fbc564a80462b28185ee95a65a8",
+        "aot_sha256": "e5507d6095f0988f70a6b176ce6ce618d6c8e607c16e6483d8f0b324a9f2b3bc",
+        "interpreted": 0,
+        "compiled": 230481,
+        "compiled_bodies": 15
+      }
+    },
+    {
+      "index": 9,
+      "id": "core/json_scan",
+      "expected": 1577831254,
+      "before": "passed",
+      "after": {
+        "image_bytes": 31916,
+        "image_sha256": "2295358027f90eb552788ba5e218ff2313a12dfe12778eba7d4b45e278352752",
+        "aot_sha256": "1969302665b5922ccc6b01a6de2f638ac6c7db60c077e5176443357698233e60",
+        "interpreted": 0,
+        "compiled": 85,
+        "compiled_bodies": 16
+      }
+    },
+    {
+      "index": 17,
+      "id": "compression/lz4-compress-text",
+      "expected": 11300133,
+      "before": "Expected 11300133, received 561825290",
+      "after": {
+        "image_bytes": 187856,
+        "image_sha256": "3cc57d59ff86a0b8af3af11ecfebbbb656b023ffcd03a206937e7edbabe91841",
+        "aot_sha256": "b7f2ce31e6c6f7614c983f3f438ac749397c828e85bcf0176b77c46223057287",
+        "interpreted": 0,
+        "compiled": 9846829,
+        "compiled_bodies": 25
+      }
+    },
+    {
+      "index": 18,
+      "id": "compression/lz4-decompress-text",
+      "expected": 218800709,
+      "before": "Expected 218800709, received 4294967294",
+      "after": {
+        "image_bytes": 255436,
+        "image_sha256": "2fa5b63d65312ada9fd54afe606b53df1368a22dfc8ee50b7641c0dbb1fe07b2",
+        "aot_sha256": "9db825d0fce50da46303cae4238597e39a154a9809a07c228aad17a268518650",
+        "interpreted": 0,
+        "compiled": 18166493,
+        "compiled_bodies": 25
+      }
+    },
+    {
+      "index": 25,
+      "id": "compression/zig-huffman-codec",
+      "expected": 1334386413,
+      "before": "Expected 1334386413, received 1700436203",
+      "after": {
+        "image_bytes": 130276,
+        "image_sha256": "4785e3f9ef55a984b44f52db8040182e94c001d91dc975d66a3f6ae46f4ee630",
+        "aot_sha256": "a76f03204663803001a92bdbf662a4ee89c55d9e72b029af6c5c2168a2036724",
+        "interpreted": 0,
+        "compiled": 30099605,
+        "compiled_bodies": 24
+      }
+    },
+    {
+      "index": 71,
+      "id": "graphics/as-raytracer-bvh",
+      "expected": 1368594,
+      "before": "Expected 1368594, received 691334",
+      "after": {
+        "image_bytes": 70064,
+        "image_sha256": "23b997d9fc6a59a38dfadc8efefb54e590aab28451a0d02b7935bbe542735426",
+        "aot_sha256": "a213b1ab12d380da7cd07e38aba8d9f768c18e54ae5f82349d06ebb5acf1cb6a",
+        "interpreted": 0,
+        "compiled": 10244373,
+        "compiled_bodies": 22
+      }
+    },
+    {
+      "index": 95,
+      "id": "polybench/correlation",
+      "expected": 1799261145,
+      "before": "Expected 1799261145, received 467030561",
+      "after": {
+        "image_bytes": 181020,
+        "image_sha256": "be92cf1fedb715e6e2bc55bd2ee329769041686c24824e4af2e37c77ed3667c1",
+        "aot_sha256": "d9f73bfd9f8b138c438a2608cfef36d585c2767693974deb673f6e1bd5f85e12",
+        "interpreted": 0,
+        "compiled": 4424541,
+        "compiled_bodies": 42
+      }
+    },
+    {
+      "index": 91,
+      "id": "polybench/adi",
+      "expected": 8894583,
+      "before": "Expected 8894583, received 1922508817",
+      "after": {
+        "image_bytes": 201824,
+        "image_sha256": "79832f3b04ad17fe7f23d1b05a3c6bb6c2bcaf88a4e7ff75dad8d59585a6c996",
+        "aot_sha256": "d3c4fdbe555cd514ebf72313a8c15679867832b3cb4b7b99c8bb16d782f2d97d",
+        "interpreted": 0,
+        "compiled": 10248661,
+        "compiled_bodies": 42
+      }
+    },
+    {
+      "index": 99,
+      "id": "polybench/durbin",
+      "expected": 1646474868,
+      "before": "Expected 1646474868, received 1473904839",
+      "after": {
+        "image_bytes": 190480,
+        "image_sha256": "466cbbed7b1906b7d3aa2d0c046fce24a8a54416eeebf3e9185045f458caf2ae",
+        "aot_sha256": "83312054b371412b385e0cf0fbb90f7389fd88198b3ef3e90c792890b289236a",
+        "interpreted": 0,
+        "compiled": 3447981,
+        "compiled_bodies": 43
+      }
+    },
+    {
+      "index": 109,
+      "id": "polybench/lu",
+      "expected": 1689596331,
+      "before": "Expected 1689596331, received 347565047",
+      "after": {
+        "image_bytes": 210328,
+        "image_sha256": "c2c17bf01b52f3f7d4125936953f50b956bfff9e2bf7013ea72162bc6fc6d622",
+        "aot_sha256": "0b9cd49e3054b41cb288edc00f76d7bc64a048660e99bebfecfe7ad47757fd19",
+        "interpreted": 0,
+        "compiled": 28691893,
+        "compiled_bodies": 43
+      }
+    },
+    {
+      "index": 133,
+      "id": "serialization/tinygo-base64-codec",
+      "expected": 1652753669,
+      "before": "Expected 1652753669, received 45536581",
+      "after": {
+        "image_bytes": 128744,
+        "image_sha256": "bafe3455a190945bd3266bd7155a241b317605c35523c9d83d3fbe0c101b7a8e",
+        "aot_sha256": "b78b8ec010235d63ad907731dc794a133d85926c55c54a693bb1af9fe99ac0dc",
+        "interpreted": 0,
+        "compiled": 1748701,
+        "compiled_bodies": 21
+      }
+    },
+    {
+      "index": 34,
+      "id": "compute/zig-sparse-cg",
+      "expected": 459669694,
+      "before": "Expected 459669694, received 0",
+      "after": {
+        "image_bytes": 137252,
+        "image_sha256": "9c7d2a511018dc0d56211eff0516e592659f4ad5f813ffd9c6f223b073b4d501",
+        "aot_sha256": "e8c00e85cc91a79593ba285605fb71ddb557348cd58900b2640084009438b472",
+        "error": "Exceeded 15 s per process"
+      }
+    },
+    {
+      "index": 86,
+      "id": "graphics/stb-perlin-terrain",
+      "expected": 648250514,
+      "before": "Exceeded 15 s per process",
+      "after": {
+        "image_bytes": 98540,
+        "image_sha256": "e124459b535012ed48edf94840a1e919e9620a70f7633fe8ca274315053f3f5b",
+        "aot_sha256": "d06b0b04ae632f53459873b0fcbac95800bee0645d4382511b0f8de07ed37152",
+        "interpreted": 0,
+        "compiled": 25166107,
+        "compiled_bodies": 21
+      }
+    }
+  ],
+  "measured": "2026-12-16T15:58:47+00:00"
+}

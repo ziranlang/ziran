@@ -20,7 +20,10 @@ All 19 module revisions stayed fixed and their working trees were clean at
 the final check. Two earlier runs failed those checks. The [Three rerun](suites/three.json)
 passed state and pixel checks for both scenes after the earlier memory error.
 The [typed measurements](suites/typed.md) separate compiler and native backend
-changes. The full 162-case cleverWASM comparison remains open.
+changes. In the [162-case comparison](suites/cleverwasm.md), cleverWASM won
+all 65 valid pairs. On the original 60 workloads, the geometric mean of the
+ZX-to-cleverWASM time ratios fell from 551.59× to 474.06×. The [memory and
+rounding checks](suites/wasm-memory.md) use later builds on a subset.
 
 ## Earlier batch at 13:21 UTC
 

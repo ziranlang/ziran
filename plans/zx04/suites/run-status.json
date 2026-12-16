@@ -175,10 +175,37 @@
       "sha256": "4d7608c3db5c2f451e25a8b46b1a9e6111cd0877cc035a29495b22182174c280",
       "images": 20,
       "helper_calls": 19225
+    },
+    "cleverwasm": {
+      "report": "plans/zx04/suites/cleverwasm.json",
+      "sha256": "016d098ad57eeff6f7668fb63d49241f98c2b18c2c661fbda7afae30f9fd1cc3",
+      "measured": "2026-12-16T15:49:31+00:00",
+      "cases": 162,
+      "matched": 65,
+      "unpaired": 97
+    },
+    "cleverwasm-comparison": {
+      "report": "plans/zx04/suites/cleverwasm-comparison.json",
+      "sha256": "00082f4269d32a1a39760fa7bdbd0c149e83db1bffc8168d577e3e1e75afb611",
+      "common": 60
+    },
+    "float-round": {
+      "report": "plans/zx04/suites/float-round.json",
+      "sha256": "6b69fb0099beefddbab917b5cff22eb66bdd80cf52d449cc2f73245c6c811f98",
+      "measured": "2026-12-16T15:54:29+00:00",
+      "cases": 2,
+      "alternating_pairs": 8
+    },
+    "wasm-memory": {
+      "report": "plans/zx04/suites/wasm-memory.json",
+      "sha256": "a595dddb4a50d372d8e0df83b0fab9e29f5df5bbdee3524cff5423847fc5ec27",
+      "measured": "2026-12-16T15:58:47+00:00",
+      "cases": 21,
+      "passed": 20
     }
   },
   "open": {
-    "cleverwasm": "The complete 162-case ZX04 comparison is pending. Two interrupted packaging outcomes remain unknown.",
+    "cleverwasm": "97 unpaired in the timed 162-case run, including two interrupted builds with unknown outcomes. Follow-up checks cover a subset. Performance parity remains open.",
     "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than LÖVE."
   },
   "previous_attempts": {

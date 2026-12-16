@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use the shared binary32 rounding operation for C99 floats. Correct unaligned
+  reads, writes and float bit patterns in the [Wasm benchmark adapter](plans/zx04/suites/wasm-memory.md).
+
 - Report all 162 [ZX04 and cleverWASM workloads](plans/zx04/suites/cleverwasm.md)
   on Linux. Show 65 matched results and 97 unpaired cases, compare the original
   60 separately and reject reports with missing ZX04 execution evidence.

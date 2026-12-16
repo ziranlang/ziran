@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Support full-page illustrations with positioned image layers and soft caption boxes in native print previews and PDF exports.
+
 - Decode authenticated SVG image records through the shared Graphics API on
   native and web hosts. Verify the canonical architecture diagram with real
   platform decoding and painted pixel checks in the same portable application.

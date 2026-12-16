@@ -202,10 +202,33 @@
       "measured": "2026-12-16T15:58:47+00:00",
       "cases": 21,
       "passed": 20
+    },
+    "llvm-round": {
+      "report": "plans/zx04/suites/llvm-round.json",
+      "sha256": "76835b11fabe43a9a7e97c63e265df5c3ed2ca41d2bb8af5e0dedb3d9ce6433c",
+      "measured": "2026-12-16T16:03:33+00:00",
+      "cases": 2,
+      "alternating_pairs": 8
+    },
+    "wasm-words": {
+      "report": "plans/zx04/suites/wasm-words.json",
+      "sha256": "6ad885150d92b2dc260324755ca255b3fa4d406ad67109efdd221447a7a69062",
+      "measured": "2026-12-16T16:02:37+00:00",
+      "cases": 16,
+      "matched": 15,
+      "unpaired": 1
+    },
+    "wasm-views": {
+      "report": "plans/zx04/suites/wasm-views.json",
+      "sha256": "0435ff52f10c51b5ab2e3b974d90672ca0ab8cad9fcbd6c0c154b4448704c996",
+      "measured": "2026-12-16T16:11:04+00:00",
+      "cases": 16,
+      "matched": 16,
+      "unpaired": 0
     }
   },
   "open": {
-    "cleverwasm": "97 unpaired in the timed 162-case run, including two interrupted builds with unknown outcomes. Follow-up checks cover a subset. Performance parity remains open.",
+    "cleverwasm": "97 unpaired in the 162-case run, including two interrupted builds with unknown outcomes. Later measurements cover 16 selected workloads. cleverWASM won all 16.",
     "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than LÖVE."
   },
   "previous_attempts": {

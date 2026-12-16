@@ -18,8 +18,37 @@ typedef int64_t s64;
 typedef float f32;
 typedef double f64;
 
-static u8 *memory;
+/* Select one backing store for the entire module. Mixed float and integer
+ * accesses must share the exact same bytes, including after memory.grow. */
 static u32 pages, page_limit;
+#ifdef GUEST_FLOAT_MEMORY
+static zx_value memory, view;
+
+static void allocate_memory(u32 count) {
+  memory = zxv_new_bytes(zx(count * 65536u));
+  view = zxv_new_data_view(zx_get(memory, "buffer"));
+  pages = count;
+}
+
+static void load_data(u32 offset, const char *bytes, u32 n) {
+  for (u32 i = 0; i < n; i++) {
+    zx_set(memory, offset + i, (u8)bytes[i]);
+  }
+}
+
+static u64 load64(u32 at) {
+  u32 lo = (u32)zxv_as_number(zx_method(view, "getUint32", at, 1));
+  u32 hi = (u32)zxv_as_number(zx_method(view, "getUint32", at + 4, 1));
+  return (u64)lo | ((u64)hi << 32);
+}
+
+static void store64(u32 at, u64 value) {
+  zx_method(view, "setUint32", at, (u32)value, 1);
+  zx_method(view, "setUint32", at + 4, (u32)(value >> 32), 1);
+}
+
+#else
+static u8 *memory;
 
 /* The ZX C99 heap stores little-endian integer words. Keep aligned accesses
  * on the word path and assemble unaligned values without pointer punning. */
@@ -32,21 +61,26 @@ static void store16(u32 at, u16 value) {
   memory[at + 1] = (u8)(value >> 8);
 }
 
-static u32 load32(u32 at) {
-  if (!(at & 3)) {
-    return ((u32 *)memory)[at >> 2];
-  }
+/* The translator passes only a local plus an optional constant offset.
+ * Keep the aligned word in the caller and split crossing accesses only. */
+static u32 split_load32(u32 at) {
   return (u32)load16(at) | ((u32)load16(at + 2) << 16);
 }
 
-static void store32(u32 at, u32 value) {
-  if (!(at & 3)) {
-    ((u32 *)memory)[at >> 2] = value;
-    return;
-  }
+static void split_store32(u32 at, u32 value) {
   store16(at, (u16)value);
   store16(at + 2, (u16)(value >> 16));
 }
+
+#define load32(at) (((at) & 3u) ? split_load32(at) : ((u32 *)memory)[(at) >> 2])
+#define store32(at, value)                                                             \
+  do {                                                                                 \
+    if ((at) & 3u) {                                                                   \
+      split_store32(at, value);                                                        \
+    } else {                                                                           \
+      ((u32 *)memory)[(at) >> 2] = (value);                                            \
+    }                                                                                  \
+  } while (0)
 
 static u64 load64(u32 at) {
   return (u64)load32(at) | ((u64)load32(at + 4) << 32);
@@ -57,6 +91,20 @@ static void store64(u32 at, u64 value) {
   store32(at + 4, (u32)(value >> 32));
 }
 
+static void allocate_memory(u32 count) {
+  memory = calloc(count, 65536);
+  if (!memory) {
+    abort();
+  }
+  pages = count;
+}
+
+static void load_data(u32 offset, const char *bytes, u32 n) {
+  memcpy(memory + offset, bytes, n);
+}
+
+#endif
+
 static u32 grow(u32 count) {
   u32 previous = pages;
   if (!count) {
@@ -65,6 +113,11 @@ static u32 grow(u32 count) {
   if (count > page_limit - pages || pages + count >= 65536) {
     return UINT32_MAX;
   }
+#ifdef GUEST_FLOAT_MEMORY
+  zx_value old = memory;
+  allocate_memory(pages + count);
+  zx_method(memory, "set", old);
+#else
   u8 *next = realloc(memory, (pages + count) * 65536u);
   if (!next) {
     return UINT32_MAX;
@@ -72,6 +125,7 @@ static u32 grow(u32 count) {
   memory = next;
   memset(memory + pages * 65536u, 0, count * 65536u);
   pages += count;
+#endif
   return previous;
 }
 

@@ -3,6 +3,8 @@
 The [162-workload comparison](cleverwasm.md) used the earlier adapter. These
 checks use new images. They leave that comparison and its scores unchanged.
 
+The [later paired runs](wasm-views.md) include a completed sparse CG measurement.
+
 ## Linear memory
 
 Wasm allows an integer to straddle two words even when the instruction

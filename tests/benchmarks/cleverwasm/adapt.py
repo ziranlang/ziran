@@ -14,14 +14,17 @@ def adapt(path, case, samples=5, warmups=3):
         raise ValueError('Unrecognized wasm2c output')
     if case['id'].startswith('calls/'):
         raise ValueError('Host boundary requires an equivalent external call')
-    pieces = [(HERE / 'guest.h').read_text()]
-    if '_reinterpret_' in body or re.search(r'f(?:32|64)_(?:load|store)_default32\(', body):
+    # Decide once from the instructions. No workload names or sample results
+    # participate in the choice of linear-memory representation.
+    float_memory = bool(re.search(r'f(?:32|64)_(?:load|store)_default32\(', body))
+    pieces = ['#define GUEST_FLOAT_MEMORY 1'] if float_memory else []
+    pieces.append((HERE / 'guest.h').read_text())
+    if '_reinterpret_' in body:
         pieces.append((HERE / "bits.h").read_text())
     init = []
     memory = re.search(r'wasm_rt_allocate_memory\(&instance->\w+, (\d+), (\d+), 0, 65536\);', head)
     if memory:
-        init += [f'pages = {memory[1]}; page_limit = {memory[2]};',
-                 'memory = calloc(pages, 65536); if (!memory) abort();']
+        init.append(f'page_limit = {memory[2]}; allocate_memory({memory[1]});')
     globals_ = re.findall(r'^  (u32|u64|f32|f64) (w2c_\w+);', path.with_suffix('.h').read_text(), re.M)
     for typ, name in globals_:
         pieces.append(f'static {typ} {name};')
@@ -33,8 +36,8 @@ def adapt(path, case, samples=5, warmups=3):
         encoded = ''.join(f'\\{v:03o}' for v in data)
         pieces.append(f'static const char {name}[] = "{encoded}";')
     for offset, source, count in re.findall(r'^  LOAD_DATA\(instance->\w+, (\w+), (\w+), (\d+)\);',head,re.M):
-        init.append(f'memcpy(memory + {offset}, {source}, {count});')
-    if sum('memcpy(' in row for row in init) != head.count('LOAD_DATA(instance->'):
+        init.append(f'load_data({offset}, {source}, {count});')
+    if sum('load_data(' in row for row in init) != head.count('LOAD_DATA(instance->'):
         raise ValueError('Unsupported data initialization')
     instantiate = re.search(r'void wasm2c_guest_instantiate\(.*?\) \{(.*?)\n}',head,re.S)
     if instantiate:
@@ -55,20 +58,25 @@ def adapt(path, case, samples=5, warmups=3):
         kind, width, op, bits, sign, address, value = m.groups()
         if not memory:
             raise ValueError('Missing linear memory')
-        # Wasm alignment is a hint. Addresses may cross any C slot boundary.
         size = bits or width
-        if op == 'store':
-            if kind == 'f':
-                value = f'i{width}_reinterpret_f{width}({value})'
-            if size == '8':
-                return f'memory[{address}] = (u8){value}'
-            return f'store{size}({address}, (u{size}){value})'
-        raw = f'memory[{address}]' if size == '8' else f'load{size}({address})'
-        if kind == 'f':
-            return f'f{width}_reinterpret_i{width}({raw})'
+        if kind == 'i' and size == '64':
+            return f'store64({address}, {value})' if op == 'store' else f'load64({address})'
+        result = ('f' if kind == 'f' else 'u') + width
+        scalar = ('f' if kind == 'f' else 'u') + size
+        if float_memory:
+            typ = 'Float' if kind == 'f' else 'Int' if sign == '_s' else 'Uint'
+            if op == 'store':
+                return f'zx_method(view, "set{typ}{size}", {address}, ({scalar}){value}, 1)'
+            raw = f'zxv_as_number(zx_method(view, "get{typ}{size}", {address}, 1))'
+        else:
+            if op == 'store':
+                if size == '8':
+                    return f'memory[{address}] = (u8){value}'
+                return f'store{size}({address}, ({scalar}){value})'
+            raw = f'memory[{address}]' if size == '8' else f'load{size}({address})'
         if sign == '_s':
             raw = f'(s{size}){raw}'
-        return f'(u{width}){raw}'
+        return f'({result}){raw}'
     body = re.sub(r'([if])(32|64)_(load|store)(8|16|32)?(_[su])?_default32\(&\w+, \(u64\)(\(\w+\)(?: \+ \d+u?)?)(?:, (\w+))?\)',access,body)
     entry = re.search(rf'/\* export: \'{re.escape(case["export"])}\' \*/\nu32 \w+\([^{{]*\) \{{.*?u32 ret = (\w+)\(instance',head,re.S)
     if not entry:

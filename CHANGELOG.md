@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Lower numeric binary32 rounding directly in LLVM and expose shared DataView
+  buffers to C99. Record [16 paired memory workloads](plans/zx04/suites/wasm-views.md)
+  against cleverWASM, including three ZX04 regressions.
+
 - Detect UTF-16/32 and BOM-prefixed JSON in Requests through shared strict
   byte decoders. Compare 275 cases on all six frontends and Python native,
   plus 29 same-image Linux/Chromium observations, with the 118-name inventory

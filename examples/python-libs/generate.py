@@ -52,11 +52,11 @@ def render(node, lang):
         return node.id
     if isinstance(node, ast.List):
         items = ', '.join(render(x, lang) for x in node.elts)
-        return {'c99': f'zx_list({items})', 'lua': f'table.array({items})', 'java': f'Values.array({items})'}.get(lang, '[' + items + ']')
+        return {'c99': f'zx_list({items})' if node.elts else 'zx_array()', 'lua': f'table.array({items})', 'java': f'Values.array({items})'}.get(lang, '[' + items + ']')
     if isinstance(node, ast.Dict):
         pairs = [(render(k, lang), render(v, lang)) for k, v in zip(node.keys, node.values)]
         if lang == 'c99':
-            return 'zx_props(' + ', '.join(x for p in pairs for x in p) + ')'
+            return 'zx_props(' + ', '.join(x for p in pairs for x in p) + ')' if pairs else 'zx_object()'
         if lang == 'java':
             return 'Values.record(' + ', '.join(x for p in pairs for x in p) + ')'
         if lang == 'lua':

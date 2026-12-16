@@ -289,6 +289,29 @@ public class Main {
             if (!(Values.equal(Module20.encode_basestring("ZX\n"), "\"ZX\\n\""))) {
                 throw new RuntimeException("Module20.encode_basestring(\"ZX\\n\")");
             };
+            if (!(Values.equal(Module20.encode_basestring("café 😀"), "\"café 😀\""))) {
+                throw new RuntimeException("Module20.encode_basestring(\"café 😀\")");
+            };
+            if (!(Values.equal(Module20.encode_basestring_ascii("café 😀"),
+                    "\"caf\\u00e9 \\ud83d\\ude00\""))) {
+                throw new RuntimeException(
+                    "Module20.encode_basestring_ascii(\"café 😀\")");
+            };
+            if (!(Values.equal(
+                    Values.get(Module20.scanstring("\"café 😀\"", 1), 0), "café 😀"))) {
+                throw new RuntimeException("Module20.scanstring('\"café 😀\"', 1)[0]");
+            };
+            if (!(Values.equal(Values.get(Module20.scanstring("\"a\nb\"", 1, false), 0),
+                    "a\nb"))) {
+                throw new RuntimeException(
+                    "Module20.scanstring('\"a\\nb\"', 1, False)[0]");
+            };
+            if (!(Values.equal(
+                    Values.get(Module20.scanstring("\"a\nb\"", 1, Values.array()), 0),
+                    "a\nb"))) {
+                throw new RuntimeException(
+                    "Module20.scanstring('\"a\\nb\"', 1, [])[0]");
+            };
             System.out.println("PASS _json -> modules/python/json_strings.c");
         }
 

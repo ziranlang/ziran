@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Reuse the shared JSON reader for Requests numeric and object hooks, decoder
+  options and Python JSON error fields. Verify 307 Requests comparisons and
+  recheck 661 NumPy comparisons across six ZX frontends and Python native.
+  Retain the public inventories and documented compatibility gaps.
+
 - Export CUI operations from a portable C99 entry with generated declarations.
   Verify all six frontend consumers and the 20 browser interaction checks.
 

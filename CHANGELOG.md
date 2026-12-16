@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Resolve resource IDs from browser programs before web paint services use
+  them. Allow web apps to preload many startup assets in a single request.
+
 - Preserve type exports when TypeScript namespaces reopen and merge ambient
   namespace members with enums. Report conflicting declarations at their
   names and emit recursive private types for declaration consumers.

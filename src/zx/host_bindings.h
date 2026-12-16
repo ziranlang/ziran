@@ -3,10 +3,28 @@
 #include "heap.h"
 #include <string.h>
 
+/* A graphical application can refer to these host operations behind a
+ * platform check. Keep the list exact, including for cold imports. */
+static inline int zx_window_binding(const ZxHeap *name) {
+  return (name->length == sizeof u"window.tilt" / 2 - 1 &&
+          !memcmp(name->text, u"window.tilt", name->length * 2)) ||
+         (name->length == sizeof u"window.accessibilityEnabled" / 2 - 1 &&
+          !memcmp(name->text, u"window.accessibilityEnabled", name->length * 2)) ||
+         (name->length == sizeof u"window.pictureInPictureAvailable" / 2 - 1 &&
+          !memcmp(name->text, u"window.pictureInPictureAvailable", name->length * 2)) ||
+         (name->length == sizeof u"window.pictureInPicture" / 2 - 1 &&
+          !memcmp(name->text, u"window.pictureInPicture", name->length * 2)) ||
+         (name->length == sizeof u"window.enterPictureInPicture" / 2 - 1 &&
+          !memcmp(name->text, u"window.enterPictureInPicture", name->length * 2)) ||
+         (name->length == sizeof u"window.backgroundPlayback" / 2 - 1 &&
+          !memcmp(name->text, u"window.backgroundPlayback", name->length * 2));
+}
+
 /* Both the packager and standalone image loader must leave host operations
- * to zx_host_prepare. They never require a module provider library. */
+ * to the platform host. They never require a module provider library. */
 static inline int zx_host_binding(const ZxHeap *name) {
-  return (name->length == sizeof u"platform.tk" / 2 - 1 &&
+  return zx_window_binding(name) ||
+         (name->length == sizeof u"platform.tk" / 2 - 1 &&
           !memcmp(name->text, u"platform.tk", name->length * 2)) ||
          (name->length == sizeof u"platform.linux.syscall" / 2 - 1 &&
           !memcmp(name->text, u"platform.linux.syscall", name->length * 2)) ||

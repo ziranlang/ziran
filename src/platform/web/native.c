@@ -1,6 +1,7 @@
 #include "zx/heap.h"
 #include "zx/distribution.h"
 #include "service.h"
+#include "../window.h"
 #include "../../ui/pinch.h"
 #include <emscripten.h>
 #include <limits.h>
@@ -780,8 +781,11 @@ static int random_bytes(void *host, unsigned char *bytes, size_t length) {
 static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
                                 size_t count) {
   (void)self;
-  (void)args;
   (void)count;
+  /* JS-executed images keep the program in the browser VM. */
+  if (program_loaded ? r->program.view >= 0 : args[0].number != 0) {
+    zx_register_unsupported_window(r);
+  }
   zx_web_register(r);
   return zx_void();
 }
@@ -814,7 +818,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_start(void) {
   host_started(ok, ok ? 0 : add(&retained, result));
 }
 
-EMSCRIPTEN_KEEPALIVE int zx_web_init(void) {
+EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view) {
   transient.roots.parent = &retained.roots;
   runtime.roots = &transient.roots;
   runtime.write = write;
@@ -828,7 +832,8 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(void) {
   runtime.read_data = read_data;
   runtime.write_data = write_data;
   runtime.explicit_services = 1;
-  return call(zx_native_closure(&runtime, register_modules, NULL, 0), NULL, 0);
+  ZxValue view = zx_boolean(has_view);
+  return call(zx_native_closure(&runtime, register_modules, NULL, 0), &view, 1);
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {

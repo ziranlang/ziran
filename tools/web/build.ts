@@ -80,8 +80,12 @@ export async function buildWeb(
   fs.mkdirSync(output, { recursive: true });
   const providers = new Set(hosted.map((s) => s.artifact));
   const hasC = hosted.some((s) => s.c);
+  // Window imports use the built-in C host, with no module initializer.
   const hasNatives =
-    cExecutor || natives.initializers.length > 0 || program.strings.includes("onPinch");
+    cExecutor ||
+    bindings.natives.size > 0 ||
+    natives.initializers.length > 0 ||
+    program.strings.includes("onPinch");
   const nativeAudio =
     !cExecutor && hasNatives && hosted.some((s) => s.name === "audio");
   const hasLiveProvider = hasMountedService(program);

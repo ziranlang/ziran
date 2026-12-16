@@ -597,6 +597,21 @@ const char *driver_windows_clipboard_source(const char *initializer) {
   return NULL;
 }
 
+/* Carry an intentionally unbound service into the launch descriptor. The
+ * runner still checks every import before running the application. */
+static void record_unbound_service(ZxRuntime *r, HostProviders *providers,
+                                   ZxValue name) {
+  if (!providers) {
+    return;
+  }
+  if (providers->external_services.type != ZX_ARRAY) {
+    providers->external_services = zx_array(r, NULL, 0);
+  }
+  ZxValue key = zx_utf8(r, "external");
+  ZxValue contract = zx_object(r, &key, &name, 1);
+  zx_method(r, providers->external_services, zx_utf8(r, "push"), &contract, 1);
+}
+
 static int services(Driver *d, const char *target, const char *output,
                     int append_sources, HostProviders *providers) {
   ZxProgram *p = &d->runtime->program;
@@ -683,17 +698,7 @@ static int services(Driver *d, const char *target, const char *output,
       directory = service_directory(d, locked, name, providers ? &identity : NULL);
     }
     if (!directory) {
-      /* An external contract is intentionally unbound until the embedding
-       * supplies it. Preserve that distinction in the runner configuration. */
-      if (providers) {
-        ZxRuntime *r = d->runtime;
-        if (providers->external_services.type != ZX_ARRAY) {
-          providers->external_services = zx_array(r, NULL, 0);
-        }
-        ZxValue key = zx_utf8(r, "external");
-        ZxValue contract = zx_object(r, &key, &names.heap->items[i], 1);
-        zx_method(r, providers->external_services, zx_utf8(r, "push"), &contract, 1);
-      }
+      record_unbound_service(d->runtime, providers, names.heap->items[i]);
       continue;
     }
     HostProvider host = {.name = name, .directory = directory, .identity = identity};
@@ -769,9 +774,13 @@ static int services(Driver *d, const char *target, const char *output,
       zx_method(d->runtime, initializers, zx_utf8(d->runtime, "push"), &function, 1);
       continue;
     }
-    if (!strcmp(target, "native") &&
-        (provider.type == ZX_NULL ||
-         (entry.type != ZX_VOID && provider.type == ZX_VOID))) {
+    if (!strcmp(target, "native") && provider.type == ZX_NULL) {
+      /* An explicit null declares this service unavailable on this host. */
+      record_unbound_service(d->runtime, providers, names.heap->items[i]);
+      continue;
+    }
+    if (!strcmp(target, "native") && entry.type != ZX_VOID &&
+        provider.type == ZX_VOID) {
       continue;
     }
     if (zx_truth(get(d, descriptor, "ui")) && p->view < 0 &&

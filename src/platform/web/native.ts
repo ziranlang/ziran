@@ -1135,7 +1135,9 @@ export async function prepareNatives(
     }
     programResources.set(owner.program, indexes);
   }
-  scope((current) => current.result(wasm._zx_web_init()));
+  scope((current) =>
+    current.result(wasm._zx_web_init(Number(host().program.view >= 0)))
+  );
   return {
     pinch() {
       const state = wasm._zx_web_pinch_new();

@@ -328,10 +328,15 @@
   The [176-level replay](plans/zx04/suites/scalar-calls.md) used 9.5% less CPU
   time for moves across ten alternating pairs.
 
-- Start pinned ZX04 guests portably and allow standard Android ARMv7 debug
-  hosts to opt into [adaptive execution](plans/zx04/adaptive-guest.md). After
-  input, compile hot bodies with the shared LLVM backend, publish between
-  calls and cancel outstanding work on close or memory pressure.
+- Start pinned ZX04 guests portably and allow standard Android debug hosts
+  to opt into [adaptive execution](plans/zx04/adaptive-guest.md). After input,
+  compile hot bodies with the shared LLVM backend, publish between calls and
+  cancel outstanding work on close or memory pressure. Verify execution and
+  signed updates on ARMv7 and cross-link the compiler for ARM64.
+
+- Resolve six window imports in Linux and browser UI images. Unsupported
+  requests return false and unavailable state or configuration calls raise
+  named errors. Preserve explicitly unbound Linux services during packaging.
 
 - Share JSON validation between the raw member reader and the new
   `json/diagnostics` entry. The [worked example](examples/core/json.ts) shows

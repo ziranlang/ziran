@@ -38,8 +38,8 @@ counted 1,706,300 and 1,184,066 compiled entries, with zero interpreted calls.
 `ShoveyAnimal` fell from 280,943 entries to 99. `ShoveyBlockingDecoration`
 fell from 95,193 to 34. Both runs allocated 151,579 objects and collected 52
 times. The expanded policy added 7,560 accounted bytes. The cache occupies
-840 bytes per eligible closure on this host. The rendered game and direct
-LÖVE comparison require a separate paired measurement.
+840 bytes per eligible closure on this host. The [rendered game and direct
+LÖVE comparison](shovey-scalar.md) used seven separate pairs.
 
 ## Correctness checks
 

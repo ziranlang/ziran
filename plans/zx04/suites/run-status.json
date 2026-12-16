@@ -111,22 +111,6 @@
       "eligible": 1,
       "rejected": 18
     },
-    "shovey": {
-      "report": "plans/zx04/suites/shovey.json",
-      "sha256": "8c19a2bbf7d199cc71e01411b4ca106eed71db35de28ef0ba636f56f5de54d4d",
-      "measured": "2026-12-16T14:16:35+00:00",
-      "metrics": 26,
-      "alternating_pairs": 7,
-      "levels": 176,
-      "speedup": 1.7045375173750443,
-      "verdict": "missed"
-    },
-    "shovey-phases": {
-      "report": "plans/zx04/suites/shovey-phases.json",
-      "sha256": "de3eead61880ff04fc10ab00b5cfb99ae48bcafa4b18e7ab65ea83262ae08cb1",
-      "measured": "2026-12-16T14:20:01+00:00",
-      "samples_per_runtime": 7
-    },
     "typed-combined": {
       "report": "plans/zx04/suites/typed-combined.json",
       "sha256": "209cef13decee5f352a36e320941f2648e3fdc45e7c3cf7504bf0f8e66575325",
@@ -153,11 +137,43 @@
       "measured_pairs": 10,
       "warmup_pairs": 1,
       "levels": 176
+    },
+    "shovey-1416": {
+      "report": "plans/zx04/suites/shovey.json",
+      "sha256": "8c19a2bbf7d199cc71e01411b4ca106eed71db35de28ef0ba636f56f5de54d4d",
+      "measured": "2026-12-16T14:16:35+00:00",
+      "metrics": 26,
+      "alternating_pairs": 7,
+      "levels": 176,
+      "speedup": 1.7045375173750443,
+      "verdict": "missed"
+    },
+    "shovey": {
+      "report": "site/assets/shovey-benchmarks-linux.json",
+      "sha256": "fbc96aed061399228355f2d8b77c4adf696b0c3e825240ff06e09ddcec677d14",
+      "measured": "2026-12-16T15:22:00+00:00",
+      "metrics": 26,
+      "alternating_pairs": 7,
+      "levels": 176,
+      "speedup": 1.9761313155223417,
+      "verdict": "missed"
+    },
+    "shovey-phases-1416": {
+      "report": "plans/zx04/suites/shovey-phases.json",
+      "sha256": "de3eead61880ff04fc10ab00b5cfb99ae48bcafa4b18e7ab65ea83262ae08cb1",
+      "measured": "2026-12-16T14:20:01+00:00",
+      "samples_per_runtime": 7
+    },
+    "shovey-phases": {
+      "report": "site/assets/shovey-phases-linux.json",
+      "sha256": "ce73dae67432768498b023c2fdef0e8643a4c9a9630158587b8e5b010af6022f",
+      "measured": "2026-12-16T15:22:41+00:00",
+      "samples_per_runtime": 7
     }
   },
   "open": {
     "cleverwasm": "The complete 162-case ZX04 comparison is pending. Two interrupted packaging outcomes remain unknown.",
-    "shovey": "The rendered 2x target was missed. Move processing remains slower than LÖVE."
+    "shovey": "Compare multiple batches for the rendered 2x goal. Move processing remains slower than LÖVE."
   },
   "previous_attempts": {
     "core": [

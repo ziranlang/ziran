@@ -30,6 +30,14 @@
   });
   window.addEventListener("popstate", show);
   window.addEventListener("pageshow", show);
+  function openPackage() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.matches(".packages details")) {
+      target.open = true;
+    }
+  }
+  window.addEventListener("hashchange", openPackage);
+  openPackage();
   show();
   select.closest(".selection").hidden = false;
 })();

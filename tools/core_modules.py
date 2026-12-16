@@ -1,5 +1,5 @@
 """Inspect the SDK module graph and catch copies of shared C functions."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
 import json
@@ -9,10 +9,20 @@ import re
 from packages.cohort import cohort_modules
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ('bytes', 'color', 'crypto', 'csv', 'math', 'statistics', 'text', 'time', 'zip')
-# The archive service uses the file provider. Everything reachable from a
-# core package must remain in this closed set, including future dependencies.
-FOUNDATIONS = {*CORE, 'files', 'host'}
+
+
+def unique_keys(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError('Duplicate key in modules/catalog.json')
+    return result
+
+
+CATALOG = json.loads((ROOT / 'modules/catalog.json').read_text(), object_pairs_hook=unique_keys)
+CORE = CATALOG['core']
+FOUNDATIONS = set(CORE) | set(CATALOG['service'])
+LANGUAGES = {'c99': 'C99', 'ts': 'TypeScript', 'js': 'JavaScript', 'lua': 'Lua',
+             'python': 'Python', 'java': 'Java'}
 IMPORT = re.compile(r'''(?:#\s*include\s*|\b(?:zxv?_import|zxv?_load|require)\s*\(\s*|\b(?:from|import)\s*)["'<]([^"'>\n]+)["'>]''')
 TOKEN = re.compile(r'''//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\w+|[^\s]''', re.S)
 
@@ -50,16 +60,70 @@ def sources(folder):
             yield path
 
 
-def inspect():
+def library_examples(manifests):
+    """Join both existing example inventories by manifest entry, retaining import aliases."""
+    entries = {(manifest['name'], key): f"{slug}/{entry['source']}"
+               for slug, manifest in manifests.items() for key, entry in manifest['entries'].items()
+               if entry['kind'] == 'library'}
+    seen = set()
+    examples = defaultdict(list)
+    for suite in ('module-libraries', 'python-libs'):
+        folder = ROOT / 'examples' / suite
+        sources = defaultdict(dict)
+        for row in json.loads((folder / 'verification.json').read_text())['modules']:
+            name, lang = row['module'], row['language']
+            source = ROOT / row['source']
+            if (lang in sources[name] or not source.is_file()
+                    or source.suffix != {'python': '.py', 'c99': '.c'}.get(lang, '.' + lang)
+                    or not source.resolve().is_relative_to(folder / 'entries')):
+                raise ValueError(f'Invalid or duplicate {suite} example: {name} ({lang})')
+            sources[name][lang] = row['source']
+        for entry in json.loads((folder / 'inventory.json').read_text()):
+            key = entry['package'], entry['entry']
+            name = entry['module']
+            if entries.get(key) != entry['source']:
+                raise ValueError(f'Stale {suite} inventory: {name} ({key})')
+            paths = sources.pop(name, {})
+            if paths.keys() != LANGUAGES.keys():
+                raise ValueError(f'Check the frontend examples for {name}: {paths.keys() ^ LANGUAGES.keys()}')
+            slug = entry['source'].split('/')[0]
+            examples[slug].append((name, paths))
+            seen.add(key)
+        if sources:
+            raise ValueError(f'Unregistered examples in {suite}: {sorted(sources)}')
+    if entries.keys() - seen:
+        raise ValueError(f'Add six-language examples for {sorted(entries.keys() - seen)}')
+    return examples
+
+
+def catalog():
+    """Every pinned SDK package has one role, including packages without benchmarks."""
+    if CATALOG.keys() != {'core', 'service', 'compatibility', 'component'}:
+        raise ValueError('Check the four package roles in modules/catalog.json')
+    counts = Counter(name for group in CATALOG.values() for name in group)
     rows, missing = cohort_modules()
     if missing:
         raise ValueError(f'Missing module checkouts: {missing}')
-    packages = {package: slug for slug, _, package in rows}
-    graph = {}
-    for slug, _, _ in rows:
+    expected = {slug for slug, _, _ in rows}
+    if counts != Counter(expected):
+        raise ValueError(f'Check modules/catalog.json: missing {sorted(expected - counts.keys())}, '
+                         f'unknown or repeated {sorted((counts - Counter(expected)).keys())}')
+    for slug, filename in CORE.items():
         folder = ROOT / 'modules' / slug
-        manifest = json.loads((folder / 'zx-package.json').read_text())
-        graph[slug] = {packages[name] for name in manifest.get('dependencies', {})}
+        source = folder / filename
+        if (source.suffix not in ('.c', '.h') or not source.is_file()
+                or not source.resolve().is_relative_to(folder)):
+            raise ValueError(f'Provide a C99 source or header for {slug}: {filename}')
+    return {slug: json.loads((ROOT / 'modules' / slug / 'zx-package.json').read_text())
+            for slug in sorted(expected)}
+
+
+def inspect(manifests=None):
+    if manifests is None:
+        manifests = catalog()
+    packages = {manifest['name']: slug for slug, manifest in manifests.items()}
+    graph = {slug: {packages[name] for name in manifest.get('dependencies', {})}
+             for slug, manifest in manifests.items()}
     copies = defaultdict(list)
     for slug in graph:
         for path in sources(ROOT / 'modules' / slug):
@@ -100,5 +164,8 @@ def validate(graph, copies):
 
 
 if __name__ == '__main__':
-    for name, row in inspect().items():
+    manifests = catalog()
+    examples = library_examples(manifests)
+    print(f'{len(manifests)} packages, {sum(map(len, examples.values()))} six-language examples')
+    for name, row in inspect(manifests).items():
         print(name, '←', ', '.join(row['consumers']))

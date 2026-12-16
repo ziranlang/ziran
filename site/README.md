@@ -22,10 +22,10 @@ first paint. The site theme and exported Material UI theme are independent.
   in HTML or `c` after the opening Markdown fence. Keep the source as plain text.
   The asset build bundles the Prism grammars in `scripts/site-syntax.js` into
   `assets/syntax.js` and loads them on pages with code samples.
-- `/core` lists measured shared C99 modules. Filter by a direct consumer with
+- `/core` lists all shared C99 modules in [the catalog](../modules/catalog.json). Filter by a direct consumer with
   `/core?consumer=numpy` or inspect a report such as `/core/math`. Run
-  `npm run site:core` to render the index and detail pages from
-  `assets/core-results.json`. Follow the [measurement guide](../tests/benchmarks/core/README.md)
+  `npm run site:core` to render dependencies and frontend examples from the SDK.
+  Dated benchmarks come from `assets/core-results.json`. Follow the [measurement guide](../tests/benchmarks/core/README.md)
   before refreshing that file.
 - `/coverage` compares the saved local measurements. Each report in
   `coverage/<suite>.html` serves its own `/coverage/<suite>` URL for `c`,

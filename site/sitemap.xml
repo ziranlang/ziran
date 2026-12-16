@@ -212,10 +212,20 @@
   <url><loc>https://ziran-lang.org/core/color</loc></url>
   <url><loc>https://ziran-lang.org/core/crypto</loc></url>
   <url><loc>https://ziran-lang.org/core/csv</loc></url>
+  <url><loc>https://ziran-lang.org/core/formula</loc></url>
+  <url><loc>https://ziran-lang.org/core/gltf</loc></url>
+  <url><loc>https://ziran-lang.org/core/http</loc></url>
+  <url><loc>https://ziran-lang.org/core/i18n</loc></url>
+  <url><loc>https://ziran-lang.org/core/json</loc></url>
   <url><loc>https://ziran-lang.org/core/math</loc></url>
+  <url><loc>https://ziran-lang.org/core/namespace</loc></url>
+  <url><loc>https://ziran-lang.org/core/qr</loc></url>
+  <url><loc>https://ziran-lang.org/core/records</loc></url>
+  <url><loc>https://ziran-lang.org/core/rpc</loc></url>
   <url><loc>https://ziran-lang.org/core/statistics</loc></url>
   <url><loc>https://ziran-lang.org/core/text</loc></url>
   <url><loc>https://ziran-lang.org/core/time</loc></url>
+  <url><loc>https://ziran-lang.org/core/ui</loc></url>
   <url><loc>https://ziran-lang.org/core/zip</loc></url>
   <url><loc>https://ziran-lang.org/benchmarks</loc></url>
   <url><loc>https://ziran-lang.org/zx</loc></url>

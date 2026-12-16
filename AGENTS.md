@@ -2,13 +2,17 @@
 
 **One application, one portable `.zx` image.** Build with this checkout’s `./ziran`. Linux uses the native ZX renderer. Web and other targets package the same image. Never wrap a website, embed WebKit or implement another UI for a platform. Fix missing renderer, compiler or module support upstream. Verify the actual installed target and the portable image.
 
+## Before adding or extending a module
+
+Follow [Adding a Ziran module](modules/compatibility.md). First research existing Ziran and upstream C99 code, licenses and portability. Record the reuse decision. Extend the shared core once, keep upstream semantics in the adapter and isolate host I/O. Register every SDK package in [the catalog](modules/catalog.json). Provide runnable examples from every supported frontend, verify affected consumers, run `npm run check:core` and regenerate [the core directory](https://ziran-lang.org/core) with `npm run site:core`.
+
 ## Architecture
 
 - C99 powers the compiler, runtime, UI and all modules. Keep display dependencies out of headless tools and services. See [vision](docs/vision.md) for module boundaries and the Inferno/Limbo-inspired OS goal.
 - Read the [ZX03 specification](plans/zx03/README.md) before compiler, runtime or performance work. Report which app and module bodies actually compiled, separately from the host. Use one optimization path across frontends. For [Shovey](plans/zx03/acceptance.md), compare validated Linux launch-to-exit medians against stock LÖVE with LuaJIT in the same run. Keep the 2× goal open until twice Ziran’s median fits within LÖVE’s. Report core suites, phases and regressions separately.
-- Each `modules/` entry publishes typed C exports through `zxv_export` in `zx_module_init` ([C99](docs/c99.md)). UI uses `zx_ui_element` from `src/zx/ui/builder.h`. C, TS/TSX and Lua import the same portable implementation. CSS stays CSS. Port touched TS modules to C. No `.zi` files. Share functionality through dependency headers. Generate declarations with `npm run bindings`.
+- Each `modules/` entry publishes typed C exports through `zxv_export` in `zx_module_init` ([C99](docs/c99.md)). UI uses `zx_ui_element` from `src/zx/ui/builder.h`. C99, TypeScript, JavaScript, Lua, Python and Java share one portable implementation. CSS stays CSS. Port touched TS modules to C. No `.zi` files. Share functionality through dependency headers. Generate declarations with `npm run bindings`.
 - Platform I/O uses explicit host interfaces. Keep one `native.json` across providers. Existing `native("name")` bindings remain for migration and host operations. Platform-only implementations behind portable signatures are insufficient.
-- Follow the [compatibility guide and task prompts](modules/compatibility.md). Trace existing modules before porting. Preserve API names, state and errors in thin C99 adapters. Optimize once in the owning module. Verify general ZX improvements with another consumer.
+- Optimize once in the owning module. Verify general ZX improvements with another consumer.
 
 ## Coverage and UI
 

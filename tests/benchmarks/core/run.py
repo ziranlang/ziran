@@ -126,8 +126,15 @@ def main():
     mode.add_argument('--output', type=Path, help='Measure Linux, reference and Chromium in a new report')
     args = parser.parse_args()
     os.chdir(ROOT)
-    graph = core_modules.inspect()
+    manifests = core_modules.catalog()
+    core_modules.library_examples(manifests)
+    graph = core_modules.inspect(manifests)
+    clients = sorted(p.stem for p in (HERE / 'clients').glob('*.py'))
+    if set(clients) - graph.keys():
+        raise ValueError('Benchmark clients must name registered core modules')
     old = json.loads(BASELINE.read_text()) if args.check else None
+    if old and set(clients) != old['cases'].keys():
+        raise ValueError('Core benchmark clients differ from the recorded baseline')
     revisions = {key: output('git', '-C', 'modules/' + key, 'rev-parse', 'HEAD').decode().strip() for key in graph}
     cpu = next((line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines()
                 if line.startswith('model name')), '')
@@ -142,14 +149,14 @@ def main():
         work = Path(temp)
         tools = [Path(shutil.copy2(ROOT / 'build' / name, work)) for name in ('ziran-compile', 'ziran-run')]
         direct(work)
-        records = {name: measure(work, name, old['cases'][name] if old else None) for name in graph}
+        records = {name: measure(work, name, old['cases'][name] if old else None) for name in clients}
         report = dict(cpu=cpu, cases=records)
         if old is not None:
             compare(old, report)
             print('ZX output and work budgets passed.', 'Matched CPU, timing checked.' if cpu and cpu == old['cpu']
                   else 'Different CPU, no wall-time comparison.')
             return
-        browser = output('node', HERE / 'browser.mjs', work, *graph).decode().strip()
+        browser = output('node', HERE / 'browser.mjs', work, *clients).decode().strip()
         if core_modules.inspect() != graph:
             raise ValueError('Module graph changed during measurement')
         for key, revision in revisions.items():

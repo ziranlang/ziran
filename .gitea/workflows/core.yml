@@ -6,6 +6,14 @@ on:
       - .gitea/workflows/core.yml
       - .gitmodules
       - modules/**
+      - examples/module-libraries/**
+      - examples/python-libs/**
+      - scripts/site_core.py
+      - scripts/site_core_links.py
+      - site/assets/core.css
+      - site/assets/core.js
+      - site/core.html
+      - site/core/**
       - src/**
       - tests/benchmarks/core/**
       - tests/benchmarks/modules/peak.c
@@ -28,3 +36,7 @@ jobs:
       - run: npm ci
       - name: Check dependencies, shared algorithms, output and performance budgets
         run: npm run check:core
+      - name: Verify the core directory matches the SDK
+        run: |
+          npm run site:core
+          git diff --exit-code -- site/core.html site/core/ site/sitemap.xml

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- List all registered C99 cores, direct consumers and six-language SDK examples
+  in the [core directory](site/core.html). Check package roles and example
+  coverage when modules change. Document [how to reuse and add modules](modules/compatibility.md).
+
 - Stop TypeScript type-argument lookahead at enclosing expression delimiters,
   so comparisons before callbacks with escaped regular expressions compile.
 - Replace `zx2c` and generated application C with LLVM IR. Native builds

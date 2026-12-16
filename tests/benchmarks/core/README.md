@@ -1,9 +1,18 @@
 # Shared C99 checks and client benchmarks
 
-The [core directory](../../../site/core.html) covers nine shared modules.
-Open a module to see its direct check, a client comparison, its dependencies
-and the packages that use it. The report describes a dated run. The
-[compatibility inventories](../../coverage/README.md) measure public APIs separately.
+The [core directory](../../../site/core.html) lists every core registered in
+[the SDK catalog](../../../modules/catalog.json). All entries link to source
+and frontend examples. Only measured clients have performance reports.
+The [compatibility inventories](../../coverage/README.md) measure public APIs separately.
+
+## Add a benchmark
+
+Follow the [module guide](../../../modules/compatibility.md) first. Add a direct
+C99 check to `direct.c` or an equivalent ZX check in `run.py`. Add a deterministic
+`clients/NAME.py` workload with 16 observations and a matching `BENCHMARKS` entry
+in `scripts/site_core.py`. Record a fresh comparison below, inspect each result
+and review changes to the baseline. Keep all existing clients. A new core
+appears in the directory even before it has a measured workload.
 
 ## Reproduce a measurement
 
@@ -39,7 +48,8 @@ Keep consumer links in sync with the [coverage generator](../../../scripts/site_
 
 ## Check the current SDK
 
-`npm run check:core` runs the graph checks and direct checks, then builds current
+`npm run check:core` checks each package role and the six example source paths for
+every library entry. It runs graph and direct checks, then builds current
 ZX clients. It checks the source digests and saved reference output, without
 rerunning Chromium or NumPy. A new workload needs a fresh reference capture.
 The job flags increases above 20% in allocated objects, accounted bytes or
@@ -50,8 +60,8 @@ review. It varies across hosts and has no automatic threshold.
 [The graph check](../../../tools/core_modules.py) reads manifests and literal
 source references in the SDK module cohort. It excludes examples, tests,
 benchmarks, generated declarations and vendored sources. Dynamic loads may
-need manual review. Cycles and dependencies from core or its file and host
-providers into adapters fail the check. The copy check compares complete C
+need manual review. Cycles and dependencies from core or the service
+packages into adapters fail the check. The copy check compares complete C
 function bodies across packages when at least one belongs to core. It ignores
 comments, whitespace and the function name and requires at least 80 tokens.
 It cannot identify every equivalent algorithm or detect all renamed variables.

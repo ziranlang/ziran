@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the shared module directory from a verified core benchmark report."""
+"""Render the SDK dependency graph and attach separately measured benchmarks."""
 from html import escape
 import json
 import re
@@ -13,38 +13,39 @@ from site_assets import SITE, version_assets
 
 ROOT = SITE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-from core_modules import CORE
+from core_modules import CATALOG, CORE, LANGUAGES, catalog, inspect, library_examples
 
 GIT = 'https://git.waozi.xyz/ziran/'
-BENCH = GIT + 'ziran/src/branch/master/tests/benchmarks/core/'
+SDK = GIT + 'ziran/src/branch/master/'
+BENCH = SDK + 'tests/benchmarks/core/'
 # The descriptions name exactly what the direct check and the separate
 # adapter client exercise. Neither is an inventory of every public operation.
-MODULES = {
-    'bytes': ('Binary formats', 'Base64, IEEE 754 floats, byte order and percent encoding', 'ieee754.h',
+BENCHMARKS = {
+    'bytes': ('Binary formats', 'Base64, IEEE 754 floats, byte order and percent encoding',
               'Checked all 65,536 binary16 bit patterns across byte orders, including NaNs.',
               'struct.pack', 'Pack half, double and single precision numbers in big-endian order.'),
-    'color': ('Color conversion', 'RGB, HSV, HLS and YIQ conversion', 'ziran_color.h',
+    'color': ('Color conversion', 'RGB, HSV, HLS and YIQ conversion',
               'Round-tripped 1,000 RGB samples through three color spaces within 10⁻¹² per channel.',
               'colorsys.rgb_to_hsv', 'Convert a red-channel gradient to HSV and compare rounded channels.'),
-    'crypto': ('Hashing', 'MD5, SHA-1, SHA-2 and HMAC', 'sha512.h',
+    'crypto': ('Hashing', 'MD5, SHA-1, SHA-2 and HMAC',
                'Compared all 64 bytes of SHA-512 for “abc” with Python hashlib. This is a single test vector.',
                'random.seed', 'Hash Unicode seeds and draw a 32-bit value from each resulting random stream.'),
-    'csv': ('Delimited text', 'CSV and TSV parsing, quoting and formatting', 'csv.c',
+    'csv': ('Delimited text', 'CSV and TSV parsing, quoting and formatting',
             'Called the C parser directly in ZX and verified quoted commas, doubled quotes, CRLF and a trailing empty field.',
             'csv.reader', 'Read four fields per record, including embedded commas and doubled quotes.'),
-    'math': ('Linear algebra', 'Matrix products, LU factorization, QR and SVD', 'ziran_linalg.h',
+    'math': ('Linear algebra', 'Matrix products, LU factorization, QR and SVD',
              'Checked determinants and solved 65 two-by-two systems with pivoted LU within 10⁻¹⁰.',
              'numpy.linalg.det', 'Calculate and round determinants for a series of three-by-three matrices.'),
-    'statistics': ('Statistical methods', 'Covariance, density kernels and MT19937', 'moments.h',
+    'statistics': ('Statistical methods', 'Covariance, density kernels and MT19937',
                    'Checked a symmetric correlation matrix with perfect negative correlation and the first MT19937 word for seed 42.',
                    'statistics.covariance', 'Calculate sample covariance for paired observations and compare the scaled results.'),
-    'text': ('Text processing', 'URI resolution, UTF-8, regular expressions and string building', 'uri.h',
+    'text': ('Text processing', 'URI resolution, UTF-8, regular expressions and string building',
              'Checked URI component boundaries and resolved a path containing both parent and current directory segments.',
              'urllib.parse.urljoin', 'Resolve relative references with a query and fragment against an HTTPS base.'),
-    'time': ('Calendar arithmetic', 'Gregorian dates, weekdays and ordinal conversion', 'gregorian.h',
+    'time': ('Calendar arithmetic', 'Gregorian dates, weekdays and ordinal conversion',
              'Round-tripped all 3,652,059 dates in years 1–9999 and checked their weekdays and Unix day offsets.',
              'datetime.date', 'Compare March 1 ordinals and weekdays at 25-year intervals starting in 1800.'),
-    'zip': ('Compression', 'DEFLATE, gzip and CRC-32 checksums', 'deflate.c',
+    'zip': ('Compression', 'DEFLATE, gzip and CRC-32 checksums',
             'Verified the CRC-32 check value for “123456789” in one pass and in two successive chunks.',
             'zlib.crc32', 'Compute the CRC-32 checksum of a nine-byte message with different starting values.')
 }
@@ -52,9 +53,34 @@ MODULES = {
 
 def links(names):
     def anchor(name):
-        url = '/core/' + name if name in CORE else GIT + name
+        url = '/core/' + name if name in CORE else '/core#package-' + name
         return f'<a href="{url}">{escape(name)}</a>'
-    return ' '.join(map(anchor, names)) or 'No other SDK module required.'
+    return ' '.join(map(anchor, names))
+
+
+def example_links(entries):
+    rows = []
+    for name, paths in entries:
+        links = ' '.join(f'<a href="{SDK}{escape(paths[lang])}">{title}</a>'
+                         for lang, title in LANGUAGES.items())
+        rows.append(f'<div class="example"><code>{escape(name)}</code><div class="tags">{links}</div></div>')
+    return ''.join(rows)
+
+
+def package_index(graph, examples):
+    sections = []
+    for role, title in [('compatibility', 'Compatibility libraries'), ('service', 'Platform services'),
+                        ('component', 'SDK components')]:
+        rows = []
+        for name in CATALOG[role]:
+            dependencies = [key for key, row in graph.items() if name in row['consumers']]
+            uses = f'<div class="tags">Uses {links(dependencies)}</div>' if dependencies else ''
+            report = f'<a href="/coverage/{REPORTS[name]}">Coverage</a>' if name in REPORTS else ''
+            rows.append(f'''<details id="package-{name}"><summary>{name}</summary>
+                <div class="tags"><a href="{GIT}{name}">Source ↗</a>{report}</div>{uses}
+                {example_links(examples[name])}</details>''')
+        sections.append(f'<section><h3>{title}</h3>{"".join(rows)}</section>')
+    return ''.join(sections)
 
 
 def page(name, title, description, body):
@@ -82,14 +108,17 @@ def timing(row, key):
     return median(row['timings'][key]['samples_ms'])
 
 
-def overview(data):
-    graph = data['graph']
+def overview(data, graph, manifests, examples):
     consumers = sorted({c for item in graph.values() for c in item['consumers']})
     options = ''.join(f'<option>{escape(c)}</option>' for c in consumers)
     cards = []
     maximum = max(len(item['consumers']) for item in graph.values())
     for name in CORE:
-        topic, intro, _, _, call, _ = MODULES[name]
+        intro = escape(manifests[name]['description'])
+        evidence = '<span>Source and examples</span>'
+        if name in BENCHMARKS:
+            _, intro, _, call, _ = BENCHMARKS[name]
+            evidence = f'<code>{call}</code><span class="check">✓ 2 targets</span>'
         users = graph[name]['consumers']
         count = len(users)
         cells = ''.join(f'<i class="{"used" if i < count else ""}"></i>' for i in range(maximum))
@@ -98,38 +127,53 @@ def overview(data):
           <p>{intro}</p>
           <div class="usage"><span>{count} direct {'consumer' if count == 1 else 'consumers'}</span>
           <div class="strips" aria-hidden="true">{cells}</div></div>
-          <div class="probe"><code>{call}</code><span>✓ 2 targets</span></div></a>''')
+          <div class="probe">{evidence}</div></a>''')
     return page('', 'Core modules', 'Explore shared C99 algorithms, their consumers and measured performance.', f'''
     <header class="intro-band"><div><p class="eyebrow">Ziran SDK · C99</p><h1>Core modules</h1>
-    <p>Explore the algorithms behind Ziran’s compatibility libraries. Each report shows direct checks, measured client performance and the packages that reuse the code.</p></div>
+    <p>Find shared C99 code before writing a new library. Explore {len(CORE)} core modules, see who uses them and open examples in six languages.</p></div>
     <div class="route"><p class="eyebrow">One shared implementation</p>
     <div><a href="/coverage/struct">struct</a><a href="/coverage/numpy">NumPy</a></div>
     <svg viewBox="0 0 240 30" width="240" height="30" aria-hidden="true"><path d="M60 0v6q0 8 8 8h104q8 0 8-8V0M120 14v15m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
     <a href="/core/bytes">bytes · IEEE 754</a></div></header>
     <div class="controls"><div><h2>Shared implementations</h2>
-    <p class="muted">Each filled segment represents one direct consumer.</p></div>
+    <p class="muted">Each filled segment represents one direct consumer. <a href="#examples">Browse all SDK examples ↓</a></p></div>
     <div class="selection" hidden><label for="consumer">Used by</label><select id="consumer"><option value="">All packages</option>{options}</select>
     <output id="count" aria-live="polite">{len(CORE)} modules</output></div></div>
     <div class="directory">{''.join(cards)}</div>
-    <section class="notes"><h2>How to read the reports</h2>
-    <p>Package manifests and source imports identify direct dependencies. Each workload runs on Linux and in Chromium using the same ZX image. Check the <a href="/coverage">compatibility inventories</a> for API pass rates.</p>
-    <p>Snapshot from {data['measured'][:10]} UTC · <a href="{BENCH}">Measurement method and source</a></p></section>''')
+    <section id="examples" class="notes"><h2>Examples by package</h2>
+    <p>Open a core module above or choose a package below for C99, TypeScript, JavaScript, Lua, Python and Java examples. Each example exercises specific operations. Check the <a href="/coverage">coverage reports</a> for API results.</p>
+    <div class="directory packages">{package_index(graph, examples)}</div></section>
+    <section class="notes"><h2>Adding a module</h2>
+    <p>Start with the <a href="{SDK}modules/compatibility.md">contributor guide</a>. Dependencies come from SDK manifests and source imports. The {len(data['cases'])} benchmark reports compare the same ZX image on Linux and in Chromium.</p>
+    <p>Benchmarks from {data['measured'][:10]} UTC · <a href="{BENCH}">Measurement method and source</a></p></section>''')
 
 
-def detail(name, data):
-    topic, intro, file, direct, client, workload = MODULES[name]
-    row, graph = data['cases'][name], data['graph'][name]
+def detail(name, data, graph, manifest, examples):
     users = graph['consumers']
+    reports = sorted({REPORTS[u] for u in users + [name] if u in REPORTS})
+    related = ' '.join(f'<a href="/coverage/{key}">{key}</a>' for key in reports)
+    connections = f'''<section class="connections"><div><h2>Used by {len(users)} {'package' if len(users)==1 else 'packages'}</h2>
+    <div class="tags">{links(users) or 'No direct SDK consumers.'}</div></div>
+    <div><h2>Direct dependencies</h2><div class="tags">{links(graph['requires']) or 'No other SDK module required.'}</div></div></section>
+    <section class="notes"><h2>Examples in six languages</h2>{example_links(examples)}</section>
+    <section class="notes"><h2>Related compatibility reports</h2><div class="tags">{related or '<a href="/coverage">All compatibility reports</a>'}</div></section>'''
+    file = CORE[name]
+    if name not in BENCHMARKS:
+        intro = manifest['description']
+        return page(name, f'{name} · Core modules', intro, f'''
+        <header class="intro-band"><div><a href="/core">← Core modules</a>
+        <h1>{name}</h1><p>{escape(intro)}</p></div><div class="source"><p class="eyebrow">C99 source</p>
+        <a href="{GIT}{name}/src/branch/master/{file}">{file} ↗</a>
+        <a href="{GIT}{name}/src/branch/master/zx-package.json">Package manifest ↗</a></div></header>
+        {connections}<p class="muted">No client benchmark recorded for this module.</p>''')
+    row = data['cases'][name]
+    topic, intro, direct, client, workload = BENCHMARKS[name]
     revision = data['revisions'][name]
     source = f'{GIT}{name}/src/commit/{revision}/{file}'
     reference = f'CPython {data["python"]}' + (f' + NumPy {data["numpy"]}' if name == 'math' else '')
     check = 'direct-csv.c' if name == 'csv' else 'direct.c'
     times = {'ZX interpreter':timing(row,'zx'), 'CPython':timing(row,'reference')}
     bars = ''.join(f'<div class="bar"><span>{label}</span><div><i style="width:{100 * ms / max(times.values()):.3f}%"></i></div><b>{ms:.2f} ms</b></div>' for label,ms in times.items())
-    reports = sorted({REPORTS[u] for u in users if u in REPORTS})
-    related = ' '.join(f'<a href="/coverage/{key}">{key}</a>' for key in reports)
-    if not related:
-        related = '<a href="/coverage">All compatibility reports</a>'
     return page(name, f'{name} · Core modules', intro, f'''
     <header class="intro-band"><div><a href="/core">← Core modules</a>
     <h1>{name}</h1><p>{intro}</p></div><div class="source"><p class="eyebrow">{topic}</p>
@@ -148,25 +192,27 @@ def detail(name, data):
     <div><dt>ZX object allocations</dt><dd>{row['heap']['allocated_objects']:,}</dd></div>
     <div><dt>ZX peak objects</dt><dd>{row['heap']['peak_objects']:,}</dd></div></dl>
     <small>Memory covers the whole client process. ZX object counts come from a separate profiling run.</small></section></div>
-    <section class="connections"><div><h2>Used by {len(users)} {'package' if len(users)==1 else 'packages'}</h2><div class="tags">{links(users)}</div></div>
-    <div><h2>Direct dependencies</h2><div class="tags">{links(graph['requires'])}</div></div></section>
-    <section class="notes"><h2>Related compatibility reports</h2><div class="tags">{related}</div>
+    {connections}
+    <section class="notes"><h2>Benchmark environment</h2>
     <p>{data['measured'][:10]} UTC · Linux {data['machine']} · {escape(data['cpu'])} · <a href="{BENCH}">Method</a></p>
     <details><summary>ZX image SHA-256</summary><code>{row['image_sha256']}</code></details></section>''')
 
 
 def render():
     data = json.loads((SITE / 'assets/core-results.json').read_text())
-    if set(data['cases']) != set(CORE) or set(MODULES) != set(CORE):
+    manifests = catalog()
+    examples = library_examples(manifests)
+    graph = inspect(manifests)
+    if data['cases'].keys() != BENCHMARKS.keys() or not BENCHMARKS.keys() <= CORE.keys():
         raise ValueError('Check the core module inventory')
-    consumers = {user for item in data['graph'].values() for user in item['consumers']}
-    if REPORTS.keys() - consumers:
-        raise ValueError(f'Unknown report consumers: {REPORTS.keys() - consumers}')
+    if REPORTS.keys() - manifests.keys():
+        raise ValueError(f'Unknown report consumers: {REPORTS.keys() - manifests.keys()}')
     for name, row in data['cases'].items():
         if (row['image_sha256'] != row['web']['client-web.zx'] or len(row['stdout'].splitlines()) != 16
                 or any(len(row['timings'][k]['samples_ms']) != 9 for k in ('zx', 'reference'))):
             raise ValueError(f'Incomplete measurement for {name}')
-    pages = [overview(data), *(detail(name,data) for name in CORE)]
+    pages = [overview(data, graph, manifests, examples)]
+    pages.extend(detail(name, data, graph[name], manifests[name], examples[name]) for name in CORE)
     sitemap = SITE / 'sitemap.xml'
     xml = re.sub(r'  <url><loc>https://ziran-lang.org/core(?:/[^<]+)?</loc></url>\n', '', sitemap.read_text())
     marker = '  <url><loc>https://ziran-lang.org/modules</loc></url>\n'

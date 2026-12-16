@@ -1,47 +1,103 @@
-# Adding a compatible API to Ziran
+# Adding a Ziran module
 
-Start with one call a real client makes. Identify the upstream version, the
-inputs, the observable result and the existing Ziran code that can produce it.
-The unit of reuse is a capability. The unit of coverage is a public contract.
-For example, [raygui](https://git.waozi.xyz/ziran/raylib/src/branch/master/RAYGUI.md)
-uses raylib for drawing. The two APIs have separate entries in
-[one package](https://git.waozi.xyz/ziran/raylib/src/branch/master/zx-package.json)
-and separate compatibility scores.
+Start with a real call. Describe the input, expected value or error, and a second
+caller that could use the same operation. Then find the code that should own it.
+Use this guide for new SDK packages, entries and compatibility features.
 
-## Where the code belongs
+## 1. Research existing C99 code before implementing
 
-| Question | Where to make the change |
+1. Look up the operation in the [core directory](https://ziran-lang.org/core)
+   and [SDK catalog](README.md). Inspect the actual headers, C sources, manifests
+   and callers. Run `python3 tools/core_modules.py` to see direct consumers.
+   Search for the underlying operation as well as the upstream API name.
+2. Check the upstream implementation and established C libraries. Compare the
+   exact behavior, license, attribution, dependency cost, bounded memory use,
+   portability to ZX and support on the intended hosts. Check error paths and
+   available test vectors. A system library can provide host I/O but cannot
+   replace a portable algorithm on other targets.
+3. Record the sources and versions you checked, their licenses, which code you
+   will reuse and the remaining gap in the change description. Prefer calling
+   an existing owner, then extending it. If a reusable operation is buried in
+   an adapter, move it to a neutral core and switch both callers to it. Create
+   a new core only when no existing owner fits. Preserve upstream notices and
+   fix dependencies in their source repositories.
+
+## 2. Choose the owner
+
+Give each package one primary role in [catalog.json](catalog.json). An export
+is an API boundary. One package can provide several entries.
+
+| Role | Owns | Example |
+| --- | --- | --- |
+| `core` | Reusable C99 data structures, algorithms and protocols with language-independent inputs and outputs | `bytes/ieee754.h`, `math/ziran_linalg.h`, `http/validation.h` |
+| `service` | Explicit host operations and their portable client contracts | File pickers, audio devices, sockets |
+| `compatibility` | Upstream names, defaults, shapes, state, exceptions and error timing | Requests, NumPy, raylib |
+| `component` | Composition of existing capabilities into a reusable feature | Charts, icons, boards |
+
+For example, [Requests](https://ziran-lang.org/core?consumer=requests) owns
+session defaults and response objects. It imports `http/client.c` for transport,
+`text/utf8.c` for encoding and `bytes` for byte operations. A new client should
+call those modules directly. [NumPy](https://ziran-lang.org/core?consumer=numpy)
+owns array shapes and dtype rules. Its dense operations use `math/ziran_linalg.h`,
+its date conversion uses `time/gregorian.h` and its binary I/O shares
+`bytes/ieee754.h` with `struct`.
+
+Keep the graph acyclic. Core and service packages may depend only on other
+cores and services. Isolate device I/O in providers behind one contract. Keep
+language syntax in the frontend and upstream API choices in the adapter. Do not
+put library names or special cases into the compiler or execution engine.
+
+## 3. Register the shared implementation
+
+- Follow [the repository workflow](repositories.md#source-development). Use a
+  public `ziran/NAME` repository and pin it under `modules/NAME` in this SDK.
+  Update [the catalog](README.md) and [repository list](repositories.md).
+- In `zx-package.json`, declare the library entries, dependencies, shared
+  headers, required assets and license. Keep host providers behind the same
+  public entry. Export typed values through [zxv_export in zx_module_init](../docs/c99.md#typed-exports-and-generated-bindings).
+  Run `npm run bindings -- modules/NAME` and `npm run bindings:check -- modules/NAME`.
+- For a core, add `"NAME": "source.c"` or its public C header to `core` in
+  `catalog.json`. The source path is relative to the package. Other roles list
+  package names. Keep each list sorted. Use a clear package description because
+  the directory shows it to developers.
+- Link an existing compatibility report in [site_core_links.py](../scripts/site_core_links.py).
+  Follow the [coverage instructions](#when-to-change-coverage) for new APIs.
+
+## 4. Verify every language and publish the evidence
+
+Use one C99 implementation from C99, TypeScript, JavaScript, Lua, Python and
+Java. Each client must call the entry and assert an observable result. Thin
+bindings may convert values. Keep algorithms and expected answers out of the
+bindings. Exercise failures, boundary values and an existing consumer as well.
+
+| Entry | Where to add examples |
 | --- | --- |
-| What does the caller expect? | The C99 adapter owns public names, signatures, defaults, units, state transitions, resource lifetimes and error timing. Preserve existing callers. |
-| Would another API need the same operation? | Search the [module catalog](README.md) and dependency headers. Extend the owning module or extract a shared primitive there. Keep upstream types out of its contract. |
-| Does the operation require a platform service? | Put only the platform operation behind an explicit host interface. Keep portable logic in ZX and graphical dependencies optional. |
-| Is execution slow across unrelated modules? | Profile the shared ZX compiler or runtime. Keep API names and special cases out of the execution core. |
+| Python import, alias or builtin support entry | [python-libs](../examples/python-libs/README.md) using `cases.py` and the import inventory |
+| Every other SDK library entry | [module-libraries](../examples/module-libraries/README.md) using the relevant `specs_*.py` |
 
-If a useful operation exists only inside another adapter, move it behind a
-shared interface and have both adapters call it. Verify the original caller
-as well as the new one. For a speedup, compare equivalent workloads before
-and after on the same runner and execution tier. Check output parity first.
+Follow the selected guide to generate, run and report the matrix. For a focused
+check, use the corresponding verifier with `--module http/text` or `--module requests`
+and a fresh `--output` directory outside the checkout. Omit `--language` to run
+all six. Keep failed, limited and unexercised cases visible. Refresh a complete
+matrix from verified output. Never edit generated results to mark a pass.
 
-Use the [public module repository and pinning workflow](repositories.md).
-Register the C entry in `zx-package.json`, publish typed values with
-[`zxv_export` in `zx_module_init`](../docs/c99.md#typed-exports-and-generated-bindings)
-and generate declarations with `npm run bindings -- modules/NAME`. Verify with
-`npm run bindings:check -- modules/NAME`. Exercise the entry through a client
-built with `./ziran` on the native and browser runners. Report which frontends
-and targets actually ran. A native provider alone cannot establish portability.
+Run these commands from the main repository after updating the examples.
 
-## Shared core modules
+```sh
+python3 tools/core_modules.py
+npm run check:core
+npm run site:core
+python3 scripts/site_links.py
+```
 
-Language frontends resolve calls to compatibility adapters. Adapters call
-shared C99 modules, which use the portable runtime and explicit host services.
-Keep this direction acyclic. A shared module must never import its adapters.
-For example, both Python `struct` and NumPy use `bytes/ieee754.h` for floating-point
-encoding. The adapters own their respective argument checks and errors.
+Check the module, its callers and the six example links on `/core`. For a new
+benchmark follow the [measurement guide](../tests/benchmarks/core/README.md).
+Verify the same `.zx` image on Linux and in Chromium for portable behavior.
+Report which language, host and operation each check actually covered.
 
-Run `npm run check:core` to check dependency direction, cycles, copied C functions,
-client output and performance budgets. The [core measurement guide](../tests/benchmarks/core/README.md)
-explains the checks and how to add evidence to the [core directory](../site/core.html).
-Keep direct algorithm checks separate from public API coverage totals.
+Push the verified module first, then commit its SDK pin, catalog, evidence,
+regenerated directory and Unreleased note. Follow the [website workflow](../site/README.md#deployment)
+when publishing. A push alone does not update the public directory.
 
 ## When to change [coverage](https://ziran-lang.org/coverage)
 
@@ -79,9 +135,9 @@ Keep direct algorithm checks separate from public API coverage totals.
 ### Implement or extend an API
 
 > Implement [API, version and operations] for [client] using Ziran's
-> `modules/compatibility.md`. Trace one call, identify the existing owners and
-> reuse their C99 primitives. Keep API-specific semantics in the adapter. Ship
-> the registered entry, generated bindings and a runnable client. Verify the
+> `modules/compatibility.md`. Research existing SDK and upstream C99 code first.
+> Record sources, licenses and the reuse decision. Trace one call and reuse the owning primitives. Keep API-specific semantics in the adapter. Ship
+> the registered entry, generated bindings and clients in all six languages. Verify the
 > requested behavior and an existing consumer. Report gaps by operation and target.
 
 ### Measure compatibility

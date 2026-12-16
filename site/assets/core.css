@@ -169,7 +169,7 @@ dl > div {
   font-size: 0.8rem;
   gap: 0.35rem;
 }
-.probe span,
+.probe .check,
 .check {
   color: var(--good);
   font-weight: 750;
@@ -304,4 +304,41 @@ footer {
   footer {
     gap: 0.85rem;
   }
+}
+.module[hidden] {
+  display: none;
+}
+.packages {
+  margin-top: 1.4rem;
+  align-items: start;
+}
+.packages section,
+.example {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.packages details {
+  border-bottom: 1px solid var(--line);
+  padding: 0.7rem 0;
+  scroll-margin-top: 6rem;
+}
+.packages summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.packages details:target > summary,
+.packages summary:hover {
+  color: var(--accent);
+}
+.example {
+  padding: 0.85rem 0;
+}
+.example + .example {
+  border-top: 1px solid var(--line);
+}
+.example .tags {
+  margin-top: 0.4rem;
+}
+.example .tags a {
+  font-size: 0.85rem;
 }

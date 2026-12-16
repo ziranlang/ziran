@@ -6,6 +6,7 @@ import ts from "typescript";
 import { freeze } from "../freeze.ts";
 import { tkinterBehavior } from "../tkinter/run.ts";
 import { SUITE_CASES, type Probe } from "./cases.ts";
+import { buildJavaDriver } from "./java.ts";
 
 type Result = {
   id: string;
@@ -258,18 +259,6 @@ function buildCDriver(
   }
   lines.push("  return 0;");
   lines.push("}");
-  lines.push("static Value _run(Value context, Value arguments) {");
-  lines.push("  (void)context; (void)arguments;");
-  for (let i = 0; i < probes.length; i++) {
-    lines.push(`  _case_${i}();`);
-  }
-  lines.push("  return zxv_undefined();");
-  lines.push("}");
-  lines.push("static void zx_module_init(void) {");
-  lines.push("  Value api = zxv_object();");
-  lines.push('  zxv_set(api, zxv_string("run"), zxv_bind(_run, zxv_undefined()));');
-  lines.push('  zxv_export("Probe", api, "{ run(): void }");');
-  lines.push("}");
   return lines.join("\n") + "\n";
 }
 
@@ -406,11 +395,6 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
     (httpBase ? `#define HTTP_BASE ${endpoint}\n` : "") +
       buildCDriver(root, spec.mods, spec.probes)
   );
-  fs.writeFileSync(
-    javaFile,
-    "import coverage.Probe;\npublic class Main {\n  public static void main(String[] args) { Probe.run(); }\n}\n"
-  );
-  fs.writeFileSync(path.join(dir, "java.bindings"), "coverage.Probe ./probe.c\n");
 
   const backendOutputs: Record<string, string[]> = {};
   const backendErrors: Record<string, string> = {};
@@ -448,6 +432,14 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
     [
       "java-zx",
       () => {
+        const java = buildJavaDriver(root, spec.mods, spec.probes, httpBase);
+        fs.writeFileSync(javaFile, java.source);
+        fs.writeFileSync(path.join(dir, "java_imports.c"), java.imports);
+        fs.writeFileSync(path.join(dir, "java.bindings"), java.bindings);
+        fs.copyFileSync(
+          path.join(root, "tests/coverage/pylibs/java_values.c"),
+          path.join(dir, "java_values.c")
+        );
         compile(javaFile, javaImg);
         return runTarget(runner, [javaImg]).trimEnd().split("\n");
       }

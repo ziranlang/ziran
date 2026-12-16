@@ -1,3 +1,17 @@
+/* Intl.Locale instances expose their canonical language tag through their
+ * bound toString method. Share its conversion with primitive methods. */
+static ZxValue locale_text(ZxRuntime *r, ZxValue value) {
+  return value.type == ZX_OBJECT ? zx_call(r, read_field(r, value, "toString"), NULL, 0)
+                                 : value;
+}
+
+static ZxValue first_locale(ZxRuntime *r, ZxValue locale) {
+  if (locale.type == ZX_ARRAY) {
+    locale = locale.heap->length ? locale.heap->items[0] : zx_void();
+  }
+  return locale_text(r, locale);
+}
+
 /* ICU supplies locale data and Unicode algorithms. Resolve its versioned C
  * entry points on Linux as for Date's time zone names. A runtime owns the
  * intrinsic objects. No mutable locale settings are process-wide. */
@@ -66,9 +80,7 @@ static ZxValue intl_tag(ZxRuntime *r, const char *id) {
 }
 
 static void intl_locale_id(ZxRuntime *r, ZxValue value, ZxValue options, char id[512]) {
-  if (value.type == ZX_OBJECT) {
-    value = zx_call(r, read_field(r, value, "toString"), NULL, 0);
-  }
+  value = locale_text(r, value);
   if (value.type != ZX_STRING) {
     property_error(r, "expected a locale identifier");
   }

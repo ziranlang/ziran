@@ -204,7 +204,8 @@ function render(type: ts.Type): string {
     return `Promise<${render(checker.getTypeArguments(type as ts.TypeReference)[0])}>`;
   }
   if (checker.isArrayType(type)) {
-    return `Array<${render(checker.getTypeArguments(type as ts.TypeReference)[0])}>`;
+    const container = type.symbol?.name === "ReadonlyArray" ? "ReadonlyArray" : "Array";
+    return `${container}<${render(checker.getTypeArguments(type as ts.TypeReference)[0])}>`;
   }
   // Iterator helpers recursively change their element type (e.g. chunks).
   // They need generic signatures in the frontend, not structural expansion.

@@ -245,7 +245,7 @@ static ClassModifiers class_modifiers(Parser *p) {
   Lexer *l = &p->lex;
   ClassModifiers m = {.start = l->token.start};
   Lexer block = *l;
-  int static_prefix = 0, prefixes = 0;
+  int static_prefix = 0, prefixes = 0, invalid_access = 0;
   for (;;) {
     if (member_prefix(&block, "static")) {
       static_prefix = 1;
@@ -274,21 +274,26 @@ static ClassModifiers class_modifiers(Parser *p) {
     int repeated = 0;
     if (member_prefix(l, "public") || member_prefix(l, "protected") ||
         member_prefix(l, "private")) {
-      if (m.flags & F_ABSTRACT) {
-        source_diagnostic(
-            l->source, at,
-            !strcmp(word, "private")
-                ? "TS1243: 'private' modifier cannot be used with 'abstract' modifier."
-                : "TS1029: Accessibility modifier must precede 'abstract' modifier.");
-      }
-      if (m.is_static || (m.flags & F_READONLY)) {
-        source_diagnostic(l->source, at,
-                          "TS1029: '%s' modifier must precede '%s' modifier.", word,
-                          m.is_static ? "static" : "readonly");
-      }
-      if (m.access) {
-        source_diagnostic(l->source, at,
-                          "TS1028: Accessibility modifier already seen.");
+      /* Keep parsing the prefix for the member shape, but diagnose only
+       * the first invalid accessibility modifier in this declaration. */
+      if (!invalid_access) {
+        if (m.access) {
+          source_diagnostic(l->source, at,
+                            "TS1028: Accessibility modifier already seen.");
+        } else if (m.flags & F_ABSTRACT) {
+          source_diagnostic(
+              l->source, at,
+              !strcmp(word, "private")
+                  ? "TS1243: 'private' modifier cannot be used with 'abstract' "
+                    "modifier."
+                  : "TS1029: Accessibility modifier must precede 'abstract' modifier.");
+        } else if (m.is_static || (m.flags & F_READONLY)) {
+          source_diagnostic(l->source, at,
+                            "TS1029: '%s' modifier must precede '%s' modifier.", word,
+                            m.is_static ? "static" : "readonly");
+        }
+        invalid_access =
+            m.access || m.is_static || (m.flags & (F_ABSTRACT | F_READONLY));
       }
       m.access = 1;
       m.access_start = at;

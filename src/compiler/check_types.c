@@ -143,6 +143,23 @@ static int accepts_void(Type *type) {
   return type && type->kind == ZX_VOID && !type->name;
 }
 
+static int substituted_parameter(Type *method, size_t index) {
+  if (!method->syntax || method->syntax->kind != N_TYPE_FUNCTION) {
+    return 0;
+  }
+  Node *param = method->syntax->items;
+  if (method->receiver && param) {
+    param = param->next;
+  }
+  while (param && index) {
+    param = param->next;
+    index--;
+  }
+  Symbol *binding = param && param->annotation ? param->annotation->symbol : NULL;
+  return binding && binding->declaration &&
+         binding->declaration->kind == N_TYPE_PARAMETER;
+}
+
 static int signature_assignable(Type *from, Type *to, unsigned depth,
                                 const TypePair *path) {
   if (from->constructor && to->constructor && from->abstract_constructor &&
@@ -170,11 +187,22 @@ static int signature_assignable(Type *from, Type *to, unsigned depth,
   size_t count = from->arity < to->arity ? from->arity : to->arity;
   for (size_t i = 0; i < count; i++) {
     Type *source = from->parameters[i], *target = to->parameters[i];
-    /* A callback is itself a signature. Its inputs and return value must
-     * have the correct variance even when passed to a method. */
-    int callback = source->kind == ZX_FUNCTION && target->kind == ZX_FUNCTION;
-    if (!assignable(target, source, depth + 1, path) &&
-        !(bivariant && !callback && assignable(source, target, depth + 1, path))) {
+    if (bivariant && source->kind == ZX_FUNCTION && target->kind == ZX_FUNCTION &&
+        !source->next && !target->next && !substituted_parameter(from, i) &&
+        !substituted_parameter(to, i)) {
+      /* Relate inputs once before descending into possibly recursive results.
+       * Direct method callbacks keep their input direction, but their return
+       * types can be related in either direction. */
+      Type callback = *target;
+      callback.result = source->result;
+      if (!assignable(&callback, source, depth + 1, path) ||
+          (!accepts_void(source->result) &&
+           !assignable(target->result, source->result, depth + 1, path) &&
+           !assignable(source->result, target->result, depth + 1, path))) {
+        return 0;
+      }
+    } else if (!assignable(target, source, depth + 1, path) &&
+               !(bivariant && assignable(source, target, depth + 1, path))) {
       return 0;
     }
   }
@@ -317,6 +345,54 @@ static Type *contextual_parameter(const TypePair *path, Type *type) {
   return type;
 }
 
+/* An all-optional shape without index signatures is a weak type. A
+ * nonempty source must share at least one named member with it. Index
+ * signatures alone do not establish that a particular key is present. */
+static int weak_type(Type *type) {
+  if (type->kind != ZX_OBJECT || !type->properties || type->element ||
+      type->number_index || type->symbol_index || type->library_name ||
+      type->disposal[0] || type->disposal[1]) {
+    return 0;
+  }
+  for (Symbol *p = type->properties; p; p = p->next) {
+    if (!p->optional) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int check_disjoint_weak_type(Type *from, Type *to) {
+  if (!weak_type(to)) {
+    return 0;
+  }
+  if (from->kind == TYPE_LITERAL) {
+    from = from->element;
+  }
+  if (from->kind == ZX_OBJECT) {
+    if (!from->properties && !from->library_name) {
+      return 0;
+    }
+  } else if (from->kind != ZX_FUNCTION && from->kind != ZX_ARRAY &&
+             from->kind != ZX_STRING && from->kind != ZX_BOOLEAN &&
+             from->kind != ZX_NUMBER && from->kind != TYPE_SYMBOL) {
+    return 0;
+  }
+  for (Symbol *p = to->properties; p; p = p->next) {
+    if (!strcmp(p->name, "toString") ||
+        ((from->kind == ZX_ARRAY || from->kind == ZX_STRING) &&
+         !strcmp(p->name, "length"))) {
+      return 0;
+    }
+    for (Symbol *q = from->properties; q; q = q->next) {
+      if (!strcmp(p->name, q->name)) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
 static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path) {
   if (!from || !to) {
     return 0;
@@ -396,6 +472,12 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   }
   if (from->kind == TYPE_LITERAL) {
     if (to->kind == TYPE_LITERAL) {
+      /* Equal numeric values do not make unrelated enums interchangeable.
+       * A string enum member requires the declared enum identity. */
+      if (to->result && from->result != to->result &&
+          (from->result || to->element->kind == ZX_STRING)) {
+        return 0;
+      }
       return from->element->kind == to->element->kind && !strcmp(from->name, to->name);
     }
     return assignable(from->element, to, depth + 1, path);
@@ -409,6 +491,12 @@ static int assignable(Type *from, Type *to, unsigned depth, const TypePair *path
   /* An empty structural type, including a class with no instance members,
    * admits every non-nullish value. Enum objects retain their identity. */
   if (to->kind == ZX_OBJECT && !private_names_assignable(from, to, 0)) {
+    return 0;
+  }
+  if (from->kind == TYPE_NON_PRIMITIVE && weak_type(to)) {
+    return 1;
+  }
+  if (check_disjoint_weak_type(from, to)) {
     return 0;
   }
   if (frontend_empty_structure(to)) {

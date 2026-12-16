@@ -1,5 +1,7 @@
 #include "date_methods.h"
 
+static ZxValue first_locale(ZxRuntime *r, ZxValue locale);
+
 #if defined(__linux__) && !defined(__ANDROID__) && !defined(ZX_PORTABLE) &&            \
     defined(__has_include)
 #if __has_include(<unicode/udat.h>)
@@ -334,14 +336,18 @@ static ZxValue date_string(ZxRuntime *r, double time, const char *method,
              t.tm_hour, t.tm_min, t.tm_sec);
   } else {
     if (locale) {
-      int us = !n || args[0].type == ZX_VOID || named(args[0], "en-US") ||
-               named(args[0], "en");
+      ZxValue tag = n ? first_locale(r, args[0]) : zx_void();
+      int us = tag.type == ZX_VOID || named(tag, "en-US") || named(tag, "en");
       if (us) {
         snprintf(day, sizeof day, "%d/%d/%d", t.tm_mon + 1, t.tm_mday, y);
         snprintf(clock, sizeof clock, "%d:%02d:%02d %s", (t.tm_hour + 11) % 12 + 1,
                  t.tm_min, t.tm_sec, t.tm_hour < 12 ? "AM" : "PM");
-      } else if (named(args[0], "en-GB")) {
-        snprintf(day, sizeof day, "%02d/%02d/%s", t.tm_mday, t.tm_mon + 1, year);
+      } else if (named(tag, "en-GB") || named(tag, "de-DE") || named(tag, "de")) {
+        if (named(tag, "en-GB")) {
+          snprintf(day, sizeof day, "%02d/%02d/%s", t.tm_mday, t.tm_mon + 1, year);
+        } else {
+          snprintf(day, sizeof day, "%d.%d.%d", t.tm_mday, t.tm_mon + 1, y);
+        }
         snprintf(clock, sizeof clock, "%02d:%02d:%02d", t.tm_hour, t.tm_min, t.tm_sec);
       } else {
         zx_error("unsupported date locale");

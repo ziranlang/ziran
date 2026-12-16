@@ -93,15 +93,36 @@ static int pick_keys(Frontend *f, Type *object, Type *keys, Type *out) {
 
 static Type *utility_members(Frontend *f, Node *use, Type *base, Type *keys) {
   int partial = !strcmp(use->text, "Partial"),
-      required = !strcmp(use->text, "Required");
-  if (base->kind == TYPE_UNION && (partial || required)) {
+      required = !strcmp(use->text, "Required"),
+      readonly = !strcmp(use->text, "Readonly");
+  if (base->kind == TYPE_UNION && (partial || required || readonly)) {
     return frontend_union(f, utility_members(f, use, base->element, NULL),
                           utility_members(f, use, base->result, NULL));
   }
-  if ((partial || required) && base->kind != ZX_OBJECT && base->kind != ZX_ARRAY) {
+  if ((partial || required || readonly) && base->kind != ZX_OBJECT &&
+      base->kind != ZX_ARRAY) {
     return base;
   }
   Type *out = frontend_primitive(f, ZX_OBJECT);
+  if (readonly) {
+    /* A shallow mapped view retains tuple slots and array element types.
+     * Clone declarations so that writes through the original remain legal. */
+    *out = *base;
+    out->properties = NULL;
+    out->readonly_array |= base->kind == ZX_ARRAY;
+    out->readonly_number_index |= base->number_index != NULL;
+    out->readonly_string_index |= base->kind == ZX_OBJECT && base->element != NULL;
+    out->readonly_symbol_index |= base->symbol_index != NULL;
+    for (Symbol *p = base->properties; p; p = p->next) {
+      Node *decl = source_node(use->source, N_PROPERTY, use->start);
+      if (p->declaration) {
+        *decl = *p->declaration;
+      }
+      decl->flags |= F_READONLY;
+      property(f, out, p->name, p->type, p->optional)->declaration = decl;
+    }
+    return out;
+  }
   if (!strcmp(use->text, "Pick")) {
     if (base->syntax && base->syntax->kind == N_TYPE_PARAMETER) {
       if (dependent_keys(use->items->next, base)) {
@@ -165,8 +186,8 @@ static Type *utility_type(Frontend *f, Scope *scope, Node *use) {
   int pair = !strcmp(name, "Pick") || !strcmp(name, "Omit") ||
              !strcmp(name, "Extract") || !strcmp(name, "Exclude");
   if (!pair && strcmp(name, "Partial") && strcmp(name, "Required") &&
-      strcmp(name, "NonNullable") && strcmp(name, "ReturnType") &&
-      strcmp(name, "Awaited")) {
+      strcmp(name, "Readonly") && strcmp(name, "NonNullable") &&
+      strcmp(name, "ReturnType") && strcmp(name, "Awaited")) {
     return NULL;
   }
   Node *args = use->items;

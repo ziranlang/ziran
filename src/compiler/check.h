@@ -18,6 +18,11 @@ struct CheckLabel {
 };
 
 typedef struct {
+  int reached, collect;
+  Narrow *entry, *flow;
+} BreakTarget;
+
+typedef struct {
   Frontend *frontend;
   Scope *scope;
   Narrow *flow;
@@ -25,7 +30,7 @@ typedef struct {
   Type *result, *expected_result, *yield_context, *context_only;
   int in_loop, in_async, const_context, unreachable;
   int in_member_name, external_module, implicit_this;
-  int *break_target;
+  BreakTarget *break_target;
   CheckLabel *labels;
 } Check;
 
@@ -39,6 +44,7 @@ int check_tracks_assignment(const Node *);
 void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);
 void check_join_flow(Check *, Check *, Check *);
 int check_statement(Check *, Node *);
+int check_disjoint_weak_type(Type *, Type *);
 int check_missing_properties(Node *, Type *, Type *);
 void require_type(Node *, Type *, Type *);
 Type *check_union(Frontend *, Type *, Type *);

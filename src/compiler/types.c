@@ -302,9 +302,8 @@ static Type *date_type(Frontend *f) {
         Type *parameter = frontend_primitive(
             f, method->result == ZX_NUMBER ? ZX_NUMBER : TYPE_UNKNOWN);
         if (!strncmp(method->name, "toLocale", 8)) {
-          parameter = j ? frontend_primitive(f, ZX_OBJECT)
-                        : frontend_union(f, frontend_primitive(f, ZX_STRING),
-                                         array(f, frontend_primitive(f, ZX_STRING)));
+          parameter =
+              j ? frontend_primitive(f, ZX_OBJECT) : frontend_locales_argument(f);
         }
         fn->parameters[j] = j >= fn->required
                                 ? frontend_union(f, parameter, frontend_undefined(f))
@@ -917,7 +916,7 @@ Type *frontend_bigint(Frontend *f) {
   property(f, t, "valueOf", library_function(f, t, 0, NULL, NULL, NULL), 0);
   property(f, t, "toString", library_function(f, string, 0, number, NULL, NULL), 0);
   property(f, t, "toLocaleString",
-           library_function(f, string, 0, frontend_union(f, string, array(f, string)),
+           library_function(f, string, 0, frontend_locales_argument(f),
                             frontend_primitive(f, ZX_OBJECT), NULL),
            0);
   return t;
@@ -1222,8 +1221,18 @@ static Type *mapped_value(Frontend *f, Scope *scope, Node *prop, Type *key) {
   return frontend_type(f, local, copy_type_syntax(f, prop->annotation));
 }
 
+/* Distinct enum members can denote one property key. Instantiate the
+ * mapped value once with their union, including inside Extract and arrays. */
+static Type *mapped_key_group(Frontend *f, Type *keys, const char *name) {
+  if (keys->kind == TYPE_UNION) {
+    return frontend_union(f, mapped_key_group(f, keys->element, name),
+                          mapped_key_group(f, keys->result, name));
+  }
+  return keys->kind == TYPE_LITERAL && !strcmp(keys->name, name) ? keys : NULL;
+}
+
 static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
-                          Type *key) {
+                          Type *key, Type *keys) {
   if (key->kind == TYPE_UNION && key->syntax && key->syntax->kind == N_TYPE_KEYOF) {
     /* Open mappings have no enumerable set of members yet. Check the
      * expression with the dependent key, then expand on instantiation. */
@@ -1231,11 +1240,22 @@ static void map_type_keys(Frontend *f, Scope *scope, Type *object, Node *prop,
     return;
   }
   if (key->kind == TYPE_UNION) {
-    map_type_keys(f, scope, object, prop, key->element);
-    map_type_keys(f, scope, object, prop, key->result);
+    map_type_keys(f, scope, object, prop, key->element, keys);
+    map_type_keys(f, scope, object, prop, key->result, keys);
     return;
   }
   if (key->kind == TYPE_NEVER) {
+    return;
+  }
+  if (key->kind == TYPE_LITERAL && key->result) {
+    for (Symbol *prior = object->properties; prior; prior = prior->next) {
+      if (!strcmp(prior->name, key->name)) {
+        return;
+      }
+    }
+    Type *group = mapped_key_group(f, keys, key->name);
+    property(f, object, key->name, mapped_value(f, scope, prop, group),
+             !!(prop->flags & F_OPTIONAL));
     return;
   }
   Type *value = mapped_value(f, scope, prop, key);
@@ -1629,7 +1649,7 @@ static int signature_type_name(Scope *scope, const char *name) {
       "Promise", "Function", "Object",   "String",    "Number",  "Boolean",
       "BigInt",  "Symbol",   "Date",     "RegExp",    "Map",     "Set",
       "Error",   "Iterator", "Iterable", "Record",    "Partial", "Required",
-      "Pick",    "Omit",     NULL};
+      "Pick",    "Omit",     "Readonly", NULL};
   for (size_t i = 0; builtins[i]; i++) {
     if (!strcmp(name, builtins[i])) {
       return 1;
@@ -2444,7 +2464,8 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     for (Node *prop = n->items; prop;
          prop = prop->next, origin = origin ? origin->next : NULL) {
       if (prop->flags & F_MAPPED) {
-        map_type_keys(f, scope, t, prop, frontend_type(f, scope, prop->a));
+        Type *keys = frontend_type(f, scope, prop->a);
+        map_type_keys(f, scope, t, prop, keys, keys);
         continue;
       }
       if (prop->d) {
@@ -2594,6 +2615,18 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         }
       }
       Type *pt = frontend_type(f, scope, p->annotation);
+      /* Preserve the origin of a callback substituted for a whole method
+       * parameter. Its variance differs from that of a declared callback
+       * whose own inputs mention the enclosing type parameter. */
+      if (t->method_signature && pt->kind == ZX_FUNCTION && p->annotation &&
+          p->annotation->kind == N_TYPE_NAME) {
+        Symbol *binding = frontend_find(scope, p->annotation->text, 1);
+        if (binding && binding->declaration &&
+            binding->declaration->kind == N_TYPE_PARAMETER) {
+          p->annotation->symbol = binding;
+          t->syntax = n;
+        }
+      }
       if (p->flags & F_REST) {
         if (pt->kind != ZX_ARRAY && pt->kind != TYPE_UNKNOWN && pt->kind != TYPE_ANY) {
           source_diagnostic(p->source, p->start,
@@ -5031,6 +5064,11 @@ static Type *infer_part(Frontend *f, Scope *scope, Node *n) {
     n->type = t;
     for (Node *p = n->items; p; p = p->next) {
       Type *value = frontend_infer(f, scope, p->a);
+      if ((p->flags & F_SPREAD) && p == n->items && !p->next && value->syntax &&
+          value->syntax->kind == N_TYPE_PARAMETER) {
+        t = value;
+        break;
+      }
       if (p->b && p->b->kind != N_STRING) {
         Type *key = frontend_infer(f, scope, p->b);
         const char *name = frontend_symbol_key(f, p->b);

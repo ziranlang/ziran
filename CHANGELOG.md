@@ -132,6 +132,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Add Python `fractions.Fraction` with exact rational arithmetic, numeric
+  conversions, denominator limits, rounding and formatting. Honor reflected
+  comparisons and numeric methods when working with Python objects.
+
 - Support single-inheritance Python abstract classes, class decorators and
   virtual subclass registration. Invalidate cached subclass checks after
   registration and apply updated abstract methods to new instances. Build

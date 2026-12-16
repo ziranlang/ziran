@@ -52,34 +52,67 @@ typedef struct {
   RegFact *facts;
   int has_debug_scope;
   int uses_dense_slot;
-  int has_line;
+  const ZxInstruction *line;
   uint32_t line_offset;
+  uint32_t *operand_ops, operand_count, words;
 } Emitter;
 
 static void address(FILE *out, uint32_t pc, const char *name, uint32_t reg) {
   fprintf(out, "  %%%s%u = getelementptr %%Value, ptr %%regs, i32 %u\n", name, pc, reg);
 }
 
-static void operation(FILE *out, const ZxInstruction *op, uint32_t id,
-                      uint32_t offset) {
-  fprintf(out,
-          "  call void @zx_op_%s(ptr %%ctx, ptr getelementptr (i32, ptr @args%u, i32 "
-          "%u), i32 %u)\n",
-          names[op->op], id, offset, op->count);
+/* Only helper calls read operand arrays. Record their instructions in emission
+ * order, including both sides of guarded operations. LLVM permits the constant
+ * definition to follow its uses, so directly lowered operations need no slots. */
+static uint32_t operands(Emitter *e, const ZxInstruction *op) {
+  uint32_t offset = e->words;
+  if (e->operand_count >= e->f->length || op->count > INT32_MAX - offset) {
+    zx_error("native operand limit");
+  }
+  e->operand_ops[e->operand_count++] = (uint32_t)(op - e->f->code);
+  e->words += op->count;
+  return offset;
 }
 
-static void emit_line_call(FILE *out, uint32_t id, uint32_t line_offset) {
-  fprintf(out,
+static void operation(Emitter *e, const ZxInstruction *op) {
+  fprintf(e->out,
+          "  call void @zx_op_%s(ptr %%ctx, ptr getelementptr (i32, ptr @args%u, i32 "
+          "%u), i32 %u)\n",
+          names[op->op], e->id, operands(e, op), op->count);
+}
+
+static void emit_line_call(Emitter *e) {
+  /* Several guard exits can refer to the same pending source line. */
+  if (e->line_offset == UINT32_MAX) {
+    e->line_offset = operands(e, e->line);
+  }
+  fprintf(e->out,
           "  call void @zx_op_LINE(ptr %%ctx, ptr getelementptr (i32, ptr @args%u, i32 "
           "%u), i32 1)\n",
-          id, line_offset);
+          e->id, e->line_offset);
 }
 
 static void flush_line(Emitter *e) {
-  if (e->has_line) {
-    emit_line_call(e->out, e->id, e->line_offset);
-    e->has_line = 0;
+  if (e->line) {
+    emit_line_call(e);
+    e->line = NULL;
   }
+}
+
+static void emit_operands(const Emitter *e) {
+  if (!e->operand_count) {
+    return;
+  }
+  fprintf(e->out, "@args%u = private unnamed_addr constant [%u x i32] [", e->id,
+          e->words);
+  uint32_t offset = 0;
+  for (uint32_t i = 0; i < e->operand_count; i++) {
+    const ZxInstruction *op = e->f->code + e->operand_ops[i];
+    for (uint32_t j = 0; j < op->count; j++) {
+      fprintf(e->out, "%si32 %u", offset++ ? "," : "", op->args[j]);
+    }
+  }
+  fputs("]\n", e->out);
 }
 
 static void invalidate_all(Emitter *e) {
@@ -216,12 +249,11 @@ static void word_binary(FILE *out, uint32_t k, uint32_t pc, int a_const, uint32_
 
 /* Tagged operations on non-numbers still have the language's coercion and
  * exception semantics. Only the proven numeric edge uses IEEE operations. */
-static void binary(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_t pc) {
+static void binary(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   static const char *const ops[] = {"fadd",     "fsub",     "fmul",     "fdiv",
                                     NULL,       NULL,       "fcmp oeq", "fcmp une",
                                     "fcmp olt", "fcmp ole", "fcmp ogt", "fcmp oge"};
   FILE *out = e->out;
-  uint32_t id = e->id;
   uint32_t k = op->args[1];
   /* Lua has distinct opcode spaces for arithmetic and comparisons. Only
      take a shared numeric path when no metamethod or conversion can run. */
@@ -238,7 +270,7 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
   int word = op->op == ZX_OP_BINARY && k >= 12 && k <= 17;
   if (!word && (k >= sizeof ops / sizeof *ops || !ops[k])) {
     flush_line(e);
-    operation(out, op, id, offset);
+    operation(e, op);
     if (e->has_debug_scope) {
       invalidate_all(e);
     } else {
@@ -359,10 +391,10 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
           pc, pc);
   if (need_dyn) {
     fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
-    if (e->has_line) {
-      emit_line_call(out, id, e->line_offset);
+    if (e->line) {
+      emit_line_call(e);
     }
-    operation(out, op, id, offset);
+    operation(e, op);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
   if (e->has_debug_scope && need_dyn) {
@@ -392,8 +424,7 @@ static void binary(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
   }
 }
 
-static void unary_number(Emitter *e, const ZxInstruction *op, uint32_t offset,
-                         uint32_t pc) {
+static void unary_number(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   FILE *out = e->out;
   uint32_t dst = op->args[0], kind = op->args[1], src = op->args[2];
   RegFact fa = get_fact(e, src);
@@ -463,10 +494,10 @@ static void unary_number(Emitter *e, const ZxInstruction *op, uint32_t offset,
           pc, pc, ZX_NUMBER, pc, kind == 2 ? "x" : "v", pc, pc);
   if (need_dyn) {
     fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
-    if (e->has_line) {
-      emit_line_call(out, e->id, e->line_offset);
+    if (e->line) {
+      emit_line_call(e);
     }
-    operation(out, op, e->id, offset);
+    operation(e, op);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
   if (e->has_debug_scope && need_dyn) {
@@ -529,7 +560,7 @@ static int register_dead_after(const ZxFunction *f, const unsigned char *label,
 }
 
 static void imul_call(Emitter *e, const ZxInstruction *builtin,
-                      const ZxInstruction *call, uint32_t offset, uint32_t pc) {
+                      const ZxInstruction *call, uint32_t pc) {
   FILE *out = e->out;
   uint32_t dst = call->args[0], left = call->args[2], right = call->args[3];
   RegFact fa = get_fact(e, left), fb = get_fact(e, right);
@@ -622,11 +653,11 @@ static void imul_call(Emitter *e, const ZxInstruction *builtin,
           pc, left_ref, right_ref, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc);
   if (need_dyn) {
     fprintf(out, "  br label %%join%u\ndyn%u:\n", pc, pc);
-    if (e->has_line) {
-      emit_line_call(out, e->id, e->line_offset);
+    if (e->line) {
+      emit_line_call(e);
     }
-    operation(out, builtin, e->id, offset);
-    operation(out, call, e->id, offset + builtin->count);
+    operation(e, builtin);
+    operation(e, call);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   }
   if (e->has_debug_scope && need_dyn) {
@@ -664,7 +695,7 @@ static void i32_load_operand(Emitter *e, uint32_t pc, char side, uint32_t reg,
 /* Lower verified ZX04 i32 instructions directly to native LLVM i32.
    All verified i32 operands carry exact unsigned 32-bit patterns in Number slots.
    Trapping divisions and out-of-range float conversions defer to zx_op_I32. */
-static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_t pc) {
+static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   FILE *out = e->out;
   uint32_t dst = op->args[0], kind = op->args[1], mode = op->args[2];
   uint32_t left = op->args[3], right = op->args[4];
@@ -711,10 +742,10 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
               "  br label %%join%u\ndyn%u:\n",
               pc, mode == 5 ? "s" : "u", pc, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc,
               pc);
-      if (e->has_line) {
-        emit_line_call(out, e->id, e->line_offset);
+      if (e->line) {
+        emit_line_call(e);
       }
-      operation(out, op, e->id, offset);
+      operation(e, op);
       fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
       if (e->has_debug_scope) {
         invalidate_all(e);
@@ -723,7 +754,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
       return;
     }
     flush_line(e);
-    operation(out, op, e->id, offset);
+    operation(e, op);
     if (e->has_debug_scope) {
       invalidate_all(e);
     } else {
@@ -736,7 +767,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
                                         "sge", "ult", "ule", "ugt", "uge"};
     if (mode >= sizeof preds / sizeof *preds) {
       flush_line(e);
-      operation(out, op, e->id, offset);
+      operation(e, op);
       clear_fact(e, dst);
       return;
     }
@@ -797,10 +828,10 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
             "  store double %%v%u, ptr %%dx%u\n"
             "  br label %%join%u\ndyn%u:\n",
             pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc, pc);
-    if (e->has_line) {
-      emit_line_call(out, e->id, e->line_offset);
+    if (e->line) {
+      emit_line_call(e);
     }
-    operation(out, op, e->id, offset);
+    operation(e, op);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
     if (e->has_debug_scope) {
       invalidate_all(e);
@@ -820,7 +851,7 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
                                            : NULL;
   if (!mnemonic) {
     flush_line(e);
-    operation(out, op, e->id, offset);
+    operation(e, op);
     if (e->has_debug_scope) {
       invalidate_all(e);
     } else {
@@ -847,13 +878,12 @@ static void i32_op(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_
       .known = 1, .tag = ZX_NUMBER, .word = WORD_U32, .has_i32 = 1, .i32_id = pc};
 }
 
-static void i32_argument(Emitter *e, const ZxInstruction *op, uint32_t offset,
-                         uint32_t pc) {
+static void i32_argument(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   FILE *out = e->out;
   uint32_t dst = op->args[0], index = op->args[1];
   if (index >= e->f->arity) {
     flush_line(e);
-    operation(out, op, e->id, offset);
+    operation(e, op);
     if (e->has_debug_scope) {
       invalidate_all(e);
     }
@@ -887,10 +917,10 @@ static void i32_argument(Emitter *e, const ZxInstruction *op, uint32_t offset,
           "  br label %%join%u\ndyn%u:\n",
           pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, pc,
           pc, pc, pc, pc, pc, pc, pc, pc, pc, ZX_NUMBER, pc, pc, pc, pc, pc);
-  if (e->has_line) {
-    emit_line_call(out, e->id, e->line_offset);
+  if (e->line) {
+    emit_line_call(e);
   }
-  operation(out, op, e->id, offset);
+  operation(e, op);
   fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   if (e->has_debug_scope) {
     invalidate_all(e);
@@ -1054,7 +1084,7 @@ static void dense_slot(FILE *out) {
 /* Resolve each address against the live array. No cached storage or borrowed
    pointer crosses a helper, callback, allocation or backedge. Copy the full
    value before writing, even when the destination aliases a source. */
-static void indexed(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32_t pc) {
+static void indexed(Emitter *e, const ZxInstruction *op, uint32_t pc) {
   FILE *out = e->out;
   int read = op->op == ZX_OP_GET;
   const uint32_t *a = op->args;
@@ -1074,14 +1104,14 @@ static void indexed(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32
             "  br label %%join%u\ndyn%u:\n",
             pc, pc, pc, pc, pc, pc, pc, pc, pc, pc, read ? "slot" : "reg", pc, pc,
             read ? "reg" : "slot", pc, pc, pc);
-    if (e->has_line) {
-      emit_line_call(out, e->id, e->line_offset);
+    if (e->line) {
+      emit_line_call(e);
     }
-    operation(out, op, e->id, offset);
+    operation(e, op);
     fprintf(out, "  br label %%join%u\njoin%u:\n", pc, pc);
   } else {
     flush_line(e);
-    operation(out, op, e->id, offset);
+    operation(e, op);
   }
   if (e->has_debug_scope) {
     invalidate_all(e);
@@ -1091,11 +1121,11 @@ static void indexed(Emitter *e, const ZxInstruction *op, uint32_t offset, uint32
 }
 
 static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int exported) {
-  size_t words = 0;
+  uint32_t *operand_ops = calloc(f->length ? f->length : 1, sizeof *operand_ops);
   unsigned char *label = calloc((size_t)f->length + 1, 1);
   unsigned char *boxed = calloc(f->locals ? f->locals : 1, 1);
   RegFact *facts = calloc(f->registers ? f->registers : 1, sizeof *facts);
-  if (!label || !boxed || !facts) {
+  if (!label || !boxed || !facts || !operand_ops) {
     zx_error("out of memory");
   }
   int has_debug_scope = 0;
@@ -1123,21 +1153,9 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
     if (op->op == ZX_OP_JUMP || op->op == ZX_OP_BRANCH || op->op == ZX_OP_RETURN) {
       label[i + 1] = 1;
     }
-    if (op->count > INT32_MAX - words) {
-      zx_error("native operand limit");
-    }
-    words += op->count;
-  }
-  fprintf(out, "@args%u = private unnamed_addr constant [%zu x i32] [", id, words);
-  uint32_t offset = 0;
-  for (uint32_t i = 0; i < f->length; i++) {
-    const ZxInstruction *op = f->code + i;
-    for (uint32_t j = 0; j < op->count; j++) {
-      fprintf(out, "%si32 %u", offset++ ? "," : "", op->args[j]);
-    }
   }
   fprintf(out,
-          "]\ndefine %si32 @fn_zx_%u(ptr %%ctx, ptr %%regs, ptr %%args, ptr "
+          "define %si32 @fn_zx_%u(ptr %%ctx, ptr %%regs, ptr %%args, ptr "
           "%%locals, i32 %%argc) %s "
           "{\nentry:\n",
           exported ? "" : "internal ", id,
@@ -1145,10 +1163,13 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
           : heat > 0        ? "hot"
           : heat < 0        ? "cold"
                             : "");
-  Emitter e = {
-      .out = out, .f = f, .id = id, .facts = facts, .has_debug_scope = has_debug_scope};
+  Emitter e = {.out = out,
+               .f = f,
+               .id = id,
+               .operand_ops = operand_ops,
+               .facts = facts,
+               .has_debug_scope = has_debug_scope};
   int terminated = 0;
-  offset = 0;
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = f->code + i;
     const uint32_t *a = op->args;
@@ -1160,17 +1181,21 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
         fprintf(out, "  br label %%L%u\n", i);
       }
       fprintf(out, "L%u:\n", i);
-      e.has_line = 0;
+      e.line = NULL;
       invalidate_all(&e);
     }
     terminated = 0;
     /* A field read often spans three operations. Only fuse a straight-line
-       sequence. Its operand words are already adjacent in the image table. */
+       sequence. Keep its operand words adjacent in the helper table. */
     unsigned capture = op->op == ZX_OP_CAPTURE_GET;
     if ((capture || op->op == ZX_OP_STRING) && f->length - i > 1 + capture &&
         !label[i + 1] && !label[i + 1 + capture] && op[capture].op == ZX_OP_STRING &&
         op[capture + 1].op == ZX_OP_LUA_INDEX) {
       flush_line(&e);
+      uint32_t offset = operands(&e, op);
+      for (unsigned j = 1; j <= 1 + capture; j++) {
+        operands(&e, op + j);
+      }
       fprintf(out,
               "  call void @zx_ir_field(ptr %%ctx, ptr getelementptr (i32, ptr "
               "@args%u, i32 %u), i32 %u)\n",
@@ -1185,15 +1210,13 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
         clear_fact(&e, op[capture + 1].args[0]);
       }
       i += 1 + capture;
-      offset += 6 + 2 * capture;
       continue;
     }
     if (op->op == ZX_OP_BUILTIN && a[1] == ZX_BUILTIN_IMUL && i + 1 < f->length &&
         !label[i + 1] && op[1].op == ZX_OP_CALL && op[1].count == 4 &&
         op[1].args[1] == a[0] && op[1].args[2] != a[0] && op[1].args[3] != a[0] &&
         (op[1].args[0] == a[0] || register_dead_after(f, label, i + 2, a[0]))) {
-      imul_call(&e, op, op + 1, offset, i);
-      offset += op->count + op[1].count;
+      imul_call(&e, op, op + 1, i);
       i++;
       continue;
     }
@@ -1207,7 +1230,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       if (f->code[a[0]].op != ZX_OP_LINE) {
         flush_line(&e);
       }
-      e.has_line = 0;
+      e.line = NULL;
       if (a[0] < i) {
         fprintf(out, "  call void @zx_ir_backedge(ptr %%ctx, i32 %u, i32 %u)\n", a[0],
                 i);
@@ -1226,13 +1249,13 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
           f->code[a[1]].op != ZX_OP_LINE) {
         flush_line(&e);
       }
-      e.has_line = 0;
+      e.line = NULL;
       fprintf(out, "  br i1 %%cond%u, label %%L%u, label %%L%u\n", i, i + 1, a[1]);
       terminated = 1;
       break;
     case ZX_OP_LINE:
-      e.has_line = 1;
-      e.line_offset = offset;
+      e.line = op;
+      e.line_offset = UINT32_MAX;
       break;
     case ZX_OP_NUMBER:
     case ZX_OP_BOOLEAN:
@@ -1263,10 +1286,10 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
           (op->op == ZX_OP_UNARY && !a[1])) {
         test_value(&e, op, i);
       } else if (op->op == ZX_OP_UNARY && a[1] >= 1 && a[1] <= 3) {
-        unary_number(&e, op, offset, i);
+        unary_number(&e, op, i);
       } else {
         flush_line(&e);
-        operation(out, op, id, offset);
+        operation(&e, op);
         if (e.has_debug_scope) {
           invalidate_all(&e);
         } else {
@@ -1298,7 +1321,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       break;
     case ZX_OP_GET:
     case ZX_OP_SET:
-      indexed(&e, op, offset, i);
+      indexed(&e, op, i);
       break;
     case ZX_OP_LOCAL_GET:
     case ZX_OP_LOCAL_SET:
@@ -1312,7 +1335,7 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       }
       if (boxed[slot] && op->op != ZX_OP_LOCAL_NEW) {
         flush_line(&e);
-        operation(out, op, id, offset);
+        operation(&e, op);
         if (e.has_debug_scope) {
           invalidate_all(&e);
         } else if (read) {
@@ -1370,17 +1393,17 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
     case ZX_OP_LUA_COMPARE:
     case ZX_OP_LUA_ARITH:
     case ZX_OP_BINARY:
-      binary(&e, op, offset, i);
+      binary(&e, op, i);
       break;
     case ZX_OP_I32:
-      i32_op(&e, op, offset, i);
+      i32_op(&e, op, i);
       break;
     case ZX_OP_I32_ARGUMENT:
-      i32_argument(&e, op, offset, i);
+      i32_argument(&e, op, i);
       break;
     default:
       flush_line(&e);
-      operation(out, op, id, offset);
+      operation(&e, op);
       if (e.has_debug_scope) {
         invalidate_all(&e);
       } else if (op->count) {
@@ -1388,7 +1411,6 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
       }
       break;
     }
-    offset += op->count;
   }
   if (terminated && f->length && f->code[f->length - 1].op == ZX_OP_BRANCH) {
     fprintf(out, "L%u:\n", f->length);
@@ -1399,6 +1421,8 @@ static int body(FILE *out, const ZxFunction *f, uint32_t id, int heat, int expor
     fputs("  call void @zx_ir_missing_return()\n  unreachable\n", out);
   }
   fputs("}\n", out);
+  emit_operands(&e);
+  free(operand_ops);
   free(facts);
   free(boxed);
   free(label);

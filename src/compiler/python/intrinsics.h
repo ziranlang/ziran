@@ -194,7 +194,7 @@ static const struct {
     {"$exception",
      "function $exception(value, cause = undefined) {\n"
      "  function instance(x, message) {\n"
-     "    if (x == null || !x.kind || !$matches(x, $errors.types.BaseException))\n"
+     "    if (x == null || !$matches(x, $errors.types.BaseException))\n"
      "      throw $TypeError(message);\n"
      "    return typeof x === 'function' ? x() : x;\n"
      "  }\n"
@@ -518,7 +518,8 @@ static const struct {
      "  if (x != null && typeof x === \"object\" && x.__repr__) return x.__repr__();\n"
      "  if (x != null && x.kind && x.args && x.args.$tuple && x.message !== "
      "undefined)\n"
-     "    return x.kind + '(' + x.args.map(v=>$repr(v)).join(', ') + ')';\n"
+     "    return (x.$type ? x.$type.__name__ : x.kind) + '(' + "
+     "x.args.map(v=>$repr(v)).join(', ') + ')';\n"
      "  if (typeof x !== \"string\") return $str(x);\n"
      "  const quote = x.includes(\"'\") && !x.includes('\"') ? '\"' : \"'\";\n"
      "  let result = quote;\n"

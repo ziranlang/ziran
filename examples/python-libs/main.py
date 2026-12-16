@@ -63,9 +63,10 @@ import tkinter.ttk as m60
 import tkinter.messagebox as m61
 import hashlib as m62
 import hmac as m63
-import builtins as m64
+import secrets as m64
 import builtins as m65
 import builtins as m66
+import builtins as m67
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -411,23 +412,32 @@ def example_63():
     print("PASS hmac -> modules/python/hmac.c")
 
 def example_64():
-    buffer = m64.bytearray([65])
+    assert m64.randbelow(1) == 0, "m64.randbelow(1)"
+    assert m64.choice([7]) == 7, "m64.choice([7])"
+    token = m64.token_urlsafe(24)
+    assert m64.compare_digest(token, token) == True, "m64.compare_digest(token, token)"
+    assert m64.compare_digest(token, "") == False, "m64.compare_digest(token, \"\")"
+    assert m64.token_hex(0) == "", "m64.token_hex(0)"
+    print("PASS secrets -> modules/python-random/secrets.c")
+
+def example_65():
+    buffer = m65.bytearray([65])
     buffer.append(66)
-    view = m64.memoryview(buffer)
+    view = m65.memoryview(buffer)
     assert view.__getitem__(1) == 66, "view.__getitem__(1)"
     view.release()
     print("PASS builtins.buffers -> modules/python/buffers.c")
 
-def example_65():
-    stream = m65.open("sdk-example.txt", "w+")
+def example_66():
+    stream = m66.open("sdk-example.txt", "w+")
     assert stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")"
     assert stream.seek(0) == 0, "stream.seek(0)"
     assert stream.read() == "ZX shared file example\n", "stream.read()"
     stream.close()
     print("PASS builtins.io -> modules/python/builtin_io.c")
 
-def example_66():
-    assert m66.ValueError("example").args[0] == "example", "m66.types.ValueError(\"example\").args[0]"
+def example_67():
+    assert m67.ValueError("example").args[0] == "example", "m67.types.ValueError(\"example\").args[0]"
     print("PASS builtins.exceptions -> modules/python/exceptions.c")
 
 example_0()
@@ -497,3 +507,4 @@ example_63()
 example_64()
 example_65()
 example_66()
+example_67()

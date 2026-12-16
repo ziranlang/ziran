@@ -63,6 +63,7 @@ import examples.Module63;
 import examples.Module64;
 import examples.Module65;
 import examples.Module66;
+import examples.Module67;
 import examples.Module7;
 import examples.Module8;
 import examples.Module9;
@@ -756,9 +757,29 @@ public class Main {
         }
 
         {
-            var buffer = Module64.bytearray(Values.array(65));
+            if (!(Values.equal(Module64.randbelow(1), 0))) {
+                throw new RuntimeException("Module64.randbelow(1)");
+            };
+            if (!(Values.equal(Module64.choice(Values.array(7)), 7))) {
+                throw new RuntimeException("Module64.choice([7])");
+            };
+            var token = Module64.token_urlsafe(24);
+            if (!(Values.equal(Module64.compare_digest(token, token), true))) {
+                throw new RuntimeException("Module64.compare_digest(token, token)");
+            };
+            if (!(Values.equal(Module64.compare_digest(token, ""), false))) {
+                throw new RuntimeException("Module64.compare_digest(token, \"\")");
+            };
+            if (!(Values.equal(Module64.token_hex(0), ""))) {
+                throw new RuntimeException("Module64.token_hex(0)");
+            };
+            System.out.println("PASS secrets -> modules/python-random/secrets.c");
+        }
+
+        {
+            var buffer = Module65.bytearray(Values.array(65));
             buffer.append(66);
-            var view = Module64.memoryview(buffer);
+            var view = Module65.memoryview(buffer);
             if (!(Values.equal(view.__getitem__(1), 66))) {
                 throw new RuntimeException("view.__getitem__(1)");
             };
@@ -767,7 +788,7 @@ public class Main {
         }
 
         {
-            var stream = Module65.open("sdk-example.txt", "w+");
+            var stream = Module66.open("sdk-example.txt", "w+");
             if (!(Values.equal(stream.write("ZX shared file example\n"), 23))) {
                 throw new RuntimeException(
                     "stream.write(\"ZX shared file example\\n\")");
@@ -783,10 +804,10 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Values.get(Module66.types.ValueError("example").args, 0),
+            if (!(Values.equal(Values.get(Module67.types.ValueError("example").args, 0),
                     "example"))) {
                 throw new RuntimeException(
-                    "Module66.types.ValueError(\"example\").args[0]");
+                    "Module67.types.ValueError(\"example\").args[0]");
             };
             System.out.println(
                 "PASS builtins.exceptions -> modules/python/exceptions.c");

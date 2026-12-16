@@ -958,6 +958,44 @@ int main(void) {
   }
 
   {
+    if (!zx_equal(
+            zx_call(zx_import("../../modules/python-random/secrets.c", "randbelow"), 1),
+            0)) {
+      zxv_print(zx("FAIL secrets: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("../../modules/python-random/secrets.c", "choice"),
+                          zx_list(7)),
+                  7)) {
+      zxv_print(zx("FAIL secrets: assertion"));
+      return 1;
+    };
+    Value token = zx_call(
+        zx_import("../../modules/python-random/secrets.c", "token_urlsafe"), 24);
+    if (!zx_equal(zx_call(zx_import("../../modules/python-random/secrets.c",
+                                    "compare_digest"),
+                          token, token),
+                  zx_bool(1))) {
+      zxv_print(zx("FAIL secrets: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_call(zx_import("../../modules/python-random/secrets.c",
+                                    "compare_digest"),
+                          token, ""),
+                  zx_bool(0))) {
+      zxv_print(zx("FAIL secrets: assertion"));
+      return 1;
+    };
+    if (!zx_equal(
+            zx_call(zx_import("../../modules/python-random/secrets.c", "token_hex"), 0),
+            "")) {
+      zxv_print(zx("FAIL secrets: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS secrets -> modules/python-random/secrets.c"));
+  }
+
+  {
     Value buffer =
         zx_call(zx_import("../../modules/python/buffers.c", "bytearray"), zx_list(65));
     zx_method(buffer, "append", 66);

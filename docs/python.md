@@ -212,7 +212,16 @@ Property lists are buffered in memory.
 16-byte values. Use `bytes_le` when the first three fields use little-endian
 byte order. The four namespace constants and `SafeUUID` are available.
 `uuid3` and `uuid5` hash the namespace and a byte string or UTF-8 text name.
-Time-based and random UUID generation and hardware address lookup remain unsupported.
+`uuid4()` uses 16 bytes from the host random source and sets the RFC 4122
+variant and version bits. Time-based UUID generation and hardware address lookup
+remain unsupported.
+
+`secrets` uses `random.SystemRandom` for sequence choices, bounded integers and
+byte, hexadecimal and URL-safe tokens. The token functions default to 32 bytes
+of entropy. `randbits` supports up to 53 bits and `randbelow` accepts positive
+bounds up to 2⁵³. Both reject requests that exceed exact integer precision.
+The host must provide a random source. `secrets.compare_digest` is the same
+function as `hmac.compare_digest`.
 
 `hashlib` and `hmac` support MD5, SHA-1, SHA-224, SHA-256, SHA-384 and SHA-512
 through the shared C99 crypto routines. Hashes accept incremental buffer updates,
@@ -320,6 +329,10 @@ Bytes, lists and tuples compare element by element. `sorted()` and `list.sort()`
 call `key` once for each input and preserve the order of equal keys, including
 when `reverse=True`.
 
+`bytes.fromhex` and `bytearray.fromhex` decode hexadecimal pairs with optional
+ASCII whitespace between pairs and report the position of invalid input.
+`bytes`, `bytearray` and `memoryview` support `hex(sep, bytes_per_sep)`.
+Positive group sizes count from the right, negative sizes from the left.
 `bytearray` accepts an integer length or an iterable of bytes. `memoryview`
 shares byte storage, including for reversed and strided slices. Use `release()`
 or a `with` statement for each live view before resizing a bytearray. Codecs

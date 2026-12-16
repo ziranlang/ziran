@@ -71,7 +71,7 @@ Habits, and UI components use the optional UI host.
 | `python-itertools/` | C99 compatibility for `itertools`, `functools`, `operator` |
 | `python-keyword/` | C99 compatibility for `keyword` |
 | `python-pathlib/` | C99 compatibility for `pathlib`, `os_path`, `stat`, `genericpath`, `fnmatch` |
-| `python-random/` | C99 compatibility for `random` |
+| `python-random/` | C99 compatibility for `random` and `secrets` |
 | `python-re/` | C99 compatibility for `re` |
 | `python-shlex/` | C99 compatibility for `shlex` |
 | `python-statistics/` | C99 compatibility for `statistics` |

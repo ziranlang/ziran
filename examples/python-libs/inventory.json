@@ -448,6 +448,13 @@
     "limit": null
   },
   {
+    "module": "secrets",
+    "source": "python-random/secrets.c",
+    "package": "ziran/python-random",
+    "entry": "secrets",
+    "limit": null
+  },
+  {
     "module": "builtins.buffers",
     "source": "python/buffers.c",
     "package": "ziran/python",

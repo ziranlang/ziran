@@ -372,10 +372,18 @@ entry for unit-stride scans. Packaged C improved on both the mixed fixture
 and Adler-32. Portable medians changed by less than 1% in the slower direction.
 Callback mutation, detachment and index boundary checks passed.
 
+The [callback and JIT experiment](reentry.md) covered a real byte module,
+allocation, mutation, collection, exceptions, target changes and recursive
+entry. It found no consistent advantage from adding a second code generator.
+Keep the generated C route and portable execution in production. The new
+Cranelift modes are isolated experiments.
+
 - [ ] Measure the first presented frame and input in Inner Breeze with a
       verified guest, including interrupted downloads and offline reopening.
-- [ ] Extend the five-body comparison to allocating functions, exceptions,
-      callbacks and a real module before selecting a backend or deleting code.
+- [ ] Measure typed call overhead across the driver and its callees, then
+      compare with the original native C and Wasm controls on another consumer.
+- [ ] Verify suspension, host reentry and retirement during shutdown before
+      any production use of adaptive entries.
 
 Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source

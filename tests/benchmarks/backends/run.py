@@ -38,9 +38,10 @@ def headers(kernels):
         n = k.index
         module, slot = k.binding or ('UINT32_MAX', 0)
         params = ['double, double', 'Scalar *, double, double',
-                  'const unsigned char *, size_t, double, unsigned char *'][k.kind]
+                  'const unsigned char *, size_t, double, unsigned char *',
+                  'void *, Effect *, Effect *, Effect *, Effect *, double, double'][k.kind]
         lines.extend([f'static ZxValue wrap_{n}(ZxRuntime *r, ZxValue closure, const ZxValue *a, size_t count) {{',
-                      f'  (void)closure; return invoke(r, {pos}, a, count);', '}',
+                      f'  return invoke(r, {pos}, closure, a, count);', '}',
                       '#ifdef PROBE_JIT', f'static const Step steps_{n}[] = {{'])
         lines.extend('  {' + ','.join(map(str, step)) + '},' for step in k.steps)
         lines.extend(['};', '#else', f'extern double kernel_{n}({params});', '#endif'])
@@ -55,6 +56,7 @@ def objects(work, engine, target, kernels, library):
     if engine in ('typed-c', 'scan-only'):
         src = prefix.with_suffix('.c')
         src.write_text('#include <stdint.h>\n#include <string.h>\n' +
+                       'typedef double Effect(void *, double, double);\n' +
                        '\n'.join(typed_c(k) for k in kernels) + '\n')
         obj = prefix.with_suffix('.o')
         run('clang-19', '-std=c99', '-O2', '-ffp-contract=off', '-fPIC', '-c', src, '-o', obj)
@@ -90,6 +92,60 @@ def measure(command, expected, env=None):
     return elapsed, result.stderr
 
 
+def original_controls(work, expected, runs):
+    """Same math from source, separately from any lowering through ZX."""
+    native, wasm = work / 'original', work / 'original.wasm'
+    flags = ['-O2', '-ffp-contract=off', '-std=c99']
+    run('clang-19', *flags, '-D_POSIX_C_SOURCE=200809L', HERE / 'original.c', '-o', native)
+    run('clang-19', *flags, '--target=wasm32', '-nostdlib', '-ffreestanding',
+        '-Wl,--no-entry,--export=workload,--export-memory', HERE / 'original.c', '-o', wasm)
+    commands = {'native': [native], 'wasm': ['node', HERE / 'original.mjs', wasm]}
+    results = {name: dict(sha256=digest(artifact), bytes=artifact.stat().st_size,
+                          samples_ms=[], warm_ms=[])
+               for name, artifact in [('native', native), ('wasm', wasm)]}
+    for i in range(runs):
+        for name in (list(commands) if i % 2 == 0 else reversed(commands)):
+            elapsed, _ = measure([*commands[name], '200000', '2000', '1'], expected)
+            results[name]['samples_ms'].append(elapsed)
+    for name, command in commands.items():
+        # Separate long-lived process. Discard five warmups after checking all outputs.
+        _, times = measure([*command, '200000', '2000', str(runs + 5)], expected * (runs + 5))
+        samples = list(map(float, times.splitlines()))
+        if len(samples) != runs + 5 or min(samples) <= 0:
+            raise ValueError(f'{name} invalid warm control timings')
+        results[name]['warm_ms'] = samples[5:]
+        results[name]['median_ms'] = statistics.median(results[name]['samples_ms'])
+        results[name]['warm_median_ms'] = statistics.median(samples[5:])
+    return results
+
+
+def characterize(work, report):
+    """Keep collector measurements and tier-transition stress out of timings."""
+    package = work / 'control'
+    expected = ''.join(line + '\n' for line in report['output'])
+    for mode, data in report['modes'].items():
+        config = package / ('launch.json' if mode == 'control' else mode + '.json')
+        command = [package / 'ziran-run', '--config', config]
+        heap = work / (mode + '.heap.json')
+        measure(command, expected, dict(os.environ, ZIRAN_HEAP_PROFILE=str(heap)))
+        data['heap'] = json.loads(heap.read_text())
+        if mode == 'adaptive':
+            samples = []
+            for _ in range(30):
+                _, log = measure(command, expected, dict(os.environ, ZX_PROBE_PROFILE='1'))
+                tier = [list(map(int, line.split('\t')[1:])) for line in log.splitlines()
+                        if line.startswith('tier\t')]
+                effects = [list(map(int, line.split('\t')[1:])) for line in log.splitlines()
+                           if line.startswith('effects\t')]
+                fixed = data['tier']
+                if (len(tier) != 1 or len(tier[0]) != 5 or tier[0][3] < 1 or
+                        tier[0][:3] != [fixed[k] for k in ('cold', 'misses', 'promoted')] or
+                        tier[0][4] != fixed['code_bytes'] or effects != [list(data['effects'].values())]):
+                    raise ValueError(f'adaptive stress mismatch: {log}')
+                samples.append(tier[0][3])
+            data['compile_samples_ns'] = samples
+
+
 def benchmark(work, args):
     target = Path(os.environ.get('CARGO_TARGET_DIR', work / 'cargo')).resolve()
     run('cargo', 'build', '--locked', '--release', '-j', '2', '--manifest-path',
@@ -97,7 +153,8 @@ def benchmark(work, args):
     lib = target / 'release/libzx_backend_probe.so'
     library = ct.CDLL(str(lib))
     image = work / 'probe.zx'
-    run('./ziran', 'build', HERE / 'fixture.ts', '-o', image)
+    fixture = HERE / ('effects.ts' if args.effects else 'fixture.ts')
+    run('./ziran', 'build', fixture, '-o', image)
     info = json.loads(run('./ziran', 'inspect', image, '--graph', capture=True).stdout)
     if info['sha256'] != digest(image):
         raise ValueError('inspector digest mismatch')
@@ -108,7 +165,7 @@ def benchmark(work, args):
             kernels.append(lower(n, fn, graph['signatures'][fn['signature']]))
         except Unsupported as exc:
             rejected[n] = str(exc)
-    if sorted(k.kind for k in kernels) != [0, 0, 1, 1, 2]:
+    if sorted(k.kind for k in kernels) != ([3] if args.effects else [0, 0, 1, 1, 2]):
         raise ValueError(f'fixture coverage changed: {rejected}')
     package = work / 'control'
     cc = work / 'capture-cc'
@@ -132,12 +189,18 @@ exec clang-19 "$@"
                   eligible=[k.index for k in kernels], rejected=rejected, jit_library_bytes=lib.stat().st_size,
                   control_package_ms=package_ms, modes={})
     shutil.copy2(lib, package / lib.name)
-    for engine in ('typed-c', 'scan-only', 'llvm', 'clif', 'jit'):
+    report['functions'] = [dict(name=f['name'], module=graph['modules'][f['module']]['identity'])
+                           for f in graph['functions']]
+    engines = ['typed-c', 'llvm', 'clif', 'jit', 'adaptive' if args.effects else 'scan-only']
+    for engine in engines:
         selected = [k for k in kernels if engine != 'scan-only' or k.kind == 2]
         (work / 'kernels.inc').write_text(headers(selected))
         start = time.perf_counter_ns()
-        extra = (['-DPROBE_JIT', '-Wl,-rpath,$ORIGIN', package / lib.name] if engine == 'jit' else
+        at_runtime = engine in ('jit', 'adaptive')
+        extra = (['-DPROBE_JIT', '-Wl,-rpath,$ORIGIN', package / lib.name] if at_runtime else
                  objects(work, engine, HOST, selected, library))
+        if engine == 'adaptive':
+            extra.append('-DPROBE_ADAPTIVE')
         codegen = (time.perf_counter_ns() - start) / 1e6
         output = package / f'{engine}.so'
         run('clang-19', '-std=gnu11', '-O1', '-fPIC', '-fvisibility=hidden', '-shared',
@@ -146,7 +209,7 @@ exec clang-19 "$@"
         launch = package / f'{engine}.json'
         launch.write_text(json.dumps(dict(config, aot=output.name)))
         commands[engine] = [runner, '--config', launch]
-        report['modes'][engine] = {'object_ms': None if engine == 'jit' else codegen}
+        report['modes'][engine] = {'object_ms': None if at_runtime else codegen}
     if args.arm:
         # Only the test oracle names fixture functions. Eligibility and lowering
         # are identical on both targets and independent of those names.
@@ -155,12 +218,16 @@ exec clang-19 "$@"
             arm = work / f'{engine}-arm'
             obj = objects(work, engine, ARM, kernels, library)
             run('clang-19', '-target', ARM, '-nostdlib', '-static', '-fuse-ld=lld-19',
-                '-O2', '-ffreestanding', *aliases, HERE / 'arm.c', *obj, '-o', arm)
+                '-O2', '-ffreestanding', *aliases, HERE / ('effects-arm.c' if args.effects else 'arm.c'),
+                *obj, '-o', arm)
             run('qemu-aarch64', arm)
             report['modes'][engine]['arm_qemu_sha256'] = digest(arm)
-    reference = (HERE / 'fixture.ts').read_text().split('\n', 1)[1]
+    reference = fixture.read_text().replace('import { print } from "ziran";', 'const print = console.log;')
+    if args.effects:
+        reference = reference.replace('import { encodeHex } from "../../../modules/bytes/hex";',
+                                      'const encodeHex = bytes => Buffer.from(bytes).toString("hex");')
     source = work / 'reference.mts'
-    source.write_text('const print = console.log;\n' + reference + '\nmain();\n')
+    source.write_text(reference + '\nmain();\n')
     expected = run('node', source, capture=True).stdout
     report['output'] = expected.splitlines()
     measure([ROOT / 'build/ziran-run', image], expected)
@@ -176,6 +243,41 @@ exec clang-19 "$@"
             raise ValueError(f'{mode} missing entries: {counts}')
         so = package / json.loads(command[-1].read_text())['aot']
         rows = profile.read_text().splitlines()[1:]
+        if not rows or rows[-1] != 'loaded\t0\t0':
+            raise ValueError(f'{mode} incomplete execution profile: {rows}')
+        if args.effects:
+            entries = {int(i): int(c) for i, _, c in (row.split('\t') for row in rows[:-1])}
+            calls, normal, errors, thrown, changed, nested = map(int, expected.splitlines()[:6])
+            if (normal + errors + thrown != 20000 or calls != 20000 + nested or
+                    not all((errors, thrown, changed, nested)) or entries[kernels[0].index] != calls):
+                raise ValueError(f'{mode} callback or exception coverage changed')
+            encoder = [i for i, fn in enumerate(report['functions'])
+                       if fn['name'] == 'zx_bytes_encode_hex' and fn['module'].endswith('/bytes.c')]
+            if len(encoder) != 1 or entries[encoder[0]] != calls + 1:
+                raise ValueError(f'{mode} missing byte module calls: {rows}')
+            if mode != 'control':
+                actual = [list(map(int, line.split('\t')[1:])) for line in stderr.splitlines()
+                          if line.startswith('effects\t')]
+                allocations = calls
+                reads = normal + nested
+                if mode == 'adaptive':
+                    # A nested visit uses the original closure even when its caller
+                    # reached the portable body via a different callback.
+                    baseline = [i for i in range(20000) if i < 128 or i % 41 == 0]
+                    allocations -= len(baseline)
+                    reads -= sum(i % 31 >= 2 for i in baseline)
+                    thrown -= sum(i % 31 == 1 for i in baseline)
+                    tier = [list(map(int, line.split('\t')[1:])) for line in stderr.splitlines()
+                            if line.startswith('tier\t')]
+                    if (len(tier) != 1 or tier[0][:3] != [128, changed, allocations] or
+                            not 0 < tier[0][4] <= 4096 or tier[0][3] < 1):
+                        raise ValueError(f'adaptive dispatch mismatch: {tier}')
+                    report['modes'][mode]['tier'] = dict(zip(
+                        ('cold', 'misses', 'promoted', 'compile_ns', 'code_bytes'), tier[0]))
+                if actual != [[allocations, allocations, reads, thrown, (allocations + 256) // 257]]:
+                    raise ValueError(f'{mode} incorrect effects: {actual}')
+                report['modes'][mode]['effects'] = dict(zip(
+                    ('allocations', 'callbacks', 'reads', 'throws', 'collections'), actual[0]))
         if any(int(row.split('\t')[1]) for row in rows):
             raise ValueError(f'{mode} interpreted entries: {rows}')
         report['modes'].setdefault(mode, {}).update(bytes=so.stat().st_size, sha256=digest(so),
@@ -187,15 +289,22 @@ exec clang-19 "$@"
             report['modes'][mode]['samples_ms'].append(elapsed)
     for row in report['modes'].values():
         row['median_ms'] = statistics.median(row['samples_ms'])
+    characterize(work, report)
+    if args.originals:
+        report['source_controls'] = original_controls(work, expected, args.runs)
     return report
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--arm', action='store_true', help='cross-check objects under qemu-aarch64')
+    parser.add_argument('--originals', action='store_true', help='also run native C and original Wasm numeric controls')
+    parser.add_argument('--effects', action='store_true', help='exercise reentry, mutation, GC and exceptions')
     parser.add_argument('--runs', type=int, default=12)
     parser.add_argument('--out', type=Path, required=True, help='fresh directory outside the checkout')
     args = parser.parse_args()
+    if args.effects and args.originals:
+        parser.error('--originals compares the numeric fixture only')
     work = args.out.resolve()
     if work.is_relative_to(ROOT) or args.runs < 1:
         parser.error('use an external output directory and positive run count')

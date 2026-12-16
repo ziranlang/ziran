@@ -10,6 +10,10 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import urllib.request
+import arrays_cases
+import gl_cases
+import geometry_cases
+import math_cases
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -132,6 +136,63 @@ def cases():
     for component in ['x', 'y', 'width', 'height']:
         yield 'Rectangle', 'merge(Vector2)', f'{r}.merge(new Vector2(-2,12)).{component}'
         yield 'Rectangle', 'merge(float,float)', f'{r}.merge(12,-2).{component}'
+    yield from arrays_cases.cases()
+    yield from vector3_cases()
+    yield from gl_cases.cases()
+    yield from geometry_cases.cases()
+    yield from math_cases.cases()
+
+
+def vector3_cases():
+    v = 'new Vector3(2,3,6)'
+    for signature, expression in [
+        ('<init>()', 'new Vector3().z'), ('<init>(float,float,float)', v + '.y'),
+        ('<init>(Vector3)', f'new Vector3({v}).z'), ('cpy()', v + '.cpy().z'),
+        ('len()', v + '.len()'), ('len2()', v + '.len2()'),
+        ('setZero()', v + '.setZero().z'),
+        ('set(Vector3)', v + '.set(new Vector3(-1,4,2)).y'),
+        ('set(float,float,float)', v + '.set(8,9,10).z'),
+        ('nor()', v + '.nor().z'), ('nor()', 'new Vector3().nor().x'),
+        ('lerp(Vector3,float)', v + '.lerp(new Vector3(-1,4,2),0.5f).z'),
+        ('mulAdd(Vector3,float)', v + '.mulAdd(new Vector3(-1,4,2),-2).y'),
+        ('mulAdd(Vector3,Vector3)', v + '.mulAdd(new Vector3(-1,4,2),new Vector3(2,-1,3)).z'),
+    ]:
+        yield 'Vector3', signature, expression
+    for method in ['add', 'sub', 'scl']:
+        for component in ['x', 'y', 'z']:
+            yield 'Vector3', f'{method}(Vector3)', f'{v}.{method}(new Vector3(-1,4,2)).{component}'
+            yield 'Vector3', f'{method}(float,float,float)', f'{v}.{method}(-1,4,2).{component}'
+            yield 'Vector3', f'{method}(float)', f'{v}.{method}(-2).{component}'
+    for method in ['dst', 'dst2', 'dot']:
+        yield 'Vector3', f'{method}(Vector3)', f'{v}.{method}(new Vector3(-1,4,2))'
+        yield 'Vector3', f'{method}(float,float,float)', f'{v}.{method}(-1,4,2)'
+    for component in ['x', 'y', 'z']:
+        yield 'Vector3', 'crs(Vector3)', f'{v}.crs(new Vector3(-1,4,2)).{component}'
+        yield 'Vector3', 'crs(float,float,float)', f'{v}.crs(-1,4,2).{component}'
+    for method in ['limit', 'limit2', 'setLength', 'setLength2']:
+        for value in [0, 2, 60]:
+            for component in ['x', 'y', 'z']:
+                yield 'Vector3', f'{method}(float)', f'{v}.{method}({value}).{component}'
+        yield 'Vector3', f'{method}(float)', f'new Vector3().{method}(2).x'
+    for low, high in [(1,3), (8,10), (1,10)]:
+        for component in ['x', 'y', 'z']:
+            yield 'Vector3', 'clamp(float,float)', f'{v}.clamp({low},{high}).{component}'
+    for method in ['isUnit', 'isZero']:
+        for vector in [v, 'new Vector3()', 'new Vector3(1,0,0)']:
+            yield 'Vector3', f'{method}()', f'{vector}.{method}()'
+            yield 'Vector3', f'{method}(float)', f'{vector}.{method}(0.1f)'
+    for method in ['isOnLine', 'isCollinear', 'isCollinearOpposite', 'isPerpendicular', 'hasSameDirection', 'hasOppositeDirection']:
+        for other in ['new Vector3(4,6,12)', 'new Vector3(-4,-6,-12)', 'new Vector3(3,-2,0)', 'new Vector3()']:
+            yield 'Vector3', f'{method}(Vector3)', f'{v}.{method}({other})'
+            if method not in ['hasSameDirection', 'hasOppositeDirection']:
+                yield 'Vector3', f'{method}(Vector3,float)', f'{v}.{method}({other},0.1f)'
+    for other in [v, 'new Vector3(2.1f,3,6)', 'new Vector3()']:
+        yield 'Vector3', 'epsilonEquals(Vector3)', f'{v}.epsilonEquals({other})'
+        yield 'Vector3', 'epsilonEquals(Vector3,float)', f'{v}.epsilonEquals({other},0.2f)'
+    yield 'Vector3', 'epsilonEquals(Vector3)', 'new Vector3().epsilonEquals(null)'
+    for x in [2, 2.1, 8]:
+        yield 'Vector3', 'epsilonEquals(float,float,float)', f'{v}.epsilonEquals({x}f,3,6)'
+        yield 'Vector3', 'epsilonEquals(float,float,float,float)', f'{v}.epsilonEquals({x}f,3,6,0.2f)'
 
 
 def lines(*command):
@@ -139,7 +200,7 @@ def lines(*command):
 
 
 def ts_expression(expression):
-    return re.sub(r'(?<=[0-9])f\b', '', expression)
+    return re.sub(r'\((?:byte|short|float|int)\)', '', re.sub(r'(?<=[0-9])f\b', '', expression))
 
 
 def target_results(directory, client, count):
@@ -256,10 +317,16 @@ def main():
     with TemporaryDirectory() as tmp:
         upstream = Path(tmp) / 'Reference.java'
         client = Path(tmp) / 'client.ts'
-        upstream.write_text('import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Rectangle; class Reference { public static void main(String[] args) {\n'
+        upstream.write_text('import com.badlogic.gdx.math.MathUtils; import com.badlogic.gdx.math.Circle; import com.badlogic.gdx.math.Ellipse; import com.badlogic.gdx.math.GridPoint2; import com.badlogic.gdx.math.GridPoint3; import com.badlogic.gdx.graphics.GL20; import com.badlogic.gdx.graphics.GL30; import com.badlogic.gdx.graphics.GL31; import com.badlogic.gdx.graphics.GL32; import com.badlogic.gdx.math.Vector2; import com.badlogic.gdx.math.Vector3; import com.badlogic.gdx.math.Rectangle; import com.badlogic.gdx.utils.IntArray; import com.badlogic.gdx.utils.FloatArray; import com.badlogic.gdx.utils.ByteArray; import com.badlogic.gdx.utils.ShortArray; class Reference {\n' + arrays_cases.helpers('java') + geometry_cases.helpers('java') + 'public static void main(String[] args) {\n'
                             + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
         client.write_text('import {print} from "ziran";\n'
                           + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
+                          + f'import {{Vector3}} from "{ROOT}/modules/gdx/vector3.c";\n'
+                          + f'import {{IntArray, FloatArray, ByteArray, ShortArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
+                          + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
+                          + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
+                          + f'import {{MathUtils}} from "{ROOT}/modules/gdx/math.c";\n'
+                          + arrays_cases.helpers('typescript') + geometry_cases.helpers('typescript')
                           + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
         expected = lines(*java, upstream)
         actual = lines(ROOT / 'ziran', 'run', client)
@@ -273,9 +340,12 @@ def main():
                     targets[f'{name} on {target}'] = values
         game = replay(Path(tmp), jar)
     for index, ((name, method, expr), ref, got, java_result) in enumerate(zip(probes, expected, actual, java_client, strict=True)):
-        for param in ['Rectangle', 'Vector2']:
+        owner = name if '.' in name else PACKAGE + name
+        for param in ['IntArray', 'FloatArray', 'ByteArray', 'ShortArray']:
+            method = method.replace(param, 'com.badlogic.gdx.utils.' + param)
+        for param in ['Rectangle', 'Vector2', 'Vector3', 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3']:
             method = method.replace(param, PACKAGE + param)
-        item = api[PACKAGE + name + '#' + method]
+        item = api[owner + '#' + method]
         measured = {target: values[index] for target, values in targets.items()}
         passed = equal(got, ref) and equal(java_result, ref) and all(equal(value, ref) for value in measured.values())
         item.setdefault('cases', []).append(dict(expression=expr, expected=ref, typescript=got, java=java_result, targets=measured, passed=passed))

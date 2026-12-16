@@ -49,13 +49,18 @@ hosts the app. No target loads a libGDX JAR or needs a JVM for the game logic.
 
 ## What the compatibility layer provides
 
-The module has three independently importable C entries. The SDK supplies the
+The module has eight independently importable C entries. The SDK supplies the
 host window, input events, image resources and audio provider. Your launcher
 connects them to the framework API.
 
 | Entry | Supported behavior | Current limits |
 | --- | --- | --- |
 | [`gdx.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/gdx.d.ts) | Mutable `Vector2` and `Rectangle` objects and selected overloads | See the declarations for the exact operations. |
+| [`vector3.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/vector3.d.ts) | Mutable 3D vectors, cross products, distances, interpolation and tolerance predicates | Matrix and quaternion operations remain untested. |
+| [`arrays.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/arrays.d.ts) | `IntArray`, `FloatArray`, `ByteArray` and `ShortArray`, including capacity, ordered/unordered mutations, copies, search and sorting | Random operations and string conversion remain unsupported. |
+| [`geometry.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/geometry.d.ts) | `Circle`, `Ellipse`, `GridPoint2` and `GridPoint3` | See declarations for supported overloads. |
+| [`math.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/math.d.ts) | Deterministic `MathUtils` arithmetic, angle and rounding operations | Random operations and exact 64-bit overloads remain unsupported. |
+| [`gl.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/gl.d.ts) | Numeric GL20/30/31/32 tokens, including inherited values | No OpenGL entry points are implemented by this entry. |
 | [`game.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/game.d.ts) | `ApplicationListener` callbacks, `Game` and `Screen`, `Gdx.graphics`, `Gdx.input`, `FitViewport`, `Texture` and `SpriteBatch` | One active listener, one pointer, a centered viewport and axis-aligned images. |
 | [`audio.c`](https://git.waozi.xyz/ziran/gdx/src/branch/master/audio.d.ts) | `audio.newSound(resource)` and `audio.newMusic(resource)` use the shared audio provider. Sound supports multiple voice IDs. | Imported resources only. Set music looping before playback. Browsers require user activation. |
 
@@ -132,6 +137,12 @@ and in headless Chromium, comparing each result with the same upstream value.
 published suite results. A method with
 passing probes can still have untested inputs. A row without a comparison
 stays untested. The reference JDK and JAR stay outside distributed applications.
+
+The current verified checkpoint passes **1,487 of 14,986** inventoried signatures
+(9.92%): 50 constructors, 1,027 fields and 410 methods. Of those fields, 993
+are independently compared GL token values; they do not measure graphics calls.
+All remaining signatures retain their untested status. The checkpoint runs
+2,189 expressions per frontend on every target listed above.
 
 The suite also replays 540 ticks of Petal Catch against upstream. It compares
 positions, velocity, catches and misses at 54 checkpoints from both ZX clients.

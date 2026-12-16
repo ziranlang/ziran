@@ -6,7 +6,7 @@
  * LLVM emits branches and returns directly. */
 ZX_INSTRUCTION(UNDEFINED, 1, 1, R(a[0]) = zx_void();)
 ZX_INSTRUCTION(NUMBER, 2, 3,
-               R(a[0]) = zx_number_bits((uint64_t)a[1] | ((uint64_t)a[2] << 32));)
+               R(a[0]) = zx_literal_number((uint64_t)a[1] | ((uint64_t)a[2] << 32));)
 ZX_INSTRUCTION(BOOLEAN, 3, 2, R(a[0]) = zx_boolean(a[1]);)
 ZX_INSTRUCTION(STRING, 4, 2, R(a[0]) = S(a[1]);)
 ZX_INSTRUCTION(NULL, 5, 1, R(a[0]) = zx_null();)
@@ -17,12 +17,12 @@ ZX_INSTRUCTION(GLOBAL_GET, 9, 3, R(a[0]) = *zx_module_slot(r, a[1], a[2]);)
 ZX_INSTRUCTION(GLOBAL_SET, 10, 3, *zx_module_slot(r, a[0], a[1]) = R(a[2]);)
 ZX_INSTRUCTION(CAPTURE_GET, 11, 2, R(a[0]) = *zx_frame_capture(&frame, a[1]);)
 ZX_INSTRUCTION(CAPTURE_SET, 12, 2, *zx_frame_capture(&frame, a[0]) = R(a[1]);)
-ZX_INSTRUCTION(BINARY, 13, 4, R(a[0]) = zx_binary(r, a[1], R(a[2]), R(a[3]));)
+ZX_INSTRUCTION(BINARY, 13, 4, R(a[0]) = zx_eval_binary(r, a[1], R(a[2]), R(a[3]));)
 ZX_INSTRUCTION(UNARY, 14, 3, R(a[0]) = zx_unary(r, a[1], R(a[2]));)
 #ifndef ZX_COMPILED_OPS
 ZX_INSTRUCTION(JUMP, 15, 1, pc = a[0] - 1; continue;)
 ZX_INSTRUCTION(
-    BRANCH, 16, 2, if (!zx_truth(R(a[0]))) {
+    BRANCH, 16, 2, if (!zx_condition(R(a[0]))) {
       pc = a[1] - 1;
       continue;
     })
@@ -56,7 +56,7 @@ ZX_INSTRUCTION(METHOD, 25, -3, {
 })
 ZX_INSTRUCTION(CELL_LOCAL, 26, 2, R(a[0]) = zx_local_cell(r, &frame, a[1]);)
 ZX_INSTRUCTION(CELL_CAPTURE, 27, 2, R(a[0]) = zx_capture_cell(closure, a[1]);)
-ZX_INSTRUCTION(LOCAL_NEW, 28, 2, zx_local_new(r, &frame, a[0], R(a[1]));)
+ZX_INSTRUCTION(LOCAL_NEW, 28, 2, *zx_frame_local_slot(&frame, a[0]) = R(a[1]);)
 ZX_INSTRUCTION(RESOURCE, 29, 2, R(a[0]) = zx_resource(r, a[1]);)
 ZX_INSTRUCTION(SERVICE, 30, 2, R(a[0]) = zx_service(r, S(a[1]));)
 ZX_INSTRUCTION(NATIVE, 31, 2, R(a[0]) = zx_native(r, S(a[1]));)

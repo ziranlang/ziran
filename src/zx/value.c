@@ -229,9 +229,7 @@ ZxValue zx_number(double n) {
 }
 
 ZxValue zx_number_bits(uint64_t bits) {
-  double value;
-  memcpy(&value, &bits, sizeof value);
-  return zx_number(value);
+  return zx_literal_number(bits);
 }
 
 ZxValue zx_boolean(int n) {
@@ -1408,6 +1406,10 @@ static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
 }
 
 ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
+  return zx_eval_binary(r, op, a, b);
+}
+
+ZxValue zx_binary_special(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   if (op == 19 || op == 20) {
     int same = loose_equal(r, a, b);
     return zx_boolean(op == 19 ? same : !same);
@@ -1420,30 +1422,10 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   }
   double x = a.number, y = b.number;
   switch (op) {
-  case 0:
-    return zx_number(x + y);
-  case 1:
-    return zx_number(x - y);
-  case 2:
-    return zx_number(x * y);
-  case 3:
-    return zx_number(x / y);
   case 4:
     return zx_number(zx_number_remainder(x, y));
   case 5:
     return zx_number(isinf(y) && fabs(x) == 1 ? NAN : pow(x, y));
-  case 6:
-    return zx_boolean(x == y);
-  case 7:
-    return zx_boolean(x != y);
-  case 8:
-    return zx_boolean(x < y);
-  case 9:
-    return zx_boolean(x <= y);
-  case 10:
-    return zx_boolean(x > y);
-  case 11:
-    return zx_boolean(x >= y);
   case 12:
   case 13:
   case 14:
@@ -3251,6 +3233,7 @@ void zx_dispose(ZxRuntime *r) {
     free(r->program.modules[i].globals);
   }
   free(r->program.modules);
+  free(r->lua_string_table);
   free(r->program.strings);
   for (uint32_t i = 0; i < r->program.resource_count; i++) {
     free(r->program.resources[i].mime);

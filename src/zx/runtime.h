@@ -251,6 +251,7 @@ enum {
 
 typedef struct {
   int type;
+
   /* The tag selects the payload. Numbers, booleans and internal scalar
      sentinels never contain pointers. Keep all IEEE-754 bits intact. */
   union {
@@ -497,6 +498,9 @@ struct ZxRuntime {
   /* Raw platform locale, owned by the host for this runtime's lifetime.
      A NULL value selects the process locale environment on native hosts. */
   const char *locale;
+  /* The Lua compiler indexes the append-only program string pool lazily. */
+  uint32_t *lua_string_table;
+  size_t lua_string_capacity;
 };
 
 _Noreturn void zx_error(const char *, ...);

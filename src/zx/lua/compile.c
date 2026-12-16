@@ -17,8 +17,6 @@
 static struct {
   jmp_buf failure;
   char *message;
-  uint32_t *table;
-  size_t capacity;
 } compile;
 
 struct Allocation {
@@ -102,14 +100,15 @@ static uint64_t string_hash(const uint16_t *units, size_t length) {
   return h;
 }
 
-/* The string table starts empty on every compile; it interns into the
-   running program the same way the compiler driver does at build time. */
+/* The live editor compiles many short chunks in the same VM. Reuse the
+   index across edits instead of hashing every string in the app each time. */
 uint32_t frontend_units(Frontend *f, const uint16_t *units, size_t length) {
-  ZxProgram *p = &f->runtime->program;
-  if (p->string_count >= compile.capacity / 2) {
+  ZxRuntime *r = f->runtime;
+  ZxProgram *p = &r->program;
+  if (p->string_count >= r->lua_string_capacity / 2) {
     /* The first insertion also interns the running image, which can already
        contain thousands of strings. Always leave room for an empty bucket. */
-    size_t capacity = compile.capacity ? compile.capacity : 256;
+    size_t capacity = r->lua_string_capacity ? r->lua_string_capacity : 256;
     while (p->string_count >= capacity / 2) {
       if (capacity > SIZE_MAX / 2) {
         zx_error("string table size overflow");
@@ -128,23 +127,23 @@ uint32_t frontend_units(Frontend *f, const uint16_t *units, size_t length) {
       }
       table[at] = i + 1;
     }
-    free(compile.table);
-    compile.table = table;
-    compile.capacity = capacity;
+    free(r->lua_string_table);
+    r->lua_string_table = table;
+    r->lua_string_capacity = capacity;
+    p->strings = grow(p->strings, capacity / 2, sizeof *p->strings);
   }
-  size_t at = string_hash(units, length) & (compile.capacity - 1);
-  while (compile.table[at]) {
-    uint32_t i = compile.table[at] - 1;
+  size_t at = string_hash(units, length) & (r->lua_string_capacity - 1);
+  while (r->lua_string_table[at]) {
+    uint32_t i = r->lua_string_table[at] - 1;
     ZxHeap *text = p->strings[i].heap;
     if (text->length == length && !memcmp(text->text, units, length * 2)) {
       return i;
     }
-    at = (at + 1) & (compile.capacity - 1);
+    at = (at + 1) & (r->lua_string_capacity - 1);
   }
   uint32_t i = p->string_count++;
-  p->strings = grow(p->strings, p->string_count, sizeof *p->strings);
   p->strings[i] = zx_string(f->runtime, units, length);
-  compile.table[at] = i + 1;
+  r->lua_string_table[at] = i + 1;
   return i;
 }
 
@@ -243,10 +242,7 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
                        const char **problem) {
   *problem = NULL;
   free(compile.message);
-  free(compile.table);
   compile.message = NULL;
-  compile.table = NULL;
-  compile.capacity = 0;
   Frontend f = {.runtime = r};
   SourceModule m;
   memset(&m, 0, sizeof m);
@@ -267,12 +263,14 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
       zx_dispose_function(&p->functions[--p->function_count]);
     }
     p->module_count = modules;
-    p->string_count = strings;
     *problem = compile.message ? compile.message : "syntax error";
     source_free(&f.arena);
-    free(compile.table);
-    compile.table = NULL;
-    compile.capacity = 0;
+    if (p->string_count != strings) {
+      free(r->lua_string_table);
+      r->lua_string_table = NULL;
+      r->lua_string_capacity = 0;
+      p->string_count = strings;
+    }
     return zx_void();
   }
   ZxModule *module = &p->modules[m.index];
@@ -288,8 +286,5 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
   ZxValue env = zx_cell(r, zx_void());
   ZxValue closure = zx_closure(r, module->init, &env, 1);
   source_free(&f.arena);
-  free(compile.table);
-  compile.table = NULL;
-  compile.capacity = 0;
   return closure;
 }

@@ -317,6 +317,10 @@ ZxValue lua_load_binary(ZxRuntime *r, const char *text, size_t length,
     *problem = "invalid Lua binary chunk";
     return zx_void();
   }
+  /* Binary chunks append their own string pool outside the source interner. */
+  free(r->lua_string_table);
+  r->lua_string_table = NULL;
+  r->lua_string_capacity = 0;
   p->strings = allocate(p->strings, strings + chunk->string_count, sizeof *p->strings);
   for (uint32_t i = 0; i < chunk->string_count; i++) {
     const ZxHeap *s = chunk->strings[i].heap;

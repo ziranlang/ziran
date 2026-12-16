@@ -76,12 +76,13 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
   ZxValue name[ZX_COUNT(name) ? ZX_COUNT(name) : 1];                                   \
   for (size_t i = 0; i < ZX_COUNT(name); i++)                                          \
   name[i] = read(a[(first) + i * (step)])
-  for (uint32_t pc = 0; pc < r->program.functions[index].length; pc++) {
-    /* Native calls can append functions (loadstring), so re-derive fn
-       every iteration instead of holding a pointer across the loop. */
-    const ZxFunction *fn = &r->program.functions[index];
+  /* loadstring may move the function table, but an active closure keeps its
+     own instruction buffer alive for the duration of the call. */
+  const ZxInstruction *code = r->program.functions[index].code;
+  uint32_t length = r->program.functions[index].length;
+  for (uint32_t pc = 0; pc < length; pc++) {
     zx_heap_safepoint(r);
-    const ZxInstruction *instruction = &fn->code[pc];
+    const ZxInstruction *instruction = &code[pc];
     const uint32_t *a = instruction->args;
     size_t count = instruction->count;
     /* Enter the last successful scalar loop on its first trip as well.

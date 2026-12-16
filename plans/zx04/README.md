@@ -2,8 +2,9 @@
 
 **Status — implementation in progress.** ZX03 remains the shipping format.
 The [integer and view experiments](word-ranges.md) support keeping its
-encoding. The shared optimizer is underway. Native backend selection,
-Android acceptance, adaptive execution and migration remain open.
+encoding. The shared compiler now [inlines private numeric calls](inline.md) by default.
+Android acceptance, adaptive execution and migration remain open. The current
+production backends remain in place pending wider evidence.
 
 ## Recommendation
 
@@ -367,6 +368,10 @@ The [first shared optimization](first-pass.md) reuses identical typed
 expressions within a basic block. The reopened ZX03 graph preserves the
 change. This experiment needs no format revision.
 
+The [private call measurements](inline.md) cover two numeric callers, the saved
+images, original C and Wasm controls, indirect calls and the callback suite.
+Keep this optimization in the shared compiler with no backend switch.
+
 The [integer and view experiments](word-ranges.md) trace the C99 conversions,
 measure the six guarded Lua field reads and compare a mutable view with the
 existing representation. Keep ZX03 for these cases. No new wire obligations
@@ -387,10 +392,9 @@ Cranelift modes are isolated experiments.
 
 - [ ] Measure the first presented frame and input in Inner Breeze with a
       verified guest, including interrupted downloads and offline reopening.
-- [ ] Repeat the [call boundary experiment](reentry.md#remainder-and-call-costs)
-      on another consumer with original native C and Wasm controls. Lowering
-      the two leaf functions alone slowed the numeric fixture. Test the
-      caller and its callees together.
+- [ ] Trace calls in a real multi-module app. Compare its saved graph with the
+      [two numeric callers](inline.md) before broadening binding analysis to
+      modules with executable initialization or replaceable exports.
 - [ ] Verify suspended frames, host reentry and guest shutdown before any
       production use of adaptive entries. [Synchronous retirement](reentry.md#retiring-a-live-entry)
       covers one runtime thread and process shutdown.

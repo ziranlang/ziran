@@ -96,8 +96,10 @@ the input records through compilation and retains the returned JIT handle
 until retirement or shutdown. Steps use five `uint32_t` fields documented in `lower.py`.
 Scalar calls take two doubles and return a double. Callers get a function
 pointer checked against the live closure's ID, signature and capture count.
-Only pure scalar targets are allowed. A module binding is reread at each
-entry. A scan receives a borrowed byte pointer, length, numeric limit and
+Only pure scalar targets are allowed. The shared optimizer now inlines both
+private calls in `difference` before serialization. The fixture still passes
+a live function to `apply` and checks both target identities. A scan receives
+a borrowed byte pointer, length, numeric limit and
 error flag. It cannot call a function or retain the pointer. Out-of-range
 reads fail the probe. General JS property behavior remains in the SDK.
 

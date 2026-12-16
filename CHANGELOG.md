@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add linked NumPy nested iterators through existing C99 cursors and scalar views.
+  Verify 696 NumPy and 307 Requests comparisons across all seven required paths.
+  Keep the public inventories and remaining compatibility gaps visible.
+
 - Resolve Breeze's exact Host peer closure from immutable package sources.
   Expose the shared streaming SHA-256 header to extracted C99 packages and
   link the Host service registry once when its native descriptor supplies it.

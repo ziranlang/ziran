@@ -2,6 +2,7 @@
 #define ZIRAN_NATIVE_EMIT_H
 #include "../zx/encode.h"
 
+void compiler_llvm_body(FILE *, const ZxFunction *, uint32_t id);
 void compiler_llvm(FILE *, const ZxProgram *, CompilerImage, int functions_only,
                    const char *app_root, const signed char *heat, const char *profile);
 #ifdef __linux__

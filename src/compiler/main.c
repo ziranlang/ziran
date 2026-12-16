@@ -14,7 +14,7 @@
 #include <unistd.h>
 
 static SourceOverlay *read_overlays(Arena *arena) {
-  CompilerImage bytes = zx_read_stdin("source overlay");
+  CompilerImage bytes = zx_read_stream(stdin, "source overlay");
   ZxRuntime parser = {0};
   ZxValue buffers = zx_json_parse(
       &parser, zx_utf8_bytes(&parser, (const char *)bytes.data, bytes.length), 0);
@@ -44,7 +44,7 @@ static SourceOverlay *read_overlays(Arena *arena) {
 
 static CompilerImage read_image(Driver *d, const char *input) {
   if (!strcmp(input, "-")) {
-    return zx_read_stdin("ZX");
+    return zx_read_stream(stdin, "ZX");
   }
   CompilerImage bytes = {0};
   bytes.data = (unsigned char *)driver_read(d, input, &bytes.length);
@@ -148,20 +148,14 @@ static void build_entries(Driver *d, const char *folder, const char *target,
   zx_dispose(&manifest_runtime);
 }
 
-static void emit(Driver *d, const char *command, const char *output, int functions_only,
-                 CompilerImage input) {
-  const ZxProgram *program = &d->runtime->program;
-  int native = !strcmp(command, "emit-native");
+static void emit(Driver *d, const char *native_input, const char *output,
+                 int functions_only, CompilerImage input) {
   if (output) {
     driver_directory(output);
   }
-  FILE *out = output ? host_fopen(output, "wb") : stdout;
-  if (!out) {
-    zx_error("cannot open output %s", output);
-  }
-  setvbuf(out, NULL, _IOFBF, 1024 * 1024);
-  if (native) {
-    zx2c_write(program, out, functions_only, input);
+  FILE *out = zx_open_output(native_input, output);
+  if (native_input) {
+    zx2c_write(&d->runtime->program, out, functions_only, input);
   } else {
     CompilerImage image = input.data ? input : driver_encode_zx03(d);
     if (fwrite(image.data, 1, image.length, out) != image.length) {
@@ -171,9 +165,7 @@ static void emit(Driver *d, const char *command, const char *output, int functio
       free(image.data);
     }
   }
-  if (ferror(out) || (output && fclose(out))) {
-    zx_error("cannot finish compiler output");
-  }
+  zx_finish_output(out);
 }
 
 #ifdef _WIN32
@@ -206,7 +198,7 @@ int main(int argc, char **argv) {
       zx_error("usage: ziran inspect-html DOCUMENT.html|-");
     }
     if (!strcmp(argv[2], "-")) {
-      CompilerImage bytes = zx_read_stdin("HTML");
+      CompilerImage bytes = zx_read_stream(stdin, "HTML");
       driver_inspect_html((const char *)bytes.data, bytes.length);
       free(bytes.data);
     } else {
@@ -479,7 +471,7 @@ int main(int argc, char **argv) {
     free(layout.resource_payloads);
   } else if (!strcmp(command, "source") || !strcmp(command, "encode") ||
              !strcmp(command, "emit-native")) {
-    emit(&d, command, output, functions_only, image);
+    emit(&d, native ? input : NULL, output, functions_only, image);
   } else if (!strcmp(command, "services")) {
     if (strcmp(target, "android") || !output) {
       zx_error("services requires --target android -o BUILD_DIRECTORY");
@@ -541,7 +533,7 @@ int main(int argc, char **argv) {
         puts(output);
       }
     } else {
-      emit(&d, "encode", output, 0, image);
+      emit(&d, NULL, output, 0, image);
       if (!lua_source) {
         driver_declarations(&d, output, public_types, types_size);
       }

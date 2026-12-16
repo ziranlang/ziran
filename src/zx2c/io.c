@@ -1,4 +1,5 @@
 #include "emit.h"
+#include "../platform/files.h"
 #include "../zx/sha256.h"
 #include <stdlib.h>
 #include <string.h>
@@ -30,8 +31,25 @@ CompilerImage zx_read_stream(FILE *file, const char *format) {
   return bytes;
 }
 
-CompilerImage zx_read_stdin(const char *format) {
-  return zx_read_stream(stdin, format);
+/* Both translators must check identity before opening a C destination. */
+FILE *zx_open_output(const char *input, const char *output) {
+  if (input && output &&
+      (!strcmp(input, output) || host_same_file(input, output) > 0)) {
+    zx_error("input and C output must use distinct paths");
+  }
+  FILE *out = output ? host_fopen(output, "wb") : stdout;
+  if (!out) {
+    zx_error("cannot open output %s", output);
+  }
+  setvbuf(out, NULL, _IOFBF, 1024 * 1024);
+  return out;
+}
+
+void zx_finish_output(FILE *out) {
+  int failed = ferror(out);
+  if ((out == stdout ? fflush(out) : fclose(out)) || failed) {
+    zx_error("cannot finish compiler output");
+  }
 }
 
 /* Profiles and native bindings identify the exact verified graph. */
@@ -41,8 +59,5 @@ void zx2c_write(const ZxProgram *program, FILE *source, int functions_only,
   zx_sha256_hex((const char *)image.data, image.length, digest);
   unsigned char *compiled = compiler_native_selection(program, digest);
   compiler_emit_native(source, program, functions_only, compiled, image, digest);
-  if (ferror(source) || fflush(source)) {
-    zx_error("cannot write native C output");
-  }
   free(compiled);
 }

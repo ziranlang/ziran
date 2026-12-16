@@ -575,20 +575,14 @@ void driver_native(Driver *d, const char *target, const char *output,
   driver_directory(output);
   const char *scratch = driver_build_scratch(d);
   const char *source = driver_path(d, scratch, "app.c");
-  FILE *out = host_fopen(source, "wb");
-  if (!out) {
-    zx_error("cannot write %s", source);
-  }
-  setvbuf(out, NULL, _IOFBF, 1024 * 1024);
-  zx2c_write(&d->runtime->program, out, 0, image);
+  FILE *out = zx_open_output(NULL, source);
+  zx2c_write(p, out, 0, image);
   fputs("const char zx_app_root[]=\"", out);
   for (const char *c = d->app_root ? d->app_root : ""; *c; c++) {
     fprintf(out, *c == '"' || *c == '\\' ? "\\%c" : "%c", *c);
   }
   fputs("\";\n", out);
-  if (fclose(out)) {
-    zx_error("cannot finish %s", source);
-  }
+  zx_finish_output(out);
 #ifdef _WIN32
   const char *cc = driver_environment(d, native_target ? "CC" : "ZIRAN_WINDOWS_CC");
   if (!cc || !*cc) {

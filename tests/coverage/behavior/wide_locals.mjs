@@ -18,11 +18,17 @@ const run = (file, args, extraEnv = {}) =>
   });
 try {
   run("make", ["-s", "-j1", "build/ziran-compile", "build/ziran-run"]);
-  const source = path.join(import.meta.dirname, "wide_locals.c");
-  const ref = path.join(work, "reference");
-  run(process.env.CC || "cc", ["-std=c99", "-O2", "-DREFERENCE", source, "-o", ref]);
-  const expected = run(ref, []);
-  assert.equal(expected.trimEnd().split("\n").length, 132);
+  const fixtures = [
+    ["wide_locals.c", 132],
+    ["wide_returns.c", 338]
+  ].map(([file, count]) => {
+    const source = path.join(import.meta.dirname, file);
+    const ref = path.join(work, `${file}.reference`);
+    run(process.env.CC || "cc", ["-std=c99", "-O2", "-DREFERENCE", source, "-o", ref]);
+    const expected = run(ref, []);
+    assert.equal(expected.trimEnd().split("\n").length, count);
+    return [source, expected];
+  });
   const objects = path.join(work, "objects.ts");
   fs.writeFileSync(
     objects,
@@ -48,7 +54,7 @@ export function main() {
   freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker);
   const link = nativeCompiler(root, work, run);
   for (const [entry, output] of [
-    [source, expected],
+    ...fixtures,
     [objects, "4\n1\n9\n1\n14\n1\n19\n1\n21\n222\n123\n"]
   ]) {
     const image = path.join(work, path.basename(entry) + ".zx");
@@ -65,40 +71,93 @@ export function main() {
   }
 
   // Changing only the trip count must not create more integer objects.
-  const allocations = [1, 4097].map((trips) => {
-    const loop = path.join(work, `loop-${trips}.c`);
-    const image = `${loop}.zx`;
-    const profile = `${loop}.json`;
-    fs.writeFileSync(
-      loop,
-      `#include <stdint.h>
+  for (const helper of [false, true]) {
+    const definition = helper
+      ? `static uint64_t make_pair(unsigned i) {
+  return ((uint64_t)(i + 1) << 32) | (i ^ 0xffffffffu);
+}`
+      : "";
+    const allocations = [1, 4097].map((trips) => {
+      const loop = path.join(work, `loop-${helper}-${trips}.c`);
+      const image = `${loop}.zx`;
+      const profile = `${loop}.json`;
+      fs.writeFileSync(
+        loop,
+        `#include <stdint.h>
 #include <zx.h>
+${definition}
 int main(void) {
   uint64_t value = 0xfffffffeull;
   for (unsigned i = 0; i < ${trips}; ++i) {
-    value += 0x100000001ull;
+    value += ${helper ? "make_pair(i)" : "0x100000001ull"};
     value ^= 0x9e3779b97f4a7c15ull;
   }
   zxv_print(zx((uint32_t)(value >> 32)));
   zxv_print(zx((uint32_t)value));
   return 0;
 }`
+      );
+      let value = 0xfffffffen;
+      for (let i = 0; i < trips; ++i) {
+        const addend = helper
+          ? (BigInt(i + 1) << 32n) | (BigInt(i) ^ 0xffffffffn)
+          : 0x100000001n;
+        value = BigInt.asUintN(64, value + addend) ^ 0x9e3779b97f4a7c15n;
+      }
+      run("build/ziran-compile", ["build", loop, "--target", "zx", "-o", image]);
+      assert.equal(
+        run("build/ziran-run", [image], { ZIRAN_HEAP_PROFILE: profile }),
+        `${value >> 32n}\n${value & 0xffffffffn}\n`
+      );
+      const count = JSON.parse(fs.readFileSync(profile, "utf8")).allocated_objects;
+      assert.ok(Number.isSafeInteger(count) && count > 0);
+      return count;
+    });
+    assert.equal(allocations[1], allocations[0]);
+    console.log(
+      "PASS constant allocations at 1 and 4097 iterations",
+      helper ? "helper" : "local",
+      allocations[0]
     );
-    let value = 0xfffffffen;
-    for (let i = 0; i < trips; ++i) {
-      value = BigInt.asUintN(64, value + 0x100000001n) ^ 0x9e3779b97f4a7c15n;
-    }
-    run("build/ziran-compile", ["build", loop, "--target", "zx", "-o", image]);
-    assert.equal(
-      run("build/ziran-run", [image], { ZIRAN_HEAP_PROFILE: profile }),
-      `${value >> 32n}\n${value & 0xffffffffn}\n`
-    );
-    const count = JSON.parse(fs.readFileSync(profile, "utf8")).allocated_objects;
-    assert.ok(Number.isSafeInteger(count) && count > 0);
-    return count;
+  }
+
+  // A large caller must keep all of its calls, including the first few sites.
+  const sites = 80;
+  const large = path.join(work, "many-calls.c");
+  fs.writeFileSync(
+    large,
+    `#include <stdint.h>
+#include <zx.h>
+static uint64_t make_pair(unsigned i) {
+  return ((uint64_t)(i + 1) << 32) | (i ^ 0xffffffffu);
+}
+int main(void) {
+  unsigned i = 0;
+  uint64_t sum = 0;
+  ${"sum += make_pair(i++);\n  ".repeat(sites)}
+  zxv_print(zx(i));
+  zxv_print(zx((uint32_t)(sum >> 32)));
+  zxv_print(zx((uint32_t)sum));
+  return 0;
+}`
+  );
+  let sum = 0n;
+  for (let i = 0n; i < BigInt(sites); ++i) {
+    sum += ((i + 1n) << 32n) | (i ^ 0xffffffffn);
+  }
+  const profile = `${large}.tsv`;
+  run("build/ziran-compile", ["build", large, "--target", "zx", "-o", `${large}.zx`]);
+  assert.equal(
+    run("build/ziran-run", [`${large}.zx`], { ZIRAN_EXECUTION_PROFILE: profile }),
+    `${sites}\n${sum >> 32n}\n${sum & 0xffffffffn}\n`
+  );
+  const entries = fs.readFileSync(profile, "utf8").trim().split("\n").slice(1);
+  const helpers = entries.filter((line) => {
+    const [id, interpreted, compiled] = line.split("\t");
+    return id !== "loaded" && Number(interpreted) + Number(compiled) === sites;
   });
-  assert.equal(allocations[1], allocations[0]);
-  console.log("PASS constant allocations at 1 and 4097 iterations", allocations[0]);
+  assert.equal(helpers.length, 1, entries.join("\n"));
+  console.log("PASS whole-caller growth budget", sites, "helper calls");
 } catch (error) {
   console.error(`Retained evidence in ${work}`);
   throw error;

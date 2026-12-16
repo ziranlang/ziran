@@ -292,6 +292,15 @@
       "alternating_pairs": 4,
       "scope": "ZX04 AOT compiler versions on the same C99 inputs"
     },
+    "wide-returns": {
+      "report": "plans/zx04/suites/wide-returns.json",
+      "summary": "plans/zx04/suites/wide-returns.md",
+      "sha256": "2b39b36dab34df12218b9568660507946ce4cb8ebd7397b3f811781822905ace",
+      "measured": "2026-12-16T21:21:52+00:00",
+      "cases": 4,
+      "alternating_pairs": 4,
+      "scope": "Two independent four-case A/B experiments. The final compiler leaves three controls byte-identical."
+    },
     "cleverwasm-pre-wide": {
       "report": "plans/zx04/suites/cleverwasm-recheck.json",
       "summary": "plans/zx04/suites/cleverwasm-recheck.md",

@@ -74,7 +74,8 @@ export function buildJavaDriver(
       return JSON.stringify(node.text);
     }
     if (ts.isNumericLiteral(node)) {
-      return node.text;
+      // Keep decimal points and exponents: Java uses them to select floating arithmetic.
+      return node.getText();
     }
     if (ts.isIdentifier(node)) {
       if (node.text === "HTTP_BASE" && !httpBase) {

@@ -35,6 +35,34 @@ exception choice and response state remain in their adapters.
 
 ## Measured milestones
 
+- Wide JSON decoding reuses `bytes/unicode.h` at
+  `dc01e6cc8c3a9432ac8c7681643b097240e977b7`. Its research record compares
+  CPython 3.13.5, simdutf 7.0.0, utf8proc 2.10.0 and existing local C99
+  helpers, with licenses and portability decisions. No upstream source was
+  imported. Requests 2.32.3 `guess_json_utf` supplies the BOM/null-byte
+  selection contract; response state, removal of the BOM and Unicode-failure
+  policy remain in this adapter. Wide decoding stays in the bytes core.
+- Managed command `cdcd488b6dadf54aea5ba6598daae12cf695` passes **275/275**
+  behavior comparisons, zero failing/unresolved, across all six Linux ZX
+  frontends and Python native. The report is
+  `/tmp/ziran-requests275-wide.json`. The 33 added cases cover eight UTF-16/32
+  byte-order/BOM combinations with valid astral text and malformed JSON,
+  UTF-8 BOM input, and 16 encoding-detection samples including short and
+  ambiguous input. All 118 inventory names remain exercised; the denominator
+  is unchanged. This does not establish complete response text codecs,
+  character-set inference, JSON keyword hooks or nonfinite values.
+  Capture time: `2026-12-16T16:01:47.438Z`, SDK base
+  `8d2b20d1688bfd73ec58d6930280b4e7c6fc940e`; frozen imports:
+  `405c30c337ad4fb3e762aae8b99301fa9e77ddc9b03b9b41c5eea2d78cd76234`.
+- The extended `json_errors.py` compares 29 observations with pinned CPython,
+  Linux ZX and Chromium's portable JavaScript runtime using one image.
+  Managed command `88a4abe9febc4c89ff4b5a162ad7bc844aaf` passes, image SHA-256
+  `eaf64224e56d704c20a761aa58c194933e40cb2a90f7383a334d3cab757df456`.
+  This includes saved JSON methods for UTF-16LE/UTF-32BE/UTF-8 BOM input
+  and original error positions in malformed wide JSON. The preceding command
+  `78db5e5fe1007cbc5d608e348ed0b31df3e0` exited at disk admission before launch;
+  it supplies no behavior evidence. No disk threshold was changed.
+
 - Baseline command: `npm run coverage:requests -- --output /tmp/ziran-requests-baseline.json`.
   120/121 cases passed, one failed, zero unresolved; all 118 names exercised.
   Six frontends ran on the Linux ZX interpreter and Python also ran as a native
@@ -179,6 +207,29 @@ JSON diagnostics extension research and local measurements:
   committed module sources and verifies `/tmp/ziran-requests-bbb7cbc-staged`.
   Dirty toolchain and Python peer sources are recorded; no package is published.
 
+The strict wide-decoder integration is committed in bytes
+`dc01e6cc8c3a9432ac8c7681643b097240e977b7` and Requests `7ec7c5b`.
+Both are pushed, CI not checked yet. Managed
+`c5959705996acfc7d6f8a7f487346f0b5209` rebuilt and verified the committed
+Requests package, then passed 19 affected Python imports on all six frontends
+(114 cells) and six affected shared SDK entries (36 cells). The coordinated
+dependency manifests agree with their staged SDK pins. No package was published.
+
+Aggregate run `af7e1d25cddf9fe1dba31a04c1344725be12` executed all 68 Python
+entries but rejected its first cell because the compiler binary changed during
+execution. Its other five frontend cells passed. Managed
+`50029c07d42fb13b7cbc3a93754e40fcdf92` reran the Python cell against stable
+inputs and passed all 68 entries. Report generation then rejected an old NumPy
+example hash; the original evidence and failure remain outside Git rather than
+being relabeled as a pass.
+
+Managed `a1cee7109eff0ddba800e7d30e3eb504b707` refreshed that NumPy row,
+published the hash-checked matrices (225 SDK entries and 68 Python entries,
+each on six frontends), passed the core work-budget checks, regenerated the
+directory from staged module pins and verified all 19 worked examples.
+The link checker found zero broken local links. These are local runs; no CI,
+release, deployment or installation result is inferred from them.
+
 The following remain implementation or verification work, not exclusions:
 
 - Extend Requests adapter browser transport comparisons beyond the six observed
@@ -192,7 +243,9 @@ The following remain implementation or verification work, not exclusions:
   arbitrary codecs; response JSON decoding attributes and error timing.
 - Remaining JSON errors, encoding choices and malformed-input timing, including
   truncated Unicode escape edge cases, nonfinite numbers, nonstrict strings,
-  custom numeric/object hooks and automatic UTF-16/32/BOM detection.
+  custom numeric/object hooks, malformed wide response text and the complete
+  character-set detection policy. Automatic JSON UTF-16/32/BOM detection now
+  passes the 33 added comparisons described above.
   Direct and saved `Response.json()` calls now pass nested dictionary/array,
   reserved-key, scalar and null comparisons through an explicit generic Python
   function marker. Unmarked SDK objects retain their existing semantics.

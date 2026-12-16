@@ -26,3 +26,27 @@ for document, position in [('😀x', 1), ('😀\n𐐀x', 3)]:
     error = requests.JSONDecodeError('bad', document, position)
     print(json.dumps([error.msg, error.doc, error.pos, error.lineno,
                       error.colno, str(error), list(error.args)]))
+
+# Explicit byte fixtures avoid depending on a frontend's wide text encoder.
+for encoded in [
+    [255, 254, 91, 0, 34, 0, 233, 0, 61, 216, 0, 222, 34, 0, 44, 0, 55, 0, 93, 0],
+    [0, 0, 254, 255, 0, 0, 0, 91, 0, 0, 0, 34, 0, 0, 0, 233, 0, 1, 246, 0,
+     0, 0, 0, 34, 0, 0, 0, 44, 0, 0, 0, 55, 0, 0, 0, 93],
+    [239, 187, 191, 91, 34, 195, 169, 240, 159, 152, 128, 34, 44, 55, 93]
+]:
+    response = requests.Response()
+    response._content = bytes(encoded)
+    saved = response.json
+    print(json.dumps([saved(), response.encoding,
+                      response._content_consumed,
+                      requests.utils.guess_json_utf(response.content)]))
+
+response = requests.Response()
+response._content = bytes([255, 254, 123, 0, 34, 0, 61, 216, 0, 222,
+                           34, 0, 58, 0, 49, 0, 44, 0, 125, 0])
+try:
+    response.json()
+    print('unexpected success')
+except requests.JSONDecodeError as error:
+    print(json.dumps([error.msg, error.doc, error.pos, error.lineno,
+                      error.colno, list(error.args)]))

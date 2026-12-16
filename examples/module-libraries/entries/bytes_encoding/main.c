@@ -71,6 +71,1434 @@ int main(void) {
     zxv_print(zx("FAIL bytes/encoding: assertion"));
     return 1;
   };
+  Value wide17 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zxv_array()), zx_bool(1));
+  if (!zx_equal(zx_get(wide17, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide17, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide17, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide17, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide17, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide23 = zx_call(
+      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+      zxv_new_bytes(zx_list(65, 0, 233, 0, 76, 117, 61, 216, 0, 222)), zx_bool(1));
+  if (!zx_equal(zx_get(wide23, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide23, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide23, "offset"), 10)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide23, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide23, "text"), "Aé界😀")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide29 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(0, 0, 127, 0, 128, 0, 255, 7, 0, 8, 255, 215, 0,
+                                    224, 255, 255, 0, 216, 0, 220, 255, 219, 255, 223)),
+              zx_bool(1));
+  if (!zx_equal(zx_get(wide29, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29, "offset"), 24)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide29bytes = zx_method(encoder, "encode", zx_get(wide29, "text"));
+  if (!zx_equal(zx_length(wide29bytes), 26)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 0), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 1), 127)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 2), 194)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 3), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 4), 223)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 5), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 6), 224)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 7), 160)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 8), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 9), 237)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 10), 159)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 11), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 12), 238)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 13), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 14), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 15), 239)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 16), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 17), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 18), 240)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 19), 144)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 20), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 21), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 22), 244)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 23), 143)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 24), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide29bytes, 25), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide62 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(255, 254, 65, 0)), zx_bool(1));
+  if (!zx_equal(zx_get(wide62, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide62, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide62, "offset"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide62, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide62, "text"), "﻿A")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide68 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(65)), zx_bool(1));
+  if (!zx_equal(zx_get(wide68, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide68, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide68, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide68, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide68, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide74 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(0, 216)), zx_bool(1));
+  if (!zx_equal(zx_get(wide74, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide74, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide74, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide74, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide74, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide80 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(0, 220)), zx_bool(1));
+  if (!zx_equal(zx_get(wide80, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide80, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide80, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide80, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide80, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide86 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(0, 216, 65, 0)), zx_bool(1));
+  if (!zx_equal(zx_get(wide86, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide86, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide86, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide86, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide86, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide92 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(0, 216, 65)), zx_bool(1));
+  if (!zx_equal(zx_get(wide92, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide92, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide92, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide92, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide92, "length"), 3)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide98 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zxv_array()), zx_bool(0));
+  if (!zx_equal(zx_get(wide98, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide98, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide98, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide98, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide98, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide104 = zx_call(
+      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+      zxv_new_bytes(zx_list(0, 65, 0, 233, 117, 76, 216, 61, 222, 0)), zx_bool(0));
+  if (!zx_equal(zx_get(wide104, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide104, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide104, "offset"), 10)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide104, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide104, "text"), "Aé界😀")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide110 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(0, 0, 0, 127, 0, 128, 7, 255, 8, 0, 215, 255, 224,
+                                    0, 255, 255, 216, 0, 220, 0, 219, 255, 223, 255)),
+              zx_bool(0));
+  if (!zx_equal(zx_get(wide110, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110, "offset"), 24)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide110bytes = zx_method(encoder, "encode", zx_get(wide110, "text"));
+  if (!zx_equal(zx_length(wide110bytes), 26)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 0), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 1), 127)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 2), 194)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 3), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 4), 223)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 5), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 6), 224)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 7), 160)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 8), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 9), 237)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 10), 159)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 11), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 12), 238)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 13), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 14), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 15), 239)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 16), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 17), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 18), 240)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 19), 144)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 20), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 21), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 22), 244)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 23), 143)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 24), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide110bytes, 25), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide143 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(254, 255, 0, 65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide143, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide143, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide143, "offset"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide143, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide143, "text"), "﻿A")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide149 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide149, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide149, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide149, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide149, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide149, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide155 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(216, 0)), zx_bool(0));
+  if (!zx_equal(zx_get(wide155, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide155, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide155, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide155, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide155, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide161 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(220, 0)), zx_bool(0));
+  if (!zx_equal(zx_get(wide161, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide161, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide161, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide161, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide161, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide167 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(216, 0, 0, 65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide167, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide167, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide167, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide167, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide167, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide173 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zxv_new_bytes(zx_list(216, 0, 65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide173, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide173, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide173, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide173, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide173, "length"), 3)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide179 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zxv_array()), zx_bool(1));
+  if (!zx_equal(zx_get(wide179, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide179, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide179, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide179, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide179, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide185 = zx_call(
+      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zxv_new_bytes(zx_list(65, 0, 0, 0, 233, 0, 0, 0, 76, 117, 0, 0, 0, 246, 1, 0)),
+      zx_bool(1));
+  if (!zx_equal(zx_get(wide185, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide185, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide185, "offset"), 16)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide185, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide185, "text"), "Aé界😀")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide191 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 0, 255, 7, 0,
+                                    0, 0, 8, 0, 0, 255, 215, 0, 0, 0, 224, 0, 0, 255,
+                                    255, 0, 0, 0, 0, 1, 0, 255, 255, 16, 0)),
+              zx_bool(1));
+  if (!zx_equal(zx_get(wide191, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191, "offset"), 40)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide191bytes = zx_method(encoder, "encode", zx_get(wide191, "text"));
+  if (!zx_equal(zx_length(wide191bytes), 26)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 0), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 1), 127)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 2), 194)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 3), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 4), 223)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 5), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 6), 224)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 7), 160)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 8), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 9), 237)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 10), 159)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 11), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 12), 238)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 13), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 14), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 15), 239)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 16), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 17), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 18), 240)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 19), 144)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 20), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 21), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 22), 244)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 23), 143)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 24), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide191bytes, 25), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide224 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(255, 254, 0, 0, 65, 0, 0, 0)), zx_bool(1));
+  if (!zx_equal(zx_get(wide224, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide224, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide224, "offset"), 8)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide224, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide224, "text"), "﻿A")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide230 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(65)), zx_bool(1));
+  if (!zx_equal(zx_get(wide230, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide230, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide230, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide230, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide230, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide236 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(65, 65)), zx_bool(1));
+  if (!zx_equal(zx_get(wide236, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide236, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide236, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide236, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide236, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide242 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(65, 65, 65)), zx_bool(1));
+  if (!zx_equal(zx_get(wide242, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide242, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide242, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide242, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide242, "length"), 3)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide248 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 216, 0, 0)), zx_bool(1));
+  if (!zx_equal(zx_get(wide248, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide248, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide248, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide248, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide248, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide254 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 220, 0, 0)), zx_bool(1));
+  if (!zx_equal(zx_get(wide254, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide254, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide254, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide254, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide254, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide260 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 0, 17, 0)), zx_bool(1));
+  if (!zx_equal(zx_get(wide260, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide260, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide260, "code"), "range")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide260, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide260, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide266 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(255, 255, 255, 255)), zx_bool(1));
+  if (!zx_equal(zx_get(wide266, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide266, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide266, "code"), "range")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide266, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide266, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide272 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zxv_array()), zx_bool(0));
+  if (!zx_equal(zx_get(wide272, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide272, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide272, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide272, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide272, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide278 = zx_call(
+      zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+      zxv_new_bytes(zx_list(0, 0, 0, 65, 0, 0, 0, 233, 0, 0, 117, 76, 0, 1, 246, 0)),
+      zx_bool(0));
+  if (!zx_equal(zx_get(wide278, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide278, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide278, "offset"), 16)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide278, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide278, "text"), "Aé界😀")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide284 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 7,
+                                    255, 0, 0, 8, 0, 0, 0, 215, 255, 0, 0, 224, 0, 0, 0,
+                                    255, 255, 0, 1, 0, 0, 0, 16, 255, 255)),
+              zx_bool(0));
+  if (!zx_equal(zx_get(wide284, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284, "offset"), 40)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide284bytes = zx_method(encoder, "encode", zx_get(wide284, "text"));
+  if (!zx_equal(zx_length(wide284bytes), 26)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 0), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 1), 127)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 2), 194)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 3), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 4), 223)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 5), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 6), 224)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 7), 160)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 8), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 9), 237)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 10), 159)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 11), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 12), 238)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 13), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 14), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 15), 239)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 16), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 17), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 18), 240)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 19), 144)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 20), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 21), 128)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 22), 244)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 23), 143)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 24), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide284bytes, 25), 191)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide317 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 0, 254, 255, 0, 0, 0, 65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide317, "ok"), zx_bool(1))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide317, "code"), "ok")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide317, "offset"), 8)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide317, "length"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide317, "text"), "﻿A")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide323 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide323, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide323, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide323, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide323, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide323, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide329 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(65, 65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide329, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide329, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide329, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide329, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide329, "length"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide335 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(65, 65, 65)), zx_bool(0));
+  if (!zx_equal(zx_get(wide335, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide335, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide335, "code"), "truncated")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide335, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide335, "length"), 3)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide341 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 0, 216, 0)), zx_bool(0));
+  if (!zx_equal(zx_get(wide341, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide341, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide341, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide341, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide341, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide347 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 0, 220, 0)), zx_bool(0));
+  if (!zx_equal(zx_get(wide347, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide347, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide347, "code"), "surrogate")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide347, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide347, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide353 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(0, 17, 0, 0)), zx_bool(0));
+  if (!zx_equal(zx_get(wide353, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide353, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide353, "code"), "range")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide353, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide353, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide359 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf32"),
+              zxv_new_bytes(zx_list(255, 255, 255, 255)), zx_bool(0));
+  if (!zx_equal(zx_get(wide359, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide359, "text"), "")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide359, "code"), "range")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide359, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide359, "length"), 4)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide365 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zx_list(-1), zx_bool(1));
+  if (!zx_equal(zx_get(wide365, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide365, "code"), "byte")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide365, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide365, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide370 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zx_list(256), zx_bool(1));
+  if (!zx_equal(zx_get(wide370, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide370, "code"), "byte")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide370, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide370, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide375 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zx_list(0.5), zx_bool(1));
+  if (!zx_equal(zx_get(wide375, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide375, "code"), "byte")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide375, "offset"), 0)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide375, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  Value wide380 =
+      zx_call(zx_import("../../../../modules/bytes/encoding.c", "decodeUtf16"),
+              zx_list(65, 0, 999), zx_bool(1));
+  if (!zx_equal(zx_get(wide380, "ok"), zx_bool(0))) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide380, "code"), "byte")) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide380, "offset"), 2)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide380, "length"), 1)) {
+    zxv_print(zx("FAIL bytes/encoding: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS bytes/encoding -> modules/bytes/encoding.c"));
   return 0;
 }

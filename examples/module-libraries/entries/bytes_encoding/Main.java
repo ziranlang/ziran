@@ -55,6 +55,1050 @@ public class Main {
             throw new RuntimeException(
                 "decoder.decode(raw([169]), {\"stream\": False})");
         };
+        var wide17 = Library.decodeUtf16(Values.bytes(Values.array()), true);
+        if (!(Values.equal(wide17.ok, true))) {
+            throw new RuntimeException("wide17.ok");
+        };
+        if (!(Values.equal(wide17.code, "ok"))) {
+            throw new RuntimeException("wide17.code");
+        };
+        if (!(Values.equal(wide17.offset, 0))) {
+            throw new RuntimeException("wide17.offset");
+        };
+        if (!(Values.equal(wide17.length, 0))) {
+            throw new RuntimeException("wide17.length");
+        };
+        if (!(Values.equal(wide17.text, ""))) {
+            throw new RuntimeException("wide17.text");
+        };
+        var wide23 = Library.decodeUtf16(
+            Values.bytes(Values.array(65, 0, 233, 0, 76, 117, 61, 216, 0, 222)), true);
+        if (!(Values.equal(wide23.ok, true))) {
+            throw new RuntimeException("wide23.ok");
+        };
+        if (!(Values.equal(wide23.code, "ok"))) {
+            throw new RuntimeException("wide23.code");
+        };
+        if (!(Values.equal(wide23.offset, 10))) {
+            throw new RuntimeException("wide23.offset");
+        };
+        if (!(Values.equal(wide23.length, 0))) {
+            throw new RuntimeException("wide23.length");
+        };
+        if (!(Values.equal(wide23.text, "Aé界😀"))) {
+            throw new RuntimeException("wide23.text");
+        };
+        var wide29 = Library.decodeUtf16(
+            Values.bytes(Values.array(0, 0, 127, 0, 128, 0, 255, 7, 0, 8, 255, 215, 0,
+                224, 255, 255, 0, 216, 0, 220, 255, 219, 255, 223)),
+            true);
+        if (!(Values.equal(wide29.ok, true))) {
+            throw new RuntimeException("wide29.ok");
+        };
+        if (!(Values.equal(wide29.code, "ok"))) {
+            throw new RuntimeException("wide29.code");
+        };
+        if (!(Values.equal(wide29.offset, 24))) {
+            throw new RuntimeException("wide29.offset");
+        };
+        if (!(Values.equal(wide29.length, 0))) {
+            throw new RuntimeException("wide29.length");
+        };
+        var wide29bytes = encoder.encode(wide29.text);
+        if (!(Values.equal(Values.get(wide29bytes, "length"), 26))) {
+            throw new RuntimeException("length(wide29bytes)");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 0), 0))) {
+            throw new RuntimeException("wide29bytes[0]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 1), 127))) {
+            throw new RuntimeException("wide29bytes[1]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 2), 194))) {
+            throw new RuntimeException("wide29bytes[2]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 3), 128))) {
+            throw new RuntimeException("wide29bytes[3]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 4), 223))) {
+            throw new RuntimeException("wide29bytes[4]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 5), 191))) {
+            throw new RuntimeException("wide29bytes[5]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 6), 224))) {
+            throw new RuntimeException("wide29bytes[6]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 7), 160))) {
+            throw new RuntimeException("wide29bytes[7]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 8), 128))) {
+            throw new RuntimeException("wide29bytes[8]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 9), 237))) {
+            throw new RuntimeException("wide29bytes[9]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 10), 159))) {
+            throw new RuntimeException("wide29bytes[10]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 11), 191))) {
+            throw new RuntimeException("wide29bytes[11]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 12), 238))) {
+            throw new RuntimeException("wide29bytes[12]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 13), 128))) {
+            throw new RuntimeException("wide29bytes[13]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 14), 128))) {
+            throw new RuntimeException("wide29bytes[14]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 15), 239))) {
+            throw new RuntimeException("wide29bytes[15]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 16), 191))) {
+            throw new RuntimeException("wide29bytes[16]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 17), 191))) {
+            throw new RuntimeException("wide29bytes[17]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 18), 240))) {
+            throw new RuntimeException("wide29bytes[18]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 19), 144))) {
+            throw new RuntimeException("wide29bytes[19]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 20), 128))) {
+            throw new RuntimeException("wide29bytes[20]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 21), 128))) {
+            throw new RuntimeException("wide29bytes[21]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 22), 244))) {
+            throw new RuntimeException("wide29bytes[22]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 23), 143))) {
+            throw new RuntimeException("wide29bytes[23]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 24), 191))) {
+            throw new RuntimeException("wide29bytes[24]");
+        };
+        if (!(Values.equal(Values.get(wide29bytes, 25), 191))) {
+            throw new RuntimeException("wide29bytes[25]");
+        };
+        var wide62 =
+            Library.decodeUtf16(Values.bytes(Values.array(255, 254, 65, 0)), true);
+        if (!(Values.equal(wide62.ok, true))) {
+            throw new RuntimeException("wide62.ok");
+        };
+        if (!(Values.equal(wide62.code, "ok"))) {
+            throw new RuntimeException("wide62.code");
+        };
+        if (!(Values.equal(wide62.offset, 4))) {
+            throw new RuntimeException("wide62.offset");
+        };
+        if (!(Values.equal(wide62.length, 0))) {
+            throw new RuntimeException("wide62.length");
+        };
+        if (!(Values.equal(wide62.text, "﻿A"))) {
+            throw new RuntimeException("wide62.text");
+        };
+        var wide68 = Library.decodeUtf16(Values.bytes(Values.array(65)), true);
+        if (!(Values.equal(wide68.ok, false))) {
+            throw new RuntimeException("wide68.ok");
+        };
+        if (!(Values.equal(wide68.text, ""))) {
+            throw new RuntimeException("wide68.text");
+        };
+        if (!(Values.equal(wide68.code, "truncated"))) {
+            throw new RuntimeException("wide68.code");
+        };
+        if (!(Values.equal(wide68.offset, 0))) {
+            throw new RuntimeException("wide68.offset");
+        };
+        if (!(Values.equal(wide68.length, 1))) {
+            throw new RuntimeException("wide68.length");
+        };
+        var wide74 = Library.decodeUtf16(Values.bytes(Values.array(0, 216)), true);
+        if (!(Values.equal(wide74.ok, false))) {
+            throw new RuntimeException("wide74.ok");
+        };
+        if (!(Values.equal(wide74.text, ""))) {
+            throw new RuntimeException("wide74.text");
+        };
+        if (!(Values.equal(wide74.code, "truncated"))) {
+            throw new RuntimeException("wide74.code");
+        };
+        if (!(Values.equal(wide74.offset, 0))) {
+            throw new RuntimeException("wide74.offset");
+        };
+        if (!(Values.equal(wide74.length, 2))) {
+            throw new RuntimeException("wide74.length");
+        };
+        var wide80 = Library.decodeUtf16(Values.bytes(Values.array(0, 220)), true);
+        if (!(Values.equal(wide80.ok, false))) {
+            throw new RuntimeException("wide80.ok");
+        };
+        if (!(Values.equal(wide80.text, ""))) {
+            throw new RuntimeException("wide80.text");
+        };
+        if (!(Values.equal(wide80.code, "surrogate"))) {
+            throw new RuntimeException("wide80.code");
+        };
+        if (!(Values.equal(wide80.offset, 0))) {
+            throw new RuntimeException("wide80.offset");
+        };
+        if (!(Values.equal(wide80.length, 2))) {
+            throw new RuntimeException("wide80.length");
+        };
+        var wide86 =
+            Library.decodeUtf16(Values.bytes(Values.array(0, 216, 65, 0)), true);
+        if (!(Values.equal(wide86.ok, false))) {
+            throw new RuntimeException("wide86.ok");
+        };
+        if (!(Values.equal(wide86.text, ""))) {
+            throw new RuntimeException("wide86.text");
+        };
+        if (!(Values.equal(wide86.code, "surrogate"))) {
+            throw new RuntimeException("wide86.code");
+        };
+        if (!(Values.equal(wide86.offset, 0))) {
+            throw new RuntimeException("wide86.offset");
+        };
+        if (!(Values.equal(wide86.length, 2))) {
+            throw new RuntimeException("wide86.length");
+        };
+        var wide92 = Library.decodeUtf16(Values.bytes(Values.array(0, 216, 65)), true);
+        if (!(Values.equal(wide92.ok, false))) {
+            throw new RuntimeException("wide92.ok");
+        };
+        if (!(Values.equal(wide92.text, ""))) {
+            throw new RuntimeException("wide92.text");
+        };
+        if (!(Values.equal(wide92.code, "truncated"))) {
+            throw new RuntimeException("wide92.code");
+        };
+        if (!(Values.equal(wide92.offset, 0))) {
+            throw new RuntimeException("wide92.offset");
+        };
+        if (!(Values.equal(wide92.length, 3))) {
+            throw new RuntimeException("wide92.length");
+        };
+        var wide98 = Library.decodeUtf16(Values.bytes(Values.array()), false);
+        if (!(Values.equal(wide98.ok, true))) {
+            throw new RuntimeException("wide98.ok");
+        };
+        if (!(Values.equal(wide98.code, "ok"))) {
+            throw new RuntimeException("wide98.code");
+        };
+        if (!(Values.equal(wide98.offset, 0))) {
+            throw new RuntimeException("wide98.offset");
+        };
+        if (!(Values.equal(wide98.length, 0))) {
+            throw new RuntimeException("wide98.length");
+        };
+        if (!(Values.equal(wide98.text, ""))) {
+            throw new RuntimeException("wide98.text");
+        };
+        var wide104 = Library.decodeUtf16(
+            Values.bytes(Values.array(0, 65, 0, 233, 117, 76, 216, 61, 222, 0)), false);
+        if (!(Values.equal(wide104.ok, true))) {
+            throw new RuntimeException("wide104.ok");
+        };
+        if (!(Values.equal(wide104.code, "ok"))) {
+            throw new RuntimeException("wide104.code");
+        };
+        if (!(Values.equal(wide104.offset, 10))) {
+            throw new RuntimeException("wide104.offset");
+        };
+        if (!(Values.equal(wide104.length, 0))) {
+            throw new RuntimeException("wide104.length");
+        };
+        if (!(Values.equal(wide104.text, "Aé界😀"))) {
+            throw new RuntimeException("wide104.text");
+        };
+        var wide110 = Library.decodeUtf16(
+            Values.bytes(Values.array(0, 0, 0, 127, 0, 128, 7, 255, 8, 0, 215, 255, 224,
+                0, 255, 255, 216, 0, 220, 0, 219, 255, 223, 255)),
+            false);
+        if (!(Values.equal(wide110.ok, true))) {
+            throw new RuntimeException("wide110.ok");
+        };
+        if (!(Values.equal(wide110.code, "ok"))) {
+            throw new RuntimeException("wide110.code");
+        };
+        if (!(Values.equal(wide110.offset, 24))) {
+            throw new RuntimeException("wide110.offset");
+        };
+        if (!(Values.equal(wide110.length, 0))) {
+            throw new RuntimeException("wide110.length");
+        };
+        var wide110bytes = encoder.encode(wide110.text);
+        if (!(Values.equal(Values.get(wide110bytes, "length"), 26))) {
+            throw new RuntimeException("length(wide110bytes)");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 0), 0))) {
+            throw new RuntimeException("wide110bytes[0]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 1), 127))) {
+            throw new RuntimeException("wide110bytes[1]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 2), 194))) {
+            throw new RuntimeException("wide110bytes[2]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 3), 128))) {
+            throw new RuntimeException("wide110bytes[3]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 4), 223))) {
+            throw new RuntimeException("wide110bytes[4]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 5), 191))) {
+            throw new RuntimeException("wide110bytes[5]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 6), 224))) {
+            throw new RuntimeException("wide110bytes[6]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 7), 160))) {
+            throw new RuntimeException("wide110bytes[7]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 8), 128))) {
+            throw new RuntimeException("wide110bytes[8]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 9), 237))) {
+            throw new RuntimeException("wide110bytes[9]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 10), 159))) {
+            throw new RuntimeException("wide110bytes[10]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 11), 191))) {
+            throw new RuntimeException("wide110bytes[11]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 12), 238))) {
+            throw new RuntimeException("wide110bytes[12]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 13), 128))) {
+            throw new RuntimeException("wide110bytes[13]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 14), 128))) {
+            throw new RuntimeException("wide110bytes[14]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 15), 239))) {
+            throw new RuntimeException("wide110bytes[15]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 16), 191))) {
+            throw new RuntimeException("wide110bytes[16]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 17), 191))) {
+            throw new RuntimeException("wide110bytes[17]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 18), 240))) {
+            throw new RuntimeException("wide110bytes[18]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 19), 144))) {
+            throw new RuntimeException("wide110bytes[19]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 20), 128))) {
+            throw new RuntimeException("wide110bytes[20]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 21), 128))) {
+            throw new RuntimeException("wide110bytes[21]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 22), 244))) {
+            throw new RuntimeException("wide110bytes[22]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 23), 143))) {
+            throw new RuntimeException("wide110bytes[23]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 24), 191))) {
+            throw new RuntimeException("wide110bytes[24]");
+        };
+        if (!(Values.equal(Values.get(wide110bytes, 25), 191))) {
+            throw new RuntimeException("wide110bytes[25]");
+        };
+        var wide143 =
+            Library.decodeUtf16(Values.bytes(Values.array(254, 255, 0, 65)), false);
+        if (!(Values.equal(wide143.ok, true))) {
+            throw new RuntimeException("wide143.ok");
+        };
+        if (!(Values.equal(wide143.code, "ok"))) {
+            throw new RuntimeException("wide143.code");
+        };
+        if (!(Values.equal(wide143.offset, 4))) {
+            throw new RuntimeException("wide143.offset");
+        };
+        if (!(Values.equal(wide143.length, 0))) {
+            throw new RuntimeException("wide143.length");
+        };
+        if (!(Values.equal(wide143.text, "﻿A"))) {
+            throw new RuntimeException("wide143.text");
+        };
+        var wide149 = Library.decodeUtf16(Values.bytes(Values.array(65)), false);
+        if (!(Values.equal(wide149.ok, false))) {
+            throw new RuntimeException("wide149.ok");
+        };
+        if (!(Values.equal(wide149.text, ""))) {
+            throw new RuntimeException("wide149.text");
+        };
+        if (!(Values.equal(wide149.code, "truncated"))) {
+            throw new RuntimeException("wide149.code");
+        };
+        if (!(Values.equal(wide149.offset, 0))) {
+            throw new RuntimeException("wide149.offset");
+        };
+        if (!(Values.equal(wide149.length, 1))) {
+            throw new RuntimeException("wide149.length");
+        };
+        var wide155 = Library.decodeUtf16(Values.bytes(Values.array(216, 0)), false);
+        if (!(Values.equal(wide155.ok, false))) {
+            throw new RuntimeException("wide155.ok");
+        };
+        if (!(Values.equal(wide155.text, ""))) {
+            throw new RuntimeException("wide155.text");
+        };
+        if (!(Values.equal(wide155.code, "truncated"))) {
+            throw new RuntimeException("wide155.code");
+        };
+        if (!(Values.equal(wide155.offset, 0))) {
+            throw new RuntimeException("wide155.offset");
+        };
+        if (!(Values.equal(wide155.length, 2))) {
+            throw new RuntimeException("wide155.length");
+        };
+        var wide161 = Library.decodeUtf16(Values.bytes(Values.array(220, 0)), false);
+        if (!(Values.equal(wide161.ok, false))) {
+            throw new RuntimeException("wide161.ok");
+        };
+        if (!(Values.equal(wide161.text, ""))) {
+            throw new RuntimeException("wide161.text");
+        };
+        if (!(Values.equal(wide161.code, "surrogate"))) {
+            throw new RuntimeException("wide161.code");
+        };
+        if (!(Values.equal(wide161.offset, 0))) {
+            throw new RuntimeException("wide161.offset");
+        };
+        if (!(Values.equal(wide161.length, 2))) {
+            throw new RuntimeException("wide161.length");
+        };
+        var wide167 =
+            Library.decodeUtf16(Values.bytes(Values.array(216, 0, 0, 65)), false);
+        if (!(Values.equal(wide167.ok, false))) {
+            throw new RuntimeException("wide167.ok");
+        };
+        if (!(Values.equal(wide167.text, ""))) {
+            throw new RuntimeException("wide167.text");
+        };
+        if (!(Values.equal(wide167.code, "surrogate"))) {
+            throw new RuntimeException("wide167.code");
+        };
+        if (!(Values.equal(wide167.offset, 0))) {
+            throw new RuntimeException("wide167.offset");
+        };
+        if (!(Values.equal(wide167.length, 2))) {
+            throw new RuntimeException("wide167.length");
+        };
+        var wide173 =
+            Library.decodeUtf16(Values.bytes(Values.array(216, 0, 65)), false);
+        if (!(Values.equal(wide173.ok, false))) {
+            throw new RuntimeException("wide173.ok");
+        };
+        if (!(Values.equal(wide173.text, ""))) {
+            throw new RuntimeException("wide173.text");
+        };
+        if (!(Values.equal(wide173.code, "truncated"))) {
+            throw new RuntimeException("wide173.code");
+        };
+        if (!(Values.equal(wide173.offset, 0))) {
+            throw new RuntimeException("wide173.offset");
+        };
+        if (!(Values.equal(wide173.length, 3))) {
+            throw new RuntimeException("wide173.length");
+        };
+        var wide179 = Library.decodeUtf32(Values.bytes(Values.array()), true);
+        if (!(Values.equal(wide179.ok, true))) {
+            throw new RuntimeException("wide179.ok");
+        };
+        if (!(Values.equal(wide179.code, "ok"))) {
+            throw new RuntimeException("wide179.code");
+        };
+        if (!(Values.equal(wide179.offset, 0))) {
+            throw new RuntimeException("wide179.offset");
+        };
+        if (!(Values.equal(wide179.length, 0))) {
+            throw new RuntimeException("wide179.length");
+        };
+        if (!(Values.equal(wide179.text, ""))) {
+            throw new RuntimeException("wide179.text");
+        };
+        var wide185 = Library.decodeUtf32(Values.bytes(Values.array(65, 0, 0, 0, 233, 0,
+                                              0, 0, 76, 117, 0, 0, 0, 246, 1, 0)),
+            true);
+        if (!(Values.equal(wide185.ok, true))) {
+            throw new RuntimeException("wide185.ok");
+        };
+        if (!(Values.equal(wide185.code, "ok"))) {
+            throw new RuntimeException("wide185.code");
+        };
+        if (!(Values.equal(wide185.offset, 16))) {
+            throw new RuntimeException("wide185.offset");
+        };
+        if (!(Values.equal(wide185.length, 0))) {
+            throw new RuntimeException("wide185.length");
+        };
+        if (!(Values.equal(wide185.text, "Aé界😀"))) {
+            throw new RuntimeException("wide185.text");
+        };
+        var wide191 = Library.decodeUtf32(
+            Values.bytes(Values.array(0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 0, 255, 7, 0,
+                0, 0, 8, 0, 0, 255, 215, 0, 0, 0, 224, 0, 0, 255, 255, 0, 0, 0, 0, 1, 0,
+                255, 255, 16, 0)),
+            true);
+        if (!(Values.equal(wide191.ok, true))) {
+            throw new RuntimeException("wide191.ok");
+        };
+        if (!(Values.equal(wide191.code, "ok"))) {
+            throw new RuntimeException("wide191.code");
+        };
+        if (!(Values.equal(wide191.offset, 40))) {
+            throw new RuntimeException("wide191.offset");
+        };
+        if (!(Values.equal(wide191.length, 0))) {
+            throw new RuntimeException("wide191.length");
+        };
+        var wide191bytes = encoder.encode(wide191.text);
+        if (!(Values.equal(Values.get(wide191bytes, "length"), 26))) {
+            throw new RuntimeException("length(wide191bytes)");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 0), 0))) {
+            throw new RuntimeException("wide191bytes[0]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 1), 127))) {
+            throw new RuntimeException("wide191bytes[1]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 2), 194))) {
+            throw new RuntimeException("wide191bytes[2]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 3), 128))) {
+            throw new RuntimeException("wide191bytes[3]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 4), 223))) {
+            throw new RuntimeException("wide191bytes[4]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 5), 191))) {
+            throw new RuntimeException("wide191bytes[5]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 6), 224))) {
+            throw new RuntimeException("wide191bytes[6]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 7), 160))) {
+            throw new RuntimeException("wide191bytes[7]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 8), 128))) {
+            throw new RuntimeException("wide191bytes[8]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 9), 237))) {
+            throw new RuntimeException("wide191bytes[9]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 10), 159))) {
+            throw new RuntimeException("wide191bytes[10]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 11), 191))) {
+            throw new RuntimeException("wide191bytes[11]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 12), 238))) {
+            throw new RuntimeException("wide191bytes[12]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 13), 128))) {
+            throw new RuntimeException("wide191bytes[13]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 14), 128))) {
+            throw new RuntimeException("wide191bytes[14]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 15), 239))) {
+            throw new RuntimeException("wide191bytes[15]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 16), 191))) {
+            throw new RuntimeException("wide191bytes[16]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 17), 191))) {
+            throw new RuntimeException("wide191bytes[17]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 18), 240))) {
+            throw new RuntimeException("wide191bytes[18]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 19), 144))) {
+            throw new RuntimeException("wide191bytes[19]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 20), 128))) {
+            throw new RuntimeException("wide191bytes[20]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 21), 128))) {
+            throw new RuntimeException("wide191bytes[21]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 22), 244))) {
+            throw new RuntimeException("wide191bytes[22]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 23), 143))) {
+            throw new RuntimeException("wide191bytes[23]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 24), 191))) {
+            throw new RuntimeException("wide191bytes[24]");
+        };
+        if (!(Values.equal(Values.get(wide191bytes, 25), 191))) {
+            throw new RuntimeException("wide191bytes[25]");
+        };
+        var wide224 = Library.decodeUtf32(
+            Values.bytes(Values.array(255, 254, 0, 0, 65, 0, 0, 0)), true);
+        if (!(Values.equal(wide224.ok, true))) {
+            throw new RuntimeException("wide224.ok");
+        };
+        if (!(Values.equal(wide224.code, "ok"))) {
+            throw new RuntimeException("wide224.code");
+        };
+        if (!(Values.equal(wide224.offset, 8))) {
+            throw new RuntimeException("wide224.offset");
+        };
+        if (!(Values.equal(wide224.length, 0))) {
+            throw new RuntimeException("wide224.length");
+        };
+        if (!(Values.equal(wide224.text, "﻿A"))) {
+            throw new RuntimeException("wide224.text");
+        };
+        var wide230 = Library.decodeUtf32(Values.bytes(Values.array(65)), true);
+        if (!(Values.equal(wide230.ok, false))) {
+            throw new RuntimeException("wide230.ok");
+        };
+        if (!(Values.equal(wide230.text, ""))) {
+            throw new RuntimeException("wide230.text");
+        };
+        if (!(Values.equal(wide230.code, "truncated"))) {
+            throw new RuntimeException("wide230.code");
+        };
+        if (!(Values.equal(wide230.offset, 0))) {
+            throw new RuntimeException("wide230.offset");
+        };
+        if (!(Values.equal(wide230.length, 1))) {
+            throw new RuntimeException("wide230.length");
+        };
+        var wide236 = Library.decodeUtf32(Values.bytes(Values.array(65, 65)), true);
+        if (!(Values.equal(wide236.ok, false))) {
+            throw new RuntimeException("wide236.ok");
+        };
+        if (!(Values.equal(wide236.text, ""))) {
+            throw new RuntimeException("wide236.text");
+        };
+        if (!(Values.equal(wide236.code, "truncated"))) {
+            throw new RuntimeException("wide236.code");
+        };
+        if (!(Values.equal(wide236.offset, 0))) {
+            throw new RuntimeException("wide236.offset");
+        };
+        if (!(Values.equal(wide236.length, 2))) {
+            throw new RuntimeException("wide236.length");
+        };
+        var wide242 = Library.decodeUtf32(Values.bytes(Values.array(65, 65, 65)), true);
+        if (!(Values.equal(wide242.ok, false))) {
+            throw new RuntimeException("wide242.ok");
+        };
+        if (!(Values.equal(wide242.text, ""))) {
+            throw new RuntimeException("wide242.text");
+        };
+        if (!(Values.equal(wide242.code, "truncated"))) {
+            throw new RuntimeException("wide242.code");
+        };
+        if (!(Values.equal(wide242.offset, 0))) {
+            throw new RuntimeException("wide242.offset");
+        };
+        if (!(Values.equal(wide242.length, 3))) {
+            throw new RuntimeException("wide242.length");
+        };
+        var wide248 =
+            Library.decodeUtf32(Values.bytes(Values.array(0, 216, 0, 0)), true);
+        if (!(Values.equal(wide248.ok, false))) {
+            throw new RuntimeException("wide248.ok");
+        };
+        if (!(Values.equal(wide248.text, ""))) {
+            throw new RuntimeException("wide248.text");
+        };
+        if (!(Values.equal(wide248.code, "surrogate"))) {
+            throw new RuntimeException("wide248.code");
+        };
+        if (!(Values.equal(wide248.offset, 0))) {
+            throw new RuntimeException("wide248.offset");
+        };
+        if (!(Values.equal(wide248.length, 4))) {
+            throw new RuntimeException("wide248.length");
+        };
+        var wide254 =
+            Library.decodeUtf32(Values.bytes(Values.array(0, 220, 0, 0)), true);
+        if (!(Values.equal(wide254.ok, false))) {
+            throw new RuntimeException("wide254.ok");
+        };
+        if (!(Values.equal(wide254.text, ""))) {
+            throw new RuntimeException("wide254.text");
+        };
+        if (!(Values.equal(wide254.code, "surrogate"))) {
+            throw new RuntimeException("wide254.code");
+        };
+        if (!(Values.equal(wide254.offset, 0))) {
+            throw new RuntimeException("wide254.offset");
+        };
+        if (!(Values.equal(wide254.length, 4))) {
+            throw new RuntimeException("wide254.length");
+        };
+        var wide260 =
+            Library.decodeUtf32(Values.bytes(Values.array(0, 0, 17, 0)), true);
+        if (!(Values.equal(wide260.ok, false))) {
+            throw new RuntimeException("wide260.ok");
+        };
+        if (!(Values.equal(wide260.text, ""))) {
+            throw new RuntimeException("wide260.text");
+        };
+        if (!(Values.equal(wide260.code, "range"))) {
+            throw new RuntimeException("wide260.code");
+        };
+        if (!(Values.equal(wide260.offset, 0))) {
+            throw new RuntimeException("wide260.offset");
+        };
+        if (!(Values.equal(wide260.length, 4))) {
+            throw new RuntimeException("wide260.length");
+        };
+        var wide266 =
+            Library.decodeUtf32(Values.bytes(Values.array(255, 255, 255, 255)), true);
+        if (!(Values.equal(wide266.ok, false))) {
+            throw new RuntimeException("wide266.ok");
+        };
+        if (!(Values.equal(wide266.text, ""))) {
+            throw new RuntimeException("wide266.text");
+        };
+        if (!(Values.equal(wide266.code, "range"))) {
+            throw new RuntimeException("wide266.code");
+        };
+        if (!(Values.equal(wide266.offset, 0))) {
+            throw new RuntimeException("wide266.offset");
+        };
+        if (!(Values.equal(wide266.length, 4))) {
+            throw new RuntimeException("wide266.length");
+        };
+        var wide272 = Library.decodeUtf32(Values.bytes(Values.array()), false);
+        if (!(Values.equal(wide272.ok, true))) {
+            throw new RuntimeException("wide272.ok");
+        };
+        if (!(Values.equal(wide272.code, "ok"))) {
+            throw new RuntimeException("wide272.code");
+        };
+        if (!(Values.equal(wide272.offset, 0))) {
+            throw new RuntimeException("wide272.offset");
+        };
+        if (!(Values.equal(wide272.length, 0))) {
+            throw new RuntimeException("wide272.length");
+        };
+        if (!(Values.equal(wide272.text, ""))) {
+            throw new RuntimeException("wide272.text");
+        };
+        var wide278 = Library.decodeUtf32(Values.bytes(Values.array(0, 0, 0, 65, 0, 0,
+                                              0, 233, 0, 0, 117, 76, 0, 1, 246, 0)),
+            false);
+        if (!(Values.equal(wide278.ok, true))) {
+            throw new RuntimeException("wide278.ok");
+        };
+        if (!(Values.equal(wide278.code, "ok"))) {
+            throw new RuntimeException("wide278.code");
+        };
+        if (!(Values.equal(wide278.offset, 16))) {
+            throw new RuntimeException("wide278.offset");
+        };
+        if (!(Values.equal(wide278.length, 0))) {
+            throw new RuntimeException("wide278.length");
+        };
+        if (!(Values.equal(wide278.text, "Aé界😀"))) {
+            throw new RuntimeException("wide278.text");
+        };
+        var wide284 = Library.decodeUtf32(
+            Values.bytes(Values.array(0, 0, 0, 0, 0, 0, 0, 127, 0, 0, 0, 128, 0, 0, 7,
+                255, 0, 0, 8, 0, 0, 0, 215, 255, 0, 0, 224, 0, 0, 0, 255, 255, 0, 1, 0,
+                0, 0, 16, 255, 255)),
+            false);
+        if (!(Values.equal(wide284.ok, true))) {
+            throw new RuntimeException("wide284.ok");
+        };
+        if (!(Values.equal(wide284.code, "ok"))) {
+            throw new RuntimeException("wide284.code");
+        };
+        if (!(Values.equal(wide284.offset, 40))) {
+            throw new RuntimeException("wide284.offset");
+        };
+        if (!(Values.equal(wide284.length, 0))) {
+            throw new RuntimeException("wide284.length");
+        };
+        var wide284bytes = encoder.encode(wide284.text);
+        if (!(Values.equal(Values.get(wide284bytes, "length"), 26))) {
+            throw new RuntimeException("length(wide284bytes)");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 0), 0))) {
+            throw new RuntimeException("wide284bytes[0]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 1), 127))) {
+            throw new RuntimeException("wide284bytes[1]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 2), 194))) {
+            throw new RuntimeException("wide284bytes[2]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 3), 128))) {
+            throw new RuntimeException("wide284bytes[3]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 4), 223))) {
+            throw new RuntimeException("wide284bytes[4]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 5), 191))) {
+            throw new RuntimeException("wide284bytes[5]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 6), 224))) {
+            throw new RuntimeException("wide284bytes[6]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 7), 160))) {
+            throw new RuntimeException("wide284bytes[7]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 8), 128))) {
+            throw new RuntimeException("wide284bytes[8]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 9), 237))) {
+            throw new RuntimeException("wide284bytes[9]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 10), 159))) {
+            throw new RuntimeException("wide284bytes[10]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 11), 191))) {
+            throw new RuntimeException("wide284bytes[11]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 12), 238))) {
+            throw new RuntimeException("wide284bytes[12]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 13), 128))) {
+            throw new RuntimeException("wide284bytes[13]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 14), 128))) {
+            throw new RuntimeException("wide284bytes[14]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 15), 239))) {
+            throw new RuntimeException("wide284bytes[15]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 16), 191))) {
+            throw new RuntimeException("wide284bytes[16]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 17), 191))) {
+            throw new RuntimeException("wide284bytes[17]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 18), 240))) {
+            throw new RuntimeException("wide284bytes[18]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 19), 144))) {
+            throw new RuntimeException("wide284bytes[19]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 20), 128))) {
+            throw new RuntimeException("wide284bytes[20]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 21), 128))) {
+            throw new RuntimeException("wide284bytes[21]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 22), 244))) {
+            throw new RuntimeException("wide284bytes[22]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 23), 143))) {
+            throw new RuntimeException("wide284bytes[23]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 24), 191))) {
+            throw new RuntimeException("wide284bytes[24]");
+        };
+        if (!(Values.equal(Values.get(wide284bytes, 25), 191))) {
+            throw new RuntimeException("wide284bytes[25]");
+        };
+        var wide317 = Library.decodeUtf32(
+            Values.bytes(Values.array(0, 0, 254, 255, 0, 0, 0, 65)), false);
+        if (!(Values.equal(wide317.ok, true))) {
+            throw new RuntimeException("wide317.ok");
+        };
+        if (!(Values.equal(wide317.code, "ok"))) {
+            throw new RuntimeException("wide317.code");
+        };
+        if (!(Values.equal(wide317.offset, 8))) {
+            throw new RuntimeException("wide317.offset");
+        };
+        if (!(Values.equal(wide317.length, 0))) {
+            throw new RuntimeException("wide317.length");
+        };
+        if (!(Values.equal(wide317.text, "﻿A"))) {
+            throw new RuntimeException("wide317.text");
+        };
+        var wide323 = Library.decodeUtf32(Values.bytes(Values.array(65)), false);
+        if (!(Values.equal(wide323.ok, false))) {
+            throw new RuntimeException("wide323.ok");
+        };
+        if (!(Values.equal(wide323.text, ""))) {
+            throw new RuntimeException("wide323.text");
+        };
+        if (!(Values.equal(wide323.code, "truncated"))) {
+            throw new RuntimeException("wide323.code");
+        };
+        if (!(Values.equal(wide323.offset, 0))) {
+            throw new RuntimeException("wide323.offset");
+        };
+        if (!(Values.equal(wide323.length, 1))) {
+            throw new RuntimeException("wide323.length");
+        };
+        var wide329 = Library.decodeUtf32(Values.bytes(Values.array(65, 65)), false);
+        if (!(Values.equal(wide329.ok, false))) {
+            throw new RuntimeException("wide329.ok");
+        };
+        if (!(Values.equal(wide329.text, ""))) {
+            throw new RuntimeException("wide329.text");
+        };
+        if (!(Values.equal(wide329.code, "truncated"))) {
+            throw new RuntimeException("wide329.code");
+        };
+        if (!(Values.equal(wide329.offset, 0))) {
+            throw new RuntimeException("wide329.offset");
+        };
+        if (!(Values.equal(wide329.length, 2))) {
+            throw new RuntimeException("wide329.length");
+        };
+        var wide335 =
+            Library.decodeUtf32(Values.bytes(Values.array(65, 65, 65)), false);
+        if (!(Values.equal(wide335.ok, false))) {
+            throw new RuntimeException("wide335.ok");
+        };
+        if (!(Values.equal(wide335.text, ""))) {
+            throw new RuntimeException("wide335.text");
+        };
+        if (!(Values.equal(wide335.code, "truncated"))) {
+            throw new RuntimeException("wide335.code");
+        };
+        if (!(Values.equal(wide335.offset, 0))) {
+            throw new RuntimeException("wide335.offset");
+        };
+        if (!(Values.equal(wide335.length, 3))) {
+            throw new RuntimeException("wide335.length");
+        };
+        var wide341 =
+            Library.decodeUtf32(Values.bytes(Values.array(0, 0, 216, 0)), false);
+        if (!(Values.equal(wide341.ok, false))) {
+            throw new RuntimeException("wide341.ok");
+        };
+        if (!(Values.equal(wide341.text, ""))) {
+            throw new RuntimeException("wide341.text");
+        };
+        if (!(Values.equal(wide341.code, "surrogate"))) {
+            throw new RuntimeException("wide341.code");
+        };
+        if (!(Values.equal(wide341.offset, 0))) {
+            throw new RuntimeException("wide341.offset");
+        };
+        if (!(Values.equal(wide341.length, 4))) {
+            throw new RuntimeException("wide341.length");
+        };
+        var wide347 =
+            Library.decodeUtf32(Values.bytes(Values.array(0, 0, 220, 0)), false);
+        if (!(Values.equal(wide347.ok, false))) {
+            throw new RuntimeException("wide347.ok");
+        };
+        if (!(Values.equal(wide347.text, ""))) {
+            throw new RuntimeException("wide347.text");
+        };
+        if (!(Values.equal(wide347.code, "surrogate"))) {
+            throw new RuntimeException("wide347.code");
+        };
+        if (!(Values.equal(wide347.offset, 0))) {
+            throw new RuntimeException("wide347.offset");
+        };
+        if (!(Values.equal(wide347.length, 4))) {
+            throw new RuntimeException("wide347.length");
+        };
+        var wide353 =
+            Library.decodeUtf32(Values.bytes(Values.array(0, 17, 0, 0)), false);
+        if (!(Values.equal(wide353.ok, false))) {
+            throw new RuntimeException("wide353.ok");
+        };
+        if (!(Values.equal(wide353.text, ""))) {
+            throw new RuntimeException("wide353.text");
+        };
+        if (!(Values.equal(wide353.code, "range"))) {
+            throw new RuntimeException("wide353.code");
+        };
+        if (!(Values.equal(wide353.offset, 0))) {
+            throw new RuntimeException("wide353.offset");
+        };
+        if (!(Values.equal(wide353.length, 4))) {
+            throw new RuntimeException("wide353.length");
+        };
+        var wide359 =
+            Library.decodeUtf32(Values.bytes(Values.array(255, 255, 255, 255)), false);
+        if (!(Values.equal(wide359.ok, false))) {
+            throw new RuntimeException("wide359.ok");
+        };
+        if (!(Values.equal(wide359.text, ""))) {
+            throw new RuntimeException("wide359.text");
+        };
+        if (!(Values.equal(wide359.code, "range"))) {
+            throw new RuntimeException("wide359.code");
+        };
+        if (!(Values.equal(wide359.offset, 0))) {
+            throw new RuntimeException("wide359.offset");
+        };
+        if (!(Values.equal(wide359.length, 4))) {
+            throw new RuntimeException("wide359.length");
+        };
+        var wide365 = Library.decodeUtf16(Values.array(-1), true);
+        if (!(Values.equal(wide365.ok, false))) {
+            throw new RuntimeException("wide365.ok");
+        };
+        if (!(Values.equal(wide365.code, "byte"))) {
+            throw new RuntimeException("wide365.code");
+        };
+        if (!(Values.equal(wide365.offset, 0))) {
+            throw new RuntimeException("wide365.offset");
+        };
+        if (!(Values.equal(wide365.length, 1))) {
+            throw new RuntimeException("wide365.length");
+        };
+        var wide370 = Library.decodeUtf16(Values.array(256), true);
+        if (!(Values.equal(wide370.ok, false))) {
+            throw new RuntimeException("wide370.ok");
+        };
+        if (!(Values.equal(wide370.code, "byte"))) {
+            throw new RuntimeException("wide370.code");
+        };
+        if (!(Values.equal(wide370.offset, 0))) {
+            throw new RuntimeException("wide370.offset");
+        };
+        if (!(Values.equal(wide370.length, 1))) {
+            throw new RuntimeException("wide370.length");
+        };
+        var wide375 = Library.decodeUtf16(Values.array(0.5), true);
+        if (!(Values.equal(wide375.ok, false))) {
+            throw new RuntimeException("wide375.ok");
+        };
+        if (!(Values.equal(wide375.code, "byte"))) {
+            throw new RuntimeException("wide375.code");
+        };
+        if (!(Values.equal(wide375.offset, 0))) {
+            throw new RuntimeException("wide375.offset");
+        };
+        if (!(Values.equal(wide375.length, 1))) {
+            throw new RuntimeException("wide375.length");
+        };
+        var wide380 = Library.decodeUtf16(Values.array(65, 0, 999), true);
+        if (!(Values.equal(wide380.ok, false))) {
+            throw new RuntimeException("wide380.ok");
+        };
+        if (!(Values.equal(wide380.code, "byte"))) {
+            throw new RuntimeException("wide380.code");
+        };
+        if (!(Values.equal(wide380.offset, 2))) {
+            throw new RuntimeException("wide380.offset");
+        };
+        if (!(Values.equal(wide380.length, 1))) {
+            throw new RuntimeException("wide380.length");
+        };
         System.out.println("PASS bytes/encoding -> modules/bytes/encoding.c");
     }
 }

@@ -133,8 +133,12 @@ const hook = (ctor: string, add: boolean) => {
     [assign("p", call(ctor)), step(addHook)]
   );
 };
-const jsonFailure = (document: string, i: number) => {
-  const bytes = [...Buffer.from(document, "utf8")];
+const jsonFailure = (
+  document: string,
+  i: number | string,
+  bytes = [...Buffer.from(document, "utf8")],
+  encoding: string | null = "utf-8"
+) => {
   const packed = invoke(member("st", "pack"), `${bytes.length}B`, ...bytes);
   return probe(
     "Response.json",
@@ -153,10 +157,10 @@ const jsonFailure = (document: string, i: number) => {
         `zx_set(r,"_content",${packed.c});`
       ),
       expr(
-        'r.encoding = "utf-8"',
-        'r.encoding = "utf-8";',
-        'r.encoding = "utf-8"',
-        'zx_set(r,"encoding","utf-8");'
+        `r.encoding = ${value(encoding).py}`,
+        `r.encoding = ${value(encoding).ts};`,
+        `r.encoding = ${value(encoding).lua}`,
+        `zx_set(r,"encoding",${value(encoding).c});`
       ),
       expr(
         `try:\n        r.json()\n    except requests.JSONDecodeError as error:\n        failure = error`,
@@ -168,7 +172,97 @@ const jsonFailure = (document: string, i: number) => {
     `response-json-malformed-${i}`
   );
 };
+const wideBytes = (document: string, width: number, little: boolean, bom: boolean) => {
+  const out: number[] = [];
+  const put = (code: number) => {
+    const unit = Array.from({ length: width }, (_, i) => (code >>> (8 * i)) & 255);
+    out.push(...(little ? unit : unit.reverse()));
+  };
+  if (bom) {
+    put(0xfeff);
+  }
+  for (const char of document) {
+    let code = char.codePointAt(0)!;
+    if (width === 2 && code > 0xffff) {
+      code -= 0x10000;
+      put(0xd800 + (code >> 10));
+      put(0xdc00 + (code & 1023));
+    } else {
+      put(code);
+    }
+  }
+  return out;
+};
+const packedBytes = (bytes: number[]) =>
+  invoke(member("st", "pack"), `${bytes.length}B`, ...bytes);
+const jsonEncoded = (bytes: number[], suffix: string) => {
+  const packed = packedBytes(bytes);
+  return probe(
+    "Response.json",
+    array(
+      json(r, "greeting"),
+      json(r, "n"),
+      field(r, "encoding"),
+      field(r, "_content_consumed")
+    ),
+    [
+      assign("r", call("Response")),
+      expr(
+        `r._content = ${packed.py}`,
+        `r._content = ${packed.ts};`,
+        `r._content = ${packed.lua}`,
+        `zx_set(r,"_content",${packed.c});`
+      )
+    ],
+    `response-json-encoding-${suffix}`
+  );
+};
 export const requestCases = [
+  ...[2, 4].flatMap((width) =>
+    [false, true].flatMap((little) =>
+      [false, true].flatMap((bom) => [
+        jsonEncoded(
+          wideBytes('{"greeting":"Aé界😀","n":7}', width, little, bom),
+          `${width}-${little}-${bom}`
+        ),
+        jsonFailure(
+          '{"😀":1,}',
+          `wide-${width}-${little}-${bom}`,
+          wideBytes('{"😀":1,}', width, little, bom),
+          null
+        )
+      ])
+    )
+  ),
+  jsonEncoded(
+    [239, 187, 191, ...Buffer.from('{"greeting":"Aé界😀","n":7}')],
+    "utf8-bom"
+  ),
+  ...[
+    [],
+    [65],
+    [0],
+    [0, 65, 0],
+    [65, 0, 65],
+    [0, 0, 0],
+    [65, 0, 0, 0],
+    [0, 0, 0, 65],
+    [0, 65, 0, 65],
+    [65, 0, 65, 0],
+    [0, 0, 65, 65],
+    [255, 254, 0, 0],
+    [0, 0, 254, 255],
+    [239, 187, 191, 65],
+    [255, 254],
+    [254, 255]
+  ].map((bytes, i) =>
+    probe(
+      "utils",
+      sub("utils", "guess_json_utf", packedBytes(bytes)),
+      [],
+      `utils-json-encoding-${i}`
+    )
+  ),
   ...[
     "",
     " ",
@@ -193,7 +287,7 @@ export const requestCases = [
     '{"😀": 1,}',
     '["😀",\n {"b":2 x}]',
     "\ufeff{}"
-  ].map(jsonFailure),
+  ].map((document, i) => jsonFailure(document, i)),
   ...statusAliases.map(([code, names]) =>
     probe(
       "codes",

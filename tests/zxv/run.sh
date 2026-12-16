@@ -4,6 +4,7 @@
 # which must decode in linear time.
 set -eu
 cd "$(dirname "$0")/../.."
+repo=$PWD
 
 work=$(mktemp -d /tmp/ziran-zxv.XXXXXX)
 trap 'rm -rf "$work"' EXIT
@@ -16,3 +17,20 @@ timeout 60 ./build/ziran-run "$work/decode.zx"
 timeout 60 ./ziran run "$work/binary.zx"
 ./build/ziran-compile build tests/zxv/binary-call.lua -o "$work/binary-call.zx"
 timeout 60 ./ziran run "$work/binary-call.zx"
+./build/ziran-compile build tests/zxv/text-boundary.lua -o "$work/text-boundary.zx"
+if (cd "$work" && timeout 60 "$repo/ziran" run "$work/text-boundary.zx") >"$work/text-boundary.log" 2>&1; then
+  cat "$work/text-boundary.log"
+else
+  cat "$work/text-boundary.log"
+  exit 1
+fi
+grep -q '^PASS Lua text boundaries and direct Promise receivers$' "$work/text-boundary.log"
+python3 - "$work" <<'PY'
+from pathlib import Path
+import sys
+
+work = Path(sys.argv[1])
+assert (work / "text-boundary.txt").read_bytes() == "café😀".encode("utf-8")
+assert (work / "binary-boundary.bin").read_bytes() == bytes([0, 255, 195, 169])
+print("PASS actual UTF-8 and binary file bytes")
+PY

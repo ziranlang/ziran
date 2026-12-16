@@ -417,7 +417,10 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count,
   if (fn.heap->builtin == ZX_HEAP_CLOSURE && !is_lua_function(r, fn)) {
     ZxFunction *f = &r->program.functions[fn.heap->function];
     for (size_t i = 0; i < count; i++) {
-      /* Preserve byte strings through portable calls, just like returns. */
+      /* Decode only a declared text parameter. Dynamic values retain bytes. */
+      if (i < f->arity && f->parameters[i] == ZX_STRING) {
+        args[i] = zx_lua_text(r, args[i]);
+      }
       if (args[i].type == ZX_TABLE && i < f->arity) {
         if (f->parameters[i] == ZX_ARRAY) {
           args[i] = table_array(r, args[i]);
@@ -525,6 +528,14 @@ ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
   return zx_lua_index_named(r, object, key, UINT32_MAX);
 }
 
+/* Lua methods receive self as their first argument. ZX prototype methods
+   use a separate receiver, including when called through an indexed name. */
+static ZxValue prototype_method(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                size_t count) {
+  return zx_call_receiver(r, self.heap->items[0], count ? args[0] : zx_void(),
+                          count ? args + 1 : args, count ? count - 1 : 0);
+}
+
 ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t name) {
   for (int loop = 0; loop < 100; loop++) {
     ZxValue handler;
@@ -542,7 +553,14 @@ ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t n
       if (handler.type == ZX_VOID) {
         return value;
       }
-    } else if (object.type == ZX_OBJECT) {
+    } else if (zx_is_promise(object)) {
+      ZxValue method = zx_get(r, object, zx_lua_text(r, key));
+      return method.type == ZX_FUNCTION
+                 ? zx_native_closure(r, prototype_method, &method, 1)
+                 : method;
+    } else if (object.type == ZX_OBJECT ||
+               (object.type == ZX_USERDATA &&
+                object.heap->builtin == ZX_USERDATA_ACCESSOR)) {
       if (key.type != ZX_STRING) {
         return zx_void();
       }
@@ -592,7 +610,9 @@ void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) 
         zx_table_set(r, object, key, value);
         return;
       }
-    } else if (object.type == ZX_OBJECT) {
+    } else if (object.type == ZX_OBJECT ||
+               (object.type == ZX_USERDATA &&
+                object.heap->builtin == ZX_USERDATA_ACCESSOR)) {
       if (key.type != ZX_STRING) {
         zx_error("attempt to use a %s key on a ZX record", zx_type_name(key));
       }

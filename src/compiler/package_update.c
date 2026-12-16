@@ -205,12 +205,29 @@ static void registry_setup(Project *p) {
 static int download(Project *p, const char *api_path, const char *dest,
                     int allow_missing) {
   const char *url = package_path(&p->arena, p->registry, api_path);
-  char *args[26] = {
-      "curl",         "-q",          "--globoff",     allow_missing ? "-sSL" : "-fsSL",
-      "--proto",      "=http,https", "--proto-redir", "=https",
-      "--retry",      "2",           "--max-time",    "60",
-      "--user-agent", USER_AGENT,    "--output",      (char *)dest};
-  size_t count = 16;
+  /* Let large package transfers finish while they make progress. Abort if
+     throughput stays below 1 KiB/s for 30 seconds, and bound connection setup. */
+  char *args[30] = {"curl",
+                    "-q",
+                    "--globoff",
+                    allow_missing ? "-sSL" : "-fsSL",
+                    "--proto",
+                    "=http,https",
+                    "--proto-redir",
+                    "=https",
+                    "--retry",
+                    "2",
+                    "--connect-timeout",
+                    "20",
+                    "--speed-limit",
+                    "1024",
+                    "--speed-time",
+                    "30",
+                    "--user-agent",
+                    USER_AGENT,
+                    "--output",
+                    (char *)dest};
+  size_t count = 20;
   if (p->headers) {
     rewind(p->headers);
     args[count++] = "--header";

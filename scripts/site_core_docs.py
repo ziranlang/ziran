@@ -59,6 +59,12 @@ NOTES = {
     'formula/number': 'Format a spreadsheet cell number with fifteen significant digits.',
     'formula/reference': 'Find references by UTF-16 offset with zero-based coordinates. relocate respects dollar signs during copy. shiftReferences takes a zero-based start and signed count to insert or remove rows or columns. local includes unqualified cells. rewriteSheet renames a sheet or removes references when the new name is null. Deleted and out-of-bounds references become #REF!.',
     'gltf/gltf': 'Inspect glTF 2.0 or VRM bytes for scene and resource counts. On success, vrm.version is −1 for plain glTF. On failure, read error.',
+    'http/mime': (
+        'Create an initially empty MIME database, then add media types, encodings and suffix aliases or read a mime.types text. '
+        'Resolve a path to separate type and encoding values; either can be null when no mapping exists. '
+        'Aliases can chain and media types match extensions without case, while encoding suffixes are case-sensitive. '
+        'Use extensions to list the registered suffixes for a media type. Each database keeps its own mappings.'
+    ),
     'http/text': (
         'Set timeout in milliseconds and maxBytes in bytes. Call start, then poll the returned ID until done or error. '
         'Check status even on done, since an HTTP 404 completes the transfer. Call cancel to release an outstanding ID. '

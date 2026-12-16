@@ -6,15 +6,15 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Build and inspect a ZX04 image, read its 16-byte header and explore typed blocks and instructions."
+      content="Read the ZX04 system specification, from the portable wire format and typed instructions to verification, execution, platform support and downloaded apps."
     />
     <link rel="canonical" href="https://ziran-lang.org/zx" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
-    <title>ZX04 image format · Ziran</title>
+    <title>ZX04 system specification · Ziran</title>
     <script src="assets/header.js?v=ad2ab68f39d9"></script>
     <link rel="stylesheet" href="assets/header.css?v=a26bb50647ca" />
     <link rel="stylesheet" href="assets/coverage.css?v=d89a5495a85c" />
-    <link rel="stylesheet" href="assets/zx.css?v=e3ae130ad5ce" />
+    <link rel="stylesheet" href="assets/zx.css?v=773c3256c82f" />
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=574dcdd22479"></script>
   </head>
@@ -93,74 +93,413 @@
         </div>
       </div>
     </header>
-    <main id="main">
-      <header class="coverage-intro">
-        <h1>ZX04 image format</h1>
-        <p>
-          A <code>.zx</code> file contains a program or library. Ziran verifies its
-          typed blocks, signatures and imports before execution.
-        </p>
-      </header>
-      <nav class="section-nav" aria-label="ZX04 reference">
-        <a href="#header">Header layout</a>
-        <a href="#inspect">Build and inspect</a>
-        <a href="docs/zx04.html">Image specification →</a>
-      </nav>
-      <section aria-labelledby="header">
-        <h2 class="coverage-category" id="header">Header layout</h2>
-        <p class="muted">
-          The header occupies 16 bytes. Each field after the ASCII magic is an unsigned
-          32-bit little-endian word.
-        </p>
-        <div class="table-wrap">
-          <table>
+    <main id="main" class="zx-spec">
+      <header class="zx-intro">
+        <div>
+          <p class="zx-label">Portable image · Revision 4</p>
+          <h1>ZX04 system specification</h1>
+          <p class="zx-summary">
+            A <code>.zx</code> file carries a linked program or library, its typed
+            instructions and its resources. Each host verifies the same image before it
+            runs the code.
+          </p>
+          <div class="zx-actions">
+            <a href="#inspect">Build and inspect <span aria-hidden="true">↓</span></a>
+            <a href="docs/zx04.html"
+              >Wire reference <span aria-hidden="true">→</span></a
+            >
+          </div>
+        </div>
+        <figure class="zx-dump">
+          <figcaption>
+            <svg aria-hidden="true" viewBox="0 0 20 22" width="18" height="20">
+              <path d="M3 1.5h8l6 6v13H3zM11 2v6h6M6 12h8m-8 4h5" />
+            </svg>
+            <code>library.zx</code>
+            <a href="docs/zx04.html#reference-vector">132-byte example →</a>
+          </figcaption>
+          <table aria-label="First 16 bytes of the reference library in hexadecimal">
             <thead>
               <tr>
+                <th scope="col">Offset</th>
                 <th scope="col">Bytes</th>
-                <th scope="col">ZX04</th>
+                <th scope="col">Field</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row">0–3</th>
-                <td>Magic <code>ZX04</code> (<code>5a 58 30 34</code>)</td>
+                <th scope="row">0x00</th>
+                <td><code>5a 58 30 34</code></td>
+                <td>Magic</td>
               </tr>
               <tr>
-                <th scope="row">4–7</th>
-                <td>Revision <code>4</code> (<code>04 00 00 00</code>)</td>
+                <th scope="row">0x04</th>
+                <td><code>04 00 00 00</code></td>
+                <td>Revision</td>
               </tr>
               <tr>
-                <th scope="row">8–11</th>
-                <td>Total file size in bytes</td>
+                <th scope="row">0x08</th>
+                <td><code>84 00 00 00</code></td>
+                <td>File size</td>
               </tr>
               <tr>
-                <th scope="row">12–15</th>
-                <td>Required features, currently <code>0</code></td>
+                <th scope="row">0x0c</th>
+                <td><code>00 00 00 00</code></td>
+                <td>Features</td>
               </tr>
             </tbody>
           </table>
-        </div>
-        <p class="muted">
-          ZX04 starts its <a href="docs/zx04.html#encoding">text table</a> at byte 16. A
-          common instruction now uses a single header word. Rebuild older images from source.
-        </p>
-      </section>
-      <section aria-labelledby="inspect">
-        <h2 class="coverage-category" id="inspect">Build and inspect</h2>
-        <p>
-          Build a program from the repository root. Use <code>--details</code> for
-          module and resource offsets or <code>--graph</code> to see the verified
-          blocks, instructions and control-flow edges.
-        </p>
-        <pre><code class="language-sh">./ziran build examples/greetings/main.ts -o build/greetings.zx
+        </figure>
+      </header>
+      <div class="zx-layout">
+        <nav class="zx-index" aria-label="ZX04 specification">
+          <p class="zx-label">On this page</p>
+          <ol>
+            <li><a href="#architecture">Architecture</a></li>
+            <li><a href="#header">Wire format</a></li>
+            <li><a href="#instructions">Instructions</a></li>
+            <li><a href="#execution">Execution rules</a></li>
+            <li><a href="#platforms">Platform support</a></li>
+            <li><a href="#guests">Downloaded apps</a></li>
+            <li><a href="#inspect">Build and inspect</a></li>
+          </ol>
+          <a class="zx-top" href="#main">Back to top ↑</a>
+        </nav>
+        <article class="zx-body" aria-label="System specification">
+          <section aria-labelledby="architecture">
+            <h2 id="architecture">Architecture</h2>
+            <p>
+              The C99, TypeScript, JavaScript, Lua, Python and Java frontends share one
+              linker. Each frontend translates the supported language features into
+              operations on a typed graph of functions and basic blocks.
+            </p>
+            <ol class="zx-path" aria-label="From source to execution">
+              <li><strong>Source</strong>Language rules</li>
+              <li><strong>Typed graph</strong>Link and optimize</li>
+              <li><strong>ZX04 image</strong>Encode and store</li>
+              <li><strong>Host</strong>Verify and run</li>
+            </ol>
+            <p>
+              The linker resolves modules and their initialization order. The compiler
+              optimizes the linked graph and verifies it before encoding. CPU addresses,
+              LLVM intermediate representation and execution profiles stay outside the
+              file.
+            </p>
+            <p>
+              The runtime owns values, calls and garbage collection. Host providers
+              supply device services and rendering. A headless library can use the same
+              runtime without a UI. See the
+              <a href="docs/architecture.html#services-and-natives"
+                >provider interfaces</a
+              >.
+            </p>
+          </section>
+          <section aria-labelledby="header">
+            <h2 id="header">Wire format</h2>
+            <p>
+              ZX04 is the default SDK image format. The first 16 bytes identify the
+              revision and delimit the entire image. All words are unsigned 32-bit
+              integers in little-endian byte order.
+            </p>
+            <div class="table-wrap">
+              <table aria-label="Required image header fields">
+                <thead>
+                  <tr>
+                    <th scope="col">Bytes</th>
+                    <th scope="col">Required value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">0–3</th>
+                    <td>ASCII <code>ZX04</code> (<code>5a 58 30 34</code>).</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">4–7</th>
+                    <td>Revision <code>4</code> (<code>04 00 00 00</code>).</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">8–11</th>
+                    <td>Exact length in bytes, including the header and padding.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">12–15</th>
+                    <td>
+                      Required feature bits. This revision requires <code>0</code>.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <h3 id="records">Record order</h3>
+            <p>
+              The text table begins at byte 16. The order below is fixed. Each table
+              starts with a count word. The entry record occurs once, without a count.
+            </p>
+            <ol class="zx-records">
+              <li><strong>Text</strong> UTF-16 code units</li>
+              <li><strong>Bytes</strong> Raw payloads</li>
+              <li><strong>Signatures</strong> Parameters, result and convention</li>
+              <li>
+                <strong>Imports</strong> Interface, operation, ABI version and signature
+              </li>
+              <li>
+                <strong>Modules</strong> Identity, initializer, dependencies, globals
+                and exports
+              </li>
+              <li>
+                <strong>Functions</strong> Owner, name, signature, capture count and
+                blocks
+              </li>
+              <li><strong>Resources</strong> Media type and payload index</li>
+              <li>
+                <strong>Entry</strong> Root module and optional program and view slots
+              </li>
+              <li>
+                <strong>Locations</strong> Instruction positions, source coordinates and
+                names
+              </li>
+            </ol>
+            <p>
+              Indices start at zero. Only optional fields may use
+              <code>0xffffffff</code>
+              for an absent index. Text lengths count 16-bit units. Byte strings count
+              bytes. Pad both with the fewest zero bytes needed to reach a four-byte
+              boundary. Readers must check counts and remaining space before allocation.
+            </p>
+            <p>
+              ZX04 retains the
+              <a href="docs/zx03.html#encoding">ZX03 table layouts</a> and changes
+              instruction framing. Readers must reject earlier revisions. Rebuild older
+              images from source. Changing the header alone leaves incompatible
+              instructions.
+            </p>
+          </section>
+          <section aria-labelledby="instructions">
+            <h2 id="instructions">Instructions</h2>
+            <p>
+              A block contains a vector of parameter types followed by a vector of
+              instructions. After the instruction count, each instruction starts with
+              one packed word. A block needs at least 12 bytes and a function at least
+              32. The most significant bits appear on the left.
+            </p>
+            <figure class="zx-word">
+              <div>
+                <span>Bits 31–16</span><strong>Operand words</strong><code>0001</code>
+              </div>
+              <div><span>15–8</span><strong>Type</strong><code>09</code></div>
+              <div><span>7–0</span><strong>Opcode</strong><code>02</code></div>
+              <figcaption>
+                Header word for <code>text.const</code> with one operand
+              </figcaption>
+            </figure>
+            <p>
+              For example, <code>0x00010902 0x00000007</code> reads text pool entry 7.
+              Opcode <code>2</code> produces type <code>9</code> (text). The eight bytes
+              in file order are <code>02 09 01 00 07 00 00 00</code>.
+            </p>
+            <p>
+              A count of <code>0xffff</code> moves the operand count into the next word.
+              That count must be at least 65,535. Exactly that many operand words
+              follow. Nested vectors such as branch arguments retain their own counts.
+              Reject a shorter extended count, a truncated operand span or an
+              unsupported opcode, result type or operand signature.
+            </p>
+            <p>
+              See the <a href="docs/zx04.html#encoding">ZX04 encoding</a> and the shared
+              <a href="docs/zx03.html#core-operations">operation IDs</a> and
+              <a href="docs/zx03.html#terminators">terminators</a>.
+            </p>
+          </section>
+          <section aria-labelledby="execution">
+            <h2 id="execution">Execution rules</h2>
+            <p>
+              A host must verify the whole image before initialization. A valid file can
+              still require a provider or permission the host cannot supply.
+            </p>
+            <dl class="zx-rules">
+              <dt>Decode</dt>
+              <dd>
+                Check the magic, revision, length, features, padding and exact end of
+                input. Resolve forward references after decoding. Reject dangling
+                indices, duplicate identities and invalid entry slots.
+              </dd>
+              <dt>Verify control flow</dt>
+              <dd>
+                The first block takes the function parameters and has no incoming edges.
+                Every block must be reachable and end in one terminator. Branch
+                arguments must match the target parameters in count and type.
+              </dd>
+              <dt>Verify values</dt>
+              <dd>
+                Number each block’s parameters and non-void results in serialized order
+                from zero within each function. Every path to a use must pass through
+                its definition. Within a block the definition must come first. A void
+                result defines no value.
+              </dd>
+              <dt>Bind and initialize</dt>
+              <dd>
+                Required imports must match a provider’s interface, operation, ABI
+                version and signature. Allocate all global slots before running module
+                initializers once in table order. Only the owning module may write a
+                slot. Reading an uninitialized slot traps.
+              </dd>
+              <dt>Enter and resume</dt>
+              <dd>
+                Call the selected program or view export in the root module. A library
+                may omit both. Check indirect calls against their declared signatures.
+                Preserve observable writes, exceptions, callbacks and suspended frames
+                across optimization.
+              </dd>
+            </dl>
+            <p>
+              Reject invalid input before running user code. Report the error category,
+              byte offset and available source location. The shared rules cover
+              <a href="docs/zx03.html#types-storage-and-control-flow">value types</a>,
+              <a href="docs/zx03.html#numeric-and-memory-rules">memory access</a> and
+              <a href="docs/zx03.html#effects-and-code-motion">observable effects</a>.
+            </p>
+          </section>
+          <section aria-labelledby="platforms">
+            <h2 id="platforms">Platform support</h2>
+            <p>
+              A portable executor runs verified instructions directly. For a packaged
+              native build, the compiler reopens the same image, lowers its functions to
+              LLVM IR and uses Clang to produce a target object. The package supplies
+              the matching runtime and providers.
+            </p>
+            <div class="table-wrap zx-targets">
+              <table aria-label="Execution paths by platform">
+                <thead>
+                  <tr>
+                    <th scope="col">Host</th>
+                    <th scope="col">Execution path</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Linux</th>
+                    <td>
+                      Run an image with the ZX runner or build a
+                      <a href="docs/architecture.html#native-compilation"
+                        >native executable</a
+                      >. The graphical host uses X11.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Android</th>
+                    <td>
+                      Package the image and providers with the app. Native builds use
+                      NDK Clang. Downloaded guests start on the portable executor.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Browser</th>
+                    <td>
+                      The <a href="docs/packaging.html">web build</a> includes the
+                      image, the C value engine and selected providers. The engine and
+                      providers run in WebAssembly.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Windows</th>
+                    <td>
+                      The <a href="docs/windows.html">Windows toolchain</a> provides a
+                      runner and native builds. Window rendering requires a Windows
+                      graphics provider.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section aria-labelledby="guests">
+            <h2 id="guests">Downloaded apps</h2>
+            <p>
+              A host can open a downloaded <code>.zx</code> file as a guest without
+              compiling the application first. The host checks the publisher and
+              expected digest separately from image verification. A well-formed file
+              alone cannot establish who published it.
+            </p>
+            <ol class="zx-steps">
+              <li>
+                Stage the complete download privately. Verify the signed metadata and
+                the digest of the exact bytes to open. The embedded host limits the
+                whole image, including resources, to 64 MiB. Keep saved data separate.
+              </li>
+              <li>
+                Check the guest identity through <code>hostedCommand</code> with
+                services denied. Reject a mismatch. Grant only the approved broker
+                operations and mount <code>hostedView</code>.
+              </li>
+              <li>
+                Run the first interaction portably. On close, cancel pending work. A
+                replacement starts a new instance with its own verified image.
+              </li>
+            </ol>
+            <aside class="zx-note" aria-labelledby="adaptive">
+              <p class="zx-label">Development builds only</p>
+              <h3 id="adaptive">Adaptive execution on Android</h3>
+              <p>
+                The opt-in build requires Android API 28 or later and the ARMv7 ABI.
+                After the first successful input, one background worker can compile up
+                to four hot functions per guest with LLVM. A function becomes a
+                candidate after eight calls or 64 backward jumps. The worker has a
+                cumulative budget of 1.5 seconds. A pass already running can finish
+                later, but the host discards its result.
+              </p>
+              <p>
+                The host installs compiled functions between protected calls. Existing
+                frames keep their code and state. Memory pressure or close cancels
+                pending work. Code stays mapped until suspended tasks have been disposed
+                of. Reopening starts without a native cache.
+              </p>
+              <p>
+                In an Inner Breeze test on a Moto e6 play, 101 of 258 guest calls ran
+                natively. Compared with portable execution, peak sampled memory rose
+                20.8% and first-input latency increased at the 95th percentile. ARM64
+                and distribution eligibility remain unverified.
+                <a
+                  href="https://git.waozi.xyz/ziran/ziran/src/commit/5b3c9bd84e63ec69c2b32c9695879526e5b67c99/plans/zx04/adaptive-guest.md"
+                  >Read the device measurements</a
+                >.
+              </p>
+            </aside>
+          </section>
+          <section aria-labelledby="inspect">
+            <h2 id="inspect">Build and inspect</h2>
+            <p>
+              Run these commands from the repository root. The two inspection commands
+              read the saved image without starting the program.
+            </p>
+            <pre
+              tabindex="0"
+              aria-label="Build, inspect and run the greetings example"
+            ><code class="language-sh">./ziran build examples/greetings/main.ts -o build/greetings.zx
 ./ziran inspect build/greetings.zx --details
 ./ziran inspect build/greetings.zx --graph
 ./ziran run build/greetings.zx</code></pre>
-        <p>
-          Test a decoder with the
-          <a href="docs/zx04.html#reference-vector">ZX04 reference vector</a>.
-        </p>
-      </section>
+            <p>
+              Use <code>--details</code> for module and resource offsets. Use
+              <code>--graph</code> for verified blocks, instructions and control-flow
+              edges. The last command prints four lines.
+            </p>
+            <pre><code class="language-text">5
+Hello, 世界!
+Hello, Ziran! 6
+2.5</code></pre>
+            <h3 id="decoder-test">Test a decoder</h3>
+            <p>
+              The
+              <a href="docs/zx04.html#reference-vector">132-byte reference vector</a>
+              contains one module named <code>m</code> and one initializer that returns
+              void. At byte 108, change <code>52 00 00 00</code> to
+              <code>52 00 ff ff</code>. A reader must reject the resulting extended
+              count of zero.
+            </p>
+          </section>
+        </article>
+      </div>
     </main>
     <footer>
       <nav aria-label="Related pages">

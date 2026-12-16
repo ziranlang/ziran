@@ -128,6 +128,7 @@ static const struct {
     {"$typeOr", union_source},
     {"$typeLabel", type_label_source},
     {"$contextMethods", context_methods_source},
+    {"$lib_errno", "const $lib_errno={errorcode:new Map()};\n"},
     {"$lib_token", token_source},
     {"$lib_nturl2path", nturl2path_source},
     {"$lib_quopri", quopri_source},
@@ -140,7 +141,10 @@ static const struct {
     {"$lib_json", json_source},
     {"$lib_string", string_source},
     {"$error", "function $error(kind) {\n"
-               "  const make = (message = \"\") => ({ kind, message });\n"
+               "  const make = (...args) => {\n"
+               "    args.$tuple = true;\n"
+               "    return {kind, message:args.length ? args[0] : '', args};\n"
+               "  };\n"
                "  make.kind = kind;\n"
                "  return make;\n"
                "}\n"},
@@ -336,6 +340,11 @@ static const struct {
              "prefix + x.__name__ + \"'>\";\n  }\n"
              "  if (x.__str__) return x.__str__();\n"
              "  if (x.__repr__) return x.__repr__();\n"
+             "  if (x.kind && x.args && x.args.$tuple && x.message !== undefined) {\n"
+             "    if (x.args.length === 0) return '';\n"
+             "    if (x.args.length > 1) return $str(x.args);\n"
+             "    return x.kind === 'KeyError' ? $repr(x.args[0]) : $str(x.args[0]);\n"
+             "  }\n"
              "  if (x.kind && x.message !== undefined) return String(x.message);\n"
              "  if (typeof x === \"object\" && !x.$type) {\n"
              "    const items = [];\n"
@@ -350,6 +359,9 @@ static const struct {
      "const $nonprinting = new RegExp(\"[\\\\p{C}\\\\p{Z}]\", \"u\");\n"
      "function $repr(x) {\n"
      "  if (x != null && typeof x === \"object\" && x.__repr__) return x.__repr__();\n"
+     "  if (x != null && x.kind && x.args && x.args.$tuple && x.message !== "
+     "undefined)\n"
+     "    return x.kind + '(' + x.args.map(v=>$repr(v)).join(', ') + ')';\n"
      "  if (typeof x !== \"string\") return $str(x);\n"
      "  const quote = x.includes(\"'\") && !x.includes('\"') ? '\"' : \"'\";\n"
      "  let result = quote;\n"

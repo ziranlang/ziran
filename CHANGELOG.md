@@ -107,6 +107,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Export Python `errno` constants from the compiler’s C library and preserve
+  the CPython 3.13 alias order in `errorcode`. Keep exception argument tuples
+  on failed dictionary lookups and format missing keys with their Python repr.
+
 - Preserve optional and readonly members through generic TypeScript returns.
   Check union declarations, nested assertions and indexed reads and writes
   against each alternative. Keep explicit `any` assignments dynamic and

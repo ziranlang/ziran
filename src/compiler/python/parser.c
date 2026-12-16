@@ -4,6 +4,7 @@
 #include "../../platform/process.h"
 #include "../../platform/streams.h"
 #include "../../zx/guarded.h"
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include "intrinsics.h"
@@ -412,6 +413,18 @@ static const char *const *tk_names(const char *suffix) {
   return NULL;
 }
 
+static const char *const errno_names[] = {"errorcode",
+#define PY_ERROR_CODE(name) #name,
+#include "error_codes.h"
+#undef PY_ERROR_CODE
+                                          NULL};
+
+static const int errno_values[] = {
+#define PY_ERROR_CODE(name) name,
+#include "error_codes.h"
+#undef PY_ERROR_CODE
+};
+
 /* Use the same ordered __all__ for lexical bindings, import execution and
  * module introspection. A module may also expose names outside __all__. */
 static const char *const *library_exports(const char *module) {
@@ -523,6 +536,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "textwrap")) {
     return textwrap_names;
+  }
+  if (!strcmp(module, "errno")) {
+    return errno_names;
   }
   if (!strcmp(module, "token")) {
     return token_names;
@@ -2202,7 +2218,17 @@ static void token_constants(Python *p, const char *const *names) {
 }
 
 static void module_metadata(Python *p, const char *module, const char *const *names) {
-  /* nturl2path exports its public names implicitly. */
+  /* These modules export their public names implicitly, without __all__. */
+  if (!strcmp(module, "errno")) {
+    emit(p, "$lib_errno.__name__='errno';\n");
+    for (size_t i = 0; i < sizeof errno_values / sizeof *errno_values; i++) {
+      const char *name = names[i + 1];
+      int value = errno_values[i];
+      emit(p, "$lib_errno.%s=%d;$lib_errno.errorcode.set(%d,'%s');\n", name, value,
+           value, name);
+    }
+    return;
+  }
   if (!strcmp(module, "nturl2path")) {
     emit(p, "$lib_nturl2path.__name__='nturl2path';\n");
     return;

@@ -287,6 +287,12 @@ static Type *contextual_function(Check *c, Type *expected) {
   return expected;
 }
 
+static Type *literal_context(Check *c, Node *object, Type *expected) {
+  Type *context = check_without(c->frontend,
+                                check_without(c->frontend, expected, ZX_VOID), ZX_NULL);
+  return check_object_context(c, object, context);
+}
+
 /* A contextual literal is checked one field at a time. If a surviving
  * initializer already fails its field type, that field is the assignment
  * error. The enclosing check still covers missing fields and spreads. */
@@ -329,13 +335,16 @@ static void require_initializer(Check *c, Node *at, Node *expr, Type *value,
   if (expr && expr->kind == N_OBJECT && target &&
       (target->kind == ZX_OBJECT || target->kind == TYPE_UNION) && value &&
       value->kind == ZX_OBJECT) {
+    /* Match the branch used to diagnose a tagged literal. A key from another
+     * branch can otherwise hide the excess property error behind TS2322. */
+    Type *context = literal_context(c, expr, target);
     for (Node *p = expr->items; p; p = p->next) {
       if ((p->flags & F_SPREAD) || (p->b && p->b->kind != N_STRING) || !p->text ||
           !p->a || !p->a->type) {
         continue;
       }
-      Type *field = check_context_property(c->frontend, target, p->text);
-      if (excess_field(target, field) ||
+      Type *field = check_context_property(c->frontend, context, p->text);
+      if (excess_field(context, field) ||
           (field && !check_assignable(p->a->type, field, 0) &&
            !check_object_overwritten(c->frontend, p))) {
         return;
@@ -4999,9 +5008,7 @@ static Type *check_part(Check *c, Node *n, Type *expected) {
     for (Node *entry = n->items; entry; entry = entry->next) {
       has_spread |= !!(entry->flags & F_SPREAD);
     }
-    Type *context = check_without(
-        c->frontend, check_without(c->frontend, expected, ZX_VOID), ZX_NULL);
-    context = check_object_context(c, n, context);
+    Type *context = literal_context(c, n, expected);
     t = primitive(c, ZX_OBJECT);
     if (!n->items) {
       t->syntax = n;

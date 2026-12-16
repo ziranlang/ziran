@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Report the excess key in a tagged TypeScript object literal without a
+  second, less precise assignment error on its enclosing declaration.
+
 - Exercise JIT code retirement across exceptions, recursive calls and shutdown
   in the [optional backend experiment](plans/zx04/reentry.md#retiring-a-live-entry).
 

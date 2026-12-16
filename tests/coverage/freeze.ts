@@ -23,9 +23,9 @@ const liveInputs = (
     )
     .map((item) => [item.path, item.sha256]);
 
-// Python resolves SDK imports and C99 includes against ZIRAN_ROOT during
-// each compilation. Freeze those files with the compiler. Re-enumerate the
-// snapshot at the end so additions, deletions and changed bytes all fail.
+// Python resolves imports through ZIRAN_ROOT. The library drivers also import
+// modules by path and compile a Java bridge. Snapshot these inputs together
+// and reject additions, deletions or changed bytes in the copy at finish.
 function freezePythonImports(
   root: string,
   directory: string,
@@ -33,7 +33,9 @@ function freezePythonImports(
 ) {
   const sdk = path.join(directory, "python-sdk");
   const isImport = (name: string) =>
-    name.startsWith("modules/") || name.startsWith("src/compiler/c99/include/");
+    name.startsWith("modules/") ||
+    name.startsWith("src/compiler/c99/include/") ||
+    name === "tests/coverage/pylibs/java_values.c";
   const imported = inputs.filter((item) => isImport(item.path));
   for (const item of imported) {
     const target = path.join(sdk, item.path);
@@ -146,7 +148,7 @@ export function freeze(
   root: string,
   dir: string,
   run: Run,
-  options: { audio?: boolean } = {}
+  options: { audio?: boolean; pythonLibrary?: boolean } = {}
 ) {
   function capture() {
     const file = path.join(dir, "inputs.json");
@@ -157,7 +159,9 @@ export function freeze(
   }
   const before = capture();
   const pythonImports =
-    suite === "python" ? freezePythonImports(root, dir, before.inputs) : undefined;
+    suite === "python" || options.pythonLibrary
+      ? freezePythonImports(root, dir, before.inputs)
+      : undefined;
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
   const providers: string[] = [];

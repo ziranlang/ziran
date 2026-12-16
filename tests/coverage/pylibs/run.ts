@@ -341,12 +341,17 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
   }
   const dir = path.join(scratch, `pylib-${name}`);
   fs.mkdirSync(dir, { recursive: true });
-  const frozen = freeze(name as Parameters<typeof freeze>[0], root, dir, (cmd, args) =>
-    runCommand(cmd, args, root, env)
+  const frozen = freeze(
+    name as Parameters<typeof freeze>[0],
+    root,
+    dir,
+    (cmd, args) => runCommand(cmd, args, root, env),
+    { pythonLibrary: true }
   );
-  const { compiler, runner, native } = frozen;
+  const { compiler, runner, native, sourceRoot } = frozen;
+  const compilerEnv = { ...env, ZIRAN_ROOT: sourceRoot };
   function compile(source: string, image: string) {
-    runCommand(compiler, ["source", source, "-o", image], root, env);
+    runCommand(compiler, ["source", source, "-o", image], root, compilerEnv);
   }
 
   // File probes must never write to the checkout on the reference interpreter.
@@ -377,7 +382,7 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
   fs.writeFileSync(
     tsFile,
     (httpBase ? `const HTTP_BASE = ${endpoint};\n` : "") +
-      buildTsDriver(root, spec.mods, spec.probes)
+      buildTsDriver(sourceRoot, spec.mods, spec.probes)
   );
   fs.writeFileSync(
     jsFile,
@@ -388,12 +393,12 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
   fs.writeFileSync(
     luaFile,
     (httpBase ? `local HTTP_BASE = ${endpoint}\n` : "") +
-      buildLuaDriver(dir, root, spec.mods, spec.probes)
+      buildLuaDriver(dir, sourceRoot, spec.mods, spec.probes)
   );
   fs.writeFileSync(
     cFile,
     (httpBase ? `#define HTTP_BASE ${endpoint}\n` : "") +
-      buildCDriver(root, spec.mods, spec.probes)
+      buildCDriver(sourceRoot, spec.mods, spec.probes)
   );
 
   const backendOutputs: Record<string, string[]> = {};
@@ -432,12 +437,12 @@ print(json.dumps([refresh.source_info(module, spec) for module in spec['modules'
     [
       "java-zx",
       () => {
-        const java = buildJavaDriver(root, spec.mods, spec.probes, httpBase);
+        const java = buildJavaDriver(sourceRoot, spec.mods, spec.probes, httpBase);
         fs.writeFileSync(javaFile, java.source);
         fs.writeFileSync(path.join(dir, "java_imports.c"), java.imports);
         fs.writeFileSync(path.join(dir, "java.bindings"), java.bindings);
         fs.copyFileSync(
-          path.join(root, "tests/coverage/pylibs/java_values.c"),
+          path.join(sourceRoot, "tests/coverage/pylibs/java_values.c"),
           path.join(dir, "java_values.c")
         );
         compile(javaFile, javaImg);

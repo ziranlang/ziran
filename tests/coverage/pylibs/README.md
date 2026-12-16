@@ -18,6 +18,12 @@ individual operations into Java and binds module exports and generic value
 operations by name. JavaScript uses the TypeScript fixture with types stripped.
 Only Python also runs as a compiled native executable in this suite.
 
+All six frontends compile against the same snapshot of the SDK modules, C99
+headers and Java bridge. The runner compares source hashes while preparing the
+compiler and providers, then verifies the snapshot again after the comparisons.
+The report records `frozen_imports_sha256` and the original input hashes. Later
+checkout edits cannot change which module implementations a driver imports.
+
 Requests uses a private loopback HTTP server. The cases check the actual request
 method, URL, headers and body, along with redirects, response data and exceptions.
 The inventory includes `urllib.parse`. Exercising every listed name does not

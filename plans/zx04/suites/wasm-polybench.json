@@ -1,0 +1,447 @@
+{
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "affinity": 31,
+  "clever": "cbfb4f91e87743de56dfb0b502912af7e0beee0c",
+  "corpus": "3756a7903f2264a7c1895a33ae2d6ef412fa23b8",
+  "host_sha256": "5159e46db8436cac853f007eef64657d6b861190ba67fd2c7225f433ec24e60f",
+  "pairs": 4,
+  "warmups": 3,
+  "samples": 5,
+  "timeout": 15,
+  "scope": "All three previously incorrect PolyBench workloads outside the 21-case follow-up, ZX04 AOT and cleverWASM JIT on Linux. Four alternating pairs, three warmups and five measured calls in each process. Separate from the 162-workload comparison.",
+  "image_compiler": "ba04a44aa5c4cfcf4a785625d1bc4ca24a6ee7d1d7b0f1caf4e3ac336e529ec9",
+  "native_compiler": "ba04a44aa5c4cfcf4a785625d1bc4ca24a6ee7d1d7b0f1caf4e3ac336e529ec9",
+  "runner": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+  "adapter": {
+    "adapt.py": "b79a2761d38de1128a1f756aea9fc53f9b78bb2c35271fde1b4052e64c7a337a",
+    "guest.h": "8ba62e9a21e1da9e21642eb51b5cd773faf5ff0ccf321902a7b26e4391c2bf83",
+    "bits.h": "e9084394dfc449e06d23afec8116ceed0c746932ebf795eac6611bb5ccb4b0d0"
+  },
+  "workloads": [
+    {
+      "id": "polybench/cholesky",
+      "group": "polybench",
+      "name": "cholesky",
+      "work": "Linear algebra",
+      "sha256": "fae039090d2a35ead9bb3f2968984746d0092921f8c8c66abbbacdbbe37b9178",
+      "export": "main",
+      "args": [],
+      "expected": 1642682489,
+      "build": {
+        "image_bytes": 174852,
+        "image_sha256": "e1fa6364e1289e9f2ac8c9e77fc0ce6767c057129913ebecfd7e3eac0d476642",
+        "aot_sha256": "986c2d5e27fe742f0f87298d37956594ee76094b5baaca2c26f4705710bb7449",
+        "interpreted": 0,
+        "compiled": 33563,
+        "compiled_bodies": 23
+      },
+      "zx": [
+        {
+          "ms": [
+            28.356354,
+            28.398334,
+            28.307435,
+            28.624014,
+            27.237063
+          ]
+        },
+        {
+          "ms": [
+            28.992106,
+            28.467255,
+            28.468114,
+            29.484406,
+            27.950044
+          ]
+        },
+        {
+          "ms": [
+            28.367915,
+            28.360885,
+            28.174064,
+            28.885005,
+            27.616383
+          ]
+        },
+        {
+          "ms": [
+            27.988404,
+            27.955404,
+            28.170664,
+            28.954665,
+            27.599424
+          ]
+        }
+      ],
+      "clever": [
+        {
+          "ms": [
+            0.03961,
+            0.03964,
+            0.03962,
+            0.03963,
+            0.03961
+          ]
+        },
+        {
+          "ms": [
+            0.03938,
+            0.03939,
+            0.03941,
+            0.03941,
+            0.03935
+          ]
+        },
+        {
+          "ms": [
+            0.03941,
+            0.0394,
+            0.03937,
+            0.03942,
+            0.03942
+          ]
+        },
+        {
+          "ms": [
+            0.04028,
+            0.04029,
+            0.04026,
+            0.0403,
+            0.04031
+          ]
+        }
+      ],
+      "source_sha256": "6d7dc05f6a170cdb94ac25ee06c00c6bd4bd614281c0012444f79211c6a052b3",
+      "cpu_profile": {
+        "samples": 59,
+        "overruns": 176,
+        "counts": [
+          {
+            "object": "ziran-run",
+            "symbol": "?",
+            "samples": 25
+          },
+          {
+            "object": "program.so",
+            "symbol": "?",
+            "samples": 15
+          },
+          {
+            "object": "libc.so.6",
+            "symbol": "?",
+            "samples": 10
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_get",
+            "samples": 3
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_truth",
+            "samples": 2
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_method",
+            "samples": 2
+          },
+          {
+            "object": "libc.so.6",
+            "symbol": "brk",
+            "samples": 1
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_builtin_number",
+            "samples": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "polybench/fdtd-2d",
+      "group": "polybench",
+      "name": "fdtd-2d",
+      "work": "Stencils",
+      "sha256": "0fda93a2b77b8e5209d20035b14a26b8d590882461fae3dc9037af5851f1c409",
+      "export": "main",
+      "args": [],
+      "expected": 1650037616,
+      "build": {
+        "image_bytes": 171140,
+        "image_sha256": "ed45b8e3889623fa235886225301ca6f19d76e1d2e33762e17c8a3c68bcf6dc6",
+        "aot_sha256": "4d4039bbda2f3405e7a44ea144ee3e5fb0c22039f715350d8da140779a6244da",
+        "interpreted": 0,
+        "compiled": 30557,
+        "compiled_bodies": 22
+      },
+      "zx": [
+        {
+          "ms": [
+            20.952236,
+            19.042093,
+            19.309564,
+            18.833752,
+            19.148844
+          ]
+        },
+        {
+          "ms": [
+            21.411256,
+            19.669134,
+            20.074705,
+            19.670734,
+            20.164055
+          ]
+        },
+        {
+          "ms": [
+            21.591406,
+            19.509374,
+            19.609863,
+            19.313745,
+            19.558193
+          ]
+        },
+        {
+          "ms": [
+            20.923945,
+            19.135394,
+            19.467294,
+            19.041073,
+            19.317284
+          ]
+        }
+      ],
+      "clever": [
+        {
+          "ms": [
+            0.03533,
+            0.035331,
+            0.03531,
+            0.03525,
+            0.03528
+          ]
+        },
+        {
+          "ms": [
+            0.03471,
+            0.03466,
+            0.03469,
+            0.03471,
+            0.03465
+          ]
+        },
+        {
+          "ms": [
+            0.03481,
+            0.03474,
+            0.03474,
+            0.0347,
+            0.03474
+          ]
+        },
+        {
+          "ms": [
+            0.03463,
+            0.03458,
+            0.03458,
+            0.03462,
+            0.03463
+          ]
+        }
+      ],
+      "source_sha256": "ce8b59b7595b4597a7b7a3829739a3d48cf9ec4f1ee0751c80c06eb2581cf8b1",
+      "cpu_profile": {
+        "samples": 42,
+        "overruns": 123,
+        "counts": [
+          {
+            "object": "ziran-run",
+            "symbol": "?",
+            "samples": 13
+          },
+          {
+            "object": "libc.so.6",
+            "symbol": "?",
+            "samples": 12
+          },
+          {
+            "object": "program.so",
+            "symbol": "?",
+            "samples": 9
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_get",
+            "samples": 2
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_builtin_number",
+            "samples": 1
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_call_sync_closure",
+            "samples": 1
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_call_values",
+            "samples": 1
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_collect",
+            "samples": 1
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_truth",
+            "samples": 1
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_userdata_data",
+            "samples": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "polybench/ludcmp",
+      "group": "polybench",
+      "name": "ludcmp",
+      "work": "Linear algebra",
+      "sha256": "9a9c20d6ac661eb4ce78b2a7cf94b243e1a0ee21c0f848491623511c4312b9cc",
+      "export": "main",
+      "args": [],
+      "expected": 1526968725,
+      "build": {
+        "image_bytes": 215176,
+        "image_sha256": "1f1364d7a23e57823dfde6ade7bfc5d51febd3cbd0ca93cede8e07ab88711053",
+        "aot_sha256": "297eb0579ac7b45192876e3e6dcc5515920461f953eb85a238c0ff51de6f2fcc",
+        "interpreted": 0,
+        "compiled": 28653,
+        "compiled_bodies": 23
+      },
+      "zx": [
+        {
+          "ms": [
+            27.474495,
+            27.324483,
+            27.263044,
+            27.284033,
+            27.465424
+          ]
+        },
+        {
+          "ms": [
+            28.396145,
+            28.253404,
+            28.143995,
+            28.467155,
+            28.121875
+          ]
+        },
+        {
+          "ms": [
+            27.204254,
+            27.188673,
+            27.166113,
+            28.604506,
+            27.253353
+          ]
+        },
+        {
+          "ms": [
+            27.039194,
+            27.067093,
+            27.044603,
+            27.067624,
+            27.385733
+          ]
+        }
+      ],
+      "clever": [
+        {
+          "ms": [
+            0.03601,
+            0.03591,
+            0.03595,
+            0.0359,
+            0.03594
+          ]
+        },
+        {
+          "ms": [
+            0.03624,
+            0.03632,
+            0.03614,
+            0.03617,
+            0.03616
+          ]
+        },
+        {
+          "ms": [
+            0.03597,
+            0.03594,
+            0.0359,
+            0.09476,
+            0.03627
+          ]
+        },
+        {
+          "ms": [
+            0.03585,
+            0.03577,
+            0.03576,
+            0.03575,
+            0.03576
+          ]
+        }
+      ],
+      "source_sha256": "858b8a77b58fc6815cb98b33bb4e0c0c04976d53687ba7204097edc385008b70",
+      "cpu_profile": {
+        "samples": 55,
+        "overruns": 164,
+        "counts": [
+          {
+            "object": "ziran-run",
+            "symbol": "?",
+            "samples": 26
+          },
+          {
+            "object": "libc.so.6",
+            "symbol": "?",
+            "samples": 12
+          },
+          {
+            "object": "program.so",
+            "symbol": "?",
+            "samples": 11
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_userdata_data",
+            "samples": 3
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_get",
+            "samples": 2
+          },
+          {
+            "object": "ziran-run",
+            "symbol": "zx_method",
+            "samples": 1
+          }
+        ]
+      }
+    }
+  ],
+  "measured": "2026-12-16T16:58:58+00:00",
+  "profile_scope": "Separate process per guest, launch thread sampled every millisecond of CPU time. Includes startup and all eight export calls. Counts refer to instruction locations, not inclusive call stacks."
+}

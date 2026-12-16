@@ -321,6 +321,9 @@ struct Type {
   Type *predicate;
   size_t predicate_parameter;
   Type *present_element; // Indexed value before Partial adds a missing-key case.
+  /* A mapped generic retains the parameter identity and a transformed
+   * constraint. Reapply its modifiers once the concrete argument is known. */
+  Node *mapped_presence, *mapped_readonly;
   int assertion;
 };
 

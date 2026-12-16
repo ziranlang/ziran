@@ -841,6 +841,8 @@ static Node *capture_signature(Frontend *f, Scope *local, Node *decl) {
   return copy;
 }
 
+static Type *utility_members(Frontend *, Node *, Type *, Type *);
+
 /* An inferred result has no annotation to instantiate. Reuse each substituted
  * node throughout one application, including recursive edges back to a shape
  * that is still being assembled. The declaration's types stay unchanged. */
@@ -856,7 +858,17 @@ static Type *substitute_result(Frontend *f, Scope *local, Type *result, unsigned
   }
   if (result->syntax && result->syntax->kind == N_TYPE_PARAMETER) {
     Symbol *param = frontend_find(local, result->syntax->text, 1);
-    return param && param->declaration == result->syntax ? param->type : result;
+    if (!param || param->declaration != result->syntax) {
+      return result;
+    }
+    Type *type = param->type;
+    if (result->mapped_presence) {
+      type = utility_members(f, result->mapped_presence, type, NULL);
+    }
+    if (result->mapped_readonly) {
+      type = utility_members(f, result->mapped_readonly, type, NULL);
+    }
+    return type;
   }
   if (result->kind == TYPE_INDEXED) {
     Type *object = substitute_result(f, local, result->element, depth + 1, bindings);

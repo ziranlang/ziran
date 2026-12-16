@@ -1,0 +1,753 @@
+{
+  "cpu": 31,
+  "manifests": {
+    "before": {
+      "inputs": {
+        "tests/benchmarks/typed/words.c": "9b10f0bd874d99b9f12c1b27a9400ee9808e50c4fcee6b69796c13ca5acd4fdb",
+        "tests/benchmarks/typed/consumer.lua": "f6f73c228958b84002f2d99bc6a5e1209b128724d16045f84a92dcde5b35cb1c",
+        "tests/benchmarks/typed/edges.js": "7a9b4e619b79eb6f3775549279e9e05c0f7ddfc15dd0b703ec80c883a8022076",
+        "tests/benchmarks/typed/guest.tsx": "9e4945e5780cfc570ecb1e07ad28bed1ad5a358b44b1a7f5a381a3336c3fdcd4",
+        "tests/benchmarks/typed/host.ts": "827451ce748453f63e5b4b01e5d4f4a1f609ed8b1357ff5b24e70c3f08642e84",
+        "tests/benchmarks/backends/fixture.ts": "a4528ee4236d254a673b18bc4560ccdf7b15941200bf23d244a06cf1d739776e",
+        "tests/benchmarks/backends/effects.ts": "1df115708a1630f56ff815e47a3c527b8e9eacf46b52439640b7ce38214ca2b8"
+      },
+      "helper": "a74ca4b433f592298d3c377f79f6e1f39bbab2902378fb8182786d409598a0c9",
+      "programs": {
+        "words": {
+          "size": 95268,
+          "instructions": 6661,
+          "i32": {},
+          "portable": {
+            "words.c": {
+              "bodies": 24,
+              "calls": 120874
+            }
+          },
+          "aot": {
+            "words.c": {
+              "bodies": 24,
+              "calls": 120874
+            }
+          }
+        },
+        "consumer": {
+          "size": 95224,
+          "instructions": 6636,
+          "i32": {},
+          "portable": {
+            "words.c": {
+              "bodies": 13,
+              "calls": 120021
+            },
+            "consumer.lua": {
+              "bodies": 1,
+              "calls": 1
+            }
+          },
+          "aot": {
+            "words.c": {
+              "bodies": 13,
+              "calls": 120021
+            },
+            "consumer.lua": {
+              "bodies": 1,
+              "calls": 1
+            }
+          }
+        },
+        "edges": {
+          "size": 8368,
+          "instructions": 567,
+          "i32": {},
+          "portable": {
+            "edges.js": {
+              "bodies": 16,
+              "calls": 138
+            }
+          },
+          "aot": {
+            "edges.js": {
+              "bodies": 16,
+              "calls": 138
+            }
+          }
+        },
+        "guest": {
+          "size": 96836,
+          "instructions": 6739,
+          "i32": {}
+        },
+        "host": {
+          "size": 12900,
+          "instructions": 484,
+          "i32": {},
+          "portable": {
+            "../../../modules/process/command.c": {
+              "bodies": 4,
+              "calls": 7
+            },
+            "../../../modules/process/command.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "../../../modules/embedded-app/embedded.ts": {
+              "bodies": 2,
+              "calls": 2
+            },
+            "host.ts": {
+              "bodies": 2,
+              "calls": 2
+            }
+          },
+          "aot": {
+            "../../../modules/process/command.c": {
+              "bodies": 4,
+              "calls": 7
+            },
+            "../../../modules/process/command.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "../../../modules/embedded-app/embedded.ts": {
+              "bodies": 2,
+              "calls": 2
+            },
+            "host.ts": {
+              "bodies": 2,
+              "calls": 2
+            }
+          }
+        },
+        "fixture": {
+          "size": 4272,
+          "instructions": 295,
+          "i32": {},
+          "portable": {
+            "fixture.ts": {
+              "bodies": 7,
+              "calls": 802008
+            }
+          },
+          "aot": {
+            "fixture.ts": {
+              "bodies": 7,
+              "calls": 802008
+            }
+          }
+        },
+        "effects": {
+          "size": 27756,
+          "instructions": 1838,
+          "i32": {},
+          "portable": {
+            "../../../modules/bytes/bytes.c": {
+              "bodies": 10,
+              "calls": 227066
+            },
+            "../../../modules/bytes/hex.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "effects.ts": {
+              "bodies": 7,
+              "calls": 63060
+            }
+          },
+          "aot": {
+            "../../../modules/bytes/bytes.c": {
+              "bodies": 10,
+              "calls": 227066
+            },
+            "../../../modules/bytes/hex.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "effects.ts": {
+              "bodies": 7,
+              "calls": 63060
+            }
+          }
+        }
+      },
+      "artifacts": {
+        "consumer/consumer.zx": "450fb870d64721783c9fcefa3e785c88341dda08f0f847442939e700358d6345",
+        "consumer/launch.json": "e45aac053c1f0d94a752ea239c3895d33f047a5be2a68512bb8e35015c95294e",
+        "consumer/portable.json": "813584d2427284bd346c9a84f769e2992f952b8c4a31a9b714da2f0b7b853f18",
+        "consumer/program.so": "36ef63190f4c86c2561258cb44f708642309f34bee737d0016edc28596ba3e8c",
+        "consumer/providers/268d1b525bf52f72257efcc6eceb2f1be3d4c49eb3a7d85e4bf8cec6696f2143.so": "eb822b524c9035cf2db12b2be624c5a47dbed7cc6391bf4e926499bf9d189445",
+        "consumer/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "consumer.expected": "af74f639ef4a8dc0dc8817aa37ee34776dae3e4fa946b8efad831130d4e6b975",
+        "consumer.zx": "450fb870d64721783c9fcefa3e785c88341dda08f0f847442939e700358d6345",
+        "edges/edges.zx": "34f01bda79d9cf36bad9c93eb60190dbddab52047d1193fc361d1d3fd8a1854a",
+        "edges/launch.json": "9221bcaa6a04e0f49476684419ab175b2d406f3e979f2fc21d33baf9e1d85a1f",
+        "edges/portable.json": "99e58126d28f761908107736550c198c9dfe619c8ffc53030ef80e2fac0dc4a2",
+        "edges/program.so": "166b11549926a2c911dc8b2783b8b858595c068c57b4aa2e6590c9ce6a0dc58c",
+        "edges/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "edges.expected": "1fb661695cf4b72f1f28b9d8812cac534bada153a1e9b94e2435759a4ccfd75b",
+        "edges.zx": "34f01bda79d9cf36bad9c93eb60190dbddab52047d1193fc361d1d3fd8a1854a",
+        "effects/effects.zx": "9fec41c43bae09765d9bfcae06cc1fce71d9489252c9e73b741ba18dc1995b2d",
+        "effects/launch.json": "0ce759c58312baaa60040993fd07a81575e20fc9b061ada01e1d5dbb50e2b800",
+        "effects/portable.json": "1c34bb7932815ff074b24207635c4cc3426803d1e42b856c4084c65fdb4a14c2",
+        "effects/program.so": "0337f8075cec1c378033d0e93336a29b09d145f10269310fdf1f208843b7111b",
+        "effects/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "effects.expected": "de30b2fd374b0c6601e65fdaf71101f479d472bfeb0173c32979e8a1a31fee2d",
+        "effects.zx": "9fec41c43bae09765d9bfcae06cc1fce71d9489252c9e73b741ba18dc1995b2d",
+        "fixture/fixture.zx": "550bcf6f6ee7ad914ab7dfd7e10558b5e8090eae5dbe98b8bc471486e1049ec5",
+        "fixture/launch.json": "e45c25df6994e647ca51d3e5b81fe578ff63595ea195fe54969b75b1659e6411",
+        "fixture/portable.json": "8d48f5bc1fa805df523c7c0035546e6f260dec523271d1830123954d089e61cd",
+        "fixture/program.so": "da8ed78d2c20c35dcf43d82577c2a15da66ee176886775a3c8aa5322edb9c468",
+        "fixture/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "fixture.expected": "ebf1de5bcff9df18a6770ce4641f6754f75b189de675407031e9c476be234d83",
+        "fixture.zx": "550bcf6f6ee7ad914ab7dfd7e10558b5e8090eae5dbe98b8bc471486e1049ec5",
+        "guest.zx": "d37a98f7e3a8d5d2f8180928288e78e7db879f34e78ee7b32354dd61bdc8529f",
+        "host/host.zx": "0674e66b4a72cd486bc88eed1f02acfc230ae071d9db9800c0dc42adeb6741db",
+        "host/launch.json": "d8a0096fc3c14ec9b39f7f0081df18df56529d946215fc29650c9aae378fa616",
+        "host/portable.json": "4cd0f1fb7a698af74d067043f1e74c52d7f47393bae8c013e002a125bad575de",
+        "host/program.so": "72ecb7d00dbc321265ce2cab5fd6c8fabf35dd015f586b8414bb0641b0b4764e",
+        "host/providers/19d9b85935097cec6c8897262a985f0c69044b676703be6f45bf43987ffdfc61.so": "915b69f4a607599ccd7a9f088bfd7c275625aa98ebac0a567ba243f4f6d8ad95",
+        "host/providers/ba340cfb3b75b57579ac5916b3d0cd5c13f3f423d083e096798a08f24130d948.so": "e3df29ef1e309ad561e95308928323ed9d21d1dfc62cb5cc80a41e7a56ac0bf5",
+        "host/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "host.expected": "4dd4cda40a3c7f22a60f54489ca56646fc535dd4db5850eec3cd4474ed4fd436",
+        "host.zx": "0674e66b4a72cd486bc88eed1f02acfc230ae071d9db9800c0dc42adeb6741db",
+        "lua.mjs": "5908478990f2c90dce03189bab93ad86b7cd0e551964ca9b6f294efe49765b51",
+        "portable.mjs": "946782702bd23941755cc3c323b7c2e0fd599d03d8c0abb1e4ea37aade0be6e8",
+        "web-native-module.mjs": "4e191394f281d29acf85c6f0bcc313696b18f4febebd762a3fc6c4b93196afb5",
+        "web-web.zx": "450fb870d64721783c9fcefa3e785c88341dda08f0f847442939e700358d6345",
+        "web.wasm": "f00c24660dd7242b709f5bde3157eb96bafc02d62114fe89a2ba04f5c4ce866f",
+        "words/launch.json": "65001ef90c8d7e7a1b3ea0a602f913b3c738ab3e9daadf269d09b53c3637187f",
+        "words/portable.json": "2eab3cbeee60a91a3f1ed94da011dc19cb3bcd3922a3963070ecd2ce2f801409",
+        "words/program.so": "2237c8535bc119fccab6b1a42578b670746d72fe8478343be8dcb190641b4f64",
+        "words/words.zx": "1a1bf07e7f2be2cf54b6442c29aa8e616df7b29cd090adc6763e1ca95bd441f8",
+        "words/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "words.expected": "4c5ff2dc9fc79fc3eb54b6f2a7d9f74809b7ca78e4ea312c5363f94002806a00",
+        "words.zx": "1a1bf07e7f2be2cf54b6442c29aa8e616df7b29cd090adc6763e1ca95bd441f8",
+        "ziran-compile": "e8c1b220d5f250019abf824209b26e72395d9c0dc1cad17ee365f8137fff123b",
+        "ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920"
+      }
+    },
+    "after": {
+      "inputs": {
+        "tests/benchmarks/typed/words.c": "9b10f0bd874d99b9f12c1b27a9400ee9808e50c4fcee6b69796c13ca5acd4fdb",
+        "tests/benchmarks/typed/consumer.lua": "f6f73c228958b84002f2d99bc6a5e1209b128724d16045f84a92dcde5b35cb1c",
+        "tests/benchmarks/typed/edges.js": "7a9b4e619b79eb6f3775549279e9e05c0f7ddfc15dd0b703ec80c883a8022076",
+        "tests/benchmarks/typed/guest.tsx": "9e4945e5780cfc570ecb1e07ad28bed1ad5a358b44b1a7f5a381a3336c3fdcd4",
+        "tests/benchmarks/typed/host.ts": "827451ce748453f63e5b4b01e5d4f4a1f609ed8b1357ff5b24e70c3f08642e84",
+        "tests/benchmarks/backends/fixture.ts": "a4528ee4236d254a673b18bc4560ccdf7b15941200bf23d244a06cf1d739776e",
+        "tests/benchmarks/backends/effects.ts": "1df115708a1630f56ff815e47a3c527b8e9eacf46b52439640b7ce38214ca2b8"
+      },
+      "helper": "a74ca4b433f592298d3c377f79f6e1f39bbab2902378fb8182786d409598a0c9",
+      "programs": {
+        "words": {
+          "size": 95268,
+          "instructions": 6661,
+          "i32": {},
+          "portable": {
+            "words.c": {
+              "bodies": 24,
+              "calls": 120874
+            }
+          },
+          "aot": {
+            "words.c": {
+              "bodies": 24,
+              "calls": 120874
+            }
+          }
+        },
+        "consumer": {
+          "size": 95224,
+          "instructions": 6636,
+          "i32": {},
+          "portable": {
+            "words.c": {
+              "bodies": 13,
+              "calls": 120021
+            },
+            "consumer.lua": {
+              "bodies": 1,
+              "calls": 1
+            }
+          },
+          "aot": {
+            "words.c": {
+              "bodies": 13,
+              "calls": 120021
+            },
+            "consumer.lua": {
+              "bodies": 1,
+              "calls": 1
+            }
+          }
+        },
+        "edges": {
+          "size": 8368,
+          "instructions": 567,
+          "i32": {},
+          "portable": {
+            "edges.js": {
+              "bodies": 16,
+              "calls": 138
+            }
+          },
+          "aot": {
+            "edges.js": {
+              "bodies": 16,
+              "calls": 138
+            }
+          }
+        },
+        "guest": {
+          "size": 96836,
+          "instructions": 6739,
+          "i32": {}
+        },
+        "host": {
+          "size": 12900,
+          "instructions": 484,
+          "i32": {},
+          "portable": {
+            "../../../modules/process/command.c": {
+              "bodies": 4,
+              "calls": 7
+            },
+            "../../../modules/process/command.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "../../../modules/embedded-app/embedded.ts": {
+              "bodies": 2,
+              "calls": 2
+            },
+            "host.ts": {
+              "bodies": 2,
+              "calls": 2
+            }
+          },
+          "aot": {
+            "../../../modules/process/command.c": {
+              "bodies": 4,
+              "calls": 7
+            },
+            "../../../modules/process/command.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "../../../modules/embedded-app/embedded.ts": {
+              "bodies": 2,
+              "calls": 2
+            },
+            "host.ts": {
+              "bodies": 2,
+              "calls": 2
+            }
+          }
+        },
+        "fixture": {
+          "size": 4272,
+          "instructions": 295,
+          "i32": {},
+          "portable": {
+            "fixture.ts": {
+              "bodies": 7,
+              "calls": 802008
+            }
+          },
+          "aot": {
+            "fixture.ts": {
+              "bodies": 7,
+              "calls": 802008
+            }
+          }
+        },
+        "effects": {
+          "size": 27756,
+          "instructions": 1838,
+          "i32": {},
+          "portable": {
+            "../../../modules/bytes/bytes.c": {
+              "bodies": 10,
+              "calls": 227066
+            },
+            "../../../modules/bytes/hex.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "effects.ts": {
+              "bodies": 7,
+              "calls": 63060
+            }
+          },
+          "aot": {
+            "../../../modules/bytes/bytes.c": {
+              "bodies": 10,
+              "calls": 227066
+            },
+            "../../../modules/bytes/hex.ts": {
+              "bodies": 1,
+              "calls": 1
+            },
+            "effects.ts": {
+              "bodies": 7,
+              "calls": 63060
+            }
+          }
+        }
+      },
+      "image_compiler": "fefbc993e628f1c4b9b00564faa0c45dc8cec04b7eb51c64b83d46cfffe57315",
+      "artifacts": {
+        "consumer/consumer.zx": "450fb870d64721783c9fcefa3e785c88341dda08f0f847442939e700358d6345",
+        "consumer/launch.json": "e45aac053c1f0d94a752ea239c3895d33f047a5be2a68512bb8e35015c95294e",
+        "consumer/portable.json": "813584d2427284bd346c9a84f769e2992f952b8c4a31a9b714da2f0b7b853f18",
+        "consumer/program.so": "47ff8c282a91892c2ffd2b821a88cc3f6592a5a3605d7757020fc7c4fee77522",
+        "consumer/providers/268d1b525bf52f72257efcc6eceb2f1be3d4c49eb3a7d85e4bf8cec6696f2143.so": "eb822b524c9035cf2db12b2be624c5a47dbed7cc6391bf4e926499bf9d189445",
+        "consumer/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "consumer.expected": "af74f639ef4a8dc0dc8817aa37ee34776dae3e4fa946b8efad831130d4e6b975",
+        "consumer.zx": "450fb870d64721783c9fcefa3e785c88341dda08f0f847442939e700358d6345",
+        "edges/edges.zx": "34f01bda79d9cf36bad9c93eb60190dbddab52047d1193fc361d1d3fd8a1854a",
+        "edges/launch.json": "9221bcaa6a04e0f49476684419ab175b2d406f3e979f2fc21d33baf9e1d85a1f",
+        "edges/portable.json": "99e58126d28f761908107736550c198c9dfe619c8ffc53030ef80e2fac0dc4a2",
+        "edges/program.so": "b4180aeff29ce70fde9a1ff98bec2fdbbd56b4ae845701f07593f3157ee9e41f",
+        "edges/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "edges.expected": "1fb661695cf4b72f1f28b9d8812cac534bada153a1e9b94e2435759a4ccfd75b",
+        "edges.zx": "34f01bda79d9cf36bad9c93eb60190dbddab52047d1193fc361d1d3fd8a1854a",
+        "effects/effects.zx": "9fec41c43bae09765d9bfcae06cc1fce71d9489252c9e73b741ba18dc1995b2d",
+        "effects/launch.json": "0ce759c58312baaa60040993fd07a81575e20fc9b061ada01e1d5dbb50e2b800",
+        "effects/portable.json": "1c34bb7932815ff074b24207635c4cc3426803d1e42b856c4084c65fdb4a14c2",
+        "effects/program.so": "d2f567d594769534aa80f7b7062531ce0dbc3998f5df6eb1cd9a9853ff95634a",
+        "effects/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "effects.expected": "de30b2fd374b0c6601e65fdaf71101f479d472bfeb0173c32979e8a1a31fee2d",
+        "effects.zx": "9fec41c43bae09765d9bfcae06cc1fce71d9489252c9e73b741ba18dc1995b2d",
+        "fixture/fixture.zx": "550bcf6f6ee7ad914ab7dfd7e10558b5e8090eae5dbe98b8bc471486e1049ec5",
+        "fixture/launch.json": "e45c25df6994e647ca51d3e5b81fe578ff63595ea195fe54969b75b1659e6411",
+        "fixture/portable.json": "8d48f5bc1fa805df523c7c0035546e6f260dec523271d1830123954d089e61cd",
+        "fixture/program.so": "48c34dcf4c8f497afda80ff9e96ae402dd169697d317215469d5b53ece8b8178",
+        "fixture/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "fixture.expected": "ebf1de5bcff9df18a6770ce4641f6754f75b189de675407031e9c476be234d83",
+        "fixture.zx": "550bcf6f6ee7ad914ab7dfd7e10558b5e8090eae5dbe98b8bc471486e1049ec5",
+        "guest.zx": "d37a98f7e3a8d5d2f8180928288e78e7db879f34e78ee7b32354dd61bdc8529f",
+        "host/host.zx": "0674e66b4a72cd486bc88eed1f02acfc230ae071d9db9800c0dc42adeb6741db",
+        "host/launch.json": "d8a0096fc3c14ec9b39f7f0081df18df56529d946215fc29650c9aae378fa616",
+        "host/portable.json": "4cd0f1fb7a698af74d067043f1e74c52d7f47393bae8c013e002a125bad575de",
+        "host/program.so": "c24f52ba843135997b26e53b107be91be3a5f1a6de9d0b49a0ed4d54dd8e14b0",
+        "host/providers/19d9b85935097cec6c8897262a985f0c69044b676703be6f45bf43987ffdfc61.so": "915b69f4a607599ccd7a9f088bfd7c275625aa98ebac0a567ba243f4f6d8ad95",
+        "host/providers/ba340cfb3b75b57579ac5916b3d0cd5c13f3f423d083e096798a08f24130d948.so": "e3df29ef1e309ad561e95308928323ed9d21d1dfc62cb5cc80a41e7a56ac0bf5",
+        "host/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "host.expected": "4dd4cda40a3c7f22a60f54489ca56646fc535dd4db5850eec3cd4474ed4fd436",
+        "host.zx": "0674e66b4a72cd486bc88eed1f02acfc230ae071d9db9800c0dc42adeb6741db",
+        "lua.mjs": "5908478990f2c90dce03189bab93ad86b7cd0e551964ca9b6f294efe49765b51",
+        "portable.mjs": "946782702bd23941755cc3c323b7c2e0fd599d03d8c0abb1e4ea37aade0be6e8",
+        "web-native-module.mjs": "4e191394f281d29acf85c6f0bcc313696b18f4febebd762a3fc6c4b93196afb5",
+        "web-web.zx": "450fb870d64721783c9fcefa3e785c88341dda08f0f847442939e700358d6345",
+        "web.wasm": "f00c24660dd7242b709f5bde3157eb96bafc02d62114fe89a2ba04f5c4ce866f",
+        "words/launch.json": "65001ef90c8d7e7a1b3ea0a602f913b3c738ab3e9daadf269d09b53c3637187f",
+        "words/portable.json": "2eab3cbeee60a91a3f1ed94da011dc19cb3bcd3922a3963070ecd2ce2f801409",
+        "words/program.so": "86e734a65377fa0d58ac12632b4f258ab3b22f3048f29a2909bf25e9fd81725a",
+        "words/words.zx": "1a1bf07e7f2be2cf54b6442c29aa8e616df7b29cd090adc6763e1ca95bd441f8",
+        "words/ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920",
+        "words.expected": "4c5ff2dc9fc79fc3eb54b6f2a7d9f74809b7ca78e4ea312c5363f94002806a00",
+        "words.zx": "1a1bf07e7f2be2cf54b6442c29aa8e616df7b29cd090adc6763e1ca95bd441f8",
+        "ziran-compile": "83bacad9b99caa548f5b93c83e791549e80d1178e76cb6d1726602e959e60b39",
+        "ziran-run": "10039d9e04a53c25bc9f080063e8b65ee7bca242a5682b2245e48ef5e76ae920"
+      }
+    }
+  },
+  "rows": [
+    {
+      "case": "words",
+      "mode": "portable",
+      "ms": {
+        "before": [
+          55.699082,
+          56.439177,
+          56.565068,
+          56.016906,
+          55.477971,
+          56.421908,
+          56.573069,
+          56.313707,
+          55.438111
+        ],
+        "after": [
+          57.132282,
+          57.991167,
+          57.816567,
+          57.728366,
+          56.77406,
+          57.002172,
+          56.623249,
+          56.664159,
+          56.72967
+        ]
+      },
+      "median_ms": {
+        "before": 56.313707,
+        "after": 57.002172
+      },
+      "after_over_before": 1.0122255315211268
+    },
+    {
+      "case": "words",
+      "mode": "aot",
+      "ms": {
+        "before": [
+          23.596394,
+          23.18107,
+          24.063707,
+          24.321249,
+          23.17794,
+          22.848189,
+          23.496643,
+          23.483703,
+          26.463853
+        ],
+        "after": [
+          20.243972,
+          20.052131,
+          21.151198,
+          22.354845,
+          20.296983,
+          21.897903,
+          19.618639,
+          19.478537,
+          23.836556
+        ]
+      },
+      "median_ms": {
+        "before": 23.496643,
+        "after": 20.296983
+      },
+      "after_over_before": 0.8638248025473256
+    },
+    {
+      "case": "consumer",
+      "mode": "portable",
+      "ms": {
+        "before": [
+          66.294074,
+          54.505706,
+          51.345315,
+          50.344419,
+          50.311869,
+          49.146211,
+          50.254389,
+          50.38373,
+          49.184812
+        ],
+        "after": [
+          53.491499,
+          53.283968,
+          50.776132,
+          50.074537,
+          49.704185,
+          49.813995,
+          50.964943,
+          49.784105,
+          49.648545
+        ]
+      },
+      "median_ms": {
+        "before": 50.344419,
+        "after": 50.074537
+      },
+      "after_over_before": 0.9946392866307584
+    },
+    {
+      "case": "consumer",
+      "mode": "aot",
+      "ms": {
+        "before": [
+          22.126515,
+          21.298801,
+          21.5726,
+          21.423301,
+          22.859579,
+          21.343691,
+          21.576711,
+          21.4892,
+          21.588242
+        ],
+        "after": [
+          19.006365,
+          17.579994,
+          17.602505,
+          17.278083,
+          18.837563,
+          17.267293,
+          18.101639,
+          18.261979,
+          17.453864
+        ]
+      },
+      "median_ms": {
+        "before": 21.5726,
+        "after": 17.602505
+      },
+      "after_over_before": 0.8159658548343732
+    },
+    {
+      "case": "fixture",
+      "mode": "portable",
+      "ms": {
+        "before": [
+          81.856636,
+          82.910573,
+          83.072354,
+          83.049085,
+          84.257073,
+          83.947271,
+          88.681492,
+          82.23733,
+          83.098115
+        ],
+        "after": [
+          85.698412,
+          85.168828,
+          83.336396,
+          82.43709,
+          83.381207,
+          83.142895,
+          84.004231,
+          82.922684,
+          84.339024
+        ]
+      },
+      "median_ms": {
+        "before": 83.072354,
+        "after": 83.381207
+      },
+      "after_over_before": 1.0037178794764863
+    },
+    {
+      "case": "fixture",
+      "mode": "aot",
+      "ms": {
+        "before": [
+          45.991462,
+          47.349141,
+          46.501746,
+          47.170301,
+          53.299571,
+          45.925762,
+          46.099784,
+          46.640737,
+          45.963523
+        ],
+        "after": [
+          46.605327,
+          46.597616,
+          45.907681,
+          46.377215,
+          47.461342,
+          46.933469,
+          47.622823,
+          48.562369,
+          46.458906
+        ]
+      },
+      "median_ms": {
+        "before": 46.501746,
+        "after": 46.605327
+      },
+      "after_over_before": 1.0022274647493883
+    },
+    {
+      "case": "effects",
+      "mode": "portable",
+      "ms": {
+        "before": [
+          99.039711,
+          97.890945,
+          97.439402,
+          95.243828,
+          96.725808,
+          95.996073,
+          98.172129,
+          96.252647,
+          98.301279
+        ],
+        "after": [
+          94.895395,
+          95.5465,
+          99.257405,
+          99.859499,
+          96.424096,
+          98.316419,
+          98.742932,
+          95.917534,
+          95.727303
+        ]
+      },
+      "median_ms": {
+        "before": 97.439402,
+        "after": 96.424096
+      },
+      "after_over_before": 0.98958012899135
+    },
+    {
+      "case": "effects",
+      "mode": "aot",
+      "ms": {
+        "before": [
+          63.68562,
+          70.424806,
+          64.241474,
+          65.281553,
+          65.046781,
+          63.457711,
+          63.559411,
+          64.94985,
+          65.542705
+        ],
+        "after": [
+          59.529953,
+          58.793239,
+          66.994053,
+          60.229188,
+          58.93804,
+          60.116168,
+          61.407037,
+          58.632769,
+          60.164019
+        ]
+      },
+      "median_ms": {
+        "before": 64.94985,
+        "after": 60.116168
+      },
+      "after_over_before": 0.9255782422900131
+    },
+    {
+      "case": "host",
+      "mode": "portable",
+      "ms": {
+        "before": [
+          144.937479,
+          151.265203,
+          151.028833,
+          145.021563,
+          149.747225,
+          148.952781,
+          145.094586,
+          145.436489,
+          148.711332
+        ],
+        "after": [
+          148.076772,
+          144.33441,
+          150.593371,
+          146.790985,
+          146.101162,
+          146.440665,
+          146.270704,
+          145.423148,
+          144.262932
+        ]
+      },
+      "median_ms": {
+        "before": 148.711332,
+        "after": 146.270704
+      },
+      "after_over_before": 0.9835881504981745
+    }
+  ]
+}

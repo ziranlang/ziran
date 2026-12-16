@@ -103,7 +103,27 @@ def profile(folder, name, mode, graph):
     return counts
 
 
-def prepare(sdk, folder, images, aot_root):
+def provider_files(name):
+    return '/providers/' in name or name.endswith(('/launch.json', '/portable.json'))
+
+
+def provider_contract(path):
+    launch = json.loads(path.read_text())
+    for library in launch['libraries']:
+        del library['path']
+    return launch
+
+
+def copy_frozen(source, folder, files):
+    for name, sha in files.items():
+        target = folder / name
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copy2(source / name, target)
+        if digest(target) != sha:
+            raise ValueError(f'Frozen artifact changed: {name}')
+
+
+def prepare(sdk, folder, images, aot_root, providers):
     folder.mkdir()
     env = dict(ENV, ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'), MAKEFLAGS='-j1',
                ZIRAN_ZX04_AOT_CACHE='0')
@@ -118,15 +138,22 @@ def prepare(sdk, folder, images, aot_root):
             raise ValueError('Frozen inputs differ')
         if digest(folder / 'ziran-run') != control['artifacts']['ziran-run']:
             raise ValueError('Backend comparison requires the same runner')
-        # Keep the provider libraries, web runtime and expected output fixed too.
-        for name, sha in control['artifacts'].items():
-            if name in ('ziran-compile', 'ziran-run') or name.endswith('/program.so'):
-                continue
-            target = folder / name
-            target.parent.mkdir(exist_ok=True, parents=True)
-            shutil.copy2(images / name, target)
-            if digest(target) != sha:
-                raise ValueError(f'Frozen artifact changed: {name}')
+        meta['image_compiler'] = control.get('image_compiler', control['artifacts']['ziran-compile'])
+        frozen = {k: v for k, v in control['artifacts'].items()
+                  if k not in ('ziran-compile', 'ziran-run') and not k.endswith('/program.so')}
+        if providers:
+            reference = verify(providers)
+            if (reference['inputs'] != meta['inputs'] or
+                    reference['artifacts']['ziran-run'] != digest(folder / 'ziran-run')):
+                raise ValueError('Provider comparison requires the same inputs and runner')
+            for name in frozen:
+                if name.endswith('/launch.json'):
+                    if provider_contract(images / name) != provider_contract(providers / name):
+                        raise ValueError(f'Provider contract changed: {name}')
+            copy_frozen(providers, folder, {k: v for k, v in reference['artifacts'].items()
+                                            if provider_files(k)})
+            frozen = {k: v for k, v in frozen.items() if not provider_files(k)}
+        copy_frozen(images, folder, frozen)
         expected = {p.stem: p.read_bytes() for p in folder.glob('*.expected')}
     else:
         expected = references(folder)
@@ -221,6 +248,7 @@ if __name__ == '__main__':
     build.add_argument('sdk', type=Path)
     build.add_argument('folder', type=Path)
     build.add_argument('--images', type=Path, help='Repackage verified control images unchanged')
+    build.add_argument('--providers', type=Path, help='Reuse verified Linux providers with --images')
     build.add_argument('--aot-root', type=Path, help='SDK helper source tree for --images')
     bench = commands.add_parser('measure')
     bench.add_argument('before', type=Path)
@@ -229,8 +257,9 @@ if __name__ == '__main__':
     bench.add_argument('--cpu', type=int, default=max(os.sched_getaffinity(0)))
     args = parser.parse_args()
     if args.action == 'prepare':
-        if args.aot_root and not args.images:
-            parser.error('--aot-root requires --images')
-        prepare(args.sdk.resolve(), args.folder.resolve(), args.images, (args.aot_root or ROOT).resolve())
+        if (args.aot_root or args.providers) and not args.images:
+            parser.error('--aot-root and --providers require --images')
+        prepare(args.sdk.resolve(), args.folder.resolve(), args.images,
+                (args.aot_root or ROOT).resolve(), args.providers)
     else:
         measure(args.before.resolve(), args.after.resolve(), args.output, args.cpu)

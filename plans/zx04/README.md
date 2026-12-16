@@ -384,3 +384,26 @@ Cranelift modes are isolated experiments.
 Each milestone ends with the tested revision, raw evidence, regressions,
 unsupported cases, decision and the next unresolved question. Track source
 changes, CI, published results, releases and device installs separately.
+
+## Pending CUI registry example
+
+The CUI C99 package entry is committed at
+[`45c2c38`](https://git.waozi.xyz/ziran/cui/commit/45c2c38f2bd443c00d6e3582eff8ab7aa69626b0)
+and the SDK pins it in
+[`0a44ab20e`](https://git.waozi.xyz/ziran/ziran/commit/0a44ab20e).
+All six frontend consumers and 20 browser interaction checks pass. Both
+sampling-console entry points also built as ZX04 images and native executables
+against that exact staged binary and its bundled host files.
+
+The standalone registry example remains pending. Its previous lock named an
+incompatible older image. The current commit has not been published by this
+work, so there is no verified production manifest to lock. Keep that example
+out of runnable SDK examples until the production registry cohort includes
+the exact CUI commit and a fresh normal update/install and type check pass.
+Package publication and an application release are outside this audit.
+
+The unfinished sample and its previous lock are preserved outside Git under
+`~/.cache/zx04-suites/pending-cui-registry-example/` and
+`~/.cache/zx04-suites/pre-review-cui-ziran.lock`. The actual staged-binary receipt
+is `~/.cache/zx04-suites/cui-binary-example-receipt.json`; it establishes a local
+candidate build, not registry installation or publication.

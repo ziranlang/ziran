@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Share clipped forward and reverse index ranges through `math/range`.
+  Python buffers use the same C99 arithmetic and preserve nested view writes.
+  Add a [worked example](examples/core/math.ts) and six frontend clients.
+
 - Preserve unsigned integer ranges through ZX04 loop headers and joins.
   Removing redundant shifts cut AOT time by 3.8% across [three core
   workloads](plans/zx04/suites/word-loops.md) by geometric mean.

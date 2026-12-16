@@ -16,7 +16,8 @@ EXAMPLES = {
         'Check that the parsed value is an object before merging it, so the new font size keeps the saved theme.',
         'trailing-object-comma 10\ndark 16'
     ),
-    'math': ('math', 'Reduce a screen size to an aspect ratio', 'Divide both dimensions by their greatest common divisor, 120. The resulting width and height give a 16∶9 ratio.', '16\n9'),
+    'math': ('range', 'Read every other sample in reverse',
+             'Start at the last of six samples and step back two at a time. The plan selects indices 5, 3 and 1. Its count lets you visit only those samples without reversing the array.', '60\n40\n20'),
     'namespace': ('namespace', 'Read the current virtual directory', 'This example only reads the current directory. The command sets the SDK directory as the namespace root. The path is relative to the virtual filesystem, so its root appears as a single slash.', '/'),
     'qr': ('encode', 'Size a QR code before drawing it', 'Use medium error correction. The result contains a square 21 modules wide and 441 cells. Check ok before reading the grid.', '21\n441'),
     'records': ('order', 'Sort labels without rearranging the original data', 'The two alpha labels retain their original order at indices 1 and 2. The first item in the input remains beta.', '1\n2\nbeta'),
@@ -75,6 +76,12 @@ NOTES = {
     'json/members': 'Read ordered object members while preserving duplicate names and original value text. Invalid objects return undefined.',
     'json/patch': 'Apply a JSON Merge Patch. A null member removes a field, nested objects merge recursively and arrays replace their previous value.',
     'math/math': 'Work with integers, bounds and ratios. isqrt floors the root and returns zero for negative inputs. div_ceil returns zero for a zero divisor. lerp uses a percentage from 0 to 100.',
+    'math/range': (
+        'Call plan(length, step, start?, stop?) with safe integers. Omit a bound or pass null to use the end in that direction. '
+        'The stop is exclusive. Negative bounds count from the end, so an explicit stop of −1 names the last element. '
+        'Bounds are clipped. A negative length, zero step or invalid number gives ok = false. '
+        'On success, use first + i × step for i from zero up to count − 1. An empty range has count zero.'
+    ),
     'namespace/namespace': 'Send a tagged operation to the virtual filesystem. Paths resolve inside the configured namespace. Check ok before reading cwd, entries or text.',
     'namespace/directory': 'Open a directory and tick it to advance loading or watch events. Refresh after changes and close the directory when finished.',
     'namespace/operations': 'Start a file job, step it incrementally and inspect the per-path outcomes. Use the job controls for cancellation or reversal.',

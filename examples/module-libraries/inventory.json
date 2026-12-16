@@ -548,6 +548,13 @@
     "example": true
   },
   {
+    "module": "math/range",
+    "source": "math/range.c",
+    "package": "ziran/math",
+    "entry": "range",
+    "example": true
+  },
+  {
     "module": "mesh/account",
     "source": "mesh/account.ts",
     "package": "ziran/mesh",

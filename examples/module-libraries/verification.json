@@ -1,8 +1,8 @@
 {
-  "verified_at": "2026-12-16T16:11:39.830749+00:00",
+  "verified_at": "2026-12-16T16:43:14.172820+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 225,
+  "library_entries": 226,
   "spec_groups": [
     "adapters",
     "capture_state",
@@ -31,26 +31,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 225,
+  "example_entries": 226,
   "unexercised_entries": 0,
   "matrix": {
     "python": {
-      "passed": 225
+      "passed": 226
     },
     "ts": {
-      "passed": 225
+      "passed": 226
     },
     "js": {
-      "passed": 225
+      "passed": 226
     },
     "lua": {
-      "passed": 225
+      "passed": 226
     },
     "c99": {
-      "passed": 225
+      "passed": 226
     },
     "java": {
-      "passed": 225
+      "passed": 226
     }
   },
   "modules": [
@@ -20707,6 +20707,7 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/math_math/main.c",
       "source_sha256": "49bf2bc58b4bbda8f31c6c5345843d94d78e9988f6afb2f596c08b15f0606a37",
+      "runner_entry": "examples/module-libraries/entries/math_math/main.c",
       "module_sha256": "b8332e8839f84c1631e01a6360e431c9ecd3a7a09e2a932d748ae051fadd403b",
       "inputs": {
         "examples/module-libraries/entries/math_math/main.c": "49bf2bc58b4bbda8f31c6c5345843d94d78e9988f6afb2f596c08b15f0606a37",
@@ -20714,9 +20715,10 @@
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.069,
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
       "diagnostic": "",
       "package": "ziran/math",
       "entry": "math",
@@ -20736,6 +20738,7 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/math_math/Main.java",
       "source_sha256": "a9547b33711f763f7e687cab7235406210eb14c8a887b20b5ba31a5c3547874c",
+      "runner_entry": "examples/module-libraries/entries/math_math/Main.java",
       "module_sha256": "b8332e8839f84c1631e01a6360e431c9ecd3a7a09e2a932d748ae051fadd403b",
       "inputs": {
         "examples/module-libraries/entries/math_math/Main.java": "a9547b33711f763f7e687cab7235406210eb14c8a887b20b5ba31a5c3547874c",
@@ -20743,9 +20746,10 @@
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
       "diagnostic": "",
       "package": "ziran/math",
       "entry": "math",
@@ -20765,6 +20769,7 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/math_math/main.js",
       "source_sha256": "51631f79fdc1380b8ea001e21a89f5d53130e693d9148e8427a75f9842fd2fea",
+      "runner_entry": "examples/module-libraries/entries/math_math/main.js",
       "module_sha256": "b8332e8839f84c1631e01a6360e431c9ecd3a7a09e2a932d748ae051fadd403b",
       "inputs": {
         "examples/module-libraries/entries/math_math/main.js": "51631f79fdc1380b8ea001e21a89f5d53130e693d9148e8427a75f9842fd2fea",
@@ -20772,9 +20777,10 @@
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.07,
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
       "diagnostic": "",
       "package": "ziran/math",
       "entry": "math",
@@ -20794,6 +20800,7 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/math_math/main.lua",
       "source_sha256": "830859e9f0af870657aa8a40f2b88dc3e475fb4109862db62991e0be9c94fb1a",
+      "runner_entry": "examples/module-libraries/entries/math_math/main.lua",
       "module_sha256": "b8332e8839f84c1631e01a6360e431c9ecd3a7a09e2a932d748ae051fadd403b",
       "inputs": {
         "examples/module-libraries/entries/math_math/main.lua": "830859e9f0af870657aa8a40f2b88dc3e475fb4109862db62991e0be9c94fb1a",
@@ -20801,9 +20808,10 @@
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.669,
       "diagnostic": "",
       "package": "ziran/math",
       "entry": "math",
@@ -20823,6 +20831,7 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/math_math/main.py",
       "source_sha256": "9d50ede29d6e87f557cc314e2f53e2bfd109f4831caeedc37ebe2ea538e0845f",
+      "runner_entry": "examples/module-libraries/entries/math_math/main.py",
       "module_sha256": "b8332e8839f84c1631e01a6360e431c9ecd3a7a09e2a932d748ae051fadd403b",
       "inputs": {
         "examples/module-libraries/entries/math_math/main.py": "9d50ede29d6e87f557cc314e2f53e2bfd109f4831caeedc37ebe2ea538e0845f",
@@ -20830,9 +20839,10 @@
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.419,
       "diagnostic": "",
       "package": "ziran/math",
       "entry": "math",
@@ -20852,6 +20862,7 @@
       "exit_code": 0,
       "source": "examples/module-libraries/entries/math_math/main.ts",
       "source_sha256": "b2dc4bb3c656b02a28731e2f7c838357bc4bab2cc1739cd9d9703cd6e5673498",
+      "runner_entry": "examples/module-libraries/entries/math_math/main.ts",
       "module_sha256": "b8332e8839f84c1631e01a6360e431c9ecd3a7a09e2a932d748ae051fadd403b",
       "inputs": {
         "examples/module-libraries/entries/math_math/main.ts": "b2dc4bb3c656b02a28731e2f7c838357bc4bab2cc1739cd9d9703cd6e5673498",
@@ -20859,9 +20870,10 @@
         "examples/module-libraries/entries/math_math/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
       "diagnostic": "",
       "package": "ziran/math",
       "entry": "math",
@@ -20872,6 +20884,246 @@
         "m.lcm(6, 14)",
         "m.isqrt(81)",
         "m.clamp(12, 0, 10)"
+      ]
+    },
+    {
+      "module": "math/range",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/math_range/main.c",
+      "source_sha256": "a17c48b173c53f97af2df164752e0e4aa78ad80f047380ced7f9cbd503f00621",
+      "runner_entry": "examples/module-libraries/entries/math_range/main.c",
+      "module_sha256": "a976a985426b8f9998892c318719d29fbdb3563414c04142788fe78b32bdbccb",
+      "inputs": {
+        "examples/module-libraries/entries/math_range/main.c": "a17c48b173c53f97af2df164752e0e4aa78ad80f047380ced7f9cbd503f00621",
+        "examples/module-libraries/entries/math_range/binding.c": "cf59e52da23bdeec526ad845511a9b98baff2f2f89698af1b854dfecece95a84",
+        "examples/module-libraries/entries/math_range/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "package": "ziran/math",
+      "entry": "range",
+      "module_source": "modules/math/range.c",
+      "assertions": 12,
+      "operations": [
+        "reverse = m.plan(6, -2)",
+        "reverse.ok",
+        "reverse.first",
+        "reverse.stop",
+        "reverse.step",
+        "reverse.count",
+        "m.plan(6, -2, 5, -1).count",
+        "m.plan(6, 2, -4, 99).first",
+        "m.plan(6, 2, -4, 99).count",
+        "m.plan(0, -1).count",
+        "m.plan(6, 0).ok",
+        "m.plan(-1, 1).ok",
+        "m.plan(3, 1.5).ok"
+      ]
+    },
+    {
+      "module": "math/range",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/math_range/Main.java",
+      "source_sha256": "ca7ea95c8b21d023f05e7a4fbbb33e5656d084e700439eb0e4ea8318974e27e8",
+      "runner_entry": "examples/module-libraries/entries/math_range/Main.java",
+      "module_sha256": "a976a985426b8f9998892c318719d29fbdb3563414c04142788fe78b32bdbccb",
+      "inputs": {
+        "examples/module-libraries/entries/math_range/Main.java": "ca7ea95c8b21d023f05e7a4fbbb33e5656d084e700439eb0e4ea8318974e27e8",
+        "examples/module-libraries/entries/math_range/binding.c": "cf59e52da23bdeec526ad845511a9b98baff2f2f89698af1b854dfecece95a84",
+        "examples/module-libraries/entries/math_range/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "package": "ziran/math",
+      "entry": "range",
+      "module_source": "modules/math/range.c",
+      "assertions": 12,
+      "operations": [
+        "reverse = m.plan(6, -2)",
+        "reverse.ok",
+        "reverse.first",
+        "reverse.stop",
+        "reverse.step",
+        "reverse.count",
+        "m.plan(6, -2, 5, -1).count",
+        "m.plan(6, 2, -4, 99).first",
+        "m.plan(6, 2, -4, 99).count",
+        "m.plan(0, -1).count",
+        "m.plan(6, 0).ok",
+        "m.plan(-1, 1).ok",
+        "m.plan(3, 1.5).ok"
+      ]
+    },
+    {
+      "module": "math/range",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/math_range/main.js",
+      "source_sha256": "f733bc8399f4f6cd3da877ee86701fd064ca162e8c3e26a5636544fea191c57f",
+      "runner_entry": "examples/module-libraries/entries/math_range/main.js",
+      "module_sha256": "a976a985426b8f9998892c318719d29fbdb3563414c04142788fe78b32bdbccb",
+      "inputs": {
+        "examples/module-libraries/entries/math_range/main.js": "f733bc8399f4f6cd3da877ee86701fd064ca162e8c3e26a5636544fea191c57f",
+        "examples/module-libraries/entries/math_range/binding.c": "cf59e52da23bdeec526ad845511a9b98baff2f2f89698af1b854dfecece95a84",
+        "examples/module-libraries/entries/math_range/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "package": "ziran/math",
+      "entry": "range",
+      "module_source": "modules/math/range.c",
+      "assertions": 12,
+      "operations": [
+        "reverse = m.plan(6, -2)",
+        "reverse.ok",
+        "reverse.first",
+        "reverse.stop",
+        "reverse.step",
+        "reverse.count",
+        "m.plan(6, -2, 5, -1).count",
+        "m.plan(6, 2, -4, 99).first",
+        "m.plan(6, 2, -4, 99).count",
+        "m.plan(0, -1).count",
+        "m.plan(6, 0).ok",
+        "m.plan(-1, 1).ok",
+        "m.plan(3, 1.5).ok"
+      ]
+    },
+    {
+      "module": "math/range",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/math_range/main.lua",
+      "source_sha256": "8794ddcdcfcf2f3813725c2f08bd019280753480d51bee5df26fc0a8a798d288",
+      "runner_entry": "examples/module-libraries/entries/math_range/main.lua",
+      "module_sha256": "a976a985426b8f9998892c318719d29fbdb3563414c04142788fe78b32bdbccb",
+      "inputs": {
+        "examples/module-libraries/entries/math_range/main.lua": "8794ddcdcfcf2f3813725c2f08bd019280753480d51bee5df26fc0a8a798d288",
+        "examples/module-libraries/entries/math_range/binding.c": "cf59e52da23bdeec526ad845511a9b98baff2f2f89698af1b854dfecece95a84",
+        "examples/module-libraries/entries/math_range/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.068,
+      "diagnostic": "",
+      "package": "ziran/math",
+      "entry": "range",
+      "module_source": "modules/math/range.c",
+      "assertions": 12,
+      "operations": [
+        "reverse = m.plan(6, -2)",
+        "reverse.ok",
+        "reverse.first",
+        "reverse.stop",
+        "reverse.step",
+        "reverse.count",
+        "m.plan(6, -2, 5, -1).count",
+        "m.plan(6, 2, -4, 99).first",
+        "m.plan(6, 2, -4, 99).count",
+        "m.plan(0, -1).count",
+        "m.plan(6, 0).ok",
+        "m.plan(-1, 1).ok",
+        "m.plan(3, 1.5).ok"
+      ]
+    },
+    {
+      "module": "math/range",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/math_range/main.py",
+      "source_sha256": "8e6f69cc5ef5215e5061ed0bb98100952cf944503de9582a4865114a00be092d",
+      "runner_entry": "examples/module-libraries/entries/math_range/main.py",
+      "module_sha256": "a976a985426b8f9998892c318719d29fbdb3563414c04142788fe78b32bdbccb",
+      "inputs": {
+        "examples/module-libraries/entries/math_range/main.py": "8e6f69cc5ef5215e5061ed0bb98100952cf944503de9582a4865114a00be092d",
+        "examples/module-libraries/entries/math_range/binding.c": "cf59e52da23bdeec526ad845511a9b98baff2f2f89698af1b854dfecece95a84",
+        "examples/module-libraries/entries/math_range/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.067,
+      "diagnostic": "",
+      "package": "ziran/math",
+      "entry": "range",
+      "module_source": "modules/math/range.c",
+      "assertions": 12,
+      "operations": [
+        "reverse = m.plan(6, -2)",
+        "reverse.ok",
+        "reverse.first",
+        "reverse.stop",
+        "reverse.step",
+        "reverse.count",
+        "m.plan(6, -2, 5, -1).count",
+        "m.plan(6, 2, -4, 99).first",
+        "m.plan(6, 2, -4, 99).count",
+        "m.plan(0, -1).count",
+        "m.plan(6, 0).ok",
+        "m.plan(-1, 1).ok",
+        "m.plan(3, 1.5).ok"
+      ]
+    },
+    {
+      "module": "math/range",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/math_range/main.ts",
+      "source_sha256": "263988969871b877931701eabccca06a2fbb82ebae55048197a09d2fadab17ad",
+      "runner_entry": "examples/module-libraries/entries/math_range/main.ts",
+      "module_sha256": "a976a985426b8f9998892c318719d29fbdb3563414c04142788fe78b32bdbccb",
+      "inputs": {
+        "examples/module-libraries/entries/math_range/main.ts": "263988969871b877931701eabccca06a2fbb82ebae55048197a09d2fadab17ad",
+        "examples/module-libraries/entries/math_range/binding.c": "cf59e52da23bdeec526ad845511a9b98baff2f2f89698af1b854dfecece95a84",
+        "examples/module-libraries/entries/math_range/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+      },
+      "compiler_sha256": "9da0fc3e1e587a64916b9f18efedd82950e95be398fb6ebb21770a1a6e3da487",
+      "runner_sha256": "7e52127eaa6b2e6635cad8075bca952a2060288653f183100147646a583f2000",
+      "prepared_fixture": {},
+      "seconds": 0.067,
+      "diagnostic": "",
+      "package": "ziran/math",
+      "entry": "range",
+      "module_source": "modules/math/range.c",
+      "assertions": 12,
+      "operations": [
+        "reverse = m.plan(6, -2)",
+        "reverse.ok",
+        "reverse.first",
+        "reverse.stop",
+        "reverse.step",
+        "reverse.count",
+        "m.plan(6, -2, 5, -1).count",
+        "m.plan(6, 2, -4, 99).first",
+        "m.plan(6, 2, -4, 99).count",
+        "m.plan(0, -1).count",
+        "m.plan(6, 0).ok",
+        "m.plan(-1, 1).ok",
+        "m.plan(3, 1.5).ok"
       ]
     },
     {

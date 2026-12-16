@@ -121,7 +121,14 @@ void c99_complete_record(C99 *c, CRecord *record) {
   unsigned unit_used = 0;
   for (CMember *m = record->members; m; m = m->next) {
     size_t member_align = c99_align(m->type);
-    size_t member_size = c99_sizeof(c, m->type);
+    int flexible = m->type->kind == C_ARRAY && !m->type->count;
+    if (flexible && (record->is_union || m->next || m == record->members)) {
+      c99_error(c, c->line, c->file,
+                "flexible array must follow another member at the end of a struct");
+    }
+    /* C99 6.7.2.1: the final incomplete array contributes alignment and an
+     * addressable member offset, but no elements to the enclosing size. */
+    size_t member_size = flexible ? 0 : c99_sizeof(c, m->type);
     if (member_align > align) {
       align = member_align;
     }

@@ -26,36 +26,36 @@
   branches and loops, including parallel-copy snapshots. Preserve portable image
   bytes and GC roots; the targeted native Base64 median fell by 15.0%.
 
-- Size native images from cached encoded dimensions and their natural aspect
-  ratio, honoring authored dimensions, automatic sizing, CSS aspect ratio and
-  maximum width. Resolve inline image percentages against their containing line
-  once and relayout automatic dimensions when a live image source changes.
-
 - Add configurable MIME databases through the shared HTTP C99 core and Python
   `mimetypes` compatibility, with licensed CPython defaults and six-frontend
   Linux/Web validation. Preserve wide BLAKE2 integer parameters and exact
   decimal Python integers, including zero through optimized loops.
 
+- Size native images from cached encoded dimensions and their natural aspect
+  ratio, honoring authored dimensions, automatic sizing, CSS aspect ratio and
+  maximum width. Resolve inline image percentages against their containing line
+  once and relayout automatic dimensions when a live image source changes.
+
 - Share Python slice construction and sequence bounds with the portable C99
   slice entry, including custom subscription, assignment and deletion keys.
+
+- Give Python generator catch bindings distinct names so nested handlers and
+  context managers compile while preserving exception state and finalizers.
+
+- Support manual cover/front/back print passes with explicit single-sided
+  settings and cover typography independent of the first interior page.
 
 - Add portable two-finger pinch events with stable contact identities, focal
   zoom, cancellation and a smooth return to one-finger panning on native and
   web hosts. Avoid repeated visibility layout probes while a frame is queued.
 
-- Give Python generator catch bindings distinct names so nested handlers and
-  context managers compile while preserving exception state and finalizers.
+- Format C99 `size_t` integers with `%z` in the shared narrow and wide output
+  engine, preserving Python slice argument counts and normal width and precision.
 
 - Keep pending Markdown image resolvers out of host image elements and render
   their actual resources when ready, including cached documents. Let multiple
   original images share the existing seven-handle, 96 MiB Graphics pool; verify
   pending and ready native pixels, authentication, pool bounds and slot reuse.
-
-- Support manual cover/front/back print passes with explicit single-sided
-  settings and cover typography independent of the first interior page.
-
-- Format C99 `size_t` integers with `%z` in the shared narrow and wide output
-  engine, preserving Python slice argument counts and normal width and precision.
 
 - Support full-page illustrations with positioned image layers and soft caption boxes in native print previews and PDF exports.
 

@@ -238,6 +238,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Read and write Python pickle data with binary protocols 3 through 5.
+  Preserve shared containers and cycles, check frame boundaries and expose
+  byte offsets through `pickletools.genops()`.
+
 - Preserve decimal coefficients and trailing zeros in Python arithmetic.
   Support local precision, rounding modes, signal flags and exact conversions
   between decimal values and fractions.

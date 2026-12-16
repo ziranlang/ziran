@@ -1299,6 +1299,11 @@ static const struct {
     {"$lib__decimal", "const $lib__decimal=$decimalModule(false);\n"},
     {"$lib_decimal", "const $lib_decimal={...$lib__decimal};\n"},
     {"$lib__pydecimal", "const $lib__pydecimal=$decimalModule(true);\n"},
+    {"$lib__pickle", pickle_source},
+    {"$lib_pickle", "const "
+                    "$lib_pickle={...$lib__pickle,...$lib__pickle.$codes,HIGHEST_"
+                    "PROTOCOL:5,DEFAULT_PROTOCOL:4};\n"},
+    {"$lib_pickletools", "const $lib_pickletools={genops:$lib__pickle.$genops};\n"},
     {"$mathReal",
      "function $mathReal(x) {\n"
      "  if (x != null && x.__float__) return x.__float__();\n"

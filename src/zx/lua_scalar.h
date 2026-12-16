@@ -159,7 +159,9 @@ static inline int zx_scalar_function(const ZxFunction *f, ZxScalarFields *fields
         return 0;
       }
       numeric = ins->op == ZX_OP_LUA_ARITH;
-      if (a[1] > (numeric ? ZX_LUA_MUL : ZX_LUA_GE)) {
+      /* Both operands are proven numbers. Division and floor modulo also
+         produce numbers for zero divisors, without invoking Lua code. */
+      if (a[1] > (numeric ? ZX_LUA_MOD : ZX_LUA_GE)) {
         return 0;
       }
       write = 1;

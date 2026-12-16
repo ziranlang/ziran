@@ -74,7 +74,7 @@ jobs:
           if test -n "$modules"; then
             # The contract fixtures use bytes and text. The selected entries also
             # consume shared SDK headers from host, text and ui.
-            set -- modules/bytes modules/text modules/host modules/ui
+            set -- modules/bytes modules/text modules/crypto modules/host modules/ui
             for name in $modules; do
               set -- "$@" "modules/$name"
             done

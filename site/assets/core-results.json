@@ -5,490 +5,490 @@
       "timings": {
         "zx": {
           "samples_ms": [
-            7.668714,
-            7.711584,
-            7.724054,
-            8.027494,
-            7.080284,
-            9.997682,
-            9.826592,
-            10.484932,
-            8.943122
+            10.528774,
+            15.464794,
+            14.296172,
+            9.347211,
+            9.241631,
+            9.579181,
+            10.406184,
+            9.352991,
+            8.95735
           ],
-          "peak_rss_kib": 9480
+          "peak_rss_kib": 9796
         },
         "reference": {
           "samples_ms": [
-            11.226901,
-            10.741161,
-            14.401648,
-            10.952261,
-            12.13379,
-            11.454241,
-            13.090199,
-            13.763458,
-            12.51783
+            12.680668,
+            10.061303,
+            18.1723,
+            14.532143,
+            11.689405,
+            10.327114,
+            13.216899,
+            11.253464,
+            11.960697
           ],
-          "peak_rss_kib": 13404
+          "peak_rss_kib": 13412
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 4993,
-        "accounted_bytes": 592330,
-        "peak_objects": 4147,
-        "end_objects": 1988,
+        "allocated_objects": 5388,
+        "accounted_bytes": 650866,
+        "peak_objects": 5046,
+        "end_objects": 1877,
         "collections": 3,
-        "gc_ns": 164460,
-        "longest_gc_ns": 86120
+        "gc_ns": 169481,
+        "longest_gc_ns": 94571
       },
       "execution": {
-        "interpreted": 1158,
+        "interpreted": 1164,
         "compiled": 0
       },
       "stdout": "c780c0c0010000000000bf800000\nc680c0bc01c000000000bf600000\nc580c0b8018000000000bf400000\nc480c0b4014000000000bf200000\nc300c0b0010000000000bf000000\nc100c0a8018000000000bec00000\nbe00c0a0010000000000be800000\nb800c090010000000000be000000\n3800000000000000000000000000\n3e0040900100000000003e000000\n410040a00100000000003e800000\n430040a80180000000003ec00000\n448040b00100000000003f000000\n458040b40140000000003f200000\n468040b80180000000003f400000\n478040bc01c0000000003f600000\n",
-      "image_sha256": "a457bd6d7566bbef6154eb5b0050572d8c80987ae12c129f636f3032e84b2688",
+      "image_sha256": "175e3c7a789d75549a3c6aa4771e4511005b3b1eeb10c53b507abf346f41f011",
       "source_sha256": "77281882e00899d8ad95759c699f05652c03c17eda8e18a403eb2b3a4f0ac175",
       "web": {
-        "client.html": "c47cb1e45d9e1dc9dbf349ae0abb27b1c488bb57d0399d89bc0ec90eacd43f11",
-        "client.js": "f2d1b85d4fd285a08b22b6faf3e99075788e96134515a206336156f9d588957e",
-        "client-web.zx": "a457bd6d7566bbef6154eb5b0050572d8c80987ae12c129f636f3032e84b2688"
+        "client.html": "e6e926b052e66390667beef83ef200d34b29cef0fc8fdfb137c30f72b678244b",
+        "client.js": "5baa90597934fd886af035c1b91158b1c5e1e9ac439863f15fcd3457f9fd218b",
+        "client-web.zx": "175e3c7a789d75549a3c6aa4771e4511005b3b1eeb10c53b507abf346f41f011"
       }
     },
     "color": {
       "timings": {
         "zx": {
           "samples_ms": [
-            4.465996,
-            6.911125,
-            5.876846,
-            5.795485,
-            5.784925,
-            6.416125,
-            6.200825,
-            5.858915,
-            6.071705
+            6.633595,
+            6.970405,
+            6.307295,
+            7.123175,
+            6.429045,
+            6.716345,
+            6.487714,
+            7.088336,
+            6.503844
           ],
-          "peak_rss_kib": 8988
+          "peak_rss_kib": 9272
         },
         "reference": {
           "samples_ms": [
-            10.841652,
-            11.7539,
-            11.260841,
-            10.484451,
-            11.369131,
-            11.74906,
-            12.04433,
-            11.689981,
-            11.81926
+            11.873216,
+            10.969934,
+            11.361024,
+            11.057255,
+            11.099564,
+            10.756655,
+            10.327963,
+            10.709054,
+            10.917365
           ],
-          "peak_rss_kib": 13216
+          "peak_rss_kib": 13352
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 2917,
-        "accounted_bytes": 411198,
-        "peak_objects": 2762,
-        "end_objects": 2762,
+        "allocated_objects": 3362,
+        "accounted_bytes": 473192,
+        "peak_objects": 3193,
+        "end_objects": 3193,
         "collections": 2,
-        "gc_ns": 52250,
-        "longest_gc_ns": 46710
+        "gc_ns": 64370,
+        "longest_gc_ns": 52110
       },
       "execution": {
-        "interpreted": 694,
+        "interpreted": 700,
         "compiled": 0
       },
       "stdout": "1400 1000 750\n1364 917 750\n1320 833 750\n1267 750 750\n1200 667 750\n1125 667 750\n1050 667 750\n975 667 750\n900 667 750\n825 667 750\n750 667 750\n675 667 750\n600 667 750\n533 692 812\n480 714 875\n436 733 938\n",
-      "image_sha256": "be9b03f131f601239de96ee34df32dd1956c7bf8d839609bf0b538a249acecb8",
+      "image_sha256": "38d672ab58d78d4564447286c3b6c190ad95c188cb43abbcc047b0f8168e08fc",
       "source_sha256": "0ac9c7e70ddc5e31bc3eadbc7d2d07fa7021f2177cad765aaf94f60dc616a0c8",
       "web": {
-        "client.html": "fecaf8b22c3ac779b7e58429b36cbe805c07227b8a6911a67fde14a30534bb7e",
-        "client.js": "c42f28a27749e5c4d53159a6a020f1deaa6d6068c934b3e8a50a6307e3fe608b",
-        "client-web.zx": "be9b03f131f601239de96ee34df32dd1956c7bf8d839609bf0b538a249acecb8"
+        "client.html": "6ea2f977e00bafe79c85497cf1793a6084beaa965d0e8cf946c7cb351be7616b",
+        "client.js": "3beb8337c45f595c75e9c33430836a6a97518f8ff3e2dbf0b61369c2897c0eee",
+        "client-web.zx": "38d672ab58d78d4564447286c3b6c190ad95c188cb43abbcc047b0f8168e08fc"
       }
     },
     "crypto": {
       "timings": {
         "zx": {
           "samples_ms": [
-            86.52989,
-            81.264364,
-            81.414195,
-            82.153984,
-            80.586895,
-            79.758875,
-            80.467496,
-            84.84669,
-            80.768435
+            81.655311,
+            80.092428,
+            75.839909,
+            78.265554,
+            76.077949,
+            80.384318,
+            77.498671,
+            76.48905,
+            76.68816
           ],
-          "peak_rss_kib": 9732
+          "peak_rss_kib": 10108
         },
         "reference": {
           "samples_ms": [
-            12.75667,
-            12.87531,
-            12.45277,
-            12.674499,
-            11.462341,
-            10.441232,
-            11.90375,
-            10.429382,
-            11.753091
+            12.683088,
+            12.194557,
+            13.6088,
+            15.090143,
+            11.861187,
+            13.189179,
+            11.836226,
+            11.599415,
+            12.103877
           ],
           "peak_rss_kib": 13720
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 123864,
-        "accounted_bytes": 14658650,
-        "peak_objects": 4959,
-        "end_objects": 4494,
-        "collections": 41,
-        "gc_ns": 2335976,
-        "longest_gc_ns": 106950
+        "allocated_objects": 124205,
+        "accounted_bytes": 14714148,
+        "peak_objects": 5766,
+        "end_objects": 3262,
+        "collections": 37,
+        "gc_ns": 2713658,
+        "longest_gc_ns": 138731
       },
       "execution": {
-        "interpreted": 22828,
+        "interpreted": 22834,
         "compiled": 0
       },
       "stdout": "2998536478\n299127316\n3865960824\n3613158418\n2366219063\n4233753455\n1831229205\n375118085\n2343979820\n2741173565\n2096668109\n837125972\n1340408632\n1008289660\n3207403600\n2339929839\n",
-      "image_sha256": "ff3198b9d5123106f76be6114b0cdb9b53a0aee7ae5ae81cfb6813b48c27b727",
+      "image_sha256": "e6b58b906455e2e24d1545b62ae51c7c65b8b67bdd72dcbe6a1dde38a844b105",
       "source_sha256": "d0a2b49c0fcfe050aacb5a9a8a7af1c07463dc03482e09e4513ce3cc9eb606b3",
       "web": {
-        "client.html": "83b1350c7b34c0cd7ae5a3d93161f1e61b79bcfc0a305fd3656eb2b15ec6fdc3",
-        "client.js": "87dc45132cdb518fc9acdf8ef4936ccac42e7aa48028a884c6e3aa03e3f3850f",
-        "client-web.zx": "ff3198b9d5123106f76be6114b0cdb9b53a0aee7ae5ae81cfb6813b48c27b727"
+        "client.html": "4f9789fdbd847d5dfecc5f43b7a7346a91b78f5aacab96bdfacb8c213cf94090",
+        "client.js": "ab7a6aae5682fa7150ef12422ffafaa7c324488f32bc745bfe5796d4572059f4",
+        "client-web.zx": "e6b58b906455e2e24d1545b62ae51c7c65b8b67bdd72dcbe6a1dde38a844b105"
       }
     },
     "csv": {
       "timings": {
         "zx": {
           "samples_ms": [
-            10.173082,
-            9.969552,
-            9.313834,
-            10.134092,
-            9.481312,
-            9.837832,
-            11.647011,
-            12.12365,
-            9.740922
+            9.711192,
+            10.410834,
+            9.682861,
+            9.522391,
+            10.374783,
+            10.435253,
+            11.083695,
+            10.291513,
+            10.010793
           ],
-          "peak_rss_kib": 9004
+          "peak_rss_kib": 9272
         },
         "reference": {
           "samples_ms": [
-            19.285024,
-            18.403255,
-            18.631366,
-            21.872903,
-            18.950785,
-            20.287443,
-            18.671585,
-            18.408375,
-            18.459586
+            17.355079,
+            16.181265,
+            17.556399,
+            17.76546,
+            15.427045,
+            17.632659,
+            18.851581,
+            20.567775,
+            15.716695
           ],
-          "peak_rss_kib": 14632
+          "peak_rss_kib": 14776
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 3847,
-        "accounted_bytes": 482126,
-        "peak_objects": 3498,
-        "end_objects": 3498,
+        "allocated_objects": 4275,
+        "accounted_bytes": 543132,
+        "peak_objects": 3936,
+        "end_objects": 3936,
         "collections": 2,
-        "gc_ns": 98700,
-        "longest_gc_ns": 91060
+        "gc_ns": 69310,
+        "longest_gc_ns": 56820
       },
       "execution": {
-        "interpreted": 1876,
+        "interpreted": 1882,
         "compiled": 0
       },
       "stdout": "4 0 apple,pear two \"quotes\" 0\n4 1 apple,pear two \"quotes\" 0\n4 2 apple,pear two \"quotes\" 0\n4 3 apple,pear two \"quotes\" 0\n4 4 apple,pear two \"quotes\" 0\n4 5 apple,pear two \"quotes\" 0\n4 6 apple,pear two \"quotes\" 0\n4 7 apple,pear two \"quotes\" 0\n4 8 apple,pear two \"quotes\" 0\n4 9 apple,pear two \"quotes\" 0\n4 10 apple,pear two \"quotes\" 0\n4 11 apple,pear two \"quotes\" 0\n4 12 apple,pear two \"quotes\" 0\n4 13 apple,pear two \"quotes\" 0\n4 14 apple,pear two \"quotes\" 0\n4 15 apple,pear two \"quotes\" 0\n",
-      "image_sha256": "847e9e127904b0b5574bc764a91cc77c8b5cce56ddc2fa9f0928b16efe10e516",
+      "image_sha256": "68469b6b1918654a758a6e34e6465ee182563d2883401a4c6a6659cd8fb25c54",
       "source_sha256": "13434cd26c0f630a464caa58751a4a52be0a99a15e29fd42d9dde0a7dc1d814f",
       "web": {
-        "client.html": "b41125423d4a1c176f29c55b21a7fbc23586ddfad6565f211cc33f3d2ce0a97b",
-        "client.js": "2a0a818e34f15e0df31bc546f565e49c9e63bad0f6572c7709c72c8bdbf0d19e",
-        "client-web.zx": "847e9e127904b0b5574bc764a91cc77c8b5cce56ddc2fa9f0928b16efe10e516"
+        "client.html": "5fb8ab4457d9036ed94bb0eb50df182574715f2c5226848094bfb7401d5999ad",
+        "client.js": "f369566860098ad322667d8fbbccc9f8a8f913effdcc2fd269d54eee71d2101e",
+        "client-web.zx": "68469b6b1918654a758a6e34e6465ee182563d2883401a4c6a6659cd8fb25c54"
       }
     },
     "math": {
       "timings": {
         "zx": {
           "samples_ms": [
-            57.579784,
-            53.740688,
-            59.766212,
-            57.258834,
-            60.404323,
-            56.666805,
-            54.991757,
-            57.074405,
-            58.208265
+            56.475655,
+            52.773827,
+            51.665465,
+            52.239506,
+            51.975255,
+            55.826064,
+            54.813471,
+            54.725881,
+            51.895776
           ],
-          "peak_rss_kib": 15920
+          "peak_rss_kib": 16076
         },
         "reference": {
           "samples_ms": [
-            75.68549,
-            66.126918,
-            66.950868,
-            70.748584,
-            81.993196,
-            78.602248,
-            79.757526,
-            61.040512,
-            64.469869
+            62.7361,
+            61.945217,
+            54.564552,
+            63.501051,
+            57.358398,
+            63.782611,
+            61.854508,
+            57.681708,
+            65.560316
           ],
-          "peak_rss_kib": 28964
+          "peak_rss_kib": 29000
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 66269,
-        "accounted_bytes": 7399712,
-        "peak_objects": 12980,
-        "end_objects": 12165,
+        "allocated_objects": 66634,
+        "accounted_bytes": 7453292,
+        "peak_objects": 13470,
+        "end_objects": 11446,
         "collections": 10,
-        "gc_ns": 1327118,
-        "longest_gc_ns": 279010
+        "gc_ns": 1644423,
+        "longest_gc_ns": 199741
       },
       "execution": {
-        "interpreted": 8805,
+        "interpreted": 8811,
         "compiled": 0
       },
       "stdout": "-74\n-10\n54\n118\n182\n246\n310\n374\n438\n502\n566\n630\n694\n758\n822\n886\n",
-      "image_sha256": "b37fe2fbd9d0cb8f23efd2aabb531573d859f08ba4903f991c3858410670ae68",
+      "image_sha256": "0d8af85c7f4e0b04a60a53d527a96501590fae43cde4f5e867b45594a6ba5698",
       "source_sha256": "55f95a058d8d06b4bbd01f23ce36a211396aca05a94b9cedb80ad51d2af942ef",
       "web": {
-        "client.html": "789b276c8a3a7f6079d699be5abf0c933dc9a6051b2bb4e17a7deae703121529",
-        "client.js": "9e13e9a0562be30f729ef39cf3193ee50850942c81337aaafe11099e60860e70",
-        "client-web.zx": "b37fe2fbd9d0cb8f23efd2aabb531573d859f08ba4903f991c3858410670ae68"
+        "client.html": "fb4b5aea6c822e48c44c52814242b49aebfb826c8464c2dae5a850e0874ad7c9",
+        "client.js": "b508b0f5c544a96de23ef04f93a39aec42c2e35235d9e11440a52e81745417c5",
+        "client-web.zx": "0d8af85c7f4e0b04a60a53d527a96501590fae43cde4f5e867b45594a6ba5698"
       }
     },
     "statistics": {
       "timings": {
         "zx": {
           "samples_ms": [
-            12.92363,
-            12.125532,
-            12.931759,
-            12.73476,
-            11.878071,
-            13.70984,
-            12.14551,
-            12.37962,
-            13.37531
+            11.245496,
+            12.322657,
+            12.84696,
+            12.675178,
+            12.162077,
+            12.250207,
+            11.445465,
+            12.125847,
+            11.409315
           ],
-          "peak_rss_kib": 10048
+          "peak_rss_kib": 10156
         },
         "reference": {
           "samples_ms": [
-            19.880405,
-            21.612112,
-            20.553835,
-            19.726704,
-            20.824504,
-            21.227163,
-            19.185755,
-            19.074655,
-            20.491184
+            17.500809,
+            17.396878,
+            20.392125,
+            19.659814,
+            18.594781,
+            18.19443,
+            18.806721,
+            19.161552,
+            18.041721
           ],
-          "peak_rss_kib": 15812
+          "peak_rss_kib": 15780
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 7670,
-        "accounted_bytes": 939802,
-        "peak_objects": 4090,
-        "end_objects": 3638,
+        "allocated_objects": 6179,
+        "accounted_bytes": 817780,
+        "peak_objects": 5477,
+        "end_objects": 3278,
         "collections": 3,
-        "gc_ns": 145620,
-        "longest_gc_ns": 75490
+        "gc_ns": 180700,
+        "longest_gc_ns": 108520
       },
       "execution": {
-        "interpreted": 1212,
+        "interpreted": 796,
         "compiled": 0
       },
       "stdout": "-32\n-32\n-34\n-38\n-44\n-52\n-62\n-74\n-88\n-104\n-122\n-142\n-164\n-188\n-214\n-242\n",
-      "image_sha256": "5b109b2f049e006b436b6d873e69a8f9c1224636670a04e703ae1485d806ec41",
+      "image_sha256": "1873e0c207ef3a110932194ccabef202b5d9b6e27254a2aa8e0da6a4e3981c18",
       "source_sha256": "0bb53ff9315c6c82f50ec567d346894a0f37d8411559b1d8d6a00b27a8c7865f",
       "web": {
-        "client.html": "75591a26e9b276503336a468a5840385cb025c42ecceb34364bb4080cfcc0fa4",
-        "client.js": "682655246bdf2c447171c23b9897e273da19ee57828e046d32082483116bb0de",
-        "client-web.zx": "5b109b2f049e006b436b6d873e69a8f9c1224636670a04e703ae1485d806ec41"
+        "client.html": "7be7766576b7f4b3cf86f43df2170844bfa94f41e2ab58de4aaae47e9867713d",
+        "client.js": "e9f2349ee072038a38a43771158c131a9edf902b4f4b6ac8c2ea47ef309ad8c1",
+        "client-web.zx": "1873e0c207ef3a110932194ccabef202b5d9b6e27254a2aa8e0da6a4e3981c18"
       }
     },
     "text": {
       "timings": {
         "zx": {
           "samples_ms": [
-            14.517938,
-            14.169769,
-            13.62733,
-            13.59553,
-            13.356239,
-            12.906691,
-            14.437738,
-            14.155218,
-            14.26367
+            14.217192,
+            15.107633,
+            14.342442,
+            14.181911,
+            14.677803,
+            14.340111,
+            13.453591,
+            15.872916,
+            14.530902
           ],
-          "peak_rss_kib": 9672
+          "peak_rss_kib": 9752
         },
         "reference": {
           "samples_ms": [
-            19.639995,
-            20.990924,
-            20.931713,
-            18.722826,
-            19.442676,
-            18.946414,
-            21.146584,
-            19.328576,
-            19.940404
+            18.03249,
+            20.374725,
+            19.548644,
+            19.156072,
+            19.152852,
+            17.229738,
+            20.366185,
+            22.215339,
+            17.78716
           ],
-          "peak_rss_kib": 15288
+          "peak_rss_kib": 15260
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 10376,
-        "accounted_bytes": 1283874,
-        "peak_objects": 4568,
-        "end_objects": 4245,
+        "allocated_objects": 10802,
+        "accounted_bytes": 1345140,
+        "peak_objects": 5457,
+        "end_objects": 3743,
         "collections": 4,
-        "gc_ns": 200680,
-        "longest_gc_ns": 76820
+        "gc_ns": 215060,
+        "longest_gc_ns": 80990
       },
       "execution": {
-        "interpreted": 5535,
+        "interpreted": 5541,
         "compiled": 0
       },
       "stdout": "https://example.org/a/p/0?q=a#b\nhttps://example.org/a/p/1?q=a#b\nhttps://example.org/a/p/2?q=a#b\nhttps://example.org/a/p/3?q=a#b\nhttps://example.org/a/p/4?q=a#b\nhttps://example.org/a/p/5?q=a#b\nhttps://example.org/a/p/6?q=a#b\nhttps://example.org/a/p/7?q=a#b\nhttps://example.org/a/p/8?q=a#b\nhttps://example.org/a/p/9?q=a#b\nhttps://example.org/a/p/10?q=a#b\nhttps://example.org/a/p/11?q=a#b\nhttps://example.org/a/p/12?q=a#b\nhttps://example.org/a/p/13?q=a#b\nhttps://example.org/a/p/14?q=a#b\nhttps://example.org/a/p/15?q=a#b\n",
-      "image_sha256": "c47d6d427e37c59396b0a000d1d4f827cd7ed02f671382da0166d50ad53a917f",
+      "image_sha256": "e75b265c9cbd09492437eef01ad2310f9a96ba58e0a0ece6c489c93faaef4e9c",
       "source_sha256": "f41a1088220f917c189c2cfb9048306727676c7216c6fed76f82b5d2d4ac9081",
       "web": {
-        "client.html": "ac64bc873d0598c9579cd7d08f0e1f91fb4dce0431c80341f1efd1ccc67b571f",
-        "client.js": "53c94252f3061d1dc5166a31d51f033a73207b00489de282c0d6141dc24fe12d",
-        "client-web.zx": "c47d6d427e37c59396b0a000d1d4f827cd7ed02f671382da0166d50ad53a917f"
+        "client.html": "8ba8532be58d914b2f1bc6e08c42c78732d04524198fd56b7afde5776d06f5a3",
+        "client.js": "01992a24bde5acc62315b796ed2a461c627bb0d705d6a2c52031545e523a3023",
+        "client-web.zx": "e75b265c9cbd09492437eef01ad2310f9a96ba58e0a0ece6c489c93faaef4e9c"
       }
     },
     "time": {
       "timings": {
         "zx": {
           "samples_ms": [
-            11.950491,
-            13.17078,
-            12.163241,
-            13.796499,
-            12.332731,
-            12.96829,
-            12.6566,
-            12.743441,
-            12.91406
+            13.779531,
+            12.607898,
+            13.09623,
+            12.474157,
+            13.013859,
+            13.969411,
+            14.001282,
+            13.415779,
+            12.608108
           ],
-          "peak_rss_kib": 9916
+          "peak_rss_kib": 10356
         },
         "reference": {
           "samples_ms": [
-            12.320971,
-            11.75008,
-            11.99533,
-            12.742481,
-            11.66129,
-            12.041531,
-            12.524851,
-            11.73798,
-            11.962892
+            11.461285,
+            10.654684,
+            11.435975,
+            11.907547,
+            10.986165,
+            11.879486,
+            12.032396,
+            11.169186,
+            11.268696
           ],
-          "peak_rss_kib": 13196
+          "peak_rss_kib": 13216
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 5698,
-        "accounted_bytes": 712278,
-        "peak_objects": 4859,
-        "end_objects": 2912,
+        "allocated_objects": 6117,
+        "accounted_bytes": 774216,
+        "peak_objects": 5506,
+        "end_objects": 3059,
         "collections": 3,
-        "gc_ns": 166160,
-        "longest_gc_ns": 105170
+        "gc_ns": 190900,
+        "longest_gc_ns": 121080
       },
       "execution": {
-        "interpreted": 1328,
+        "interpreted": 1334,
         "compiled": 0
       },
       "stdout": "657131 5\n666262 1\n675393 4\n684524 0\n693655 3\n702786 6\n711917 2\n721048 5\n730180 2\n739311 5\n748442 1\n757573 4\n766704 0\n775835 3\n784966 6\n794097 2\n",
-      "image_sha256": "3dbf78c3d4b15be153bea90e6ec2e5e3dd9800cfd96ec5143bb2730c0332a5be",
+      "image_sha256": "ef9f0225d5b6f18508292b28f30d056ab1438024c0a07efcb328dbdf2ab898c2",
       "source_sha256": "80e3e999a7d6a6c72da6ca25d9a344667e0c5017f0616b956781fea66010ffaf",
       "web": {
-        "client.html": "df2512b2fb91806f6368a696b72e381829349d90515562b836e4030b42f32e89",
-        "client.js": "d63b76ce4898f9eb4c6c40b8e6d18d6e4513ab4f66bbd34a98eb0949c49913e7",
-        "client-web.zx": "3dbf78c3d4b15be153bea90e6ec2e5e3dd9800cfd96ec5143bb2730c0332a5be"
+        "client.html": "4fdb16cb005f7e6f9e29a1e4ac540552d326b84a6a2b61e061342dbedbb563c1",
+        "client.js": "85ee1a2361fad80f0f55960b3cb823063385f585967161614121093bee1a09ee",
+        "client-web.zx": "ef9f0225d5b6f18508292b28f30d056ab1438024c0a07efcb328dbdf2ab898c2"
       }
     },
     "zip": {
       "timings": {
         "zx": {
           "samples_ms": [
-            8.424313,
-            9.532254,
-            7.907983,
-            9.770662,
-            10.048393,
-            9.885072,
-            7.713834,
-            8.207914,
-            7.731484
+            7.988528,
+            7.857426,
+            8.022538,
+            8.341668,
+            7.002436,
+            8.139828,
+            7.377286,
+            7.509687,
+            8.022237
           ],
-          "peak_rss_kib": 9116
+          "peak_rss_kib": 9396
         },
         "reference": {
           "samples_ms": [
-            12.700311,
-            12.911069,
-            12.84813,
-            13.15335,
-            14.321999,
-            13.71294,
-            11.883801,
-            12.72921,
-            12.97222
+            11.478505,
+            11.033135,
+            11.082424,
+            10.098663,
+            11.906456,
+            9.950443,
+            10.187913,
+            9.874762,
+            11.690407
           ],
-          "peak_rss_kib": 13264
+          "peak_rss_kib": 13304
         }
       },
       "heap": {
         "schema": 1,
-        "allocated_objects": 2332,
-        "accounted_bytes": 332620,
-        "peak_objects": 2152,
-        "end_objects": 2152,
+        "allocated_objects": 2755,
+        "accounted_bytes": 392260,
+        "peak_objects": 2579,
+        "end_objects": 2579,
         "collections": 2,
-        "gc_ns": 117350,
-        "longest_gc_ns": 105560
+        "gc_ns": 68770,
+        "longest_gc_ns": 57240
       },
       "execution": {
-        "interpreted": 432,
+        "interpreted": 438,
         "compiled": 0
       },
       "stdout": "3421780262\n3700370789\n3842118048\n4068017635\n2518181930\n2170780777\n3102621868\n2945799407\n1881971518\n1733791613\n1591391160\n1235331067\n767609394\n985390705\n53928628\n340653815\n",
-      "image_sha256": "043260216166255815c6ce57704b9eec9c003cd1e959bff1bb913a5dbb899498",
+      "image_sha256": "dccc1ad3107682b594cd5246537e2551325c741cffb6a750534b3afe51ff7440",
       "source_sha256": "310389d31ad97a02eff711474d85a14a3e882ebf8e02214698b2514f3d265f2a",
       "web": {
-        "client.html": "76ce8ad50cfdffbca8960e334f2f5bdea04904508484f3fda340fea61b4ebf98",
-        "client.js": "d5ee9e53eb8bc76ce549a731641f1688e73e0305378ba6715895e2b08a5f72ea",
-        "client-web.zx": "043260216166255815c6ce57704b9eec9c003cd1e959bff1bb913a5dbb899498"
+        "client.html": "ee7f2720d4d99c21bf0e82770c31870a98b4f9a7f2b42a3c4daa9dca142dce3c",
+        "client.js": "56f1ad35235876f5b131915acb9edab3e7d56a9f17979fc6b966cf0cfc9854fe",
+        "client-web.zx": "dccc1ad3107682b594cd5246537e2551325c741cffb6a750534b3afe51ff7440"
       }
     }
   },
-  "measured": "2026-12-16T00:38:16.183335+00:00",
+  "measured": "2026-12-16T12:49:51.700950+00:00",
   "platform": "Linux",
   "machine": "x86_64",
   "python": "3.13.5",
@@ -509,6 +509,7 @@
         "python-codecs",
         "python-struct",
         "python-urllib",
+        "raylib",
         "react",
         "requests",
         "server",
@@ -531,7 +532,8 @@
         "argon2id",
         "love",
         "mesh",
-        "python-random"
+        "python-random",
+        "raylib"
       ],
       "requires": [
         "bytes"
@@ -573,6 +575,7 @@
         "python-re",
         "python-string",
         "python-urllib",
+        "requests",
         "storage",
         "terminal",
         "time",
@@ -607,9 +610,9 @@
     }
   },
   "revisions": {
-    "bytes": "1ef51f04e099d2447e106f80489450b6aaff3d00",
+    "bytes": "6c2dddeeb15508bc70a37505981dd721871c6994",
     "color": "b3ba1c3d1fa6d02ee5505fdbb883f298ffaeaf78",
-    "crypto": "ae7a4cf17ef8646d3d190fed5d35d2b274052249",
+    "crypto": "832a32f962e147446804d0b8b7b288ef39e4e1b6",
     "csv": "0f05b6d6e735982ed8a0e1c4acd56759d1974c7b",
     "math": "739b9837dbefa7031235d99fc18692e4fe9711d8",
     "statistics": "9cdc3c6ba0f04a47ce6e4b0f961fa51d3215be12",
@@ -618,8 +621,8 @@
     "zip": "a2bb6da55d123f3cb62ba148e64088cb50854481"
   },
   "tools": {
-    "ziran-compile": "e768803ad0421cf87b3e1ac148d734aa1e587e7e22ae19867a9a5182c000b860",
-    "ziran-run": "38ec4af25d64622e638a0237cd8b459ecfb4a59dceba294d8125267878a55c3c",
+    "ziran-compile": "12247a41b04a5c692b0d28d3b84dac23e89e67ea9b717252fd80f3ee0f23194c",
+    "ziran-run": "fed105eeec14018fc449324ad0b87c643e48c5562d051f6d532845c95f8b4812",
     "core_modules.py": "bbebc27ccc559a8415e8de7c99c9a3caa865b5d476642651116cc84a5cd097ab",
     "peak.c": "e3456f34c1211077d210495bedb299735cd84697968740e42cabd6dde0175d20",
     "direct.c": "08eb217095597e205cb4de0588a7e3652c2a5d1319463f3ddb70d8337d65b84f",

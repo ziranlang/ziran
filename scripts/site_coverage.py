@@ -293,7 +293,7 @@ def capture(name):
     paths = {"Makefile", "package.json", "package-lock.json", "ziran",
              "tests/coverage/run.ts", "tests/coverage/compiler.ts",
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
-             "scripts/site_coverage.py"}
+             "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
     if name in {"json", "xml"}:
         directories += ["tests/coverage/standards", "tests/coverage/json"]
@@ -310,6 +310,8 @@ def capture(name):
         paths.add("tests/coverage/graphics.ts")
     if name in {"raylib", "raygui"}:
         directories.append("modules/raylib")
+        paths.update({"modules/bytes/binary.h", "modules/bytes/ziran_bytes.h", "modules/bytes/ieee754.h",
+                      "modules/crypto/digest32.h", "modules/crypto/ziran_crypto.h"})
         paths.update({"modules/raster/encode.h", "modules/raster/gif.h", "modules/raster/truetype.h"})
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))

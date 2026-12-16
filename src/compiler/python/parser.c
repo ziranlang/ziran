@@ -3324,7 +3324,7 @@ static size_t link_intrinsics(Python *p) {
                       {"$builtin_io", "python/builtin_io.c"},
                       {"$codecs", "python-codecs/codecs.c"},
                       {"$dates", "python-datetime/datetime.c"},
-                      {"$errors", "python/exceptions.c"},
+                      {"$errors", "python/exception_registry.c"},
                       {"$fiGzip", "python-compression/gzip.c"},
                       {"$fiIo", "python-io/io.c"},
                       {"$json_strings", "python/json_strings.c"},
@@ -3353,7 +3353,13 @@ static size_t link_intrinsics(Python *p) {
     if (!root || !*root) {
       source_error(p->source, 0, "Python library imports require ZIRAN_ROOT");
     }
-    emit(p, "import * as %s from '%s/modules/%s';\n", ref, root, dependencies[d].file);
+    if (!strcmp(ref, "$errors")) {
+      emit(p, "import {registry as %s} from '%s/modules/%s';\n", ref, root,
+           dependencies[d].file);
+    } else {
+      emit(p, "import * as %s from '%s/modules/%s';\n", ref, root,
+           dependencies[d].file);
+    }
   }
   for (size_t i = 0; i < sizeof intrinsics / sizeof *intrinsics; i++) {
     if (used[i]) {

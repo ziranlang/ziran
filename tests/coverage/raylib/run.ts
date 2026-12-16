@@ -46,7 +46,7 @@ export function raylib(
   // The C frontend reads the module headers while compiling this program.
   for (const item of capture.inputs) {
     if (
-      /^(modules\/(ray(lib|gui)|zip|raster|audio|files)\/|tests\/coverage\/ray(lib|gui)\/|src\/compiler\/c99\/include\/)/.test(
+      /^(modules\/(ray(lib|gui)|zip|raster|audio|files|bytes|crypto)\/|tests\/coverage\/ray(lib|gui)\/|src\/compiler\/c99\/include\/)/.test(
         item.path
       )
     ) {

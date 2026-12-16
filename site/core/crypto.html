@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="SHA-512 and shared cryptographic primitives" />
+    <meta name="description" content="MD5, SHA-1, SHA-2 and HMAC" />
     <link rel="canonical" href="https://ziran-lang.org/core/crypto" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>crypto · Core modules · Ziran</title>
@@ -93,16 +93,16 @@
         <div>
           <a href="/core">← Core modules</a>
           <h1>crypto</h1>
-          <p>SHA-512 and shared cryptographic primitives</p>
+          <p>MD5, SHA-1, SHA-2 and HMAC</p>
         </div>
         <div class="source">
           <p class="eyebrow">Hashing</p>
           <a
-            href="https://git.waozi.xyz/ziran/crypto/src/commit/ae7a4cf17ef8646d3d190fed5d35d2b274052249/sha512.h"
+            href="https://git.waozi.xyz/ziran/crypto/src/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6/sha512.h"
             >sha512.h ↗</a
           ><a
-            href="https://git.waozi.xyz/ziran/crypto/commit/ae7a4cf17ef8646d3d190fed5d35d2b274052249"
-            >Revision ae7a4cf17</a
+            href="https://git.waozi.xyz/ziran/crypto/commit/832a32f962e147446804d0b8b7b288ef39e4e1b6"
+            >Revision 832a32f96</a
           >
         </div>
       </header>
@@ -163,12 +163,12 @@
             <div class="bar">
               <span>ZX interpreter</span>
               <div><i style="width: 100%"></i></div>
-              <b>81.26 ms</b>
+              <b>77.50 ms</b>
             </div>
             <div class="bar">
               <span>CPython</span>
-              <div><i style="width: 14.648%"></i></div>
-              <b>11.90 ms</b>
+              <div><i style="width: 15.735%"></i></div>
+              <b>12.19 ms</b>
             </div>
           </div>
           <p>
@@ -178,7 +178,7 @@
           <dl>
             <div>
               <dt>ZX peak RSS</dt>
-              <dd>9.50 MiB</dd>
+              <dd>9.87 MiB</dd>
             </div>
             <div>
               <dt>CPython peak RSS</dt>
@@ -186,11 +186,11 @@
             </div>
             <div>
               <dt>ZX object allocations</dt>
-              <dd>123,864</dd>
+              <dd>124,205</dd>
             </div>
             <div>
               <dt>ZX peak objects</dt>
-              <dd>4,959</dd>
+              <dd>5,766</dd>
             </div>
           </dl>
           <small
@@ -201,12 +201,13 @@
       </div>
       <section class="connections">
         <div>
-          <h2>Used by 4 packages</h2>
+          <h2>Used by 5 packages</h2>
           <div class="tags">
             <a href="https://git.waozi.xyz/ziran/argon2id">argon2id</a>
             <a href="https://git.waozi.xyz/ziran/love">love</a>
             <a href="https://git.waozi.xyz/ziran/mesh">mesh</a>
             <a href="https://git.waozi.xyz/ziran/python-random">python-random</a>
+            <a href="https://git.waozi.xyz/ziran/raylib">raylib</a>
           </div>
         </div>
         <div>
@@ -217,7 +218,9 @@
       <section class="notes">
         <h2>Related compatibility reports</h2>
         <div class="tags">
-          <a href="/coverage/love">love</a> <a href="/coverage/random">random</a>
+          <a href="/coverage/love">love</a>
+          <a href="/coverage/random">random</a>
+          <a href="/coverage/raylib">raylib</a>
         </div>
         <p>
           2026-12-16 UTC · Linux x86_64 · AMD Ryzen 9 9950X 16-Core Processor ·
@@ -228,7 +231,7 @@
         </p>
         <details>
           <summary>ZX image SHA-256</summary>
-          <code>ff3198b9d5123106f76be6114b0cdb9b53a0aee7ae5ae81cfb6813b48c27b727</code>
+          <code>e6b58b906455e2e24d1545b62ae51c7c65b8b67bdd72dcbe6a1dde38a844b105</code>
         </details>
       </section>
     </main>

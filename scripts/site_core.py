@@ -20,13 +20,13 @@ BENCH = GIT + 'ziran/src/branch/master/tests/benchmarks/core/'
 # The descriptions name exactly what the direct check and the separate
 # adapter client exercise. Neither is an inventory of every public operation.
 MODULES = {
-    'bytes': ('Binary formats', 'IEEE 754 floats, byte order and percent encoding', 'ieee754.h',
+    'bytes': ('Binary formats', 'Base64, IEEE 754 floats, byte order and percent encoding', 'ieee754.h',
               'Checked all 65,536 binary16 bit patterns across byte orders, including NaNs.',
               'struct.pack', 'Pack half, double and single precision numbers in big-endian order.'),
     'color': ('Color conversion', 'RGB, HSV, HLS and YIQ conversion', 'ziran_color.h',
               'Round-tripped 1,000 RGB samples through three color spaces within 10⁻¹² per channel.',
               'colorsys.rgb_to_hsv', 'Convert a red-channel gradient to HSV and compare rounded channels.'),
-    'crypto': ('Hashing', 'SHA-512 and shared cryptographic primitives', 'sha512.h',
+    'crypto': ('Hashing', 'MD5, SHA-1, SHA-2 and HMAC', 'sha512.h',
                'Compared all 64 bytes of SHA-512 for “abc” with Python hashlib. This is a single test vector.',
                'random.seed', 'Hash Unicode seeds and draw a 32-bit value from each resulting random stream.'),
     'csv': ('Delimited text', 'CSV and TSV parsing, quoting and formatting', 'csv.c',

@@ -22,11 +22,17 @@ typedef double f64;
  * accesses must share the exact same bytes, including after memory.grow. */
 static u32 pages, page_limit;
 #ifdef GUEST_FLOAT_MEMORY
-static zx_value memory, view;
+static zx_value memory, view, getf32, getf64, setf32, setf64;
 
 static void allocate_memory(u32 count) {
   memory = zxv_new_bytes(zx(count * 65536u));
   view = zxv_new_data_view(zx_get(memory, "buffer"));
+  /* The fixture does not mutate DataView methods. Bind once per allocation,
+   * including after growth, to avoid a prototype lookup on every float access. */
+  getf32 = zx_method(zx_get(view, "getFloat32"), "bind", view);
+  getf64 = zx_method(zx_get(view, "getFloat64"), "bind", view);
+  setf32 = zx_method(zx_get(view, "setFloat32"), "bind", view);
+  setf64 = zx_method(zx_get(view, "setFloat64"), "bind", view);
   pages = count;
 }
 

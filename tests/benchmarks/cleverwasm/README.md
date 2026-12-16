@@ -21,7 +21,10 @@ little-endian `DataView` over one `Uint8Array`. Integer and float accesses
 share those bytes. Other modules keep C99 byte storage, accessing aligned
 16-bit and 32-bit values in the caller. Odd halfwords use two bytes and
 unaligned words span two adjacent slots. The module can grow
-memory without changing representations. The adapter still requires trusted
+memory without changing representations. Float accesses use DataView methods
+bound once per allocation and rebound after growth. These trusted fixtures do
+not modify their prototypes. See the [matched float access comparison](../../../plans/zx04/suites/wasm-float-calls.md).
+The adapter still requires trusted
 input and does not implement general Wasm traps or NaN payload handling.
 See the [21-workload measurements](../../../plans/zx04/suites/wasm-core.md)
 and the [integer access comparison](../../../plans/zx04/suites/wasm-integer.md).

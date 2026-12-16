@@ -256,6 +256,14 @@
       "cases": 3,
       "matched": 3,
       "unpaired": 0
+    },
+    "wasm-float-calls": {
+      "report": "plans/zx04/suites/wasm-float-calls.json",
+      "sha256": "89970003b5402fea5ec3169b402f3ff333a02447ae918b031fa9bf90bbd88daf",
+      "measured": "2026-12-16T17:12:34+00:00",
+      "cases": 6,
+      "matched": 6,
+      "unpaired": 0
     }
   },
   "open": {

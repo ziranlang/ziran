@@ -64,7 +64,11 @@ def adapt(path, case, samples=5, warmups=3):
         result = ('f' if kind == 'f' else 'u') + width
         scalar = ('f' if kind == 'f' else 'u') + size
         if float_memory:
-            typ = 'Float' if kind == 'f' else 'Int' if sign == '_s' else 'Uint'
+            if kind == 'f':
+                if op == 'store':
+                    return f'zxv_call3(setf{size}, zx({address}), zx(({scalar}){value}), zx(1))'
+                return f'({result})zxv_as_number(zxv_call2(getf{size}, zx({address}), zx(1)))'
+            typ = 'Int' if sign == '_s' else 'Uint'
             if op == 'store':
                 return f'zx_method(view, "set{typ}{size}", {address}, ({scalar}){value}, 1)'
             raw = f'zxv_as_number(zx_method(view, "get{typ}{size}", {address}, 1))'

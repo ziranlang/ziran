@@ -661,6 +661,9 @@ static ZxValue disposal_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 
 static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
                                    const ZxValue *args, size_t n, ZxValue new_target) {
+  if (native_function_is(r, fn, numeric_member)) {
+    return numeric_dispatch(r, fn, receiver, args, n);
+  }
   if (new_target.type != ZX_VOID && fn.heap->builtin >= ZX_BUILTIN_MAP &&
       fn.heap->builtin <= ZX_BUILTIN_FINALIZATION_REGISTRY) {
     return collection_create(r, fn.heap->builtin, parent_record(receiver), args, n);
@@ -749,9 +752,6 @@ static ZxValue invoke_with_context(ZxRuntime *r, ZxValue fn, ZxValue receiver,
   if (is_proxy(fn)) {
     ZxValue params[] = {fn, receiver, zx_array(r, args, n)};
     return proxy_reflect(r, ZX_BUILTIN_REFLECT_APPLY, params, 3);
-  }
-  if (native_function_is(r, fn, numeric_member)) {
-    return numeric_dispatch(r, fn, receiver, args, n);
   }
   if (native_function_is(r, fn, typed_static)) {
     return typed_create(r, 0, (int)fn.heap->items[0].number, receiver, args, n);

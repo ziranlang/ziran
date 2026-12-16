@@ -26,6 +26,9 @@ ZX-to-cleverWASM time ratios fell from 551.59× to 474.06×. The [memory and
 rounding checks](suites/wasm-memory.md) use later builds on a subset. The
 [paired follow-up](suites/wasm-views.md) reduced the gap from 641.12× to
 312.03× on 15 shared cases. cleverWASM still won all 16 completed cases.
+The [21-case run](suites/wasm-core.md) brought the ratio on the ten core
+workloads from 254.56× in the full run to 92.25×. All 21 results matched,
+including eleven former misses. cleverWASM remained faster on each one.
 
 ## Earlier batch at 13:21 UTC
 

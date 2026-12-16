@@ -186,10 +186,9 @@ static ZxValue view_value(NumericView *view, ZxValue value) {
              : zx_number(property_number(view->runtime, value));
 }
 
-static void view_write(NumericView *view, size_t index, ZxValue value) {
-  value = view_value(view, value);
-  /* Coercion may resize or detach the backing store. DataView uses a
-   * single stack element here and validates its own buffer afterwards. */
+/* Coercion can resize or detach the backing store. Only use a converted
+ * value here, after the caller has finished running user code. */
+static void view_write_converted(NumericView *view, size_t index, ZxValue value) {
   if ((view->buffer.heap && !refresh_view(view)) || index >= view->length) {
     return;
   }
@@ -236,6 +235,10 @@ static void view_write(NumericView *view, size_t index, ZxValue value) {
   default:
     zx_error("invalid view format");
   }
+}
+
+static void view_write(NumericView *view, size_t index, ZxValue value) {
+  view_write_converted(view, index, view_value(view, value));
 }
 
 static ZxValue buffer_method(ZxRuntime *, ZxValue, const ZxValue *, size_t);

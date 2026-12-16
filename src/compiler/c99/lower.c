@@ -2429,10 +2429,37 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
     c99_error(e->m->c, expr->line, expr->file,
               "invalid ZX value operation '%s' or argument count", op);
   }
+  /* These names are immediate string indices. Building a C pointer object
+   * for the literal on every call would leave an unused allocation. */
+  int service =
+      !strcmp(op, "native") || !strcmp(op, "service") || !strcmp(op, "value_service");
+  if (service || !strncmp(op, "method", 6)) {
+    CExpr *name = argument_at(expr->args, service ? 0 : 1);
+    if (name->kind != CX_STRING) {
+      c99_error(e->m->c, expr->line, expr->file,
+                "ZX native, service and method names require a string literal");
+    }
+    uint32_t index = string_index(e, name->text, name->length);
+    if (service) {
+      return !strcmp(op, "native")          ? TEMP(e, NATIVE, index)
+             : !strcmp(op, "value_service") ? TEMP(e, VALUE_SERVICE, index)
+                                            : TEMP(e, SERVICE, index);
+    }
+    CWords operands = {0};
+    uint32_t result = fresh(e);
+    words_push(&operands, result);
+    words_push(&operands, expression(e, expr->args));
+    words_push(&operands, index);
+    for (CExpr *item = name->next; item; item = item->next) {
+      words_push(&operands, method ? value_argument(e, item) : expression(e, item));
+    }
+    emit_words(e, ZX_OP_METHOD, operands.data, operands.count);
+    words_free(&operands);
+    return result;
+  }
   CWords args = {0};
   for (CExpr *item = expr->args; item; item = item->next) {
-    words_push(&args, method && args.count >= 2 ? value_argument(e, item)
-                                                : expression(e, item));
+    words_push(&args, expression(e, item));
   }
   uint32_t a = args.count ? args.data[0] : 0;
   uint32_t b = args.count > 1 ? args.data[1] : 0;
@@ -2574,32 +2601,6 @@ static uint32_t value_intrinsic(Emit *e, CExpr *expr, const char *name) {
                        : !strcmp(op, "bounds")          ? 28
                                                         : ZX_BUILTIN_FOCUS;
     result = call_closure(e, TEMP(e, BUILTIN, builtin), &args);
-  } else if (!strcmp(op, "native") || !strcmp(op, "service") ||
-             !strcmp(op, "value_service") || !strncmp(op, "method", 6)) {
-    int service =
-        !strcmp(op, "native") || !strcmp(op, "service") || !strcmp(op, "value_service");
-    CExpr *name_argument = argument_at(expr->args, service ? 0 : 1);
-    if (name_argument->kind != CX_STRING) {
-      c99_error(e->m->c, expr->line, expr->file,
-                "ZX native, service and method names require a string literal");
-    }
-    uint32_t index = string_index(e, name_argument->text, name_argument->length);
-    if (service) {
-      result = !strcmp(op, "native")          ? TEMP(e, NATIVE, index)
-               : !strcmp(op, "value_service") ? TEMP(e, VALUE_SERVICE, index)
-                                              : TEMP(e, SERVICE, index);
-    } else {
-      CWords operands = {0};
-      result = fresh(e);
-      words_push(&operands, result);
-      words_push(&operands, a);
-      words_push(&operands, index);
-      for (size_t i = 2; i < args.count; i++) {
-        words_push(&operands, args.data[i]);
-      }
-      emit_words(e, ZX_OP_METHOD, operands.data, operands.count);
-      words_free(&operands);
-    }
   } else if (!strcmp(op, "typeof")) {
     result = call_closure(e, TEMP(e, BUILTIN, 19), &args);
   } else if (!strcmp(op, "is_array")) {

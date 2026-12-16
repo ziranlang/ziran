@@ -9,28 +9,40 @@ static ZxValue data_view_method(ZxRuntime *r, NumericView *view, int kind, int w
   size_t offset = count ? buffer_index(r, args[0]) : 0;
   int little = count > required && zx_truth(args[required]);
   const uint16_t one = 1;
-  int reverse = little != *(const unsigned char *)&one;
+  int reverse = width > 1 && little != *(const unsigned char *)&one;
   unsigned char bytes[8];
   NumericView element = {
       .length = 1, .data = bytes, .kind = kind, .width = width, .runtime = r};
-  if (writing) {
-    view_write(&element, 0, count > 1 ? args[1] : zx_void());
-  }
+  ZxValue value =
+      writing ? view_value(&element, count > 1 ? args[1] : zx_void()) : zx_void();
   if (!refresh_view(view)) {
     property_error(r, "out-of-bounds DataView");
   }
   if (offset > view->length || width > view->length - offset) {
     numeric_range_error(r, "DataView offset is out of bounds");
   }
-  for (unsigned i = 0; i < width; i++) {
-    size_t at = offset + (reverse ? width - 1 - i : i);
-    if (writing) {
-      view_bytes(view)[at] = bytes[i];
-    } else {
-      bytes[i] = view_bytes(view)[at];
+  /* Resolve the address only after both conversions and range checks.
+   * Scalar access uses memcpy, so even an unaligned element can alias the
+   * backing store directly when the requested byte order is native. */
+  unsigned char *at = view_bytes(view) + offset;
+  if (!reverse) {
+    element.data = at;
+  }
+  if (writing) {
+    view_write_converted(&element, 0, value);
+    if (reverse) {
+      for (unsigned i = 0; i < width; i++) {
+        at[width - 1 - i] = bytes[i];
+      }
+    }
+    return zx_void();
+  }
+  if (reverse) {
+    for (unsigned i = 0; i < width; i++) {
+      bytes[i] = at[width - 1 - i];
     }
   }
-  return writing ? zx_void() : view_read(&element, 0);
+  return view_read(&element, 0);
 }
 
 static void initialize_data_view(ZxRuntime *r, ZxValue proto) {
@@ -81,6 +93,11 @@ static ZxValue new_data_view(ZxRuntime *r, const ZxValue *args, size_t count,
     numeric_range_error(r, "invalid DataView length");
   }
   ZxValue proto = numeric_prototype(r, new_target, ZX_TA_DATA_VIEW);
+  /* Resolve the default prototype once in the creating realm. Store the
+   * object, not its methods, so later property and prototype edits stay live. */
+  if (proto.type == ZX_VOID) {
+    proto = intrinsic_prototype(r, zx_utf8(r, zx_view_names[ZX_TA_DATA_VIEW]));
+  }
   if (buffer->detached) {
     property_error(r, "detached DataView buffer");
   }

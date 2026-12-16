@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Highlight native dropdown options across the full row as the pointer moves.
+  Clicks use the same bounds, including in scrolled lists.
+
 - Paste PNG images through `ziran/clipboard` on X11 and in browsers. The
   shared paste API also returns text and X11 file selections.
 

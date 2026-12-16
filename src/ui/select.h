@@ -23,6 +23,8 @@ const char *select_label(const Bundle *, const Node *);
 void select_focus(SelectMenu *, Bundle *, int index, int open);
 void select_store(SelectMenu *, Bundle *, int option);
 void select_paint(SelectMenu *, Bundle *);
+/* Returns true when the highlighted option changed. */
+int select_hover(SelectMenu *, Bundle *, int x, int y);
 /* 0: unrelated, 1: consumed, 2: commit the returned option node. */
 int select_click(SelectMenu *, Bundle *, int x, int y, int *option);
 int select_key(SelectMenu *, Bundle *, unsigned long key, const char *text,

@@ -11,10 +11,10 @@ EXAMPLES = {
     'http': ('text', 'Fetch the core directory over HTTPS', 'This command needs internet access. It polls every 10 milliseconds until the transfer ends, then prints the HTTP status. In a UI, poll once per frame to keep the interface responsive.', '200'),
     'i18n': ('i18n', 'Switch languages with one translation key', 'Each catalog holds one key and value per line, separated by a pipe. The language index selects the catalog at call time.', 'Hello\nHola'),
     'json': (
-        'diagnostics', 'Find a trailing comma before updating settings',
-        'The first update stops at the comma at offset 10. The corrected JSON passes validation. '
-        'Check that the parsed value is an object before merging it, so the new font size keeps the saved theme.',
-        'trailing-object-comma 10\ndark 16'
+        'reader', 'Read settings and preserve an exact numeric identifier',
+        'The first update stops at the comma at offset 10. Check ok and the value type before merging the corrected JSON. '
+        'The new font size keeps the saved theme. A number callback retains the identifier as its original text, before double rounding.',
+        'trailing-object-comma 10\ndark 16\n123456789012345678901'
     ),
     'math': ('range', 'Read every other sample in reverse',
              'Start at the last of six samples and step back two at a time. The plan selects indices 5, 3 and 1. Its count lets you visit only those samples without reversing the array.', '60\n40\n20'),
@@ -75,6 +75,14 @@ NOTES = {
     'json/json': 'Test an unknown value before copying or merging object fields. Fields absent from a patch remain in the merged object.',
     'json/members': 'Read ordered object members while preserving duplicate names and original value text. Invalid objects return undefined.',
     'json/patch': 'Apply a JSON Merge Patch. A null member removes a field, nested objects merge recursively and arrays replace their previous value.',
+    'json/reader': (
+        'Read text into values and check ok before using value. Grammar failures return code and a UTF-16 offset; non-string input throws. '
+        'Defaults accept strict JSON, use double numbers and keep the last duplicate object field. '
+        'onNumber receives the original spelling and an integer-grammar flag. onObject receives ordered [name, value] pairs, including duplicates. '
+        'Callbacks replace those values, run before any later syntax failure and propagate thrown values. '
+        'allowControls admits raw string controls; literals adds exact spellings converted by onLiteral, or returned as text. '
+        'The bounded stack permits 512 pending nonempty containers. These options do not relax validate or objectMembers.'
+    ),
     'math/math': 'Work with integers, bounds and ratios. isqrt floors the root and returns zero for negative inputs. div_ceil returns zero for a zero divisor. lerp uses a percentage from 0 to 100.',
     'math/range': (
         'Call plan(length, step, start?, stop?) with safe integers. Omit a bound or pass null to use the end in that direction. '

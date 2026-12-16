@@ -121,7 +121,8 @@ static int python_guard(const SourceModule *module, const Symbol *symbol,
     return -1;
   }
   int compare = !strcmp(symbol->name, "$compare");
-  if (!compare && strcmp(symbol->name, "$binary")) {
+  /* Primitive in-place operations use the same numeric and string guards. */
+  if (!compare && strcmp(symbol->name, "$binary") && strcmp(symbol->name, "$inplace")) {
     return -1;
   }
   return python_operator_guard(first->text, first->text_length, compare);

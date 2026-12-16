@@ -443,6 +443,7 @@ static const char *const *library_exports(const char *module) {
       "e",    "exp",   "inf",  "infj",  "isclose", "isfinite", "isinf", "isnan",
       "log",  "log10", "nan",  "nanj",  "phase",   "pi",       "polar", "rect",
       "sin",  "sinh",  "sqrt", "tan",   "tanh",    "tau",      NULL};
+  static const char *const array_names[] = {"array", "ArrayType", "typecodes", NULL};
   static const char *const fractions_names[] = {"Fraction", NULL};
   static const char *const numbers_names[] = {"Number",   "Complex",  "Real",
                                               "Rational", "Integral", NULL};
@@ -548,6 +549,9 @@ static const char *const *library_exports(const char *module) {
   }
   if (!strcmp(module, "_abc")) {
     return abc_core_names;
+  }
+  if (!strcmp(module, "array")) {
+    return array_names;
   }
   if (!strcmp(module, "cmath")) {
     return cmath_names;
@@ -2310,8 +2314,9 @@ static void module_metadata(Python *p, const char *module, const char *const *na
     }
     return;
   }
-  if (!strcmp(module, "cmath") || !strcmp(module, "nturl2path") ||
-      !strcmp(module, "abc") || !strcmp(module, "_abc")) {
+  if (!strcmp(module, "array") || !strcmp(module, "cmath") ||
+      !strcmp(module, "nturl2path") || !strcmp(module, "abc") ||
+      !strcmp(module, "_abc")) {
     emit(p, "$lib_%s.__name__='%s';\n", module, module);
     return;
   }
@@ -2517,23 +2522,25 @@ static void block(Python *p, Tree *body) {
       }
     } else if (is(n, "AugAssign")) {
       const char *op = operator_name(p, field(n, "op"));
+      const char *apply = !strcmp(op, "+") || !strcmp(op, "*") ? "$inplace" : "$binary";
       if (is(t, "Subscript")) {
         emit(p, "{const $obj=");
         expr(p, field(t, "value"));
         emit(p, ",$key=");
         expr(p, field(t, "slice"));
-        emit(p, ";$put($obj,$key,$binary('%s',$get($obj,$key),", op);
+        emit(p, ";$put($obj,$key,%s('%s',$get($obj,$key),", apply, op);
         expr(p, v);
         emit(p, "));}");
       } else if (is(t, "Attribute")) {
         emit(p, "{const $obj=");
         expr(p, field(t, "value"));
-        emit(p, ";$obj.%s=$binary('%s',$obj.%s,", text(t, "attr"), op, text(t, "attr"));
+        emit(p, ";$obj.%s=%s('%s',$obj.%s,", text(t, "attr"), apply, op,
+             text(t, "attr"));
         expr(p, v);
         emit(p, ");}");
       } else {
         target(p, t);
-        emit(p, "=$binary('%s',", op);
+        emit(p, "=%s('%s',", apply, op);
         target(p, t);
         emit(p, ",");
         expr(p, v);
@@ -2542,10 +2549,19 @@ static void block(Python *p, Tree *body) {
     } else if (is(n, "Delete")) {
       for (Tree *a = field(n, "targets"); a; a = more(a)) {
         if (is(a, "Subscript")) {
-          emit(p, "$remove(");
+          Tree *key = field(a, "slice");
+          emit(p, is(key, "Slice") ? "$deleteSlice(" : "$remove(");
           expr(p, field(a, "value"));
           emit(p, ",");
-          expr(p, field(a, "slice"));
+          if (is(key, "Slice")) {
+            expr(p, field(key, "lower"));
+            emit(p, ",");
+            expr(p, field(key, "upper"));
+            emit(p, ",");
+            expr(p, field(key, "step"));
+          } else {
+            expr(p, key);
+          }
           emit(p, ");");
         } else if (is(a, "Name")) {
           target(p, a);
@@ -2666,7 +2682,7 @@ static size_t link_intrinsics(Python *p) {
   if (p->uses_tk) {
     require_intrinsics(tk_source, used);
   }
-  int slice = strstr(body, "$assignSlice(") != NULL;
+  int slice = strstr(body, "$assignSlice(") || strstr(body, "$deleteSlice(");
   int extra = slice || strstr(body, "$py_") != NULL;
   if (extra) {
     require_intrinsics(extra_source, used);

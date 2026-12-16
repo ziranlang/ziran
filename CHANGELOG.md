@@ -149,6 +149,10 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Add Python `array` storage for all 14 pinned type codes, including Unicode,
+  signed and unsigned 64-bit values, byte swapping and binary streams. Keep
+  aliases intact across in-place array operations and support slice deletion.
+
 - Implement Python `cmath` functions, constants and numeric conversions.
   Preserve signed zero across complex branch cuts, division and text output.
   Exercise complex functions and exact fractions against CPython 3.13.

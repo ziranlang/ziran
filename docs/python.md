@@ -52,6 +52,24 @@ print(list(rows))
 print(list(gzip.decompress(gzip.compress(b'ZX', mtime=0))))
 ```
 
+`fractions.Fraction` stores normalized ratios of integers. Pass a string to
+preserve a decimal value exactly. Passing a float instead captures its binary
+value. `cmath` accepts numeric objects and respects signed zero when choosing
+the side of a complex branch cut.
+
+```python
+from fractions import Fraction
+from cmath import sqrt
+
+print(Fraction('0.1') + Fraction(1, 5))  # 3/10
+print(sqrt(complex(-4, -0.0)))          # -2j
+```
+
+`array.array` stores elements using the pinned Linux widths and little-endian
+byte order on every target. Use `tobytes()` and `frombytes()` to exchange raw
+bytes. `byteswap()` reverses the bytes within each element. Native buffer
+addresses and typed `memoryview` exports from arrays remain unsupported.
+
 `bytearray` accepts an integer length or an iterable of bytes. `memoryview`
 shares byte storage, including for reversed and strided slices. Use `release()`
 or a `with` statement for each live view before resizing a bytearray. Codecs
@@ -199,7 +217,7 @@ The harness runs the same source with CPython, an executable compiled by Cython 
 The [coverage report](https://ziran-lang.org/coverage/python) includes all 92 syntax alternatives in the pinned Python 3.13 abstract grammar, public builtins, standard library module names, Tkinter and ttk exports, and four selected packages. One passing [example](../tests/coverage/python/programs) demonstrates only the behavior exercised. The score gives equal weight to each entry, including individual constants and entire module names. Inspect the category breakdown for a more useful view of support.
 
 - The import system resolves sibling modules, explicit Ziran package entries and selected library operations. A local CPython installation does not make arbitrary Python packages or extension modules available in ZX. Dynamic imports remain unsupported.
-- Classes support bound instance methods, single inheritance and zero-argument `super()` in derived methods. Multiple inheritance, metaclasses, class decorators and the complete descriptor protocol are unsupported.
+- Classes support bound methods, single inheritance, class decorators and zero-argument `super()` in derived methods. `abc.ABCMeta` supports abstract methods and virtual subclass registration. Multiple inheritance, user-defined metaclasses and the complete descriptor protocol remain unsupported.
 - Numbers use ZX numbers and large integers use BigInt operations. Integer and floating-point type distinctions, identity, formatting and conversions can differ from CPython. Complex literals and basic arithmetic are available. Complex powers, some string conversions and exact floating-point output remain incomplete.
 - List slice assignment supports resizing and extended slices. Container methods, exceptions and pattern matching still have gaps, including exception chaining, positional class patterns and mapping rest captures. Annotations do not enforce types.
 

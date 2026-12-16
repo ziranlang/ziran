@@ -2318,7 +2318,7 @@ static int generic_ahead(Lexer l, int mode) {
       return 0;
     }
   }
-  int depth = 1, braces = 0;
+  int depth = 1, braces = 0, parens = 0, brackets = 0;
   while (l.token.kind != TOK_END) {
     if (token_is(&l, "{")) {
       braces++;
@@ -2331,6 +2331,24 @@ static int generic_ahead(Lexer l, int mode) {
     if (braces) {
       lex_next(&l);
       continue;
+    }
+    /* A comparison can look like the start of type arguments. Do not scan
+     * beyond its enclosing expression into statements (and their regexps).
+     * Balanced function and tuple types still belong to the candidate. */
+    if (token_is(&l, "(")) {
+      parens++;
+    } else if (token_is(&l, ")")) {
+      if (!parens) {
+        return 0;
+      }
+      parens--;
+    } else if (token_is(&l, "[")) {
+      brackets++;
+    } else if (token_is(&l, "]")) {
+      if (!brackets) {
+        return 0;
+      }
+      brackets--;
     }
     if (token_is(&l, ";") || (!arrow && token_is(&l, "="))) {
       return 0;

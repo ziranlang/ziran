@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Document how to refresh one SDK example across six languages while keeping
+  unrelated results and detecting missing runs.
+
 - Read explicitly exported constructor fields from Lua while preserving function
   indexing errors and metatables. This exposes shared exception metadata.
 

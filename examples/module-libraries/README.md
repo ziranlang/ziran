@@ -1,6 +1,6 @@
 # Shared SDK libraries in six ZX frontends
 
-This complements [python-libs](../python-libs/README.md). `generate.py` reads every top-level SDK `zx-package.json` library entry and excludes the 50 library sources in the Python compatibility inventory. It records all remaining entries, including those without examples. [MATRIX.md](MATRIX.md) distinguishes asserted behavior, failed runs and unexercised entries. These are local Linux checks, not CI results or a claim about every public API member.
+This complements [python-libs](../python-libs/README.md). `generate.py` reads every top-level SDK `zx-package.json` library entry and excludes the library sources in the Python compatibility inventory. It records all remaining entries, including those without examples. [MATRIX.md](MATRIX.md) distinguishes asserted behavior, failed runs and unexercised entries. These are local Linux checks, not CI results or a claim about every public API member.
 
 Each generated directory under `entries/` contains Python, TypeScript, JavaScript, Lua, C99 and Java programs. Its header and PASS marker identify the package entry and actual SDK source. The `specs_*.py` operation lists are the source of the assertions. They cover real transformations, state changes, crypto vectors, signatures/key agreement, ZIP inflate/CRC reads, model inspection, private namespace file operations and raster drawing. Fixtures are public vectors or valid input documents; no provider replies replace actual implementations.
 
@@ -30,6 +30,35 @@ npm run format:check -- examples/module-libraries
 `verification.json` includes source, facade, Java binding and shared value-helper hashes plus per-cell compiler/runner hashes. A timeout terminates the example's process group. Failed runs retain bounded diagnostics; full logs stay in the evidence directory. `report.py` rejects incomplete evidence or changed inputs. It never upgrades an unexercised entry to a pass.
 
 For a milestone containing selected groups, repeat `report.py --spec GROUP` for every included group. The report records that selection and still lists every other manifest entry as unexercised.
+
+## Refresh one entry in the full matrix
+
+After regenerating and formatting the clients, run all six languages for the
+changed entry. Start from the current full report and exclude the entry being
+replaced. This lets `report.py` detect a missing result even if an earlier run
+passed. Run these commands from the SDK root.
+
+```sh
+entry=http/text
+suite=examples/module-libraries
+out=$(mktemp -d /tmp/zx-entry.XXXXXXXX)
+python3 "$suite/verify.py" --module "$entry" --output "$out"
+python3 - "$entry" <<'PYTHON' > "$out/unchanged.json"
+import json, sys
+with open('examples/module-libraries/verification.json') as source:
+    rows = json.load(source)['modules']
+json.dump([row for row in rows if row['module'] != sys.argv[1]], sys.stdout)
+PYTHON
+python3 "$suite/report.py" "$out/unchanged.json" "$out/results.json"
+git diff -- "$suite/verification.json" "$suite/inventory.json" "$suite/MATRIX.md"
+```
+
+Check the six new results and their limitations. Keep failures visible. If a
+shared dependency changed, rerun every affected entry even when its client
+source stayed the same. Use the full run above when the scope is unclear.
+Commit the evidence with the corresponding module pin, specs and clients.
+
+## What the examples cover
 
 The `design` group checks color/palette calculations, spacing, progress normalization, virtual-list windows, packaged icon lookup and SVG element geometry/attributes. These element assertions do not claim rendered interaction coverage. The `media` group decodes the checked-in real QR PNG and exercises the paint engine's flood fill, undo and document round trip. `fixtures/generate_qr.py` records the fixture's generation method; QR decoding runs in ZX, without that Python dependency. Fixture bytes are included in verification hashes. The `documents` group creates and edits a real Gnumeric workbook.
 

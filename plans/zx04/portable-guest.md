@@ -127,7 +127,8 @@ These receipts supersede an earlier unsupported 1–5 ms timing draft. The
 provider's 0–1 ms direct calls above remain a separate measurement. Neither
 those calls nor a host layout tick establish screen presentation.
 
-Keep physical ARM64, release-channel approval and production catalog
-availability open. A signed development catalog establishes only the
-explicitly tested host flow. Track interrupted replacements, identity failures
-and publisher revocation separately from the presentation benchmark.
+The separate [build 21 checks](adaptive-guest.md#download-and-replacement-on-armv7)
+covered interrupted downloads, invalid identity, signed revocation, changed
+broker grants, replacement, rotation and offline reopen on ARMv7. Physical
+ARM64 execution, release-channel approval and production catalog availability
+remain open.

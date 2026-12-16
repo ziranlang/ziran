@@ -477,10 +477,10 @@ adaptive 60173 39182 50091 38492 33174 46369 39026 68991 46491 50237
 
 </details>
 
-### Installed development build and decision
+### Build 19 after the matched series
 
-The installed APK for `xyz.waozi.inbe.debug` on the Moto matched the signed
-build 19 hash above. The package manager reported minimum API 28 and target
+The Moto installation of `xyz.waozi.inbe.debug` matched the signed build 19
+hash above. The package manager reported minimum API 28 and target
 36. With the catalog server disconnected, **Apps → Guests → Breeze Pacer →
 Open** displayed 629 rounds. The first action reached 630 with 15 portable
 entries and no native entries. Another 40 actions reached 670. Reopening
@@ -489,12 +489,83 @@ and then 3. Across the first instance, the guest ran 158 entries portably
 and 100 natively (35, 33 and 32 for the same three bodies). Compilation took
 434.041 ms in total. Reopening ran 15 portable entries and started no worker.
 
+### Download and replacement on ARMv7
+
+The [Breeze host change](https://git.waozi.xyz/waozi/breeze/commit/1747e680c4f01e113560474df463b1a313736432)
+retains the installed image while it streams a candidate. It uses the
+pinned loader for both verification and the running instance. The host checks
+the ID and display name and saves the record before showing the guest.
+It records transfer and staging separately. Build 21 upgraded the debug package in
+place on the same Moto. The installed bytes matched the signed APK. The
+compiler plugin and LLVM hashes matched build 19. The host image changed,
+so this run is separate from the matched timing series.
+
+```text
+build 21 APK     d109f352483975bfe86679d495198866416b13ea0023a47c77be10df415ede37
+host app.zx      396a4101976062750860558acba862e7dfcd6f87a5a0e16f3e6e0ac2f6f55d66
+updated Pacer    3c733d8fff35f5ada7b330efa00caa80a968ee2f5d9fb736b3eee95cc66e77bd
+```
+
+The phone rejected an invalid catalog signature, duplicate and reserved
+IDs, a short response, an altered image, a signed malformed image and an
+incorrect display name. Force-stopping the host halfway through the transfer
+left the original Pacer available offline at 671. The same state survived
+the rejected updates. A signed catalog that omitted Pacer blocked opening
+it even after an offline restart. A signed re-listing restored access.
+
+A version-only update with identical bytes showed 671. The next signed
+version had no broker grant. Its single load was declined and it showed
+zero. Restoring access with the new Pacer image showed 671 again. The
+update moved the two exported function declarations without changing the
+counter behavior. Rotation to landscape and back preserved the process and
+count. The next round reached 672. The guest closed with one compilation
+attempt and no publication. The original signed image reopened at 672.
+
+| Signed update | Download ms | Staging ms | Open ms | View ms | Mount ms | Visible rounds | Declined loads / requests |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Version only | 79 | 57 | 1 | 13 | 122 | 671 | 0 / 1 |
+| Grant removed | 85 | 47 | 2 | 16 | 132 | 0 | 1 / 1 |
+| New image and restored grant | 74 | 63 | 2 | 16 | 115 | 671 | 0 / 1 |
+| Original image restored | 81 | 40 | 2 | 15 | 118 | 672 | 0 / 1 |
+
+Each row records one download over a signed development catalog and a
+loopback connection to the test server. Download includes host polling
+through the last chunk. Staging includes the workspace commit, pending
+marker and copy to the private library. Open, view and mount are elapsed
+times from the start of the pinned open. Mount records a layout tick.
+
+### Offline open and input on build 21
+
+With the server disconnected, the first open in a fresh Breeze process
+showed 672. One tap reached 673 and another 40 reached 713. The new
+instance in the same process showed 713 and advanced to 714. The following
+times run from touch down to SurfaceFlinger presentation, using the same
+frame association as the matched series. Each cell is one observation.
+
+| Open | First guest frame ms | First acknowledged round ms | Close ms | Broker calls | Declined |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | 106.178 | 115.422 | 58.193 | 83 | 0 |
+| Warm | 75.092 | 56.272 | 53.249 | 3 | 0 |
+
+The log recorded the first actions at 22:23:59.291 and 22:24:40.876 UTC on
+16 December 2026. Both ran portably. The counters at acknowledgement were
+15 and 12 portable entries respectively. The first instance closed with
+159 portable and 99 compiled entries. The three published bodies accounted
+for 34 in `hostedView`, 33 in `completeRound` and 32 in `save`, with
+721.260 ms cumulative worker time. All three retired at close. Reopening
+ran 15 portable entries in total with no compilation attempt.
+
+Across 18 process memory samples, PSS was 219,259 KiB before the cold
+open, 221,444 KiB after one tap and 267,860 KiB at peak.
+After the first and second closes it was 265,215 and 264,486 KiB.
+
+### Decision
+
 Keep adaptive execution opt-in. The latency and memory regressions exceed
 the 5% investigation threshold. The compute-heavy example benefits from
 compilation. There is no reliable speedup for Pacer or comparison to Wasm.
 The largest memory cost is in shared library mappings. The next question is
 whether the same LLVM backend can reduce that cost enough to justify enabling
-it for other workloads. The Moto is ARMv7 only. Physical ARM64, rotation,
-interrupted download and signed revocation on the phone, production catalog
-availability and channel approval remain unverified. The download log confirms
-one successful request for the guest image but lacks a transfer end timestamp.
+it for other workloads. The Moto is ARMv7 only. Physical ARM64,
+production catalog availability and channel approval remain open. The
+production catalog URL returned HTTP 404 during the development checks.

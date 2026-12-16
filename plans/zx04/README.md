@@ -374,6 +374,9 @@ Cranelift modes are isolated experiments.
       and 30 warm opens produced a presented frame and an acknowledged round.
       Offline reopening preserved the count. Adaptive first-input p95 and peak
       memory exceeded the 5% investigation threshold.
+- [x] Check [signed updates on ARMv7](adaptive-guest.md#download-and-replacement-on-armv7),
+      including interruption, identity rejection, revocation, changed grants,
+      rotation and a fresh guest instance after close.
 - [ ] Complete the [remaining integration checks](portable-guest.md#inner-breeze-integration-gates-2026-12-16-review)
       on physical ARM64 and establish eligibility for each distribution channel.
 - [x] Trace calls in a real multi-module app. The [saved Shovey image](suites/shovey.md#calls-in-the-saved-image)

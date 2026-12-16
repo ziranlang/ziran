@@ -11,7 +11,9 @@
   live response properties and binary bodies through shared HTTP and bytes
   primitives. Record 219 passing comparisons across six ZX frontends and Python
   native against pinned Requests 2.32.3, retaining the 118-name inventory and
-  documenting behavior still unverified.
+  documenting behavior still unverified. Compare one Python Requests image on
+  Linux and Chromium interpreted JavaScript, compiled JavaScript and C/Wasm,
+  including binary multipart wire bytes and caught transport errors.
 
 - Preserve proven 32-bit operations across ZX04 block edges and when linking
   saved modules. Keep private C99 pointer owners and offsets in module slots

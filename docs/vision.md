@@ -1,27 +1,16 @@
 # Ziran vision
 
-Ziran's long-term goal is a portable operating system inspired by Inferno and
-Limbo. Ziran compiles applications, services and reusable modules into portable
-`.zx` images.
+Ziran aims to build a portable operating system inspired by Inferno and Limbo.
 
 ## Direction
 
-[ZX is the common program format](architecture.md). TypeScript, TSX,
-JavaScript, Lua, C99 and the experimental [Java subset](java.md) feed one
-linker. The resulting ZX program can stay in memory or travel as a `.zx` file.
-The SDK includes a compiler, execution engine and platform hosts. The complete
-portable operating system remains the goal.
+TypeScript/TSX, JavaScript, Lua, [C99](c99.md), [Python](python.md) and the
+experimental [Java subset](java.md) share one [ZX image format](architecture.md).
+The ZX interpreter and [native builds](architecture.md#native-compilation) through
+LLVM share values, calls and modules.
 
-A host can interpret ZX directly. Native builds use the same translator as
-standalone `zx2c` to turn linked ZX instructions into C for a target compiler.
-C input goes through the [C99 frontend](c99.md) first, just like every other
-source language. Both execution paths use ZX values, calls and modules.
-
-Reusable modules implement their logic in portable C and expose typed ZX
-exports. A framework such as [libGDX](libgdx.md) adapts its API to shared
-capabilities such as math, drawing and audio. This keeps language support,
-framework support and host selection independent. Adding libGDX requires no
-Java virtual machine or separate game runtime.
+Portable C modules publish typed ZX exports. Frameworks such as [libGDX](libgdx.md)
+use them for math, drawing and audio across languages and hosts.
 
 Platform operations use explicit host interfaces for capabilities such as
 rendering, input and storage. Existing native providers compile C into the

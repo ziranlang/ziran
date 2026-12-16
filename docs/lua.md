@@ -1,21 +1,16 @@
 # Lua sources
 
-Ziran compiles Lua 5.1 with the LuaJIT extensions into ZX, next to TypeScript
-and TSX. The Lua frontend resolves locals, upvalues and globals and emits
-ZX instructions. The program runs on the same ZX engine as other Ziran
-languages, without a separate Lua interpreter.
+Ziran compiles Lua 5.1 with LuaJIT extensions to ZX. Lua and TypeScript
+modules share one runtime. Try the same image on the ZX runner and as a
+[native executable](architecture.md#native-compilation).
 
 ```sh
-./ziran run game/main.lua
-./ziran build game/main.lua --target native -o build/game
-./ziran check game/main.lua
+./ziran check examples/lua-total/main.lua
+./ziran build examples/lua-total/main.lua -o build/total.zx
+./ziran run build/total.zx
+./ziran build build/total.zx --target native -o build/total
+build/total
 ```
-
-`ziran build game/main.lua` writes `build/main.zx`. The ZX runner executes the
-compiled instructions. For native builds, the shared `zx2c` translator
-consumes the linked ZX program and the target C compiler produces the
-executable. The standalone `zx2c` command can also translate a saved image.
-See [native compilation](architecture.md#native-compilation).
 
 ## Modules
 

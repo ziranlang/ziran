@@ -1,6 +1,12 @@
 # Native backend comparison
 
-Run this optional experiment from the SDK root on Linux x86-64. Use a new
+This historical experiment captured generated C files. The current
+[native backend](../../../docs/architecture.md#native-compilation) emits LLVM IR
+directly, so the capture commands below apply only to the original experiment.
+
+## Original setup
+
+Run from the SDK root on Linux x86-64. Use a new
 output directory outside the checkout. Leave `CARGO_TARGET_DIR` unset for an
 isolated Cargo build or point it at an external cache to reuse dependencies.
 

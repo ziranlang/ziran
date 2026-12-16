@@ -1,20 +1,15 @@
 # Java source on ZX
 
-Ziran accepts an **experimental subset of Java source**. The C frontend
-reads `.java` files and normalizes declarations and expressions in memory for
-the shared class parser, type checker and linker. The output is an ordinary
-[ZX program](architecture.md). Compiling or running it requires no JDK, JVM,
-Java bytecode or JAR loader.
+Ziran checks and links an **experimental Java subset** directly into
+[ZX](architecture.md). The resulting program runs without a JVM or JDK.
 
 ## Run the example
 
-With the [SDK modules ready](libgdx.md#prepare-the-sdk), try
-[Catch.java](../examples/gdx/Catch.java). Its console entry
-sets the drop to height 24 and falls four units per tick. The rectangle includes its
-top edge at height 8, so each run prints `4`.
+[Prepare the SDK modules](libgdx.md#prepare-the-sdk), then run
+[Catch.java](../examples/gdx/Catch.java). The drop reaches the rectangle
+on tick `4` in both the ZX runner and the [native build](architecture.md#native-compilation).
 
 ```sh
-./ziran run examples/gdx/Catch.java
 ./ziran build examples/gdx/Catch.java -o build/catch.zx
 ./ziran run build/catch.zx
 ./ziran build build/catch.zx --target native -o build/catch
@@ -25,10 +20,6 @@ The [playable game](libgdx.md#play-petal-catch) uses the same class from TSX.
 `import { Catch } from "./Catch.java"` links the Java class into the application.
 The console entry runs only when you launch the Java file itself. The companion
 `Catch.java.d.ts` supplies editor types.
-
-For the C translation alone, run `make zx2c` and
-`build/zx2c build/catch.zx -o /tmp/catch.c`. See
-[native compilation](architecture.md#native-compilation) for link requirements.
 
 ## Imports and modules
 

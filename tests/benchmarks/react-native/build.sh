@@ -10,7 +10,7 @@ npm pack @react-native-community/template@0.88.1 --silent
 tar xzf react-native-community-template-0.88.1.tgz
 cd package/template
 cp "$src/App.tsx" "$src/grid.ts" .
-npm install --prefer-offline --no-audit --no-fund --no-package-lock
+npm install --prefer-online --no-audit --no-fund --no-package-lock
 cd android
 sed -i 's/27.1.12297006/28.2.13676358/' build.gradle
 sed -i 's/applicationId "com.helloworld"/applicationId "org.ziranlang.grid.react"/; s|storeFile file(.*)|storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")|' app/build.gradle

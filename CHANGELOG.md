@@ -12,6 +12,11 @@
   input, compile hot bodies with the shared LLVM backend, publish between
   calls and cancel outstanding work on close or memory pressure.
 
+- Share JSON validation between the raw member reader and the new
+  `json/diagnostics` entry. The [worked example](examples/core/json.ts) shows
+  how to locate a trailing comma before merging settings. All six frontends
+  use the same C99 scanner and report offsets in UTF-16 code units.
+
 - Preserve call signatures and named properties together in TypeScript
   intersections. Check both when assigning functions with metadata, including
   NumPy functions imported from C99.

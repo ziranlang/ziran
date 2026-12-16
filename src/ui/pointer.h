@@ -12,6 +12,7 @@ typedef struct {
   int click_x, click_y, click_count;
   double click_time;
   unsigned state[BUNDLE_MAX_NODE];
+  int state_count;
 } UiPointer;
 
 int ui_pointer_sync(UiPointer *, const Bundle *, int focused, int keyboard);

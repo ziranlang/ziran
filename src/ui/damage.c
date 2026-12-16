@@ -287,7 +287,20 @@ void ui_damage_dispose(UiDamage *state) {
   free(state->paints);
   free(state->pending);
   free(state->spaces);
+  free(state->positions);
   *state = (UiDamage){0};
+}
+
+/* The same observed-size scratch holds group indices and later item positions. */
+static void reserve_positions(UiDamage *state, int count) {
+  if (count > state->position_capacity) {
+    int32_t *grown = realloc(state->positions, (size_t)count * sizeof *grown);
+    if (!grown) {
+      abort();
+    }
+    state->positions = grown;
+    state->position_capacity = count;
+  }
 }
 
 /* Size both buffers to the observed scene and swap them after comparison. */
@@ -303,10 +316,10 @@ static int paint_scene(UiDamage *state, const App *scene) {
       abort();
     }
   }
-  _Static_assert(MAX_PAINT <= INT16_MAX && MAX_PAINT / 2 <= MAX_PAINT_ITEMS,
-                 "paint positions must fit the shared scratch space");
+  _Static_assert(MAX_PAINT < INT32_MAX, "paint positions must fit signed indices");
+  reserve_positions(state, scene->npaint / 2 + 1);
   UiPaintState *paints = state->pending;
-  int16_t *layers = state->positions;
+  int32_t *layers = state->positions;
   int depth = 0, spaces = 0, aligned = scene->npaint == state->count;
   for (int i = 0; i < scene->npaint; i++) {
     const AppPaint *command = &scene->paint[i];
@@ -375,7 +388,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
              state->background != a->bg || state->fonts != fonts;
   int aligned = paint_scene(state, a);
   UiPaintState *next_paints = state->pending;
-  int16_t *previous_index = state->positions;
+
   int previous_count = state->count, next_count = a->npaint, last_unchanged = -1;
   if (!full && previous_count != next_count) {
     /* Inserting a draw command renumbers the remaining commands of its kind.
@@ -391,11 +404,31 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   if (!full && !aligned) {
     /* One-based positions leave zero for missing items. A negative position
      * marks an old command seen in the new scene. */
-    memset(previous_index, 0, sizeof state->positions);
+    int positions = 1;
     for (int i = 0; i < previous_count; i++) {
       const UiPaintState *prior = &state->paints[i];
       if (!group_marker(prior->kind) && prior->kind != PaintBackdrop) {
-        previous_index[slot(prior->kind, prior->index)] = i + 1;
+        int needed = slot(prior->kind, prior->index) + 1;
+        if (needed > positions) {
+          positions = needed;
+        }
+      }
+    }
+    for (int i = 0; i < next_count; i++) {
+      const UiPaintState *next = &next_paints[i];
+      if (!group_marker(next->kind) && next->kind != PaintBackdrop) {
+        int needed = slot(next->kind, next->index) + 1;
+        if (needed > positions) {
+          positions = needed;
+        }
+      }
+    }
+    reserve_positions(state, positions);
+    memset(state->positions, 0, (size_t)positions * sizeof *state->positions);
+    for (int i = 0; i < previous_count; i++) {
+      const UiPaintState *prior = &state->paints[i];
+      if (!group_marker(prior->kind) && prior->kind != PaintBackdrop) {
+        state->positions[slot(prior->kind, prior->index)] = i + 1;
       }
     }
   }
@@ -434,8 +467,8 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
     int old = n;
     if (!aligned) {
       int at = slot(next.kind, next.index);
-      old = abs(previous_index[at]) - 1;
-      previous_index[at] = -(old + 1);
+      old = abs(state->positions[at]) - 1;
+      state->positions[at] = -(old + 1);
     }
     if (old < 0) {
       add(out, next.box);
@@ -484,7 +517,7 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
       if (i >= next_count || !group_marker(next_paints[i].kind)) {
         add(out, state->paints[i].box);
       }
-    } else if (previous_index[slot(state->paints[i].kind, state->paints[i].index)] >
+    } else if (state->positions[slot(state->paints[i].kind, state->paints[i].index)] >
                0) {
       add(out, state->paints[i].box);
     }

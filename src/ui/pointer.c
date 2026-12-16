@@ -67,7 +67,10 @@ static void state_path(const Bundle *b, unsigned *states, int index, unsigned fl
 
 int ui_pointer_sync_target(UiPointer *p, const Bundle *b, int target, int focused,
                            int keyboard) {
-  unsigned states[BUNDLE_MAX_NODE] = {0};
+  static unsigned states[BUNDLE_MAX_NODE];
+  int count = b->nnode > p->state_count ? b->nnode : p->state_count;
+  size_t bytes = (size_t)count * sizeof *states;
+  memset(states, 0, bytes);
   int hover = target, active = p->down ? target : -1;
   if (p->consumed && target != (p->pressed ? ui_capture_find(b, p->pressed) : -1)) {
     active = -1;
@@ -91,8 +94,9 @@ int ui_pointer_sync_target(UiPointer *p, const Bundle *b, int target, int focuse
     states[focused] |= CSS_FOCUS | (keyboard ? CSS_FOCUS_VISIBLE : 0);
     state_path(b, states, focused, CSS_FOCUS_WITHIN);
   }
-  int changed = memcmp(p->state, states, sizeof states) != 0;
-  memcpy(p->state, states, sizeof states);
+  int changed = memcmp(p->state, states, bytes) != 0;
+  memcpy(p->state, states, bytes);
+  p->state_count = b->nnode;
   return changed;
 }
 

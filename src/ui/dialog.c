@@ -71,8 +71,8 @@ void ui_dialog_focus(DialogState *state, const Bundle *b, int index, int keyboar
 }
 
 int ui_dialog_tab(DialogState *state, const Bundle *b, int backwards) {
-  int current = ui_dialog_focused(state, b), nodes[BUNDLE_MAX_NODE],
-      orders[BUNDLE_MAX_NODE], count = 0;
+  static int nodes[BUNDLE_MAX_NODE], orders[BUNDLE_MAX_NODE];
+  int current = ui_dialog_focused(state, b), count = 0;
   for (int n = 0; n < b->nnode; n++) {
     if (ui_dialog_focusable(b, n)) {
       int order = 0;
@@ -116,7 +116,8 @@ int ui_dialog_tab(DialogState *state, const Bundle *b, int backwards) {
 }
 
 int ui_dialog_sync(DialogState *state, Bundle *b) {
-  int nodes[BUNDLE_MAX_NODE], count = 0;
+  static int nodes[BUNDLE_MAX_NODE];
+  int count = 0;
   for (int i = 0; i < b->nnode; i++) {
     if (b->node[i].dialog_open && ui_node_visible(b, i)) {
       nodes[count++] = i;

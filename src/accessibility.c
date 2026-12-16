@@ -396,8 +396,9 @@ static void collect_label(int id, int skip, char *out, size_t size, size_t *used
 }
 
 static void resolve_names(Bundle *b) {
-  int targets[BUNDLE_MAX_NODE + 1];
-  unsigned char has_labels[BUNDLE_MAX_NODE] = {0};
+  static int targets[BUNDLE_MAX_NODE + 1];
+  static unsigned char has_labels[BUNDLE_MAX_NODE];
+  memset(has_labels, 0, (size_t)b->nnode);
 
   for (int i = 0; i < tree_count; i++) {
     base_names[i] = tree[i].name;
@@ -435,7 +436,8 @@ static void resolve_names(Bundle *b) {
     if (!ref || !*ref) {
       continue;
     }
-    unsigned char seen[BUNDLE_MAX_NODE + 1] = {0};
+    static unsigned char seen[BUNDLE_MAX_NODE + 1];
+    memset(seen, 0, (size_t)tree_count);
     size_t used = 0;
     int valid = 0;
     labelledpool[i][0] = 0;

@@ -6,6 +6,9 @@
   Python now preserves the identity of collections and class instances
   returned by JSON decoder hooks, including through saved methods.
 
+- Show the Ziran capybara and wordmark in large link previews when sharing
+  the homepage on X and other Open Graph clients.
+
 - Document the [ZX04 system](https://ziran-lang.org/zx) and link its wire
   reference and decoder example. Show the [cleverWASM comparison](https://ziran-lang.org/benchmarks?compare=cleverwasm)
   with the full Linux run and separately selectable, matched follow-ups.

@@ -1668,6 +1668,56 @@ SourceModule *frontend_script(Frontend *f, const char *path, const char *source,
   return m;
 }
 
+/* A TypeScript entry can explicitly select its ambient libraries. Use the
+ * source lexer for JSONC comments, escaped keys and trailing commas. Ignore
+ * similarly named keys outside compilerOptions and keep non-TS hosts intact. */
+static int excludes_dom(Frontend *f, const char *entry) {
+  if (!ends(entry, ".ts") && !ends(entry, ".tsx") && !ends(entry, ".mts") &&
+      !ends(entry, ".cts")) {
+    return 0;
+  }
+  char *path = package_path(&f->arena, f->entry_dir, "tsconfig.json");
+  if (!package_exists(path)) {
+    return 0;
+  }
+  Source config = {.path = path, .arena = &f->arena};
+  config.text = frontend_read_source(f, path, &config.length);
+  Lexer l = {.source = &config};
+  int depth = 0, options = 0;
+  for (lex_next(&l); l.token.kind != TOK_END; lex_next(&l)) {
+    if (l.token.kind == TOK_STRING && depth == 1 &&
+        !strcmp(l.token.text, "compilerOptions")) {
+      lex_next(&l);
+      options = token_take(&l, ":") && token_is(&l, "{");
+    } else if (options && depth == 2 && l.token.kind == TOK_STRING &&
+               !strcmp(l.token.text, "lib")) {
+      lex_next(&l);
+      if (token_take(&l, ":") && token_take(&l, "[")) {
+        while (l.token.kind == TOK_STRING) {
+          const char *s = l.token.text;
+          if ((s[0] == 'd' || s[0] == 'D') && (s[1] == 'o' || s[1] == 'O') &&
+              (s[2] == 'm' || s[2] == 'M') && !s[3]) {
+            return 0;
+          }
+          lex_next(&l);
+          if (!token_take(&l, ",")) {
+            break;
+          }
+        }
+        return token_is(&l, "]");
+      }
+    }
+    if (token_is(&l, "{") || token_is(&l, "[")) {
+      depth++;
+    } else if (token_is(&l, "}") || token_is(&l, "]")) {
+      if (--depth == 1) {
+        options = 0;
+      }
+    }
+  }
+  return 0;
+}
+
 static Scope *core(Frontend *f) {
   Scope *scope = frontend_scope(f, NULL, NULL);
 
@@ -1742,6 +1792,9 @@ static Scope *core(Frontend *f) {
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_NAME, 0);
     n->source = &source;
+    if (f->exclude_dom && !strcmp(names[i].name, "document")) {
+      continue;
+    }
     Symbol *s = frontend_declare(f, scope, names[i].name, n, 0);
     s->builtin = names[i].id;
   }
@@ -1779,6 +1832,7 @@ void compiler_source(ZxRuntime *runtime, const char *input, const char *compiler
   char *directory = source_text(&f.arena, resolved, strlen(resolved));
   host_parent(directory);
   f.entry_dir = directory;
+  f.exclude_dom = excludes_dom(&f, resolved);
   package_source_roots(&f);
   Scope *builtins = core(&f);
   f.builtins = builtins;

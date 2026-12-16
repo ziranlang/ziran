@@ -49,6 +49,7 @@ Type *check_binding_default(Frontend *, Scope *, Node *, Node *, Type *);
 void check_statement_condition(Check *, Node *, Node *);
 void check_callable_condition(Node *, Type *);
 int check_optional_descent(Node *);
+int check_accepts_void(Type *);
 int check_equality_overlap(Type *, Type *);
 int check_tracks_assignment(const Node *);
 void check_join_assignments(Check *, Narrow *, Check *, Narrow *, Check *);

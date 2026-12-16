@@ -419,7 +419,8 @@ struct Frontend {
   Type *bigint;
   Symbol *jsx_renderer;
   int jsx_resolved;
-  int checking; /* Only the semantic pass can recover before lowering. */
+  int exclude_dom; /* Explicit TypeScript library list without DOM. */
+  int checking;    /* Only the semantic pass can recover before lowering. */
   struct GenericExpansion *expansions;
   struct ReturnInference *inferring_returns;
   SourceModule *modules, *tail, *entry;

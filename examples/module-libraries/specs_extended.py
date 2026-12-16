@@ -1,0 +1,29 @@
+"""More real shared SDK operations; no host or rendered output is simulated."""
+import io
+import zipfile
+
+# A genuine ZIP fixture. SDK calls must parse its directory, inflate and verify CRC.
+_zip = io.BytesIO()
+with zipfile.ZipFile(_zip, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+    info = zipfile.ZipInfo('hello.txt', (2026, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    archive.writestr(info, 'ZX archive example')
+_zip_bytes = list(_zip.getvalue())
+_gltf = list(b'{"asset":{"version":"2.0"},"nodes":[{"name":"Root"}],"scenes":[{"nodes":[0]}],"scene":0}')
+
+CASES = {
+    'i18n/i18n': [('translate = m.createI18n(["hello|Hello\\n", "hello|Hola\\n"])', None), ('translate(1, "hello")', 'Hola'), ('translate(0, "hello")', 'Hello')],
+    'charts/inspection': [('m.inspectChart("sdk-example", "point", 2, True)', True), ('m.inspection("sdk-example").index', 2), ('m.clearInspection("sdk-example", True)', False), ('m.clearInspection("sdk-example", False)', True), ('m.inspection("sdk-example").index', -1)],
+    'ui/scroll-motion': [('state = m.scrollMotion()', None), ('m.scrollTo(state, 200, 100)', None), ('state.offset', 100), ('m.scrollBegin(state, 100)', None), ('m.scrollDrag(state, 42, 100)', None), ('state.offset', 42), ('state.phase', 'drag')],
+    'theme/system': [('result = m.parseSystemTheme(\'{"state":"error","error":"unavailable"}\')', None), ('result.state', 'error'), ('result.error', 'unavailable')],
+    'gdx/gdx': [('vector = construct(m.Vector2, 3, 4)', None), ('vector.len()', 5), ('vector.add(3, 0)', None), ('vector.x', 6), ('rectangle = construct(m.Rectangle, 1, 2, 6, 7)', None), ('rectangle.area()', 42), ('rectangle.contains(2, 3)', True)],
+    'direct2d/d2d1': [('m.D2D1IsMatrixInvertible({"_11": 1, "_12": 0, "_21": 0, "_22": 1, "_31": 5, "_32": 7})', True), ('m.D2D1IsMatrixInvertible({"_11": 0, "_12": 0, "_21": 0, "_22": 0, "_31": 0, "_32": 0})', False)],
+    'direct2d/dwrite': [('m.DWriteIncrementalTabStop(12)', 48)],
+    'react/index': [('element = m.createElement("div", {"id": "example"}, "ZX")', None), ('m.isValidElement(element)', True), ('m.isValidElement(42)', False), ('copy = m.cloneElement(element, {"id": "changed"}, None)', None), ('m.isValidElement(copy)', True)],
+    'react/screens': [('m.enableScreens(False)', None), ('m.screensEnabled()', False), ('m.enableScreens(True)', None), ('m.screensEnabled()', True)],
+    'react/reanimated': [('value = m.makeMutable(7)', None), ('value.get()', 7), ('value.set(42)', None), ('value.get()', 42), ('m.cancelAnimation(value)', None)],
+    'terminal/xterm': [('term = m.create({"cols": 20, "rows": 3})', None), ('term.write("ZX terminal")', None), ('term.buffer.active.getLine(0).translateToString(True)', 'ZX terminal'), ('m.unicode15.wcwidth(30028)', 2), ('term.dispose()', None)],
+    'gltf/gltf': [(f'model = m.inspect({_gltf!r})', None), ('model.ok', True), ('model.nodes', 1), ('model.meshes', 0)],
+    'zip/zip': [(f'buffer = m.beginBytes({len(_zip_bytes)})', None), (f'buffer.append({_zip_bytes!r})', True), ('archive = buffer.finish()', None), ('archive.ready()', True), ('archive.entries()[0].name', 'hello.txt'), ('archive.readText("hello.txt", 100)', 'ZX archive example'), ('archive.close()', None)],
+    'raster/raster': [('canvas = m.createCanvas(64, 32, "#ffffff")', None), ('equal(canvas, 0)', False), ('m.drawText(canvas, "ZX", {"x": 0, "y": 0, "width": 64, "height": 32}, {"size": 18, "color": "#000000"})', True), ('m.clearCanvas(canvas, "#ff0000")', None), ('image = m.canvasImage(canvas)', None), ('image.mime', 'image/x-ziran-rgba'), ('m.freeCanvas(canvas)', None)],
+}

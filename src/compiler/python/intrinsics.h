@@ -215,7 +215,7 @@ static const struct {
                "$tuple.__name__='tuple';\n"},
     {"$iter", "function $iter(x) {\n"
               "  if (x instanceof Map) return x.keys();\n"
-              "  if (x != null && typeof x.next === \"function\") {\n"
+              "  if (x != null && !x.__iter__ && typeof x.next === \"function\") {\n"
               "    return (function* () {\n"
               "      for (;;) {\n"
               "        const step = x.next();\n"
@@ -840,21 +840,25 @@ static const struct {
     {"$method",
      "function $method(x, name, ...args) {\n"
      "  if (x != null && x.$type) return x[name](...args);\n"
-     "  if (x instanceof Uint8Array) {\n"
-     "    if (name === \"splitlines\") {\n"
-     "      const [keep] = $bind(args, ['keepends'], 0, 1, [false], false, false);\n"
-     "      const lines = [];\n"
-     "      let start = 0;\n"
-     "      for (let i = 0; i < x.length; i++) {\n"
-     "        if (x[i] !== 10 && x[i] !== 13) continue;\n"
-     "        const end = i;\n"
-     "        if (x[i] === 13 && x[i + 1] === 10) i++;\n"
-     "        lines.push(x.slice(start, keep ? i + 1 : end));\n"
-     "        start = i + 1;\n"
-     "      }\n"
-     "      if (start < x.length) lines.push(x.slice(start));\n"
-     "      return lines;\n"
+     "  if (name === 'splitlines' && (typeof x === 'string' || x instanceof "
+     "Uint8Array)) {\n"
+     "    const [keep] = $bind(args, ['keepends'], 0, 1, [false], false, false);\n"
+     "    const text = typeof x === 'string', lines = [];\n"
+     "    let start = 0;\n"
+     "    for (let i = 0; i < x.length; i++) {\n"
+     "      const c = text ? x.charCodeAt(i) : x[i];\n"
+     "      if (c !== 10 && c !== 13 && !(text && (c === 11 || c === 12 ||\n"
+     "          (c >= 28 && c <= 30) || c === 133 || c === 8232 || c === 8233))) "
+     "continue;\n"
+     "      const end = i;\n"
+     "      if (c === 13 && (text ? x.charCodeAt(i + 1) : x[i + 1]) === 10) i++;\n"
+     "      lines.push(x.slice(start, keep ? i + 1 : end));\n"
+     "      start = i + 1;\n"
      "    }\n"
+     "    if (start < x.length) lines.push(x.slice(start));\n"
+     "    return lines;\n"
+     "  }\n"
+     "  if (x instanceof Uint8Array) {\n"
      "    if (name === \"hex\") {\n"
      "      let s = \"\";\n"
      "      for (let i = 0; i < x.length; i++) s += x[i].toString(16).padStart(2, "
@@ -1111,6 +1115,11 @@ static const struct {
     {"$filter", "function* $filter(fn, xs) {\n"
                 "  for (const x of $iter(xs)) if ($bool(fn ? fn(x) : x)) yield x;\n"
                 "}\n"},
+    {"$lineNext", "function $lineNext(stream) {\n"
+                  "  const value = stream.readline();\n"
+                  "  if (!value.length) throw $StopIteration();\n"
+                  "  return value;\n"
+                  "}\n"},
     {"$next", "function $next(it, ...defaults) {\n"
               "  if (it != null && it.__next__) {\n"
               "    try { return it.__next__(); } catch(e) {\n"
@@ -1304,6 +1313,15 @@ static const struct {
                     "$lib_pickle={...$lib__pickle,...$lib__pickle.$codes,HIGHEST_"
                     "PROTOCOL:5,DEFAULT_PROTOCOL:4};\n"},
     {"$lib_pickletools", "const $lib_pickletools={genops:$lib__pickle.$genops};\n"},
+    {"$lib__tokenize", lex_source},
+    {"$lib_tokenize", tokenize_source},
+    {"$lib_tabnanny", tab_source},
+    {"$lib_uuid", uuid_source},
+    {"$lib_wave", wave_source},
+    {"$lib_zipfile", zipfile_source},
+    {"$lib_zipapp", zipapp_source},
+    {"$lib_tarfile", tarfile_source},
+    {"$lib_shutil", shutil_source},
     {"$mathReal",
      "function $mathReal(x) {\n"
      "  if (x != null && x.__float__) return x.__float__();\n"

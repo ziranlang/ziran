@@ -238,6 +238,19 @@
 - Keep existing X11 window content visible during resize and acknowledge the
   latest window size without requesting outdated dimensions during a drag.
 
+- Read and reconstruct Python source with `tokenize`. Preserve Unicode
+  columns, encoding declarations and nested f-string fields. Check ambiguous
+  indentation in token streams, files and directories with `tabnanny`.
+
+- Fix recursive Python `fileinput` iteration and honor `__iter__` on
+  objects that also provide an ordinary `next()` method.
+
+- Read and write PCM recordings with `wave` and convert UUIDs between
+  text, integer, field and byte representations.
+
+- Work with ZIP, Python zip applications and tar archives. Copy streams
+  and directory trees with `shutil` on the portable filesystem.
+
 - Read and write Python pickle data with binary protocols 3 through 5.
   Preserve shared containers and cycles, check frame boundaries and expose
   byte offsets through `pickletools.genops()`.

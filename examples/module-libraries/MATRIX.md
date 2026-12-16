@@ -66,7 +66,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/gnumeric:workbook` | [gnumeric/workbook.ts](../../modules/gnumeric/workbook.ts) | P | P | P | P | P | P |
 | `ziran/graphics:image` | [graphics/image.ts](../../modules/graphics/image.ts) | P | P | P | P | P | P |
 | `ziran/host:host` | [host/host.ts](../../modules/host/host.ts) | P | P | P | P | P | P |
-| `ziran/http:text` | [http/text.ts](../../modules/http/text.ts) | P | P | P | P | P | P |
+| `ziran/http:text` | [http/text.c](../../modules/http/text.c) | P | P | P | P | P | P |
 | `ziran/i18n:i18n` | [i18n/i18n.ts](../../modules/i18n/i18n.ts) | P | P | P | P | P | P |
 | `ziran/i18n:languages` | [i18n/languages.ts](../../modules/i18n/languages.ts) | P | P | P | P | P | P |
 | `ziran/icons:catalog` | [icons/catalog.ts](../../modules/icons/catalog.ts) | P | P | P | P | P | P |

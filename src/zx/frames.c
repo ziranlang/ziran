@@ -134,9 +134,17 @@ int zx_frames_call(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r, ZxValue ev
       int index = (int)callbacks[i + 1].number;
       ZxRoots roots = {r->roots, &result, 1};
       r->roots = &roots;
-      mode = zx_ui_text_frame(index, result) ? ZX_FRAME_LAYOUT
-                                             : image_frame(b, index, result);
+      mode = zx_ui_scroll_frame(index, result);
+      if (mode < 0) {
+        mode = zx_ui_text_frame(index, result) ? ZX_FRAME_LAYOUT
+                                               : image_frame(b, index, result);
+      }
       r->roots = roots.parent;
+    }
+    /* A partial scroll paint cannot also publish an unrelated image repaint. */
+    if ((changed == ZX_FRAME_PAINT && mode == ZX_FRAME_SCROLL) ||
+        (changed == ZX_FRAME_SCROLL && mode == ZX_FRAME_PAINT)) {
+      changed = ZX_FRAME_LAYOUT;
     }
     if (changed < mode) {
       changed = mode;

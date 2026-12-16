@@ -177,7 +177,10 @@ declare namespace JSX {
     onPointerEnter?: (event: import("ziran").PointerEvent) => boolean | void;
     onPointerLeave?: (event: import("ziran").PointerEvent) => boolean | void;
     onPinch?: (event: import("ziran").PinchEvent) => boolean | void;
-    onWheel?: (event: import("ziran").WheelEvent) => boolean | void;
+    /** Separate consumption from view changes; legacy booleans still refresh. */
+    onWheel?: (
+      event: import("ziran").WheelEvent
+    ) => boolean | void | { handled: boolean; changed: boolean };
     onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Return false for no change, or a live img's next handle to repaint only its pixels. */
     /** Image offsets affect painting only. An optional live source updates in the same frame. */
@@ -187,6 +190,7 @@ declare namespace JSX {
       | boolean
       | void
       | import("ziran").ImageHandle
+      | { scrollY: number }
       | { offsetX: number; offsetY: number; source?: import("ziran").ImageHandle };
     onCancel?: () => void;
     /** Handle form submission without browser navigation. */

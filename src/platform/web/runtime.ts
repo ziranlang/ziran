@@ -4004,6 +4004,7 @@ export function mount(runtime, container = document.body): MountedView {
     listener: EventListener;
   };
   const handlers = new WeakMap<Element, Map<string, EventHandler>>();
+  const wheelUpdates = new WeakMap<Event, { changed: boolean }>();
   function scrollEvent(element: Element) {
     const currentTarget = {
       scrollLeft: element.scrollLeft,
@@ -4870,10 +4871,37 @@ export function mount(runtime, container = document.body): MountedView {
                 ctrlKey: wheel.ctrlKey,
                 altKey: wheel.altKey
               });
-              if (handled) {
+              const structured =
+                handled && typeof handled === "object" && "handled" in handled;
+              if (
+                structured &&
+                (typeof handled.handled !== "boolean" ||
+                  typeof handled.changed !== "boolean")
+              ) {
+                throw Error("wheel result requires boolean handled and changed");
+              }
+              if (structured ? handled.handled : handled) {
                 event.preventDefault();
                 event.stopPropagation();
               }
+              let update = wheelUpdates.get(event);
+              if (!update) {
+                update = { changed: false };
+                wheelUpdates.set(event, update);
+                const pending = update;
+                queueMicrotask(() => {
+                  if (pending.changed) {
+                    refresh();
+                  }
+                });
+              }
+              // A consuming ancestor decides whether the completed event needs
+              // a refresh, including after legacy false handlers bubble to it.
+              update.changed =
+                structured && handled.handled
+                  ? handled.changed
+                  : update.changed || !structured || handled.changed;
+              return;
             } else if (name === "onKeyDown") {
               if (modal && !modal.contains(element)) {
                 return;

@@ -52,6 +52,17 @@ export function frameHost(refresh: (types?: string[]) => void, signal: AbortSign
         return;
       }
       const result = invokeHandler(handler, time);
+      if (result && typeof result === "object" && "scrollY" in result) {
+        if (
+          !Number.isFinite(result.scrollY) ||
+          !(element instanceof HTMLElement) ||
+          !["auto", "scroll", "hidden"].includes(getComputedStyle(element).overflowY)
+        ) {
+          throw Error("frame scrollY requires finite pixels on a scroll container");
+        }
+        element.scrollTop = Math.trunc(result.scrollY);
+        continue;
+      }
       if (
         Number.isFinite(result?.offsetX) &&
         Number.isFinite(result?.offsetY) &&

@@ -4,6 +4,7 @@
 #include "../../ui/layout/internal.h"
 #include "../../ui/tree.h"
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 
 static unsigned long update_count;
@@ -504,6 +505,39 @@ static int retain_scrollport(void) {
   return 1;
 }
 
+/* Use the wheel path's geometry, clipping and input positions. All frame
+ * callbacks finish before presenting the retained scene. */
+int zx_ui_scroll_frame(int index, ZxValue result) {
+  ZxValue y = zx_ui_get(result, "scrollY");
+  if (y.type == ZX_VOID) {
+    return -1;
+  }
+  Node *node = &zx_ui.bundle->node[index];
+  if (y.type != ZX_NUMBER || !isfinite(y.number) || !node->scroll ||
+      zx_ui.bundle->style[node->style_id].overflow_y < OVERFLOW_HIDDEN) {
+    zx_error("frame scrollY requires finite pixels on a scroll container");
+  }
+  ScrollBox *box = node->scroll;
+  int next = y.number < 0 ? 0 : y.number > box->max_y ? box->max_y : (int)y.number;
+  if (next == box->y) {
+    return ZX_FRAME_IDLE;
+  }
+  box->y = next;
+  return ZX_FRAME_SCROLL;
+}
+
+int zx_ui_present_scroll_frame(void) {
+  int changed = 0;
+  for (ScrollBox *box = zx_ui.scrolling.first; box; box = box->next) {
+    changed |= publish_scroll(box, 0);
+  }
+  if (!changed && retain_scrollport()) {
+    return ZX_UI_PIXELS;
+  }
+  zx_ui_update_frame(zx_frame_clock(), changed);
+  return ZX_UI_CHANGED;
+}
+
 static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
   int previous = zx_ui.scroll_y, input_x = x, input_y = y;
   const DialogLayer *layer =
@@ -554,6 +588,9 @@ void zx_ui_scroll_delta(int x, int y) {
                 ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
                 : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
   int handled = y && zx_ui.pointer.valid ? zx_ui_wheel(y, hit) : 0;
+  if (handled == 2) {
+    return;
+  }
   if (handled > 0) {
     zx_ui_update();
     return;

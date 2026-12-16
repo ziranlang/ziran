@@ -357,6 +357,9 @@ int zx_ui_frame(double time) {
     zx_ui_update_frame(time, 0);
     return ZX_UI_CHANGED;
   }
+  if (changed == ZX_FRAME_SCROLL) {
+    return zx_ui_present_scroll_frame();
+  }
   if (changed == ZX_FRAME_PAINT) {
     platform_redraw(&zx_ui.bundle->scene);
     return ZX_UI_PIXELS;

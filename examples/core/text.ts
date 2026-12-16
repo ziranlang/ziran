@@ -1,8 +1,8 @@
 import { print } from "ziran";
-import { byteLength, displayWidth } from "../../modules/text/utf8";
+import { parseDocument, renderHtml } from "../../modules/text/markdown_format";
 
 export function main() {
-  const label = "界";
-  print(byteLength(label));
-  print(displayWidth(label, false));
+  const document = parseDocument("# Notes\n\nHello **world**.");
+  print(document.children[0].kind);
+  print(renderHtml(document).trim());
 }

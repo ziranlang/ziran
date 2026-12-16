@@ -15,7 +15,7 @@
     "records": "records.c",
     "rpc": "reply.c",
     "statistics": "moments.h",
-    "text": "uri.h",
+    "text": "markdown_format.c",
     "time": "gregorian.h",
     "ui": "components.h",
     "zip": "deflate.c"

@@ -93,9 +93,39 @@ typedef struct {
   unsigned store, key;      /* one plus the container register, numeric index */
   unsigned append, element; /* one plus the array register, 255 skips this append */
   unsigned reads_array, commit, split, unrolled, sampled;
+  unsigned byte_source; /* one plus the register eligible for a borrowed byte view */
   unsigned row;
   ZxTraceProjection projection;
 } ZxScalarTrace;
+
+/* A batch borrows one rooted, invariant JS view. Admit only numeric steps
+   and reads from that same register. A second arm, a mutable binding, a
+   callback or a write must never inherit the borrow. Cache the register ID
+   only. Every entry checks the current view, offset and attached storage. */
+static inline unsigned zx_trace_byte_source(const ZxScalarTrace *t, unsigned fork) {
+  if (!t->reads_array || fork != ZX_TRACE_STEPS || t->store || t->append ||
+      t->iterator || t->binding_count || t->method_count || t->callee_count ||
+      t->field_count || t->length_name || t->row || t->split) {
+    return 0;
+  }
+  unsigned source = 0;
+  for (unsigned i = 0; i < t->count; ++i) {
+    const ZxTraceStep *s = t->steps + i;
+    unsigned op = s->op;
+    if (op == ZX_TRACE_JS_ITEM) {
+      if ((source && source != s->left + 1u) || t->type[s->left] != ZX_ARRAY ||
+          t->alias[s->left] != s->left) {
+        return 0;
+      }
+      source = s->left + 1u;
+    } else if (op > ZX_GUARD_TRUTH && op != ZX_TRACE_CONSTANT && op != ZX_TRACE_TRUE &&
+               op != ZX_TRACE_FALSE && op != ZX_TRACE_NOT && op != ZX_TRACE_REMAINDER &&
+               !(op >= ZX_TRACE_PLAIN && op < ZX_TRACE_PLAIN + 4)) {
+      return 0;
+    }
+  }
+  return source;
+}
 
 static inline int zx_trace_expect(ZxScalarTrace *t, unsigned id, unsigned type) {
   /* A pull can serve as a text or numeric key until a consumer requires

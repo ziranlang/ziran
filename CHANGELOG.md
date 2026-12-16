@@ -6,6 +6,10 @@
   namespace members with enums. Report conflicting declarations at their
   names and emit recursive private types for declaration consumers.
 
+- Accelerate read-only `Uint8Array` scans in the portable executor and
+  generated C. Recheck the view on every batch. Add an optional [comparison
+  of typed C, LLVM and Cranelift](plans/zx04/native-probe.md) on one ZX image.
+
 - Refresh TypeScript inventory coverage to 2,141 passing cases: 1,313
   programs on ZX, portable JavaScript and native execution, plus 704 checker
   contracts and 124 matching rejections. Preserve all 2,126 previous results

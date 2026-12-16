@@ -85,10 +85,13 @@ static void emit_trace_steps(FILE *out, const ZxScalarTrace *t, unsigned start,
               "(!zx_trace_next(state,cursor+batch,&t%u)) break;\n",
               dst, dst);
     } else if (s->op == ZX_TRACE_JS_ITEM) {
-      fprintf(out,
-              "      double t%u;\n      if (t%u < 0 || "
-              "!zx_guard_numeric_element(t%u,t%u,&t%u)) break;\n",
-              dst, s->right, s->left, s->right, dst);
+      fprintf(out, "      double t%u;\n      if (", dst);
+      if (t->byte_source) {
+        fprintf(out, "bytes.data ? !zx_trace_read_byte(&bytes,t%u,&t%u) : ", s->right,
+                dst);
+      }
+      fprintf(out, "t%u < 0 || !zx_guard_numeric_element(t%u,t%u,&t%u)) break;\n",
+              s->right, s->left, s->right, dst);
     } else if (s->op == ZX_TRACE_LEN) {
       fprintf(out, "      double t%u;\n      if (!zx_trace_length(t%u, &t%u)) break;\n",
               dst, s->left, dst);
@@ -412,6 +415,10 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
   ZxScalarTrace other;
   unsigned fork = zx_trace_fork(t, &other, p, f, top, tail, reverse);
   fputs("  {\n", out);
+  t->byte_source = zx_trace_byte_source(t, fork);
+  if (t->byte_source) {
+    fputs("  ZxTraceBytes bytes = {0};\n", out);
+  }
   /* Only a rooted slot can receive a boxed result. Plan both arms before
      using zero in place of the accumulator to compute each increment. */
   unsigned wide = ZX_TRACE_REGS;
@@ -497,6 +504,14 @@ static int emit_trace_path(FILE *out, const ZxProgram *p, const ZxFunction *f,
             out);
       trace_reference(out, p, f, regs, i);
       fputs(",&total))))", out);
+      continue;
+    }
+    if (t->byte_source == i + 1) {
+      fputs(" && (", out);
+      trace_reference(out, p, f, regs, i);
+      fputs(".type == ZX_ARRAY || zx_trace_borrow_bytes(", out);
+      trace_reference(out, p, f, regs, i);
+      fputs(",&bytes))", out);
       continue;
     }
     if (t->type[i] == ZX_TRACE_INDEXABLE || t->type[i] == ZX_TRACE_SIZED) {

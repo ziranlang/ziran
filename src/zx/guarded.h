@@ -2,6 +2,7 @@
 #define ZIRAN_ZX_GUARDED_H
 #include "heap.h"
 #include "guard_ids.h"
+#include "numeric_views.h"
 #include "lua_ops.h"
 #include <math.h>
 #include <string.h>
@@ -157,6 +158,31 @@ static inline int zx_guard_numeric_element(const ZxHeap *h, double x, double *ou
     return 0;
   }
   *out = item->number;
+  return 1;
+}
+
+typedef struct {
+  const unsigned char *data;
+  size_t count;
+} ZxTraceBytes;
+
+static inline int zx_trace_borrow_bytes(ZxValue source, ZxTraceBytes *bytes) {
+  if (source.type != ZX_USERDATA || !zx_buffer_attached(zx_view_storage(source))) {
+    return 0;
+  }
+  int kind = 0;
+  bytes->data = zx_numeric_elements(source, &kind, &bytes->count);
+  return bytes->data && bytes->count && kind == ZX_TA_U8;
+}
+
+ZX_TRACE_INLINE int zx_trace_read_byte(const ZxTraceBytes *bytes, double index,
+                                       double *out) {
+  /* The ordered bounds exclude NaN, infinity and negatives before conversion.
+     A non-integral property must go through normal JS property lookup. */
+  if (!(index >= 0 && index < bytes->count) || (size_t)index != index) {
+    return 0;
+  }
+  *out = bytes->data[(size_t)index];
   return 1;
 }
 

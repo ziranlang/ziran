@@ -1,0 +1,21 @@
+[package]
+name = "zx-backend-probe"
+version = "0.1.0"
+edition = "2021"
+license = "BSD-3-Clause"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cranelift-codegen = { version = "=0.116.1", features = ["arm64", "x86"] }
+cranelift-frontend = "=0.116.1"
+cranelift-jit = "=0.116.1"
+cranelift-module = "=0.116.1"
+cranelift-object = "=0.116.1"
+target-lexicon = "=0.13.2"
+
+[profile.release]
+opt-level = 2
+strip = "debuginfo"

@@ -18,6 +18,7 @@
 
 - Consume lazy C99 iterators in Python lists and loops when `__iter__` returns
   the iterator itself. Preserve the current position after `next()`.
+  Align `itertools`, `functools` and `operator` with the same Python revision.
 
 - Show which input files changed when a coverage run stops while preparing
   the compiler and runtimes.

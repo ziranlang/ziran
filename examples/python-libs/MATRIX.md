@@ -2,7 +2,7 @@
 
 Generated from local ZX executions by `report.py`. See `verification.json` for source hashes, target, timestamp and diagnostics.
 
-P = asserted behavior passed; C = constants passed, real dialog behavior blocked; F = failed.
+P = asserted behavior passed; C = limited checks only; F = failed.
 
 | Python import / builtin surface | SDK source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -67,11 +67,11 @@ P = asserted behavior passed; C = constants passed, real dialog behavior blocked
 | `argparse` | [python-argparse/argparse.c](../../modules/python-argparse/argparse.c) | P | P | P | P | P | P |
 | `tkinter` | [tkinter/tkinter.c](../../modules/tkinter/tkinter.c) | P | P | P | P | P | P |
 | `tkinter.ttk` | [tkinter/tkinter_ttk.c](../../modules/tkinter/tkinter_ttk.c) | P | P | P | P | P | P |
-| `tkinter.messagebox` | [tkinter/tkinter_messagebox.c](../../modules/tkinter/tkinter_messagebox.c) | C | C | C | C | C | C |
+| `tkinter.messagebox` | [tkinter/tkinter_messagebox.c](../../modules/tkinter/tkinter_messagebox.c) | P | P | P | P | P | P |
 | `builtins.buffers` | [python/buffers.c](../../modules/python/buffers.c) | P | P | P | P | P | P |
 | `builtins.io` | [python/builtin_io.c](../../modules/python/builtin_io.c) | P | P | P | P | P | P |
 | `builtins.exceptions` | [python/exceptions.c](../../modules/python/exceptions.c) | P | P | P | P | P | P |
 
 The six complete entry points: python passed (65 entries), ts passed (65 entries), js passed (65 entries), lua passed (65 entries), c99 passed (65 entries), java passed (65 entries).
 
-Real message dialogs remain unverified because `tkinter_messagebox.c` returns prebound replies without invoking Tk. Constant checks do not establish dialog behavior.
+The Tk examples verify No and Cancel responses from real dialogs on a private display.

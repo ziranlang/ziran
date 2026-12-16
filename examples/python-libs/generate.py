@@ -125,7 +125,8 @@ def body(entry, lang):
                 line = f'if (!zx_equal({actual}, {want})) {{ zxv_print(zx("FAIL {entry["module"]}: assertion")); return 1; }}'
             else:
                 condition = f'Values.equal({actual}, {want})' if lang == 'java' else f'{actual} == {want}'
-                line = f'if (!({condition})) {{ throw new ' + ('RuntimeException' if lang == 'java' else 'Error') + '(' + literal(source, lang) + '); }'
+                label = source.split('(', 1)[0] if entry['module'] == 'tkinter.messagebox' else source
+                line = f'if (!({condition})) {{ throw new ' + ('RuntimeException' if lang == 'java' else 'Error') + '(' + literal(label, lang) + '); }'
         if expected is not None and Path(entry['source']).name == 'numpy_linalg.c':
             condition = {
                 'python': f'abs({actual} - ({want})) < 1e-9',

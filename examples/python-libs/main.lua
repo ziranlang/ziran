@@ -450,6 +450,8 @@ do
 local m61 = require("../../modules/tkinter/tkinter_messagebox.c")
 assert(m61.OK == "ok", "m61.OK")
 assert(m61.CANCEL == "cancel", "m61.CANCEL")
+assert(m61.askquestion("ZX question", "Choose No to continue.") == "no", "m61.askquestion(\"ZX question\", \"Choose No to continue.\")")
+assert(m61.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false, "m61.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")")
 print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")
 end
 

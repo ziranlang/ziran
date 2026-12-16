@@ -714,6 +714,16 @@ public class Main {
             if (!(Values.equal(Module61.CANCEL, "cancel"))) {
                 throw new RuntimeException("Module61.CANCEL");
             };
+            if (!(Values.equal(
+                    Module61.askquestion("ZX question", "Choose No to continue."),
+                    "no"))) {
+                throw new RuntimeException("Module61.askquestion");
+            };
+            if (!(Values.equal(
+                    Module61.askokcancel("ZX confirmation", "Choose Cancel to finish."),
+                    false))) {
+                throw new RuntimeException("Module61.askokcancel");
+            };
             System.out.println(
                 "PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c");
         }

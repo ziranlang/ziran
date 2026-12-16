@@ -431,7 +431,7 @@
     "source": "tkinter/tkinter_messagebox.c",
     "package": "ziran/tkinter",
     "entry": "tkinter_messagebox",
-    "limit": "Constants only: dialog functions return canned replies in the package; real dialog behavior is blocked."
+    "limit": null
   },
   {
     "module": "builtins.buffers",

@@ -668,6 +668,12 @@ export function main() {
     if (!(m61.CANCEL == "cancel")) {
       throw new Error("m61.CANCEL");
     }
+    if (!(m61.askquestion("ZX question", "Choose No to continue.") == "no")) {
+      throw new Error("m61.askquestion");
+    }
+    if (!(m61.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false)) {
+      throw new Error("m61.askokcancel");
+    }
     print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c");
   }
 

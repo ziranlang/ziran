@@ -10,6 +10,15 @@ public class Main {
         if (!(Values.equal(Library.CANCEL, "cancel"))) {
             throw new RuntimeException("Library.CANCEL");
         };
+        if (!(Values.equal(
+                Library.askquestion("ZX question", "Choose No to continue."), "no"))) {
+            throw new RuntimeException("Library.askquestion");
+        };
+        if (!(Values.equal(
+                Library.askokcancel("ZX confirmation", "Choose Cancel to finish."),
+                false))) {
+            throw new RuntimeException("Library.askokcancel");
+        };
         System.out.println(
             "PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c");
     }

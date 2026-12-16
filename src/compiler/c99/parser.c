@@ -1988,6 +1988,10 @@ static void declaration(C99 *c, CStmt *block) {
       }
       var->is_global = 1;
       var->definition = visible->definition ? visible->definition : visible;
+      /* Keep a file-local object referenced by a block extern addressable. */
+      if (var->definition->storage == 1) {
+        var->definition->address_taken = 1;
+      }
       var->function = visible->function;
     }
     if (accept(c, '=')) {

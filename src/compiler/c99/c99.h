@@ -270,8 +270,9 @@ struct CVar {
   C99 *unit;
   CVar *definition;
   int address_taken;
-  uint32_t reg;         /* register or pointer register for automatic storage */
-  struct CFn *function; /* set when the declaration names a defined function */
+  uint32_t pointer_slot; /* private global block and offset, zero for memory */
+  uint32_t reg;          /* register or pointer register for automatic storage */
+  struct CFn *function;  /* set when the declaration names a defined function */
   CVar *next;
 };
 
